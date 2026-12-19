@@ -251,7 +251,7 @@ Will chooses the phenomenon, intended use, resource limits and consequential tra
 
 **Revisions.** Substantive edits happen in a recoverable, isolated revision of corpus modules: the modules as they stood at its base, the edits, who made them, what the lead has settled and notes of unfinished work. A successor recovers the exact revision, unpublished changes including new files, broken uses and late returns from persistent sources. Concurrent revisions of the same modules are reconciled when they are integrated, and a conflict that needs judgment goes back to the leads concerned. Checkpoint substantive work to a verified remote.
 
-**Operational safeguards are not investigative governance.** The compaction stop stays, with the stop hook's checkpoint of the workspace. Until the switch, one Archivist PRESERVE pass recovers interrupted work into the cards as now. After it, a lead's mathematics is already in its workspace revision, so no preservation pass is owed. The commission identity rules and the release boundaries stay. These protect work and infrastructure. They don't direct the mathematics.
+**Operational safeguards are not investigative governance.** The compaction stop, with one Archivist PRESERVE pass that recovers interrupted work, stays as it is, before and after the switch, for as long as there is an Archivist. After the switch the pass preserves into the commission's corpus revision and returns rather than cards. So do the commission identity rules and the release boundaries stay. These protect work and infrastructure. They don't direct the mathematics.
 
 **What keeps the arrangement honest** is mechanism, not instruction (§6): the corpus check, the digest-keyed reviews, the generated views and the structural finder. Investigators are not given checklists, compulsory searches or reporting ceremonies.
 
@@ -944,9 +944,9 @@ The comparison records and residual questions generate a report for each edition
 
 - how many items were settled mechanically;
 - how many required a model, distinguishing dispatch, return and actual settlement, with pending items visible once per question key;
-- for each, the obstruction, its kind and current disposition (open, settled or shown inapplicable).
+- for each, the obstruction, the specialist's labelled response and current disposition (open, settled or shown inapplicable).
 
-It is generated from records that exist anyway. Specialists owe no labels (decision 93). Only recurring, settled obstruction–remedy pairs with a reproducible deterministic remedy suggest an operation. Never promote a judgment, dispute, reframing or discovery on frequency alone. These counts are leads, never scores. The report counts items, not tokens, workers or cost. The aim is that the environment gets cheaper to operate as its mathematics is better understood.
+Specialists label their own returns using a short open vocabulary: deterministic remedy, judgment-dependent, premise disputed and question reframed. Record independent discovery separately so it can coexist with any response or disposition. Missing labels are unknown. Show recurring challenges and discoveries alongside remedies. Only recurring, settled obstruction–remedy pairs with a reproducible deterministic remedy suggest an operation. Never promote a judgment, dispute, reframing or discovery on frequency alone. These counts are leads, never scores. The report counts items, not tokens, workers or cost. The aim is that the environment gets cheaper to operate as its mathematics is better understood.
 
 ### Responsibilities in edition preparation
 
