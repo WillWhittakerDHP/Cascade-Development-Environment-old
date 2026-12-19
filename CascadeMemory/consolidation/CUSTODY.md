@@ -199,8 +199,9 @@ mapping). Which of them are also in 1.0.1 was not checked.
 
 ## 7. Other open items from #472, by owner
 
-- **46 workspace-derived units.** Accepted as published (Owner, 19 Dec). Rebuild the index with them at the next
-  regeneration (`index.py build --include-unpublished`): **CE-38** (lead/routine).
+- **46 workspace-derived units.** Accepted as published (Owner, 19 Dec). **Done (CE-38, #509):** the index was
+  regenerated with them (`index.py build --include-unpublished`) from a whole-tree rebuild and a facts v2 dump:
+  1071 units, 48,194 declarations, 444 families, nothing left out; `index.py check` ok.
 - **Foundation candidate.** Adoption of Cascade#5 and the #481 tree, including the repin-or-fail decision for the
   A001 pins: adoption (#473), not CE-38.
 - **Instrument defects.** The defects in #472 §5 are carried by #480 for CE-38's routine and engine engineers.
