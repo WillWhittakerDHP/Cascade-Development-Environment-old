@@ -657,7 +657,8 @@ def rangeJson (env : Environment) (n : Name) : Json :=
                          toJson r.selectionRange.pos.line, toJson r.range.pos.column, toJson r.range.endPos.column]
   | none => Json.null
 
-/-- `isInst`: the declaring module makes it an instance (`ownAttrs`), not some module imported beside it. -/
+/-- `isInst`: the declaring module makes it an instance everywhere (`ownAttrs`; a `scoped` instance is a
+definition here, and `attrs.scoped` says where it is one), whatever module is imported beside it. -/
 def kindOf (env : Environment) (ci : ConstantInfo) (isInst : Bool) : String :=
   let n := ci.name
   match ci with
@@ -707,7 +708,7 @@ def constJson (cx : Ctx) (modName : Name) (ci : ConstantInfo) : IO (Json × Arra
     | _ => none
   let red := redStr env n
   let oa := cx.attrs.own.getD n {}
-  let kind := kindOf env ci oa.inst.isSome
+  let kind := kindOf env ci (oa.inst.isSome && oa.instNs.isNone)
   let range := rangeJson env n
   let own := ownOf env cx.encl ci
   let projInfo := Environment.getProjectionFnInfo? env n
@@ -866,7 +867,7 @@ unsafe def runList (list : System.FilePath) (population? : Option System.FilePat
       if !cache.contains c then
         let (oa, ac) := ownAttrs env attrCache c
         attrCache := ac
-        if let some j := externalJson env c oa.inst.isSome then cache := cache.insert c j.compress
+        if let some j := externalJson env c (oa.inst.isSome && oa.instNs.isNone) then cache := cache.insert c j.compress
       if let some l := cache[c]? then ext := ext.push (c.toString (escape := true), l)
     writeLines (o.withExtension "ext") ((ext.qsort (fun a b => a.1 < b.1)).map (·.2))
     IO.println s!"{m}\t{k}"

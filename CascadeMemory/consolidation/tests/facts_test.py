@@ -246,6 +246,8 @@ class FactsTest(unittest.TestCase):
         self.assertEqual(self.attrs("A.Local.boolMarked")["scoped"], {"instance": "A.Local"})
         self.assertEqual(self.attrs("A.Local.conn_inst")["scoped"], {"simp": "A.Local"})
         self.assertNotIn("scoped", self.attrs("A.Slot.body_mk"))
+        self.assertEqual(self.rows["A.Local.boolMarked"]["kind"], "definition")    # an instance only in A.Local
+        self.assertEqual(self.rows["A.slotMarked"]["kind"], "instance")
 
     def test_axioms(self):
         self.assertEqual(self.rows["A.uses_choice"]["axioms"], ["Classical.choice", "Quot.sound", "propext"])
