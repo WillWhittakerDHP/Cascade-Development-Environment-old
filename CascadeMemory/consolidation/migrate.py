@@ -61,6 +61,13 @@ PINNED_COPY = "also in pinned material of the tree (kept as it came)"
 PINNED_CALLER = "a caller is in pinned material of the tree, which is never edited"
 MIN_SIZE = 10
 MIN_SHARED = 3
+# Proof-dependency leads (CE-38 step 3).  A theorem copy whose proof uses a different set of constants from its
+# survivor's may be an independent argument worth keeping.  The sets are compared by canonical identity (a constant
+# and its copies count as one; proof-internal auxiliaries are left out), and a merge is listed as a lead when the two
+# sets differ in at least LEAD_MIN_DIFFERENT constants and their Jaccard distance |A △ B| / |A ∪ B| is at least
+# LEAD_DISTANCE.  A lead does not block the merge: it is reported in the plan (`proof_leads`) for a person to read.
+LEAD_MIN_DIFFERENT = 2
+LEAD_DISTANCE = 0.5
 MIN_RENAME_THEOREM = 12
 MIN_RENAME_DEF = 20
 COPY_MARKS = ("copy", "critic", "probe", "excerpt", "revision", "judge", "recover", "scratch", "test")
@@ -480,6 +487,9 @@ class Plan:
                     cn = new + co[len(old):]
                     if cn in self.pop.by_name:
                         dl["bare"][co] = cn
+            lead = self.proof_lead(dc, ds)
+            if lead:
+                dl["proof_lead"] = lead
             if not same_file:
                 dl["import"] = tree.module_of(self.rel(s)) if self.tier(s) == "research" else ds["module"]
             for j in self.an.users[c]:
@@ -488,6 +498,27 @@ class Plan:
                     if rename and D[j].get("range"):
                         self.user_lines[self.rel(j)][old.rsplit(".", 1)[-1]].append((D[j]["range"][0], D[j]["range"][1]))
             self.units[rel]["dels"].append(dl)
+
+    def proof_lead(self, dc, ds):
+        """When a theorem copy's proof rests on significantly different constants from its survivor's (see
+        LEAD_MIN_DIFFERENT and LEAD_DISTANCE): what each proof uses that the other does not, and the distance."""
+        if dc["kind"] != "theorem" or "value" not in dc or "value" not in ds:
+            return None
+
+        def deps(d):
+            out = {}
+            for x in d["value"].get("c", ()):
+                if x == d["name"] or x.startswith(d["name"] + ".") or "._proof_" in x or ".match_" in x:
+                    continue
+                out.setdefault(self.an.B.const(x, d["unit"]), x)
+            return out
+        a, b = deps(dc), deps(ds)
+        diff, union = set(a) ^ set(b), set(a) | set(b)
+        if len(diff) < LEAD_MIN_DIFFERENT or not union or len(diff) / len(union) < LEAD_DISTANCE:
+            return None
+        return {"distance": round(len(diff) / len(union), 2), "different": len(diff),
+                "only_copy": sorted(shown(a[k]) for k in set(a) - set(b))[:12],
+                "only_survivor": sorted(shown(b[k]) for k in set(b) - set(a))[:12]}
 
     def close(self, off, why=None):
         """Taking a merge back takes back every merge stated over that copy; `why` gets each one's predecessor."""
@@ -840,6 +871,128 @@ def all_messages(rel, setup, out, timeout=900):
             msgs.append({"severity": m["severity"], "data": str(m.get("data", ""))[:2000], "pos": m.get("pos"),
                          "endPos": m.get("endPos"), "kind": m.get("kind")})
     return msgs
+
+
+def merge_sigma(A, B, ledger):
+    """σ for a round's merges, as one ledger entry: each deleted copy to its family's survivor, and each declaration
+    generated under a deleted copy (an instance from `deriving`, a constructor-index lemma; whatever the dump's `own`
+    puts under it) to the same name under the survivor when B has one.  Modules come from the facts, not from file
+    paths.  Generated children that B does not have stay out of σ: the comparison then reports them."""
+    def module(F, name):
+        js = F.by_name.get(name) or ()
+        return F.decls[js[0]]["module"] if len(js) == 1 else None
+    pairs = {}
+    for f in ledger.get("families", ()):
+        s = (f.get("survivor") or {}).get("name")
+        for d in f.get("deleted", ()):
+            if s:
+                pairs[d["name"]] = s
+    decls = [{"old": o, "new": n, "old_module": module(A, o), "new_module": module(B, n)} for o, n in sorted(pairs.items())]
+    top = {}
+
+    def root(d, seen=()):
+        p = d.get("parent")
+        if d.get("own") == "authored" or not p or p in seen:
+            return d["name"]
+        js = A.by_name.get(p) or ()
+        return root(A.decls[js[0]], seen + (p,)) if len(js) == 1 else p
+    for d in A.decls:
+        if d["name"] in pairs or d.get("private") or d.get("own") == "authored":
+            continue
+        r = root(d)
+        if r not in pairs:
+            continue
+        c, s = d["name"], pairs[r]
+        ns_r, ns_s = r.rpartition(".")[0], s.rpartition(".")[0]
+        if c.startswith(r + "."):
+            cand = s + c[len(r):]
+        elif ns_r and c.startswith(ns_r + "."):
+            cand = (ns_s + "." if ns_s else "") + c[len(ns_r) + 1:]
+        else:
+            continue
+        if module(B, cand) is not None and cand not in top:
+            top[c] = cand
+            decls.append({"old": c, "new": cand, "old_module": d["module"], "new_module": module(B, cand),
+                          "generated_under": r})
+    return {"schema": "CASCADE-MIGRATION-LEDGER-1", "kind": "merge", "id": "round-" + str(ledger.get("label")),
+            "label": ledger.get("label"), "base": {}, "head": {}, "mapping": {"declarations": decls}}, pairs
+
+
+def certify(before, after, ledger, config=None):
+    """The round's merges as σ (`merge_sigma`), and the comparison engine's verdict on the dumps before and after
+    under it (DESIGN §12, preservation under the intended renaming, for merges).  Certified when every declaration
+    before is M0 or M1 under σ, attributes unchanged, no axiom gained (one lost is recorded), nothing is unresolved, and every declaration after
+    is σ of one before (two only when it is a survivor its copies were merged into).  A digest match cannot do
+    this: a reference that now reaches a different constant of the same structure (a shadowing alias, a substituted
+    survivor) is equal by digest and differs under σ.  `ledger` is the round's ledger document or its path."""
+    import compare
+    doc = ledger if isinstance(ledger, dict) else json.loads(pathlib.Path(ledger).read_text(encoding="utf-8"))
+    A, B = compare.as_facts(before), compare.as_facts(after)
+    entry, pairs = merge_sigma(A, B, doc)
+    cfg = {"proposals": "off", "records": "all"}
+    cfg.update(config or {})
+    res = compare.compare(A, B, [entry], cfg, operation="certify_merges")
+    out = {"schema": "CASCADE-MERGE-CERTIFICATE-1", "execution": res["execution"], "certified": False,
+           "sigma": {"merges": len(pairs), "generated": len(entry["mapping"]["declarations"]) - len(pairs)},
+           "classes": {}, "problems": {}, "tools": res["inputs"].get("tools"), "key": res["inputs"].get("key")}
+    if res["execution"]["status"] != "completed":
+        out["problems"]["the comparison did not complete"] = [str(res["execution"].get("reason"))]
+        out["problem_count"] = 1
+        return out
+    problems = collections.defaultdict(list)
+    classes = collections.Counter()
+    fewer = []
+    for rec in res.get("records", []):
+        if rec.get("status") == "unresolved":
+            problems["unresolved: " + str((rec.get("reason") or {}).get("kind"))].append(rec["name"])
+            continue
+        cls = rec.get("class")
+        classes[cls] += 1
+        if cls not in ("M0", "M1"):
+            problems[f"{cls} ({rec.get('accounting') or 'changed'})"].append(rec["name"])
+            continue
+        for key, what in (("attributes", "attributes differ under σ"), ("computability", "computability changed"),
+                          ("proposed", "mapping not in σ")):
+            if rec.get(key):
+                problems[what].append(rec["name"])
+        # a copy merged into a survivor whose proof needs fewer axioms, and the copy's users with it, lose axioms:
+        # that is recorded, not refused.  An axiom gained is refused.
+        ax = rec.get("axioms") or {}
+        if ax.get("added"):
+            problems["axioms added under σ"].append(rec["name"])
+        elif ax.get("removed"):
+            fewer.append(rec["name"])
+        if rec.get("local") not in (None, "same"):
+            problems["structure differs under σ"].append(rec["name"])
+    survivors = set(pairs.values())
+    sources = res["_internal"]["sources"]
+    regenerated = []
+
+    def accounted(j, depth=0):
+        """An equation lemma or splitter Lean generates on demand where a consumer first unfolds a matcher is
+        accounted with its parent, through its parent's parents: one of the survivors, or another declaration σ
+        reaches."""
+        if sources[j]:
+            return True
+        pj = B.by_name.get(B.decls[j].get("parent")) or ()
+        return depth < 8 and compare.is_artifact(B.decls[j]) and len(pj) == 1 and accounted(pj[0], depth + 1)
+    for j, src in enumerate(sources):
+        name = B.decls[j]["name"]
+        if not src:
+            if accounted(j):
+                regenerated.append(name)
+                continue
+            problems["added by the round (σ of nothing before)"].append(name)
+        elif len(src) > 1 and name not in survivors and not any(
+                (A.decls[i].get("own") != "authored") for i in src):
+            problems["two declarations before map to one that is no survivor"].append(name)
+    out["classes"] = dict(classes)
+    out["regenerated_on_demand"] = len(regenerated)
+    out["fewer_axioms"] = sorted(fewer)[:20]
+    out["problems"] = {k: sorted(v)[:20] for k, v in sorted(problems.items())}
+    out["problem_count"] = sum(len(v) for v in problems.values())
+    out["certified"] = not problems
+    return out
 
 
 def failing_decl(text, line):
