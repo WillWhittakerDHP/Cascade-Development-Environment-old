@@ -217,6 +217,16 @@ The tree root, the scratch directory and the index directory are settings, read 
 | `data` | `.work/consolidation` (git-ignored); a workspace that already holds `.work/ce36` keeps using it | `CASCADE_CONSOLIDATION_DATA` |
 | `index` | `CascadeMemory/consolidation/index` | `CASCADE_CONSOLIDATION_INDEX` |
 | `pinned` | `["Pinned/"]`: paths under the tree root (a directory ends with `/`) | `CASCADE_CONSOLIDATION_PINNED` (comma-separated) |
+| `module_root` | empty: the tree root itself (legacy: `A/B.lean` is module `A.B`, `../Corpus/X.lean` is `CascadeMemory.Corpus.X`) | `CASCADE_CONSOLIDATION_MODULE_ROOT` |
+| `exclude` | `[]`: directories under the tree root that are not part of it | `CASCADE_CONSOLIDATION_EXCLUDE` (comma-separated) |
+
+The layout (CE-38). With `"tree_root": "CascadeMemory", "module_root": "."` the file `CascadeMemory/Support/X.lean`
+is module `CascadeMemory.Support.X`, an import resolves as plain Lean resolves it (the name as a path from the
+module root), nothing is "outside" the tree, and `exclude` keeps the tools' own directories out
+(`consolidation`, `tools`, `subjects`, `recovery`, `bridges`, `Inherited`). The build passes `-i` to Lean, so every
+compiled row leaves an `.ilean` (Lean's reference data) beside its `.olean`; a row missing either is compiled
+again, and the artifacts, the layout and the file's module name are in its key and in `BUILD.json`. A row keeps
+every diagnostic (`messages`: errors and warnings with kind and position, up to 200, with the total when cut).
 
 `pinned` names material brought into the tree at a verified pin and kept as it came. The engine and the routine
 never delete a declaration from a pinned file, never rewrite one and never move a caller onto one: a pinned
@@ -227,6 +237,49 @@ is left to judgment, and `migrate.py run` stops before writing anything if a pin
 A Lab job starts with an empty environment, so in a workspace the settings are changed by a `settings.json`
 beside the tools (`{"tree_root": "CascadeMemory/Corpus"}`); the environment variables serve portable runs. When
 the research Lean moves to another root, that one entry changes and the index is refreshed.
+
+## Rename and relocation (`relocate.py`, `migrate.py rename|move`)
+
+DESIGN §12 "Rename and relocation". One batch is a mapping σ over declarations, namespaces and module paths
+(JSON: `{"declarations": {old: new}, "namespaces": {old: new}, "modules": {old: new}, "module_prefixes": {old: new}}`,
+or the convenience flags `--decl`, `--namespace`, `--module`, `--module-prefix`, each `OLD NEW`, repeatable).
+
+    relocate.py dump                                   build the tree with reference data and dump it (planning input)
+    relocate.py plan --namespace Alg Cascade.Algebra [--out PLAN.json] [--json]       read-only
+    relocate.py apply --plan PLAN.json --commission CE-38 [--participant P]           or --batch SIGMA.json ...
+    relocate.py verify --a DUMP --b DUMP --sigma FILE  the engine's relocation check
+    relocate.py final-names --corpus DUMP --foundation DUMP --plan FOUNDATION-SIGMA.json [--corpus-sigma FILE]
+    relocate.py plan-check --foundation DUMP --plan FOUNDATION-SIGMA.json [--corpus DUMP]
+    relocate.py residue --namespace OLD NEW            non-Lean text that names an old name or path
+    migrate.py rename plan ... / migrate.py move apply ...   the same, with the ledger kind fixed
+
+From a Lab workspace: `python_script` with `CascadeMemory/consolidation/relocate.py` and the same arguments.
+
+**Plan** (default, read-only). σ is expanded over the dump to declaration level, deterministically: explicit
+entries, then generated children with their parent, then predicted names of auto-named instances, then namespace
+rules (longest prefix); a private name follows its module. Every site comes from the `.ilean` reference data:
+declaration names, references, fields and constructors, dot notation, `open`/`export` lists, attributes, notation
+bodies. Each rewritten reference takes the shortest form that a model of Lean's name resolution (enclosing
+namespaces, root, open namespaces, over the dump and every constant the reference data names) resolves to exactly
+σ(target), else `_root_.` and the full name; unchanged references whose resolution a new name could capture are
+checked again. `namespace`/`end` lines and `open`/`export` namespace tokens follow namespace rules; imports and
+file paths follow module moves (and a destination layout given with `--to-layout`). Backticked full names in
+comments are rewritten; other mentions are listed. The plan refuses before anything is edited on: σ naming what A
+does not have, a collision (with the digest relation: duplicate for the merge routine, or genuine conflict), a
+stranded authored child (`Slot.inst` left behind its moved parent), a shadowing alias (`export`), unread modules
+other than declared and untouched ones, and any site the reference data cannot decide (name literals, quotation
+and macro bodies without reference data, dot notation or fields whose target leaves its type's namespace, a
+namespace moved outside its enclosing one, overlapping edits). A plan is bound to the sources, build, facts and
+tools, grants no authority, and a stale plan is refused.
+
+**Apply** (explicit, with `--commission`, as `consolidate.py apply`). Per batch, all or nothing: edits and moves,
+a rebuild of the changed files and everything importing them into a trial build (sharing unchanged artifacts), a
+fresh dump, and `compare.verify_relocation(A, B, σ)` over the whole dumped population. Certified: the trial build
+and dump become the tree's, one `CASCADE-MIGRATION-LEDGER-1` entry is appended to `ledger/relocations.jsonl`
+(σ at declaration level with modules, base and head identities, facts digests, tool digests, the verification,
+the residue left). Otherwise every tree file is restored byte for byte, and the trial's diagnostics (warnings
+included) are kept under the data directory. A later batch is planned on what the earlier ones left. An
+unchanged retry does no work: a certified σ is "done before"; a failed one on the same inputs is "blocked".
 
 # Changing mathematics
 

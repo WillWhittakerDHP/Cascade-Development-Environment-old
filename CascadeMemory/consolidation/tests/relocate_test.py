@@ -224,7 +224,7 @@ class RelocationTest(unittest.TestCase):
         self.assertIn("import CascadeMemory.Support.Base", f.text("CascadeMemory/Support/Use.lean"))
         # a true module-root move, where the test controls the roots
         res = f.apply(self.setup, dict(spec(module_prefixes={"CascadeMemory": "Cascade"}),
-                                       to_layout={"tree_root": "Cascade", "module_root": "", "exclude": []}))
+                                       to_layout={"tree_root": "Cascade", "module_root": ".", "exclude": []}))
         self.kept(res)
         self.assertIn("import Cascade.Support.Base", f.text("Cascade/Support/Use.lean"))
         mv = f.store.entries()[-1]["mapping"]["declarations"]
@@ -304,7 +304,7 @@ class RelocationTest(unittest.TestCase):
     # the destination layout, end to end
     def test_legacy_layout_to_destination(self):
         f = self.fixture()
-        to = {"tree_root": "CascadeMemory", "module_root": "", "exclude": ["consolidation"]}
+        to = {"tree_root": "CascadeMemory", "module_root": ".", "exclude": ["consolidation"]}
         res = f.apply(self.setup, dict(spec(modules={"Alg.Base": "CascadeMemory.Algebra.Base",
                                                      "Alg.Use": "CascadeMemory.Algebra.Use",
                                                      "Alg.Shadow": "CascadeMemory.Algebra.Shadow",
@@ -320,7 +320,10 @@ class RelocationTest(unittest.TestCase):
         self.assertTrue((f.repo / "CascadeMemory/Algebra/Base.lean").is_file())
         self.assertTrue((f.repo / "CascadeMemory/Support/Core.lean").is_file())
         settings = json.loads(f.settings.read_text())
-        self.assertEqual(settings["tree_root"], "CascadeMemory")
+        self.assertEqual(settings, to)
+        # the switched settings name the files as the tree is now laid out
+        lay = tree.Layout(f.repo / settings["tree_root"], f.repo / settings["module_root"], settings["exclude"])
+        self.assertEqual(lay.prefix, ["CascadeMemory"])
 
 
 # 5 and 8: no Lean needed
