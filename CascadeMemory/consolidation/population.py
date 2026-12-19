@@ -93,11 +93,19 @@ def lean_setup():
     return env, foundation
 
 
+REALIZED = re.compile(r"\.(eq_\d+|eq_def|eq_unfold)$")
+
+
 def unit_names(u, dump):
+    """The names a unit declares, less equation lemmas: Lean realizes `f.eq_1` on demand in every module that
+    needs it, and identical realizations in two modules import together; a true collision is still caught when
+    the import-all module is compiled (compile_group)."""
     names = set()
     with (dump / u["dump"]).open(encoding="utf-8") as fh:
         for line in fh:
-            names.add(json.loads(line)["name"])
+            n = json.loads(line)["name"]
+            if not REALIZED.search(n):
+                names.add(n)
     return names
 
 
