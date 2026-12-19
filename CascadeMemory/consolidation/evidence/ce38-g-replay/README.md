@@ -82,3 +82,38 @@ post-round-1 text) and took back all 41; `stopped (exit 13)`. Its repeat would d
 Local, 4 cores, at most 2 Lean processes: scoped plan 81 s (build + dump of 15 files, 13 reused); apply 10 min
 30 s wall (2 rounds, each a scoped rebuild of 1–2 files plus dumps and verification). The server's trial took
 about 4 minutes for the same apply.
+
+## Second half: the repaired routine on the same scope
+
+The tools of `ce38/routine` at commit 0db05a57 (with facts v2 `Dump.lean` merged from `ce38/facts`) copied into the
+same disposable worktree, the tree restored to `42bdec58`, the same four target files:
+
+| | 42bdec58 tools | repaired tools |
+|---|---|---|
+| scoped plan | 74 merges, `actionable` | 75 merges (authored `Slot.inst` now its own family), `actionable`, 116 s |
+| apply, round 1 | 74 tried; 33 kept, 41 withdrawn (6 by message words, 35 dependents) | 75 tried; attempt 0 fails with only the `Maximal` ambiguity, repaired by writing `Cascade.State.Accounts.Maximal` in full; attempt 1 builds 15/15; **75 kept, 0 withdrawn**; verify: 478 surviving declarations unchanged |
+| apply, round 2 | 41 tried again, 0 kept, `stopped (exit 13)` | none needed |
+| verdict | `stopped (exit 13)` | `incomplete (exit 11)`: only because the stored index was built with the earlier digest tools and cannot be compared, so copies in the 802 files not built here were not looked for (said, never `clean`) |
+| apply time | 10 min 30 s | 6 min (358 s, `-j 4`) |
+| unchanged repeat (kept edits committed in the disposable worktree) | `stopped (exit 13)` after redoing round 2 | 89 s, no round, no edit, "Supported merges: none" |
+
+The attempt-0 trial text and its complete diagnostics were kept by the routine itself
+(`.work/consolidation/consolidate/trials/ce38-g-fixed-r1/it0/…TransferAccounts.lean{,.diagnostics.json}`, the one
+`Ambiguous term Maximal` error). No `Slot.inst` was stranded: the local `def Slot.*` are all gone from
+`TransferAccounts.lean`, which uses the opened survivors.
+
+Unresolved evidence: none in this scope. The 9 blocked families are the same as before (the engine cannot merge
+them and no ledger settles them); they are not withdrawals.
+
+Two observations for the report wording, not engine faults: the repeat's report still says the label's edits are
+"uncommitted" after they were committed in the disposable worktree (the checkpoint's `edited` flag, not git, decides
+that sentence); and a fresh apply under the same label while the kept edits are uncommitted is refused (exit 14)
+by design, so "repeat unchanged" means after committing the kept round or with `--resume`.
+
+### Compilation cost, before any caching
+
+In this scope a cross-workspace cache has little to save. The scoped build compiles 15 modules for 69 s of
+compiler time in total (1.4–10 s each); each engine attempt recompiles only the rewritten files (2 modules, then 1:
+10 s and 5 s), reusing 13–14. Most of the apply's wall time is in the finder's dumps and the routine's own
+checks, which a build cache would not touch. A shared cache would save at most the first scoped build (about a
+minute) in a fresh workspace. No caching was added.
