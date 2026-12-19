@@ -89,6 +89,124 @@ written, families and survivor records that would name one are dropped or reduce
 counts what was left out. `--include-unpublished` writes everything, from the same inputs. A build stops when it
 finds neither list and was not told to include everything.
 
+## Facts
+
+The finder's reader, [Dump.lean](Dump.lean), writes one JSON line per constant of every compiled module
+(`<data>/dump/<tier>/<key>/<module>.jsonl`, listed by `INDEX.json`, schema `CASCADE-CONSOLIDATION-DUMP-2`). The
+finder, the routine and the comparison engine read the same rows. Besides the skeleton digests (`type`, `value`:
+`{d, d0, c, n}`, with `c` the ordered list of constants named), `kind`, `module`, `range` and the statement
+fields, each row has these facts (version 2, CE-38):
+
+| Field | Meaning |
+|---|---|
+| `own` | Who owns the declaration: `{"kind", "parent", "by", "range_independent"}`. `kind` is `generated` when Lean records it as a component of another declaration (`by`: `constructor`, `recursor`, `aux_recursor`, `no_confusion`, `projection`, `matcher`, `ctor_idx`, `reserved_name`, `parent_projection`), or when its declaration range lies strictly inside another declaration's (`range_within_parent`: derived instances, `where` and `let rec` helpers, `@[ext]` lemmas). Names Lean gives to what it generates (`lean_scheme:<s>` for `injEq`, `sizeOf_spec`, `noConfusionType`, …; `internal_name` for `_proof_1`, `_sizeOf_1`, …) count only with `no_range` or `range_within_parent` beside them. `authored` is a declaration with a range of its own outside any other (`independent_range`; a generated-looking name it carries is kept as `name:<tag>`, never as evidence). `ambiguous` has no range and no record: `parent` then names the nearest prefix that is a constant, as a candidate (`prefix_constant`), not as an established owner. `range_independent` is `null` without a range. A suffix, a namespace prefix or a missing range alone never makes a row `generated`. |
+| `auxiliary`, `parent` | The earlier fields, kept for older readers: `auxiliary` = `own.kind == "generated"`, `parent` = `own.parent`. |
+| `attrs` | `{"simp", "instance", "inst_prio", "reducibility", "ext"}`: read from Lean's simp, instance and ext extensions and the reducibility status. A `scoped` attribute counts, and `attrs.scoped` names its namespace per attribute (`{"instance": "A.Local"}`); `inst_prio` is `null` for a non-instance. |
+| `axioms` | The axioms the declaration depends on, transitively, sorted (what `#print axioms` reports). Lean stores them for every imported declaration when the module is compiled, so the reader looks them up and walks nothing twice. |
+| `comp` | `computable`, `noncomputable` (a `noncomputable` definition) or `na` (a proof, type, constructor, recursor or axiom). |
+| `bind` | The complete binder list of the type, outermost first: `[{"bi": "d|i|s|c", "t": {"d", "c", "v"}}]`; `v` lists the earlier binders the binder's type mentions, by position. Instance constraints such as `[Nonempty α]` are data here (`"bi": "c"`). |
+
+Beside the rows, `externals.jsonl` (in the dump directory, named by `INDEX.json` `externals`) holds one row for
+every constant outside the dumped population that a row's `type`, `value` or `bind` names: `{"name", "root",
+"module", "kind", "type": {"d", "c"}, "value_d"}`, with `root` the library (`Init`, `Lean`, `Mathlib`,
+`Cascade`, …) and `value_d` a digest of a definition's body or an inductive type's constructors, named (`null` for
+a theorem, axiom or constructor). The defining context of a declaration stops at these rows. Each module's
+`.ext` file lists the external names its rows use. `tests/facts_test.py` checks every field on a synthetic
+population (two namespaces with a structure `Slot` and authored `Slot.inst`, `Slot.elim`, … beside what Lean
+generates).
+
+## The comparison engine
+
+[compare.py](compare.py) (CE-38, DESIGN §14) answers one question mechanically, with no model calls: *what is the
+relationship between revision A and revision B?* Relocation verification, merge verification, integration
+assessment, synchronization, the edition comparison and toolchain compatibility all call it. Its inputs are
+facts, with I/O only at the edges: `compare(a, b, evidence, config)` is pure.
+
+**Inputs.** A and B are each a dump directory (`INDEX.json`, rows, `externals.jsonl`, and optionally
+`observations.jsonl` and `IDENTITY.json` naming the repository, commit, tree digest and build) or a `.json`/`.jsonl`
+file of rows. Evidence is a list of ledger entries (`CASCADE-MIGRATION-LEDGER-1`, below), plans, bare mappings or
+CE-36's ledgers (`--legacy DIR` reads `ledger/*.json` and `mapping.json` as merges, in CE-36's phase order). A
+survivor given as a pattern, a list or nothing stays an unresolved correspondence and is never a mapping.
+
+**Classes.** Every declaration of A gets M0 (identical, literally and in its defining context), M1 (equal only
+under σ: moved, renamed, references renamed, or attributes changed), M2 (a checked recovery witness connects the
+endpoints), M3 (a demonstrated difference with no preservation evidence, a recorded removal or an unexplained
+gap) or the status *unresolved*. Unresolved always carries its kind: `extraction_failed`, `build_failed`,
+`migration_evidence_missing`, `sigma_ambiguous`, `dependency_unavailable`, `recovery_chain_broken` or
+`observation_withheld`. It never counts as preservation or as loss. The engine decides sameness by name under σ:
+the skeleton digests must be equal and B's ordered constant list must be σ of A's, position by position. A reference
+retargeted to a different constant with the same structure is therefore a difference. Private names map with their
+module. Generated children (`own.kind == "generated"`) map with their parents. An `ambiguous` row's candidate
+parent is never used. On-demand components (matchers, equation lemmas) take their parent's standing. The defining
+context (statements and the definitions they use, through Cascade, stopping at `externals.jsonl`) and proof
+grounding are reported separately. A declaration whose own text is unchanged while its context changed is shown as
+*locally identical, upstream changed*: it is M3 unless a witness at its own scope makes it M2. Dependents of a
+change recovered both ways are unresolved by default (`interchangeable_upstream`). A proof-only change touches
+grounding only. Several cases apply to the declaration itself and are not propagated to its dependents: lost
+computability, a changed observation (`observations.jsonl`) and an external body changed under the same name and
+type without checked preservation (unresolved until it is observed or preserved). A unique structural match for an
+unrecorded disappearance is a *proposed* mapping. It counts only once it verifies as a rename (`proposals`:
+`verify`, `report` or `off`). Several candidates leave it unresolved.
+
+**Result** (`CASCADE-COMPARISON-1`, decision 72): `execution` (`completed|refused|interrupted|error` with its reason),
+`inputs` (identities and facts digests of A and B, evidence entries and digest, tool digests, config, a key over
+all of them), `coverage` (declarations, classified, unresolved by reason, authored/generated/private counts,
+exclusions, observations), `finding` (classes, additions, merges, reused names, σ summary and digest, `complete`,
+gaps, proposed mappings, upstream changes reported once each with their affected declarations, attribute changes,
+new axioms, computability lost, evaluation changed, the version as `proposed` or `lower_bound` with what blocks a
+number), `records` (one per declaration of A: class or reason, σ target, local/closure/grounding, attribute, axiom,
+computability and observation differences, witness) and `action` (what is warranted, granting no authority). A
+negative finding is a completed execution. A run that could not complete is a failed check, never a skip
+(`check_record`, `as_check` and `release_rule_1` apply Release rule 1).
+
+**Ledger** (`CASCADE-MIGRATION-LEDGER-1`, `ledger_entry(...)`) has one entry per integration, with these fields:
+`base` and `head` (revision identities), `kind` (`rename|move|merge|split|restate|remove|reintroduce`), `mapping`
+(`declarations` old→new as a dict or as `[{old, new, old_module, new_module}]`, `namespaces`, `modules` old→[new],
+`externals` for upstream renames), `removals` with reasons, `reintroduced`, `witnesses`
+(`CASCADE-RECOVERY-WITNESS-1`), `preservations` (checked external body changes), `required_observations`,
+`evidence`, `authority` and `tools`. Entries compose in order (σ₂∘σ₁). A name that is vacated and later occupied by
+a declaration of another origin is marked **reused**. Renaming back is not reuse. A plan (`make_plan`) records the
+facts digests and tool digests it was made on. Applying or verifying it against other inputs is refused as
+`stale_plan`. A plan grants no authority.
+
+**M2 witnesses** come from `compare.py recover` (Lean, [Recover.lean](Recover.lean), with `Dump.lean`'s digest code
+inserted so that its digests are the facts' digests). For a theorem, the adapter must apply the new result at the old
+binders. Allowed are instantiation, pairing and projections (currying and uncurrying), abstraction, application of
+a hypothesis, `Iff.mp`/`Iff.mpr`, projections of the conclusion and dropped premises. Arbitrary proofs, unused
+citations, `sorry` and the deleted result are rejected. A converse adapter makes the witness `both_ways`. For a
+definition, a pointwise `=` or `↔` must be proved at the old definition's own parameters. Extra binders become the
+witness's recorded `constraints`, which must equal the declared ones, so a dropped `[Nonempty α]` is refused. A
+`both_ways` witness with constraints is not interchangeability for dependents. An `Iff.intro` whose direction
+ignores its hypothesis is a bare iff between proved propositions and is refused. The printed old statement must be
+A's under σ, and the new one B's. A rejection establishes nothing about inequivalence.
+
+```
+compare.py run --a FACTS --b FACTS [--evidence LEDGER ...] [--legacy DIR] [--config FILE] [--out DIR] [--json]
+compare.py verify-relocation --a FACTS --b FACTS --sigma FILE [--out DIR]      exit 0 certified, 1 not, 2 not run
+compare.py synchronize --pin FACTS --workspace FACTS --target FACTS [--evidence LEDGER ...]
+compare.py compose LEDGER ... [--legacy DIR]
+compare.py recover --a FACTS --b FACTS --requests FILE --imports MODULE ... [--lean-path DIR]
+compare.py observe --requests FILE --imports MODULE ... --out observations.jsonl
+compare.py selftest
+```
+
+From a Lab workspace, run it through `python_script`: `script` is `CascadeMemory/consolidation/compare.py` and
+`args` are the words above, with dump directories under the data directory (`tree.py` settings). It uses the
+standard library only, no network and no git. The report is short and ends with the `VERDICT:` line, because the
+Lab returns the tail. `--out DIR` writes `result.json` and `records.jsonl`, and `--json` prints everything. On the
+whole dump (63,993 declarations) a self-comparison takes about 8 s.
+
+**What it does not establish.** It cannot say that two different statements mean the same thing without a checked
+witness, and it does not search for one: a failed search is no proof of inequivalence. History never decides a class:
+the endpoints do (A → B → A is M0). It does not decide whether a consumer's *proof* still compiles beyond M1, or
+whether an M3 is a change of meaning. External proof changes are invisible (`value_d` is `null` for theorems).
+Observations are only as complete as the requests that produced them. Coverage needs facts version 2: a version 1
+dump compares structure only, and its missing attributes, axioms, computability and externals are blocking
+exclusions. Unread modules of A are a blocking exclusion unless `allow_missing_facts` names `unread_modules`, and
+that leaves the exclusion recorded. Tests: `tests/compare_test.py`. The classification, composition and
+Release rule 1 tests take about 6 s without Lean. The Lean-backed recovery and boundary fixtures take about 80 s
+and skip when Lean is absent.
+
 ## Settings
 
 The tree root, the scratch directory and the index directory are settings, read by `tree.py`:
@@ -99,6 +217,16 @@ The tree root, the scratch directory and the index directory are settings, read 
 | `data` | `.work/consolidation` (git-ignored); a workspace that already holds `.work/ce36` keeps using it | `CASCADE_CONSOLIDATION_DATA` |
 | `index` | `CascadeMemory/consolidation/index` | `CASCADE_CONSOLIDATION_INDEX` |
 | `pinned` | `["Pinned/"]`: paths under the tree root (a directory ends with `/`) | `CASCADE_CONSOLIDATION_PINNED` (comma-separated) |
+| `module_root` | empty: the tree root itself (legacy: `A/B.lean` is module `A.B`, `../Corpus/X.lean` is `CascadeMemory.Corpus.X`) | `CASCADE_CONSOLIDATION_MODULE_ROOT` |
+| `exclude` | `[]`: directories under the tree root that are not part of it | `CASCADE_CONSOLIDATION_EXCLUDE` (comma-separated) |
+
+The layout (CE-38). With `"tree_root": "CascadeMemory", "module_root": "."` the file `CascadeMemory/Support/X.lean`
+is module `CascadeMemory.Support.X`, an import resolves as plain Lean resolves it (the name as a path from the
+module root), nothing is "outside" the tree, and `exclude` keeps the tools' own directories out
+(`consolidation`, `tools`, `subjects`, `recovery`, `bridges`, `Inherited`). The build passes `-i` to Lean, so every
+compiled row leaves an `.ilean` (Lean's reference data) beside its `.olean`; a row missing either is compiled
+again, and the artifacts, the layout and the file's module name are in its key and in `BUILD.json`. A row keeps
+every diagnostic (`messages`: errors and warnings with kind and position, up to 200, with the total when cut).
 
 `pinned` names material brought into the tree at a verified pin and kept as it came. The engine and the routine
 never delete a declaration from a pinned file, never rewrite one and never move a caller onto one: a pinned
@@ -138,6 +266,49 @@ integrity.py record --dump .work/consolidation/dump          # refuses a dump th
 integrity.py check --dump .work/consolidation/dump --compare-record
 integrity.py labels [--accept-stale-labels] [--report-out FILE]   # labelled components grouped by label
 ```
+
+## Rename and relocation (`relocate.py`, `migrate.py rename|move`)
+
+DESIGN §12 "Rename and relocation". One batch is a mapping σ over declarations, namespaces and module paths
+(JSON: `{"declarations": {old: new}, "namespaces": {old: new}, "modules": {old: new}, "module_prefixes": {old: new}}`,
+or the convenience flags `--decl`, `--namespace`, `--module`, `--module-prefix`, each `OLD NEW`, repeatable).
+
+    relocate.py dump                                   build the tree with reference data and dump it (planning input)
+    relocate.py plan --namespace Alg Cascade.Algebra [--out PLAN.json] [--json]       read-only
+    relocate.py apply --plan PLAN.json --commission CE-38 [--participant P]           or --batch SIGMA.json ...
+    relocate.py verify --a DUMP --b DUMP --sigma FILE  the engine's relocation check
+    relocate.py final-names --corpus DUMP --foundation DUMP --plan FOUNDATION-SIGMA.json [--corpus-sigma FILE]
+    relocate.py plan-check --foundation DUMP --plan FOUNDATION-SIGMA.json [--corpus DUMP]
+    relocate.py residue --namespace OLD NEW            non-Lean text that names an old name or path
+    migrate.py rename plan ... / migrate.py move apply ...   the same, with the ledger kind fixed
+
+From a Lab workspace: `python_script` with `CascadeMemory/consolidation/relocate.py` and the same arguments.
+
+**Plan** (default, read-only). σ is expanded over the dump to declaration level, deterministically: explicit
+entries, then generated children with their parent, then predicted names of auto-named instances, then namespace
+rules (longest prefix); a private name follows its module. Every site comes from the `.ilean` reference data:
+declaration names, references, fields and constructors, dot notation, `open`/`export` lists, attributes, notation
+bodies. Each rewritten reference takes the shortest form that a model of Lean's name resolution (enclosing
+namespaces, root, open namespaces, over the dump and every constant the reference data names) resolves to exactly
+σ(target), else `_root_.` and the full name; unchanged references whose resolution a new name could capture are
+checked again. `namespace`/`end` lines and `open`/`export` namespace tokens follow namespace rules; imports and
+file paths follow module moves (and a destination layout given with `--to-layout`). Backticked full names in
+comments are rewritten; other mentions are listed. The plan refuses before anything is edited on: σ naming what A
+does not have, a collision (with the digest relation: duplicate for the merge routine, or genuine conflict), a
+stranded authored child (`Slot.inst` left behind its moved parent), a shadowing alias (`export`), unread modules
+other than declared and untouched ones, and any site the reference data cannot decide (name literals, quotation
+and macro bodies without reference data, dot notation or fields whose target leaves its type's namespace, a
+namespace moved outside its enclosing one, overlapping edits). A plan is bound to the sources, build, facts and
+tools, grants no authority, and a stale plan is refused.
+
+**Apply** (explicit, with `--commission`, as `consolidate.py apply`). Per batch, all or nothing: edits and moves,
+a rebuild of the changed files and everything importing them into a trial build (sharing unchanged artifacts), a
+fresh dump, and `compare.verify_relocation(A, B, σ)` over the whole dumped population. Certified: the trial build
+and dump become the tree's, one `CASCADE-MIGRATION-LEDGER-1` entry is appended to `ledger/relocations.jsonl`
+(σ at declaration level with modules, base and head identities, facts digests, tool digests, the verification,
+the residue left). Otherwise every tree file is restored byte for byte, and the trial's diagnostics (warnings
+included) are kept under the data directory. A later batch is planned on what the earlier ones left. An
+unchanged retry does no work: a certified σ is "done before"; a failed one on the same inputs is "blocked".
 
 # Changing mathematics
 

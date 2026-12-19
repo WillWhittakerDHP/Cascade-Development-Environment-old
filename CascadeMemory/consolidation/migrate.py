@@ -6,6 +6,8 @@
                                          changes a surviving declaration, and write ledger/<label>.json
     migrate.py verify BEFORE AFTER       compare two dumps: every declaration present in both has the same
                                          canonical digest
+    migrate.py rename|move ...           rename declarations and namespaces, relocate modules (CE-38): the same
+                                         arguments as `relocate.py` (plan, apply, verify, plan-check, final-names)
 
 `--only FILES` restricts which files may lose a declaration.  `--touching-file LIST` (plan and run) keeps the merges
 whose copy or survivor is in a listed file, together with every merge those are stated over; a run with it requires,
@@ -957,6 +959,10 @@ def cmd_verify(a):
 
 
 def main(argv=None):
+    argv = sys.argv[1:] if argv is None else list(argv)
+    if argv[:1] in (["rename"], ["move"]):          # one planning and execution path: relocate.py
+        import relocate
+        return relocate.main(argv[1:], kind=argv[0])
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     pp = sub.add_parser("plan")
