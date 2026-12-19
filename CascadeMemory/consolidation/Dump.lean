@@ -6,6 +6,7 @@ The finder's reader (CE-36): elaborated declarations of compiled modules, one JS
                                    (one `importModules`, extensions loaded) and each module's own constants are
                                    written, sorted by name.  Exit 3 when the import fails (e.g. two modules of the
                                    list declare one name): the driver then splits the list.  Beside each `output.jsonl`,
+                                   `output.attr` the attributes the module attaches to declarations of other modules, and
                                    `output.ext` holds the row (`externalJson`) of every constant of another module
                                    that the module's rows name; the driver keeps those outside the population for
                                    `externals.jsonl`.  POPULATION is accepted and ignored.
@@ -537,37 +538,78 @@ def ownOf (env : Environment) (encl : Std.HashMap Name Name) (ci : ConstantInfo)
 
 /-! ## facts, version 2: attributes, axioms, computability -/
 
-/-- What the attribute extensions hold, read once for the environment. -/
-structure Attrs where
-  simp : Meta.SimpTheorems
-  simpScoped : Std.HashMap Name Name := {}
-  inst : Meta.Instances
-  instScoped : Std.HashMap Name (Name × Nat) := {}
-  ext : Std.HashMap Name Nat := {}
-  extErased : PHashSet Name := {}
-  extScoped : Std.HashMap Name Name := {}
+/-- The attributes one module attaches, read from that module's own entries in the simp, instance and ext
+extensions (what its `.olean` exports), never from the state of the environment the reader imported: an
+attribute is a declaration's when the module that declares it attaches it, and is then in force wherever the
+declaration is imported, whatever else is imported beside it.  `attribute [simp] X` in another module is that
+module's addition, recorded under it (`elsewhere`), not an attribute of `X`. -/
+structure OwnA where
+  simp : Bool := false
+  simpNs : Option Name := none
+  inst : Option Nat := none
+  instNs : Option Name := none
+  ext : Bool := false
+  extNs : Option Name := none
+  deriving Inhabited
 
-def Attrs.read (env : Environment) : Attrs := Id.run do
-  let simp := Meta.simpExtension.getState env
-  let inst := Meta.instanceExtension.getState env
-  let extS := Meta.Ext.extExtension.getState env
-  let ext : Std.HashMap Name Nat := extS.tree.foldValues (fun m t => m.insert t.declName t.priority) {}
-  let mut simpScoped : Std.HashMap Name Name := {}
-  for (ns, es) in (Meta.simpExtension.ext.getState env).scopedEntries.map.toList do
-    for e in es do
-      match e with
-      | .thm t => if let .decl d .. := t.origin then simpScoped := simpScoped.insert d ns
-      | .toUnfold d => simpScoped := simpScoped.insert d ns
-      | .toUnfoldThms d _ => simpScoped := simpScoped.insert d ns
-  let mut instScoped : Std.HashMap Name (Name × Nat) := {}
-  for (ns, es) in (Meta.instanceExtension.ext.getState env).scopedEntries.map.toList do
-    for e in es do
-      if let some d := e.globalName? then instScoped := instScoped.insert d (ns, e.priority)
-  let mut extScoped : Std.HashMap Name Name := {}
-  for (ns, es) in (Meta.Ext.extExtension.ext.getState env).scopedEntries.map.toList do
-    for e in es do
-      extScoped := extScoped.insert e.declName ns
-  return { simp, simpScoped, inst, instScoped, ext, extErased := extS.erased, extScoped }
+structure ModAttrs where
+  own : Std.HashMap Name OwnA := {}
+  /-- `(declaration, attribute, scope namespace, priority)` for declarations of other modules. -/
+  elsewhere : Array (Name × String × Option Name × Option Nat) := #[]
+  deriving Inhabited
+
+def simpDecl? : Meta.SimpEntry → Option Name
+  | .thm t => match t.origin with
+    | .decl d .. => some d
+    | _ => none
+  | .toUnfold d => some d
+  | .toUnfoldThms d _ => some d
+
+def ModAttrs.read (env : Environment) (i : ModuleIdx) : ModAttrs := Id.run do
+  let mine (d : Name) : Bool := env.getModuleIdxFor? d == some i
+  let mut own : Std.HashMap Name OwnA := {}
+  let mut other : Array (Name × String × Option Name × Option Nat) := #[]
+  for e in Meta.simpExtension.ext.getModuleEntries env i do
+    let (ns, x) := match e with
+      | .global x => (none, x)
+      | .scoped ns x => (some ns, x)
+    if let some d := simpDecl? x then
+      if mine d then
+        let o := own.getD d {}
+        own := own.insert d (if ns.isNone then { o with simp := true } else
+          if o.simp then o else { o with simp := true, simpNs := ns })
+      else other := other.push (d, "simp", ns, none)
+  for e in Meta.instanceExtension.ext.getModuleEntries env i do
+    let (ns, x) := match e with
+      | .global x => (none, x)
+      | .scoped ns x => (some ns, x)
+    if let some d := x.globalName? then
+      if mine d then
+        let o := own.getD d {}
+        own := own.insert d { o with inst := some x.priority, instNs := if ns.isNone then none else ns }
+      else other := other.push (d, "instance", ns, some x.priority)
+  for e in Meta.Ext.extExtension.ext.getModuleEntries env i do
+    let (ns, x) := match e with
+      | .global x => (none, x)
+      | .scoped ns x => (some ns, x)
+    let d := x.declName
+    if mine d then
+      let o := own.getD d {}
+      own := own.insert d (if ns.isNone then { o with ext := true, extNs := none } else
+        if o.ext then o else { o with ext := true, extNs := ns })
+    else other := other.push (d, "ext", ns, some x.priority)
+  return { own, elsewhere := other }
+
+/-- The module attributes of every module asked about, read once each. -/
+abbrev AttrCache := Std.HashMap Nat ModAttrs
+
+def ownAttrs (env : Environment) (cache : AttrCache) (n : Name) : OwnA × AttrCache :=
+  match env.getModuleIdxFor? n with
+  | none => ({}, cache)
+  | some i =>
+    match cache[i.toNat]? with
+    | some m => (m.own.getD n {}, cache)
+    | none => let m := ModAttrs.read env i; (m.own.getD n {}, cache.insert i.toNat m)
 
 def redStr (env : Environment) (n : Name) : String :=
   match getReducibilityStatusCore env n with
@@ -577,30 +619,19 @@ def redStr (env : Environment) (n : Name) : String :=
   | .instanceReducible => "instance_reducible"
   | .semireducible => "semireducible"
 
-/-- `simp`, `instance` and `ext` are true for an attribute that is in force wherever the declaration is imported,
-or inside one namespace (`scoped`, which then names the namespace per attribute). -/
-def Attrs.json (a : Attrs) (env : Environment) (n : Name) : Json := Id.run do
-  let simpG := a.simp.lemmaNames.contains (.decl n) || a.simp.lemmaNames.contains (.decl n (post := false))
-    || a.simp.lemmaNames.contains (.decl n (inv := true)) || a.simp.toUnfold.contains n
-  let instG := a.inst.instanceNames.find? n
-  let extG := a.ext.contains n && !a.extErased.contains n
+/-- `simp`, `instance` and `ext` are true for an attribute the declaring module attaches, in force wherever the
+declaration is imported or (`scoped`, which then names the namespace per attribute) inside one namespace. -/
+def OwnA.json (a : OwnA) (env : Environment) (n : Name) : Json := Id.run do
   let mut scopes : List (String × Json) := []
-  if let some ns := a.simpScoped[n]? then
-    if !simpG then scopes := scopes ++ [("simp", nameJ ns)]
-  if let some (ns, _) := a.instScoped[n]? then
-    if instG.isNone then scopes := scopes ++ [("instance", nameJ ns)]
-  if let some ns := a.extScoped[n]? then
-    if !extG then scopes := scopes ++ [("ext", nameJ ns)]
-  let prio : Json := match instG, a.instScoped[n]? with
-    | some e, _ => toJson e.priority
-    | none, some (_, p) => toJson p
-    | none, none => Json.null
+  if let some ns := a.simpNs then scopes := scopes ++ [("simp", nameJ ns)]
+  if let some ns := a.instNs then scopes := scopes ++ [("instance", nameJ ns)]
+  if let some ns := a.extNs then scopes := scopes ++ [("ext", nameJ ns)]
   let fields : List (String × Json) := [
-    ("simp", toJson (simpG || a.simpScoped.contains n)),
-    ("instance", toJson (instG.isSome || a.instScoped.contains n)),
-    ("inst_prio", prio),
+    ("simp", toJson a.simp),
+    ("instance", toJson a.inst.isSome),
+    ("inst_prio", match a.inst with | some p => toJson p | none => Json.null),
     ("reducibility", Json.str (redStr env n)),
-    ("ext", toJson (extG || a.extScoped.contains n))]
+    ("ext", toJson a.ext)]
   return Json.mkObj (if scopes.isEmpty then fields else fields ++ [("scoped", Json.mkObj scopes)])
 
 instance : MonadEnv (ReaderT Environment Id) where
@@ -626,12 +657,14 @@ def rangeJson (env : Environment) (n : Name) : Json :=
                          toJson r.selectionRange.pos.line, toJson r.range.pos.column, toJson r.range.endPos.column]
   | none => Json.null
 
-def kindOf (env : Environment) (ci : ConstantInfo) : String :=
+/-- `isInst`: the declaring module makes it an instance everywhere (`ownAttrs`; a `scoped` instance is a
+definition here, and `attrs.scoped` says where it is one), whatever module is imported beside it. -/
+def kindOf (env : Environment) (ci : ConstantInfo) (isInst : Bool) : String :=
   let n := ci.name
   match ci with
   | .axiomInfo _ => "axiom"
   | .defnInfo v =>
-    if Meta.isInstanceCore env n then "instance"
+    if isInst then "instance"
     else if v.hints.isAbbrev || getReducibilityStatusCore env n == .reducible then "abbrev" else "definition"
   | .thmInfo _ => "theorem"
   | .opaqueInfo _ => "opaque"
@@ -658,7 +691,7 @@ def bindJson (lps : Array Name) (ty : Expr) : Json × Array Name := Id.run do
 /-- What is read once for an environment (attributes) and once for a module (enclosing ranges). -/
 structure Ctx where
   env : Environment
-  attrs : Attrs
+  attrs : ModAttrs
   encl : Std.HashMap Name Name
 
 /-- One declaration's row, and every constant its skeletons name. -/
@@ -674,7 +707,8 @@ def constJson (cx : Ctx) (modName : Name) (ci : ConstantInfo) : IO (Json × Arra
     | .opaqueInfo v => some v.value
     | _ => none
   let red := redStr env n
-  let kind := kindOf env ci
+  let oa := cx.attrs.own.getD n {}
+  let kind := kindOf env ci (oa.inst.isSome && oa.instNs.isNone)
   let range := rangeJson env n
   let own := ownOf env cx.encl ci
   let projInfo := Environment.getProjectionFnInfo? env n
@@ -685,7 +719,7 @@ def constJson (cx : Ctx) (modName : Name) (ci : ConstantInfo) : IO (Json × Arra
     ("name", nameJ n), ("module", nameJ modName), ("kind", Json.str kind), ("reducibility", Json.str red),
     ("private", toJson (isPrivateName n)), ("auxiliary", toJson (own.kind == "generated")),
     ("parent", match own.parent with | some p => nameJ p | none => Json.null),
-    ("own", own.json), ("attrs", cx.attrs.json env n), ("axioms", toJson (axiomsOf env n)),
+    ("own", own.json), ("attrs", oa.json env n), ("axioms", toJson (axiomsOf env n)),
     ("projection", toJson projInfo.isSome),
     ("range", range), ("doc", toJson doc.isSome), ("levels", toJson lps.size),
     ("unsafe", toJson ci.isUnsafe), ("partial", toJson ci.isPartial),
@@ -749,7 +783,7 @@ def writeLines (out : System.FilePath) (lines : Array String) : IO Unit := do
 
 /-- The row of a constant outside the population: where the defining context stops (design §14).  `value_d`
 digests a definition's body with the names it mentions, or an inductive type's constructors; a proof has none. -/
-def externalJson (env : Environment) (n : Name) : Option Json := do
+def externalJson (env : Environment) (n : Name) (isInst : Bool) : Option Json := do
   let ci ← env.find? n
   let lps := ci.levelParams.toArray
   let tsk := skel lps ci.type
@@ -771,16 +805,24 @@ def externalJson (env : Environment) (n : Name) : Option Json := do
   return Json.mkObj [("name", nameJ n),
     ("root", match modName with | some m => Json.str m.getRoot.toString | none => Json.null),
     ("module", match modName with | some m => nameJ m | none => Json.null),
-    ("kind", Json.str (kindOf env ci)),
+    ("kind", Json.str (kindOf env ci isInst)),
     ("type", Json.mkObj [("d", Json.str tsk.h.kept), ("c", Json.arr (tsk.consts.map nameJ))]),
     ("value_d", valueD)]
 
 /-- Writes one module's rows; returns their number and the constants of other modules they name. -/
-def writeModule (env : Environment) (attrs : Attrs) (modName : Name)
+def writeModule (env : Environment) (modName : Name)
     (out : System.FilePath) : IO (Nat × Array Name) := do
   let some idx := env.getModuleIdx? modName | throw <| IO.userError s!"module {modName} is not in the environment"
   let md := env.header.moduleData[idx.toNat]!
+  let attrs := ModAttrs.read env idx
   let cx : Ctx := { env, attrs, encl := enclosers env md.constNames }
+  -- what this module attaches to declarations of other modules: its own addition, kept apart from their rows
+  let added := attrs.elsewhere.map fun (d, a, ns, prio) =>
+    let j := Json.mkObj [("name", nameJ d), ("attr", Json.str a), ("module", nameJ modName),
+      ("scoped", match ns with | some x => nameJ x | none => Json.null),
+      ("prio", match prio with | some x => toJson x | none => Json.null)]
+    (d.toString (escape := true) ++ "\t" ++ a, j.compress)
+  writeLines (out.withExtension "attr") ((added.qsort (fun a b => a.1 < b.1 || (a.1 == b.1 && a.2 < b.2))).map (·.2))
   let mut rows : Array (String × String) := #[]
   let mut seen : Std.HashSet Name := {}
   let mut outside : Array Name := #[]
@@ -814,16 +856,18 @@ unsafe def runList (list : System.FilePath) (population? : Option System.FilePat
     catch e =>
       IO.eprintln s!"IMPORT_FAILED {e}"
       return 3
-  let attrs := Attrs.read env
   let mut cache : Std.HashMap Name String := {}
+  let mut attrCache : AttrCache := {}
   for (m, o) in items do
-    let (k, outside) ← writeModule env attrs m o
+    let (k, outside) ← writeModule env m o
     -- beside the rows: the row of every constant of another module they name (a function of this
     -- module's imports alone, so it is reused with the rows)
     let mut ext : Array (String × String) := #[]
     for c in outside do
       if !cache.contains c then
-        if let some j := externalJson env c then cache := cache.insert c j.compress
+        let (oa, ac) := ownAttrs env attrCache c
+        attrCache := ac
+        if let some j := externalJson env c (oa.inst.isSome && oa.instNs.isNone) then cache := cache.insert c j.compress
       if let some l := cache[c]? then ext := ext.push (c.toString (escape := true), l)
     writeLines (o.withExtension "ext") ((ext.qsort (fun a b => a.1 < b.1)).map (·.2))
     IO.println s!"{m}\t{k}"
