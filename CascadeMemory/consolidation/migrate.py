@@ -918,13 +918,15 @@ def merge_sigma(A, B, ledger):
             "label": ledger.get("label"), "base": {}, "head": {}, "mapping": {"declarations": decls}}, pairs
 
 
-def certify(before, after, ledger, config=None):
+def certify(before, after, ledger, config=None, skip_modules=()):
     """The round's merges as σ (`merge_sigma`), and the comparison engine's verdict on the dumps before and after
     under it (DESIGN §12, preservation under the intended renaming, for merges).  Certified when every declaration
     before is M0 or M1 under σ, attributes unchanged, no axiom gained (one lost is recorded), nothing is unresolved, and every declaration after
     is σ of one before (two only when it is a survivor its copies were merged into).  A digest match cannot do
     this: a reference that now reaches a different constant of the same structure (a shadowing alias, a substituted
-    survivor) is equal by digest and differs under σ.  `ledger` is the round's ledger document or its path."""
+    survivor) is equal by digest and differs under σ.  `ledger` is the round's ledger document or its path.
+    `skip_modules` are modules declared as history (negative_controls.json), meant to stop compiling: their
+    declarations are counted as excluded, not compared."""
     import compare
     doc = ledger if isinstance(ledger, dict) else json.loads(pathlib.Path(ledger).read_text(encoding="utf-8"))
     A, B = compare.as_facts(before), compare.as_facts(after)
@@ -942,7 +944,12 @@ def certify(before, after, ledger, config=None):
     problems = collections.defaultdict(list)
     classes = collections.Counter()
     fewer = []
+    skip = set(skip_modules)
+    skipped = {d["name"] for F in (A, B) for d in F.decls if d["module"] in skip}
+    out["excluded_as_history"] = len(skipped)
     for rec in res.get("records", []):
+        if rec["name"] in skipped:
+            continue
         if rec.get("status") == "unresolved":
             problems["unresolved: " + str((rec.get("reason") or {}).get("kind"))].append(rec["name"])
             continue
@@ -978,6 +985,8 @@ def certify(before, after, ledger, config=None):
         return depth < 8 and compare.is_artifact(B.decls[j]) and len(pj) == 1 and accounted(pj[0], depth + 1)
     for j, src in enumerate(sources):
         name = B.decls[j]["name"]
+        if name in skipped:
+            continue
         if not src:
             if accounted(j):
                 regenerated.append(name)

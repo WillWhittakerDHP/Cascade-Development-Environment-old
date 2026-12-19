@@ -2426,7 +2426,9 @@ def one_round(a, cp, state, T, sv, identity, whole):
     # reference that now reaches a different constant of the same structure (a shadowing alias, a substituted
     # survivor); σ can: under it the reference should reach σ of what it reached before.
     stage("certifying the round's merges under σ (compare.py)")
-    cert = migrate.certify(rdir / "dump-before", DATA / "dump", ledger)
+    history = {row.get("module") for row in (tree.read_json(rdir / "dump-before" / "INDEX.json").get("units") or {}).values()
+               if row.get("file") in declared or (row.get("file") or "").removeprefix(tree.TREE_PREFIX) in declared}
+    cert = migrate.certify(rdir / "dump-before", DATA / "dump", ledger, skip_modules=history - {None})
     tree.write_json(rdir / "certificate.json", cert)
     if not cert["certified"]:
         raise Halt("stopped", f"round {n}: the comparison under σ does not certify the round's merges "

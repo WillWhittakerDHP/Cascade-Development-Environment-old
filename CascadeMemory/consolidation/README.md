@@ -603,7 +603,7 @@ deleted copy maps to its survivor, and each declaration generated under a copy m
 survivor. It then has `compare.py` compare the dumps before and after under σ. The round stays only when every
 declaration is M0 or M1, no attribute differs, no axiom is gained, nothing is unresolved, and every declaration after
 the round is σ of one before. Equation lemmas Lean generates on demand in a consumer are accounted with their
-parents. An axiom lost (a survivor whose proof needs fewer) is recorded in the certificate (`fewer_axioms`), not
+parents. Declarations of files declared as history in `negative_controls.json` are excluded (counted, not compared). An axiom lost (a survivor whose proof needs fewer) is recorded in the certificate (`fewer_axioms`), not
 refused. A digest check cannot see a reference that now reaches another constant of the same structure, such as a
 shadowing alias or a substituted survivor; σ can. The certificate is `rounds/rN/certificate.json`, and the ledger's
 `authority.certificate` carries its classes and key.
