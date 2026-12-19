@@ -342,6 +342,30 @@ class RelocationTest(unittest.TestCase):
         self.assertEqual(lay.prefix, ["CascadeMemory"])
 
 
+    # found on the real tree's layout batch: a file joining the population, names Lean derives from the module,
+    # `open X in term` on one line, dotted names in an open list
+    def test_layout_joins_files_and_follows_module_derived_names(self):
+        f = self.fixture(JOIN)
+        S = "CascadeMemory/Successor/"
+        to = {"tree_root": "CascadeMemory", "module_root": ".", "exclude": ["consolidation"]}
+        mods = {m: "CascadeMemory.Successor." + m for m in ("M.Mac", "N.Inst", "M.Use")}
+        res = f.apply(self.setup, dict(spec(modules=mods), to_layout=to))
+        self.kept(res)
+        self.assertIn("import CascadeMemory.Successor.M.Mac", f.text(S + "N/Inst.lean"))
+        self.assertEqual(f.text(S + "M/Use.lean"), JOIN[S + "M/Use.lean"].replace("import N.Inst", "import "
+                                                                                  "CascadeMemory.Successor.N.Inst"))
+        entry = f.store.entries()[-1]
+        joined = entry["evidence"]["joined"]
+        self.assertEqual([j["file"] for j in joined], ["CascadeMemory/Corpus/Lonely.lean"])
+        self.assertEqual(joined[0]["sha256"], tree.file_sha(f.repo / "CascadeMemory/Corpus/Lonely.lean"))
+        decls = {(d["old"], d["new"]) for d in entry["mapping"]["declarations"]}
+        # Lean adds the module root when the base name is held under another root, `_1` under the same one
+        self.assertIn(("Mac.instInhabitedCol_n", "Mac.instInhabitedCol_1"), decls)
+        self.assertIn(("Mac.instNonemptyCol_n", "Mac.instNonemptyCol_1"), decls)        # a Prop instance: a theorem
+        self.assertTrue(any(o == "Mac._aux_M_Mac___macroRules_Mac_termTwice!__1" and
+                            n == "Mac._aux_CascadeMemory_Successor_M_Mac___macroRules_Mac_termTwice!__1"
+                            for o, n in decls), decls)
+
     # set-aside (lead's ruling 1): history, controls, pinned and tooling leave the population verbatim
     def test_set_aside_then_layout(self):
         f = self.fixture(SET_ASIDE, may_fail=("Old/Broken.lean",), compiled=COMPILED)
@@ -441,6 +465,24 @@ class RelocationTest(unittest.TestCase):
         self.assertTrue(any(e["old"] == "Sp.instInhabitedCol" and e["new"] == "New.One.instInhabitedCol" for e in mv), mv)
         self.assertFalse(any(e["old_module"] == "CascadeMemory.Inherited.I" for e in mv))
 
+
+JOIN = {
+    "CascadeMemory/Successor/M/Mac.lean": "namespace Mac\n"
+    "inductive Col | red | blue deriving DecidableEq\n"
+    "instance : Inhabited Col := ⟨.red⟩\n"
+    "instance : Nonempty Col := ⟨.red⟩\n"
+    "syntax \"twice! \" term : term\n"
+    "macro_rules | `(twice! $x) => `($x + $x)\n"
+    "def four : Nat := twice! 2\n"
+    "def five : Nat := open Nat in succ (4)\n"
+    "def Col.flip : Col → Col | .red => .blue | .blue => .red\n"
+    "end Mac\n",
+    "CascadeMemory/Successor/N/Inst.lean": "import M.Mac\nnamespace Mac\ninstance : Inhabited Col := ⟨.blue⟩\n"
+    "instance : Nonempty Col := ⟨.blue⟩\nend Mac\n",
+    "CascadeMemory/Successor/M/Use.lean": "import N.Inst\nopen Mac (Col Col.flip)\n"
+    "example : Col.flip .red = .blue := rfl\nexample : Mac.four = 4 := rfl\n",
+    "CascadeMemory/Corpus/Lonely.lean": "def lonely : Nat := 7\n",
+}
 
 SET_ASIDE = dict(LEGACY)
 SET_ASIDE.update({
