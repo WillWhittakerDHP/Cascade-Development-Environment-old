@@ -1,6 +1,11 @@
 {
  "done": [
   {
+   "from": "CascadeMemory/Corpus/SameStatement.lean",
+   "reason": "tooling",
+   "to": "CascadeMemory/Tooling/SameStatement.lean"
+  },
+  {
    "from": "CascadeMemory/Successor/Atlas/lean/1.0.1/BuildIndex.lean",
    "reason": "history",
    "to": "CascadeMemory/History/Atlas/lean/1.0.1/BuildIndex.lean"
@@ -428,24 +433,18 @@
   "overrides_sha256": "94efdad7c97ae81b94bf0f78aa8e3294925f756a1578bc241ea11eccc2466a7f",
   "plan": "/home/user/wt/org/plan.json",
   "plan_sha256": "9f58dfd1be79c07dad67998b28d919487f0a5960110a6614237dda7a0859220c",
-  "tool": "8290aa17a26c9b3a6cc6e362f87f68afde6289679aaae7525af4da5294b101a7"
+  "tool": "687316de2635ee1e28da9bbd0d314af80a7bc4a1761bb881541db3d5ae921089"
  },
  "removed_from_population": [],
  "schema": "CE38-ORGANIZATION-MOVES-1",
  "set_aside": {
-  "after_layout": [
-   {
-    "from": "CascadeMemory/Corpus/SameStatement.lean",
-    "reason": "tooling",
-    "to": "CascadeMemory/Tooling/SameStatement.lean"
-   }
-  ],
+  "after_layout": [],
   "after_sigma": [
    {
     "from": "CascadeMemory/Successor/B050/PrintStatements.lean",
     "imports": [
-     "B050.LeastReport",
-     "B050.Disturb"
+     "CascadeMemory.Successor.B050.LeastReport",
+     "CascadeMemory.Successor.B050.Disturb"
     ],
     "reason": "tooling",
     "to": "CascadeMemory/Tooling/PrintStatements.lean"
@@ -453,7 +452,7 @@
    {
     "from": "CascadeMemory/Successor/COMMISSIONS/B1-A02/critic-1/Deps.lean",
     "imports": [
-     "COMMISSIONS.«B1-A02».SeparatorBridge"
+     "CascadeMemory.Successor.COMMISSIONS.«B1-A02».SeparatorBridge"
     ],
     "reason": "tooling",
     "to": "CascadeMemory/Tooling/Deps.lean"
@@ -461,9 +460,9 @@
    {
     "from": "CascadeMemory/Successor/COMMISSIONS/B3-A07/attribution/Attribution.lean",
     "imports": [
-     "COMMISSIONS.«B3-A07».attribution.Kinds",
-     "COMMISSIONS.«B3-A07».attribution.Existence",
-     "COMMISSIONS.«B3-A07».attribution.Presentations"
+     "CascadeMemory.Successor.COMMISSIONS.«B3-A07».attribution.Kinds",
+     "CascadeMemory.Successor.COMMISSIONS.«B3-A07».attribution.Existence",
+     "CascadeMemory.Successor.COMMISSIONS.«B3-A07».attribution.Presentations"
     ],
     "reason": "tooling",
     "to": "CascadeMemory/Tooling/Attribution.lean"
@@ -471,9 +470,9 @@
    {
     "from": "CascadeMemory/Successor/RECOVERIES/gen9-coverage/lean/Audit.lean",
     "imports": [
-     "RECOVERIES.«gen9-coverage».lean.Gen9Coverage.ObservationCoverage",
-     "RECOVERIES.«gen9-coverage».lean.Gen9Coverage.TestContract",
-     "RECOVERIES.«gen9-coverage».lean.Gen9Coverage.KindsOfChange"
+     "CascadeMemory.Successor.RECOVERIES.«gen9-coverage».lean.Gen9Coverage.ObservationCoverage",
+     "CascadeMemory.Successor.RECOVERIES.«gen9-coverage».lean.Gen9Coverage.TestContract",
+     "CascadeMemory.Successor.RECOVERIES.«gen9-coverage».lean.Gen9Coverage.KindsOfChange"
     ],
     "reason": "tooling",
     "to": "CascadeMemory/Tooling/Gen9CoverageAudit.lean"
@@ -481,9 +480,9 @@
    {
     "from": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/lean/Audit.lean",
     "imports": [
-     "RECOVERIES.«gen9-recovery».lean.Gen9Recovery.NecessaryObservations",
-     "RECOVERIES.«gen9-recovery».lean.Gen9Recovery.RepeatedChanges",
-     "RECOVERIES.«gen9-recovery».lean.Gen9Recovery.FiniteViews"
+     "CascadeMemory.Successor.RECOVERIES.«gen9-recovery».lean.Gen9Recovery.NecessaryObservations",
+     "CascadeMemory.Successor.RECOVERIES.«gen9-recovery».lean.Gen9Recovery.RepeatedChanges",
+     "CascadeMemory.Successor.RECOVERIES.«gen9-recovery».lean.Gen9Recovery.FiniteViews"
     ],
     "reason": "tooling",
     "to": "CascadeMemory/Tooling/Gen9RecoveryAudit.lean"
@@ -491,8 +490,8 @@
    {
     "from": "CascadeMemory/Successor/RECOVERIES/register-recovery/lean/Audit.lean",
     "imports": [
-     "RECOVERIES.«register-recovery».lean.RegisterRecovery.Renaming",
-     "RECOVERIES.«register-recovery».lean.RegisterRecovery.RenamingOrg"
+     "CascadeMemory.Successor.RECOVERIES.«register-recovery».lean.RegisterRecovery.Renaming",
+     "CascadeMemory.Successor.RECOVERIES.«register-recovery».lean.RegisterRecovery.RenamingOrg"
     ],
     "reason": "tooling",
     "to": "CascadeMemory/Tooling/RegisterRecoveryAudit.lean"
@@ -500,8 +499,8 @@
    {
     "from": "CascadeMemory/Successor/Research/A008/AxiomsCritic.lean",
     "imports": [
-     "Research.A008.CriticPartner",
-     "Research.A008.PartnerTotal"
+     "CascadeMemory.Successor.Research.A008.CriticPartner",
+     "CascadeMemory.Successor.Research.A008.PartnerTotal"
     ],
     "reason": "tooling",
     "to": "CascadeMemory/Tooling/AxiomsCritic.lean"
@@ -509,9 +508,9 @@
    {
     "from": "CascadeMemory/Successor/Research/MinimalFailure.lean",
     "imports": [
-     "Research.MinimalFailure.Basic",
-     "Research.MinimalFailure.Offsets",
-     "Research.MinimalFailure.Occurrences"
+     "CascadeMemory.Successor.Research.MinimalFailure.Basic",
+     "CascadeMemory.Successor.Research.MinimalFailure.Offsets",
+     "CascadeMemory.Successor.Research.MinimalFailure.Occurrences"
     ],
     "reason": "tooling",
     "to": "CascadeMemory/Tooling/MinimalFailure.lean"
