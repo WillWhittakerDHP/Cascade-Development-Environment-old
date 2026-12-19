@@ -43,6 +43,16 @@ def byCases : Nat → Nat
   | 0 => 1
   | n+1 => double n
 def unused : Nat := 5
+inductive Mode where
+  | stop | ask
+def Mode.flip : Mode → Mode
+  | .stop => .ask
+  | .ask => .stop
+theorem Mode.flip_flip (m : Mode) : m.flip.flip = m := by
+  cases m with
+  | stop => rfl
+  | ask => rfl
+theorem double_zero : @double 0 = 0 := rfl
 end Alg
 namespace Other
 def g (n : Nat) : Nat := n

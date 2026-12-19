@@ -136,17 +136,22 @@ def load_rows(dump, tiers=None):
         mod = u.get("module") or u.get("modpath", "").replace("/", ".")
         with open(dump / u["dump"], encoding="utf-8") as stream:
             for line in stream:
-                r = json.loads(line)
-                own = r.get("own") if isinstance(r.get("own"), dict) else None
-                kind = (own or {}).get("kind") or ("generated" if r.get("auxiliary") or r.get("kind") in
-                                                   ("constructor", "recursor") else "authored")
-                parent = (own or {}).get("parent") or r.get("parent") or (r.get("induct") if kind == "generated" else None)
-                rows.append({"name": r["name"], "module": r.get("module") or mod, "kind": r.get("kind"),
-                             "own": kind, "parent": parent, "private": bool(r.get("private")) or r["name"].startswith("_private."),
-                             "td": (r.get("type") or {}).get("d"), "vd": (r.get("value") or {}).get("d"),
-                             "tc": (r.get("type") or {}).get("c") or [], "tier": u.get("tier"), "unit": uid,
-                             "file": u.get("file")})
+                rows.append(norm_row(json.loads(line), mod, u.get("tier"), uid, u.get("file")))
     return index, units, rows
+
+
+def norm_row(r, module=None, tier=None, unit=None, file=None):
+    """One declaration as relocation reads it, from a dumped row (facts version 1 or 2) or a row already read."""
+    if "td" in r and isinstance(r.get("own"), str):
+        return r
+    own = r.get("own") if isinstance(r.get("own"), dict) else None
+    kind = (own or {}).get("kind") or ("generated" if r.get("auxiliary") or r.get("kind") in
+                                       ("constructor", "recursor") else "authored")
+    parent = (own or {}).get("parent") or r.get("parent") or (r.get("induct") if kind == "generated" else None)
+    return {"name": r["name"], "module": r.get("module") or module, "kind": r.get("kind"), "own": kind,
+            "parent": parent, "private": bool(r.get("private")) or r["name"].startswith("_private."),
+            "td": (r.get("type") or {}).get("d"), "vd": (r.get("value") or {}).get("d"),
+            "tc": (r.get("type") or {}).get("c") or [], "tier": tier, "unit": unit, "file": file}
 
 
 def facts_digest(rows):
@@ -1598,9 +1603,10 @@ def plan_map(plan_doc):
 
 
 def _rows_of(x, tiers=None):
+    """Rows from a dump directory, or a list of rows (dumped rows, or rows `load_rows` read)."""
     if isinstance(x, (str, pathlib.Path)):
         return load_rows(x, tiers)[2]
-    return list(x)
+    return [norm_row(r) for r in x]
 
 
 def final_name_check(corpus_facts, foundation_facts, plan, corpus_sigma=None):
