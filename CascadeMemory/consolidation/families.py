@@ -58,6 +58,8 @@ class Population:
                     for part in ("type", "value"):
                         if part in d:
                             d[part]["c"] = [intern(c) for c in d[part]["c"]]
+                            if "nl" in d[part]:
+                                d[part]["nl"] = [intern(c) for c in d[part]["nl"]]
                     self.decls.append(d)
                     self.by_name.setdefault(d["name"], []).append(d["i"])
         self.closure = {}
@@ -103,14 +105,14 @@ class Population:
 
 def content_consts(d):
     """The constant lists a declaration's canonical digest depends on."""
-    lists = [d["type"]["c"]]
+    lists = [d["type"]["c"], d["type"].get("nl", ())]
     k = d["kind"]
     if k in ("definition", "abbrev", "instance") and "value" in d:
-        lists.append(d["value"]["c"])
+        lists += [d["value"]["c"], d["value"].get("nl", ())]
     elif k in ("structure", "inductive"):
         own = set(d.get("all", [d["name"]]))
         for c in d.get("ctors", []):
-            lists.append([x for x in c.get("c", []) if x not in own])
+            lists.append([x for x in c.get("c", []) + c.get("nl", []) if x not in own])
     elif k == "constructor":
         lists.append([d["induct"]])
     return lists
@@ -195,22 +197,32 @@ class Canon:
     def consts(self, names, unit, place=None):
         return ",".join(self.const(c, unit, place) for c in names)
 
+    def refs(self, sk, unit, place=None):
+        """A skeleton's references: its constants, and the name literals that name constants (Dump.lean `nl`),
+        each by what it is.  Without name literals this is `consts` of the constants alone."""
+        out = self.consts(sk["c"], unit, place)
+        if sk.get("nl"):
+            out += "|nl:" + self.consts(sk["nl"], unit, place)
+        return out
+
     def _one(self, d, place):
         pop, unit, k = self.pop, d["unit"], d["kind"]
         if not self.structural(pop.tier[unit]):
             return "n:" + d["name"]
         t = d["type"]
         if k == "theorem":
-            return h("T", t["d"], self.consts(t["c"], unit, place))
+            return h("T", t["d"], self.refs(t, unit, place))
         if k in ("definition", "abbrev", "instance") and "value" in d:
             v = d["value"]
-            return h("D", t["d"], self.consts(t["c"], unit, place), v["d"], self.consts(v["c"], unit, place))
+            return h("D", t["d"], self.refs(t, unit, place), v["d"], self.refs(v, unit, place))
         if k in ("structure", "inductive"):
             own = {n: f"self:{j}" for j, n in enumerate(d.get("all", [d["name"]]))}
-            parts = ["I", str(d.get("params")), str(d.get("indices")), t["d"], self.consts(t["c"], unit, place)]
+            parts = ["I", str(d.get("params")), str(d.get("indices")), t["d"], self.refs(t, unit, place)]
             for c in d.get("ctors", []):
                 parts.append(c.get("d", "?"))
                 parts.append(",".join(own[x] if x in own else self.const(x, unit, place) for x in c.get("c", [])))
+                if c.get("nl"):
+                    parts.append("nl:" + ",".join(own[x] if x in own else self.const(x, unit, place) for x in c["nl"]))
                 if self.labels:
                     parts.append("label:" + c.get("label", ""))
             if self.labels and d.get("struct_fields"):
@@ -219,36 +231,36 @@ class Canon:
         if k == "constructor":
             return h("C", self.const(d["induct"], unit, place), str(d.get("cidx")))
         if k == "recursor":
-            return h("R", t["d"], self.consts(t["c"], unit, place))
+            return h("R", t["d"], self.refs(t, unit, place))
         return h("N", d["name"])            # axiom, opaque, quot: a name
 
     # digests of parts, comparable with declaration digests of the same variant
     def statement(self, sk, unit):
         """A closed statement (a theorem's type, or one derived from it) as a theorem digest."""
-        return h("T", sk["d"], self.consts(sk["c"], unit))
+        return h("T", sk["d"], self.refs(sk, unit))
 
     def statement0(self, sk, unit):
-        return h("T0", sk["d0"], self.consts(sk["c"], unit))
+        return h("T0", sk["d0"], self.refs(sk, unit))
 
     def loose(self, d):
         """A definition or type with binder info and universe levels erased (its constants stay exact)."""
         unit, t = d["unit"], d["type"]
         if d["kind"] in ("structure", "inductive"):
             own = {n: f"self:{j}" for j, n in enumerate(d.get("all", [d["name"]]))}
-            parts = ["I0", str(d.get("params")), str(d.get("indices")), t["d0"], self.consts(t["c"], unit)]
+            parts = ["I0", str(d.get("params")), str(d.get("indices")), t["d0"], self.refs(t, unit)]
             for c in d.get("ctors", []):
                 parts += [c.get("d0", "?"), ",".join(own[x] if x in own else self.const(x, unit) for x in c.get("c", [])),
                           "label:" + c.get("label", "")]
             return h(*parts, "fields:" + ",".join(d.get("struct_fields") or []))
         v = d.get("value", {"d0": "", "c": []})
-        return h("D0", t["d0"], self.consts(t["c"], unit), v["d0"], self.consts(v["c"], unit))
+        return h("D0", t["d0"], self.refs(t, unit), v["d0"], self.refs(v, unit))
 
     def proof(self, d):
-        return h("P", d["value"]["d"], self.consts(d["value"]["c"], d["unit"])) if "value" in d else None
+        return h("P", d["value"]["d"], self.refs(d["value"], d["unit"])) if "value" in d else None
 
     def expr(self, sk, unit):
         """An open expression (a side, a definition's body): variables by first occurrence."""
-        return h("E", sk["d"], self.consts(sk["c"], unit))
+        return h("E", sk["d"], self.refs(sk, unit))
 
 
 class Analysis:
@@ -372,9 +384,10 @@ class Analysis:
         uses = [set() for _ in D]
         for d in D:
             me = root[d["i"]]
-            names = set(d["type"]["c"])
+            names = set(d["type"]["c"]) | set(d["type"].get("nl", ()))
             if "value" in d:
                 names.update(d["value"]["c"])
+                names.update(d["value"].get("nl", ()))
             for c in d.get("ctors", []):
                 names.update(c.get("c", []))
             for c in names:
