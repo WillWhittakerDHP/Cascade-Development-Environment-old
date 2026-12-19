@@ -372,7 +372,7 @@ class RelocationTest(unittest.TestCase):
         S = "CascadeMemory/Successor/"
         sigma = spec(declarations={"H.h": "K.h", "H.n": "K.n", "Fl.Flags": "Fl2.Flags"},
                      namespaces={"Outer": "Cascade.Outer", "Outer.Inner": "Cascade.Elsewhere.Inner", "S": "Cascade.S",
-                                 "V": "Cascade.V"})
+                                 "V": "Cascade.V", "Outer2": "Cascade.Outer2", "Outer2.Inner2": "Cascade.Away.Inner2"})
         res = f.apply(self.setup, sigma)
         self.kept(res)
         use, nest, cmd = f.text(S + "H/Use.lean"), f.text(S + "N/Nest.lean"), f.text(S + "M/Cmd.lean")
@@ -383,6 +383,12 @@ class RelocationTest(unittest.TestCase):
         # a namespace sent outside the one enclosing it: closed, opened by its new name, reopened
         self.assertIn("end Cascade.Outer\nnamespace Cascade.Elsewhere.Inner\nopen H\n", nest)
         self.assertIn("end Cascade.Elsewhere.Inner\nnamespace Cascade.Outer\nopen H\n", nest)
+        # … under a section and a `variable`, an explicit open list in force
+        nest2 = f.text(S + "N/Nest2.lean")
+        self.assertIn("end\nend Cascade.Outer2\nnamespace Cascade.Away.Inner2\nopen H (f g)\nvariable (k : Nat)\n"
+                      "noncomputable section\n", nest2)
+        self.assertIn("end\nend Cascade.Away.Inner2\nnamespace Cascade.Outer2\nopen H (f g)\nvariable (k : Nat)\n"
+                      "noncomputable section\n", nest2)
         # unreferenced full names: a command's argument, a name literal, a macro body; a macro's local is left
         self.assertIn("#exists K.h", cmd)
         self.assertIn("def lit : Lean.Name := `K.h", cmd)
@@ -517,9 +523,13 @@ SCOPES = {
     "namespace S\ndef 𝒜₁ : Nat := 4\nend S\n",
     "CascadeMemory/Successor/H/Use.lean": "import H.Base\nopen H (f g\n  h)\ndef total : Nat := f + g + h\n"
     "namespace Fl\ndef flip (x : Flags) : Flags := fun k => !x k\nend Fl\n"
-    "def dec (a b : V.VP) : Bool := decide (a = b)\n",
+    "def dec (a b : V.VP) : Bool := decide (a = b)\n"
+    "theorem tot : total - f - g =\n    h := rfl\n",
     "CascadeMemory/Successor/N/Nest.lean": "import H.Base\nnamespace Outer\nopen H\ndef a : Nat := f\n"
     "namespace Inner\ndef b : Nat := a + g\nend Inner\ndef c : Nat := Inner.b + f\nend Outer\n",
+    "CascadeMemory/Successor/N/Nest2.lean": "import H.Base\nnamespace Outer2\nopen H (f g)\nvariable (k : Nat)\n"
+    "noncomputable section\nnamespace Inner2\ndef b2 : Nat := f + k\nend Inner2\ndef c2 : Nat := Inner2.b2 k + g\nend\n"
+    "end Outer2\n",
     "CascadeMemory/Successor/M/Cmd.lean": "import Lean\nimport H.Base\nopen Lean Elab Command in\n"
     "elab \"#exists \" id:ident : command => do\n  let n := id.getId\n"
     "  unless (← getEnv).contains n do throwError \"missing {n}\"\n"

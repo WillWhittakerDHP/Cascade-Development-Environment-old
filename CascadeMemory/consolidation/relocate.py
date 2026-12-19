@@ -1235,73 +1235,168 @@ class Planner:
         return changed
 
     SCOPE_REPLAY = re.compile(r"^(?:universe|set_option)\b")
-    SCOPE_OTHER = re.compile(r"^(?:variable|include|omit|export|local|scoped|attribute|notation|infix|infixl|infixr|"
-                             r"prefix|postfix|macro|syntax|open|noncomputable\s+section|section)\b")
+    SCOPE_OTHER = re.compile(r"^(?:include|omit|export|local|scoped|attribute|notation|infix|infixl|infixr|"
+                             r"prefix|postfix|macro|syntax)\b")
 
     def _reopen(self, rel, src, b, nf, module, new_rel, edits):
         """A namespace σ sends outside the namespace that encloses it in the file: close the enclosing namespaces
-        before it and reopen them after it, `namespace NF` … `end NF` between, repeating in both places the `open`,
-        `universe` and `set_option` lines in force at that level (an `open` by the full new names of what it
-        opened).  None when done, else why not (a section or a `variable` in force, an unclosed block…)."""
+        and sections before it and reopen them after it, `namespace NF` … `end NF` between.  The lines in force at
+        each enclosing level are repeated, inside NF and where the levels are reopened: `open` by the full new
+        names of what it opened (an explicit list grouped by where its names went), `variable` with each name
+        written as it resolves in the context it is repeated in, `universe` and `set_option` as written; a
+        section is reopened as it was opened (`noncomputable section`).  None when done, else why not."""
         if not b.get("end_span") or b.get("end") is None:
             return "it is not closed"
         allb = src.blocks + [dict(u, end=None) for u in src.unclosed]
         enc = sorted((e for e in allb if e["line"] < b["line"] and (e.get("end") is None or e["end"] > b["end"])),
                      key=lambda e: e["line"])
-        if any(e["kind"] != "namespace" for e in enc):
-            return "a section encloses it"
         if not enc:
             return "nothing encloses it"
         if any(e["line"] in new_rel.get("reopened", ()) for e in enc):
             return "an enclosing namespace is itself reopened"
+        if any(e["kind"] == "section" and e.get("end") is None for e in enc):
+            return "an unclosed section encloses it"
+        new_module = self.module_map.get(module, module)
         closed = [c for c in allb if c["line"] > enc[0]["line"] and c.get("end") is not None and c["end"] < b["line"]]
         opens_at = {o["line"]: o for o in src.opens}
-        replay, skip = [], set()
+        skip = set()
         for o in src.opens:
-            for k in range(o["line"] + 1, o.get("last", o["line"]) + 1):
-                skip.add(k)
-        for ln in range(enc[0]["line"] + 1, b["line"]):
+            skip.update(range(o["line"] + 1, o.get("last", o["line"]) + 1))
+        items = []                  # (level, kind, payload)
+        ln = enc[0]["line"] + 1
+        while ln < b["line"]:
+            level = max(i for i, e in enumerate(enc) if e["line"] < ln)
             if ln in skip or any(c["line"] <= ln <= c["end"] for c in closed) or any(e["line"] == ln for e in enc):
+                ln += 1
                 continue
-            t = src.lines[ln].strip()
-            if not t:
+            raw = src.lines[ln]
+            t = raw.strip()
+            if not t or raw[:1].isspace():
+                ln += 1
                 continue
             if ln in opens_at:
                 o = opens_at[ln]
-                if o["inline"]:
-                    continue
-                if o["kind"] != "open" or o["names"] is not None or o["hiding"] or o["renaming"]:
-                    return "an open line with a list, or an export, in force"
-                targets = []
-                for _, _, tok in o["spans"]:
-                    got = self.old_names.resolve_ns(tok, o["ns"], self._opened(src, o))
-                    if not got:
-                        return f"an open of {tok}, which the model cannot resolve, in force"
-                    for t0 in got:
-                        nt = self._open_new(t0, module) or [t0]
-                        if t0 in self.new_names.namespaces and t0 not in nt:
-                            nt = [t0] + nt
-                        targets += [x for x in nt if x not in targets]
-                replay.append(("open scoped " if o["scoped"] else "open ") + " ".join(join(parts(x)) for x in targets))
+                if not o["inline"]:
+                    if o["kind"] != "open" or o["hiding"] or o["renaming"]:
+                        return "an export, or an open with hiding or renaming, in force"
+                    lines = self._open_replay(src, o, module)
+                    if lines is None:
+                        return f"an open line the model cannot repeat in force (line {ln + 1})"
+                    items += [(level, "text", x) for x in lines]
+            elif t.startswith("variable") and re.match(r"variable\b", t):
+                stop = src._command_end(ln)
+                items.append((level, "variable", (src.starts[ln], src.starts[stop] if stop < len(src.starts)
+                                                  else len(src.text), src.context(src.starts[ln])[1])))
+                ln = stop
+                continue
             elif self.SCOPE_REPLAY.match(t):
-                if re.search(r"\sin\s*$", t) or re.search(r"\sin\s", t):
-                    continue
-                replay.append(t)
+                if not re.search(r"\sin(\s|$)", t):
+                    items.append((level, "text", t))
             elif self.SCOPE_OTHER.match(t):
                 return f"`{t.split()[0]}` in force at the enclosing level"
-        rels = [new_rel.get(e["line"], e["name"]) for e in enc]
-        tail = "".join("\n" + r for r in replay)
+            ln += 1
+
+        def render(level_ctx):
+            out = {}
+            for level, kind, payload in items:
+                if kind == "text":
+                    out.setdefault(level, []).append(payload)
+                    continue
+                txt = self._variable_text(rel, src, payload, level_ctx(level), module, new_module)
+                if txt is None:
+                    return None
+                out.setdefault(level, []).append(txt)
+            return out
+
+        nfw = join(parts(nf))
+        inside = render(lambda level: nf)
+        outside = render(lambda level: self.ex.namespace(enc[level]["full"], module) if enc[level]["full"] else "")
+        if inside is None or outside is None:
+            return "a `variable` line whose names the model cannot write in the new context"
+        heads = [("namespace " + new_rel.get(e["line"], e["name"])) if e["kind"] == "namespace"
+                 else src.lines[e["line"]].strip() for e in enc]
+        ends = [("end " + new_rel.get(e["line"], e["name"])) if e["kind"] == "namespace"
+                else ("end " + e["name"] if e["name"] else "end") for e in enc]
+        sections = [i for i, e in enumerate(enc) if e["kind"] == "section"]
+        open_nf = [f"namespace {nfw}"]
+        for i in range(len(enc)):
+            if i in sections:
+                open_nf.append(heads[i])
+            open_nf += inside.get(i, [])
+        close_nf = [ends[i] for i in reversed(sections)] + [f"end {nfw}"]
+        reopen = []
+        for i in range(len(enc)):
+            reopen.append(heads[i])
+            reopen += outside.get(i, [])
         ns_line, end_line = src.line_of(b["name_span"][0]), b["end"]
         ns_kw = src.starts[ns_line] + (len(src.lines[ns_line]) - len(src.lines[ns_line].lstrip()))
         end_kw = src.starts[end_line] + (len(src.lines[end_line]) - len(src.lines[end_line].lstrip()))
         if not src.text[ns_kw:].startswith("namespace") or not src.text[end_kw:].startswith("end"):
             return "its namespace or end line is not plain"
-        nfw = join(parts(nf))
-        edits.append((ns_kw, b["name_span"][1], "\n".join(f"end {r}" for r in reversed(rels)) +
-                      f"\nnamespace {nfw}" + tail, "namespace (reopened outside)"))
-        edits.append((end_kw, b["end_span"][1], f"end {nfw}\n" + "\n".join(f"namespace {r}" for r in rels) + tail,
-                      "end (reopened outside)"))
+        edits.append((ns_kw, b["name_span"][1], "\n".join(list(reversed(ends)) + open_nf),
+                      "namespace (reopened outside)"))
+        edits.append((end_kw, b["end_span"][1], "\n".join(close_nf + reopen), "end (reopened outside)"))
         return None
+
+    def _open_replay(self, src, o, module):
+        """An `open` line in force, as lines that open the same things by their full new names, or None."""
+        targets = []
+        for _, _, tok in o["spans"]:
+            got = self.old_names.resolve_ns(tok, o["ns"], self._opened(src, o))
+            if not got:
+                return None
+            for t0 in got:
+                nt = self._open_new(t0, module) or [t0]
+                if t0 in self.new_names.namespaces and t0 not in nt:
+                    nt = [t0] + nt
+                targets += [x for x in nt if x not in targets]
+        kw = "open scoped " if o["scoped"] else "open "
+        if o["names"] is None:
+            return [kw + " ".join(join(parts(x)) for x in targets)]
+        if len(o["spans"]) != 1:
+            return None
+        t = (self.old_names.resolve_ns(o["spans"][0][2], o["ns"], self._opened(src, o)) or [None])[0]
+        groups, order = {}, []
+        for w in o["names"]:
+            c = name_join(parts(t) + parts(w))
+            if c in self.changed and not unmangle(c)[0]:
+                n = parts(self.changed[c])
+                ns_new, last = name_join(n[:-len(parts(w))]), join(n[-len(parts(w)):])
+            elif c in self.old_names.public:
+                ns_new, last = self.ex.namespace(t, module), w
+            else:
+                return None
+            if ns_new not in groups:
+                order.append(ns_new)
+            groups.setdefault(ns_new, []).append(last)
+        return [f"{kw}{join(parts(ns))} ({' '.join(groups[ns])})" for ns in order]
+
+    def _variable_text(self, rel, src, span, ctx, module, new_module):
+        """A `variable` command's text with each name it writes as that name resolves in the context `ctx` (σ's
+        image of the constant it named), or None when a name cannot be placed."""
+        a0, b0, opens = span
+        text = src.text[a0:b0].rstrip()
+        reps = []
+        for c, ss in self.sites.get(rel, {}).items():
+            for s in ss:
+                a, b = src.offset(s[1], s[2]), src.offset(s[3], s[4])
+                if not (a0 <= a < a0 + len(text)) or s[0] != "use":
+                    continue
+                w = src.text[a:b]
+                if w[:1] == "@":
+                    a, w = a + 1, w[1:]
+                if not IDENT_TOKEN.fullmatch(w):
+                    continue
+                target = self.ex.new.get(c, c)
+                got = self.new_names.resolve(w, ctx, opens, new_module,
+                                             self._ns_of_open(self.new_names, ctx, True, module))
+                if got == {target}:
+                    continue
+                reps.append((a - a0, b - a0 if b - a0 <= len(text) else len(text),
+                             self._form(target, ctx, opens, new_module, set(), w, module)))
+        for a, b, nw in sorted(reps, reverse=True):
+            text = text[:a] + nw + text[b:]
+        return text
 
     def _open_list(self, rel, src, o, module, edits):
         """`open F (a b c)` (or `export`) where σ sends the listed names to more than one namespace, or renames one:
@@ -1441,7 +1536,8 @@ class Planner:
         lead = src.code[src.starts[src.line_of(a)]:a]
         # a structure-instance field: `{ f := …`, `, f := …`, `{ s with f := …`, or first on its line (`where`); not
         # a name in a type or a term before the `:=` of a definition (`def f : Flags := …`, `Set C := …`)
-        field_position = not lead.strip() or re.search(r"(?:[{,]|\bwith)\s*$", lead) is not None
+        field_position = re.search(r"(?:[{,]|\bwith)\s*$", lead) is not None or \
+            not lead.strip() and src.code[:a].rstrip()[-1:] not in tuple("=∧∨+-*/→↔<>≤≥(:|&∘•×⊆⊂∈∪∩'")
         if before == "." or after.startswith(":=") and len(parts(w)) == 1 and field_position:
             # generalized field notation, a leading dot, or a structure-instance field (one component; a dotted
             # name before `:=` ends a declaration's type): resolved by the type
@@ -1582,13 +1678,22 @@ class Planner:
             was = self.old_names.resolve(tok, ns, opens, module, self._ns_of_open(self.old_names, ns))
             return sorted(x for x in was if x in suffixes[tok]), False
 
-        def decide(m0, m1, tok, why):
+        new_module = self.module_map.get(module, module)
+
+        def decide(m0, m1, tok, why, quoted=False):
             hits, full = named(tok, m0)
             if not hits:
                 return
-            if full:
+            ns, opens = src.context(m0)
+            nns = self.ex.namespace(ns, module) if ns else ""
+            got = self.new_names.resolve(tok, nns, opens, new_module, self._ns_of_open(self.new_names, nns, True, module))
+            if len(hits) == 1 and got == {self.ex.new.get(hits[0], hits[0])}:
+                return                  # written as before, it names σ of what it named where it stands
+            if full and not quoted:
                 edits.append((m0, m1, join(parts(self.changed[tok])), "unreferenced full name"))
                 return
+            if quoted:
+                why += " (rewriting it would change the quotation's text)"
             self._undecided(rel, src, m0, m1, hits[0], why, blocking=True)
 
         for m in re.finditer(r"``?(" + IDENT_TOKEN.pattern + ")", src.code):
@@ -1611,7 +1716,8 @@ class Planner:
                 continue                # a name literal (above), or a field after a term
             ln = src.line_of(m.start())
             if ln in src.macro_lines:
-                decide(m.start(), m.end(), tok, "inside a macro, notation or syntax command without reference data")
+                decide(m.start(), m.end(), tok, "inside a macro, notation or syntax command without reference data",
+                       quoted=True)
             elif len(parts(tok)) >= 2:
                 if any(src.offset(s[1], s[2]) <= m.start() < src.offset(s[3], s[4]) for ss in consts.values() for s in ss):
                     continue
