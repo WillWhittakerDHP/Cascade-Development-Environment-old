@@ -1968,7 +1968,7 @@ def set_aside(state, items, authority, store=None, jobs=2, setup=None, inject=No
                                 "which is outside this tree's graph (set it aside where that file is in the population)")
     public = [{k: v for k, v in i.items() if not k.startswith("_")} for i in plan_items]
     base_sources = tree.digest_obj(state.hashes())
-    key = tree.digest_obj([public, base_sources, subjects_digest(state.repo)])
+    key = tree.digest_obj([public, base_sources, subjects_digest(state.repo), tool_digests()])
     res = {"schema": RESULT_SCHEMA, "action": "set-aside", "files": len(items), "imports_rewritten": len(import_edits)}
     if refusals:
         res.update(verdict="refused", status="refused", reasons=refusals[:40])
