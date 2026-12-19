@@ -2283,3 +2283,230 @@ def as_check(result, name, expected):
                         finding={"established": ok, "observed": {"classes": result["finding"]["classes"],
                                                                  "unresolved": result["coverage"]["unresolved"],
                                                                  "version": result["finding"]["version"]}})
+
+
+# ------------------------------------------------------------------------------------- observations (Lean)
+
+def observe(requests, imports, env=None, lean="lean", workdir=None, timeout=900):
+    """Observe evaluation behaviour: `requests` are {"name": DECL, "expr": LEAN TERM}; each is `#eval`-ed in a file
+    importing `imports`.  Returns rows for `observations.jsonl` and the execution; a term that does not evaluate is
+    recorded with `"value": null` and its error, never dropped (a withheld observation stays visible)."""
+    import subprocess
+    import tempfile
+    text = "".join(f"import {m}\n" for m in imports)
+    lines = []
+    for r in requests:
+        lines.append(text.count("\n") + 1)
+        text += f"#eval ({r['expr']})\n"
+    with tempfile.TemporaryDirectory(prefix="observe-", dir=workdir) as tmp:
+        path = pathlib.Path(tmp) / "Observe.lean"
+        path.write_text(text, encoding="utf-8")
+        try:
+            p = subprocess.run([lean, "--json", str(path)], env=env, capture_output=True, text=True, timeout=timeout)
+        except subprocess.TimeoutExpired:
+            return {"execution": {"status": "timeout", "reason": f"Lean did not finish in {timeout}s"}, "rows": []}
+        except OSError as exc:
+            return {"execution": {"status": "could_not_run", "reason": str(exc)}, "rows": []}
+    by_line = {}
+    for line in p.stdout.splitlines():
+        try:
+            m = json.loads(line)
+        except ValueError:
+            continue
+        by_line.setdefault((m.get("pos") or {}).get("line"), []).append(m)
+    rows = []
+    for r, ln in zip(requests, lines):
+        ms = by_line.get(ln, [])
+        err = [str(m.get("data")) for m in ms if m.get("severity") == "error"]
+        val = [str(m.get("data")).strip() for m in ms if m.get("severity") == "information"]
+        rows.append({"name": r["name"], "expr": r["expr"], "value": None if err or not val else val[0],
+                     **({"error": err[0][:400]} if err else {})})
+    return {"execution": {"status": "completed", "reason": None}, "rows": rows}
+
+
+# --------------------------------------------------------------------------------------------- the CLI
+
+def _public(result):
+    return {k: v for k, v in result.items() if not k.startswith("_")}
+
+
+def write_out(result, out):
+    out = pathlib.Path(out)
+    out.mkdir(parents=True, exist_ok=True)
+    pub = _public(result)
+    records = pub.pop("records", [])
+    (out / "result.json").write_text(json.dumps(pub, indent=1, ensure_ascii=False, sort_keys=True) + "\n",
+                                     encoding="utf-8")
+    with open(out / "records.jsonl", "w", encoding="utf-8") as f:
+        for r in records:
+            f.write(json.dumps(r, ensure_ascii=False, sort_keys=True) + "\n")
+
+
+def report(result):
+    """A short report, the verdict last (the Lab returns the tail of a script's output)."""
+    ex = result["execution"]
+    lines = [f"{result.get('operation', 'compare')}: execution {ex['status']}"
+             + (f" ({ex.get('reason')})" if ex.get("reason") else "") + f" in {ex.get('seconds', '?')}s"]
+    if ex["status"] != "completed":
+        lines += ["  " + a for a in (result.get("action") or {}).get("warranted", [])]
+        lines.append("VERDICT: nothing established (the comparison did not complete)")
+        return "\n".join(lines)
+    cov, fin = result["coverage"], result["finding"]
+    lines.append(f"coverage: {cov['declarations_a']} declarations of A, {cov['classified']} classified, "
+                 f"{cov['unresolved']} unresolved {cov['unresolved_by_reason'] or ''}".rstrip())
+    for e in cov["exclusions"]:
+        lines.append(f"  excluded: {e['what']} ({'allowed' if e.get('allowed') else 'blocks a number'})")
+    lines.append("classes: " + ", ".join(f"{k} {v}" for k, v in fin["classes"].items())
+                 + f"; additions {fin['additions']['count']}; gaps {fin['gaps']['count']}; reused {fin['reused_count']}")
+    if fin["upstream_change_count"]:
+        lines.append(f"upstream changes: {fin['upstream_change_count']} (first: "
+                     + "; ".join(f"{u['name']} → {u['affected_count']}" for u in fin["upstream_changes"][:3]) + ")")
+    for key in ("attribute_changes", "new_axioms", "computability_lost", "evaluation_changed"):
+        if fin[key]["count"]:
+            lines.append(f"{key.replace('_', ' ')}: {fin[key]['count']} ({', '.join(fin[key]['names'][:5])})")
+    for a in result["action"]["warranted"]:
+        lines.append("action: " + a)
+    if "certified" in result:
+        for k, v in result["refusals"].items():
+            lines.append(f"refused: {k}: {v['count']} ({', '.join(v['names'][:5])})")
+        lines.append("VERDICT: " + ("certified: B is exactly σ of A" if result["certified"] else "not certified"))
+    else:
+        v = fin["version"]
+        lines.append(f"VERDICT: {'complete' if fin['complete'] else 'incomplete'}; version {v['status']} {v['level']}"
+                     + (f" — no number: {'; '.join(v['no_number_because'])}" if v.get("no_number_because") else ""))
+    return "\n".join(lines)
+
+
+def _evidence(paths, legacy):
+    out = []
+    for p in paths or ():
+        out.append(json.loads(pathlib.Path(p).read_text(encoding="utf-8")))
+    if legacy:
+        out = read_legacy(legacy) + out
+    return out
+
+
+def selftest():
+    """A tiny pair through the engine, no Lean: a verified rename, a gap and an upstream change."""
+    def r(name, t, v, kind="definition"):
+        return {"name": name, "module": "M", "kind": kind, "type": {"d": t, "c": ["Nat"]},
+                "value": {"d": v[0], "c": v[1]}, "attrs": {"simp": False, "instance": False, "inst_prio": None,
+                                                         "reducibility": "regular", "ext": False},
+                "axioms": [], "comp": "computable" if kind != "theorem" else "na"}
+    ext = [{"name": "Nat", "root": "Init", "kind": "inductive", "type": {"d": "x", "c": []}, "value_d": None}]
+    a = Facts([r("f", "T", ("V", [])), r("g", "T", ("W", ["f"])), r("h", "T", ("H", []))], ext)
+    b = Facts([r("f2", "T", ("V", [])), r("g", "T", ("W", ["f2"])), r("h", "T", ("H2", []))], ext)
+    res = compare(a, b, {"kind": "rename", "mapping": {"declarations": {"f": "f2"}}})
+    got = {x["name"]: x.get("class") for x in res["records"]}
+    ok = res["execution"]["status"] == "completed" and got == {"f": "M1", "g": "M1", "h": "M3"} and \
+        res["finding"]["version"]["level"] == "major"
+    rel = verify_relocation(a, Facts([r("f2", "T", ("V", [])), r("g", "T", ("W", ["f2"])), r("h", "T", ("H", []))],
+                                     ext), {"declarations": {"f": "f2"}})
+    ok = ok and rel["certified"]
+    print(report(rel))
+    print("selftest:", "ok" if ok else f"FAILED {got}")
+    return 0 if ok else 1
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0], formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    p = sub.add_parser("run", help="compare two revisions")
+    p.add_argument("--a", required=True)
+    p.add_argument("--b", required=True)
+    p.add_argument("--evidence", action="append", default=[])
+    p.add_argument("--legacy", help="a directory holding CE-36's ledger/ and mapping.json")
+    p.add_argument("--config")
+    p.add_argument("--out")
+    p.add_argument("--json", action="store_true")
+    p = sub.add_parser("verify-relocation", help="the engine restricted to M0 and M1")
+    p.add_argument("--a", required=True)
+    p.add_argument("--b", required=True)
+    p.add_argument("--sigma", required=True)
+    p.add_argument("--out")
+    p.add_argument("--json", action="store_true")
+    p = sub.add_parser("synchronize", help="a synchronization plan for a workspace")
+    p.add_argument("--pin", required=True)
+    p.add_argument("--workspace", required=True)
+    p.add_argument("--target", required=True)
+    p.add_argument("--evidence", action="append", default=[])
+    p.add_argument("--json", action="store_true")
+    p = sub.add_parser("compose", help="the composed migration map, without facts")
+    p.add_argument("ledgers", nargs="*")
+    p.add_argument("--legacy")
+    p.add_argument("--json", action="store_true")
+    p = sub.add_parser("recover", help="checked directional recovery (Lean)")
+    p.add_argument("--a", required=True)
+    p.add_argument("--b", required=True)
+    p.add_argument("--requests", required=True)
+    p.add_argument("--imports", nargs="+", required=True, help="modules of B the requests need")
+    p.add_argument("--evidence", action="append", default=[])
+    p.add_argument("--lean-path", action="append", default=[], help="extra directories of .olean files for B")
+    p.add_argument("--out")
+    p.add_argument("--json", action="store_true")
+    p = sub.add_parser("observe", help="evaluate terms for observations.jsonl (Lean)")
+    p.add_argument("--requests", required=True)
+    p.add_argument("--imports", nargs="+", required=True)
+    p.add_argument("--lean-path", action="append", default=[])
+    p.add_argument("--out", required=True)
+    sub.add_parser("selftest")
+    args = ap.parse_args(argv)
+    if args.cmd == "selftest":
+        return selftest()
+    if args.cmd in ("recover", "observe"):
+        import finder
+        env = finder.lean_setup(args.lean_path)[0]
+        reqs = json.loads(pathlib.Path(args.requests).read_text(encoding="utf-8"))
+        if args.cmd == "observe":
+            got = observe(reqs, args.imports, env=env)
+            with open(args.out, "w", encoding="utf-8") as f:
+                for r in got["rows"]:
+                    f.write(json.dumps(r, ensure_ascii=False) + "\n")
+            print(f"observe: execution {got['execution']['status']}; {len(got['rows'])} rows, "
+                  f"{sum(1 for r in got['rows'] if r['value'] is None)} without a value")
+            return 0 if got["execution"]["status"] == "completed" else 2
+        got = recover(reqs, args.a, args.b, _evidence(args.evidence, None), args.imports, env=env)
+        if args.out:
+            pathlib.Path(args.out).write_text(json.dumps(got, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+        if args.json:
+            print(json.dumps(got, indent=1, ensure_ascii=False))
+        for r in got["rejected"]:
+            print(f"rejected {r['request']['old']['name']} → {r['request']['new']}: {'; '.join(r['why'])[:300]}")
+        print(f"VERDICT: execution {got['execution']['status']}; {len(got['witnesses'])} witnesses, "
+              f"{len(got['rejected'])} rejected")
+        return 0 if got["execution"]["status"] == "completed" else 2
+    if args.cmd == "compose":
+        sigma = Sigma(_evidence(args.ledgers, args.legacy))
+        doc = dict(sigma.summary(), digest=sigma.digest())
+        print(json.dumps(doc, indent=1, ensure_ascii=False) if args.json else
+              f"VERDICT: {doc['entries']} entries composed; {doc['declarations']} declaration mappings; "
+              f"{len(doc['reused_by_history'])} names reused by history; digest {doc['digest'][:16]}")
+        return 0
+    if args.cmd == "synchronize":
+        plan = synchronization_plan(args.pin, args.workspace, args.target, _evidence(args.evidence, None))
+        if args.json:
+            print(json.dumps(plan, indent=1, ensure_ascii=False))
+        else:
+            print(f"rewrites {len(plan.get('rewrites', {}))}; cannot rewrite {len(plan.get('cannot_rewrite', []))}; "
+                  f"conflicting edits {len(plan.get('conflicting_edits', []))}; name conflicts "
+                  f"{len(plan.get('name_conflicts', []))}")
+            print("VERDICT: " + ("clean" if plan.get("clean") else "needs attention") + " (the plan grants no authority)")
+        return 0 if plan["execution"]["status"] == "completed" else 2
+    if args.cmd == "verify-relocation":
+        res = verify_relocation(args.a, args.b, json.loads(pathlib.Path(args.sigma).read_text(encoding="utf-8")))
+    else:
+        cfg = json.loads(pathlib.Path(args.config).read_text(encoding="utf-8")) if args.config else None
+        res = compare(args.a, args.b, _evidence(args.evidence, args.legacy), cfg)
+    if args.out:
+        write_out(res, args.out)
+    if args.json:
+        print(json.dumps(_public(res), indent=1, ensure_ascii=False, sort_keys=True))
+    else:
+        print(report(res))
+    if res["execution"]["status"] != "completed":
+        return 2
+    return (0 if res["certified"] else 1) if "certified" in res else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
