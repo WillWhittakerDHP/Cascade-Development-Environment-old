@@ -411,6 +411,70 @@ class ComparisonTest(unittest.TestCase):
         self.assertFalse(res["certified"])
         self.assertIn("use", res["refusals"]["changed (M3)"]["names"])
 
+    def test_module_move_renames_macro_scoped_children_with_the_module(self):
+        """Lean writes the main module into a hygienic name (`SF.match_on_same_ctor._@.<Module>.<h>._hygCtx._hyg.81`
+        from `deriving DecidableEq`), so a module move renames the child although its parent keeps its name.  M1
+        with and without σ entries for the children; refused when an entry disagrees with the derivation."""
+        OLD, NEW = "RECOVERIES.«RR-04».FixedGraph", "CascadeMemory.Successor.RECOVERIES.«RR-04».FixedGraph"
+        scope = lambda m: "._@." + m.replace("«", "").replace("»", "") + ".4020163105._hygCtx._hyg.81"
+        P = "IntegratedRecovery.FixedGraph."
+
+        def side(mod):
+            sc = scope(mod)
+            gen = lambda by, parent=P + "SF": {"kind": "generated", "parent": parent, "by": [by],
+                                               "range_independent": None}
+            moc, het = P + "SF.match_on_same_ctor" + sc, P + "SF.match_on_same_ctor.het" + sc
+            dec = P + "instDecidableEqSF.decEq"
+            return [
+                row(P + "SF", "inductive", ("DSF", []), None, module=mod, params=0, indices=0, all=[P + "SF"],
+                    ctors=[{"name": P + "SF.a", "d": "CA", "c": [P + "SF"], "fields": 0}]),
+                row(P + "SF.a", "constructor", ("CA", [P + "SF"]), module=mod, own=gen("constructor"),
+                    induct=P + "SF", cidx=0, fields=0),
+                row(moc, "abbrev", ("DM", [P + "SF"]), ("VM", [P + "SF"]), module=mod, own=gen("matcher")),
+                row(het, "abbrev", ("DH", [P + "SF"]), ("VH", [moc]), module=mod, own=gen("aux_recursor")),
+                row(P + "instDecidableEqSF", "instance", ("DI", [P + "SF"]), ("VI", [dec]), module=mod,
+                    own=gen("range_within_parent")),
+                row(dec, "definition", ("DD", [P + "SF"]), ("VD", [het, moc, dec + "._proof_1"]), module=mod,
+                    own=gen("range_within_parent")),
+                row(dec + "._proof_1", "theorem", ("DP", [het]), ("VP", [moc]), module=mod,
+                    own=gen("internal_name", dec)),
+                row(P + "use", "theorem", ("DU", [P + "instDecidableEqSF", P + "SF"]), ("VU", [dec]), module=mod),
+            ]
+        a, b = side(OLD), side(NEW)
+        for r in a + b:
+            r["attrs"] = dict(r["attrs"], instance=r["kind"] == "instance")
+        moves = {"modules": {OLD: NEW}}
+        res = C.verify_relocation(facts(a, externals=[]), facts(b, externals=[]), {"kind": "move", "mapping": moves})
+        self.assertTrue(res["certified"], res.get("refusals"))
+        het_a = P + "SF.match_on_same_ctor.het" + scope(OLD)
+        het_b = P + "SF.match_on_same_ctor.het" + scope(NEW)
+        self.assertEqual(rec(res, het_a)["target"]["name"], het_b)
+        self.assertEqual(rec(res, het_a)["class"], "M1")
+        self.assertEqual(rec(res, P + "instDecidableEqSF.decEq")["class"], "M1")
+        # relocate's explicit entries for the children agree with the derivation
+        explicit = {r["name"]: q["name"] for r, q in zip(a, b) if r["name"] != q["name"]}
+        self.assertEqual(len(explicit), 2)
+        res = C.verify_relocation(facts(a, externals=[]), facts(b, externals=[]),
+                                  {"kind": "move", "mapping": dict(moves, declarations=explicit)})
+        self.assertTrue(res["certified"], res.get("refusals"))
+        self.assertEqual(rec(res, het_a)["target"]["name"], het_b)
+        # an entry that disagrees with the derivation is refused, and so is a recorded removal of a child
+        # Lean regenerates
+        # (the matcher is produced on demand and otherwise takes its parent's standing; a conflict stays visible)
+        moc_a, moc_b = (P + "SF.match_on_same_ctor" + scope(m) for m in (OLD, NEW))
+        for name, right in ((het_a, het_b), (moc_a, moc_b)):
+            for wrong in (dict(explicit, **{name: right + "x"}), None):
+                mapping = dict(moves, declarations=wrong) if wrong else moves
+                entry = {"kind": "move", "mapping": mapping}
+                if wrong is None:
+                    entry["removals"] = [name]
+                res = C.verify_relocation(facts(a, externals=[]), facts(b, externals=[]), entry)
+                self.assertFalse(res["certified"])
+                r = rec(res, name)
+                self.assertEqual(r["reason"]["kind"], "sigma_ambiguous")
+                self.assertIn("conflict", r["reason"]["detail"])
+                self.assertIn(right, [c["name"] for c in r["reason"]["detail"]["candidates"]])
+
     def test_ambiguous_ownership_is_not_parentage(self):
         rows = base_rows() + [row("f.lemma", "theorem", ("SL", ["f"]), ("PL", []),
                                   own={"kind": "ambiguous", "parent": "f", "by": ["prefix_constant"],
@@ -993,6 +1057,85 @@ class BoundaryLeanTest(unittest.TestCase):
         self.assertEqual(res["finding"]["version"]["status"], "lower_bound")
         self.assertIn("observations", [e["what"] for e in res["coverage"]["exclusions"]])
 
+
+
+DERIVED = """
+namespace IR.FixedGraph
+inductive SF where
+  | tt
+  | ff
+  | route (S T : List Nat) (l : Nat)
+  | ex (x : Nat)
+  | some (a x : Nat)
+  | same (as : List Nat) (s r : Nat)
+  | co (a b x : Nat)
+  | not (p : SF)
+  | and (p q : SF)
+  | or (p q : SF)
+  deriving DecidableEq
+theorem use (x : SF) : decide (x = x) = true := by simp
+end IR.FixedGraph
+"""
+
+
+@unittest.skipUnless(LEAN, "Lean and the foundation are not available here (CI has none)")
+class ModuleMoveLeanTest(unittest.TestCase):
+    """A module move compiled with the real elaborator and read with the real reader: `deriving DecidableEq` in
+    `R.«RR-04».G`, then in `X.R.«RR-04».G`.  The hygienic children Lean names after the module follow the move."""
+
+    OLD, NEW = "R.«RR-04».G", "X.R.«RR-04».G"
+
+    @classmethod
+    def setUpClass(cls):
+        import finder
+        cls.tmp = tempfile.TemporaryDirectory(prefix="module-move-test-")
+        root = pathlib.Path(cls.tmp.name)
+        env, paths, foundation, project = finder.lean_setup()
+        exe, key = finder.build_tool(env, foundation)
+        cls.facts = {}
+        for side, mod in (("a", cls.OLD), ("b", cls.NEW)):
+            plain = mod.replace("«", "").replace("»", "")
+            rel = plain.replace(".", "/") + ".lean"
+            src, out = root / side / "src", root / side / "olean"
+            e = dict(env, LEAN_PATH=os.pathsep.join([str(out), paths[-1]]))
+            (src / rel).parent.mkdir(parents=True, exist_ok=True)
+            (src / rel).write_text(DERIVED.lstrip("\n"), encoding="utf-8")
+            olean = out / (rel[:-5] + ".olean")
+            olean.parent.mkdir(parents=True, exist_ok=True)
+            p = subprocess.run(["lean", f"--root={src}", "-o", str(olean), str(src / rel)], env=e,
+                               capture_output=True, text=True)
+            assert p.returncode == 0 and ": error" not in p.stdout, p.stdout + p.stderr
+            units = [{"id": "research:" + rel[:-5], "tier": "research", "modpath": rel[:-5], "module": mod,
+                      "olean": str(olean), "file": rel, "state": "ok"}]
+            dump = root / side / "dump"
+            finder.read_units(units, e, exe, key, {"lean": foundation["lean"], "foundation": "test"},
+                              dump=dump, jobs=1, say=lambda m: None)
+            cls.facts[side] = dump
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def test_module_move_lean_macro_scoped_children_follow_the_module(self):
+        a, b = C.load_facts(self.facts["a"]), C.load_facts(self.facts["b"])
+        scoped = [d["name"] for d in a.decls if "._@." in d["name"]]
+        self.assertTrue(scoped, "deriving DecidableEq produced no hygienic declaration")
+        self.assertTrue(all("._@.R.RR-04.G." in n for n in scoped), scoped)
+        moves = {"modules": {self.OLD: self.NEW}}
+        res = C.verify_relocation(a, b, {"kind": "move", "mapping": moves})
+        self.assertTrue(res["certified"], res.get("refusals"))
+        for n in scoped:
+            self.assertEqual(rec(res, n)["target"]["name"], n.replace("._@.R.RR-04.G.", "._@.X.R.RR-04.G."))
+        self.assertEqual(cls(res, "IR.FixedGraph.instDecidableEqSF"), "M1")
+        # with relocate's explicit entries for the derived names
+        explicit = {n: n.replace("._@.R.RR-04.G.", "._@.X.R.RR-04.G.") for n in scoped}
+        res = C.verify_relocation(a, b, {"kind": "move", "mapping": dict(moves, declarations=explicit)})
+        self.assertTrue(res["certified"], res.get("refusals"))
+        # one that disagrees is refused
+        explicit[scoped[0]] = explicit[scoped[0]] + "x"
+        res = C.verify_relocation(a, b, {"kind": "move", "mapping": dict(moves, declarations=explicit)})
+        self.assertFalse(res["certified"])
+        self.assertEqual(cls(res, scoped[0]), "unresolved:sigma_ambiguous")
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
