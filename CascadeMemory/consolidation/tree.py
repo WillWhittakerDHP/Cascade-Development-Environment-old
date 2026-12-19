@@ -56,24 +56,37 @@ def settings(candidate=FROM_ENV, environment=True):
     selected, the scratch directory and the index are that candidate's own (`data/` and `index/` beside its
     project), whatever `settings.json` says: results against a candidate never land in the ordinary directories.
     `pinned` is a list of paths under the tree root (a directory ends with `/`): material brought in at a pin,
-    which no tool edits (`pinned`, below)."""
+    which no tool edits (`pinned`, below).
+
+    The layout (CE-38): `module_root` is the directory Lean names the tree's files from (repository-relative; the
+    default, the tree root itself, is the legacy layout in which `A/B.lean` is module `A.B` and a maintained file
+    outside the tree is named from the repository, `../Corpus/X.lean` = `CascadeMemory.Corpus.X`).  With
+    `"module_root": "."` and `"tree_root": "CascadeMemory"` a file `Support/X.lean` is `CascadeMemory.Support.X`,
+    imports resolve as plain Lean does (the name as a path from the module root), and nothing is "outside".
+    `exclude` lists directories under the tree root that are not part of it (`consolidation/`, `tools/`, ...)."""
     cfg = {"tree_root": "CascadeMemory/Successor", "data": ".work/consolidation",
-           "index": "CascadeMemory/consolidation/index"}
+           "index": "CascadeMemory/consolidation/index", "module_root": ""}
     pins = ["Pinned/"]
+    exclude = []
     path = pathlib.Path(__file__).resolve().parent / "settings.json"
     if path.is_file():
         stored = json.loads(path.read_text())
         cfg.update({k: v for k, v in stored.items() if k in cfg and isinstance(v, str)})
         if isinstance(stored.get("pinned"), list) and all(isinstance(v, str) for v in stored["pinned"]):
             pins = stored["pinned"]
+        if isinstance(stored.get("exclude"), list) and all(isinstance(v, str) for v in stored["exclude"]):
+            exclude = stored["exclude"]
     if environment and os.environ.get("CASCADE_CONSOLIDATION_PINNED") is not None:
         pins = [v for v in os.environ["CASCADE_CONSOLIDATION_PINNED"].split(",") if v]
+    if environment and os.environ.get("CASCADE_CONSOLIDATION_EXCLUDE") is not None:
+        exclude = [v for v in os.environ["CASCADE_CONSOLIDATION_EXCLUDE"].split(",") if v]
     cfg["pinned"] = sorted({v.lstrip("/") for v in pins if v.strip("/")})
+    cfg["exclude"] = sorted({v.strip("/") + "/" for v in exclude if v.strip("/")})
     cand = candidate_dir() if candidate is FROM_ENV else candidate
     if cand is not None:
         cfg.update(data=str(cand / "data"), index=str(cand / "index"))
     for key, var in (("tree_root", "CASCADE_CONSOLIDATION_TREE"), ("data", "CASCADE_CONSOLIDATION_DATA"),
-                     ("index", "CASCADE_CONSOLIDATION_INDEX")):
+                     ("index", "CASCADE_CONSOLIDATION_INDEX"), ("module_root", "CASCADE_CONSOLIDATION_MODULE_ROOT")):
         if environment and os.environ.get(var):
             cfg[key] = os.environ[var]
     return cfg
@@ -94,6 +107,45 @@ TREE_PREFIX = ROOT.relative_to(REPO).as_posix() + "/"      # a tree file's path 
 DATA = _data_dir(SETTINGS)
 INDEX = (REPO / SETTINGS["index"]).resolve()
 PINNED = tuple(SETTINGS["pinned"])
+
+
+class Layout:
+    """How a tree names its files: the directory Lean names them from (`base`), the module-name prefix that gives
+    (the tree root's path under `base`), and the directories under the tree root left out."""
+
+    def __init__(self, root, base=None, exclude=()):
+        self.root = pathlib.Path(root).resolve()
+        self.base = pathlib.Path(base).resolve() if base else self.root
+        self.prefix = list(self.root.relative_to(self.base).parts)     # refuses a base that does not hold the root
+        self.exclude = tuple(sorted({e.strip("/") + "/" for e in exclude if e.strip("/")}))
+
+    @property
+    def legacy(self):
+        return not self.prefix
+
+    def describe(self):
+        return {"tree_root": self.root.as_posix(), "module_root": self.base.as_posix(), "prefix": ".".join(self.prefix),
+                "exclude": list(self.exclude)}
+
+
+LAYOUTS = {}
+
+
+def set_layout(root, base=None, exclude=()):
+    """Name the files of the tree at `root` from `base` (a tree other than the configured one: a fixture, a copy)."""
+    lay = Layout(root, base, exclude)
+    LAYOUTS[lay.root] = lay
+    return lay
+
+
+def layout(root=None):
+    root = pathlib.Path(root or ROOT).resolve()
+    if root in LAYOUTS:
+        return LAYOUTS[root]
+    if root == ROOT:
+        base = (REPO / SETTINGS["module_root"]).resolve() if SETTINGS["module_root"] else ROOT
+        return LAYOUTS.setdefault(root, Layout(ROOT, base, SETTINGS["exclude"]))
+    return Layout(root)
 
 
 def pinned(rel):
@@ -152,13 +204,25 @@ def name_parts(name):
     return [a or b for a, b in re.findall(r"«([^»]+)»|([^.«»]+)", name)]
 
 
-def module_of(rel):
-    parts = list(pathlib.PurePosixPath(rel).with_suffix("").parts)
+def module_of(rel, root=None):
+    """The module Lean names a tree file by: its path under the module root (`layout`).  A file outside the tree
+    (`../X.lean`, legacy layout) is named from the repository."""
+    if outside(rel):
+        parts = [OUTSIDE] + list(pathlib.PurePosixPath(rel[3:]).with_suffix("").parts)
+    else:
+        parts = layout(root).prefix + list(pathlib.PurePosixPath(rel).with_suffix("").parts)
     return ".".join(p if IDENT.match(p) else f"«{p}»" for p in parts)
 
 
 def files(root=ROOT):
-    return sorted(p.relative_to(root).as_posix() for p in root.rglob("*.lean"))
+    lay = layout(root)
+    root = pathlib.Path(root)
+    out = []
+    for p in root.rglob("*.lean"):
+        rel = p.relative_to(root).as_posix()
+        if not any(rel.startswith(e) for e in lay.exclude):
+            out.append(rel)
+    return sorted(out)
 
 
 OUTSIDE = "CascadeMemory"     # a module named from the repository root: a maintained subject's file
@@ -172,7 +236,7 @@ def outside(rel):
 def outside_rel(root, name):
     """`CascadeMemory.Corpus.Withdrawal.Core` -> `../Corpus/Withdrawal/Core.lean` when the repository has it."""
     parts = name_parts(name)
-    if len(parts) < 2 or parts[0] != OUTSIDE or parts[1] == root.name:
+    if not layout(root).legacy or len(parts) < 2 or parts[0] != OUTSIDE or parts[1] == root.name:
         return None
     path = root.parent.joinpath(*parts[1:-1], parts[-1] + ".lean")
     return "../" + path.relative_to(root.parent).as_posix() if path.is_file() else None
@@ -181,19 +245,34 @@ def outside_rel(root, name):
 def module_root(root, rel):
     """What Lean names a file by: tree files by their path under the tree, outside files by their path in the
     repository."""
-    return root.parent.parent if outside(rel) else root
+    return root.parent.parent if outside(rel) else layout(root).base
 
 
 def olean_of(root, out, rel):
-    rel = (OUTSIDE + "/" + rel[3:]) if outside(rel) else rel
+    if outside(rel):
+        rel = OUTSIDE + "/" + rel[3:]
+    else:
+        rel = "/".join(layout(root).prefix + [rel])
     return out / pathlib.PurePosixPath(rel).with_suffix(".olean")
 
 
-def resolve(rel, name, available):
-    """The research runner's rule: the name as a path, tried in the importing file's directory, then each parent."""
+def ilean_of(root, out, rel):
+    """Lean's reference data for a compiled file (`lean -i`): every global constant's definition and use ranges."""
+    return olean_of(root, out, rel).with_suffix(".ilean")
+
+
+def resolve(rel, name, available, root=None):
+    """The research runner's rule: the name as a path, tried in the importing file's directory, then each parent.
+    In a layout with a module root above the tree (`layout`), plain Lean's rule: the name as a path from there."""
     parts = name_parts(name)
     if not parts:
         return None
+    lay = layout(root)
+    if not lay.legacy:
+        if parts[:len(lay.prefix)] != lay.prefix or len(parts) <= len(lay.prefix):
+            return None
+        cand = "/".join(parts[len(lay.prefix):]) + ".lean"
+        return cand if cand in available else None
     target = pathlib.PurePosixPath(*parts[:-1], parts[-1] + ".lean")
     directory = pathlib.PurePosixPath(rel).parent
     for base in [directory, *directory.parents]:
@@ -250,7 +329,7 @@ def graph(root=ROOT):
     """Imports between the tree's files.  A tree file may also import a maintained subject's file by its
     repository name (`CascadeMemory.Corpus...`); those files join the graph under paths that start with `../`."""
     rels = files(root)
-    by_module = {module_of(r): r for r in rels}
+    by_module = {module_of(r, root): r for r in rels}
     g, external, unresolved_local = {}, {}, {}
     todo = list(rels)
     while todo:
@@ -268,7 +347,7 @@ def graph(root=ROOT):
                 deps.append(far); todo.append(far)
             else:
                 ext.append(name)
-                if not outside(rel) and resolve(rel, name, set(rels)):
+                if not outside(rel) and resolve(rel, name, set(rels), root):
                     unresolved_local.setdefault(rel, []).append(name)   # resolvable by the runner, not canonical
         g[rel] = sorted(set(deps))
         external[rel] = sorted(set(ext))
@@ -512,7 +591,11 @@ def checked_build(root=ROOT, out=OUT, foundation=None):
     return receipt, rows
 
 
-def row_keys(g, external, sources, foundation, tool=None):
+MESSAGES = 200                       # diagnostics a row keeps (errors and warnings with kind and position)
+ARTIFACTS = (".olean", ".ilean")     # what a compiled row leaves; a row missing one is compiled again
+
+
+def row_keys(g, external, sources, foundation, tool=None, root=None):
     """The key a build records in a file's row: the foundation, this tool, the file's text, the outside modules it
     imports and the keys of the tree files it imports.  A row is current exactly when its key is this one.  A file
     in an import cycle, or importing one, has no key."""
@@ -533,7 +616,8 @@ def row_keys(g, external, sources, foundation, tool=None):
     keys = {}
     for rel in order:
         if rel not in cyc and all(d in keys for d in g[rel]):
-            keys[rel] = digest_obj([foundation, tool, rel, sources[rel], external[rel], [keys[d] for d in g[rel]]])
+            keys[rel] = digest_obj([foundation, tool, rel, sources[rel], external[rel], [keys[d] for d in g[rel]],
+                                    list(ARTIFACTS), module_of(rel, root)])
     return keys
 
 
@@ -556,7 +640,7 @@ def _build(root, out, jobs, only, timeout, quiet, dependents, expect_build, setu
     tool = file_sha(__file__)
     want = set(g)
     if only:
-        seeds = {r for r in g if any(r.startswith(p) or module_of(r).startswith(p) for p in only)}
+        seeds = {r for r in g if any(r.startswith(p) or module_of(r, root).startswith(p) for p in only)}
         if dependents:                       # and every file that imports one of them, directly or not
             importers = {}
             for r, ds in g.items():
@@ -589,7 +673,7 @@ def _build(root, out, jobs, only, timeout, quiet, dependents, expect_build, setu
     for n in sorted(g):
         topo(n)
     cyc = {n for c in cycles(g) for n in c}
-    keys = row_keys(g, external, sources, foundation, tool)
+    keys = row_keys(g, external, sources, foundation, tool, root)
     order = [rel for rel in order if rel in want]
 
     def compile_one(rel):
@@ -598,7 +682,7 @@ def _build(root, out, jobs, only, timeout, quiet, dependents, expect_build, setu
         olean.parent.mkdir(parents=True, exist_ok=True)
         try:
             p = subprocess.run(["lean", "--json", f"--root={module_root(root, rel)}", "-o", str(olean),
-                                str((root / rel).resolve())],
+                                "-i", str(olean.with_suffix(".ilean")), str((root / rel).resolve())],
                                cwd=project, env=env, capture_output=True, text=True, timeout=timeout)
             code, text = p.returncode, p.stdout + p.stderr
         except subprocess.TimeoutExpired:
@@ -619,8 +703,14 @@ def _build(root, out, jobs, only, timeout, quiet, dependents, expect_build, setu
                "errors": errors[:8], "error_count": len(errors),
                "sorry": sum(1 for m in msgs if "declaration uses `sorry`" in m["data"] or "declaration uses 'sorry'" in m["data"]),
                "warnings": sum(1 for m in msgs if m["severity"] == "warning")}
-        if not row["ok"] and olean.exists():
-            olean.unlink()
+        kept = [m for m in msgs if m["severity"] != "information"]     # every diagnostic, warnings included
+        row["messages"] = kept[:MESSAGES]
+        if len(kept) > MESSAGES:
+            row["messages_truncated"] = len(kept)
+        if not row["ok"]:
+            for artifact in (olean, olean.with_suffix(".ilean")):
+                if artifact.exists():
+                    artifact.unlink()
         return row
 
     pending = {rel: set(d for d in g[rel] if d in want) for rel in order}
@@ -631,18 +721,20 @@ def _build(root, out, jobs, only, timeout, quiet, dependents, expect_build, setu
     receipt_path = out / "BUILD.json"
     previous = read_json(receipt_path)
     receipt = {"state": "running", "foundation": foundation, "checkout": checkout_id(),
-               "sources": digest_obj(sources), "tool": tool, "only": list(only), "dependents": dependents}
+               "sources": digest_obj(sources), "tool": tool, "only": list(only), "dependents": dependents,
+               "artifacts": list(ARTIFACTS), "layout": layout(root).describe()}
     same_inputs = all(previous.get(field) == receipt[field] for field in ("foundation", "sources", "tool"))
     old = {rel: row for rel, row in read_json(rows_path).items()
            if (rel in keys and row.get("key") == keys[rel]
-               and (not row.get("ok") or olean_of(root, out, rel).is_file()))
+               and (not row.get("ok") or all(olean_of(root, out, rel).with_suffix(s).is_file() for s in ARTIFACTS)))
            or (same_inputs and rel in g and row.get("state") in {"cycle", "blocked"})}
     write_json(receipt_path, receipt)
     keep = {olean_of(root, out, rel) for rel, row in old.items() if row.get("ok")}
     for stale in out.rglob("*.olean"):
         if stale not in keep:
-            for artifact in stale.parent.glob(stale.name + "*"):
-                artifact.unlink()
+            for artifact in [*stale.parent.glob(stale.name + "*"), stale.with_suffix(".ilean")]:
+                if artifact.exists():
+                    artifact.unlink()
     t_start = time.time()
     compiled = reused = 0
     with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as pool:
@@ -655,8 +747,9 @@ def _build(root, out, jobs, only, timeout, quiet, dependents, expect_build, setu
                 bad = [d for d in g[rel] if d in want and not result[d]["ok"]]
                 if bad:
                     olean = olean_of(root, out, rel)
-                    for artifact in olean.parent.glob(olean.name + "*"):
-                        artifact.unlink()
+                    for artifact in [*olean.parent.glob(olean.name + "*"), olean.with_suffix(".ilean")]:
+                        if artifact.exists():
+                            artifact.unlink()
                     result[rel] = {"ok": False, "state": "blocked", "blocked_by": bad[:5], "errors": [], "error_count": 0}
                     done.add(rel); progressed = True
                     continue

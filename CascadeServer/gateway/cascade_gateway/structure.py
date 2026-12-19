@@ -114,50 +114,58 @@ def digest(t) -> str:
     return hashlib.sha256(json.dumps(t, separators=(",", ":"), ensure_ascii=False).encode()).hexdigest()[:16]
 
 
-def subterms(t, depth=0):
-    """(subterm, depth) for every node of t that is an application or constant, closed w.r.t. inner binders."""
+def subterms(t, depth=0, open_=False):
+    """Every application node of t that is closed w.r.t. inner binders; with open_, also those that mention a
+    variable bound inside t (the body of ∀ x, ∃ x, fun x, a set-builder), as Loogle matches them."""
     if isinstance(t, tuple) and t:
         tag = t[0]
-        if tag == "@" and not has_loose(t, depth):
+        if tag == "@" and (open_ or not has_loose(t, depth)):
             yield t
         if tag in ("A", "L"):
-            yield from subterms(t[2], depth)
-            yield from subterms(t[3], depth + 1)
+            yield from subterms(t[2], depth, open_)
+            yield from subterms(t[3], depth + 1, open_)
         elif tag == "Z":
-            yield from subterms(t[1], depth); yield from subterms(t[2], depth); yield from subterms(t[3], depth + 1)
+            yield from subterms(t[1], depth, open_); yield from subterms(t[2], depth, open_)
+            yield from subterms(t[3], depth + 1, open_)
         elif tag in ("@", "p"):
             for x in t[1:]:
-                yield from subterms(x, depth)
+                yield from subterms(x, depth, open_)
 
 
 # ---------------------------------------------------------------------------------------------------- matching
-def match(p, t, sub, pvars):
+def match(p, t, sub, pvars, open_=False):
     """Match pattern p against term t, extending `sub` (pattern var → term) in place; pattern variables are ("x", k)
-    with k in pvars. Returns True/False; on False `sub` may hold partial bindings (callers copy)."""
+    with k in pvars. Returns True/False; on False `sub` may hold partial bindings (callers copy). With open_ (a
+    written pattern against a subterm, pattern search only), a pattern variable may stand for a term that mentions a
+    variable bound inside the statement, as Loogle's does."""
     if p == WILD or t == WILD:
         return True
     if isinstance(p, tuple) and len(p) == 2 and p[0] == "x" and p[1] in pvars:
         k = p[1]
         if k in sub:
             return sub[k] == t
-        if has_loose(t):
+        if has_loose(t) and not open_:
             return False
         sub[k] = t
         return True
     if isinstance(p, tuple) and p and p[0] == "@~":
         # a written application f a₁ … aₖ: matches f applied to n ≥ k arguments, a₁ … aₖ against the last k
-        # (implicit and instance arguments, which a written pattern omits, come first)
+        # (implicit and instance arguments, which a written pattern omits, come first). A pattern variable in head
+        # position (?P a) stands for the whole function part: the head with the arguments before the last k.
         if isinstance(t, tuple) and t and t[0] == "@" and len(t) - 2 >= len(p) - 2:
             k = len(p) - 2
-            return match(p[1], t[1], sub, pvars) and \
-                all(match(a, b, sub, pvars) for a, b in zip(p[2:], t[len(t) - k:]))
+            fn = t[1]
+            if isinstance(p[1], tuple) and len(p[1]) == 2 and p[1][0] == "x" and p[1][1] in pvars and len(t) - 2 > k:
+                fn = t[:len(t) - k]
+            return match(p[1], fn, sub, pvars, open_) and \
+                all(match(a, b, sub, pvars, open_) for a, b in zip(p[2:], t[len(t) - k:]))
         if len(p) == 2:
-            return match(p[1], t, sub, pvars)
+            return match(p[1], t, sub, pvars, open_)
         return False
     if isinstance(p, tuple):
         if not isinstance(t, tuple) or len(p) != len(t) or (p and p[0] != t[0]):
             return False
-        return all(match(a, b, sub, pvars) for a, b in zip(p[1:], t[1:])) if p else True
+        return all(match(a, b, sub, pvars, open_) for a, b in zip(p[1:], t[1:])) if p else True
     return p == t
 
 
@@ -348,10 +356,10 @@ class StructIndex:
                 hit = "conclusion"
             elif not prem and where == "anywhere":
                 for _, d in st.binders:
-                    if any(match(pat, u, {}, pvars) for u in [d, *subterms(d)]):
+                    if any(match(pat, u, {}, pvars, True) for u in [d, *subterms(d, 0, True)]):
                         hit = "hypothesis"
                         break
-                if not hit and any(match(pat, u, {}, pvars) for u in subterms(st.concl)):
+                if not hit and any(match(pat, u, {}, pvars, True) for u in subterms(st.concl, 0, True)):
                     hit = "subterm"
             if hit:
                 out.append((n, hit))

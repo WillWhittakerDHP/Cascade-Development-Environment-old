@@ -30,6 +30,8 @@ class RuntimeTest(unittest.TestCase):
         if "bad" in src.read_text():
             return subprocess.CompletedProcess(args, 1, "", "error")
         out.write_bytes(src.read_bytes())
+        if "-i" in args:                      # the reference data a compiled row leaves beside its .olean
+            pathlib.Path(args[args.index("-i") + 1]).write_text("{}")
         return subprocess.CompletedProcess(args, 0, "", "")
 
     def build(self, only=(), dependents=False):

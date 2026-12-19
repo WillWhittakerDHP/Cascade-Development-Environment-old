@@ -2,12 +2,17 @@
 The finder's reader (CE-36): elaborated declarations of compiled modules, one JSON line per constant.
 
     dump names OLEAN...            one line per file: its module's constant names and direct imports (no import)
-    dump run LIST                  LIST has lines `Module/Path<TAB>output.jsonl`; the modules are imported together
+    dump run LIST [POPULATION]     LIST has lines `Module/Path<TAB>output.jsonl`; the modules are imported together
                                    (one `importModules`, extensions loaded) and each module's own constants are
                                    written, sorted by name.  Exit 3 when the import fails (e.g. two modules of the
-                                   list declare one name): the driver then splits the list.
+                                   list declare one name): the driver then splits the list.  Beside each `output.jsonl`,
+                                   `output.ext` holds the row (`externalJson`) of every constant of another module
+                                   that the module's rows name; the driver keeps those outside the population for
+                                   `externals.jsonl`.  POPULATION is accepted and ignored.
 
-Nothing is elaborated and no name or text is interpreted: every structural field is read off `Expr`.
+Nothing is elaborated and no name or text is interpreted: every structural field is read off `Expr`.  Who owns a
+declaration (facts, version 2) is read from Lean's own records and from declaration ranges; a name never decides
+it alone (see `ownOf`).
 
 A *skeleton* of an expression is the expression with every constant replaced by its index in first-occurrence
 order (the ordered constant list is kept beside the digest), binder names and `mdata` erased, universe levels
@@ -364,25 +369,9 @@ def binderProps (ty : Expr) : MetaM (Array Bool × Bool) := do
   let p ← Meta.isProp ty
   return (ps, p)
 
-def auxSuffixes : List String :=
-  ["rec", "recOn", "casesOn", "below", "brecOn", "binductionOn", "ibelow", "noConfusion", "noConfusionType",
-   "sizeOf_spec", "injEq", "inj", "ctorIdx", "toCtorIdx", "ofNat", "ctorElim", "ctorElimType", "elim",
-   "induct", "induct_unfolding", "fun_cases", "fun_cases_unfolding", "mutual_induct", "congr_simp", "hcongr",
-   "eq_def", "eq_unfold", "inst", "ndrec", "ndrecOn"]
-
-def isAuxName (env : Environment) (n : Name) (ci : ConstantInfo) : Bool :=
-  let u := privateToUserName n
-  u.isInternalDetail || isAuxRecursor env n || isNoConfusion env n || Meta.isMatcherCore env n ||
-  (match ci with | .recInfo _ => true | _ => false) ||
-  (match u with
-   | .str p s => !p.isAnonymous && env.contains (if isPrivateName n then n.getPrefix else p) &&
-       (auxSuffixes.contains s || (s.startsWith "sizeOf_spec") || (s.startsWith "hcongr_") ||
-        (s.startsWith "ctorElim") || (s.startsWith "noConfusion"))
-   | _ => false)
-
 def nameAuxOnly (n : Name) : Bool := (privateToUserName n).isInternalDetail
 
-/-- The user declaration an auxiliary belongs to: the nearest prefix that is a constant and no auxiliary. -/
+/-- The nearest prefix of `n` that is a constant and carries no internal name. -/
 partial def parentOf (env : Environment) (n : Name) : Option Name :=
   let rec loop (p : Name) : Option Name :=
     if p.isAnonymous then none
@@ -393,58 +382,317 @@ partial def parentOf (env : Environment) (n : Name) : Option Name :=
       | none => loop p.getPrefix
   loop n.getPrefix
 
+/-! ## facts, version 2: ownership
+
+`own.kind` is `generated` when Lean itself records that the constant is a component of another declaration
+(a constructor, a recursor, an auxiliary recursor, `noConfusion`, a projection, a matcher, a reserved name such
+as an equation or injectivity theorem, `ctorIdx`, a parent projection), or when the source says so: its
+declaration range lies inside another declaration's range (a derived instance, a `where` or `let rec`
+definition, a structure field).  Two weaker observations rest on the name: Lean's internal-detail names
+(`_…`, `match_n`, `proof_n`, `eq_n`) and the components Lean derives eagerly from an inductive type or one of
+its constructors (`Lean.isAutoDeclOrPrivate_Internal`'s tables: `sizeOf_spec`, `ctorElim`, `below`, …).  These
+establish `generated` only for a constant that has no declaration range of its own or whose range lies inside
+its parent: a declaration somebody wrote under such a name has an independent range, and is `authored`.
+Everything else with a range is `authored`; a constant with no range and no record is `ambiguous`. -/
+
+structure Rg where
+  sl : Nat
+  sc : Nat
+  el : Nat
+  ec : Nat
+  deriving Inhabited, BEq
+
+def Rg.startLe (a b : Rg) : Bool := a.sl < b.sl || (a.sl == b.sl && a.sc ≤ b.sc)
+def Rg.endLe (a b : Rg) : Bool := a.el < b.el || (a.el == b.el && a.ec ≤ b.ec)
+/-- `a` lies inside `b`, and is not all of it. -/
+def Rg.inside (a b : Rg) : Bool := b.startLe a && a.endLe b && !(a == b)
+
+def declRanges? (env : Environment) (n : Name) : Option DeclarationRanges :=
+  declRangeExt.find? (level := .exported) env n <|> declRangeExt.find? (level := .server) env n
+
+def rgOf? (env : Environment) (n : Name) : Option Rg :=
+  (declRanges? env n).map fun r => ⟨r.range.pos.line, r.range.pos.column, r.range.endPos.line, r.range.endPos.column⟩
+
+/-- For the constants of one module that have a range: the constant whose range most narrowly contains it. -/
+def enclosers (env : Environment) (names : Array Name) : Std.HashMap Name Name := Id.run do
+  let mut rows : Array (Name × Rg) := #[]
+  for n in names do
+    if let some r := rgOf? env n then rows := rows.push (n, r)
+  -- by start, then the wider range first, then by name: a container precedes what it contains
+  let lt (x y : Name × Rg) : Bool :=
+    if x.2.sl != y.2.sl then x.2.sl < y.2.sl
+    else if x.2.sc != y.2.sc then x.2.sc < y.2.sc
+    else if x.2.el != y.2.el then x.2.el > y.2.el
+    else if x.2.ec != y.2.ec then x.2.ec > y.2.ec
+    else x.1.toString < y.1.toString
+  let sorted := rows.qsort lt
+  let mut out : Std.HashMap Name Name := {}
+  let mut stack : Array (Name × Rg) := #[]
+  for (n, r) in sorted do
+    while !stack.isEmpty && !(r.inside stack.back!.2 || r == stack.back!.2) do
+      stack := stack.pop
+    -- the innermost range that strictly contains this one (constants sharing a range do not own one another)
+    let mut k := stack.size
+    let mut found : Option Name := none
+    while k > 0 do
+      k := k - 1
+      if r.inside stack[k]!.2 then
+        found := some stack[k]!.1
+        break
+    if let some p := found then out := out.insert n p
+    stack := stack.push (n, r)
+  return out
+
+/-- Components Lean derives from an inductive type or a constructor as soon as it is declared, by the names
+Lean itself gives them (`Lean.isAutoDeclOrPrivate_Internal`).  Returns the scheme and the parent. -/
+def autoScheme? (env : Environment) (n : Name) : Option (String × Name) :=
+  match privateToUserName n with
+  | .str p s =>
+    let p := if env.contains p then p else if isPrivateName n then n.getPrefix else p
+    match env.find? p with
+    | some (.ctorInfo _) =>
+      if ["injEq", "inj", "sizeOf_spec", "elim", "noConfusion", "hinj"].contains s then some (s, p) else none
+    | some (.inductInfo _) =>
+      if ["casesOn", "recOn", "brecOn", "below", "ndrec", "ndrecOn", "noConfusionType", "noConfusion", "ofNat",
+          "toCtorIdx", "ctorIdx", "ctorElim", "ctorElimType", "binductionOn", "ibelow"].contains s
+         || s.startsWith "brecOn_" || s.startsWith "below_" || s.startsWith "rec_" then some (s, p) else none
+    | _ => none
+  | _ => none
+
+structure Own where
+  kind : String
+  parent : Option Name
+  by_ : Array String
+  rangeIndependent : Option Bool
+
+def Own.json (o : Own) : Json :=
+  Json.mkObj [("kind", Json.str o.kind),
+    ("parent", match o.parent with | some p => Json.str (p.toString (escape := true)) | none => Json.null),
+    ("by", Json.arr (o.by_.map Json.str)),
+    ("range_independent", match o.rangeIndependent with | some b => toJson b | none => Json.null)]
+
+def ownOf (env : Environment) (encl : Std.HashMap Name Name) (ci : ConstantInfo) : Own := Id.run do
+  let n := ci.name
+  let u := privateToUserName n
+  let rg := rgOf? env n
+  let encloser := encl[n]?
+  -- what Lean records
+  let mut strong : Array (String × Option Name) := #[]
+  match ci with
+  | .ctorInfo v => strong := strong.push ("constructor", some v.induct)
+  | .recInfo v =>
+    let p := n.getPrefix
+    strong := strong.push ("recursor", if env.contains p then some p else v.all.head?)
+  | _ => pure ()
+  if isAuxRecursor env n then strong := strong.push ("aux_recursor", parentOf env n)
+  if isNoConfusion env n then strong := strong.push ("no_confusion", parentOf env n)
+  if let some pi := env.getProjectionFnInfo? n then
+    let owner := match env.find? pi.ctorName with
+      | some (.ctorInfo c) => c.induct
+      | _ => pi.ctorName.getPrefix
+    strong := strong.push ("projection", some owner)
+  if Meta.isMatcherCore env n then strong := strong.push ("matcher", parentOf env n)
+  if (isCtorIdxCore? env n).isSome then strong := strong.push ("ctor_idx", some n.getPrefix)
+  if isReservedName env n then strong := strong.push ("reserved_name", parentOf env n)
+  match n with
+  | .str p _ =>
+    if isStructure env p && (getStructureParentInfo env p).any (·.projFn == n) then
+      strong := strong.push ("parent_projection", some p)
+  | _ => pure ()
+  -- the parent a range is compared with: the recorded one, else the enclosing declaration, else the prefix
+  let named := parentOf env n
+  let recorded : Option Name := strong.findSome? (·.2)
+  let within (p : Option Name) : Option Bool := do
+    let r ← rg
+    match p.bind (rgOf? env) with
+    | some pr => some (r.inside pr || r == pr)
+    | none => some false
+  let independent (p : Option Name) : Option Bool :=
+    match rg with
+    | none => none
+    | some _ => some (encloser.isNone && !(within p).getD false)
+  if !strong.isEmpty then
+    return ⟨"generated", recorded, strong.map (·.1), independent recorded⟩
+  -- names Lean gives to what it generates: decisive only without an independent range
+  let mut weak : Array String := #[]
+  let mut weakParent : Option Name := none
+  if let some (s, p) := autoScheme? env n then
+    weak := weak.push ("lean_scheme:" ++ s)
+    weakParent := some p
+  if u.isInternalDetail then
+    weak := weak.push "internal_name"
+    if weakParent.isNone then weakParent := named
+  if !weak.isEmpty then
+    let p := weakParent <|> encloser
+    match independent p with
+    | some true => return ⟨"authored", none, #["independent_range"] ++ weak.map ("name:" ++ ·), some true⟩
+    | some false => return ⟨"generated", p, weak.push "range_within_parent", some false⟩
+    | none => return ⟨"generated", p, weak.push "no_range", none⟩
+  -- no record and no such name: the source decides
+  match rg, encloser with
+  | some _, some p => return ⟨"generated", some p, #["range_within_parent"], some false⟩
+  | some _, none => return ⟨"authored", none, #["independent_range"], some true⟩
+  | none, _ =>
+    return ⟨"ambiguous", named, if named.isSome then #["no_range", "prefix_constant"] else #["no_range"], none⟩
+
+/-! ## facts, version 2: attributes, axioms, computability -/
+
+/-- What the attribute extensions hold, read once for the environment. -/
+structure Attrs where
+  simp : Meta.SimpTheorems
+  simpScoped : Std.HashMap Name Name := {}
+  inst : Meta.Instances
+  instScoped : Std.HashMap Name (Name × Nat) := {}
+  ext : Std.HashMap Name Nat := {}
+  extErased : PHashSet Name := {}
+  extScoped : Std.HashMap Name Name := {}
+
+def Attrs.read (env : Environment) : Attrs := Id.run do
+  let simp := Meta.simpExtension.getState env
+  let inst := Meta.instanceExtension.getState env
+  let extS := Meta.Ext.extExtension.getState env
+  let ext : Std.HashMap Name Nat := extS.tree.foldValues (fun m t => m.insert t.declName t.priority) {}
+  let mut simpScoped : Std.HashMap Name Name := {}
+  for (ns, es) in (Meta.simpExtension.ext.getState env).scopedEntries.map.toList do
+    for e in es do
+      match e with
+      | .thm t => if let .decl d .. := t.origin then simpScoped := simpScoped.insert d ns
+      | .toUnfold d => simpScoped := simpScoped.insert d ns
+      | .toUnfoldThms d _ => simpScoped := simpScoped.insert d ns
+  let mut instScoped : Std.HashMap Name (Name × Nat) := {}
+  for (ns, es) in (Meta.instanceExtension.ext.getState env).scopedEntries.map.toList do
+    for e in es do
+      if let some d := e.globalName? then instScoped := instScoped.insert d (ns, e.priority)
+  let mut extScoped : Std.HashMap Name Name := {}
+  for (ns, es) in (Meta.Ext.extExtension.ext.getState env).scopedEntries.map.toList do
+    for e in es do
+      extScoped := extScoped.insert e.declName ns
+  return { simp, simpScoped, inst, instScoped, ext, extErased := extS.erased, extScoped }
+
+def redStr (env : Environment) (n : Name) : String :=
+  match getReducibilityStatusCore env n with
+  | .reducible => "reducible"
+  | .irreducible => "irreducible"
+  | .implicitReducible => "implicit_reducible"
+  | .instanceReducible => "instance_reducible"
+  | .semireducible => "semireducible"
+
+/-- `simp`, `instance` and `ext` are true for an attribute that is in force wherever the declaration is imported,
+or inside one namespace (`scoped`, which then names the namespace per attribute). -/
+def Attrs.json (a : Attrs) (env : Environment) (n : Name) : Json := Id.run do
+  let simpG := a.simp.lemmaNames.contains (.decl n) || a.simp.lemmaNames.contains (.decl n (post := false))
+    || a.simp.lemmaNames.contains (.decl n (inv := true)) || a.simp.toUnfold.contains n
+  let instG := a.inst.instanceNames.find? n
+  let extG := a.ext.contains n && !a.extErased.contains n
+  let mut scopes : List (String × Json) := []
+  if let some ns := a.simpScoped[n]? then
+    if !simpG then scopes := scopes ++ [("simp", nameJ ns)]
+  if let some (ns, _) := a.instScoped[n]? then
+    if instG.isNone then scopes := scopes ++ [("instance", nameJ ns)]
+  if let some ns := a.extScoped[n]? then
+    if !extG then scopes := scopes ++ [("ext", nameJ ns)]
+  let prio : Json := match instG, a.instScoped[n]? with
+    | some e, _ => toJson e.priority
+    | none, some (_, p) => toJson p
+    | none, none => Json.null
+  let fields : List (String × Json) := [
+    ("simp", toJson (simpG || a.simpScoped.contains n)),
+    ("instance", toJson (instG.isSome || a.instScoped.contains n)),
+    ("inst_prio", prio),
+    ("reducibility", Json.str (redStr env n)),
+    ("ext", toJson (extG || a.extScoped.contains n))]
+  return Json.mkObj (if scopes.isEmpty then fields else fields ++ [("scoped", Json.mkObj scopes)])
+
+instance : MonadEnv (ReaderT Environment Id) where
+  getEnv := read
+  modifyEnv _ := pure ()
+
+/-- The axioms a constant depends on, transitively, as `#print axioms` reports them.  Lean stores the answer for
+every imported declaration (`collectAxioms` reads it), so nothing is walked twice. -/
+def axiomsOf (env : Environment) (n : Name) : Array String :=
+  let m : ReaderT Environment Id (Array Name) := collectAxioms n
+  ((m.run env).map (·.toString (escape := true))).qsort (· < ·)
+
+/-- `na` where there is nothing to run: a proof, a type former, a constructor or recursor, an axiom. -/
+def compOf (env : Environment) (ci : ConstantInfo) (isProp : Bool) : String :=
+  match ci with
+  | .defnInfo _ | .opaqueInfo _ =>
+    if isProp then "na" else if isNoncomputable env ci.name then "noncomputable" else "computable"
+  | _ => "na"
+
 def rangeJson (env : Environment) (n : Name) : Json :=
-  match (declRangeExt.find? (level := .exported) env n <|> declRangeExt.find? (level := .server) env n) with
+  match declRanges? env n with
   | some r => Json.arr #[toJson r.range.pos.line, toJson r.range.endPos.line,
                          toJson r.selectionRange.pos.line, toJson r.range.pos.column, toJson r.range.endPos.column]
   | none => Json.null
 
-def constJson (env : Environment) (modName : Name) (ci : ConstantInfo) : IO Json := do
+def kindOf (env : Environment) (ci : ConstantInfo) : String :=
+  let n := ci.name
+  match ci with
+  | .axiomInfo _ => "axiom"
+  | .defnInfo v =>
+    if Meta.isInstanceCore env n then "instance"
+    else if v.hints.isAbbrev || getReducibilityStatusCore env n == .reducible then "abbrev" else "definition"
+  | .thmInfo _ => "theorem"
+  | .opaqueInfo _ => "opaque"
+  | .quotInfo _ => "quot"
+  | .inductInfo _ => if isStructure env n then "structure" else "inductive"
+  | .ctorInfo _ => "constructor"
+  | .recInfo _ => "recursor"
+
+/-- The complete binder list of a type, outermost first: binder info and the binder type's skeleton, with the
+earlier binders it mentions by position (`v`, in first-occurrence order). -/
+def bindJson (lps : Array Name) (ty : Expr) : Json × Array Name := Id.run do
+  let (bs, _) := peelForalls ty
+  let mut out : Array Json := #[]
+  let mut used : Array Name := #[]
+  for j in [0:bs.size] do
+    let b := bs[j]!
+    let s := skel lps b.type
+    used := used ++ s.consts
+    out := out.push (Json.mkObj [("bi", Json.str (String.singleton (biChar b.bi))),
+      ("t", Json.mkObj [("d", Json.str s.h.kept), ("c", Json.arr (s.consts.map nameJ)),
+                        ("v", Json.arr (s.vars.map fun k => toJson (j - 1 - k)))])])
+  return (Json.arr out, used)
+
+/-- What is read once for an environment (attributes) and once for a module (enclosing ranges). -/
+structure Ctx where
+  env : Environment
+  attrs : Attrs
+  encl : Std.HashMap Name Name
+
+/-- One declaration's row, and every constant its skeletons name. -/
+def constJson (cx : Ctx) (modName : Name) (ci : ConstantInfo) : IO (Json × Array Name) := do
+  let env := cx.env
   let n := ci.name
   let lps := ci.levelParams.toArray
   let tsk := skel lps ci.type
+  let mut used : Array Name := tsk.consts
   let value? : Option Expr := match ci with
     | .defnInfo v => some v.value
     | .thmInfo v => some v.value
     | .opaqueInfo v => some v.value
     | _ => none
-  let red := match getReducibilityStatusCore env n with
-    | .reducible => "reducible"
-    | .irreducible => "irreducible"
-    | .implicitReducible => "implicit_reducible"
-    | .instanceReducible => "instance_reducible"
-    | .semireducible => "semireducible"
-  let isInst := Meta.isInstanceCore env n
-  let kind : String := match ci with
-    | .axiomInfo _ => "axiom"
-    | .defnInfo v => if isInst then "instance" else if v.hints.isAbbrev || red == "reducible" then "abbrev" else "definition"
-    | .thmInfo _ => "theorem"
-    | .opaqueInfo _ => "opaque"
-    | .quotInfo _ => "quot"
-    | .inductInfo _ => if isStructure env n then "structure" else "inductive"
-    | .ctorInfo _ => "constructor"
-    | .recInfo _ => "recursor"
+  let red := redStr env n
+  let kind := kindOf env ci
   let range := rangeJson env n
-  -- no source range of its own: generated (matcher splitters, `ofNat_ctorIdx`, derive handlers' helpers …)
-  let aux := isAuxName env n ci || (range.isNull && !(ci matches .ctorInfo _))
+  let own := ownOf env cx.encl ci
   let projInfo := Environment.getProjectionFnInfo? env n
-  let parent : Option Name := match ci with
-    | .ctorInfo v => some v.induct
-    | .recInfo _ => some n.getPrefix
-    | _ => match projInfo with
-      | some pi => some pi.ctorName.getPrefix
-      | none => if aux then parentOf env n else none
   let doc ← findDocString? env n (includeBuiltin := false)
+  -- `auxiliary` and `parent` are the earlier names of `own.kind == "generated"` and `own.parent`
+  let (bind, _) := bindJson lps ci.type
   let mut fields : List (String × Json) := [
     ("name", nameJ n), ("module", nameJ modName), ("kind", Json.str kind), ("reducibility", Json.str red),
-    ("private", toJson (isPrivateName n)), ("auxiliary", toJson aux),
-    ("parent", match parent with | some p => nameJ p | none => Json.null),
+    ("private", toJson (isPrivateName n)), ("auxiliary", toJson (own.kind == "generated")),
+    ("parent", match own.parent with | some p => nameJ p | none => Json.null),
+    ("own", own.json), ("attrs", cx.attrs.json env n), ("axioms", toJson (axiomsOf env n)),
     ("projection", toJson projInfo.isSome),
     ("range", range), ("doc", toJson doc.isSome), ("levels", toJson lps.size),
     ("unsafe", toJson ci.isUnsafe), ("partial", toJson ci.isPartial),
-    ("type", tsk.json)]
+    ("type", tsk.json), ("bind", bind)]
   if let some v := value? then
     let vsk := skel lps v
+    used := used ++ vsk.consts
     fields := fields ++ [("value", vsk.json),
       ("sorry", toJson (tsk.consts.contains ``sorryAx || vsk.consts.contains ``sorryAx))]
   else
@@ -453,9 +701,11 @@ def constJson (env : Environment) (modName : Name) (ci : ConstantInfo) : IO Json
   let needShape := match ci with
     | .thmInfo _ | .defnInfo _ | .axiomInfo _ | .opaqueInfo _ => true
     | _ => false
+  let mut typeIsProp := match ci with | .thmInfo _ => true | _ => false
   if needShape then
     let pr ← runMeta env (binderProps ci.type)
-    let (props, isProp) := pr.getD (#[], match ci with | .thmInfo _ => true | _ => false)
+    let (props, isProp) := pr.getD (#[], typeIsProp)
+    typeIsProp := isProp
     fields := fields ++ [("type_is_prop", toJson isProp)] ++ statementJson lps ci.type props
   else
     let (bs, c) := peelForalls ci.type
@@ -463,19 +713,22 @@ def constJson (env : Environment) (modName : Name) (ci : ConstantInfo) : IO Json
       | .sort l => if l.normalize.isZero then "Prop" else "Sort"
       | _ => "other"
     fields := fields ++ [("binders", Json.str (String.ofList (bs.toList.map (biChar ·.bi)))), ("result", Json.str res)]
+  fields := fields ++ [("comp", Json.str (compOf env ci typeIsProp))]
   match ci with
   | .defnInfo v =>
     let (m, body) := peelLambdas v.value
     fields := fields ++ [("body", (sideJson lps m body).mergeObj (Json.mkObj [("params", toJson m)]))]
   | .inductInfo v =>
-    let ctors ← v.ctors.toArray.mapM fun c => do
+    let mut ctors : Array Json := #[]
+    for c in v.ctors do
       match env.find? c with
       | some cc =>
         let s := skel lps cc.type
+        used := used ++ s.consts
         let nf := match cc with | .ctorInfo x => x.numFields | _ => 0
         let label := match c with | .str _ l => l | _ => ""
-        pure (s.json [("name", nameJ c), ("label", Json.str label), ("fields", toJson nf)])
-      | none => pure (Json.mkObj [("name", nameJ c)])
+        ctors := ctors.push (s.json [("name", nameJ c), ("label", Json.str label), ("fields", toJson nf)])
+      | none => ctors := ctors.push (Json.mkObj [("name", nameJ c)])
     fields := fields ++ [("params", toJson v.numParams), ("indices", toJson v.numIndices),
       ("all", Json.arr (v.all.toArray.map nameJ)), ("ctors", Json.arr ctors),
       ("recursive", toJson v.isRec), ("class", toJson (isClass env n)),
@@ -483,31 +736,77 @@ def constJson (env : Environment) (modName : Name) (ci : ConstantInfo) : IO Json
   | .ctorInfo v =>
     fields := fields ++ [("induct", nameJ v.induct), ("cidx", toJson v.cidx), ("fields", toJson v.numFields)]
   | _ => pure ()
-  return Json.mkObj fields
+  return (Json.mkObj fields, used)
 
-def writeModule (env : Environment) (modName : Name) (out : System.FilePath) : IO Nat := do
-  let some idx := env.getModuleIdx? modName | throw <| IO.userError s!"module {modName} is not in the environment"
-  let md := env.header.moduleData[idx.toNat]!
-  let mut rows : Array (String × String) := #[]
-  for ci in md.constants do
-    let j ← constJson env modName ci
-    rows := rows.push (ci.name.toString (escape := true), j.compress)
-  let sorted := rows.qsort (fun a b => a.1 < b.1)
+def writeLines (out : System.FilePath) (lines : Array String) : IO Unit := do
   if let some dir := out.parent then IO.FS.createDirAll dir
   let tmp := out.withExtension "tmp"
   let h ← IO.FS.Handle.mk tmp .write
-  for (_, line) in sorted do
+  for line in lines do
     h.putStrLn line
   h.flush
   IO.FS.rename tmp out
-  return sorted.size
 
-unsafe def runList (list : System.FilePath) : IO UInt32 := do
+/-- The row of a constant outside the population: where the defining context stops (design §14).  `value_d`
+digests a definition's body with the names it mentions, or an inductive type's constructors; a proof has none. -/
+def externalJson (env : Environment) (n : Name) : Option Json := do
+  let ci ← env.find? n
+  let lps := ci.levelParams.toArray
+  let tsk := skel lps ci.type
+  let modName := (env.getModuleIdxFor? n).bind fun i => env.header.moduleNames[i.toNat]?
+  let named (s : Skel) : H4 :=
+    s.consts.foldl (fun h c => let (a, b) := strHash (c.toString (escape := true)); h.mix (H4.leaf 211 a b)) s.h
+  let valueD : Json := match ci with
+    | .defnInfo v => Json.str (named (skel lps v.value)).kept
+    | .opaqueInfo v => Json.str (named (skel lps v.value)).kept
+    | .inductInfo v =>
+      let h := v.ctors.foldl (fun h c =>
+        match env.find? c with
+        | some cc =>
+          let (a, b) := strHash (c.toString (escape := true))
+          (h.mix (H4.leaf 223 a b)).mix (named (skel cc.levelParams.toArray cc.type))
+        | none => h) (H4.leaf 227 0 0)
+      Json.str h.kept
+    | _ => Json.null
+  return Json.mkObj [("name", nameJ n),
+    ("root", match modName with | some m => Json.str m.getRoot.toString | none => Json.null),
+    ("module", match modName with | some m => nameJ m | none => Json.null),
+    ("kind", Json.str (kindOf env ci)),
+    ("type", Json.mkObj [("d", Json.str tsk.h.kept), ("c", Json.arr (tsk.consts.map nameJ))]),
+    ("value_d", valueD)]
+
+/-- Writes one module's rows; returns their number and the constants of other modules they name. -/
+def writeModule (env : Environment) (attrs : Attrs) (modName : Name)
+    (out : System.FilePath) : IO (Nat × Array Name) := do
+  let some idx := env.getModuleIdx? modName | throw <| IO.userError s!"module {modName} is not in the environment"
+  let md := env.header.moduleData[idx.toNat]!
+  let cx : Ctx := { env, attrs, encl := enclosers env md.constNames }
+  let mut rows : Array (String × String) := #[]
+  let mut seen : Std.HashSet Name := {}
+  let mut outside : Array Name := #[]
+  for ci in md.constants do
+    let (j, used) ← constJson cx modName ci
+    rows := rows.push (ci.name.toString (escape := true), j.compress)
+    for c in used do
+      if !seen.contains c then
+        seen := seen.insert c
+        let own := match env.getModuleIdxFor? c with
+          | some i => i == idx
+          | none => true
+        if !own && env.contains c then outside := outside.push c
+  let sorted := rows.qsort (fun a b => a.1 < b.1)
+  writeLines out (sorted.map (·.2))
+  return (sorted.size, outside)
+
+def pathName (l : String) : Name := (l.splitOn "/").foldl (fun n c => Name.str n c) Name.anonymous
+
+unsafe def runList (list : System.FilePath) (population? : Option System.FilePath) : IO UInt32 := do
   let lines := (← IO.FS.lines list).filter (!·.isEmpty)
   let items := lines.map fun l =>
     match l.splitOn "\t" with
-    | [m, o] => ((m.splitOn "/").foldl (fun n c => Name.str n c) Name.anonymous, (o : System.FilePath))
+    | [m, o] => (pathName m, (o : System.FilePath))
     | _ => (Name.anonymous, ("" : System.FilePath))
+  let _ := population?          -- accepted for older drivers; what is external is decided by the driver
   initSearchPath (← findSysroot)
   enableInitializersExecution
   let env ← try
@@ -515,8 +814,18 @@ unsafe def runList (list : System.FilePath) : IO UInt32 := do
     catch e =>
       IO.eprintln s!"IMPORT_FAILED {e}"
       return 3
+  let attrs := Attrs.read env
+  let mut cache : Std.HashMap Name String := {}
   for (m, o) in items do
-    let k ← writeModule env m o
+    let (k, outside) ← writeModule env attrs m o
+    -- beside the rows: the row of every constant of another module they name (a function of this
+    -- module's imports alone, so it is reused with the rows)
+    let mut ext : Array (String × String) := #[]
+    for c in outside do
+      if !cache.contains c then
+        if let some j := externalJson env c then cache := cache.insert c j.compress
+      if let some l := cache[c]? then ext := ext.push (c.toString (escape := true), l)
+    writeLines (o.withExtension "ext") ((ext.qsort (fun a b => a.1 < b.1)).map (·.2))
     IO.println s!"{m}\t{k}"
   return 0
 
@@ -535,7 +844,8 @@ end Dump
 unsafe def main (args : List String) : IO UInt32 := do
   match args with
   | "names" :: files => Dump.names files
-  | ["run", list] => Dump.runList list
+  | ["run", list] => Dump.runList list none
+  | ["run", list, population] => Dump.runList list (some population)
   | _ =>
-    IO.eprintln "usage: dump names OLEAN... | dump run LIST"
+    IO.eprintln "usage: dump names OLEAN... | dump run LIST [POPULATION]"
     return 2

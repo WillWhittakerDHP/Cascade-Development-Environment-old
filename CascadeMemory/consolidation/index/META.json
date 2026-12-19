@@ -316,10 +316,10 @@
   }
  },
  "counts": {
-  "declarations": 47270,
-  "deleted_names_with_survivor": 2180,
-  "deleted_names_with_their_last_digest": 271,
-  "families": 396,
+  "declarations": 48194,
+  "deleted_names_with_survivor": 2580,
+  "deleted_names_with_their_last_digest": 0,
+  "families": 444,
   "families_by_class_and_standing": {
    "alias_definition": {
     "already-done": 1,
@@ -331,9 +331,9 @@
    },
    "definitional_copy": {
     "already-done": 2,
-    "justified-difference": 126,
+    "justified-difference": 128,
     "merged on the foundation candidate": 38,
-    "pinned history": 8
+    "pinned history": 28
    },
    "definitional_copy_loose": {
     "justified-difference": 7,
@@ -342,7 +342,7 @@
    "duplicate_statement": {
     "justified-difference": 15,
     "merged on the foundation candidate": 16,
-    "pinned history": 26
+    "pinned history": 46
    },
    "duplicate_statement_loose": {
     "already-done": 1,
@@ -351,14 +351,14 @@
     "needs-foundation": 1
    },
    "duplicate_statement_reordered": {
-    "justified-difference": 11,
-    "merged on the foundation candidate": 2
+    "justified-difference": 13,
+    "merged on the foundation candidate": 3
    },
    "duplicate_statement_swapped": {
     "merged on the foundation candidate": 1
    },
    "equivalence_proof": {
-    "justified-difference": 48,
+    "justified-difference": 51,
     "merged on the foundation candidate": 22
    },
    "half_of_iff": {
@@ -375,31 +375,31 @@
    }
   },
   "units": {
-   "foundation:ok": 283,
+   "foundation:ok": 284,
    "maintained:failed": 1,
    "maintained:ok": 19,
    "research:blocked": 37,
-   "research:failed": 5,
-   "research:ok": 769
+   "research:failed": 6,
+   "research:ok": 768
   },
-  "units_indexed": 1025,
-  "written_declarations": 25590
+  "units_indexed": 1071,
+  "written_declarations": 26506
  },
  "coverage": {
   "declarations": {
    "foundation": {
     "by_kind": {
      "abbrev": 172,
-     "definition": 3793,
+     "definition": 3816,
      "inductive": 161,
      "instance": 28,
      "opaque": 2,
      "structure": 163,
      "theorem": 5934
     },
-    "declarations": 31933,
-    "generated": 21680,
-    "written": 10253
+    "declarations": 31964,
+    "generated": 21688,
+    "written": 10276
    },
    "maintained": {
     "by_kind": {
@@ -423,130 +423,103 @@
      "structure": 96,
      "theorem": 10538
     },
-    "declarations": 31500,
-    "generated": 15556,
+    "declarations": 31480,
+    "generated": 15536,
     "written": 15944
    }
   },
   "units": {
-   "foundation:ok": 283,
+   "foundation:ok": 284,
    "maintained:failed": 1,
    "maintained:ok": 19,
    "research:blocked": 37,
-   "research:failed": 5,
-   "research:ok": 769
+   "research:failed": 6,
+   "research:ok": 768
   }
  },
  "files": {
   "REPORT.md": {
-   "bytes": 3730,
-   "sha256": "4755faed518c6bd5f11fc5b10c888eb00e5f7991791ea30ef47cd30d3729d070"
+   "bytes": 2705,
+   "sha256": "6aacf9d01caf0ec43d6fae5d5f1f9b36244da8a1a66a02d5873e511a240d676f"
   },
   "declarations.000.json": {
-   "bytes": 1499967,
-   "sha256": "9010608b1c997c29ef1327b2bc6c378f311dba875727bd2a9f5197271279c605"
+   "bytes": 1499918,
+   "sha256": "51bdf0d88ef44e177f7316a7071955bbe15b4b858f8bd3a6046a0e3f07fc9074"
   },
   "declarations.001.json": {
-   "bytes": 1499958,
-   "sha256": "e7711465c9a56666fc95f2f4b46cf1b0599de3035ae223376f0d48b0911b2626"
+   "bytes": 1499978,
+   "sha256": "f324f3e71359108e4e55c039f42270501a26edf2b7b9a68605aaba84dbbe1746"
   },
   "declarations.002.json": {
-   "bytes": 1499918,
-   "sha256": "8bfff1692409edeeddda30a55697e4273015eac27c8473f43d1ed7b2571fffa9"
+   "bytes": 1499897,
+   "sha256": "20114f3b806eb9e7c7aaddc77211bf2e78885bf32a2353320e9ca235e453182e"
   },
   "declarations.003.json": {
-   "bytes": 802566,
-   "sha256": "b491e688b2be47d2712b2a25968d90240a5feb78b93f13aa9a48de368781537b"
+   "bytes": 903411,
+   "sha256": "52716ff83990687922ab04317e24ba33553f25c680b2b4c2826c5dc53ee2f5fb"
   },
   "families.000.json": {
-   "bytes": 1491881,
-   "sha256": "705f02b7a582e5366026bd7bb33ffbe4170509eb77de58a259cc612dc7427812"
+   "bytes": 1426116,
+   "sha256": "cf4d20ab3bff486bddfd546c44238b89d018cc48b06b9ca8fdec446ffc5ee06e"
   },
   "families.001.json": {
-   "bytes": 221955,
-   "sha256": "fb2344c3b52abc6399f6bd1fd5fc62cc50dda0c11ea4e190c52b25a6746eef18"
+   "bytes": 472198,
+   "sha256": "04864f6351209d1dc7d2e3ec485ea40d34a113062224859360b916779a482858"
   },
   "survivors.json": {
-   "bytes": 1019452,
-   "sha256": "62781b18834423a8c0d27b1a813881f07ab130ca887528d64f2b0f42c3d22be0"
+   "bytes": 1229025,
+   "sha256": "c9ca01d55d4b9be68527b987d1d1d88f668fc93e985f83cc309cd21a4c79592e"
   },
   "units.json": {
-   "bytes": 137780,
-   "sha256": "976afb9a52da3845f612cff341676ecf3db7ec5252f7e8938c5048eefb71d06b"
+   "bytes": 143348,
+   "sha256": "17f48ddb3c36a513ee7a1b0a8589e2d9e94dcb3a6794724084f2fd7fb7eee932"
   }
  },
- "generated_at": "2026-12-18T02:40:56Z",
+ "generated_at": "2026-12-19T15:08:06Z",
  "left_out": {
-  "applied": true,
-  "declarations": 1877,
-  "families_dropped": 49,
-  "families_reduced": 11,
-  "listed_units_in_the_dump": 46,
-  "lists": [
-   {
-    "list": "population.workspaces.json",
-    "paths": 57,
-    "sha256": "9914bedf5f10b455ed1aacfc8a133232c1a6cc28569adcf3faa971aed3422002"
-   },
-   {
-    "list": "alternates.json",
-    "paths": 0,
-    "sha256": "c42b22baf3a54817d17a9ffe380b9aefe06b3ecb187626c430a9f8fb4e65aa69"
-   }
-  ],
-  "paths_listed": 57,
-  "survivor_records_dropped": 400,
+  "applied": false,
+  "declarations": 0,
+  "families_dropped": 0,
+  "families_reduced": 0,
+  "listed_units_in_the_dump": 0,
+  "lists": [],
+  "paths_listed": 0,
+  "survivor_records_dropped": 0,
   "to_include": "index.py build --include-unpublished (same inputs)",
-  "units": 46,
-  "why": "files that reached the tree only from unpublished Lab workspaces; whether they are published is the Owner's decision, so nothing whose only source is one of them is written here",
-  "written_declarations": 893
+  "units": 0,
+  "why": null,
+  "written_declarations": 0
  },
  "limits": [
   "Equal canonical digest means the same construction or statement up to the names of Cascade constants; it is established by structure, not by a proof search. Proved equivalences, converses and special cases are found only where a compiled theorem of the indexed population states them.",
   "A unit that did not compile is not indexed. Lean outside the pinned population (a workspace's own files, later commissions) is not indexed until a refresh.",
   "A lead class (loose copy, relabelled type, converse, half of an iff, reordered or swapped statement, special case) is something to read, never a finding."
  ],
- "routine": {
-  "commission": "CE-36",
-  "coverage": {
-   "excluded": 38,
-   "ok": 774
-  },
-  "declarations_deleted": 0,
-  "excluded_history": 38,
-  "families_blocked": 115,
-  "finished_at": "2026-12-18T02:40:43Z",
-  "foundation": "1.0.1+lean4.36.0-1657eb89fad5eb75",
-  "label": "ce36-s2-released",
-  "negative_controls": {
-   "compiled": 0,
-   "failed_as_expected": 4
-  },
-  "rounds": 0,
-  "routine": "consolidate.py apply",
-  "supported_merges_remaining": 0,
-  "verdict": "blocked"
- },
+ "routine": null,
  "schema": "CASCADE-CONSOLIDATION-INDEX-1",
  "source": {
   "account_sha256": "5fce7365d504d166cc92358ecda61dd272cb14cd3d97665b56d340c52e2e132a",
-  "dump_digest": "ab5a4992d2f0048dd160de394d7be829",
-  "families_sha256": "999ac3d76ad6e4dc1dce3ea16b81957f9e86f180696e0c7badfb6cfbc718a8f4",
-  "foundation": "1.0.1+lean4.36.0-1657eb89fad5eb75",
-  "foundation_kind": "server-ordinary",
+  "dump_digest": "e7070e590aa77ea0a44d3278acc3a881",
+  "families_sha256": "989a6f3d2aa432939d6c823af1b4d4b829f984f9b7699a7a350b1cfe15dde6d0",
+  "foundation": "portable-b5e28f7f3d028ad4170cb4c30a786ea757ae7ad1a79f95a4065c2f164db3c020",
+  "foundation_kind": "portable",
   "lean": "Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)",
   "maintained_sources": "1d0acd72dffea9bfda16322231e877a54645ef672a9ca28e34a49dae4573d06f",
-  "reader": "253ccea9e9f0091fcbb48567a0b6463105f7fa5dbe0926cbb9de7af8a56c7f07",
-  "residuals_sha256": "abeea714b0049f1a1628cd7df2bf4cabd6eb5247b869f3bb877c84ba42d1c9ed",
-  "revision": "f3a7e71d6646871786a731b3ed9599e0a05df9aa",
-  "revision_note": "named by whoever ran the routine as the workspace's base; the tree is that revision with the routine's edits, if it made any, and is identified by content below",
+  "reader": "fd2531977fdf84466b81858db3671512e8333132695263ad25ef1a8023b2ef9d",
+  "residuals_sha256": "a5a750e0c7f11db84b335fa73eca27527ac9dabbd3b63552e197e21b57de54da",
+  "revision": "938a6ad83ba9d847727de95da14734a21f0cfed3",
+  "revision_note": "CE-38 integration: facts v2 dump of this revision's tree, the 46 workspace-derived units included (Owner, 19 Dec 2026); the compression account is CE-36's last (consolidation/account.json)",
   "survivors_sha256": "2bae48beaf6819f3b0eb14abdf47b495d062b435a7735a5ab8da47fdd53b40c2",
   "tree_build": {
-   "checkout": null,
+   "artifacts": [
+    ".olean",
+    ".ilean"
+   ],
+   "checkout": "938a6ad83ba9d847727de95da14734a21f0cfed3",
    "dependents": false,
    "foundation": {
-    "build_id": "1.0.1+lean4.36.0-1657eb89fad5eb75",
-    "kind": "server-ordinary",
+    "build_id": "portable-b5e28f7f3d028ad4170cb4c30a786ea757ae7ad1a79f95a4065c2f164db3c020",
+    "kind": "portable",
     "lean": "Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)",
     "pins": {
      "lake-manifest.json": "d7df6ce1b36d72567aa778737f4300e4e2a7ff45abc318979d3eab2287650b94",
@@ -554,8 +527,14 @@
      "lean-toolchain": "582a63f8f9c5128067b688778c1051cf1464c3ca9d57b9325025c051c29b774a"
     }
    },
+   "layout": {
+    "exclude": [],
+    "module_root": "/home/user/wt/base/CascadeMemory/Successor",
+    "prefix": "",
+    "tree_root": "/home/user/wt/base/CascadeMemory/Successor"
+   },
    "only": [],
-   "rows": "30575051d3660046abedeb88256987aab8ec05e1804911834a293719a87d8688",
+   "rows": "2202caf658f697844c6dc6f69a31b5155bb79dca5dc3031c0088981c8f62bca5",
    "selected": [
     "../Corpus/Withdrawal/Core.lean",
     "../Corpus/Withdrawal/Exclusion.lean",
@@ -1376,19 +1355,19 @@
    ],
    "sources": "5662c5d8590ab5a2650900e3457b985b47b6cdf9a9014ab75e0a143323d0d58b",
    "state": "complete",
-   "tool": "00f90d8f1118547373917e554ee334fad35e13c2c688be30d5b0a86e1ca383a0"
+   "tool": "c3bf62063246f866acdccc6f47269fb1b1a75de1f566b2f7ce30b8dc376c180d"
   },
-  "tree_build_receipt_sha256": "2cbc843bdc6421b92a58164ca34fae3303fca8c717fc13006918cadc35de7470",
+  "tree_build_receipt_sha256": "25dec6db24842bc1c69f002c1bfdc6cefdfa65ce675e45aeb8b74f2d5ed48177",
   "tree_root": "CascadeMemory/Successor",
   "tree_sources": {
    "files": 811,
    "sha256": "6d717ba39320a5072fee82891640fba86995a43629a6261edb026b442b4c39b5"
   },
-  "workspace": "eng-ce36-s2b"
+  "workspace": null
  },
  "tools": {
-  "Dump.lean": "bbf1b3f2d9277a3f93367a9816bcc3b0f420029c99190195a66ba67b3081725c",
+  "Dump.lean": "8acd88e885a11fb5c86310bbd1f4212f539beeeb6c30904ec11d69669050a905",
   "equivalences.py": "9767ef83cbe898958102da8647c4acc42f3651b72f0cf52ebd446cba029baf0b",
-  "families.py": "86d49f109e40a143323efee16ac62575f95a6bd4f45b10a4c26454651e44ceba"
+  "families.py": "8e445ab041ce545ea08e3eff49a34a15424a0d4c3369d46e98fe2fd3c49b5e91"
  }
 }

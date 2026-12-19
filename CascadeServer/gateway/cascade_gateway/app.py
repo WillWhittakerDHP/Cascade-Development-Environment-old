@@ -795,7 +795,7 @@ async def sweep_mark(fingerprint: str, state: str, note: str, commission: str | 
 
 
 @mcp.tool(annotations=RO)
-def search_theorems(query: str, build: str | None = None, limit: int = 20, match: str = "name", commission: str | None = None, participant_id: str | None = None) -> dict:
+def search_theorems(query: str, build: str | None = None, limit: int = 20, match: str = "name", population: str | None = None, commission: str | None = None, participant_id: str | None = None) -> dict:
     """When you have a candidate statement and want earlier formulations of it, or a declaration whose name you half
     know: search a Cascade build (default: the active release's ordinary build) by name, wording, docstring or printed
     shape. match="name" (default): exact, prefix and substring matches on fully qualified names, Cascade and all of
@@ -808,19 +808,27 @@ def search_theorems(query: str, build: str | None = None, limit: int = 20, match
     together, never a claim that they are related; an empty result says only what this index holds.
     match="pattern": Loogle-style search of the build's own statements for a pattern written like Lean, e.g.
     "?a + ?b = ?b + ?a", "Relation.ReflTransGen ?E ?a ?b → ?P ?a" (hypotheses → conclusion, in any order),
-    "Cascade.Relational.comp ?R ?S" (anywhere in a statement); ?x variables, _ anything, constants by full name or
-    unique suffix, implicit arguments omitted. match="related": query is a declaration; returns the statements it
+    "Cascade.Relational.comp ?R ?S" (anywhere in a statement, inside binders too), "Finset.card, Set.Finite"
+    (constants alone: every statement mentioning them, as in Loogle); ?x variables, _ anything, constants by full
+    name or unique suffix, implicit arguments omitted. Matching is first-order: ?P ?a matches an application whose
+    last argument is ?a (?P stands for the rest), never "any statement", so write _ for an arbitrary conclusion. match="related": query is a declaration; returns the statements it
     follows from by instantiation (generalizations), those that follow from it (specializations, with the extra
     hypotheses they carry), equivalent and identical statements, and the theorem's unused hypotheses. Pattern and
     related compare elaborated statements modulo binder names and instances, without unfolding definitions.
-    Pattern and related also search the experimental index: commission Lean (cited by research memory or published
-    from a workspace) compiled in the sandbox against the active build; those rows carry corpus
-    "experimental:<commit>:<path>", source, path and provenance, and are never part of the adopted build.
+    Pattern and related read the one current population when the server serves it: the adopted foundation and the
+    whole compiling research tree at one revision, each declaration once at its home (rows carry corpus
+    "<tier>:<revision>", file and line); `population` in the answer names it, its revision, foundation build,
+    generation time, whether it is current, and the units left out (did not compile, blocked, negative controls,
+    declared history). population="current" refuses when it is not served; population="adopted" (or naming a
+    build) searches the adopted build and the experimental index instead: commission Lean (cited by research memory
+    or published from a workspace) compiled in the sandbox against the active build; those rows carry corpus
+    "experimental:<commit>:<path>", source, path and provenance, and are never part of the adopted build. Omitted,
+    the current population is used when served, otherwise the adopted build with the reason in `population`.
     Results give each declaration's name, kind and module. `consolidation`, when present, names the returned
     declarations that belong to a family of equal or proved-equivalent declarations in the consolidation index
     (research Lean included) and says how to read the family."""
     C.require(me(), "inspect")
-    res = I.search_theorems(query, build, None, min(max(limit, 1), 200), match=match)
+    res = I.search_theorems(query, build, None, min(max(limit, 1), 200), match=match, population=population)
     if not build:
         CO.for_results(res)
     return res
