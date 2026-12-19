@@ -754,6 +754,8 @@ theorem str (n : Nat) (h : 0 < n) (_h5 : 5 < n) : n = n := rfl
 theorem rev (n : Nat) : n = n := rfl
 theorem arb : 2 = 2 := rfl
 theorem dir (a b : Nat) (h : a = b) : b = a := h.symm
+theorem succ (n : Nat) : n + 1 = n + 1 := rfl
+theorem vac (n : Nat) : (False → n = n) ∧ (False → n = n) := ⟨fun _ => rfl, fun _ => rfl⟩
 def f (n : Nat) : Nat := n + 1
 def Q : Prop := 2 + 2 = 4
 def Sat {α : Type} (p : α → Prop) : Prop := ∀ x, p x
@@ -842,6 +844,22 @@ class RecoveryLeanTest(unittest.TestCase):
         self.assertIn("unused citation", whys[1])
         self.assertEqual(out["check"]["failure"], "detected")
         self.assertIn("no proof of inequivalence", out["rejected"][0]["establishes"])
+
+    def test_closed_premise_discharged_outright_but_not_from_a_non_binder_hypothesis(self):
+        """Owner's ruling (CE-38 step 3): a proof argument that uses no hypothesis of the adapter's context proves
+        the instantiated premise outright and is accepted, recorded as `discharged_outright`; one built from a
+        local hypothesis that is not an old binder (here `hf`, introduced at the conclusion) is still refused."""
+        out = self.run_requests([
+            {"old": {"name": "O.succ", "statement": "∀ (n : Nat), n + 1 = n + 1"}, "new": "N.weak",
+             "adapter": "fun n => N.weak (n + 1) (Nat.succ_pos n)"},
+            {"old": {"name": "O.vac", "statement": "∀ (n : Nat), (False → n = n) ∧ (False → n = n)"}, "new": "N.weak",
+             "adapter": "fun n => ⟨fun hf => N.weak n hf.elim, fun hf => N.weak n hf.elim⟩"}])
+        self.assertEqual(len(out["witnesses"]), 1, out["rejected"])
+        w = out["witnesses"][0]
+        self.assertIn("discharged_outright", w["transformation"])
+        self.assertIn(w["discharged_outright"][0]["premise"], ("0 < n + 1", "0 < n.succ"))   # as the proof states it
+        self.assertEqual(len(out["rejected"]), 1)
+        self.assertIn("built with False.elim, not from the old binders", " ".join(out["rejected"][0]["why"]))
 
     def test_reject_reverse_only_weakening(self):
         out = self.run_requests([{"old": {"name": "O.rev", "statement": "∀ (n : Nat), n = n"}, "new": "N.weak"},

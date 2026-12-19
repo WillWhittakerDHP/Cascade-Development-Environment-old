@@ -50,6 +50,7 @@ structure Found where
   bad : Array String := #[]
   usedHead : Nat := 0
   used : Std.HashSet FVarId := {}
+  discharged : Array Json := #[]
 
 abbrev FM := StateRefT Found MetaM
 
@@ -88,6 +89,22 @@ mutual
 /-- A proof argument: built from the old hypotheses by the recognized transformations only. -/
 partial def proofArg (forbidden : Array Name) (e : Expr) : FM Unit := do
   let e := e.consumeMData
+  -- (b) a closed proof: it uses no hypothesis of the adapter's context (only binders it introduces itself, and
+  -- the data binders that fix which proposition it proves), so it proves the instantiated premise outright.
+  -- Discharging a premise outright only strengthens the recovered use (Owner's ruling, CE-38 step 3).
+  if !e.isFVar then
+    let e' ← instantiateMVars e
+    let mut usesHyp := e'.hasMVar
+    for x in (collectFVars {} e').fvarIds do
+      if ← isProof (mkFVar x) then usesHyp := true
+    if !usesHyp then
+      let ty ← inferType e'
+      let tyS := toString (← ppExpr ty)
+      let pfS := toString (← ppExpr e')
+      addTag "discharged_outright"
+      modify fun s => { s with discharged := s.discharged.push (Json.mkObj
+        [("premise", Json.str tyS), ("proof", Json.str pfS)]) }
+      return
   match e with
   | .fvar x => modify fun s => { s with used := s.used.insert x }
   | .lam .. =>
@@ -221,7 +238,7 @@ elab "#cascade_recover_theorem " k:str new:str old:str conv:str : command => do
         for m in c.type.getUsedConstants ++ ((valueOf? c).map (·.getUsedConstants) |>.getD #[]) do
           if !seen.contains m then todo := todo.push m
   fields := fields ++ [("old", jsonOf lps ci.type), ("new", jsonOf nci.levelParams.toArray nci.type),
-                       ("tags", toJson found.tags)]
+                       ("tags", toJson found.tags), ("discharged_outright", Json.arr found.discharged)]
   if conv.getString != "" then
     let lvls := ci.levelParams.map mkLevelParam
     if nci.levelParams.length != lvls.length then

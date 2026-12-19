@@ -65,7 +65,7 @@ PRIVATE = re.compile(r"^_private\.(.+?)\.0\.(.+)$")
 ON_DEMAND = ("matcher", "reserved_name", "internal_name")
 ADAPTERS = ("instantiation", "defeq", "pairing", "projection", "application", "abstraction", "drop_premise",
             "conclusion_projection", "iff_direction", "instance_from_scope", "instance_global", "definitional",
-            "pointwise_eq", "pointwise_iff", "identity_under_sigma")
+            "pointwise_eq", "pointwise_iff", "identity_under_sigma", "discharged_outright")
 DEFAULT_CONFIG = {
     # "verify": a unique structural match for an unrecorded disappearance is verified like a rename and counts;
     # "report": it is reported and the declaration stays unresolved; "off": no proposals.
@@ -2158,6 +2158,7 @@ def recover(requests, a, b, evidence=None, imports=(), env=None, lean="lean", wo
                         "facts_digest": {"a": A.facts_digest, "b": B.facts_digest}},
              "axioms": pr.get("axioms"),
              "replacements": replacements, "bridges": bridges,
+             "discharged_outright": pr.get("discharged_outright") or [],
              "tools": dict(tool_digests(), dump=file_sha(HERE / "Dump.lean")),
              "source": {k: r.get(k) for k in ("adapter", "converse", "statement") if r.get(k)} |
                        {"old": r["old"]} | {k2: r[k2] for k2 in ("defs", "bridges", "open") if r.get(k2)}}

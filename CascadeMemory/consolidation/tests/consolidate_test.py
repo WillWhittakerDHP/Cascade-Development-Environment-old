@@ -1730,17 +1730,16 @@ class WithdrawnConditionTest(unittest.TestCase):
     def request(self, adapter):
         return {"old": {"name": "H.A_noPersp", "statement": "∀ (n : Nat), n ≤ n + n"}, "new": "H.A", "adapter": adapter}
 
-    @unittest.expectedFailure
     def test_A_False_recovers_the_old_use_through_the_rename(self):
-        """Expected to fail until the engine accepts discharging a premise made vacuous by the instantiation
-        (`persp := False`: the premise `False → 0 < n` is proved by `False.elim` on its own bound hypothesis).
-        Recover.lean refuses any proof argument built with a constant ("a proof argument is built with False.elim,
-        not from the old binders"), so DESIGN §12's own example cannot be witnessed yet.  Asked of the engine."""
+        """`persp := False` makes the premise `False → 0 < n` vacuous: `fun h => False.elim h` uses no hypothesis of
+        the adapter's context, so it proves the premise outright and is recorded as `discharged_outright`."""
         C = self.C
         out = C.recover([self.request("fun n => H.A False n (fun h => False.elim h)")],
                         self.facts["a"], self.facts["b"], imports=["H.Acc"], env=self.env)
         self.assertEqual(out["execution"]["status"], "completed", out["execution"])
         self.assertEqual(out["rejected"], [], out["rejected"])
+        self.assertIn("discharged_outright", out["witnesses"][0]["transformation"])
+        self.assertEqual(out["witnesses"][0]["discharged_outright"][0]["premise"], "False → 0 < n")
         mapping = {"kind": "restate", "mapping": {"declarations": {"H.A_noPersp": "H.A"}}}
         res = C.compare(self.facts["a"], self.facts["b"], dict(mapping, witnesses=out["witnesses"]),
                         {"allow_missing_facts": ["externals"]})
