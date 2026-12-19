@@ -87,8 +87,39 @@ def parts(name):
     return tree.name_parts(name)
 
 
+def _letter_like(c):
+    """Lean's `isLetterLike`: Greek (but λ, Π, Σ), Coptic, Greek Extended, the Letterlike block, script letters."""
+    o = ord(c)
+    return (0x3b1 <= o <= 0x3c9 and o != 0x3bb) or (0x391 <= o <= 0x3a9 and o not in (0x3a0, 0x3a3)) or \
+        0x3ca <= o <= 0x3fb or 0x1f00 <= o <= 0x1ffe or 0x2100 <= o <= 0x214f or 0x1d49c <= o <= 0x1d59f
+
+
+def _subscript(c):
+    o = ord(c)
+    return 0x2080 <= o <= 0x2089 or 0x2090 <= o <= 0x209c or 0x1d62 <= o <= 0x1d6a or o == 0x2c7c
+
+
+def lean_ident(p, keywords=True):
+    """Whether the name component `p` can be written without «»: Lean's `isIdFirst` then `isIdRest`, and (in source
+    text, `keywords`) not a keyword."""
+    if not p or keywords and p in KEYWORDS:
+        return False
+    c0 = p[0]
+    if not (c0.isascii() and c0.isalpha() or c0 == "_" or _letter_like(c0)):
+        return False
+    return all(c.isascii() and c.isalnum() or c in "_'!?" or _letter_like(c) or _subscript(c) for c in p[1:])
+
+
 def join(ps):
-    return ".".join(p if tree.IDENT.match(p) and p not in KEYWORDS else f"«{p}»" for p in ps)
+    """Components written in source text: «» around a component that is not an identifier or is a keyword
+    (`Case.«at»`); `exists_forall₂`, `μF`, `f₁` are plain."""
+    return ".".join(p if lean_ident(p) else f"«{p}»" for p in ps)
+
+
+def name_join(ps):
+    """Components as Lean prints a name, and as the dump and σ carry it: «» only around a component that is not an
+    identifier (`Case.at`, `_private.COMMISSIONS.«B3-A11».…`)."""
+    return ".".join(p if lean_ident(p, keywords=False) else f"«{p}»" for p in ps)
 
 
 KEYWORDS = {"def", "theorem", "lemma", "fun", "end", "open", "in", "at", "by", "do", "then", "else", "if", "let",
@@ -116,7 +147,7 @@ def namespaces_of(names):
     for n in names:
         ps = parts(unmangle(n)[1])
         for i in range(1, len(ps)):
-            out.add(join(ps[:i]))
+            out.add(name_join(ps[:i]))
     return out
 
 
@@ -231,7 +262,7 @@ class Expansion:
                 return unmangle(pnew)[1] + base[len(pb):], "with its parent " + parent
         if r["name"] in self.anonymous and r["kind"] == "instance":
             ps = parts(base)
-            last, ns = ps[-1], join(ps[:-1])
+            last, ns = ps[-1], name_join(ps[:-1])
             new_last = last
             for c in r["tc"]:
                 if c in self.new and c != r["name"]:
@@ -242,7 +273,7 @@ class Expansion:
                         if k > 0:
                             new_last = new_last[:k] + N + new_last[k + len(O):]
             new_ns = self.namespace(ns) if ns else ns
-            got = join(parts(new_ns) + [new_last]) if new_ns else new_last
+            got = name_join(parts(new_ns) + [new_last]) if new_ns else new_last
             if got != base:
                 return got, "auto-named instance, predicted"
         for old, new in self.ns_rules:
@@ -482,7 +513,7 @@ class Names:
         got = set()
         p = parts(ns) if ns else []
         for i in range(len(p), 0, -1):
-            c = join(p[:i]) + "." + w
+            c = name_join(p[:i]) + "." + w
             if self.has(c, module):
                 got.add(self.full(c, module))
         if self.has(w, module):
@@ -502,7 +533,7 @@ class Names:
         p = parts(ns) if ns else []
         out = []
         for i in range(len(p), 0, -1):
-            c = join(p[:i]) + "." + token
+            c = name_join(p[:i]) + "." + token
             if c in self.namespaces:
                 out.append(c)
         if token in self.namespaces:
@@ -801,7 +832,7 @@ class Planner:
                 continue
             ps = parts(r["name"])
             for i in range(1, len(ps)):
-                p = join(ps[:i])
+                p = name_join(ps[:i])
                 if p in names:
                     authored_children.setdefault(p, []).append(r["name"])
         stranded = []
@@ -1023,13 +1054,13 @@ class Planner:
             return
         ps_c = parts(unmangle(c)[1])
         prev = src.code[:a].rstrip()[-1:]
-        local_field = container and unmangle(container)[1] == join(ps_c[:-1])
+        local_field = container and unmangle(container)[1] == name_join(ps_c[:-1])
         if len(parts(w)) == 1 and w == ps_c[-1] and (prev == "|" or local_field):
             # an alternative name (`induction … with | stop`, a match arm) or a field named inside its own
             # structure: written by its last component, whatever the namespace
             nt = parts(unmangle(target)[1])
             if nt[-1] != w:
-                if prev == "|" and join(nt[:-1]) == unmangle(self.ex.new.get(join(ps_c[:-1]), join(ps_c[:-1])))[1]:
+                if prev == "|" and name_join(nt[:-1]) == unmangle(self.ex.new.get(name_join(ps_c[:-1]), name_join(ps_c[:-1])))[1]:
                     edits.append((a, b, join(nt[-1:]), "alternative"))
                 else:
                     self._undecided(rel, src, a, b, c, "an alternative or local field name whose last component "
@@ -1040,7 +1071,7 @@ class Planner:
         if before == "." or after.startswith(":="):
             # generalized field notation, a leading dot, or a structure-instance field: resolved by the type
             ps, ws = parts(c), parts(w)
-            tp = join(ps[:-len(ws)]) if len(ps) > len(ws) else ""
+            tp = name_join(ps[:-len(ws)]) if len(ps) > len(ws) else ""
             new_tp = self.ex.new.get(tp, self.ex.namespace(tp) if tp else tp)
             if tp and under(target, new_tp) and len(parts(target)) - len(parts(new_tp)) == len(ws):
                 nw = join(parts(target)[len(parts(new_tp)):])
@@ -1160,6 +1191,7 @@ class Planner:
             for i in range(len(ps)):
                 if len(ps) - i >= 2 or True:
                     suffixes.setdefault(join(ps[i:]), set()).add(old)
+                    suffixes.setdefault(name_join(ps[i:]), set()).add(old)
         for m in re.finditer(r"``?(" + IDENT_TOKEN.pattern + ")", src.code):
             tok = m.group(1)
             if tok in suffixes and len(parts(tok)) >= 1:
@@ -1623,8 +1655,6 @@ def final_name_check(corpus_facts, foundation_facts, plan, corpus_sigma=None):
     fplan = plan_map(plan) if isinstance(plan, dict) else plan_map(json.loads(pathlib.Path(plan).read_text()))
     cspec = plan_map(corpus_sigma) if corpus_sigma else {"declarations": {}, "namespaces": {}, "modules": {},
                                                          "module_prefixes": {}, "merges": []}
-    cspec["module_prefixes"] = dict(cspec["module_prefixes"])
-    cspec["module_prefixes"].setdefault("CascadeMemory", "Cascade")
     fx, cx = Expansion(found, fplan), Expansion(corpus, cspec)
     merges = {frozenset(m) for m in fplan["merges"] + cspec["merges"]}
     problems = []
@@ -1633,7 +1663,10 @@ def final_name_check(corpus_facts, foundation_facts, plan, corpus_sigma=None):
         for r in rows:
             decls.setdefault(ex.new[r["name"]], []).append((side, r["name"], r["module"], r["own"], r["parent"]))
         for m in sorted({r["module"] for r in rows}):
-            mods.setdefault(ex.module(m), []).append((side, m))
+            final = ex.module(m)
+            if side == "corpus":           # the corpus's temporary root: its final path takes `Cascade` (DESIGN §14)
+                final = swap_prefix(final, "CascadeMemory", "Cascade") or final
+            mods.setdefault(final, []).append((side, m))
     for final, srcs in sorted(mods.items()):
         if len({s for s, _ in srcs}) > 1:
             problems.append({"kind": "module vs module", "final": final, "sources": srcs})

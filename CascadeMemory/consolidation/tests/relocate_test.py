@@ -419,5 +419,26 @@ class PlanCheckTest(unittest.TestCase):
         self.assertEqual(relocate.EXIT["refused"], 14)
 
 
+class NameTextTest(unittest.TestCase):
+    """Names as Lean prints them (the dump, σ) and as source writes them."""
+
+    def test_unicode_components_are_plain(self):
+        for n in ("exists_forall₂", "μF", "f₁", "tree_μ", "ℕ", "x'", "x!"):
+            self.assertEqual(relocate.name_join([n]), n)
+            self.assertEqual(relocate.join([n]), n)
+
+    def test_quoting(self):
+        self.assertEqual(relocate.name_join(["COMMISSIONS", "B3-A11", "x"]), "COMMISSIONS.«B3-A11».x")
+        self.assertEqual(relocate.name_join(["λx"]), "«λx»")
+        # a keyword component: printed plain in a name, quoted in source text
+        self.assertEqual(relocate.name_join(["Case", "at"]), "Case.at")
+        self.assertEqual(relocate.join(["Case", "at"]), "Case.«at»")
+
+    def test_namespace_rule_keeps_unicode_names(self):
+        rows = [relocate.norm_row({"name": "A.NSpec.exists_forall₂", "module": "M", "kind": "theorem"})]
+        ex = relocate.Expansion(rows, relocate.read_spec(namespaces=[("A", "Cascade.A")]))
+        self.assertEqual(ex.new["A.NSpec.exists_forall₂"], "Cascade.A.NSpec.exists_forall₂")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
