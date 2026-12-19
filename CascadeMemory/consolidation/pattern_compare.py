@@ -24,6 +24,7 @@ import json
 import os
 import pathlib
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -49,7 +50,9 @@ class Loogle:
 
     def __init__(self, cmd, max_results=100000):
         t0 = time.time()
-        self.p = subprocess.Popen(cmd + " -i --max-results " + str(max_results), shell=True, text=True,
+        # Loogle's plain printer does not flush; line-buffer it so each answer arrives while the process lives
+        line_buffered = "stdbuf -oL " if shutil.which("stdbuf") else ""
+        self.p = subprocess.Popen(line_buffered + cmd + " -i --max-results " + str(max_results), shell=True, text=True,
                                   stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, bufsize=1)
         self.log = []
         while True:
@@ -102,11 +105,18 @@ def run(queries, population, loogle_cmds, repeat=2, log=print):
     load_secs = round(time.time() - t0, 2)
     own = {k[1] for k in si.stmts}
     log(f"population: {len(own)} theorems and definitions indexed in {load_secs}s (+ reading the file)")
-    loogles = []
+    # Loogle: one group at a time (one Lean process), every query, then aggregated below
+    lres, ready = {}, []
+    pq = [q for q in queries if q["kind"] != "related"]
     for cmd in loogle_cmds:
         log(f"starting Loogle: {cmd}")
-        loogles.append(Loogle(cmd))
-        log(f"  ready in {loogles[-1].ready_secs}s")
+        lg = Loogle(cmd)
+        ready.append({"cmd": cmd, "ready_secs": lg.ready_secs})
+        log(f"  ready in {lg.ready_secs}s")
+        for q in pq:
+            runs = [lg.ask(q["loogle"]) for _ in range(1 + repeat)]
+            lres.setdefault(q["id"], []).append(runs)
+        lg.close()
     out = []
     for q in queries:
         rec = {"id": q["id"], "kind": q["kind"], "origin": q.get("origin")}
@@ -139,10 +149,9 @@ def run(queries, population, loogle_cmds, repeat=2, log=print):
         rec["pattern"] = {"hits": len(names), "error": err, "cold_secs": round(load_secs + times[0], 3),
                           "warm_secs": round(min(times[1:] or times), 4)}
         # Loogle side, every group
-        if loogles:
+        if loogle_cmds:
             lnames, outside, lines, first, warm = set(), 0, [], 0.0, 0.0
-            for lg in loogles:
-                runs = [lg.ask(q["loogle"]) for _ in range(1 + repeat)]
+            for runs in lres[q["id"]]:
                 hits, other, secs = runs[0]
                 first += secs
                 warm += min(r[2] for r in runs[1:]) if len(runs) > 1 else secs
@@ -164,12 +173,9 @@ def run(queries, population, loogle_cmds, repeat=2, log=print):
         out.append(rec)
         log(f"{q['id']}: pattern {len(names)} {'(' + err[:60] + ')' if err else ''}"
             + (f"; loogle {rec['loogle']['hits_in_population']} (+{rec['loogle']['hits_outside']} outside); "
-               f"union {rec['union']}" if loogles else ""))
-    for lg in loogles:
-        lg.close()
+               f"union {rec['union']}" if loogle_cmds else ""))
     return {"schema": "CASCADE-PATTERN-COMPARISON-1", "population": pop.label(),
-            "loogle": [{"cmd": c, "ready_secs": lg.ready_secs} for c, lg in zip(loogle_cmds, loogles)]
-            or "not run (no --loogle given)",
+            "loogle": ready or "not run (no --loogle given)",
             "pattern_load_secs": load_secs, "repeat": repeat, "results": out}
 
 
