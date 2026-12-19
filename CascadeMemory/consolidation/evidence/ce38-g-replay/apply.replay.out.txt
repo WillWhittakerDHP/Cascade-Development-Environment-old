@@ -1,0 +1,18 @@
+Target: COMMISSIONS/B3-A01/preparation/Stages.lean (file: 1 file(s)), COMMISSIONS/B3-A01/preparation/Accounts.lean (file: 1 file(s)), COMMISSIONS/B3-A10/histories/Transfer.lean (file: 1 file(s)), COMMISSIONS/B3-A10/histories/TransferAccounts.lean (file: 1 file(s))
+Foundation build: portable-b5e28f7f3d028ad4170cb4c30a786ea757ae7ad1a79f95a4065c2f164db3c020 (portable); results of this build are kept apart from the live account and index
+  stated over a merge that was taken back; unsolved goals
+case opened.opened
+w w' : World
+hw : NoClosed w
+hw' : NoClosed w'
+h : flip connects w = flip connects w'
+s : Fin 3
+b✝¹ : Cascade.State.Accounts.B
+  The tree is as it was.  The engine's account of the attempt: .work/consolidation/consolidate/apply/ce36-s2-fresh-1/rounds/r2/ledger.ce36-s2-fresh-1-r2.no-deletion.json
+  These merges need a hand, or a recorded decision.  After that:  consolidate.py apply --label ce36-s2-fresh-1 --commission CE-36 --resume   (python_script args: ["apply", "--label", "ce36-s2-fresh-1", "--commission", "CE-36", "--resume"])
+  Kept: 1 verified round(s), 33 declaration(s) deleted.  Their edits are in the working tree, uncommitted; nothing else of this label is.  Checkpoint: .work/consolidation/consolidate/apply/ce36-s2-fresh-1/state.json
+VERDICT stopped (exit 13): no progress: round 2 deleted nothing; the engine took back all 41 merge(s)
+
+real	10m30.433s
+user	4m58.270s
+sys	0m36.333s

@@ -253,6 +253,25 @@ def load_ledgers():
     return mapping, decisions
 
 
+def load_withdrawals():
+    """Every withdrawal the engine's ledgers record (decision 82), from rounds that kept edits too: the merge, the
+    kind of attribution (suspected, dependent with its predecessor, precautionary, unchanged since tried), the
+    failing declaration, the error, the kept trial and the digest of the inputs it rests on."""
+    out = []
+    for p in sorted((HERE / "ledger").glob("*.json")):
+        doc = json.loads(p.read_text())
+        for fam in doc.get("families", []) if isinstance(doc.get("families"), list) else []:
+            surv = (fam.get("survivor") or {}).get("name")
+            for d in fam.get("taken_back", []):
+                why = d.get("why") or {}
+                out.append({"old": d.get("name"), "file": d.get("file"), "survivor": d.get("survivor") or surv,
+                            "ledger": p.stem, "family": fam.get("digest"), "kind": why.get("kind") or "unattributed",
+                            "declaration": why.get("declaration"), "predecessor": why.get("predecessor"),
+                            "error": (why.get("error") or "")[:500] or None, "trial": why.get("trial"),
+                            "basis": (d.get("basis") or {}).get("digest")})
+    return out
+
+
 PINNED = ("CascadeMemory/Inherited/", "CascadeMemory/bridges/")
 # Merges made on a foundation candidate branch: Cascade#4 (the first two) and the integration candidate Cascade#5.
 FOUNDATION_LEDGERS = ("foundation", "p2-foundation", "s2-f-walks", "s2-f-syntax", "s2-f-verdict")
@@ -319,7 +338,13 @@ def residuals(families_path, judgment_path, out_dir):
     for c in classes:
         md.append(f"| {c} | " + " | ".join(str(table.get((c, s), 0)) for s in statuses) + f" | {sum(table.get((c, s), 0) for s in statuses)} |")
     md.append("| **all** | " + " | ".join(str(sum(table.get((c, s), 0) for c in classes)) for s in statuses) + f" | {len(rows)} |")
-    md += ["", f"Deleted declarations with a named survivor: {len(mapping)}.", ""]
+    withdrawn = load_withdrawals()
+    (out_dir / "withdrawals.json").write_text(json.dumps(withdrawn, indent=0, sort_keys=True, ensure_ascii=False) + "\n")
+    by_kind = collections.Counter(w["kind"] for w in withdrawn)
+    md += ["", f"Deleted declarations with a named survivor: {len(mapping)}.",
+           f"Merges the engine withdrew, recorded in its ledgers: {len(withdrawn)}"
+           + (" (" + ", ".join(f"{k} {n}" for k, n in sorted(by_kind.items())) + ")" if withdrawn else "")
+           + "; `withdrawals.json` gives each one's reason, failing declaration, predecessor and kept trial.", ""]
     (out_dir / "RESIDUALS.md").write_text("\n".join(md) + "\n")
     print("\n".join(md))
 

@@ -1785,7 +1785,47 @@ def tried_before(T, build_id):
                 out[(t["file"], t["delete"], t["survivor"])] = {
                     "label": state.get("label"), "round": r["n"], "checkpoint": shown(path),
                     "why": " ".join(str(t.get("why") or r.get("why") or "the engine took it back").split())[:300]}
+    # withdrawals with their relevant inputs (decision 82), from every round, kept edits or not: one whose basis is
+    # unchanged would fail the same way; a change in what it rests on, the engine or the build reopens it
+    for w, where in withdrawals():
+        if (w["file"], w["name"], w.get("survivor")) not in out and basis_unchanged(w, build_id):
+            out[(w["file"], w["name"], w.get("survivor"))] = dict(
+                where, by="basis", why=" ".join(str((w.get("why") or {}).get("error") or "the engine took it back").split())[:300],
+                kind=(w.get("why") or {}).get("kind"), declaration=(w.get("why") or {}).get("declaration"),
+                predecessor=(w.get("why") or {}).get("predecessor"))
     return out
+
+
+def withdrawals():
+    """Every recorded withdrawal with a basis, in every checkpoint here: (row, where)."""
+    out = []
+    for path in sorted((WORK / "apply").glob("*/state.json")):
+        state = tree.read_json(path)
+        if state.get("schema") != CHECKPOINT_SCHEMA:
+            continue
+        for r in state.get("rounds", []):
+            if r.get("retry"):
+                continue
+            for w in r.get("withdrawn", []):
+                if (w.get("basis") or {}).get("digest"):
+                    out.append((w, {"label": state.get("label"), "round": r["n"], "checkpoint": shown(path)}))
+    return out
+
+
+_FACTS = {}
+
+
+def basis_unchanged(w, build_id):
+    import migrate
+    dump = DATA / "dump"
+    key = tree.read_json(dump / "INDEX.json").get("build") if (dump / "INDEX.json").is_file() else None
+    if _FACTS.get("key") != (key, str(dump)):
+        _FACTS.clear()
+        _FACTS.update(key=(key, str(dump)), facts=migrate.facts(dump))
+    tools = {n: tree.file_sha(HERE / n) for n in ("migrate.py", "tree.py", "families.py", "finder.py")}
+    b = w["basis"]
+    return b["digest"] == migrate.basis_digest(_FACTS["facts"], [tuple(x) for x in b.get("names", [])], tools,
+                                               build_id)
 
 
 def set_tried_aside(sv, tried):
@@ -1967,6 +2007,10 @@ def rounds(a, cp, state, seeds, whole, identity):
         T = Tree()
         RUN["prefix"] = f"the survey before round {1 + max([r['n'] for r in state['rounds']] + [0])}: "
         sv = survey(T, seeds, whole, a, identity, carried=carried)
+        if sv["merges"]:                            # no second attempt when what a withdrawal rested on is unchanged
+            # (only withdrawals with their basis: a round rolled back by a failed check or an engine that did not
+            # complete is not a finding about its merges, and stops as before when nothing changed)
+            set_tried_aside(sv, {k: v for k, v in tried_before(T, identity["build_id"]).items() if v.get("by") == "basis"})
         carried = sv["lookup"]                      # the stored index is asked once in a run
         RUN["prefix"] = ""
         seeds = set(sv["seeds"])
@@ -2232,6 +2276,10 @@ def one_round(a, cp, state, T, sv, identity, whole):
                                        for m in sv["merges"]]}
     cp.save(state)
     args = ["run", "--label", label, "-j", a.jobs, "--expect-build", identity["build_id"], "--dirty"]
+    earlier = [w for w, _ in withdrawals()]
+    if earlier:
+        tree.write_json(WORK / f"tried-{label}.json", earlier)
+        args += ["--tried", WORK / f"tried-{label}.json"]
     if not whole:
         args += ["--touching-file", WORK / "touching.txt"]
     code, text = run_tool("migrate.py", args, f"run-{label}")
@@ -2246,6 +2294,7 @@ def one_round(a, cp, state, T, sv, identity, whole):
                for f in ledger["families"] for d in f["deleted"]]
     taken_back = [{"name": d["name"], "file": d["file"], "why": (d.get("why") or {}).get("error")}
                   for f in ledger["families"] for d in f["taken_back"]]
+    withdrawn = [dict(d, label=label) for f in ledger["families"] for d in f["taken_back"]]
     if not deleted:
         why = "; ".join(sorted({str(t["why"])[:160] for t in taken_back})[:3]) or "the engine planned nothing it could keep"
         restore_sources(rdir, pre_hashes)
@@ -2257,15 +2306,20 @@ def one_round(a, cp, state, T, sv, identity, whole):
                                 "circumstances": state["in_progress"]["circumstances"],
                                 "tried_on": state["in_progress"]["tried_on"],
                                 "tried": [dict(m, why=said.get((m["file"], m["delete"])))
-                                          for m in state["in_progress"]["merges"]],
+                                          for m in state["in_progress"]["merges"]
+                                          if not any(w["file"] == m["file"] and w["name"] == m["delete"]
+                                                     and (w.get("basis") or {}).get("digest") for w in withdrawn)],
+                                "withdrawn": withdrawn,
                                 "taken_back": taken_back[:50], "started_at": state["in_progress"]["started_at"],
                                 "finished_at": now()})
         state["in_progress"] = None
         cp.mark(state)
-        raise Halt("stopped", f"no progress: round {n} deleted nothing; the engine took back all {len(taken_back)} merge(s)",
-                   ["  " + why, f"  The tree is as it was.  The engine's account of the attempt: "
-                    f"{shown(rdir / ('ledger.' + label + '.no-deletion.json'))}",
-                    "  These merges need a hand, or a recorded decision.  After that:  " + resume_command(a, state)])
+        # decision 83: not a stop.  The withdrawals are recorded with what they rest on; the next survey sets them
+        # aside, and the run ends `blocked` with them counted, unless something they rest on has changed.
+        stage(f"deleted nothing; the engine withdrew {len(taken_back)} merge(s), recorded with their reasons "
+            f"in {shown(rdir / ('ledger.' + label + '.no-deletion.json'))}")
+        RUN["prefix"] = ""
+        return
     # the checks that decide whether the round stays
     code, text = run_tool("migrate.py", ["verify", rdir / "dump-before", DATA / "dump"], f"verify-{label}")
     compared = last_json_block(text)
@@ -2324,6 +2378,18 @@ def one_round(a, cp, state, T, sv, identity, whole):
     if lingering:
         raise Halt("stopped", f"round {n}: {len(lingering)} deleted name(s) are still there",
                    ["  " + ln for ln in sorted(set(lingering))[:8]])
+    # the declaration sets against the intended changes (DESIGN §12; step 3): every declaration read before the round
+    # is read after it, or is one of the deletions the ledger names.  Survivors that compile with unchanged digests
+    # do not excuse a declaration that disappeared without a merge accounting for it.
+    stage("checking the declaration sets against the intended deletions")
+    intended = {(d["file"], migrate.shown(d["name"])) for d in deleted}
+    before_keys = {(f, migrate.shown(nm)) for f, nm in migrate.digests(rdir / "dump-before")}
+    after_keys = {(f, migrate.shown(nm)) for f, nm in migrate.digests(DATA / "dump")}
+    unaccounted = sorted(before_keys - after_keys - intended)
+    if unaccounted:
+        raise Halt("stopped", f"round {n}: {len(unaccounted)} declaration(s) disappeared that no merge of the round "
+                   "accounts for", ["  " + f"{nm} ({f})" for f, nm in unaccounted[:8]]
+                   + ["  The survivors may all compile unchanged; an unaccounted deletion is refused all the same."])
     # it stays: keep what is needed to undo it, record it, and say who authorized it
     changed = sorted(rel for rel in pre_hashes if rel in now_hashes and now_hashes[rel] != pre_hashes[rel])
     removed = sorted(rel for rel in pre_hashes if rel not in now_hashes)
@@ -2342,7 +2408,8 @@ def one_round(a, cp, state, T, sv, identity, whole):
     ledger_path.write_text(json.dumps(ledger, indent=1, sort_keys=True) + "\n", encoding="utf-8")
     state["rounds"].append({"n": n, "label": label, "status": "completed",
                             "circumstances": state["in_progress"]["circumstances"], "declarations_deleted": len(deleted),
-                            "merges_taken_back": len(taken_back), "deleted": deleted, "changed_files": changed,
+                            "merges_taken_back": len(taken_back), "withdrawn": withdrawn,
+                            "deleted": deleted, "changed_files": changed,
                             "removed_files": removed, "prior_text": shown(rdir / "pre"), "ledger": shown(ledger_path),
                             "run": a.run_id, "started_at": state["in_progress"]["started_at"],
                             "finished_at": now()})

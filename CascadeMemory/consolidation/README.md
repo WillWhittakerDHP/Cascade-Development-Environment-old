@@ -570,7 +570,26 @@ stops as no progress. The checkpoint keeps the merges of such a round, and a lat
 and ledgers does not count them as supported: it lists them as `tried in LABEL round N and taken back: <the
 engine's reason>` and ends `blocked`, because each needs a hand merge or an entry in `ledger/kept.json`. A change
 to any Lean file of the tree, to a ledger, to `negative_controls.json` or to the tools makes them count as
-supported again. When no supported
+supported again.
+
+**Withdrawals (CE-38).** When a trial fails, the engine keeps the rendered text and every message Lean gave for it
+(warnings included, such as an unused simp argument) under `.work/consolidation/consolidate/trials/LABEL/itN/`, maps
+each error to the declaration that holds it and withdraws only the live merges that declaration depends on
+(`suspected`); merges stated over a withdrawn one follow it (`dependent`, with the predecessor named); a failure no
+declaration can be placed in withdraws every merge touching the file (`precautionary`). Names printed in a goal
+display or bound in the failing proof establish nothing. An `Ambiguous term` error (an opened survivor meeting a
+root declaration the removed local one used to shadow) is repaired by writing the name in full. Each withdrawal
+carries its *basis*: the facts of the copy, the survivor, the failing declaration and what it depends on, the names
+in those files that could shadow them, the tools and the build. Withdrawals are recorded from every round, kept
+edits or not; while a basis is unchanged neither `plan` nor `apply` counts that merge as supported or tries it again,
+and a run that kept edits and left such merges ends `blocked` with them counted (decision 83). A changed proof,
+shadowing name, instance, attribute, engine or build reopens exactly the merges that rest on it; an unrelated edit in
+the same file does not. Before compiling, a merge is refused when an authored declaration under its name (`Slot.inst`
+beside `Slot`) is not merged with it, and when copy and survivor differ in `simp`, instance status or priority,
+reducibility or `ext`. After a round, every declaration read before must be read after or be a deletion the ledger
+names; an unaccounted disappearance stops the round even when every survivor compiles unchanged. `account.py
+residuals` writes `withdrawals.json` from the ledgers. CE-36's failing replay and its repair are in
+`evidence/ce38-g-replay/`. When no supported
 merge is left, the account and the index are refreshed.
 
 **What a stop leaves unsaid elsewhere.** A run that stops, or that holds only part of the tree, does not refresh
