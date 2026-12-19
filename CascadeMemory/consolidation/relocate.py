@@ -268,7 +268,8 @@ class Expansion:
             image.setdefault(self.new[r["name"]], []).append(r)
         out = []
         for name, rs in sorted(image.items()):
-            if len(rs) > 1:
+            # one name in several modules (an equation lemma realized where it is used) is not σ's doing
+            if len({r["name"] for r in rs}) > 1:
                 same = len({(r["td"], r["vd"]) for r in rs}) == 1
                 out.append({"name": name, "sources": [{"name": r["name"], "module": r["module"]} for r in rs],
                             "relation": "identical canonical digest: a duplicate for the merge routine" if same
@@ -992,6 +993,8 @@ class Planner:
             if c in self.changed:
                 self._undecided(rel, src, a, b, c, "the site is not plain source text", blocking=True)
             return
+        if w[:1] in ".@" and IDENT_TOKEN.fullmatch(w[1:]) and kind == "use":
+            a, w = a + 1, w[1:]               # `.ask`, `@foo`: the range includes the dot or the `@`
         if not IDENT_TOKEN.fullmatch(w):
             if c in self.changed and kind == "use":
                 self._undecided(rel, src, a, b, c, "the site is notation or syntax, not an identifier", blocking=True)
@@ -1012,6 +1015,20 @@ class Planner:
             if c in self.changed or tgt_ns:
                 self._undecided(rel, src, a, b, c, f"named in an open/export list, but {target} is not in the "
                                 "namespace that line opens", blocking=True)
+            return
+        ps_c = parts(unmangle(c)[1])
+        prev = src.code[:a].rstrip()[-1:]
+        local_field = container and unmangle(container)[1] == join(ps_c[:-1])
+        if len(parts(w)) == 1 and w == ps_c[-1] and (prev == "|" or local_field):
+            # an alternative name (`induction … with | stop`, a match arm) or a field named inside its own
+            # structure: written by its last component, whatever the namespace
+            nt = parts(unmangle(target)[1])
+            if nt[-1] != w:
+                if prev == "|" and join(nt[:-1]) == unmangle(self.ex.new.get(join(ps_c[:-1]), join(ps_c[:-1])))[1]:
+                    edits.append((a, b, join(nt[-1:]), "alternative"))
+                else:
+                    self._undecided(rel, src, a, b, c, "an alternative or local field name whose last component "
+                                    "changes", blocking=True)
             return
         before = src.text[a - 1] if a > 0 else ""
         after = src.code[b:b + 4].lstrip()
