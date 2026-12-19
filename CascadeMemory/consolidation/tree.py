@@ -591,6 +591,7 @@ def checked_build(root=ROOT, out=OUT, foundation=None):
     return receipt, rows
 
 
+MESSAGES = 200                       # diagnostics a row keeps (errors and warnings with kind and position)
 ARTIFACTS = (".olean", ".ilean")     # what a compiled row leaves; a row missing one is compiled again
 
 
@@ -702,6 +703,10 @@ def _build(root, out, jobs, only, timeout, quiet, dependents, expect_build, setu
                "errors": errors[:8], "error_count": len(errors),
                "sorry": sum(1 for m in msgs if "declaration uses `sorry`" in m["data"] or "declaration uses 'sorry'" in m["data"]),
                "warnings": sum(1 for m in msgs if m["severity"] == "warning")}
+        kept = [m for m in msgs if m["severity"] != "information"]     # every diagnostic, warnings included
+        row["messages"] = kept[:MESSAGES]
+        if len(kept) > MESSAGES:
+            row["messages_truncated"] = len(kept)
         if not row["ok"]:
             for artifact in (olean, olean.with_suffix(".ilean")):
                 if artifact.exists():

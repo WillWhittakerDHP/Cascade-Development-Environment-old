@@ -1,0 +1,1723 @@
+#!/usr/bin/env python3
+"""Rename and relocation (CE-38 step 1, DESIGN §12 "Permanent mechanisms"): carry a source tree from A to σ(A) for a
+batch mapping σ over declarations, namespaces and module paths, and prove that nothing but names changed.
+
+    relocate.py plan  (--sigma FILE | --decl OLD NEW | --namespace OLD NEW | --module OLD NEW | --module-prefix OLD NEW)...
+                      [--to-layout FILE] [--out PLAN.json] [--json]
+        Read-only (the default).  Expands σ over the dump to every declaration it moves (authored, private and
+        generated), reads Lean's reference data (`.ilean`) for every site that names one of them, and computes each
+        edit: declaration sites, references (with a written form that resolves to σ(target) in its context),
+        `namespace`/`end`/`open`/`export` lines, imports, file moves, backticked docstring names.  Sites the
+        reference data cannot decide are listed per site; a plan with such a site, a collision or a stranded child
+        refuses before anything is edited.  The plan is bound to the sources, the build, the facts and the tools.
+    relocate.py apply --plan PLAN.json ... --commission ID [--participant P]
+    relocate.py apply (--batch SIGMA.json ...) --commission ID [--participant P] [--kind rename|move]
+        Edits the working tree, batch by batch: edits and moves, rebuild of what changed and everything that
+        imports it, a fresh dump, and `compare.verify_relocation(A, B, σ)`.  A batch is kept only when certified;
+        otherwise its files are restored byte for byte and its diagnostics kept.  One ledger entry
+        (`CASCADE-MIGRATION-LEDGER-1`) per kept batch.  An unchanged retry does no work.
+    relocate.py verify --a DUMP --b DUMP --sigma FILE           the engine's relocation check, standalone
+    relocate.py final-names --corpus DUMP --foundation DUMP --plan FILE [--corpus-sigma FILE]
+    relocate.py plan-check --foundation DUMP --plan FILE [--corpus DUMP]
+    relocate.py residue (--sigma FILE ...) [--root DIR]         non-Lean text that still names an old name or path
+
+Runs from a Lab workspace through `python_script`: standard library only, no network, no git.  The tree, the build
+and the data directory come from `tree.py`'s settings.  Exit codes are `consolidate.py`'s.  `migrate.py rename` and
+`migrate.py move` call this file."""
+import argparse
+import copy
+import datetime
+import json
+import os
+import pathlib
+import re
+import shutil
+import sys
+import time
+
+HERE = pathlib.Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import tree  # noqa: E402
+
+PLAN_SCHEMA = "CASCADE-RELOCATION-PLAN-1"
+RESULT_SCHEMA = "CASCADE-RELOCATION-RESULT-1"
+LEDGER_SCHEMA = "CASCADE-MIGRATION-LEDGER-1"
+FINAL_SCHEMA = "CASCADE-FINAL-NAMES-1"
+EXIT = {"clean": 0, "actionable": 10, "incomplete": 11, "blocked": 12, "stopped": 13, "refused": 14,
+        "usage": 2, "tool-failure": 3}                     # consolidate.py's, so the two read alike
+PRIVATE = re.compile(r"^_private\.(.+?)\.0\.(.+)$")
+IDENT_TOKEN = re.compile(r"(?:«[^»\n]+»|[A-Za-z_\u0370-\u03ff\u1f00-\u1fff\u2100-\u214f][A-Za-z0-9_'!?\u0370-\u03ff\u1f00-\u1fff\u2100-\u214f₀-₉ᵢ-ᵪ]*)"
+                         r"(?:\.(?:«[^»\n]+»|[A-Za-z_\u0370-\u03ff][A-Za-z0-9_'!?\u0370-\u03ff₀-₉]*))*")
+TEXT_SUFFIXES = (".md", ".json", ".jsonl", ".py", ".toml", ".txt", ".yml", ".yaml", ".csv", ".tsv")
+RESIDUE_SKIP = (".git", ".lake", ".work", "node_modules", "__pycache__")
+HISTORY = ("ledger", "receipts", "returns", "RECOVERIES", "Pinned", "releases", "pins")   # left alone, listed apart
+
+
+class Halt(Exception):
+    def __init__(self, verdict, reason, detail=None):
+        super().__init__(reason)
+        self.verdict, self.reason, self.detail = verdict, reason, detail or []
+
+
+def now():
+    return datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def tool_digests():
+    out = {"relocate": tree.file_sha(__file__), "tree": tree.file_sha(tree.__file__)}
+    for name in ("compare.py", "Dump.lean", "finder.py"):
+        if (HERE / name).is_file():
+            out[name.split(".")[0].lower()] = tree.file_sha(HERE / name)
+    return out
+
+
+def engine():
+    """The comparison engine (engineer `engine`'s compare.py); relocation is certified by it and by nothing else."""
+    try:
+        import compare
+    except ImportError as exc:
+        raise Halt("tool-failure", "the comparison engine (compare.py) is not beside this tool, so nothing can be "
+                   "certified", [f"  {exc}"])
+    return compare
+
+
+# ------------------------------------------------------------------------------------------------- names
+
+def parts(name):
+    return tree.name_parts(name)
+
+
+def join(ps):
+    return ".".join(p if tree.IDENT.match(p) and p not in KEYWORDS else f"«{p}»" for p in ps)
+
+
+KEYWORDS = {"def", "theorem", "lemma", "fun", "end", "open", "in", "at", "by", "do", "then", "else", "if", "let",
+            "have", "show", "from", "where", "with", "match", "namespace", "section", "import", "instance", "class",
+            "structure", "inductive", "example", "abbrev", "variable", "universe", "deriving", "export", "private",
+            "protected", "true", "false", "Type", "Prop", "Sort", "calc", "mut", "return", "for", "unless"}
+
+
+def under(name, prefix):
+    return name == prefix or name.startswith(prefix + ".")
+
+
+def swap_prefix(name, old, new):
+    return new + name[len(old):] if under(name, old) else None
+
+
+def unmangle(name):
+    """(module, base) of a private name, else (None, name)."""
+    m = PRIVATE.match(name)
+    return (m.group(1), m.group(2)) if m else (None, name)
+
+
+def namespaces_of(names):
+    out = set()
+    for n in names:
+        ps = parts(unmangle(n)[1])
+        for i in range(1, len(ps)):
+            out.add(join(ps[:i]))
+    return out
+
+
+# ------------------------------------------------------------------------------------------------- facts
+
+def load_rows(dump, tiers=None):
+    """The dumped declarations: name, module, kind, ownership, digests, tier, file.  Reads facts version 1 and 2."""
+    dump = pathlib.Path(dump)
+    index = json.loads((dump / "INDEX.json").read_text(encoding="utf-8"))
+    rows, units = [], {}
+    for uid, u in sorted(index.get("units", {}).items()):
+        if tiers and u.get("tier") not in tiers:
+            continue
+        units[uid] = u
+        if u.get("state") != "ok" or not u.get("dump"):
+            continue
+        mod = u.get("module") or u.get("modpath", "").replace("/", ".")
+        with open(dump / u["dump"], encoding="utf-8") as stream:
+            for line in stream:
+                r = json.loads(line)
+                own = r.get("own") if isinstance(r.get("own"), dict) else None
+                kind = (own or {}).get("kind") or ("generated" if r.get("auxiliary") or r.get("kind") in
+                                                   ("constructor", "recursor") else "authored")
+                parent = (own or {}).get("parent") or r.get("parent") or (r.get("induct") if kind == "generated" else None)
+                rows.append({"name": r["name"], "module": r.get("module") or mod, "kind": r.get("kind"),
+                             "own": kind, "parent": parent, "private": bool(r.get("private")) or r["name"].startswith("_private."),
+                             "td": (r.get("type") or {}).get("d"), "vd": (r.get("value") or {}).get("d"),
+                             "tc": (r.get("type") or {}).get("c") or [], "tier": u.get("tier"), "unit": uid,
+                             "file": u.get("file")})
+    return index, units, rows
+
+
+def facts_digest(rows):
+    return tree.digest_obj(sorted((r["module"], r["name"], r["kind"], r["td"], r["vd"], r["own"], r["parent"])
+                                  for r in rows))
+
+
+# ------------------------------------------------------------------------------------------------- σ
+
+def read_spec(paths=(), decls=(), namespaces=(), modules=(), module_prefixes=()):
+    spec = {"declarations": {}, "namespaces": {}, "modules": {}, "module_prefixes": {}}
+    for p in paths:
+        doc = json.loads(pathlib.Path(p).read_text(encoding="utf-8"))
+        m = doc.get("mapping", doc)
+        for key in spec:
+            v = m.get(key) or {}
+            if isinstance(v, list):                 # a ledger's list form
+                v = {e["old"]: e["new"] for e in v}
+            spec[key].update(v)
+    for key, pairs in (("declarations", decls), ("namespaces", namespaces), ("modules", modules),
+                       ("module_prefixes", module_prefixes)):
+        for old, new in pairs:
+            spec[key][old] = new
+    return spec
+
+
+def spec_digest(spec, to_layout=None):
+    return tree.digest_obj([spec, to_layout])
+
+
+class Expansion:
+    """σ expanded over the declarations of A to declaration level (DESIGN §12): explicit entries first, then the
+    generated children of a mapped parent, then predicted names of auto-named instances, then namespace rules
+    (longest prefix), with private names following their module.  Deterministic: a function of the spec and the
+    rows only."""
+
+    def __init__(self, rows, spec, anonymous=()):
+        self.spec = spec
+        self.rows = rows
+        self.ns_rules = sorted(spec["namespaces"].items(), key=lambda kv: -len(kv[0]))
+        self.mod_rules = sorted(spec["module_prefixes"].items(), key=lambda kv: -len(kv[0]))
+        self.anonymous = set(anonymous)
+        self.how = {}
+        self.new = {}                   # name -> new name (rows of A)
+        by_name = {r["name"]: r for r in rows}
+        explicit_base = {}
+        for old, new in spec["declarations"].items():
+            explicit_base[old] = new
+        order = sorted(rows, key=lambda r: (r["own"] == "generated", len(r["name"]), r["name"]))
+        for r in order:
+            self.new[r["name"]], self.how[r["name"]] = self._map(r, explicit_base, by_name)
+
+    def module(self, m):
+        if m in self.spec["modules"]:
+            return self.spec["modules"][m]
+        for old, new in self.mod_rules:
+            got = swap_prefix(m, old, new)
+            if got is not None:
+                return got
+        return m
+
+    def namespace(self, ns):
+        for old, new in self.ns_rules:
+            got = swap_prefix(ns, old, new)
+            if got is not None:
+                return got
+        return ns
+
+    def _base(self, base, r, explicit, by_name):
+        if base in explicit:
+            return explicit[base], "explicit"
+        parent = r["parent"]
+        if r["own"] == "generated" and parent:
+            pm, pb = unmangle(parent)
+            if parent in self.new and under(base, pb):
+                pnew = self.new[parent]
+                return unmangle(pnew)[1] + base[len(pb):], "with its parent " + parent
+        if r["name"] in self.anonymous and r["kind"] == "instance":
+            ps = parts(base)
+            last, ns = ps[-1], join(ps[:-1])
+            new_last = last
+            for c in r["tc"]:
+                if c in self.new and c != r["name"]:
+                    o, n = parts(unmangle(c)[1])[-1], parts(unmangle(self.new[c])[1])[-1]
+                    if o != n:
+                        O, N = o[:1].upper() + o[1:], n[:1].upper() + n[1:]
+                        k = new_last.rfind(O)
+                        if k > 0:
+                            new_last = new_last[:k] + N + new_last[k + len(O):]
+            new_ns = self.namespace(ns) if ns else ns
+            got = join(parts(new_ns) + [new_last]) if new_ns else new_last
+            if got != base:
+                return got, "auto-named instance, predicted"
+        for old, new in self.ns_rules:
+            got = swap_prefix(base, old, new)
+            if got is not None:
+                return got, "namespace " + old
+        return base, "identity"
+
+    def _map(self, r, explicit, by_name):
+        name = r["name"]
+        if name in explicit:
+            return explicit[name], "explicit"
+        mod, base = unmangle(name)
+        nb, how = self._base(base, r, explicit, by_name)
+        if mod is not None:
+            nm = self.module(mod)
+            return f"_private.{nm}.0.{nb}", how if nm == mod else how + "; private name follows its module"
+        return nb, how
+
+    def changed(self):
+        return {n: m for n, m in self.new.items() if n != m}
+
+    def collisions(self):
+        """Two declarations of A that σ sends to one name: identical by digest (a duplicate for the merge routine)
+        or a genuine conflict needing a distinguishing name.  Never resolved here."""
+        image = {}
+        for r in self.rows:
+            image.setdefault(self.new[r["name"]], []).append(r)
+        out = []
+        for name, rs in sorted(image.items()):
+            if len(rs) > 1:
+                same = len({(r["td"], r["vd"]) for r in rs}) == 1
+                out.append({"name": name, "sources": [{"name": r["name"], "module": r["module"]} for r in rs],
+                            "relation": "identical canonical digest: a duplicate for the merge routine" if same
+                            else "different digests: a genuine name conflict needing a distinguishing name"})
+        return out
+
+
+# ------------------------------------------------------------------------------------------------- source scopes
+
+COMMAND = re.compile(r"^(?:@\[|#|/-|--|def\b|theorem\b|lemma\b|instance\b|structure\b|class\b|inductive\b|abbrev\b|"
+                     r"example\b|namespace\b|end\b|section\b|open\b|export\b|attribute\b|noncomputable\b|private\b|"
+                     r"protected\b|variable\b|universe\b|set_option\b|macro\b|macro_rules\b|notation\b|infix|prefix|"
+                     r"postfix|syntax\b|elab\b|deriving\b|mutual\b|opaque\b|axiom\b|initialize\b|unsafe\b|partial\b|"
+                     r"import\b|irreducible_def\b|alias\b|local\b|scoped\b)")
+MACRO_COMMAND = re.compile(r"^\s*(?:(?:local|scoped)\s+)?(?:@\[[^\]]*\]\s*)?(?:macro|macro_rules|syntax|elab|elab_rules|"
+                           r"notation|infix|infixl|infixr|prefix|postfix)\b")
+
+
+class Source:
+    """One file: its text, comment/string-blanked text, line offsets (with Lean's UTF-16 columns), and the scope
+    structure: `namespace`/`section`/`end` blocks and `open`/`export` lines (with `open … in`)."""
+
+    def __init__(self, text):
+        self.text = text
+        self.code = tree.clean(text)
+        self.starts = [0]
+        for i, ch in enumerate(text):
+            if ch == "\n":
+                self.starts.append(i + 1)
+        self.lines = self.code.split("\n")
+        self._scan()
+
+    def offset(self, line, col16):
+        """Lean's (0-based line, UTF-16 column) as an index into the text."""
+        start = self.starts[line] if line < len(self.starts) else len(self.text)
+        i, units = start, 0
+        while units < col16 and i < len(self.text) and self.text[i] != "\n":
+            units += 2 if ord(self.text[i]) > 0xFFFF else 1
+            i += 1
+        return i
+
+    def line_of(self, off):
+        lo, hi = 0, len(self.starts) - 1
+        while lo < hi:
+            mid = (lo + hi + 1) // 2
+            if self.starts[mid] <= off:
+                lo = mid
+            else:
+                hi = mid - 1
+        return lo
+
+    def _scan(self):
+        """Events by line: the namespace stack and the opens in force from each line on."""
+        self.blocks = []            # (kind, rel name tokens span, full ns, start line, end line, end span)
+        self.opens = []             # dicts: line, until, ns_spans [(start, end, token)], kind, names, scoped
+        self.macro_lines = set()
+        stack = []                  # [kind, name, full, line, name_span]
+        in_macro = False
+        for ln, raw in enumerate(self.lines):
+            s = raw.strip()
+            base = self.starts[ln]
+            lead = len(raw) - len(raw.lstrip())
+            if MACRO_COMMAND.match(raw):
+                in_macro = True
+            elif raw[:1].strip() and COMMAND.match(raw):
+                in_macro = False
+            if in_macro:
+                self.macro_lines.add(ln)
+            m = re.match(r"namespace\s+(\S+)", s)
+            if m:
+                full = ".".join(x for x in [stack[-1][2] if stack else "", m.group(1)] if x)
+                a = base + lead + m.start(1)
+                stack.append(["namespace", m.group(1), full, ln, (a, a + len(m.group(1)))])
+                continue
+            m = re.match(r"(?:noncomputable\s+)?section(?:\s+(\S+))?\s*$", s)
+            if m:
+                full = stack[-1][2] if stack else ""
+                stack.append(["section", m.group(1) or "", full, ln, None])
+                continue
+            m = re.match(r"end(?:\s+(\S+))?\s*$", s)
+            if m and stack:
+                top = stack.pop()
+                span = None
+                if m.group(1):
+                    a = base + lead + m.start(1)
+                    span = (a, a + len(m.group(1)))
+                self.blocks.append({"kind": top[0], "name": top[1], "full": top[2], "line": top[3], "end": ln,
+                                    "name_span": top[4], "end_span": span,
+                                    "outer": stack[-1][2] if stack else ""})
+                for o in self.opens:
+                    if o["until"] is None and o["depth"] > len(stack):
+                        o["until"] = ln
+                continue
+            m = re.match(r"(open|export)\s+(.*)$", s)
+            if m:
+                body_start = base + lead + m.start(2)
+                body = m.group(2)
+                inline = bool(re.search(r"\sin\s*$", body)) or body.strip() == "in"
+                if inline:
+                    body = re.sub(r"\s*\bin\s*$", "", body)
+                entry = {"line": ln, "until": None, "depth": len(stack), "kind": m.group(1), "inline": inline,
+                         "ns": stack[-1][2] if stack else "", "spans": [], "names": None, "hiding": [], "renaming": [],
+                         "scoped": False}
+                k = 0
+                toks = list(re.finditer(r"\(|\)|→|->|[^\s()]+", body))
+                mode = "ns"
+                for t in toks:
+                    w = t.group(0)
+                    if w == "scoped" and mode == "ns" and not entry["spans"]:
+                        entry["scoped"] = True
+                    elif w == "(":
+                        mode = "names"; entry["names"] = entry["names"] or []
+                    elif w == ")":
+                        mode = "after"
+                    elif w in ("hiding", "renaming"):
+                        mode = w
+                    elif w in ("→", "->"):
+                        continue
+                    elif mode == "ns":
+                        entry["spans"].append((body_start + t.start(), body_start + t.end(), w))
+                    elif mode == "names":
+                        entry["names"].append(w)
+                    elif mode == "hiding":
+                        entry["hiding"].append(w)
+                    elif mode == "renaming":
+                        entry["renaming"].append(w)
+                    k += 1
+                if inline:
+                    nxt = ln + 1
+                    while nxt < len(self.lines) and not self.lines[nxt].strip():
+                        nxt += 1
+                    entry["until"] = self._command_end(nxt)
+                    entry["from"] = nxt
+                self.opens.append(entry)
+        self.unclosed = [{"kind": t[0], "name": t[1], "full": t[2], "line": t[3], "name_span": t[4]} for t in stack]
+
+    def _command_end(self, ln):
+        k = ln + 1
+        while k < len(self.lines):
+            raw = self.lines[k]
+            if raw[:1].strip() and COMMAND.match(raw):
+                return k
+            k += 1
+        return k
+
+    def context(self, off):
+        """(namespace, opens in force) at a text offset."""
+        ln = self.line_of(off)
+        ns = ""
+        best = -1
+        for b in self.blocks + [dict(u, end=10 ** 9) for u in self.unclosed]:
+            if b["kind"] == "namespace" and b["line"] < ln < b["end"] or (b["kind"] == "namespace" and b["line"] == ln
+                                                                         and False):
+                if b["line"] > best:
+                    best, ns = b["line"], b["full"]
+        opens = []
+        for o in self.opens:
+            if o["kind"] != "open":
+                continue
+            if o["inline"]:
+                if o.get("from", o["line"]) <= ln < o["until"]:
+                    opens.append(o)
+            elif o["line"] < ln and (o["until"] is None or ln < o["until"]):
+                opens.append(o)
+        return ns, opens
+
+    def in_open_list(self, off):
+        """The open/export line whose explicit name list holds this offset, if any."""
+        ln = self.line_of(off)
+        for o in self.opens:
+            if o["line"] == ln and (o["names"] is not None or o["hiding"] or o["renaming"]):
+                return o
+        return None
+
+
+# ------------------------------------------------------------------------------------------------- resolution model
+
+class Names:
+    """What a written identifier can resolve to, by Lean's rule for global names: every enclosing namespace prefix,
+    the root, and the open namespaces (an explicit list or `hiding` restricts them).  Over the known constants only
+    (the dumped population and its boundary): the verification, not this model, certifies the result."""
+
+    def __init__(self, names):
+        self.public = set()
+        self.private = {}            # module -> {base: full}
+        for n in names:
+            mod, base = unmangle(n)
+            if mod is None:
+                self.public.add(n)
+            else:
+                self.private.setdefault(mod, {})[base] = n
+        self.namespaces = namespaces_of(self.public) | {ns for m in self.private.values() for ns in namespaces_of(m)}
+
+    def has(self, n, module):
+        return n in self.public or n in self.private.get(module, {})
+
+    def full(self, n, module):
+        return self.private.get(module, {}).get(n, n)
+
+    def resolve(self, written, ns, opens, module, ns_of_open):
+        w = written
+        if w.startswith("_root_."):
+            w = w[len("_root_."):]
+            return {self.full(w, module)} if self.has(w, module) else set()
+        got = set()
+        p = parts(ns) if ns else []
+        for i in range(len(p), 0, -1):
+            c = join(p[:i]) + "." + w
+            if self.has(c, module):
+                got.add(self.full(c, module))
+        if self.has(w, module):
+            got.add(self.full(w, module))
+        for o in opens:
+            for target in ns_of_open(o):
+                if o["names"] is not None and w not in o["names"]:
+                    continue
+                if w in o["hiding"]:
+                    continue
+                c = target + "." + w
+                if self.has(c, module):
+                    got.add(self.full(c, module))
+        return got
+
+    def resolve_ns(self, token, ns):
+        p = parts(ns) if ns else []
+        out = []
+        for i in range(len(p), 0, -1):
+            c = join(p[:i]) + "." + token
+            if c in self.namespaces:
+                out.append(c)
+        if token in self.namespaces:
+            out.append(token)
+        return out
+
+
+# ------------------------------------------------------------------------------------------------- reference data
+
+def read_ilean(path):
+    """{constant: [(kind, line0, col0, line1, col1, container)]} and the declaration ranges of one `.ilean`."""
+    doc = json.loads(pathlib.Path(path).read_text(encoding="utf-8"))
+    sites = {}
+    for key, v in doc.get("references", {}).items():
+        try:
+            k = json.loads(key)
+        except ValueError:
+            continue
+        c = (k.get("c") or {}).get("n") if isinstance(k, dict) else None
+        if not c:
+            continue
+        d = v.get("definition")
+        if d:
+            sites.setdefault(c, []).append(("def", d[0], d[1], d[2], d[3], d[4] if len(d) > 4 else None))
+        for u in v.get("usages") or ():
+            sites.setdefault(c, []).append(("use", u[0], u[1], u[2], u[3], u[4] if len(u) > 4 else None))
+    return sites, doc.get("decls", {}), doc.get("module")
+
+
+# ------------------------------------------------------------------------------------------------- the tree
+
+class TreeState:
+    """A tree as tree.py sees it (`root` with its layout), its build directory and its dump."""
+
+    def __init__(self, root=None, out=None, dump=None, repo=None, settings_path=None):
+        self.root = pathlib.Path(root or tree.ROOT).resolve()
+        self.out = pathlib.Path(out or tree.OUT).resolve()
+        self.dump = pathlib.Path(dump or (tree.DATA / "relocate" / "dump")).resolve()
+        self.repo = pathlib.Path(repo or tree.REPO).resolve()
+        self.settings_path = pathlib.Path(settings_path) if settings_path else HERE / "settings.json"
+        self.layout = tree.layout(self.root)
+        self.g, self.external, _ = tree.graph(self.root)
+
+    def module_of(self, rel):
+        return tree.module_of(rel, self.root)
+
+    def path(self, rel):
+        return (self.root / rel).resolve() if not tree.outside(rel) else (self.root / rel).resolve()
+
+    def repo_rel(self, rel):
+        return self.path(rel).relative_to(self.repo).as_posix()
+
+    def hashes(self):
+        return {rel: tree.file_sha(self.path(rel)) for rel in sorted(self.g)}
+
+    def units(self, rows):
+        out = []
+        for rel in sorted(self.g):
+            row = rows.get(rel)
+            olean = tree.olean_of(self.root, self.out, rel)
+            mod = olean.relative_to(self.out).with_suffix("").as_posix()
+            u = {"id": "research:" + mod, "tier": "research", "modpath": mod, "module": self.module_of(rel),
+                 "olean": str(olean), "file": self.repo_rel(rel), "state": row["state"] if row else "not built"}
+            if u["state"] == "ok" and not olean.is_file():
+                u["state"] = "not built"
+            out.append(u)
+        return out
+
+    def importers(self):
+        imp = {}
+        for r, ds in self.g.items():
+            for d in ds:
+                imp.setdefault(d, set()).add(r)
+        return imp
+
+    def closure_up(self, rels):
+        imp, seen, todo = self.importers(), set(rels), list(rels)
+        while todo:
+            for r in imp.get(todo.pop(), ()):
+                if r not in seen:
+                    seen.add(r); todo.append(r)
+        return seen
+
+
+def lean_ready():
+    import finder
+    env, paths, foundation, project = finder.lean_setup()
+    exe, key = finder.build_tool(env, foundation)
+    return env, paths, foundation, project, exe, key
+
+
+def build_and_dump(state, jobs=2, only=None, quiet=True, dump=None, setup=None):
+    """Build the tree (incrementally) and dump what compiled into `dump` (reusing units whose closure is unchanged).
+    Returns (rows, dump index units)."""
+    import finder
+    env, paths, foundation, project, exe, key = setup or lean_ready()
+    rows = tree.build(state.root, state.out, jobs=jobs, only=only or (), dependents=bool(only), quiet=quiet)
+    rows = tree.read_json(state.out / "STATUS.json")
+    us = state.units(rows)
+    denv = dict(env)
+    denv["LEAN_PATH"] = os.pathsep.join([str(state.out), *paths])
+    meta = {"lean": foundation["lean"], "foundation": foundation["build_id"], "foundation_kind": foundation["kind"]}
+    doc, _ = finder.read_units(us, denv, exe, key, meta, dump=dump or state.dump, jobs=min(jobs, 2), say=lambda m: None)
+    return rows, doc
+
+
+# ------------------------------------------------------------------------------------------------- planning
+
+class Planner:
+    def __init__(self, state, spec, to_layout=None, kind=None):
+        self.state, self.spec, self.to_layout = state, spec, to_layout
+        self.kind = kind or ("move" if spec["modules"] or spec["module_prefixes"] or to_layout else "rename")
+        self.undecided, self.notes, self.refusals = [], [], []
+
+    # -- the inputs
+    def load(self):
+        st = self.state
+        receipt = tree.read_json(st.out / "BUILD.json")
+        self.build_rows = tree.read_json(st.out / "STATUS.json")
+        if receipt.get("state") != "complete":
+            raise Halt("refused", f"no complete build in {st.out}: run the build first (relocate.py dump)")
+        hashes = st.hashes()
+        stale = [rel for rel in st.g if (self.build_rows.get(rel) or {}).get("state") == "ok"
+                 and not tree.ilean_of(st.root, st.out, rel).is_file()]
+        if receipt.get("sources") != tree.digest_obj(hashes):
+            raise Halt("refused", "the build is not of the present sources: rebuild before planning (relocate.py dump)")
+        if stale:
+            raise Halt("refused", f"{len(stale)} compiled file(s) have no Lean reference data (.ilean): rebuild them "
+                       "with the present tree.py", ["  " + r for r in stale[:8]])
+        index, self.units, rows = load_rows(st.dump)
+        mods = {st.module_of(rel): rel for rel in st.g}
+        self.rows = [r for r in rows if r["module"] in mods]
+        self.known_rows = rows
+        dumped = {u.get("module") for u in self.units.values() if u.get("state") == "ok"}
+        missing = [rel for rel, m in sorted((r, st.module_of(r)) for r in st.g)
+                   if (self.build_rows.get(rel) or {}).get("state") == "ok" and m not in dumped]
+        if missing:
+            raise Halt("refused", f"{len(missing)} compiled module(s) are not in the dump {st.dump}: dump again",
+                       ["  " + r for r in missing[:8]])
+        self.failed = sorted(rel for rel in st.g if (self.build_rows.get(rel) or {}).get("state") != "ok")
+        self.hashes = hashes
+        self.receipt = receipt
+        self.mods = mods
+        self.facts_digest = facts_digest(self.rows)
+        # the reference data of every compiled file
+        self.sites = {}               # rel -> {const: [site]}
+        self.decl_ranges = {}
+        for rel in st.g:
+            il = tree.ilean_of(st.root, st.out, rel)
+            if il.is_file():
+                self.sites[rel], self.decl_ranges[rel], _ = read_ilean(il)
+        self.texts = {}
+
+    def source(self, rel):
+        if rel not in self.texts:
+            self.texts[rel] = Source(self.state.path(rel).read_text(encoding="utf-8"))
+        return self.texts[rel]
+
+    # -- the plan
+    def make(self):
+        st = self.state
+        t0 = time.time()
+        anonymous = set()
+        for rel, consts in self.sites.items():
+            src = None
+            for c, ss in consts.items():
+                for s in ss:
+                    if s[0] == "def":
+                        src = src or self.source(rel)
+                        a, b = src.offset(s[1], s[2]), src.offset(s[3], s[4])
+                        w = src.text[a:b]
+                        if w in ("instance", "deriving") or not IDENT_TOKEN.fullmatch(w or "x"):
+                            anonymous.add(c)
+        # derived instances have no definition site at all
+        defined = {c for consts in self.sites.values() for c, ss in consts.items() if any(s[0] == "def" for s in ss)}
+        for r in self.rows:
+            if r["kind"] == "instance" and r["name"] not in defined:
+                anonymous.add(r["name"])
+        ex = Expansion(self.rows, self.spec, anonymous)
+        self.ex = ex
+        self.changed = ex.changed()
+        self.collisions = ex.collisions()
+        unknown = [k for k in self.spec["declarations"] if k not in ex.new]
+        if unknown:
+            self.refusals.append({"kind": "σ names declarations A does not have", "names": sorted(unknown)[:50]})
+        unknown_mods = [m for m in self.spec["modules"] if m not in self.mods]
+        if unknown_mods:
+            self.refusals.append({"kind": "σ names modules A does not have", "names": unknown_mods})
+        if self.collisions:
+            self.refusals.append({"kind": "σ is not injective (collisions)", "names": [c["name"] for c in self.collisions]})
+        self._ownership()
+        # modules and files
+        self.module_map = {}
+        self.file_moves = {}
+        target = self.to_layout
+        for rel in sorted(st.g):
+            m = st.module_of(rel)
+            nm = ex.module(m)
+            self.module_map[m] = nm
+            new_rel = self._place(rel, nm)
+            if new_rel is None:
+                self.refusals.append({"kind": "module not placed in the target layout", "names": [m + " -> " + nm]})
+            elif new_rel != st.repo_rel(rel):
+                self.file_moves[rel] = new_rel
+        for m, nm in self.module_map.items():
+            pass
+        dup_targets = {}
+        for rel, nr in self.file_moves.items():
+            dup_targets.setdefault(nr, []).append(rel)
+        for nr, rels in dup_targets.items():
+            if len(rels) > 1 or (st.repo / nr).exists() and nr not in {st.repo_rel(r) for r in st.g}:
+                self.refusals.append({"kind": "two files, or a file and an existing path, take one path", "names": [nr] + rels})
+        # the resolution model over σ(A) and the rest of the dumped population
+        old_known = {r["name"] for r in self.known_rows}
+        mine = {r["name"] for r in self.rows}
+        new_known = {n for n in old_known if n not in mine} | set(ex.new.values())
+        self.old_names, self.new_names = Names(old_known), Names(new_known)
+        self.edits = {}
+        self.touched = set()
+        for rel in sorted(st.g):
+            self._file(rel)
+        self._aliases()
+        self.elapsed = round(time.time() - t0, 2)
+
+    def _place(self, rel, new_module):
+        st = self.state
+        if self.to_layout:
+            base = (st.repo / self.to_layout.get("module_root", "")).resolve()
+            root = (st.repo / self.to_layout["tree_root"]).resolve()
+        else:
+            base, root = st.layout.base, st.root
+            if tree.outside(rel):
+                base = st.repo
+        ps = parts(new_module)
+        prefix = list(root.relative_to(base).parts)
+        if not self.to_layout and tree.outside(rel):
+            path = base.joinpath(*ps[:-1], ps[-1] + ".lean")
+            return path.relative_to(st.repo).as_posix()
+        if ps[:len(prefix)] != prefix or len(ps) <= len(prefix):
+            return None
+        path = base.joinpath(*ps[:-1], ps[-1] + ".lean")
+        return path.relative_to(st.repo).as_posix()
+
+    def _ownership(self):
+        """DESIGN §12 "Ownership and survival": an authored declaration named under a parent that moves stays with
+        it or is accounted for; a retained name must not stay behind its moved parent."""
+        ex = self.ex
+        authored_children = {}
+        names = {r["name"] for r in self.rows}
+        for r in self.rows:
+            if r["own"] != "authored" or r["private"]:
+                continue
+            ps = parts(r["name"])
+            for i in range(1, len(ps)):
+                p = join(ps[:i])
+                if p in names:
+                    authored_children.setdefault(p, []).append(r["name"])
+        stranded = []
+        for p, kids in authored_children.items():
+            np_ = ex.new.get(p, p)
+            if np_ == p:
+                continue
+            for k in kids:
+                nk = ex.new.get(k, k)
+                if not under(nk, np_):
+                    stranded.append(f"{k} (authored) would stay as {nk} while its parent {p} becomes {np_}")
+        if stranded:
+            self.refusals.append({"kind": "stranded authored child", "names": stranded})
+
+    def _aliases(self):
+        """Names introduced by `export` lines after the change must not coincide with σ's image (a shadowing alias)."""
+        image = set(self.changed.values())
+        hits = []
+        for rel in self.state.g:
+            src = self.source(rel) if rel in self.texts or self._mentions_export(rel) else None
+            if src is None:
+                continue
+            for o in src.opens:
+                if o["kind"] != "export":
+                    continue
+                ns_new = self.ex.namespace(o["ns"]) if o["ns"] else ""
+                for a, b, tok in o["spans"]:
+                    for target in self.old_names.resolve_ns(tok, o["ns"]):
+                        tnew = self.ex.namespace(target)
+                        members = [n for n in self.new_names.public if under(n, tnew) and n != tnew
+                                   and len(parts(n)) == len(parts(tnew)) + 1]
+                        if o["names"] is not None:
+                            members = [tnew + "." + w for w in o["names"]]
+                        for mname in members:
+                            alias = (ns_new + "." if ns_new else "") + parts(mname)[-1]
+                            if alias in image:
+                                hits.append(f"{alias}: σ's image coincides with the alias `export {tok}` makes in {rel}")
+        if hits:
+            self.refusals.append({"kind": "shadowing alias", "names": hits})
+
+    def _mentions_export(self, rel):
+        return "export" in self.state.path(rel).read_text(encoding="utf-8")
+
+    # -- one file
+    def _file(self, rel):
+        st, ex = self.state, self.ex
+        consts = self.sites.get(rel, {})
+        module = st.module_of(rel)
+        new_module = self.module_map[module]
+        relevant = [c for c in consts if c in self.changed]
+        text_needed = bool(relevant) or rel in self.file_moves
+        imports_change = any(self._import_target(rel, name) for _, _, name in tree.import_spans(
+            st.path(rel).read_text(encoding="utf-8")))
+        ns_change = self._has_scope_change(rel)
+        if not (text_needed or imports_change or ns_change):
+            return
+        src = self.source(rel)
+        edits = []
+        # imports
+        for a, b, name in tree.import_spans(src.text):
+            new = self._import_target(rel, name)
+            if new:
+                edits.append((a, b, new, "import"))
+        # namespace/end lines and open/export namespace tokens
+        scope_changed = self._scope_edits(rel, src, edits)
+        # reference sites
+        check_all = scope_changed or new_module != module
+        for c, ss in sorted(consts.items()):
+            if c not in self.changed and not check_all:
+                continue
+            for s in ss:
+                self._site(rel, src, c, s, module, new_module, edits)
+        # docstring and comment mentions
+        self._comments(rel, src, edits)
+        self._unresolved_tokens(rel, src, consts)
+        edits = self._merge(rel, edits)
+        if edits or rel in self.file_moves:
+            self.edits[rel] = edits
+            self.touched.add(rel)
+
+    def _import_target(self, rel, name):
+        st = self.state
+        canon = join(parts(name))
+        dep = None
+        if canon in self.mods:
+            dep = self.mods[canon]
+        else:
+            far = tree.outside_rel(st.root, name)
+            if far:
+                dep = far
+            else:
+                dep = tree.resolve(rel, name, set(st.g), st.root)
+        if not dep or dep not in st.g:
+            return None
+        new = self.module_map.get(st.module_of(dep))
+        return new if new and new != name else None
+
+    def _has_scope_change(self, rel):
+        text = self.state.path(rel).read_text(encoding="utf-8")
+        if not self.ex.ns_rules:
+            return False
+        for old, _ in self.ex.ns_rules:
+            last = parts(old)
+            if any(p in text for p in last):
+                return True
+        return False
+
+    def _ns_of_open(self, names, src_ns):
+        def f(o):
+            out = []
+            for _, _, tok in o["spans"]:
+                out += names.resolve_ns(tok, o["ns"])
+            return out
+        return f
+
+    def _scope_edits(self, rel, src, edits):
+        """Rewrite `namespace`/`end` lines for namespaces σ moves wholesale, and the namespace tokens of `open` and
+        `export` lines.  Returns whether any scope changed."""
+        ex = self.ex
+        changed = False
+        new_full = {}
+        for b in sorted(src.blocks + src.unclosed, key=lambda b: b["line"]):
+            if b["kind"] != "namespace":
+                continue
+            full, outer = b["full"], b.get("outer")
+            if outer is None:
+                outer = ".".join(parts(full)[:-len(parts(b["name"]))])
+            nf = ex.namespace(full)
+            no = new_full.get(outer, ex.namespace(outer) if outer else "")
+            new_full[full] = nf
+            if nf == full and no == outer:
+                continue
+            if no and not under(nf, no) or nf == no:
+                self._undecided(rel, src, b["name_span"][0], b["name_span"][1], full,
+                                f"namespace {full} becomes {nf}, outside its enclosing namespace {no or '(root)'}",
+                                blocking=True)
+                continue
+            rel_name = nf[len(no) + 1:] if no else nf
+            if rel_name != b["name"]:
+                edits.append((b["name_span"][0], b["name_span"][1], rel_name, "namespace"))
+                if b.get("end_span"):
+                    edits.append((b["end_span"][0], b["end_span"][1], rel_name, "end"))
+                changed = True
+        for o in src.opens:
+            for a, b, tok in o["spans"]:
+                targets = self.old_names.resolve_ns(tok, o["ns"])
+                moved = [t for t in targets if ex.namespace(t) != t]
+                if not moved:
+                    if ex.namespace(o["ns"]) != o["ns"]:
+                        changed = True          # its context moved: the references below are rechecked
+                    continue
+                changed = True
+                nctx = ex.namespace(o["ns"]) if o["ns"] else ""
+                new_ts = [ex.namespace(t) for t in targets]
+                remaining = [t for t in targets if t in self.new_names.namespaces]
+                forms = []
+                for nt in sorted(set(new_ts)):
+                    form = self._ns_form(nt, nctx)
+                    forms.append(form)
+                if remaining and o["names"] is None:
+                    forms = [tok] + forms     # the old namespace still has members (outside σ): keep it open
+                if o["names"] is not None and len(forms) > 1:
+                    self._undecided(rel, src, a, b, tok, "an explicit open list over a namespace that splits",
+                                    blocking=True)
+                    continue
+                edits.append((a, b, " ".join(forms), "open"))
+        return changed
+
+    def _ns_form(self, nt, ctx):
+        ps = parts(nt)
+        for i in range(len(ps) - 1, -1, -1):
+            cand = join(ps[i:])
+            got = self.new_names.resolve_ns(cand, ctx)
+            if got[:1] == [nt] and len(set(got)) == 1:
+                return cand
+        return nt
+
+    def _undecided(self, rel, src, a, b, const, why, blocking=True):
+        ln = src.line_of(a)
+        self.undecided.append({"file": self.state.repo_rel(rel), "line": ln + 1, "text": src.text[a:b],
+                               "constant": const, "why": why, "blocking": blocking})
+
+    def _site(self, rel, src, c, s, module, new_module, edits):
+        kind, l0, c0, l1, c1, container = s
+        a, b = src.offset(l0, c0), src.offset(l1, c1)
+        w = src.text[a:b]
+        target = self.ex.new.get(c, c)
+        if not w or src.code[a:b] != w:
+            if c in self.changed:
+                self._undecided(rel, src, a, b, c, "the site is not plain source text", blocking=True)
+            return
+        if not IDENT_TOKEN.fullmatch(w):
+            if c in self.changed and kind == "use":
+                self._undecided(rel, src, a, b, c, "the site is notation or syntax, not an identifier", blocking=True)
+            return
+        new_ns, opens = self._new_context(src, a)
+        if kind == "def":
+            self._def_site(rel, src, a, b, w, c, target, container, new_ns, edits)
+            return
+        # an `open X (f)` / `export X (f)` list, `hiding`, `renaming`: relative to the line's namespace
+        o = src.in_open_list(a)
+        if o is not None:
+            tgt_ns = [self.ex.namespace(t) for _, _, tok in o["spans"] for t in self.old_names.resolve_ns(tok, o["ns"])]
+            for t in tgt_ns:
+                if under(target, t) and len(parts(target)) == len(parts(t)) + 1:
+                    if parts(target)[-1] != w:
+                        edits.append((a, b, join(parts(target)[-1:]), "open list"))
+                    return
+            if c in self.changed or tgt_ns:
+                self._undecided(rel, src, a, b, c, f"named in an open/export list, but {target} is not in the "
+                                "namespace that line opens", blocking=True)
+            return
+        before = src.text[a - 1] if a > 0 else ""
+        after = src.code[b:b + 4].lstrip()
+        if before == "." or after.startswith(":="):
+            # generalized field notation, a leading dot, or a structure-instance field: resolved by the type
+            ps, ws = parts(c), parts(w)
+            tp = join(ps[:-len(ws)]) if len(ps) > len(ws) else ""
+            new_tp = self.ex.new.get(tp, self.ex.namespace(tp) if tp else tp)
+            if tp and under(target, new_tp) and len(parts(target)) - len(parts(new_tp)) == len(ws):
+                nw = join(parts(target)[len(parts(new_tp)):])
+                if nw != w:
+                    edits.append((a, b, nw, "field"))
+                return
+            if c in self.changed or new_tp != tp:
+                self._undecided(rel, src, a, b, c, f"dot notation or a field name: {target} is no longer in the "
+                                f"namespace of its type ({new_tp or tp})", blocking=True)
+            return
+        locals_ = self._locals(rel, src, container)
+        mod_for = new_module
+        got = self.new_names.resolve(w, new_ns, opens, mod_for, self._ns_of_open(self.new_names, new_ns))
+        want = target if not unmangle(target)[0] else target
+        if got == {want} and parts(w)[0] not in locals_:
+            return
+        form = self._form(target, new_ns, opens, mod_for, locals_, w)
+        edits.append((a, b, form, "reference"))
+
+    def _form(self, target, ns, opens, module, locals_, written):
+        base = unmangle(target)[1]
+        ps = parts(base)
+        least = 1 if len(parts(written)) == 1 else min(len(parts(written)), len(ps))
+        for i in range(len(ps) - least, -1, -1):
+            cand = join(ps[i:])
+            if parts(cand)[0] in locals_ or parts(cand)[0] in KEYWORDS:
+                continue
+            got = self.new_names.resolve(cand, ns, opens, module, self._ns_of_open(self.new_names, ns))
+            if got == {target}:
+                return cand
+        return "_root_." + join(ps)
+
+    def _def_site(self, rel, src, a, b, w, c, target, container, new_ns, edits):
+        if c not in self.changed and not new_ns != self._old_ns(src, a):
+            return
+        if container and container != c:
+            # a field or constructor, declared inside its parent: relative to the parent's new name
+            pnew = self.ex.new.get(container, container)
+            pb, tb = unmangle(pnew)[1], unmangle(target)[1]
+            if under(tb, pb) and len(parts(tb)) - len(parts(pb)) == len(parts(w)):
+                nw = join(parts(tb)[len(parts(pb)):])
+                if nw != w:
+                    edits.append((a, b, nw, "declaration"))
+                return
+            self._undecided(rel, src, a, b, c, f"a field or constructor of {container} would leave it ({target})",
+                            blocking=True)
+            return
+        tb = unmangle(target)[1]
+        if w.startswith("_root_."):
+            nw = "_root_." + tb
+        elif new_ns and under(tb, new_ns) and tb != new_ns:
+            nw = tb[len(new_ns) + 1:]
+        elif not new_ns:
+            nw = tb
+        else:
+            nw = "_root_." + tb
+        if nw != w:
+            edits.append((a, b, nw, "declaration"))
+
+    def _old_ns(self, src, off):
+        return src.context(off)[0]
+
+    def _new_context(self, src, off):
+        ns, opens = src.context(off)
+        return (self.ex.namespace(ns) if ns else ""), opens
+
+    def _locals(self, rel, src, container):
+        """Identifiers in the enclosing declaration that are not global references: possible local names."""
+        rng = self.decl_ranges.get(rel, {}).get(container) if container else None
+        if not rng:
+            return set()
+        a, b = src.offset(rng[0], rng[1]), src.offset(rng[2], rng[3])
+        covered = set()
+        for c, ss in self.sites.get(rel, {}).items():
+            for s in ss:
+                covered.add(src.offset(s[1], s[2]))
+        out = set()
+        for m in IDENT_TOKEN.finditer(src.code, a, b):
+            if m.start() not in covered and (m.start() == 0 or src.code[m.start() - 1] != "."):
+                out.add(parts(m.group(0))[0])
+        return out
+
+    def _comments(self, rel, src, edits):
+        """Backticked names in comments and docstrings: rewritten where they name a changed constant in full;
+        other mentions of an old full name are reported."""
+        for m in re.finditer(r"`([^`\n]+)`", src.text):
+            a = m.start(1)
+            if src.code[a:m.end(1)] == m.group(1):
+                continue                                    # code, not a comment
+            nm = m.group(1).strip()
+            if nm in self.changed and not unmangle(nm)[0]:
+                edits.append((a, m.end(1), self.changed[nm], "docstring"))
+        for old in self.changed:
+            if unmangle(old)[0] or len(parts(old)) < 2:
+                continue
+            for m in re.finditer(re.escape(old) + r"(?![A-Za-z0-9_'.])", src.text):
+                if src.code[m.start():m.end()] != old and src.text[m.start() - 1:m.start()] != "`":
+                    self.notes.append({"file": self.state.repo_rel(rel), "line": src.line_of(m.start()) + 1,
+                                       "mention": old, "what": "comment or string mention, left as written"})
+
+    def _unresolved_tokens(self, rel, src, consts):
+        """Code tokens that may name a changed constant but have no reference data: name literals, quotations,
+        macro bodies.  Each is listed; such a site stops the batch."""
+        covered = set()
+        for c, ss in consts.items():
+            for s in ss:
+                covered.add(src.offset(s[1], s[2]))
+        suffixes = {}
+        for old in self.changed:
+            ps = parts(unmangle(old)[1])
+            for i in range(len(ps)):
+                if len(ps) - i >= 2 or True:
+                    suffixes.setdefault(join(ps[i:]), set()).add(old)
+        for m in re.finditer(r"``?(" + IDENT_TOKEN.pattern + ")", src.code):
+            tok = m.group(1)
+            if tok in suffixes and len(parts(tok)) >= 1:
+                double = src.code[m.start():m.start() + 2] == "``"
+                if double and m.start(1) in covered:
+                    continue
+                self._undecided(rel, src, m.start(1), m.end(1), sorted(suffixes[tok])[0],
+                                "a name literal (resolved by no reference data)", blocking=True)
+        for m in IDENT_TOKEN.finditer(src.code):
+            tok = m.group(0)
+            if m.start() in covered or tok not in suffixes:
+                continue
+            ln = src.line_of(m.start())
+            if ln in src.macro_lines and (len(parts(tok)) >= 2 or True):
+                if src.code[m.start() - 1:m.start()] == "`":
+                    continue
+                self._undecided(rel, src, m.start(), m.end(), sorted(suffixes[tok])[0],
+                                "inside a macro, notation or syntax command without reference data", blocking=True)
+            elif len(parts(tok)) >= 2 and src.code[m.start() - 1:m.start()] not in ".`":
+                if any(src.offset(s[1], s[2]) <= m.start() < src.offset(s[3], s[4]) for ss in consts.values() for s in ss):
+                    continue
+                if any(o["line"] == ln for o in src.opens) or any(b["line"] == ln or b["end"] == ln for b in src.blocks):
+                    continue
+                self._undecided(rel, src, m.start(), m.end(), sorted(suffixes[tok])[0],
+                                "a qualified name with no reference data at this position", blocking=True)
+
+    def _merge(self, rel, edits):
+        edits = sorted(set(edits))
+        out = []
+        for e in edits:
+            if out and e[0] < out[-1][1]:
+                if (e[0], e[1]) == (out[-1][0], out[-1][1]) and e[2] == out[-1][2]:
+                    continue
+                self.undecided.append({"file": self.state.repo_rel(rel), "line": self.source(rel).line_of(e[0]) + 1,
+                                       "text": self.source(rel).text[e[0]:e[1]], "constant": None,
+                                       "why": f"two edits overlap ({out[-1][3]} and {e[3]})", "blocking": True})
+                continue
+            out.append(e)
+        return out
+
+    # -- the document
+    def document(self):
+        st = self.state
+        blocking = [u for u in self.undecided if u["blocking"]]
+        sigma = self.sigma_entry()
+        doc = {"schema": PLAN_SCHEMA, "kind": self.kind, "spec": self.spec, "to_layout": self.to_layout,
+               "spec_digest": spec_digest(self.spec, self.to_layout),
+               "bound_to": {"sources": tree.digest_obj(self.hashes), "build": self.receipt.get("rows"),
+                            "facts_digest": self.facts_digest, "tools": tool_digests(),
+                            "layout": st.layout.describe()},
+               "grants_authority": False,
+               "authority_note": "A plan records an intention. Applying it needs the authority of the commission "
+                                 "that owns the sources (relocate.py apply --commission); this document confers none.",
+               "expansion": {"declarations": len(self.rows), "changed": len(self.changed),
+                             "by_rule": _count(self.ex.how[n].split(";")[0].split(" ")[0] for n in self.changed),
+                             "generated": sum(1 for r in self.rows if r["name"] in self.changed and r["own"] == "generated"),
+                             "private": sum(1 for r in self.rows if r["name"] in self.changed and r["private"]),
+                             "predicted": sorted(n for n in self.changed if "predicted" in self.ex.how[n])},
+               "sigma": sigma, "collisions": self.collisions, "refusals": self.refusals,
+               "undecided": self.undecided, "notes": self.notes[:200], "notes_total": len(self.notes),
+               "files": {st.repo_rel(rel): {"edits": [{"at": [self.source(rel).line_of(e[0]) + 1],
+                                                       "old": self.source(rel).text[e[0]:e[1]], "new": e[2], "what": e[3]}
+                                                      for e in self.edits.get(rel, [])],
+                                             "move_to": self.file_moves.get(rel)}
+                         for rel in sorted(self.touched)},
+               "unbuilt": self.failed, "elapsed": self.elapsed}
+        doc["verdict"] = "refused" if (self.refusals or blocking) else ("clean" if not self.touched else "actionable")
+        doc["reasons"] = ([f"{r['kind']}: " + ", ".join(map(str, r["names"][:4])) for r in self.refusals] +
+                          ([f"{len(blocking)} site(s) the reference data cannot decide"] if blocking else []) or
+                          ([f"{len(self.changed)} declaration(s) renamed, {len(self.touched)} file(s) edited, "
+                            f"{len(self.file_moves)} moved"] if self.touched else ["σ changes nothing here"]))
+        doc["id"] = tree.digest_obj({k: v for k, v in doc.items() if k not in ("elapsed",)})[:16]
+        return doc
+
+    def sigma_entry(self):
+        """σ at declaration level, as the engine reads it: every changed declaration with its old and new module,
+        and the module map."""
+        decls = []
+        for r in self.rows:
+            new = self.ex.new[r["name"]]
+            nm = self.module_map.get(r["module"], r["module"]) if hasattr(self, "module_map") else r["module"]
+            if new != r["name"] or nm != r["module"]:
+                decls.append({"old": r["name"], "new": new, "old_module": r["module"], "new_module": nm})
+        mods = {m: n for m, n in getattr(self, "module_map", {}).items() if m != n}
+        return {"declarations": decls, "modules": mods}
+
+
+def _count(items):
+    out = {}
+    for x in items:
+        out[x] = out.get(x, 0) + 1
+    return out
+
+
+def plan(state, spec, to_layout=None, kind=None):
+    p = Planner(state, spec, to_layout, kind)
+    p.load()
+    p.make()
+    return p, p.document()
+
+
+# ------------------------------------------------------------------------------------------------- applying
+
+def write_edits(state, planner):
+    """Apply the plan's edits and file moves.  Returns the snapshot needed to restore every byte."""
+    snap = {}
+    for rel in sorted(planner.touched):
+        path = state.path(rel)
+        snap[str(path)] = path.read_bytes()
+    created = []
+    texts = {}
+    for rel in planner.touched:
+        src = planner.source(rel)
+        t = src.text
+        for a, b, new, _ in sorted(planner.edits.get(rel, []), reverse=True):
+            t = t[:a] + new + t[b:]
+        texts[rel] = t
+    for rel in planner.touched:
+        path = state.path(rel)
+        dest = state.repo / planner.file_moves[rel] if rel in planner.file_moves else path
+        if rel in planner.file_moves:
+            path.unlink()
+    for rel in planner.touched:
+        path = state.path(rel)
+        dest = state.repo / planner.file_moves[rel] if rel in planner.file_moves else path
+        if str(dest) not in snap and dest.exists():
+            snap[str(dest)] = dest.read_bytes()
+        elif not dest.exists():
+            created.append(str(dest))
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_text(texts[rel], encoding="utf-8")
+    return {"files": snap, "created": created}
+
+
+def restore(snap, dirs_before=None):
+    for p in snap["created"]:
+        if p not in snap["files"] and os.path.exists(p):
+            os.unlink(p)
+    for p, data in snap["files"].items():
+        pathlib.Path(p).parent.mkdir(parents=True, exist_ok=True)
+        pathlib.Path(p).write_bytes(data)
+    for p in snap["created"]:
+        d = pathlib.Path(p).parent
+        while d.is_dir() and not any(d.iterdir()):
+            d.rmdir()
+            d = d.parent
+
+
+def link_copy(src, dest):
+    if dest.exists():
+        shutil.rmtree(dest)
+    if src.is_dir():
+        shutil.copytree(src, dest, copy_function=os.link)
+    else:
+        dest.mkdir(parents=True)
+
+
+class Store:
+    """What relocation keeps in the data directory: attempts (by plan id) and the ledger."""
+
+    def __init__(self, data=None, ledger=None):
+        self.data = pathlib.Path(data or (tree.DATA / "relocate")).resolve()
+        self.ledger = pathlib.Path(ledger or (HERE / "ledger" / "relocations.jsonl")).resolve()
+        self.attempts = self.data / "attempts.json"
+
+    def attempt(self, pid):
+        return tree.read_json(self.attempts).get(pid)
+
+    def record(self, pid, doc):
+        allr = tree.read_json(self.attempts)
+        allr[pid] = doc
+        tree.write_json(self.attempts, allr)
+
+    def entries(self):
+        if not self.ledger.is_file():
+            return []
+        return [json.loads(x) for x in self.ledger.read_text(encoding="utf-8").splitlines() if x.strip()]
+
+    def append(self, entry):
+        self.ledger.parent.mkdir(parents=True, exist_ok=True)
+        with open(self.ledger, "a", encoding="utf-8") as f:
+            f.write(json.dumps(entry, sort_keys=True, ensure_ascii=False) + "\n")
+
+
+def scope_facts(dump, modules):
+    """Engine facts of the given modules of a dump (rows and their imports among them)."""
+    compare = engine()
+    dump = pathlib.Path(dump)
+    index = json.loads((dump / "INDEX.json").read_text(encoding="utf-8"))
+    units = index.get("units", {})
+    mod_of = {uid: u.get("module") for uid, u in units.items()}
+    rows, imports = [], {}
+    for uid, u in sorted(units.items()):
+        if u.get("module") not in modules or u.get("state") != "ok":
+            continue
+        imports[u["module"]] = [mod_of[d] for d in u.get("imports", ()) if d in mod_of]
+        with open(dump / u["dump"], encoding="utf-8") as stream:
+            for line in stream:
+                r = json.loads(line)
+                r.setdefault("module", u["module"])
+                rows.append(r)
+    ident = {k: index.get(k) for k in ("lean", "foundation", "foundation_kind", "tool", "schema") if k in index}
+    return compare.Facts(rows, None, None, None, imports, ident)
+
+
+def apply_batch(state, spec, authority, store, to_layout=None, kind=None, jobs=2, setup=None, inject=None,
+                say=print):
+    """One batch, all or nothing.  Returns the batch result."""
+    t0 = time.time()
+    planner, doc = plan(state, spec, to_layout, kind)
+    key = tree.digest_obj([doc["spec_digest"], doc["bound_to"]])
+    res = {"spec_digest": doc["spec_digest"], "plan": doc["id"], "kind": planner.kind, "edits": 0, "builds": 0,
+           "files": len(planner.touched), "moves": len(planner.file_moves)}
+    done = [e for e in store.entries() if e.get("relocation", {}).get("spec_digest") == doc["spec_digest"]]
+    if done and not planner.touched:
+        res.update(status="done before", verdict="clean",
+                   reasons=[f"σ was applied and certified before (ledger entry {done[-1]['id']}); nothing to do"])
+        return res
+    if not planner.touched and not planner.refusals:
+        res.update(status="nothing to do", verdict="clean", reasons=doc["reasons"])
+        return res
+    prior = store.attempt(key)
+    if prior and prior.get("status") == "rolled back":
+        res.update(status="blocked", verdict="blocked",
+                   reasons=["the same σ on the same sources, build, facts and tools failed before: not tried again "
+                            f"({prior['reasons'][0] if prior.get('reasons') else ''})"],
+                   diagnostics=prior.get("diagnostics_path"))
+        return res
+    if doc["verdict"] == "refused":
+        res.update(status="refused", verdict="refused", reasons=doc["reasons"], undecided=doc["undecided"][:50],
+                   refusals=doc["refusals"])
+        return res
+    # the trial: a build directory sharing the unchanged artifacts, the edits, the rebuild, the dump, the check
+    trial = store.data / "trials" / doc["id"]
+    if trial.exists():
+        shutil.rmtree(trial)
+    trial.mkdir(parents=True)
+    tree.write_json(trial / "plan.json", doc)
+    old_scope_rels = state.closure_up(planner.touched)
+    old_modules = {state.module_of(r) for r in old_scope_rels}
+    settings_before = state.settings_path.read_bytes() if state.settings_path.is_file() else None
+    snap = write_edits(state, planner)
+    res["edits"] = sum(len(v) for v in planner.edits.values())
+    if inject:
+        inject(state, planner)
+    new_root = state.root
+    if to_layout:
+        new_root = (state.repo / to_layout["tree_root"]).resolve()
+        tree.set_layout(new_root, (state.repo / to_layout.get("module_root", "")).resolve(), to_layout.get("exclude", ()))
+        settings = json.loads(settings_before) if settings_before else {}
+        settings.update({k: v for k, v in to_layout.items() if k in ("tree_root", "module_root", "exclude")})
+        state.settings_path.parent.mkdir(parents=True, exist_ok=True)
+        state.settings_path.write_text(json.dumps(settings, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    b_out, b_dump = trial / "build", trial / "dump"
+    link_copy(state.out, b_out)
+    link_copy(state.dump, b_dump)
+    b_state = TreeState(new_root, b_out, b_dump, state.repo, state.settings_path)
+    new_modules = {planner.module_map.get(m, m) for m in old_modules}
+    b_rels = [r for r in b_state.g if b_state.module_of(r) in new_modules]
+    failure = None
+    try:
+        rows, _ = build_and_dump(b_state, jobs=jobs, only=b_rels or None, setup=setup, quiet=True)
+        res["builds"] = sum(1 for r in b_rels if rows.get(r, {}).get("key"))
+        bad = {r: rows.get(r) for r in b_rels if (rows.get(r) or {}).get("state") != "ok"}
+        if bad:
+            failure = ("build", [f"{r}: {(row or {}).get('state', 'not built')}" for r, row in sorted(bad.items())])
+        a_facts = scope_facts(state.dump, old_modules)
+        b_facts = scope_facts(b_dump, new_modules)
+        entry = {"schema": LEDGER_SCHEMA, "kind": planner.kind, "mapping": planner.sigma_entry()}
+        result = engine().verify_relocation(a_facts, b_facts, [entry])
+        res["verification"] = {k: result.get(k) for k in ("certified", "refusals", "check", "execution")}
+        if not result.get("certified") and failure is None:
+            failure = ("verification", [f"{k}: {', '.join(map(str, v['names'][:6]))}"
+                                        for k, v in (result.get("refusals") or {}).items()]
+                       or [str(result.get("execution"))])
+    except Halt:
+        raise
+    except SystemExit as exc:
+        failure = ("tool", [str(exc)])
+    diagnostics = {rel: row.get("messages", []) for rel, row in tree.read_json(b_out / "STATUS.json").items()
+                   if rel in b_rels and row.get("messages")} if (b_out / "STATUS.json").is_file() else {}
+    tree.write_json(trial / "diagnostics.json", diagnostics)
+    if failure:
+        restore(snap)
+        if to_layout:
+            tree.LAYOUTS.pop(new_root, None)
+            if settings_before is None:
+                state.settings_path.unlink(missing_ok=True)
+            else:
+                state.settings_path.write_bytes(settings_before)
+        shutil.rmtree(b_out, ignore_errors=True)
+        shutil.rmtree(b_dump, ignore_errors=True)
+        res.update(status="rolled back", verdict="refused",
+                   reasons=[f"{failure[0]} failed; the batch's files were restored byte for byte"] + failure[1][:12],
+                   diagnostics_path=str(trial / "diagnostics.json"),
+                   warnings=sum(1 for ms in diagnostics.values() for m in ms if m.get("severity") == "warning"))
+        store.record(key, {k: res[k] for k in ("status", "reasons", "diagnostics_path", "plan")})
+        return res
+    # keep it: the trial build and dump become the tree's, the ledger records the batch
+    with tree.build_lock(state.out):
+        old = state.out.with_name(state.out.name + ".old")
+        shutil.rmtree(old, ignore_errors=True)
+        if state.out.exists():
+            state.out.rename(old)
+        b_out.rename(state.out)
+        shutil.rmtree(old, ignore_errors=True)
+    old = state.dump.with_name(state.dump.name + ".old")
+    shutil.rmtree(old, ignore_errors=True)
+    if state.dump.exists():
+        state.dump.rename(old)
+    b_dump.rename(state.dump)
+    shutil.rmtree(old, ignore_errors=True)
+    entry = {"schema": LEDGER_SCHEMA, "kind": planner.kind,
+             "base": {"sources": doc["bound_to"]["sources"], "facts_digest": a_facts.facts_digest,
+                      "build": doc["bound_to"]["build"], "layout": doc["bound_to"]["layout"]},
+             "head": {"facts_digest": b_facts.facts_digest, "layout": tree.layout(new_root).describe(),
+                      "build": tree.read_json(state.out / "BUILD.json").get("rows")},
+             "mapping": planner.sigma_entry(), "removals": [], "witnesses": [],
+             "evidence": {"verification": {"certified": True, "check": result.get("check"),
+                                           "result_digest": tree.digest_obj(res["verification"])},
+                          "files": sorted(planner.touched), "moves": planner.file_moves,
+                          "residue": None},
+             "authority": authority, "tools": tool_digests(),
+             "relocation": {"spec": spec, "spec_digest": doc["spec_digest"], "plan": doc["id"], "to_layout": to_layout},
+             "at": now()}
+    entry["id"] = tree.digest_obj(entry)[:16]
+    store.append(entry)
+    shutil.rmtree(trial, ignore_errors=True)
+    res.update(status="kept", verdict="clean", ledger=entry["id"], secs=round(time.time() - t0, 1),
+               reasons=[f"certified: B is exactly σ(A) over {len(old_modules)} module(s); "
+                        f"{res['edits']} edit(s), {len(planner.file_moves)} move(s)"])
+    state.__init__(new_root, state.out, state.dump, state.repo, state.settings_path)
+    return res
+
+
+def apply(state, batches, authority, store=None, jobs=2, setup=None, say=print, inject=None):
+    """Batches in order; each is all or nothing, and a failed batch leaves the kept ones in place."""
+    if not (authority or {}).get("commission"):
+        raise Halt("refused", "apply changes Lean sources: name the commission that authorizes it",
+                   ["  relocate.py apply ... --commission <ID>",
+                    "  The tool confers no authority.  It records the commission in the ledger; whoever runs it holds",
+                    "  the authority to change these sources under that commission."])
+    store = store or Store()
+    out = []
+    for i, b in enumerate(batches):
+        r = apply_batch(state, b["spec"], authority, store, b.get("to_layout"), b.get("kind"), jobs, setup,
+                        inject=(inject or {}).get(i), say=say)
+        r["batch"] = i
+        out.append(r)
+    verdicts = [r["verdict"] for r in out]
+    verdict = "clean" if all(v == "clean" for v in verdicts) else \
+        "blocked" if any(v == "clean" for v in verdicts) or "blocked" in verdicts else "refused"
+    return {"schema": RESULT_SCHEMA, "action": "apply", "verdict": verdict, "batches": out,
+            "edits": sum(r["edits"] for r in out), "builds": sum(r["builds"] for r in out),
+            "reasons": [f"batch {r['batch']}: {r['status']}: {r['reasons'][0]}" for r in out]}
+
+
+# ------------------------------------------------------------------------------------------------- residue
+
+def residue(repo, names, paths=(), skip=RESIDUE_SKIP):
+    """Non-Lean text in the repository that still names an old declaration, module or path.  Reported, never
+    rewritten here; history (ledgers, receipts, returns, pins) is listed apart and left alone."""
+    repo = pathlib.Path(repo)
+    names = set(names)
+    paths = [p for p in paths if p]
+    hits, history = [], []
+    for directory, dirs, files in os.walk(repo):
+        dirs[:] = [d for d in dirs if d not in skip and not d.startswith(".")]
+        for f in files:
+            if not f.endswith(TEXT_SUFFIXES):
+                continue
+            p = pathlib.Path(directory) / f
+            rel = p.relative_to(repo).as_posix()
+            try:
+                text = p.read_text(encoding="utf-8")
+            except (UnicodeDecodeError, OSError):
+                continue
+            found = set()
+            for m in IDENT_TOKEN.finditer(text):
+                if m.group(0) in names:
+                    found.add(m.group(0))
+            for q in paths:
+                if q in text:
+                    found.add(q)
+            for n in sorted(found):
+                row = {"file": rel, "mention": n}
+                (history if any(h in rel.split("/") for h in HISTORY) else hits).append(row)
+    return {"current": hits, "history": history}
+
+
+# ------------------------------------------------------------------------------------------------- final names
+
+def plan_map(plan_doc):
+    """A σ plan file as (declaration map, namespace rules, module map, module prefix rules)."""
+    m = plan_doc.get("mapping", plan_doc.get("spec", plan_doc))
+    decls = m.get("declarations") or {}
+    if isinstance(decls, list):
+        decls = {e["old"]: e["new"] for e in decls}
+    return {"declarations": dict(decls), "namespaces": dict(m.get("namespaces") or {}),
+            "modules": dict(m.get("modules") or {}), "module_prefixes": dict(m.get("module_prefixes") or {}),
+            "merges": [tuple(x) for x in plan_doc.get("merges", [])]}
+
+
+def _rows_of(x, tiers=None):
+    if isinstance(x, (str, pathlib.Path)):
+        return load_rows(x, tiers)[2]
+    return list(x)
+
+
+def final_name_check(corpus_facts, foundation_facts, plan, corpus_sigma=None):
+    """DESIGN §14 item 3: map each corpus module and declaration to its final name (module root `CascadeMemory` →
+    `Cascade`; declarations under corpus σ, which should already be final) and each foundation module and
+    declaration to its planned final name (the plan), and refuse any collision: module vs module, declaration vs
+    declaration (generated children included), and two names σ sends to one where no merge is declared."""
+    corpus = _rows_of(corpus_facts)
+    found = _rows_of(foundation_facts)
+    fplan = plan_map(plan) if isinstance(plan, dict) else plan_map(json.loads(pathlib.Path(plan).read_text()))
+    cspec = plan_map(corpus_sigma) if corpus_sigma else {"declarations": {}, "namespaces": {}, "modules": {},
+                                                         "module_prefixes": {}, "merges": []}
+    cspec["module_prefixes"] = dict(cspec["module_prefixes"])
+    cspec["module_prefixes"].setdefault("CascadeMemory", "Cascade")
+    fx, cx = Expansion(found, fplan), Expansion(corpus, cspec)
+    merges = {frozenset(m) for m in fplan["merges"] + cspec["merges"]}
+    problems = []
+    decls, mods = {}, {}
+    for side, ex, rows in (("foundation", fx, found), ("corpus", cx, corpus)):
+        for r in rows:
+            decls.setdefault(ex.new[r["name"]], []).append((side, r["name"], r["module"], r["own"], r["parent"]))
+        for m in sorted({r["module"] for r in rows}):
+            mods.setdefault(ex.module(m), []).append((side, m))
+    for final, srcs in sorted(mods.items()):
+        if len({s for s, _ in srcs}) > 1:
+            problems.append({"kind": "module vs module", "final": final, "sources": srcs})
+    for final, srcs in sorted(decls.items()):
+        if len(srcs) < 2:
+            continue
+        sides = {s[0] for s in srcs}
+        if frozenset(s[1] for s in srcs) in merges:
+            continue
+        if len(sides) > 1:
+            gen = [s for s in srcs if s[0] == "foundation" and s[3] == "generated"]
+            kind = "corpus declaration vs a generated child of a foundation declaration" if gen else \
+                "declaration vs declaration"
+            problems.append({"kind": kind, "final": final, "sources": [list(s[:3]) for s in srcs]})
+        else:
+            problems.append({"kind": "two declarations σ sends to one final name (not a declared merge)",
+                             "final": final, "sources": [list(s[:3]) for s in srcs]})
+    doc = {"schema": FINAL_SCHEMA, "check": "final-name disjointness", "corpus": len(corpus), "foundation": len(found),
+           "modules": len(mods), "problems": problems,
+           "verdict": "refused" if problems else "clean",
+           "reasons": [f"{len(problems)} collision(s) among planned final names: " +
+                       "; ".join(f"{p['kind']}: {p['final']}" for p in problems[:4])] if problems
+           else ["no corpus module or declaration collides with a foundation one under the planned final names"]}
+    return doc
+
+
+def plan_check(foundation_facts, plan, corpus_facts=None):
+    """Whether a prospective σ plan is a well-formed M1 relocation of what it covers, checked against the facts
+    without editing anything: total over the declarations it claims (each explicit entry names a declaration that
+    exists; each namespace rule covers declarations), injective, generated children following their parents,
+    private names following their modules, no collision among planned final names or with the corpus's."""
+    found = _rows_of(foundation_facts)
+    pdoc = plan if isinstance(plan, dict) else json.loads(pathlib.Path(plan).read_text(encoding="utf-8"))
+    spec = plan_map(pdoc)
+    ex = Expansion(found, spec)
+    names = {r["name"] for r in found}
+    mods = {r["module"] for r in found}
+    problems = []
+    missing = sorted(k for k in spec["declarations"] if k not in names)
+    if missing:
+        problems.append({"kind": "names a declaration the facts do not have", "names": missing[:50]})
+    empty = sorted(k for k in spec["namespaces"] if not any(under(unmangle(n)[1], k) for n in names))
+    if empty:
+        problems.append({"kind": "a namespace rule that covers nothing", "names": empty})
+    nomod = sorted(k for k in spec["modules"] if k not in mods)
+    if nomod:
+        problems.append({"kind": "names a module the facts do not have", "names": nomod})
+    coll = [c for c in ex.collisions() if frozenset(s["name"] for s in c["sources"]) not in
+            {frozenset(m) for m in spec["merges"]}]
+    if coll:
+        problems.append({"kind": "not injective", "names": [c["name"] for c in coll], "detail": coll[:20]})
+    strays = []
+    for r in found:
+        if r["own"] == "generated" and r["parent"] in ex.new:
+            p, pn = r["parent"], ex.new[r["parent"]]
+            pb, nb = unmangle(p)[1], unmangle(pn)[1]
+            cb, cn = unmangle(r["name"])[1], unmangle(ex.new[r["name"]])[1]
+            if under(cb, pb) and not (under(cn, nb) and cn[len(nb):] == cb[len(pb):]):
+                strays.append(f"{r['name']} -> {ex.new[r['name']]} (parent {p} -> {pn})")
+        if r["private"]:
+            mod = unmangle(r["name"])[0]
+            if mod and unmangle(ex.new[r["name"]])[0] != ex.module(mod):
+                strays.append(f"{r['name']}: private name does not follow its module")
+    if strays:
+        problems.append({"kind": "generated or private names that do not follow", "names": strays[:50]})
+    total = {"declarations": len(found), "covered": sum(1 for n, m in ex.new.items() if n != m),
+             "uncovered": sum(1 for n, m in ex.new.items() if n == m)}
+    fn = final_name_check(corpus_facts, found, pdoc) if corpus_facts is not None else None
+    if fn and fn["problems"]:
+        problems.append({"kind": "collision with the corpus's final names", "names": [p["final"] for p in fn["problems"]]})
+    doc = {"schema": "CASCADE-RELOCATION-PLAN-CHECK-1", "check": "σ plan is a well-formed M1 relocation",
+           "edits": 0, "coverage": total, "problems": problems, "final_names": fn,
+           "verdict": "refused" if problems else "clean",
+           "reasons": [f"{p['kind']}: {', '.join(map(str, p['names'][:4]))}" for p in problems] or
+           [f"well formed: {total['covered']} of {total['declarations']} declarations relocated, injective, "
+            "children and private names follow"]}
+    return doc
+
+
+# ------------------------------------------------------------------------------------------------- CLI
+
+def report(doc, as_json):
+    doc.setdefault("exit", EXIT[doc["verdict"]])
+    if as_json:
+        print(json.dumps(doc, indent=1, sort_keys=True, ensure_ascii=False, default=str))
+        return doc["exit"]
+    L = []
+    if doc.get("schema") == PLAN_SCHEMA:
+        e = doc["expansion"]
+        L.append(f"plan {doc['id']} ({doc['kind']}): {e['changed']} of {e['declarations']} declarations change "
+                 f"({e['generated']} generated, {e['private']} private); {len(doc['files'])} file(s), "
+                 f"{sum(1 for f in doc['files'].values() if f['move_to'])} move(s); {doc['elapsed']}s")
+        for r in doc["refusals"]:
+            L.append(f"  refused: {r['kind']}: " + ", ".join(map(str, r["names"][:6])))
+        for u in doc["undecided"][:20]:
+            L.append(f"  undecided: {u['file']}:{u['line']} `{u['text']}` ({u['constant']}): {u['why']}")
+        if doc.get("notes_total"):
+            L.append(f"  {doc['notes_total']} comment or string mention(s) left as written")
+    for b in doc.get("batches", []):
+        L.append(f"batch {b['batch']}: {b['status']}; {b['edits']} edit(s), {b['builds']} build(s)")
+        for r in b.get("reasons", [])[1:6]:
+            L.append("  " + r)
+    for p in doc.get("problems", [])[:10]:
+        L.append(f"  {p['kind']}: {p.get('final') or ', '.join(map(str, p.get('names', [])[:4]))}")
+    L.append(f"VERDICT {doc['verdict']} (exit {doc['exit']}): " + "; ".join(doc.get("reasons") or []))
+    print("\n".join(L))
+    return doc["exit"]
+
+
+def _spec_args(p):
+    p.add_argument("--sigma", action="append", default=[], help="σ as JSON: declarations, namespaces, modules, module_prefixes")
+    p.add_argument("--decl", nargs=2, action="append", default=[], metavar=("OLD", "NEW"))
+    p.add_argument("--namespace", nargs=2, action="append", default=[], metavar=("OLD", "NEW"))
+    p.add_argument("--module", nargs=2, action="append", default=[], metavar=("OLD", "NEW"))
+    p.add_argument("--module-prefix", nargs=2, action="append", default=[], metavar=("OLD", "NEW"),
+                   help="every module equal to or under OLD (a directory prefix)")
+    p.add_argument("--to-layout", help="JSON: tree_root, module_root, exclude of the destination layout")
+
+
+def _spec(a):
+    return read_spec(a.sigma, a.decl, a.namespace, a.module, a.module_prefix)
+
+
+def main(argv=None, kind=None):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    pp = sub.add_parser("plan"); _spec_args(pp)
+    pp.add_argument("--out", help="write the plan here"); pp.add_argument("--json", action="store_true")
+    ap_ = sub.add_parser("apply"); _spec_args(ap_)
+    ap_.add_argument("--plan", action="append", default=[], help="a plan written by `plan --out` (checked for staleness)")
+    ap_.add_argument("--batch", action="append", default=[], help="one batch's σ as JSON (repeatable: batches in order)")
+    ap_.add_argument("--commission"); ap_.add_argument("--participant")
+    ap_.add_argument("--kind", choices=("rename", "move")); ap_.add_argument("-j", type=int, default=2)
+    ap_.add_argument("--json", action="store_true")
+    dp = sub.add_parser("dump", help="build the tree (with reference data) and dump it for planning")
+    dp.add_argument("-j", type=int, default=2); dp.add_argument("--json", action="store_true")
+    vp = sub.add_parser("verify"); vp.add_argument("--a", required=True); vp.add_argument("--b", required=True)
+    vp.add_argument("--sigma", required=True); vp.add_argument("--json", action="store_true")
+    fp = sub.add_parser("final-names"); fp.add_argument("--corpus", required=True); fp.add_argument("--foundation", required=True)
+    fp.add_argument("--plan", required=True); fp.add_argument("--corpus-sigma"); fp.add_argument("--json", action="store_true")
+    cp = sub.add_parser("plan-check"); cp.add_argument("--foundation", required=True); cp.add_argument("--plan", required=True)
+    cp.add_argument("--corpus"); cp.add_argument("--json", action="store_true")
+    rp = sub.add_parser("residue"); _spec_args(rp); rp.add_argument("--json", action="store_true")
+    a = ap.parse_args(argv)
+    try:
+        if a.cmd == "plan":
+            p, doc = plan(TreeState(), _spec(a), json.loads(pathlib.Path(a.to_layout).read_text()) if a.to_layout
+                          else None, kind)
+            if a.out:
+                tree.write_json(pathlib.Path(a.out), doc)
+            return report(doc, a.json)
+        if a.cmd == "apply":
+            batches = []
+            for pf in a.plan:
+                pd = json.loads(pathlib.Path(pf).read_text(encoding="utf-8"))
+                st = TreeState()
+                p, fresh = plan(st, pd["spec"], pd.get("to_layout"), pd.get("kind"))
+                if fresh["bound_to"] != pd["bound_to"]:
+                    raise Halt("refused", f"plan {pd.get('id')} was made on other inputs (stale): make it again",
+                               [f"  {k}: differs" for k in pd["bound_to"] if pd["bound_to"][k] != fresh["bound_to"].get(k)])
+                batches.append({"spec": pd["spec"], "to_layout": pd.get("to_layout"), "kind": pd.get("kind")})
+            for bf in a.batch:
+                bd = json.loads(pathlib.Path(bf).read_text(encoding="utf-8"))
+                batches.append({"spec": read_spec([bf]), "to_layout": bd.get("to_layout"), "kind": a.kind or kind})
+            if not batches:
+                batches.append({"spec": _spec(a), "to_layout": json.loads(pathlib.Path(a.to_layout).read_text())
+                                if a.to_layout else None, "kind": a.kind or kind})
+            doc = apply(TreeState(), batches, {"commission": a.commission, "participant": a.participant,
+                                               "routine": "relocate.py apply"}, jobs=a.j)
+            return report(doc, a.json)
+        if a.cmd == "dump":
+            st = TreeState()
+            rows, units = build_and_dump(st, jobs=a.j, quiet=False)
+            ok = sum(1 for r in rows.values() if r.get("state") == "ok")
+            return report({"verdict": "clean" if ok == len(st.g) else "incomplete",
+                           "reasons": [f"{ok} of {len(st.g)} module(s) built and dumped into {st.dump}"]}, a.json)
+        if a.cmd == "verify":
+            compare = engine()
+            sigma = json.loads(pathlib.Path(a.sigma).read_text(encoding="utf-8"))
+            entries = sigma if isinstance(sigma, list) else [sigma if "mapping" in sigma else {"mapping": sigma}]
+            res = compare.verify_relocation(a.a, a.b, entries)
+            doc = {"verdict": "clean" if res.get("certified") else "refused",
+                   "reasons": ["certified: B is exactly σ(A)"] if res.get("certified") else
+                   [f"{k} ({v['count']}): {', '.join(v['names'][:4])}" for k, v in (res.get("refusals") or {}).items()]
+                   or [str(res.get("execution"))], "result": {k: v for k, v in res.items() if not k.startswith("_")}}
+            return report(doc, a.json)
+        if a.cmd == "final-names":
+            cs = json.loads(pathlib.Path(a.corpus_sigma).read_text()) if a.corpus_sigma else None
+            return report(final_name_check(a.corpus, a.foundation, json.loads(pathlib.Path(a.plan).read_text()), cs), a.json)
+        if a.cmd == "plan-check":
+            return report(plan_check(a.foundation, a.plan, a.corpus), a.json)
+        if a.cmd == "residue":
+            spec = _spec(a)
+            st = TreeState()
+            _, _, rows = load_rows(st.dump)
+            ex = Expansion([r for r in rows if r["tier"] == "research"], spec)
+            old = [n for n, m in ex.changed().items() if not unmangle(n)[0]]
+            res = residue(st.repo, old + list(spec["modules"]), [])
+            return report({"verdict": "actionable" if res["current"] else "clean", **res,
+                           "reasons": [f"{len(res['current'])} current mention(s), {len(res['history'])} in history"]},
+                          a.json)
+    except Halt as h:
+        return report({"verdict": h.verdict, "reasons": [h.reason], "detail": h.detail}, getattr(a, "json", False))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
