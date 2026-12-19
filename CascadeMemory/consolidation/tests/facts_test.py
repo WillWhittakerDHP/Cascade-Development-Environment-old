@@ -302,6 +302,19 @@ class FactsTest(unittest.TestCase):
         self.assertFalse(ownership.same_text(body, "A.Slot.inst", "def Slot.inst : Slot := ⟨false, 0⟩",
                                              "B.Slot.inst"))
 
+    def test_population_changes_and_reuse(self):
+        # a unit read once is reused; what is external follows the population of each read
+        dump = pathlib.Path(self.tmp.name) / "dump-sub"
+        only_m2 = [u for u in self.units if u["modpath"] == "Own/M2"]
+        finder.read_units(only_m2, *self.args, dump=dump, jobs=1, say=lambda m: None)
+        ext = {json.loads(line)["name"] for line in (dump / "externals.jsonl").read_text().splitlines()}
+        self.assertIn("M.over_core", ext)                    # Own.M is not read here: outside
+        finder.read_units(self.units, *self.args, dump=dump, jobs=2, say=lambda m: None)
+        self.assertEqual((dump / "externals.jsonl").read_text(), (self.dump / "externals.jsonl").read_text())
+        finder.read_units(only_m2, *self.args, dump=dump, jobs=1, say=lambda m: None)
+        ext2 = {json.loads(line)["name"] for line in (dump / "externals.jsonl").read_text().splitlines()}
+        self.assertEqual(ext2, ext)
+
     def test_reread_is_stable(self):
         before = (self.dump / "externals.jsonl").read_text()
         finder.read_units(self.units, *self.args, dump=self.dump, jobs=2, say=lambda m: None)
