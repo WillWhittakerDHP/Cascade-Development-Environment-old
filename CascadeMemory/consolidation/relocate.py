@@ -1605,7 +1605,11 @@ def plan_map(plan_doc):
 def _rows_of(x, tiers=None):
     """Rows from a dump directory, or a list of rows (dumped rows, or rows `load_rows` read)."""
     if isinstance(x, (str, pathlib.Path)):
-        return load_rows(x, tiers)[2]
+        _, units, rows = load_rows(x)
+        have = {u.get("tier") for u in units.values()}
+        if tiers and have & set(tiers):        # a dump of several tiers: the side asked for
+            rows = [r for r in rows if r["tier"] in tiers]
+        return rows
     return [norm_row(r) for r in x]
 
 
@@ -1614,8 +1618,8 @@ def final_name_check(corpus_facts, foundation_facts, plan, corpus_sigma=None):
     `Cascade`; declarations under corpus σ, which should already be final) and each foundation module and
     declaration to its planned final name (the plan), and refuse any collision: module vs module, declaration vs
     declaration (generated children included), and two names σ sends to one where no merge is declared."""
-    corpus = _rows_of(corpus_facts)
-    found = _rows_of(foundation_facts)
+    corpus = _rows_of(corpus_facts, ("research", "maintained"))
+    found = _rows_of(foundation_facts, ("foundation",))
     fplan = plan_map(plan) if isinstance(plan, dict) else plan_map(json.loads(pathlib.Path(plan).read_text()))
     cspec = plan_map(corpus_sigma) if corpus_sigma else {"declarations": {}, "namespaces": {}, "modules": {},
                                                          "module_prefixes": {}, "merges": []}
@@ -1633,13 +1637,28 @@ def final_name_check(corpus_facts, foundation_facts, plan, corpus_sigma=None):
     for final, srcs in sorted(mods.items()):
         if len({s for s, _ in srcs}) > 1:
             problems.append({"kind": "module vs module", "final": final, "sources": srcs})
+    duplicates = []
+    found_final = {fx.new[r["name"]] for r in found}
     for final, srcs in sorted(decls.items()):
         if len(srcs) < 2:
+            continue
+        if len({(s[0], s[1]) for s in srcs}) == 1:
+            # one name already declared in several modules of one side (an inherited copy, a realized equation
+            # lemma): not σ's doing and not a foundation collision; integrity's duplicate-home check owns it
+            duplicates.append({"final": final, "side": srcs[0][0], "modules": [s[2] for s in srcs]})
             continue
         sides = {s[0] for s in srcs}
         if frozenset(s[1] for s in srcs) in merges:
             continue
         if len(sides) > 1:
+            # an auxiliary of a foundation declaration (equation lemma, congr_simp, sparse cases) realized on
+            # demand in a corpus module that uses it is the foundation's constant, not a corpus declaration
+            fparents = {fx.new.get(s[4], s[4]) for s in srcs if s[0] == "foundation"} | \
+                {fx.new.get(s[1], s[1]) for s in srcs if s[0] == "foundation"}
+            realized = [s for s in srcs if s[0] == "corpus" and s[3] == "generated" and s[4] and
+                        (cx.new.get(s[4], s[4]) in fparents or fx.new.get(s[4], s[4]) in found_final)]
+            if realized and len(realized) == sum(1 for s in srcs if s[0] == "corpus"):
+                continue
             gen = [s for s in srcs if s[0] == "foundation" and s[3] == "generated"]
             kind = "corpus declaration vs a generated child of a foundation declaration" if gen else \
                 "declaration vs declaration"
@@ -1648,7 +1667,7 @@ def final_name_check(corpus_facts, foundation_facts, plan, corpus_sigma=None):
             problems.append({"kind": "two declarations σ sends to one final name (not a declared merge)",
                              "final": final, "sources": [list(s[:3]) for s in srcs]})
     doc = {"schema": FINAL_SCHEMA, "check": "final-name disjointness", "corpus": len(corpus), "foundation": len(found),
-           "modules": len(mods), "problems": problems,
+           "modules": len(mods), "problems": problems, "duplicates": duplicates,
            "verdict": "refused" if problems else "clean",
            "reasons": [f"{len(problems)} collision(s) among planned final names: " +
                        "; ".join(f"{p['kind']}: {p['final']}" for p in problems[:4])] if problems
@@ -1661,7 +1680,7 @@ def plan_check(foundation_facts, plan, corpus_facts=None):
     without editing anything: total over the declarations it claims (each explicit entry names a declaration that
     exists; each namespace rule covers declarations), injective, generated children following their parents,
     private names following their modules, no collision among planned final names or with the corpus's."""
-    found = _rows_of(foundation_facts)
+    found = _rows_of(foundation_facts, ("foundation",))
     pdoc = plan if isinstance(plan, dict) else json.loads(pathlib.Path(plan).read_text(encoding="utf-8"))
     spec = plan_map(pdoc)
     ex = Expansion(found, spec)

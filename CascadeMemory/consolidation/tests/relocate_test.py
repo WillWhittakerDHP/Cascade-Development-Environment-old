@@ -371,6 +371,19 @@ class FinalNamesTest(unittest.TestCase):
         self.assertEqual([p["kind"] for p in doc["problems"]],
                          ["corpus declaration vs a generated child of a foundation declaration"])
 
+    def test_5_realized_auxiliary_is_not_a_collision(self):
+        # an equation lemma of a foundation declaration, realized in a corpus module that unfolds it
+        found = FOUNDATION + [row("Cascade.Tm.eval", "Cascade.Invariance"),
+                              row("Cascade.Tm.eval.eq_1", "Cascade.Invariance", "generated", "Cascade.Tm.eval")]
+        corpus = [row("Cascade.Tm.eval.eq_1", "CascadeMemory.Support.A", "generated", "Cascade.Tm.eval")]
+        self.assertEqual(relocate.final_name_check(corpus, found, FPLAN)["verdict"], "clean")
+
+    def test_5_raw_dumped_rows(self):
+        raw = [{"name": "Cascade.Form.f", "module": "CascadeMemory.S.A", "kind": "theorem",
+                "own": {"kind": "authored", "parent": None}, "type": {"d": "x", "c": []}}]
+        doc = relocate.final_name_check(raw, FOUNDATION, FPLAN)
+        self.assertEqual([p["kind"] for p in doc["problems"]], ["declaration vs declaration"])
+
     def test_5_non_injective_sigma(self):
         corpus = [row("A.a", "CascadeMemory.Support.A"), row("B.a", "CascadeMemory.Support.B", vd="w")]
         doc = self.check(corpus, corpus_sigma={"namespaces": {"A": "Cascade.S", "B": "Cascade.S"}})
