@@ -1657,6 +1657,9 @@ class SlotTest(unittest.TestCase):
                               PREFIX + "T/Q.lean", inject=True)
         self.assertEqual((code, doc["verdict"]), (12, "blocked"), doc)
         self.assertEqual(co.tracked(), before)
+        said = " ".join(doc["lines"])                               # the kept round was committed: git says so
+        self.assertNotIn("uncommitted", said, doc["lines"])
+        self.assertIn("are committed", said, doc["lines"])
         self.assertEqual(len(co.checkpoint("slot")["rounds"]), 1)
         code, doc = self.call("plan", PREFIX + "T/Q.lean", inject=True)
         self.assertEqual((code, doc["verdict"]), (12, "blocked"), doc)
@@ -1669,6 +1672,96 @@ class SlotTest(unittest.TestCase):
         self.assertEqual((code, doc["verdict"]), (10, "actionable"), doc)
         self.assertEqual([m["delete"] for m in doc["survey"]["merges"]], ["Q.foo"])
 
+
+# C (CE-38): merge verification under σ.  P holds the survivors.  V repeats P's `Slot` with its own authored
+# `Slot.inst`; X repeats `twice` cleanly; W repeats it inside `namespace S.Sub`, where S0's `S.twice` (the same
+# structure, another constant) is reachable by the bare name once W's own copy is gone.
+SIGMA_FILES = {'T/P.lean': 'namespace P\ninductive Slot where\n  | absent\n  | opened (n : Nat)\n  | closed (n : Nat)\n\ndef Slot.conn : Slot → Bool\n  | Slot.opened _ => true\n  | _ => false\n\ndef Slot.body : Slot → Option Nat\n  | Slot.absent => none\n  | Slot.opened b => some b\n  | Slot.closed b => some b\n\ndef Slot.inst : Slot → Bool\n  | Slot.absent => false\n  | _ => true\n\ndef twice (n : Nat) : Nat := (n + n) * (1 + 0 * (n * n + n + 1))\ntheorem add_shape : ∀ n m : Nat, n + m + 0 = m + n * 1 := by\n  intro n m; rw [Nat.add_zero, Nat.mul_one, Nat.add_comm]\nend P\n', 'T/S0.lean': 'namespace S\ndef twice (n : Nat) : Nat := (n + n) * (1 + 0 * (n * n + n + 1))\nend S\n', 'T/V.lean': "import T.P\n\nnamespace V\ninductive Slot where\n  | absent\n  | opened (n : Nat)\n  | closed (n : Nat)\n\ndef Slot.conn : Slot → Bool\n  | Slot.opened _ => true\n  | _ => false\n\ndef Slot.body : Slot → Option Nat\n  | Slot.absent => none\n  | Slot.opened b => some b\n  | Slot.closed b => some b\n\n/-- Authored under `Slot`, and not P's: `closed` alone counts. -/\ndef Slot.inst : Slot → Bool\n  | Slot.closed _ => true\n  | _ => false\n\ntheorem inst_closed : (Slot.closed 0).inst = true := rfl\nend V\n", 'T/X.lean': 'import T.P\n\nnamespace X\ndef twice (n : Nat) : Nat := (n + n) * (1 + 0 * (n * n + n + 1))\ntheorem x_use : twice 3 = 6 := rfl\n/-- The same statement, another argument. -/\ntheorem add_shape : ∀ n m : Nat, n + m + 0 = m + n * 1 := by\n  intro n m; omega\nend X\n', 'T/W.lean': 'import T.P\nimport T.S0\n\nnamespace S.Sub\ndef twice (n : Nat) : Nat := (n + n) * (1 + 0 * (n * n + n + 1))\ntheorem use_twice : twice 2 = 4 := rfl\nend S.Sub\n'}
+
+
+class SigmaTest(unittest.TestCase):
+    """C: a round's merges are certified under σ by the comparison engine; a stranded authored declaration, a
+    same-structure substitution and a shadowing alias are refused.  Step 3: a proof-dependency lead is listed."""
+    maxDiff = None
+
+    @classmethod
+    def setUpClass(cls):
+        lean_dir = find_lean()
+        if not lean_dir:
+            raise unittest.SkipTest("no Lean here: the routine's own run is tested where the tools run")
+        if not shutil.which("git"):
+            raise unittest.SkipTest("no git here: the synthetic checkout is a git repository")
+        cls.tmp = tempfile.mkdtemp(prefix="consolidate-sigma-test-")
+        cls.co = Checkout(cls.tmp, lean_dir, files=SIGMA_FILES)
+
+    @classmethod
+    def tearDownClass(cls):
+        if os.environ.get("CONSOLIDATE_TEST_KEEP"):
+            print(f"kept: {cls.tmp}", file=sys.stderr)
+        else:
+            shutil.rmtree(cls.tmp, ignore_errors=True)
+
+    def call(self, *args):
+        return self.co.call(*args, "-j", "2", "--json")
+
+    def test_1_a_stranded_authored_declaration_is_refused(self):
+        """V.Slot.inst is authored and differs from P's: merging V.Slot into P.Slot would leave it behind, with
+        `.inst` on a P.Slot reaching P's.  The plan refuses the Slot merge and names the stranded declaration."""
+        code, doc = self.call("plan", PREFIX + "T/V.lean")
+        merges = {m["delete"] for m in doc["survey"]["merges"]}
+        self.assertNotIn("V.Slot", merges, doc)
+        self.assertNotIn("V.Slot.inst", merges)
+        notes = json.dumps(doc["survey"]["engine"]["left_to_judgment"])
+        self.assertIn("an authored declaration under its name is not merged", notes, notes)
+
+    def test_2_a_same_structure_substitution_is_refused(self):
+        """X's round is certified under σ (X.twice -> P.twice).  The same dumps with a ledger naming S.twice, a
+        constant of the same structure, as the survivor are refused: x_use reached P.twice, not σ's S.twice."""
+        import migrate
+        co = self.co
+        code, doc = self.call("plan", PREFIX + "T/X.lean")
+        self.assertEqual({m["delete"]: m["survivor"] for m in doc["survey"]["merges"]},
+                         {"X.twice": "P.twice", "X.add_shape": "P.add_shape"}, doc)
+        # step 3: equal statements, proofs on different constants: a lead, listed and not a blocker
+        leads = {m["delete"]: m for m in doc["survey"]["proof_leads"]}
+        self.assertEqual(sorted(leads), ["X.add_shape"], doc["survey"]["proof_leads"])
+        self.assertGreaterEqual(leads["X.add_shape"]["distance"], 0.5)
+        self.assertIn("P.add_shape", [m["survivor"] for m in doc["survey"]["merges"]])
+        before = pathlib.Path(self.tmp) / "dump-before-x"
+        shutil.copytree(co.scratch() / "dump", before)
+        code, doc = self.call("apply", "--label", "x", "--commission", "CE-38", "--participant", "routine",
+                              PREFIX + "T/X.lean")
+        # the round is kept; the verdict is `incomplete` only because this scoped build leaves the index as it was
+        self.assertEqual([r["status"] for r in co.checkpoint("x")["rounds"]], ["completed"], doc)
+        co.commit("the kept round of label x")
+        ledger = json.loads((co.tools / "ledger" / "x-r1.json").read_text())
+        self.assertIn("compare.py under σ: survivors M0/M1, deletions merges of the ledger", ledger["authority"]["checks"])
+        cert = json.loads((co.scratch() / "consolidate" / "apply" / "x" / "rounds" / "r1" / "certificate.json").read_text())
+        self.assertTrue(cert["certified"], cert)
+        self.assertEqual(cert["fewer_axioms"], ["X.add_shape"])     # its survivor's proof needs fewer: recorded
+        self.assertEqual(migrate.certify(before, co.scratch() / "dump", ledger)["certified"], True)
+        tampered = json.loads(json.dumps(ledger))
+        for f in tampered["families"]:
+            if f["survivor"]["name"] == "P.twice":
+                f["survivor"] = {"name": "S.twice", "file": PREFIX + "T/S0.lean", "tier": "research"}
+        cert = migrate.certify(before, co.scratch() / "dump", tampered)
+        self.assertFalse(cert["certified"], cert)
+        self.assertIn("X.x_use", json.dumps(cert["problems"]), cert)
+
+    def test_3_a_shadowing_alias_is_refused(self):
+        """W's round deletes S.Sub.twice for P.twice and opens P (twice); inside S.Sub the bare `twice` then
+        reaches S.twice, the same structure, so the build passes.  Under σ use_twice should reach P.twice: the
+        round is stopped and rolled back."""
+        co = self.co
+        before = co.read("T/W.lean")
+        code, doc = self.call("apply", "--label", "w", "--commission", "CE-38", "--participant", "routine",
+                              PREFIX + "T/W.lean")
+        self.assertEqual((code, doc["verdict"]), (13, "stopped"), doc)
+        self.assertIn("does not certify the round's merges", " ".join(doc["reasons"]), doc)
+        cert = json.loads((co.scratch() / "consolidate" / "apply" / "w" / "rounds" / "r1" / "certificate.json").read_text())
+        self.assertFalse(cert["certified"])
+        self.assertIn("S.Sub.use_twice", json.dumps(cert["problems"]), cert)
+        self.assertEqual(co.read("T/W.lean"), before)
 
 # Step 3 (IMPLEMENTATION, CE-38): preserve the original use through a chain of changes.  `A_noPersp` was renamed and
 # generalized into `A persp`; `A False` recovers the old use, `A True` imposes the withdrawn condition (DESIGN §12,
