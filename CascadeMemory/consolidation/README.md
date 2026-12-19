@@ -181,7 +181,13 @@ facts digests and tool digests it was made on. Applying or verifying it against 
 inserted so that its digests are the facts' digests). For a theorem, the adapter must apply the new result at the old
 binders. Allowed are instantiation, pairing and projections (currying and uncurrying), abstraction, application of
 a hypothesis, `Iff.mp`/`Iff.mpr`, projections of the conclusion and dropped premises. Arbitrary proofs, unused
-citations, `sorry` and the deleted result are rejected. A converse adapter makes the witness `both_ways`. For a
+citations, `sorry` and the deleted result are rejected. A proof argument that uses no hypothesis of the adapter's
+context is also accepted (Owner's ruling, CE-38 step 3). It may use only binders it introduces itself and the data
+binders that fix its proposition, as in `fun h : False => h.elim` for the premise `False → 0 < n` of `A False`. Such
+an argument proves the instantiated premise outright, which only strengthens the recovered use. The witness
+records it as `discharged_outright`, with the premise as the proof states it. A proof built with a constant from a
+hypothesis of the context is still refused, whether that hypothesis is an old binder or one introduced elsewhere.
+A converse adapter makes the witness `both_ways`. For a
 definition, a pointwise `=` or `↔` must be proved at the old definition's own parameters. Extra binders become the
 witness's recorded `constraints`, which must equal the declared ones, so a dropped `[Nonempty α]` is refused. A
 `both_ways` witness with constraints is not interchangeability for dependents. An `Iff.intro` whose direction
