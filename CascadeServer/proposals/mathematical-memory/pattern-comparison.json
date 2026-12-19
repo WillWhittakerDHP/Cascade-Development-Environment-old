@@ -1,0 +1,1417 @@
+{
+ "schema": "CASCADE-PATTERN-COMPARISON-1",
+ "population": {
+  "name": "current",
+  "state": "served",
+  "current": true,
+  "describes": "the adopted foundation's own modules, every compiling module of the research tree and the maintained subjects, as the consolidation dump read them",
+  "tree_root": "CascadeMemory/Successor",
+  "revision": "a45c5e23d848070046f33472cce859a54d54a331",
+  "foundation": "portable-b5e28f7f3d028ad4170cb4c30a786ea757ae7ad1a79f95a4065c2f164db3c020",
+  "generated_at": "2026-12-19T14:34:36Z",
+  "dump": "862cdc4142244d597cd4fd3747ea07793a7906aa1ce5b39ce5869d2e92b74de3",
+  "structure": {
+   "records": 49453,
+   "by_tier": {
+    "foundation": 23634,
+    "maintained": 483,
+    "research": 25336
+   },
+   "sha256": "01f972a76757d02cde4ba4bd2cc938c4adaa7bc11f97326880b80cb53b647095"
+  },
+  "coverage": {
+   "units": 1071,
+   "by_tier": {
+    "foundation": 284,
+    "maintained": 19,
+    "research": 768
+   },
+   "left_out_count": 44,
+   "left_out": [
+    {
+     "file": "CascadeMemory/bridges/B007Bridge.lean",
+     "state": "failed",
+     "why": "declared history",
+     "first_error": "{'line': 21, 'text': \"Function expected at\\n  IsMinU\\nbut this term has type\\n  ?m.1\\n\\nNote: Expected a function because this term is being applied to the argument\\n  U\\n\\nHint: The identifier `IsMinU` is unknown, and Lean's `autoImplicit` option causes an unknown identifier to be treated as an imp"
+    },
+    {
+     "file": "CascadeMemory/Successor/Atlas/lean/1.0.1/BuildIndex.lean",
+     "state": "failed",
+     "why": "failed",
+     "first_error": "{'line': 73, 'text': 'no such file or directory (error code: 2)\\n  file: W/graph0.txt'}"
+    },
+    {
+     "file": "CascadeMemory/Successor/COMMISSIONS/B3-A01/evidence/r5_move_open_classes_INVERTED_b.lean",
+     "state": "failed",
+     "why": "negative control",
+     "first_error": "{'line': 69, 'text': 'Expression\\n  SM.cellScope (Iw SM 21) (inBlob 5) != CellScope.listed\\ndid not evaluate to `true`'}"
+    },
+    {
+     "file": "CascadeMemory/Successor/COMMISSIONS/B3-A01/repair/probes/r6_split_condition_INVERTED.lean",
+     "state": "failed",
+     "why": "negative control",
+     "first_error": "{'line': 141, 'text': 'Expression\\n  vs (askCellScoped SP (Iw SP 21) (inBlob 8)) == some (no, CellScope.listed)\\ndid not evaluate to `true`'}"
+    },
+    {
+     "file": "CascadeMemory/Successor/COMMISSIONS/B3-A01/repair/probes/r7_two_records_INVERTED.lean",
+     "state": "failed",
+     "why": "negative control",
+     "first_error": "{'line': 71, 'text': 'Expression\\n  vs (askCellScoped T1 (Iw 7 T1) (inBlob 3)) == some (no, CellScope.unclassifiedAlong [(0, [7])])\\ndid not evaluate to `true`'}"
+    },
+    {
+     "file": "CascadeMemory/Successor/COMMISSIONS/B3-A01/state/StateObservation_INVERTED.lean",
+     "state": "failed",
+     "why": "negative control",
+     "first_error": "{'line': 381, 'text': 'Expression\\n  stateAt allMid on 2 == stateAt allMid off 2\\ndid not evaluate to `true`'}"
+    },
+    {
+     "file": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/historical/gen9-final-lean/Cascade.lean",
+     "state": "failed",
+     "why": "declared history",
+     "first_error": "{'line': 11878, 'text': \"Application type mismatch: The argument\\n  π '' F\\nhas type\\n  Set τ\\nbut is expected to have type\\n  ?m.1 → Prop\\nin the application\\n  Inconsistent (π '' F)\"}"
+    },
+    {
+     "file": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I.lean",
+     "state": "blocked",
+     "why": "blocked",
+     "blocked_by": [
+      "RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Admission.lean",
+      "RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Agreement.lean",
+      "RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Applicability.lean",
+      "RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Attribution.lean",
+      "RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Coarse.lean"
+     ]
+    },
+    {
+     "file": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Admission.lean",
+     "state": "blocked",
+     "why": "blocked",
+     "blocked_by": [
+      "RECOVERIES/gen9-recovery/historical/gen9-final-lean/Cascade.lean"
+     ]
+    },
+    {
+     "file": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Agreement.lean",
+     "state": "blocked",
+     "why": "blocked",
+     "blocked_by": [
+      "RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Attribution.lean",
+      "RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Summaries.lean"
+     ]
+    },
+    {
+     "file": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Applicability.lean",
+     "state": "blocked",
+     "why": "blocked",
+     "blocked_by": [
+      "RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Correspondence.lean",
+      "RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Orders.lean"
+     ]
+    },
+    {
+     "file": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Attribution.lean",
+     "state": "blocked",
+     "why": "blocked",
+     "blocked_by": [
+      "RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Records.lean"
+     ]
+    },
+    {
+     "file": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Coarse.lean",
+     "state": "blocked",
+     "why": "blocked",
+     "blocked_by": [
+      "RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Attribution.lean",
+      "RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Grain.lean"
+     ]
+    },
+    {
+     "file": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Contrast.lean",
+     "state": "blocked",
+     "why": "blocked",
+     "blocked_by": [
+      "RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Records.lean"
+     ]
+    },
+    {
+     "file": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Correspondence.lean",
+     "state": "blocked",
+     "why": "blocked",
+     "blocked_by": [
+      "RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Grain.lean",
+      "RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Records.lean"
+     ]
+    },
+    {
+     "file": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Determination.lean",
+     "state": "blocked",
+     "why": "blocked",
+     "blocked_by": [
+      "RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Records.lean"
+     ]
+    },
+    {
+     "file": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Distinctions.lean",
+     "state": "blocked",
+     "why": "blocked",
+     "blocked_by": [
+      "RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Layers.lean",
+      "RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Readings.lean"
+     ]
+    },
+    {
+     "file": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Evidence.lean",
+     "state": "blocked",
+     "why": "blocked",
+     "blocked_by": [
+      "RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Determination.lean"
+     ]
+    },
+    {
+     "file": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Grain.lean",
+     "state": "blocked",
+     "why": "blocked",
+     "blocked_by": [
+      "RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/OneStep.lean"
+     ]
+    },
+    {
+     "file": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Joins.lean",
+     "state": "blocked",
+     "why": "blocked",
+     "blocked_by": [
+      "RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Summaries.lean"
+     ]
+    },
+    {
+     "file": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Layers.lean",
+     "state": "blocked",
+     "why": "blocked",
+     "blocked_by": [
+      "RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Reach.lean"
+     ]
+    },
+    {
+     "file": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Lifting.lean",
+     "state": "blocked",
+     "why": "blocked",
+     "blocked_by": [
+      "RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Coarse.lean",
+      "RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Joins.lean"
+     ]
+    },
+    {
+     "file": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/OneStep.lean",
+     "state": "blocked",
+     "why": "blocked",
+     "blocked_by": [
+      "RECOVERIES/gen9-recovery/historical/gen9-final-lean/Cascade.lean"
+     ]
+    },
+    {
+     "file": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Orders.lean",
+     "state": "blocked",
+     "why": "blocked",
+     "blocked_by": [
+      "RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Coarse.lean",
+      "RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Grain.lean",
+      "RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Records.lean"
+     ]
+    },
+    {
+     "file": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Patterns.lean",
+     "state": "blocked",
+     "why": "blocked",
+     "blocked_by": [
+      "RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Grain.lean",
+      "RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Records.lean",
+      "RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Revision.lean"
+     ]
+    },
+    {
+     "file": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Population.lean",
+     "state": "blocked",
+     "why": "blocked",
+     "blocked_by": [
+      "RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Coarse.lean",
+      "RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Evidence.lean",
+      "RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Joins.lean",
+      "RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Register.lean",
+      "RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Revision.lean"
+     ]
+    },
+    {
+     "file": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Reach.lean",
+     "state": "blocked",
+     "why": "blocked",
+     "blocked_by": [
+      "RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Lifting.lean"
+     ]
+    },
+    {
+     "file": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Readings.lean",
+     "state": "blocked",
+     "why": "blocked",
+     "blocked_by": [
+      "RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Correspondence.lean",
+      "RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Reach.lean",
+      "RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Records.lean"
+     ]
+    },
+    {
+     "file": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Records.lean",
+     "state": "blocked",
+     "why": "blocked",
+     "blocked_by": [
+      "RECOVERIES/gen9-recovery/historical/gen9-final-lean/Cascade.lean"
+     ]
+    },
+    {
+     "file": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Reference.lean",
+     "state": "blocked",
+     "why": "blocked",
+     "blocked_by": [
+      "RECOVERIES/gen9-recovery/historical/gen9-final-lean/Cascade.lean"
+     ]
+    },
+    {
+     "file": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Register.lean",
+     "state": "blocked",
+     "why": "blocked",
+     "blocked_by": [
+      "RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Attribution.lean",
+      "RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Summaries.lean"
+     ]
+    },
+    {
+     "file": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Revision.lean",
+     "state": "blocked",
+     "why": "blocked",
+     "blocked_by": [
+      "RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Attribution.lean",
+      "RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Records.lean"
+     ]
+    },
+    {
+     "file": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Steps.lean",
+     "state": "blocked",
+     "why": "blocked",
+     "blocked_by": [
+      "RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/OneStep.lean"
+     ]
+    },
+    {
+     "file": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Summaries.lean",
+     "state": "blocked",
+     "why": "blocked",
+     "blocked_by": [
+      "RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Grain.lean"
+     ]
+    },
+    {
+     "file": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/II.lean",
+     "state": "blocked",
+     "why": "blocked",
+     "blocked_by": [
+      "RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/II/AdjConn.lean",
+      "RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/II/Applicable.lean",
+      "RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/II/Incidence.lean",
+      "RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/II/Organization.lean",
+      "RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/II/ReadLinks.lean"
+     ]
+    },
+    {
+     "file": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/II/AdjConn.lean",
+     "state": "blocked",
+     "why": "blocked",
+     "blocked_by": [
+      "RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Layers.lean",
+      "RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/II/Applicable.lean",
+      "RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/II/Incidence.lean"
+     ]
+    },
+    {
+     "file": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/II/Applicable.lean",
+     "state": "blocked",
+     "why": "blocked",
+     "blocked_by": [
+      "RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Applicability.lean",
+      "RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/II/Redescription.lean"
+     ]
+    },
+    {
+     "file": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/II/Incidence.lean",
+     "state": "blocked",
+     "why": "blocked",
+     "blocked_by": [
+      "RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Reach.lean",
+      "RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/II/Routes.lean"
+     ]
+    },
+    {
+     "file": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/II/Organization.lean",
+     "state": "blocked",
+     "why": "blocked",
+     "blocked_by": [
+      "RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I.lean"
+     ]
+    },
+    {
+     "file": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/II/ReadLinks.lean",
+     "state": "blocked",
+     "why": "blocked",
+     "blocked_by": [
+      "RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Readings.lean",
+      "RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/II/Organization.lean"
+     ]
+    },
+    {
+     "file": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/II/Redescription.lean",
+     "state": "blocked",
+     "why": "blocked",
+     "blocked_by": [
+      "RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Correspondence.lean",
+      "RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/II/Incidence.lean"
+     ]
+    },
+    {
+     "file": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/II/Relations.lean",
+     "state": "blocked",
+     "why": "blocked",
+     "blocked_by": [
+      "RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I.lean",
+      "RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Patterns.lean",
+      "RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/II/Organization.lean"
+     ]
+    },
+    {
+     "file": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/II/Routes.lean",
+     "state": "blocked",
+     "why": "blocked",
+     "blocked_by": [
+      "RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Lifting.lean",
+      "RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/II/Relations.lean"
+     ]
+    },
+    {
+     "file": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/historical/gen9-final-lean/Extra/AccountsRCDA1.lean",
+     "state": "blocked",
+     "why": "blocked",
+     "blocked_by": [
+      "RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Coarse.lean",
+      "RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Distinctions.lean"
+     ]
+    }
+   ],
+   "note": "a unit left out (did not compile, blocked by one that did not, a negative control or declared history) contributes nothing; an empty answer says only what the population holds"
+  }
+ },
+ "loogle": [
+  {
+   "cmd": "/home/user/wt/search-scratch/loogle-run.sh 0 --index-mode read",
+   "ready_secs": 4.23
+  },
+  {
+   "cmd": "/home/user/wt/search-scratch/loogle-run.sh 1 --index-mode read",
+   "ready_secs": 4.55
+  },
+  {
+   "cmd": "/home/user/wt/search-scratch/loogle-run.sh 2 --index-mode read",
+   "ready_secs": 1.15
+  }
+ ],
+ "pattern_load_secs": 3.5,
+ "repeat": 2,
+ "results": [
+  {
+   "id": "m1",
+   "kind": "constant",
+   "origin": "population vocabulary",
+   "query": {
+    "cascade": "Cascade.Observation.Resolves",
+    "loogle": "Cascade.Observation.Resolves"
+   },
+   "pattern": {
+    "hits": 224,
+    "error": null,
+    "cold_secs": 3.507,
+    "warm_secs": 0.0023
+   },
+   "loogle": {
+    "hits_in_population": 225,
+    "hits_outside": 0,
+    "messages": [
+     "Found 225 declarations mentioning Cascade.Observation.Resolves.",
+     "Found 28 declarations mentioning Cascade.Observation.Resolves.",
+     "unknown identifier 'Cascade.Observation.Resolves'",
+     "Maybe you meant:",
+     "* \"Cascade.Observation.Resolves\""
+    ],
+    "first_query_secs": 0.005,
+    "warm_secs": 0.003
+   },
+   "union": 225,
+   "recall": {
+    "pattern": 0.996,
+    "loogle": 1.0
+   },
+   "only_pattern": [],
+   "only_loogle": [
+    "Cascade.Observation.Resolves"
+   ],
+   "only_counts": {
+    "pattern": 0,
+    "loogle": 1
+   }
+  },
+  {
+   "id": "m2",
+   "kind": "constant",
+   "origin": "population vocabulary",
+   "query": {
+    "cascade": "Relation.ReflTransGen",
+    "loogle": "Relation.ReflTransGen"
+   },
+   "pattern": {
+    "hits": 98,
+    "error": null,
+    "cold_secs": 3.501,
+    "warm_secs": 0.001
+   },
+   "loogle": {
+    "hits_in_population": 98,
+    "hits_outside": 225,
+    "messages": [
+     "Found 171 declarations mentioning Relation.ReflTransGen.",
+     "Found 125 declarations mentioning Relation.ReflTransGen.",
+     "Found 78 declarations mentioning Relation.ReflTransGen."
+    ],
+    "first_query_secs": 0.023,
+    "warm_secs": 0.002
+   },
+   "union": 98,
+   "recall": {
+    "pattern": 1.0,
+    "loogle": 1.0
+   },
+   "only_pattern": [],
+   "only_loogle": [],
+   "only_counts": {
+    "pattern": 0,
+    "loogle": 0
+   }
+  },
+  {
+   "id": "m3",
+   "kind": "constant",
+   "origin": "population vocabulary",
+   "query": {
+    "cascade": "Finset.sum",
+    "loogle": "Finset.sum"
+   },
+   "pattern": {
+    "hits": 82,
+    "error": null,
+    "cold_secs": 3.501,
+    "warm_secs": 0.001
+   },
+   "loogle": {
+    "hits_in_population": 82,
+    "hits_outside": 7624,
+    "messages": [
+     "Found 3894 declarations mentioning Finset.sum.",
+     "Found 3812 declarations mentioning Finset.sum.",
+     "unknown identifier 'Finset.sum'",
+     "Maybe you meant:",
+     "* \"Finset.sum\""
+    ],
+    "first_query_secs": 0.218,
+    "warm_secs": 0.141
+   },
+   "union": 82,
+   "recall": {
+    "pattern": 1.0,
+    "loogle": 1.0
+   },
+   "only_pattern": [],
+   "only_loogle": [],
+   "only_counts": {
+    "pattern": 0,
+    "loogle": 0
+   }
+  },
+  {
+   "id": "m4",
+   "kind": "constant",
+   "origin": "population vocabulary",
+   "query": {
+    "cascade": "Set.iInter",
+    "loogle": "Set.iInter"
+   },
+   "pattern": {
+    "hits": 79,
+    "error": null,
+    "cold_secs": 3.501,
+    "warm_secs": 0.0009
+   },
+   "loogle": {
+    "hits_in_population": 79,
+    "hits_outside": 1920,
+    "messages": [
+     "Found 938 declarations mentioning Set.iInter.",
+     "Found 864 declarations mentioning Set.iInter.",
+     "Found 202 declarations mentioning Set.iInter."
+    ],
+    "first_query_secs": 0.045,
+    "warm_secs": 0.017
+   },
+   "union": 79,
+   "recall": {
+    "pattern": 1.0,
+    "loogle": 1.0
+   },
+   "only_pattern": [],
+   "only_loogle": [],
+   "only_counts": {
+    "pattern": 0,
+    "loogle": 0
+   }
+  },
+  {
+   "id": "m5",
+   "kind": "constant",
+   "origin": "population vocabulary",
+   "query": {
+    "cascade": "Function.Injective, Function.comp",
+    "loogle": "Function.Injective, Function.comp"
+   },
+   "pattern": {
+    "hits": 3,
+    "error": null,
+    "cold_secs": 3.501,
+    "warm_secs": 0.0009
+   },
+   "loogle": {
+    "hits_in_population": 3,
+    "hits_outside": 332,
+    "messages": [
+     "Found 151 declarations mentioning Function.comp and Function.Injective.",
+     "Found 149 declarations mentioning Function.comp and Function.Injective.",
+     "Found 36 declarations mentioning Function.comp and Function.Injective."
+    ],
+    "first_query_secs": 0.102,
+    "warm_secs": 0.026
+   },
+   "union": 3,
+   "recall": {
+    "pattern": 1.0,
+    "loogle": 1.0
+   },
+   "only_pattern": [],
+   "only_loogle": [],
+   "only_counts": {
+    "pattern": 0,
+    "loogle": 0
+   }
+  },
+  {
+   "id": "m6",
+   "kind": "constant",
+   "origin": "real: search_theorems documentation example",
+   "query": {
+    "cascade": "Cascade.Relational.comp",
+    "loogle": "Cascade.Relational.comp"
+   },
+   "pattern": {
+    "hits": 38,
+    "error": null,
+    "cold_secs": 3.502,
+    "warm_secs": 0.0009
+   },
+   "loogle": {
+    "hits_in_population": 39,
+    "hits_outside": 0,
+    "messages": [
+     "Found 35 declarations mentioning Cascade.Relational.comp.",
+     "Found 29 declarations mentioning Cascade.Relational.comp.",
+     "Found 11 declarations mentioning Cascade.Relational.comp."
+    ],
+    "first_query_secs": 0.005,
+    "warm_secs": 0.0
+   },
+   "union": 39,
+   "recall": {
+    "pattern": 0.974,
+    "loogle": 1.0
+   },
+   "only_pattern": [],
+   "only_loogle": [
+    "Cascade.Relational.comp"
+   ],
+   "only_counts": {
+    "pattern": 0,
+    "loogle": 1
+   }
+  },
+  {
+   "id": "s1",
+   "kind": "subterm",
+   "origin": "population vocabulary",
+   "query": {
+    "cascade": "Set.image ?f (Set.image ?g ?s)",
+    "loogle": "Set.image ?f (Set.image ?g ?s)"
+   },
+   "pattern": {
+    "hits": 7,
+    "error": null,
+    "cold_secs": 3.548,
+    "warm_secs": 0.0427
+   },
+   "loogle": {
+    "hits_in_population": 7,
+    "hits_outside": 100,
+    "messages": [
+     "Found 4485 declarations mentioning Set.image.",
+     "Of these, 48 match your pattern(s).",
+     "Found 4034 declarations mentioning Set.image.",
+     "Of these, 44 match your pattern(s).",
+     "Found 837 declarations mentioning Set.image.",
+     "Of these, 20 match your pattern(s)."
+    ],
+    "first_query_secs": 5.412,
+    "warm_secs": 4.162
+   },
+   "union": 7,
+   "recall": {
+    "pattern": 1.0,
+    "loogle": 1.0
+   },
+   "only_pattern": [],
+   "only_loogle": [],
+   "only_counts": {
+    "pattern": 0,
+    "loogle": 0
+   }
+  },
+  {
+   "id": "s2",
+   "kind": "subterm",
+   "origin": "real: search_theorems documentation example",
+   "query": {
+    "cascade": "Cascade.Relational.comp ?R ?S",
+    "loogle": "Cascade.Relational.comp ?R ?S"
+   },
+   "pattern": {
+    "hits": 38,
+    "error": null,
+    "cold_secs": 3.503,
+    "warm_secs": 0.0021
+   },
+   "loogle": {
+    "hits_in_population": 38,
+    "hits_outside": 0,
+    "messages": [
+     "Found 35 declarations mentioning Cascade.Relational.comp.",
+     "Of these, 34 match your pattern(s).",
+     "Found 29 declarations mentioning Cascade.Relational.comp.",
+     "Of these, 28 match your pattern(s).",
+     "Found 11 declarations mentioning Cascade.Relational.comp.",
+     "Of these, 10 match your pattern(s)."
+    ],
+    "first_query_secs": 0.013,
+    "warm_secs": 0.01
+   },
+   "union": 38,
+   "recall": {
+    "pattern": 1.0,
+    "loogle": 1.0
+   },
+   "only_pattern": [],
+   "only_loogle": [],
+   "only_counts": {
+    "pattern": 0,
+    "loogle": 0
+   }
+  },
+  {
+   "id": "s3",
+   "kind": "subterm",
+   "origin": "population vocabulary",
+   "query": {
+    "cascade": "?x ∈ Set.image ?f ?s",
+    "loogle": "?x ∈ Set.image ?f ?s"
+   },
+   "pattern": {
+    "hits": 55,
+    "error": null,
+    "cold_secs": 3.518,
+    "warm_secs": 0.0186
+   },
+   "loogle": {
+    "hits_in_population": 55,
+    "hits_outside": 443,
+    "messages": [
+     "Found 1063 declarations mentioning Membership.mem, Set.image, Set.instMembership, and Set.",
+     "Of these, 244 match your pattern(s).",
+     "Found 893 declarations mentioning Membership.mem, Set.image, Set.instMembership, and Set.",
+     "Of these, 200 match your pattern(s).",
+     "Found 178 declarations mentioning Membership.mem, Set.image, Set.instMembership, and Set.",
+     "Of these, 58 match your pattern(s)."
+    ],
+    "first_query_secs": 0.935,
+    "warm_secs": 0.829
+   },
+   "union": 55,
+   "recall": {
+    "pattern": 1.0,
+    "loogle": 1.0
+   },
+   "only_pattern": [],
+   "only_loogle": [],
+   "only_counts": {
+    "pattern": 0,
+    "loogle": 0
+   }
+  },
+  {
+   "id": "s4",
+   "kind": "subterm",
+   "origin": "population vocabulary",
+   "query": {
+    "cascade": "Relation.TransGen ?r ?a ?b",
+    "loogle": "Relation.TransGen ?r ?a ?b"
+   },
+   "pattern": {
+    "hits": 60,
+    "error": null,
+    "cold_secs": 3.504,
+    "warm_secs": 0.0033
+   },
+   "loogle": {
+    "hits_in_population": 60,
+    "hits_outside": 88,
+    "messages": [
+     "Found 101 declarations mentioning Relation.TransGen.",
+     "Of these, 69 match your pattern(s).",
+     "Found 118 declarations mentioning Relation.TransGen.",
+     "Of these, 84 match your pattern(s).",
+     "Found 58 declarations mentioning Relation.TransGen.",
+     "Of these, 28 match your pattern(s)."
+    ],
+    "first_query_secs": 0.025,
+    "warm_secs": 0.022
+   },
+   "union": 60,
+   "recall": {
+    "pattern": 1.0,
+    "loogle": 1.0
+   },
+   "only_pattern": [],
+   "only_loogle": [],
+   "only_counts": {
+    "pattern": 0,
+    "loogle": 0
+   }
+  },
+  {
+   "id": "s5",
+   "kind": "subterm",
+   "origin": "population vocabulary",
+   "query": {
+    "cascade": "Set.preimage ?f ?s",
+    "loogle": "Set.preimage ?f ?s"
+   },
+   "pattern": {
+    "hits": 74,
+    "error": null,
+    "cold_secs": 3.505,
+    "warm_secs": 0.0048
+   },
+   "loogle": {
+    "hits_in_population": 74,
+    "hits_outside": 7147,
+    "messages": [
+     "Found 3432 declarations mentioning Set.preimage.",
+     "Of these, 3380 match your pattern(s).",
+     "Found 3380 declarations mentioning Set.preimage.",
+     "Of these, 3328 match your pattern(s).",
+     "Found 549 declarations mentioning Set.preimage.",
+     "Of these, 529 match your pattern(s)."
+    ],
+    "first_query_secs": 2.789,
+    "warm_secs": 2.616
+   },
+   "union": 74,
+   "recall": {
+    "pattern": 1.0,
+    "loogle": 1.0
+   },
+   "only_pattern": [],
+   "only_loogle": [],
+   "only_counts": {
+    "pattern": 0,
+    "loogle": 0
+   }
+  },
+  {
+   "id": "c1",
+   "kind": "statement",
+   "origin": "real: Loogle acceptance, OPERATIONS.md (15 Dec 2026)",
+   "query": {
+    "cascade": "?a + ?b = ?b + ?a",
+    "loogle": "(?a + ?b = ?b + ?a)"
+   },
+   "pattern": {
+    "hits": 0,
+    "error": null,
+    "cold_secs": 3.544,
+    "warm_secs": 0.0438
+   },
+   "loogle": {
+    "hits_in_population": 0,
+    "hits_outside": 51,
+    "messages": [
+     "(deterministic) timeout at `isDefEq`, maximum number of heartbeats (200000) has been reached",
+     "Note: Use `set_option maxHeartbeats <num>` to set the limit.(invalid MessageData.lazy, missing context)",
+     "(deterministic) timeout at `isDefEq`, maximum number of heartbeats (200000) has been reached",
+     "Note: Use `set_option maxHeartbeats <num>` to set the limit.(invalid MessageData.lazy, missing context)",
+     "Found 5174 declarations mentioning HAdd.hAdd and Eq.",
+     "Of these, 51 match your pattern(s)."
+    ],
+    "first_query_secs": 57.156,
+    "warm_secs": 58.043
+   },
+   "union": 0,
+   "recall": {
+    "pattern": null,
+    "loogle": null
+   },
+   "only_pattern": [],
+   "only_loogle": [],
+   "only_counts": {
+    "pattern": 0,
+    "loogle": 0
+   }
+  },
+  {
+   "id": "c2",
+   "kind": "statement",
+   "origin": "population vocabulary",
+   "query": {
+    "cascade": "Decidable.decide ?p = Bool.true",
+    "loogle": "(Decidable.decide ?p = Bool.true)"
+   },
+   "pattern": {
+    "hits": 45,
+    "error": null,
+    "cold_secs": 3.508,
+    "warm_secs": 0.0085
+   },
+   "loogle": {
+    "hits_in_population": 45,
+    "hits_outside": 268,
+    "messages": [
+     "Found 313 declarations mentioning Bool.true, Bool, Decidable.decide, and Eq.",
+     "Of these, 142 match your pattern(s).",
+     "Found 255 declarations mentioning Bool.true, Bool, Decidable.decide, and Eq.",
+     "Of these, 98 match your pattern(s).",
+     "Found 168 declarations mentioning Bool.true, Bool, Decidable.decide, and Eq.",
+     "Of these, 74 match your pattern(s)."
+    ],
+    "first_query_secs": 1.325,
+    "warm_secs": 1.275
+   },
+   "union": 45,
+   "recall": {
+    "pattern": 1.0,
+    "loogle": 1.0
+   },
+   "only_pattern": [],
+   "only_loogle": [],
+   "only_counts": {
+    "pattern": 0,
+    "loogle": 0
+   }
+  },
+  {
+   "id": "c3",
+   "kind": "statement",
+   "origin": "population vocabulary",
+   "query": {
+    "cascade": "Min.min ?a ?b ≤ ?a",
+    "loogle": "(Min.min ?a ?b ≤ ?a)"
+   },
+   "pattern": {
+    "hits": 1,
+    "error": null,
+    "cold_secs": 3.517,
+    "warm_secs": 0.0164
+   },
+   "loogle": {
+    "hits_in_population": 1,
+    "hits_outside": 31,
+    "messages": [
+     "Found 1436 declarations mentioning LE.le and Min.min.",
+     "Of these, 12 match your pattern(s).",
+     "Found 1302 declarations mentioning LE.le and Min.min.",
+     "Of these, 11 match your pattern(s).",
+     "Found 348 declarations mentioning LE.le and Min.min.",
+     "Of these, 9 match your pattern(s)."
+    ],
+    "first_query_secs": 3.585,
+    "warm_secs": 3.593
+   },
+   "union": 1,
+   "recall": {
+    "pattern": 1.0,
+    "loogle": 1.0
+   },
+   "only_pattern": [],
+   "only_loogle": [],
+   "only_counts": {
+    "pattern": 0,
+    "loogle": 0
+   }
+  },
+  {
+   "id": "c4",
+   "kind": "statement",
+   "origin": "population vocabulary",
+   "query": {
+    "cascade": "?f ∘ ?g = ?h",
+    "loogle": "(?f ∘ ?g = ?h)"
+   },
+   "pattern": {
+    "hits": 10,
+    "error": null,
+    "cold_secs": 3.513,
+    "warm_secs": 0.0133
+   },
+   "loogle": {
+    "hits_in_population": 10,
+    "hits_outside": 1545,
+    "messages": [
+     "Found 3004 declarations mentioning Function.comp and Eq.",
+     "Of these, 669 match your pattern(s).",
+     "Found 2880 declarations mentioning Function.comp and Eq.",
+     "Of these, 663 match your pattern(s).",
+     "Found 624 declarations mentioning Function.comp and Eq.",
+     "Of these, 223 match your pattern(s)."
+    ],
+    "first_query_secs": 3.938,
+    "warm_secs": 3.218
+   },
+   "union": 10,
+   "recall": {
+    "pattern": 1.0,
+    "loogle": 1.0
+   },
+   "only_pattern": [],
+   "only_loogle": [],
+   "only_counts": {
+    "pattern": 0,
+    "loogle": 0
+   }
+  },
+  {
+   "id": "c5",
+   "kind": "statement",
+   "origin": "real: e2e known positive of find_related_mathlib_results (List.reverse_reverse)",
+   "query": {
+    "cascade": "List.reverse (List.reverse ?l) = ?l",
+    "loogle": "(List.reverse (List.reverse ?l) = ?l)"
+   },
+   "pattern": {
+    "hits": 0,
+    "error": null,
+    "cold_secs": 3.502,
+    "warm_secs": 0.0016
+   },
+   "loogle": {
+    "hits_in_population": 0,
+    "hits_outside": 3,
+    "messages": [
+     "Found 284 declarations mentioning List, List.reverse, and Eq.",
+     "Of these, one matches your pattern(s).",
+     "Found 283 declarations mentioning List, List.reverse, and Eq.",
+     "Of these, one matches your pattern(s).",
+     "Found 219 declarations mentioning List, List.reverse, and Eq.",
+     "Of these, one matches your pattern(s)."
+    ],
+    "first_query_secs": 0.686,
+    "warm_secs": 0.637
+   },
+   "union": 0,
+   "recall": {
+    "pattern": null,
+    "loogle": null
+   },
+   "only_pattern": [],
+   "only_loogle": [],
+   "only_counts": {
+    "pattern": 0,
+    "loogle": 0
+   }
+  },
+  {
+   "id": "c6",
+   "kind": "statement",
+   "origin": "real: Loogle acceptance, Finset.card_filter_le (OPERATIONS.md)",
+   "query": {
+    "cascade": "Finset.card (Finset.filter ?p ?s) ≤ Finset.card ?s",
+    "loogle": "(Finset.card (Finset.filter ?p ?s) ≤ Finset.card ?s)"
+   },
+   "pattern": {
+    "hits": 0,
+    "error": null,
+    "cold_secs": 3.502,
+    "warm_secs": 0.002
+   },
+   "loogle": {
+    "hits_in_population": 0,
+    "hits_outside": 3,
+    "messages": [
+     "Found 71 declarations mentioning LE.le, instLENat, Nat, Finset.card, and Finset.filter.",
+     "Of these, one matches your pattern(s).",
+     "Found 62 declarations mentioning LE.le, instLENat, Nat, Finset.card, and Finset.filter.",
+     "Of these, one matches your pattern(s).",
+     "Found 2 declarations mentioning LE.le, instLENat, Nat, Finset.card, and Finset.filter.",
+     "Of these, one matches your pattern(s)."
+    ],
+    "first_query_secs": 0.359,
+    "warm_secs": 0.37
+   },
+   "union": 0,
+   "recall": {
+    "pattern": null,
+    "loogle": null
+   },
+   "only_pattern": [],
+   "only_loogle": [],
+   "only_counts": {
+    "pattern": 0,
+    "loogle": 0
+   }
+  },
+  {
+   "id": "h1",
+   "kind": "hypotheses",
+   "origin": "real: search_theorems documentation example",
+   "query": {
+    "cascade": "Relation.ReflTransGen ?E ?a ?b → ?P ?a",
+    "loogle": "⊢ Relation.ReflTransGen ?E ?a ?b → ?P ?a"
+   },
+   "pattern": {
+    "hits": 2,
+    "error": null,
+    "cold_secs": 3.532,
+    "warm_secs": 0.0043
+   },
+   "loogle": {
+    "hits_in_population": 29,
+    "hits_outside": 45,
+    "messages": [
+     "Found 171 declarations mentioning Relation.ReflTransGen.",
+     "Of these, 43 match your pattern(s).",
+     "Found 125 declarations mentioning Relation.ReflTransGen.",
+     "Of these, 26 match your pattern(s).",
+     "Found 78 declarations mentioning Relation.ReflTransGen.",
+     "Of these, 18 match your pattern(s)."
+    ],
+    "first_query_secs": 0.061,
+    "warm_secs": 0.042
+   },
+   "union": 29,
+   "recall": {
+    "pattern": 0.069,
+    "loogle": 1.0
+   },
+   "only_pattern": [],
+   "only_loogle": [
+    "A001.RegionRoute.all_of_rtc_lift",
+    "A001.RegionRoute.zoom_exact_of_regions",
+    "A003.CorrClosure.zoom_corr_of_conn",
+    "A005.CountConnect.ivt_up",
+    "A006.routeVia_of_rtg",
+    "A006.rtg_inBlock_delArc",
+    "A006.rtg_inRegion_delArc",
+    "A006.rtg_stepIn_eq_or_mem",
+    "Cascade.Abstraction.zoom_exact",
+    "Cascade.Abstraction.zoom_path",
+    "Cascade.Relational.zoom_exact_via_exchange",
+    "Cascade.State.reach_persists",
+    "CertCut.reach_le_of_cert",
+    "CertCut.rtg_invariant",
+    "Form.Joint.JInput.genR_complete"
+   ],
+   "only_counts": {
+    "pattern": 0,
+    "loogle": 27
+   }
+  },
+  {
+   "id": "h2",
+   "kind": "hypotheses",
+   "origin": "population vocabulary",
+   "query": {
+    "cascade": "?a ≤ ?b → ?b ≤ ?a → ?a = ?b",
+    "loogle": "⊢ ?a ≤ ?b → ?b ≤ ?a → ?a = ?b"
+   },
+   "pattern": {
+    "hits": 1,
+    "error": null,
+    "cold_secs": 3.515,
+    "warm_secs": 0.0131
+   },
+   "loogle": {
+    "hits_in_population": 0,
+    "hits_outside": 44,
+    "messages": [
+     "(deterministic) timeout at `isDefEq`, maximum number of heartbeats (200000) has been reached",
+     "Note: Use `set_option maxHeartbeats <num>` to set the limit.(invalid MessageData.lazy, missing context)",
+     "(deterministic) timeout at `whnf`, maximum number of heartbeats (200000) has been reached",
+     "Note: Use `set_option maxHeartbeats <num>` to set the limit.(invalid MessageData.lazy, missing context)",
+     "Found 3001 declarations mentioning LE.le and Eq.",
+     "Of these, 44 match your pattern(s)."
+    ],
+    "first_query_secs": 47.207,
+    "warm_secs": 49.759
+   },
+   "union": 1,
+   "recall": {
+    "pattern": 1.0,
+    "loogle": 0.0
+   },
+   "only_pattern": [
+    "ASIMath.tle_antisymm"
+   ],
+   "only_loogle": [],
+   "only_counts": {
+    "pattern": 1,
+    "loogle": 0
+   }
+  },
+  {
+   "id": "h3",
+   "kind": "hypotheses",
+   "origin": "real: the k7b4qheq question (difunctionality under another name), the Loogle acceptance question",
+   "query": {
+    "cascade": "?R ?a ?b → ?R ?c ?b → ?R ?c ?d → ?R ?a ?d",
+    "loogle": "⊢ ?R ?a ?b → ?R ?c ?b → ?R ?c ?d → ?R ?a ?d"
+   },
+   "pattern": {
+    "hits": 1,
+    "error": null,
+    "cold_secs": 4.163,
+    "warm_secs": 0.6606
+   },
+   "loogle": {
+    "hits_in_population": 0,
+    "hits_outside": 0,
+    "messages": [
+     "Cannot search: No constants or name fragments in search pattern.",
+     "Cannot search: No constants or name fragments in search pattern.",
+     "Cannot search: No constants or name fragments in search pattern."
+    ],
+    "first_query_secs": 0.008,
+    "warm_secs": 0.005
+   },
+   "union": 1,
+   "recall": {
+    "pattern": 1.0,
+    "loogle": 0.0
+   },
+   "only_pattern": [
+    "Research.DifunctionalUnfold.Difunctional.close"
+   ],
+   "only_loogle": [],
+   "only_counts": {
+    "pattern": 1,
+    "loogle": 0
+   }
+  },
+  {
+   "id": "h4",
+   "kind": "hypotheses",
+   "origin": "population vocabulary",
+   "query": {
+    "cascade": "Set.Finite ?s → ?P",
+    "loogle": "⊢ Set.Finite ?s → _"
+   },
+   "pattern": {
+    "hits": 31,
+    "error": null,
+    "cold_secs": 3.505,
+    "warm_secs": 0.0038
+   },
+   "loogle": {
+    "hits_in_population": 31,
+    "hits_outside": 1832,
+    "messages": [
+     "Found 1600 declarations mentioning Set.Finite.",
+     "Of these, 894 match your pattern(s).",
+     "Found 1542 declarations mentioning Set.Finite.",
+     "Of these, 882 match your pattern(s).",
+     "Found 164 declarations mentioning Set.Finite.",
+     "Of these, 96 match your pattern(s)."
+    ],
+    "first_query_secs": 0.689,
+    "warm_secs": 0.631
+   },
+   "union": 31,
+   "recall": {
+    "pattern": 1.0,
+    "loogle": 1.0
+   },
+   "only_pattern": [],
+   "only_loogle": [],
+   "only_counts": {
+    "pattern": 0,
+    "loogle": 0
+   }
+  },
+  {
+   "id": "h5",
+   "kind": "hypotheses",
+   "origin": "population vocabulary",
+   "query": {
+    "cascade": "Function.Injective ?f → ?P",
+    "loogle": "⊢ Function.Injective ?f → _"
+   },
+   "pattern": {
+    "hits": 21,
+    "error": null,
+    "cold_secs": 3.503,
+    "warm_secs": 0.003
+   },
+   "loogle": {
+    "hits_in_population": 21,
+    "hits_outside": 4171,
+    "messages": [
+     "Found 4177 declarations mentioning Function.Injective.",
+     "Of these, 1928 match your pattern(s).",
+     "Found 4091 declarations mentioning Function.Injective.",
+     "Of these, 1909 match your pattern(s).",
+     "Found 660 declarations mentioning Function.Injective.",
+     "Of these, 358 match your pattern(s)."
+    ],
+    "first_query_secs": 2.627,
+    "warm_secs": 2.729
+   },
+   "union": 21,
+   "recall": {
+    "pattern": 1.0,
+    "loogle": 1.0
+   },
+   "only_pattern": [],
+   "only_loogle": [],
+   "only_counts": {
+    "pattern": 0,
+    "loogle": 0
+   }
+  },
+  {
+   "id": "h6",
+   "kind": "hypotheses",
+   "origin": "population vocabulary",
+   "query": {
+    "cascade": "Set.Nonempty ?s → ?P",
+    "loogle": "⊢ Set.Nonempty ?s → _"
+   },
+   "pattern": {
+    "hits": 139,
+    "error": null,
+    "cold_secs": 3.514,
+    "warm_secs": 0.0138
+   },
+   "loogle": {
+    "hits_in_population": 139,
+    "hits_outside": 2390,
+    "messages": [
+     "Found 2234 declarations mentioning Set.Nonempty.",
+     "Of these, 1258 match your pattern(s).",
+     "Found 1954 declarations mentioning Set.Nonempty.",
+     "Of these, 1144 match your pattern(s).",
+     "Found 273 declarations mentioning Set.Nonempty.",
+     "Of these, 146 match your pattern(s)."
+    ],
+    "first_query_secs": 1.085,
+    "warm_secs": 0.795
+   },
+   "union": 139,
+   "recall": {
+    "pattern": 1.0,
+    "loogle": 1.0
+   },
+   "only_pattern": [],
+   "only_loogle": [],
+   "only_counts": {
+    "pattern": 0,
+    "loogle": 0
+   }
+  },
+  {
+   "id": "r1",
+   "kind": "related",
+   "origin": "real: the k7b4qheq question",
+   "query": "Research.DifunctionalUnfold.Difunctional.close",
+   "pattern": {
+    "found": true,
+    "counts": {
+     "same": 0,
+     "equivalent": 0,
+     "generalizations": 0,
+     "specializations": 0
+    },
+    "cold_secs": 3.507,
+    "warm_secs": 0.0065
+   },
+   "loogle": {
+    "comparable": false,
+    "why": "Loogle has no search by instantiation of a declaration"
+   }
+  },
+  {
+   "id": "r2",
+   "kind": "related",
+   "origin": "population: a research theorem with foundation generalizations",
+   "query": "CascadeCompanion.Refinement.Counter.s_t_every_stage",
+   "pattern": {
+    "found": true,
+    "counts": {
+     "same": 0,
+     "equivalent": 0,
+     "generalizations": 2,
+     "specializations": 0
+    },
+    "cold_secs": 3.547,
+    "warm_secs": 0.0433
+   },
+   "loogle": {
+    "comparable": false,
+    "why": "Loogle has no search by instantiation of a declaration"
+   }
+  },
+  {
+   "id": "r3",
+   "kind": "related",
+   "origin": "population: a research theorem equivalent to a foundation theorem",
+   "query": "Research.B002.fieldEq_cut_of_cut_image",
+   "pattern": {
+    "found": true,
+    "counts": {
+     "same": 1,
+     "equivalent": 1,
+     "generalizations": 0,
+     "specializations": 0
+    },
+    "cold_secs": 3.538,
+    "warm_secs": 0.0335
+   },
+   "loogle": {
+    "comparable": false,
+    "why": "Loogle has no search by instantiation of a declaration"
+   }
+  }
+ ]
+}
