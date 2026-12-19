@@ -86,9 +86,11 @@ def big_stack():
 # -- units
 
 def maintained_files():
+    """The maintained files outside the tree.  In the destination layout (`tree.layout`) the tree holds them."""
+    inside = set(tree.TREE_PREFIX + rel for rel in tree.files()) if not tree.layout().legacy else set()
     out = []
     for d in MAINTAINED_DIRS:
-        out += sorted(p.relative_to(REPO).as_posix() for p in (REPO / d).rglob("*.lean"))
+        out += sorted(r for r in (p.relative_to(REPO).as_posix() for p in (REPO / d).rglob("*.lean")) if r not in inside)
     return out
 
 
@@ -210,9 +212,10 @@ def units(project, maintained_rows, status):
                     "source": str(project / (rel + ".lean")), "state": "ok"})
     for rel in tree.files():
         row = status.get(rel)
-        mod = rel[:-5]
+        olean = tree.olean_of(tree.ROOT, tree.OUT, rel)        # the module as a path, in either layout
+        mod = olean.relative_to(tree.OUT).with_suffix("").as_posix()
         u = {"id": "research:" + mod, "tier": "research", "modpath": mod, "module": tree.module_of(rel),
-             "olean": str(tree.OUT / (mod + ".olean")), "file": tree.TREE_PREFIX + rel,
+             "olean": str(olean), "file": tree.TREE_PREFIX + rel,
              "source": str(tree.ROOT / rel), "state": row["state"] if row else "not built"}
         if row and row["state"] == "failed":
             e = (row.get("errors") or [{}])[0]
