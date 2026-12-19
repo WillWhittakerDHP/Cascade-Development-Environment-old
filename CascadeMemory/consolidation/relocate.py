@@ -711,9 +711,14 @@ class Planner:
                 self.refusals.append({"kind": "two files, or a file and an existing path, take one path", "names": [nr] + rels})
         # the resolution model over σ(A) and the rest of the dumped population
         old_known = {r["name"] for r in self.known_rows}
+        for consts in self.sites.values():          # and every constant the reference data names (Init, Mathlib, ...)
+            old_known.update(consts)
         mine = {r["name"] for r in self.rows}
         new_known = {n for n in old_known if n not in mine} | set(ex.new.values())
         self.old_names, self.new_names = Names(old_known), Names(new_known)
+        # names σ introduces can capture an unchanged reference written short (`open` shadowing): every site whose
+        # last component a new name ends with is checked again
+        self.capture = {parts(unmangle(n)[1])[-1] for n in set(self.changed.values()) - old_known}
         self.edits = {}
         self.touched = set()
         for rel in sorted(st.g):
@@ -801,7 +806,7 @@ class Planner:
         consts = self.sites.get(rel, {})
         module = st.module_of(rel)
         new_module = self.module_map[module]
-        relevant = [c for c in consts if c in self.changed]
+        relevant = [c for c in consts if c in self.changed or parts(unmangle(c)[1])[-1] in self.capture]
         text_needed = bool(relevant) or rel in self.file_moves
         imports_change = any(self._import_target(rel, name) for _, _, name in tree.import_spans(
             st.path(rel).read_text(encoding="utf-8")))
@@ -820,7 +825,7 @@ class Planner:
         # reference sites
         check_all = scope_changed or new_module != module
         for c, ss in sorted(consts.items()):
-            if c not in self.changed and not check_all:
+            if c not in self.changed and not check_all and parts(unmangle(c)[1])[-1] not in self.capture:
                 continue
             for s in ss:
                 self._site(rel, src, c, s, module, new_module, edits)
@@ -859,11 +864,16 @@ class Planner:
                 return True
         return False
 
-    def _ns_of_open(self, names, src_ns):
+    def _ns_of_open(self, names, src_ns, new=False):
+        """The namespaces an open line opens, as the old text resolves them; after the change, those namespaces'
+        new names as well (the line is rewritten to open them)."""
         def f(o):
             out = []
             for _, _, tok in o["spans"]:
-                out += names.resolve_ns(tok, o["ns"])
+                for t in self.old_names.resolve_ns(tok, o["ns"]):
+                    out.append(t)
+                    if new and self.ex.namespace(t) != t:
+                        out.append(self.ex.namespace(t))
             return out
         return f
 
@@ -981,12 +991,16 @@ class Planner:
                                 f"namespace of its type ({new_tp or tp})", blocking=True)
             return
         locals_ = self._locals(rel, src, container)
-        mod_for = new_module
-        got = self.new_names.resolve(w, new_ns, opens, mod_for, self._ns_of_open(self.new_names, new_ns))
-        want = target if not unmangle(target)[0] else target
-        if got == {want} and parts(w)[0] not in locals_:
+        old_ns = src.context(a)[0]
+        got = self.new_names.resolve(w, new_ns, opens, new_module, self._ns_of_open(self.new_names, new_ns, True))
+        if got == {target} and parts(w)[0] not in locals_:
             return
-        form = self._form(target, new_ns, opens, mod_for, locals_, w)
+        was = self.old_names.resolve(w, old_ns, opens, module, self._ns_of_open(self.old_names, old_ns))
+        if not was and c not in self.changed and not got:
+            return              # the model cannot see how this resolves (an alias, a local, notation): unchanged
+        if was and c not in self.changed and {self.ex.new.get(x, x) for x in was} == got and len(got) > 1:
+            return              # as ambiguous as before (the elaborator disambiguates by type, as it did)
+        form = self._form(target, new_ns, opens, new_module, locals_, w)
         edits.append((a, b, form, "reference"))
 
     def _form(self, target, ns, opens, module, locals_, written):
@@ -997,12 +1011,14 @@ class Planner:
             cand = join(ps[i:])
             if parts(cand)[0] in locals_ or parts(cand)[0] in KEYWORDS:
                 continue
-            got = self.new_names.resolve(cand, ns, opens, module, self._ns_of_open(self.new_names, ns))
+            got = self.new_names.resolve(cand, ns, opens, module, self._ns_of_open(self.new_names, ns, True))
             if got == {target}:
                 return cand
         return "_root_." + join(ps)
 
     def _def_site(self, rel, src, a, b, w, c, target, container, new_ns, edits):
+        if w in KEYWORDS:
+            return                      # an anonymous declaration (`instance : …`): its name is Lean's, predicted
         if c not in self.changed and not new_ns != self._old_ns(src, a):
             return
         if container and container != c:
@@ -1165,7 +1181,9 @@ class Planner:
             new = self.ex.new[r["name"]]
             nm = self.module_map.get(r["module"], r["module"]) if hasattr(self, "module_map") else r["module"]
             if new != r["name"] or nm != r["module"]:
-                decls.append({"old": r["name"], "new": new, "old_module": r["module"], "new_module": nm})
+                # the engine maps a private name by its base, in its module, and mangles it with the new module
+                decls.append({"old": unmangle(r["name"])[1], "new": unmangle(new)[1], "old_module": r["module"],
+                              "new_module": nm})
         mods = {m: n for m, n in getattr(self, "module_map", {}).items() if m != n}
         return {"declarations": decls, "modules": mods}
 
@@ -1349,8 +1367,9 @@ def apply_batch(state, spec, authority, store, to_layout=None, kind=None, jobs=2
         bad = {r: rows.get(r) for r in b_rels if (rows.get(r) or {}).get("state") != "ok"}
         if bad:
             failure = ("build", [f"{r}: {(row or {}).get('state', 'not built')}" for r, row in sorted(bad.items())])
-        a_facts = scope_facts(state.dump, old_modules)
-        b_facts = scope_facts(b_dump, new_modules)
+        # the whole population on both sides: B must be exactly σ(A), and the external boundary is the dump's
+        a_facts = engine().load_facts(state.dump)
+        b_facts = engine().load_facts(b_dump)
         entry = {"schema": LEDGER_SCHEMA, "kind": planner.kind, "mapping": planner.sigma_entry()}
         result = engine().verify_relocation(a_facts, b_facts, [entry])
         res["verification"] = {k: result.get(k) for k in ("certified", "refusals", "check", "execution")}
