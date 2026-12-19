@@ -61,6 +61,7 @@ class Marked (α : Type) where
   mark : α
 instance (priority := 50) slotMarked : Marked Slot := ⟨Slot.inst⟩
 instance : Marked Nat := ⟨0⟩
+def markedDef : Marked Bool := ⟨false⟩
 @[ext] theorem Slot.ext' {{s t : Slot}} (h₁ : s.open_ = t.open_) (h₂ : s.size = t.size) : s = t := by
   cases s; cases t; simp_all
 @[reducible] def SlotAlias : Type := Slot
@@ -96,6 +97,13 @@ namespace M
 theorem over_mathlib {α : Type} [Preorder α] (a b : α) (h : a ≤ b) : ¬ b < a := not_lt_of_ge h
 def over_core (n : Nat) : Nat := Nat.succ n
 end M
+""",
+    # attributes another module attaches: its own additions, never the declarations' attributes
+    "Own/Adds.lean": """
+import Own.A
+attribute [simp] A.Slot.body A.Slot.conn
+attribute [instance 30] A.markedDef
+attribute [ext] A.Slot.ext'
 """,
     "Own/M2.lean": """
 import Own.M
@@ -314,6 +322,31 @@ class FactsTest(unittest.TestCase):
         finder.read_units(only_m2, *self.args, dump=dump, jobs=1, say=lambda m: None)
         ext2 = {json.loads(line)["name"] for line in (dump / "externals.jsonl").read_text().splitlines()}
         self.assertEqual(ext2, ext)
+
+    def test_attributes_do_not_depend_on_what_is_imported_beside(self):
+        # the module that attaches `simp` elsewhere does not change A's rows, read with it or without it
+        self.assertFalse(self.attrs("A.Slot.body")["simp"])
+        self.assertFalse(self.attrs("A.markedDef")["instance"])
+        self.assertEqual(self.rows["A.markedDef"]["kind"], "definition")
+        added = [json.loads(line) for line in (self.dump / "attributes_added.jsonl").read_text().splitlines()]
+        self.assertIn({"name": "A.Slot.body", "attr": "simp", "module": "Own.Adds", "scoped": None, "prio": None},
+                      added)
+        self.assertIn({"name": "A.markedDef", "attr": "instance", "module": "Own.Adds", "scoped": None, "prio": 30},
+                      added)
+        self.assertEqual(self.index["attributes_added"]["rows"], len(added))
+        dump = pathlib.Path(self.tmp.name) / "dump-without-adds"
+        without = [u for u in self.units if u["modpath"] != "Own/Adds"]
+        finder.read_units(without, *self.args, dump=dump, jobs=2, say=lambda m: None)
+        index = json.loads((dump / "INDEX.json").read_text())
+        for uid, u in index["units"].items():
+            self.assertEqual((dump / u["dump"]).read_text(), (self.dump / self.index["units"][uid]["dump"]).read_text(),
+                             uid)
+        alone = pathlib.Path(self.tmp.name) / "dump-alone"           # each unit in a group of its own
+        for u in self.units:
+            finder.read_units([u], *self.args, dump=alone / u["modpath"], jobs=1, say=lambda m: None)
+            idx = json.loads((alone / u["modpath"] / "INDEX.json").read_text())
+            self.assertEqual((alone / u["modpath"] / idx["units"][u["id"]]["dump"]).read_text(),
+                             (self.dump / self.index["units"][u["id"]]["dump"]).read_text(), u["id"])
 
     def test_reread_is_stable(self):
         before = (self.dump / "externals.jsonl").read_text()
