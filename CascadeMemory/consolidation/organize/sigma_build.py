@@ -1,35 +1,46 @@
 #!/usr/bin/env python3
 """σ for the CE-38 organization (DESIGN §14): from the merged survey plan (`plan.json`, one entry per file with its
-kind, destination module and {old namespace: new Cascade.* namespace}) and a dump (names, modules and files; facts
-v1 is enough), build the σ that `relocate.py plan` accepts, the verbatim moves that are not σ (history, scratch,
-negative controls), and a report of what σ cannot express, what will stop a batch, and what the plan leaves open.
+kind, destination module and {old namespace: new Cascade.* namespace}), the lead's overrides (`overrides.json`) and a
+dump (names, modules and files; facts v1 or v2), build the three steps `relocate.py` applies, in order, and a report
+of what σ cannot express, what will stop a batch, and what the plan leaves open.
 
-    sigma_build.py [--plan PLAN.json] [--dump DUMP] [--repo REPO] [--out DIR]
+    sigma_build.py [--plan PLAN.json] [--overrides OVERRIDES.json] [--dump DUMP] [--repo REPO] [--out DIR]
 
-Read-only over the repository and the dump.  It writes sigma.json, sigma.legacy.json, moves.json and report.json into
---out.  It uses only the standard library, with no Lean and no network.
+Read-only over the repository and the dump.  It writes into --out:
 
-Which layout σ is keyed for.  `sigma.json` is keyed by the modules of the destination layout (tree root
-`CascadeMemory`, module root the repository, Inherited/bridges/History/Controls/... excluded).  That layout is where
-the corpus files (Corpus/*) belong to the population; in the legacy layout only the Corpus files a Successor file
-imports do.  So the move is a layout batch followed by this σ.  `sigma.legacy.json` is the same σ keyed by the legacy
-modules, for one combined batch over what the legacy population holds; the files it cannot reach are listed.
+  moves.json    `relocate.py set-aside --moves moves.json --phase before_layout` (history, scratch, negative controls,
+                pinned and tooling sources), then `--phase after_layout` (Corpus/SameStatement, whose importers join
+                the population only in the destination layout);
+  layout.json   the layout batch: tree root `CascadeMemory`, module root the repository, the exclude list and the
+                compiled directories, with the module map from the legacy names to the destination names;
+  sigma.json    the σ batch, keyed by the destination layout's modules (so it applies after the layout batch);
+  report.json   what each step leaves open.
+
+It uses only the standard library, with no Lean and no network.
 
 How a declaration's new name is found.  A file's map may name nested namespaces relative to the enclosing one
 (`IncRel` inside `A001.LiftVisibility`).  A name is covered from its first component by a chain of keys of its file's
 map, each key matching the components after the previous one.  The longest covered prefix decides, and the last key's
-target replaces it.  Generated declarations are left to relocate: they follow their parents.  Private names keep their
-base and take their new module.
+target replaces it.  The overrides then apply: a forced namespace sends everything under it (in every file) to its
+target; a declaration that follows its type takes its type's new namespace; a root-level declaration of a mathematics
+or check file goes to its file's topic namespace; names that stay (Cascade.Fml.*, macro-generated «command#…») are
+reported, not mapped.  Generated declarations are left to relocate: they follow their parents.  Private names keep
+their base and take their new module.
 
 How σ is written.  A namespace rule `F -> V` is used when every authored declaration of the population under the full
-namespace F goes to V by its file's map, and F holds nothing from outside the tree (the foundation, Mathlib, Lean).  A
-rule also renames `open F`, `namespace F` and `end F` everywhere.  Every other declaration is an explicit entry, and the
-explicit entries win over the rules."""
+namespace F goes to V, and F holds nothing from outside the tree (the foundation, Mathlib, Lean).  A rule also renames
+`open F`, `namespace F` and `end F` everywhere.  Where no global rule is exact (a namespace split across files, or one
+the foundation also holds) a file's own rule `file_namespaces[module][F] = V` is used when every declaration of that
+file under F is mapped and the ones directly under F all go to V: that file's `namespace`/`end` lines follow it and its
+auto-named instances are predicted from it.  σ is then expanded exactly as relocate expands it (over the population as
+the layout batch leaves it), and every declaration whose expansion differs from its intended name is an explicit
+entry.  An auto-named instance cannot take an explicit entry (Lean names it from the block it is written in): such
+differences are reported."""
 import argparse
 import collections
 import json
+import os
 import pathlib
-import re
 import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -41,8 +52,11 @@ parts, join, unmangle, under = relocate.parts, relocate.name_join, relocate.unma
 SUCC = "CascadeMemory/Successor/"
 CORPUS_KINDS = ("mathematics", "check")
 STAY = ("CascadeMemory/Inherited/", "CascadeMemory/bridges/")
-HISTORY_FILES = {"Atlas/lean/1.0.1/BuildIndex.lean"}          # tooling in the plan, history by the lead's ruling
-EXCLUDE = ["Controls", "History", "Inherited", "bridges", "consolidation", "recovery", "subjects", "tools"]
+EXCLUDE = ["Controls", "History", "Inherited", "Pinned", "Tooling", "bridges", "consolidation", "recovery", "subjects",
+           "tools"]
+COMPILED = dict(tree.COMPILED_DEFAULT)
+REASON = {"history": "history", "scratch": "scratch", "negative-control": "negative control", "tooling": "tooling",
+          "pinned": "pinned"}
 TYPE_KINDS = ("inductive", "structure", "class")
 
 
@@ -69,9 +83,14 @@ def cover(comps, keys):
     return (e, covered[e][0], covered[e][1]) if e else None
 
 
-def build(plan_path, dump, repo):
+def anonymous_like(r):
+    return r["kind"] == "instance" and parts(unmangle(r["name"])[1])[-1].startswith("inst")
+
+
+def build(plan_path, dump, repo, overrides_path=None):
     repo = pathlib.Path(repo)
     plan = json.loads(pathlib.Path(plan_path).read_text(encoding="utf-8"))["files"]
+    ov = json.loads(pathlib.Path(overrides_path).read_text(encoding="utf-8")) if overrides_path else {}
     _, units, rows = relocate.load_rows(dump)
     rep = collections.defaultdict(list)
 
@@ -102,63 +121,76 @@ def build(plan_path, dump, repo):
     for p in disk:
         u = unit_of.get(p)
         legacy_mod[p] = (u or {}).get("module") or (tree.module_of(p[len(SUCC):]) if p.startswith(SUCC) else dotted(p))
-    tree.set_layout(repo / "CascadeMemory", repo, EXCLUDE)
+    tree.set_layout(repo / "CascadeMemory", repo, EXCLUDE, {repo / d: (repo / b).resolve() for d, b in COMPILED.items()})
     dest_mod = {p: tree.module_of(p[len("CascadeMemory/"):], repo / "CascadeMemory") for p in disk}
-    legacy_graph = set()
     tree.set_layout(succ_root, succ_root, [])
+    legacy_graph = set()
     g, _, _ = tree.graph(succ_root)
     for rel in g:
-        legacy_graph.add(SUCC + rel if not rel.startswith("../") else "CascadeMemory/" + rel[3:])
+        legacy_graph.add(SUCC + rel if not rel.startswith("../") else os.path.normpath(SUCC + rel))
 
     # ---------------------------------------------------------------- where each file goes
-    new_mod, verbatim, tooling_names, kind_of = {}, [], collections.defaultdict(list), {}
+    history_files = set(ov.get("history_files", ()))
+    after_layout = set(ov.get("after_layout", ()))
+    tooling_names = ov.get("tooling_names", {})
+    new_mod, aside, kind_of = {}, {"before_layout": [], "after_layout": [], "after_sigma": []}, {}
     for f, e in sorted(by_file.items()):
         kind, p = e["kind"], repo_path(f)
-        if f in HISTORY_FILES:
+        if f in history_files:
             kind = "history"
         kind_of[p] = kind
         if p.startswith(STAY):
             if e.get("module"):
                 rep["plan: Inherited/bridges file given a destination (they stay)"].append(f)
-            continue
+            continue                               # compiled where imported, outside the population
+        phase = "after_layout" if p in after_layout else "before_layout"
+        rest = p[len(SUCC):] if p.startswith(SUCC) else p[len("CascadeMemory/"):]
         if kind in ("history", "scratch"):
-            rest = p[len(SUCC):] if p.startswith(SUCC) else p[len("CascadeMemory/"):]
-            verbatim.append({"from": p, "to": "CascadeMemory/History/" + rest, "kind": kind})
+            aside[phase].append({"from": p, "to": "CascadeMemory/History/" + rest, "reason": REASON[kind]})
             continue
         if kind == "negative-control":
-            verbatim.append({"from": p, "to": "CascadeMemory/Controls/" + pathlib.PurePosixPath(p).name,
-                             "kind": kind})
+            aside[phase].append({"from": p, "to": "CascadeMemory/Controls/" + pathlib.PurePosixPath(p).name,
+                                 "reason": REASON[kind]})
             continue
-        if kind in CORPUS_KINDS:
-            if not e.get("module"):
-                rep["plan: mathematics or check without a module"].append(f)
-                continue
-            target = "CascadeMemory." + dotted(e["module"])
-        elif kind == "pinned":
+        if kind == "pinned":
             if not p.startswith(SUCC + "Pinned/"):
-                rep["plan: pinned file outside Successor/Pinned (left where it is)"].append(f)
+                rep["plan: pinned file outside Successor/Pinned and Inherited (left where it is)"].append(f)
                 continue
-            target = "CascadeMemory." + dotted(p[len(SUCC):])
-            if e.get("namespaces"):
-                rep["plan: pinned file with a namespace map (pinned namespaces stay; map ignored)"].append(f)
-        elif kind == "tooling":
-            stem = pathlib.PurePosixPath(p).stem
-            tooling_names[stem].append(f)
-            target = "CascadeMemory.Tooling." + join([stem])
-        else:
+            # compiled from CascadeMemory/Pinned with module base CascadeMemory: `Pinned.…` names are kept
+            aside[phase].append({"from": p, "to": "CascadeMemory/" + rest, "reason": REASON[kind]})
+            continue
+        if kind == "tooling":
+            name = tooling_names.get(f, pathlib.PurePosixPath(p).stem)
+            aside[phase].append({"from": p, "to": f"CascadeMemory/Tooling/{name}.lean", "reason": REASON[kind]})
+            continue
+        if kind not in CORPUS_KINDS:
             rep["plan: unknown kind"].append(f"{f}: {kind}")
             continue
-        if e.get("module") and kind not in CORPUS_KINDS:
-            rep["plan: a module given to a file whose kind places it by rule (ignored)"].append(
-                f"{f} ({kind}): {e['module']}")
+        if not e.get("module"):
+            rep["plan: mathematics or check without a module"].append(f)
+            continue
+        target = "CascadeMemory." + dotted(e["module"])
         for comp in parts(target):
             if not tree.IDENT.match(comp) or comp in relocate.KEYWORDS:
                 rep["plan: a module path component that is not a plain Lean identifier"].append(f"{f}: {target}")
                 break
         new_mod[p] = target
-    for stem, fs in sorted(tooling_names.items()):
-        if len(fs) > 1:
-            rep["placement: tooling files that take one Tooling/<Name>"].append({"name": stem, "files": fs})
+    # a tooling file that imports the population stays in it until σ is done: it is never edited once set aside, so
+    # its import lines and references must already be final (they follow the layout batch and σ like any file's)
+    pop_mods = {m for p in disk - {i["from"] for ph in aside.values() for i in ph} if not p.startswith(STAY)
+                for m in (legacy_mod[p], dest_mod[p])}
+    for i in list(aside["before_layout"]):
+        if i["reason"] == "tooling":
+            imps = [n for _, _, n in tree.import_spans((repo / i["from"]).read_text(encoding="utf-8"))
+                    if join(parts(n)) in pop_mods]
+            if imps:
+                aside["before_layout"].remove(i)
+                aside["after_sigma"].append(dict(i, imports=imps[:3]))
+    every_aside = [i for ph in aside.values() for i in ph]
+    dests = collections.Counter(i["to"] for i in every_aside)
+    rep["placement: two set-aside files to one path"] = sorted(d for d, n in dests.items() if n > 1)
+    rep["placement: a set-aside destination that exists"] = sorted(i["to"] for i in every_aside
+                                                                  if (repo / i["to"]).exists())
     taken = collections.defaultdict(list)
     for p, m in new_mod.items():
         taken[m].append(p)
@@ -168,95 +200,125 @@ def build(plan_path, dump, repo):
             for q in ps:
                 del new_mod[q]                     # left out of σ until the plan names them apart: not guessed
                 rep["placement: left out of σ (their destination collides)"].append(q)
-    dests = collections.Counter(v["to"] for v in verbatim)
-    rep["placement: two verbatim moves to one path"] = sorted(d for d, n in dests.items() if n > 1)
     found_mods = {r["module"] for r in outside}
     rep["plan: a final module that is a foundation module"] = sorted(
         m for m in new_mod.values() if relocate.swap_prefix(m, "CascadeMemory", "Cascade") in found_mods)
 
-    # what stays must not import what leaves the build
-    leaving = {v["from"] for v in verbatim}
-    leaving_mods = {legacy_mod[p] for p in leaving if p in legacy_mod}
+    # what stays must not import what leaves the build; compiled files must not import what σ moves
+    leaving = {i["from"] for i in every_aside if i not in aside["after_sigma"]}      # what leaves before σ
+    out_of_build = {i["from"] for i in every_aside if not any(i["to"].startswith(d + "/") for d in COMPILED)}
     by_legacy = {m: q for q, m in legacy_mod.items()}
+    by_dest = {m: q for q, m in dest_mod.items()}
     for p in sorted(disk - leaving):
         for _, _, name in tree.import_spans((repo / p).read_text(encoding="utf-8")):
-            q = by_legacy.get(join(parts(name)))
-            if q in leaving:
-                rep["imports: a file that stays in the build imports one that leaves it"].append(
-                    {"file": p, "imports": name, "leaves_to": next(v["to"] for v in verbatim if v["from"] == q)})
-    # files outside the population that import moving modules: relocate does not edit them
-    moving_mods = {legacy_mod[p]: m for p, m in new_mod.items() if dest_mod.get(p) != m or legacy_mod[p] != m}
-    for p, u in sorted(unit_of.items()):
-        if not p.startswith(STAY):
-            continue
-        deps = {units[d].get("module") for d in u.get("imports", ()) if d in units}
-        for d in sorted(deps & set(moving_mods)):
-            rep["imports: an Inherited/bridges file imports a module that moves (relocate does not edit it)"].append(
-                {"file": p, "imports": d, "becomes": moving_mods[d]})
-    for p in sorted(disk):
-        if not p.startswith(STAY) or p in unit_of and unit_of[p].get("state") == "ok":
-            continue
+            q = by_legacy.get(join(parts(name))) or by_dest.get(join(parts(name)))
+            if q in out_of_build:
+                rep["imports: a file that stays in the build imports one set aside out of it"].append(
+                    {"file": p, "imports": name, "to": next(i["to"] for i in every_aside if i["from"] == q)})
+    compiled_files = sorted(q for q in disk if q.startswith(STAY)) + \
+        [i["from"] for i in every_aside if i["reason"] in ("tooling", "pinned") and i not in aside["after_sigma"]]
+    for p in compiled_files:
         for _, _, name in tree.import_spans((repo / p).read_text(encoding="utf-8")):
-            hit = [q for q, m in legacy_mod.items() if m == join(parts(name)) and q in new_mod]
-            for q in hit:
-                rep["imports: an Inherited/bridges file imports a module that moves (relocate does not edit it)"].append(
-                    {"file": p, "imports": name, "becomes": new_mod[q], "note": "file not built in the dump"})
-
-    # pinned files that import one another: moving them rewrites import lines inside pinned sources
-    for p in sorted(q for q in new_mod if kind_of.get(q) == "pinned" or q.startswith(SUCC + "Pinned/")):
-        for _, _, name in tree.import_spans((repo / p).read_text(encoding="utf-8")):
-            if join(parts(name)) in {legacy_mod[q] for q in new_mod}:
-                rep["pinned: a pinned source whose import line the move rewrites"].append({"file": p, "import": name})
-    for p in sorted(disk):
-        if p.startswith(SUCC + "Pinned/") or p in leaving:
-            continue
-        for _, _, name in tree.import_spans((repo / p).read_text(encoding="utf-8")):
-            if name.startswith("Pinned."):
-                rep["pinned: a file outside Pinned/ that imports pinned material"].append({"file": p, "import": name})
-    # in the destination layout an excluded file imported by a tree file is not in the graph: the build does not
-    # compile it and Lean will not find it
-    excluded_dirs = tuple("CascadeMemory/" + e + "/" for e in EXCLUDE)
-    for p in sorted(disk):
-        if p.startswith(excluded_dirs) or p in leaving:
-            continue
-        for _, _, name in tree.import_spans((repo / p).read_text(encoding="utf-8")):
-            q = "/".join(parts(name)) + ".lean"
-            if q.startswith(excluded_dirs) and (repo / q).is_file():
-                rep["layout: a tree file imports an excluded file (destination layout cannot build it yet)"].append(
-                    {"file": p, "import": name})
+            q = by_legacy.get(join(parts(name))) or by_dest.get(join(parts(name)))
+            if q in disk and q not in leaving and not q.startswith(STAY) and \
+                    (legacy_mod[q] != dest_mod[q] or new_mod.get(q, dest_mod[q]) != dest_mod[q]):
+                rep["imports: a compiled file (never edited), or a bridge, imports a module that σ moves"].append(
+                    {"file": p, "imports": name, "becomes": new_mod.get(q, dest_mod[q]),
+                     "built_in_dump": (unit_of.get(p) or {}).get("state") == "ok"})
+    # the destination population that the legacy one does not hold: a layout batch adds no declarations, so these
+    # join without a σ image and need their own step
+    dest_population = {p for p in disk - leaving if not p.startswith(STAY)}
+    rep["layout: files the destination population holds that the legacy one does not"] = sorted(
+        p for p in dest_population if p not in legacy_graph)
 
     # ---------------------------------------------------------------- declarations
+    stay_ns = ov.get("stay", {}).get("namespaces", [])
+    stay_pref = ov.get("stay", {}).get("name_prefixes", [])
+
+    def stays(base):
+        return any(under(base, n) for n in stay_ns) or any(base.startswith(x) for x in stay_pref)
+
     population = [r for p, rs in file_rows.items() if p not in leaving and not p.startswith(STAY) for r in rs]
     stay_rows = [r for p, rs in file_rows.items() if p.startswith(STAY) for r in rs]
-    intended, how, unmapped, dead = {}, {}, collections.defaultdict(list), []
-    full_targets = collections.defaultdict(set)
+    intended, how, unmapped, dead, kept = {}, {}, collections.defaultdict(list), [], []
+    drop_keys, add_keys = ov.get("drop_keys", {}), ov.get("add_keys", {})
     for f, e in sorted(by_file.items()):
         p = repo_path(f)
         if p not in new_mod or p not in file_rows:
             continue
-        keys = [] if kind_of[p] == "pinned" else [(parts(k), v, k) for k, v in (e.get("namespaces") or {}).items()]
+        nsmap = {k: v for k, v in (e.get("namespaces") or {}).items() if k not in drop_keys.get(f, ())}
+        for k in drop_keys.get(f, ()):
+            if k not in (e.get("namespaces") or {}):
+                rep["overrides: a dropped key the plan does not have"].append(f"{f}: {k}")
+        if f in add_keys:
+            src = (by_file.get(add_keys[f]["from"]) or {}).get("namespaces") or {}
+            for k in add_keys[f]["keys"]:
+                if k in src:
+                    nsmap.setdefault(k, src[k])
+                else:
+                    rep["overrides: an added key its source file's map does not have"].append(f"{f}: {k}")
+        keys = [(parts(k), v, k) for k, v in nsmap.items()]
         for _, v, k in keys:
             if not under(v, "Cascade"):
                 rep["plan: a namespace target outside Cascade"].append(f"{f}: {k} -> {v}")
+        topic = "Cascade." + dotted(e["topic"]) if e.get("topic") and ov.get("root_to_topic") else None
         used = set()
         for r in file_rows[p]:
             if r["own"] == "generated":
                 continue
             mod, base = unmangle(r["name"])
+            if stays(base):
+                kept.append(r["name"])
+                continue
             comps = parts(base)
             c = cover(comps, keys)
             if not c:
-                if keys or kind_of[p] in CORPUS_KINDS:
+                if len(comps) == 1 and topic:
+                    c = (0, topic, [])              # a root-level declaration: its file's topic namespace
+                elif keys or kind_of[p] in CORPUS_KINDS:
                     unmapped[f].append(r["name"])
-                continue
+                    continue
+                else:
+                    continue
             end, target, chain = c
             used |= set(chain)
             nb = target + ("." + join(comps[end:]) if end < len(comps) else "")
-            full_targets[join(comps[:end])].add(target)
             intended[r["name"]] = f"_private.{dest_mod[p]}.0.{nb}" if mod else nb   # module fixed below
             how[r["name"]] = (join(comps[:end]), target, f)
         dead += [f"{f}: {k}" for _, _, k in keys if k not in used]
     rep["plan: namespace keys that match no declaration of their file"] = dead
+
+    def set_base(n, nb, F, V, f):
+        mod = unmangle(n)[0]
+        intended[n] = f"_private.{unmangle(intended[n])[0] if n in intended else mod}.0.{nb}" if mod else nb
+        how[n] = (F, V, f)
+
+    file_of = {r["name"]: r["file"] for r in population}
+    rel_of = {repo_path(f): f for f in by_file}
+    # forced namespaces: everything under F (any file), F itself included
+    for F, V in sorted((ov.get("namespaces") or {}).items(), key=lambda kv: len(kv[0])):
+        hit = 0
+        for r in population:
+            if r["own"] == "generated":
+                continue
+            base = unmangle(r["name"])[1]
+            if under(base, F):
+                set_base(r["name"], V + base[len(F):], F, V, rel_of.get(r["file"], r["file"]))
+                unmapped[rel_of.get(r["file"], r["file"])] = [x for x in unmapped.get(rel_of.get(r["file"]), [])
+                                                              if x != r["name"]]
+                hit += 1
+        if not hit:
+            rep["overrides: a forced namespace with no declaration"].append(F)
+    # declarations that follow their type
+    for n in ov.get("follow_type", ()):
+        T = join(parts(unmangle(n)[1])[:-1])
+        if n not in file_of or T not in intended:
+            rep["overrides: follow_type names a declaration (or type) that is not mapped"].append(n)
+            continue
+        f = rel_of.get(file_of[n], file_of[n])
+        set_base(n, intended[T] + "." + parts(unmangle(n)[1])[-1], T, intended[T], f)
+        unmapped[f] = [x for x in unmapped.get(f, []) if x != n]
+    unmapped = {f: ns for f, ns in unmapped.items() if ns}
 
     # the same full name in two files of the population, or of the population and a file that stays
     homes = collections.defaultdict(list)
@@ -275,6 +337,10 @@ def build(plan_path, dump, repo):
                           "an Inherited copy (stays, outside the population) and its moving original"})
 
     # ---------------------------------------------------------------- namespace rules where exact
+    full_targets = collections.defaultdict(set)
+    for n, (F, V, _) in how.items():
+        if F:
+            full_targets[F].add(V)
     foreign = relocate.namespaces_of({r["name"] for r in outside}) | {r["name"] for r in outside}
     tree_names = {r["name"] for r in population + stay_rows}
     for r in rows:
@@ -288,6 +354,11 @@ def build(plan_path, dump, repo):
         ps = parts(unmangle(r["name"])[1])
         for i in range(1, len(ps)):
             under_ns[join(ps[:i])].append(r)
+
+    def exact(r, F, V):
+        nb = unmangle(intended[r["name"]])[1]
+        return nb == V + unmangle(r["name"])[1][len(F):]
+
     splits = {F: sorted(ts) for F, ts in full_targets.items() if len(ts) > 1}
     rules, blocked = {}, collections.defaultdict(list)
     for F, ts in sorted(full_targets.items(), key=lambda kv: (len(parts(kv[0])), kv[0])):
@@ -302,9 +373,7 @@ def build(plan_path, dump, repo):
                 ok = False                         # the rule would drag a declaration the plan leaves unmapped
                 blocked[F].append(r["name"])
                 break
-            hF = how[r["name"]][0]
-            if hF == F and intended[r["name"]] != (f"_private.{unmangle(intended[r['name']])[0]}.0." if
-                                                    unmangle(r["name"])[0] else "") + V + unmangle(r["name"])[1][len(F):]:
+            if how[r["name"]][0] == F and not exact(r, F, V):
                 ok = False
                 break
         if not ok:
@@ -321,60 +390,93 @@ def build(plan_path, dump, repo):
                 return V + base[len(F):]
         return None
 
-    # ---------------------------------------------------------------- the two σ documents
-    def sigma_for(modmap, layout_name, keep, key_mod=None):
-        explicit = {}
-        for name, new in sorted(intended.items()):
-            r_file = how[name][2]
-            if repo_path(r_file) not in keep:
+    # per-file rules where no global rule holds: a split namespace, one the foundation shares, one an unmapped
+    # declaration elsewhere blocks
+    file_ns, file_ns_not = collections.defaultdict(dict), []
+    by_file_rows = collections.defaultdict(list)
+    for r in authored:
+        by_file_rows[r["file"]].append(r)
+    for F, ts in sorted(full_targets.items()):
+        if F in rules:
+            continue
+        for p, rs in sorted(by_file_rows.items()):
+            mine = [r for r in rs if under(unmangle(r["name"])[1], F)]
+            direct = [r for r in mine if r["name"] in how and how[r["name"]][0] == F]
+            if not direct:
                 continue
-            mod, base = unmangle(name)
-            nm = modmap.get(mod) if mod else None
-            fixed = f"_private.{nm or mod}.0.{unmangle(new)[1]}" if mod else new
-            nb = by_rules(base)
-            implied = (f"_private.{nm or mod}.0.{nb}" if mod else nb) if nb else None
-            if implied != fixed:
-                key = f"_private.{key_mod.get(mod, mod)}.0.{base}" if mod and key_mod else name
-                explicit[key] = fixed
-        return {"schema": "CE38-ORGANIZATION-SIGMA-0", "layout": layout_name,
-                "declarations": explicit, "namespaces": dict(sorted(rules.items())),
-                "modules": dict(sorted(modmap.items())), "module_prefixes": {},
-                "to_layout": {"tree_root": "CascadeMemory", "module_root": ".", "exclude": EXCLUDE}}
+            if all(by_rules(unmangle(r["name"])[1]) == unmangle(intended[r["name"]])[1] for r in direct):
+                continue                           # the enclosing global rule already does it
+            vs = {how[r["name"]][1] for r in direct}
+            loose = [r["name"] for r in mine if r["name"] not in how]
+            if len(vs) == 1 and not loose and all(exact(r, F, next(iter(vs))) for r in direct):
+                file_ns[dest_mod[p]][F] = next(iter(vs))
+            else:
+                file_ns_not.append({"file": p, "namespace": F, "targets": sorted(vs), "unmapped_under_it": loose[:5]})
 
+    # ---------------------------------------------------------------- σ, expanded as relocate expands it
+    # the population as the layout batch leaves it: destination modules, private names keyed by them
+    def to_dest(n):
+        mod, base = unmangle(n)
+        if mod is None:
+            return n
+        q = by_legacy.get(mod)
+        return f"_private.{dest_mod[q]}.0.{base}" if q in dest_mod else n
+
+    post = [dict(r, name=to_dest(r["name"]), module=dest_mod.get(r["file"], r["module"]),
+                 parent=to_dest(r["parent"]) if r.get("parent") else r.get("parent"),
+                 tc=[to_dest(c) for c in r["tc"]]) for r in population]
     dest_map = {dest_mod[p]: m for p, m in new_mod.items() if dest_mod[p] != m}
-    in_legacy = {p for p in new_mod if p in legacy_graph}
-    legacy_map = {legacy_mod[p]: m for p, m in new_mod.items() if p in in_legacy}
-    # private names are keyed by the module they are in: in the dump that is the legacy module
-    priv_dest = {legacy_mod[p]: m for p, m in new_mod.items()}
-    sigma = sigma_for(priv_dest, "destination (after the layout batch)", set(new_mod),
-                      key_mod={legacy_mod[p]: dest_mod[p] for p in disk})
-    sigma["modules"] = dict(sorted(dest_map.items()))
-    sigma_legacy = sigma_for(legacy_map, "legacy (one batch with to_layout)", in_legacy)
-    sigma_legacy["not_in_the_legacy_population"] = sorted(set(new_mod) - in_legacy)
 
-    # ---------------------------------------------------------------- relocate's own expansion, and the final names
-    ex = relocate.Expansion([dict(r, module=r["module"]) for r in population], sigma_for(priv_dest, "", set(new_mod)))
-    differs = [{"name": n, "plan": intended[n], "relocate": ex.new.get(n)} for n in sorted(intended)
-               if not unmangle(n)[0] and ex.new.get(n) != intended[n]]
-    left = sorted(r["name"] for r in authored if ex.new[r["name"]] == r["name"] and
-                  kind_of.get(r["file"]) in CORPUS_KINDS + ("tooling",))
-    not_cascade = sorted(n for n in (ex.new[r["name"]] for r in authored if kind_of.get(r["file"]) in CORPUS_KINDS)
-                         if not under(unmangle(n)[1], "Cascade"))
+    def final(n):
+        """The intended name after the layout batch and σ: private names in their final module."""
+        new = intended[n]
+        mod, base = unmangle(new)
+        if mod is None:
+            return new
+        dm = dest_mod.get(file_of[n])
+        return f"_private.{dest_map.get(dm, dm)}.0.{base}"
+
+    anonymous = {to_dest(r["name"]) for r in population if anonymous_like(r)}
+    sigma = {"schema": "CE38-ORGANIZATION-SIGMA-1", "layout": "destination (after the layout batch)",
+             "declarations": {}, "namespaces": dict(sorted(rules.items())),
+             "file_namespaces": {m: dict(sorted(v.items())) for m, v in sorted(file_ns.items())},
+             "modules": dict(sorted(dest_map.items())), "module_prefixes": {}}
+    ex0 = relocate.Expansion(post, sigma, anonymous)
+    explicit, anon_differs = {}, []
+    for n in sorted(intended):
+        d, want = to_dest(n), final(n)
+        if ex0.new.get(d) == want:
+            continue
+        if d in anonymous:
+            anon_differs.append({"name": n, "intended": want, "predicted": ex0.new.get(d)})
+            continue
+        explicit[d] = want
+    sigma["declarations"] = explicit
+    ex = relocate.Expansion(post, sigma, anonymous)
+    differs = [{"name": n, "intended": final(n), "relocate": ex.new.get(to_dest(n))} for n in sorted(intended)
+               if ex.new.get(to_dest(n)) != final(n)]
+    moved_unmapped = sorted(to_dest(n) for ns in unmapped.values() for n in ns
+                            if unmangle(ex.new.get(to_dest(n), n))[1] != unmangle(n)[1])
+    left = sorted(r["name"] for r in post if r["own"] != "generated" and
+                  unmangle(ex.new[r["name"]])[1] == unmangle(r["name"])[1] and
+                  kind_of.get(r["file"]) in CORPUS_KINDS)
+    not_cascade = sorted(n for n in (unmangle(ex.new[r["name"]])[1] for r in post if r["own"] != "generated" and
+                                     kind_of.get(r["file"]) in CORPUS_KINDS) if not under(n, "Cascade"))
     coll = ex.collisions()
     tops = {parts(unmangle(r["name"])[1])[0] for r in outside}
     fplan = {"namespaces": {t: "Cascade." + t for t in tops if t not in ("Cascade", "_private")},
              "module_prefixes": {t: "Cascade." + t for t in {parts(r["module"])[0] for r in outside} if t != "Cascade"}}
-    corpus_rows = [dict(r, module=dest_mod.get(r["file"], r["module"])) for r in population]
-    fn = relocate.final_name_check(corpus_rows, outside, fplan,
-                                   {"declarations": {r["name"]: ex.new[r["name"]] for r in population},
+    fn = relocate.final_name_check(post, outside, fplan,
+                                   {"declarations": {r["name"]: ex.new[r["name"]] for r in post},
                                     "modules": dest_map})
 
     # ---------------------------------------------------------------- what will stop a batch
     names_model = relocate.Names(tree_names | {r["name"] for r in outside})
+    emptied = {F for F in full_targets if F not in foreign}
     split_opens = []
-    for p in sorted(disk):
-        if p in leaving or p.startswith(STAY) or not splits:
-            continue
+    for p in sorted(dest_population):
+        if not splits:
+            break
         text = (repo / p).read_text(encoding="utf-8")
         if not any(parts(F)[-1] in text for F in splits):
             continue
@@ -383,13 +485,18 @@ def build(plan_path, dump, repo):
             for _, _, tok in o["spans"]:
                 for t in names_model.resolve_ns(tok, o["ns"]):
                     if t in splits:
-                        stops = o["kind"] == "export" or o["names"] is not None or bool(o["hiding"] or o["renaming"])
+                        stops = o["kind"] == "export" or bool(o["hiding"] or o["renaming"])
                         split_opens.append({"file": p, "line": o["line"] + 1, "kind": o["kind"], "namespace": t,
-                                            "names": o["names"], "targets": splits[t], "stops_a_batch": stops})
+                                            "names": o["names"], "targets": splits[t], "stops_a_batch": stops,
+                                            "how": "one open per target namespace" if o["names"] else
+                                            ("opens every target" if t in emptied else
+                                             "kept: the namespace still holds outside declarations")})
     # a declaration that leaves its type's namespace: dot notation (`x.f`) on it stops a batch
-    kinds = {r["name"]: r["kind"] for r in rows}
+    kinds = {r["name"]: r["kind"] for r in post}
     leaves_type = []
-    for r in authored:
+    for r in post:
+        if r["own"] == "generated":
+            continue
         ps = parts(unmangle(r["name"])[1])
         if len(ps) < 2:
             continue
@@ -399,22 +506,20 @@ def build(plan_path, dump, repo):
         newT = ex.new.get(T, T)
         new = unmangle(ex.new[r["name"]])[1]
         if not (under(new, newT) and len(parts(new)) == len(parts(newT)) + 1):
-            leaves_type.append({"name": r["name"], "type": T, "type_kind": kinds[T], "new": new, "type_new": newT,
-                                "type_outside_tree": T not in tree_names})
-    # an auto-named instance mapped by an explicit entry: Lean names it in the namespace block it is written in,
-    # which no rule rewrites, so the prediction fails unless the block moves
-    anon_explicit = sorted(n for n in sigma["declarations"] if kinds.get(n) == "instance" and
-                           parts(unmangle(n)[1])[-1].startswith("inst"))
-    # one full name in two files that σ (keyed by name) cannot send to two places
+            leaves_type.append({"name": r["name"], "type": T, "type_kind": kinds[T], "new": new, "type_new": newT})
     cannot = [s for s in same_name if s["differ"] and s["case"] == "two files of the population"]
-    # why each explicit entry is explicit
     why = collections.Counter()
     why_examples = collections.defaultdict(list)
-    for n in sigma["declarations"]:
+    back = {to_dest(n): n for n in intended}
+    for d in sigma["declarations"]:
+        n = back[d]
+        F = how[n][0]
         if unmangle(n)[0]:
             k = "private name"
-        elif (F := how[n][0]) in splits:
-            k = "its namespace splits across files"
+        elif F == "":
+            k = "a root-level declaration to its file's topic namespace"
+        elif F in splits:
+            k = "its namespace splits across files, and its file's rule cannot be exact"
         elif F in foreign:
             k = "its namespace also holds declarations outside the tree (foundation, Mathlib, Lean)"
         elif F in blocked:
@@ -423,17 +528,17 @@ def build(plan_path, dump, repo):
             k = "a deeper namespace of the same prefix goes elsewhere"
         why[k] += 1
         if len(why_examples[k]) < 6:
-            why_examples[k].append(f"{n} -> {sigma['declarations'][n]}")
+            why_examples[k].append(f"{d} -> {sigma['declarations'][d]}")
 
     # ---------------------------------------------------------------- subjects and memory.py
     subjects = []
-    by_dest = {dest_mod[p]: (p, m) for p, m in new_mod.items()}
+    by_destmod = {dest_mod[p]: (p, m) for p, m in new_mod.items()}
     for sj in sorted((repo / "CascadeMemory" / "subjects").glob("*/subject.json")):
         doc = json.loads(sj.read_text(encoding="utf-8"))
         for m, role in (doc.get("modules") or {}).items():
-            if m in by_dest:
+            if m in by_destmod:
                 subjects.append({"subject": sj.parent.name, "field": "modules", "role": role, "old": m,
-                                 "new": by_dest[m][1]})
+                                 "new": by_destmod[m][1]})
             elif not m.startswith("CascadeMemory.Inherited.") and m not in dest_mod.values():
                 subjects.append({"subject": sj.parent.name, "field": "modules", "role": role, "old": m,
                                  "new": None, "note": "not a file on disk"})
@@ -441,7 +546,9 @@ def build(plan_path, dump, repo):
             for ns in doc.get(field) or []:
                 key = ns.rstrip(".")
                 targets = set()
-                for r in authored:
+                for r in post:
+                    if r["own"] == "generated":
+                        continue
                     base = unmangle(r["name"])[1]
                     if not under(base, key):
                         continue
@@ -456,64 +563,77 @@ def build(plan_path, dump, repo):
                                  **({} if targets else {"note": "nothing of the moving population is under it: "
                                                                "a foundation, Inherited or emptied namespace"})})
 
-    counts = {"plan_files": len(plan), "module_moves_destination": len(dest_map),
-              "module_moves_legacy": len(legacy_map), "verbatim_moves": len(verbatim),
+    # ---------------------------------------------------------------- the layout batch
+    in_legacy = {p for p in dest_population if p in legacy_graph}
+    layout_modules = {legacy_mod[p]: dest_mod[p] for p in sorted(in_legacy) if legacy_mod[p] != dest_mod[p]}
+    after_aside = {i["from"] for i in aside["after_layout"]}
+    layout_modules.update({legacy_mod[p]: dest_mod[p] for p in after_aside
+                           if p in legacy_graph and legacy_mod[p] != dest_mod[p]})
+    layout = {"schema": "CE38-ORGANIZATION-LAYOUT-0", "declarations": {}, "namespaces": {},
+              "modules": dict(sorted(layout_modules.items())), "module_prefixes": {},
+              "to_layout": {"tree_root": "CascadeMemory", "module_root": ".", "exclude": EXCLUDE,
+                            "compiled": COMPILED}}
+
+    counts = {"plan_files": len(plan), "set_aside_before_layout": len(aside["before_layout"]),
+              "set_aside_after_layout": len(aside["after_layout"]),
+              "set_aside_by_reason": dict(collections.Counter(i["reason"] for i in every_aside)),
+              "layout_module_moves": len(layout_modules), "module_moves": len(dest_map),
               "authored_in_population": len(authored), "authored_mapped": len(intended),
-              "namespace_rules": len(rules), "explicit_entries": len(sigma["declarations"]),
-              "explicit_entries_legacy": len(sigma_legacy["declarations"]),
-              "expansion_changed": len(ex.changed()), "expansion_disagrees_with_plan": len(differs),
-              "authored_left_unmapped": len(left), "final_names_outside_Cascade": len(not_cascade),
-              "split_namespaces": len(splits),
+              "kept_by_ruling": len(kept), "namespace_rules": len(rules),
+              "file_namespace_rules": sum(len(v) for v in file_ns.values()), "file_rules_not_exact": len(file_ns_not),
+              "explicit_entries": len(sigma["declarations"]), "expansion_changed": len(ex.changed()),
+              "expansion_differs_from_intended": len(differs), "auto_named_instances_differ": len(anon_differs),
+              "unmapped_but_moved": len(moved_unmapped), "authored_left_in_place": len(left),
+              "final_names_outside_Cascade": len(not_cascade), "split_namespaces": len(splits),
               "split_opens": len(split_opens), "split_opens_that_stop": sum(o["stops_a_batch"] for o in split_opens),
-              "leave_their_type_namespace": len(leaves_type),
-              "auto_named_instances_by_explicit_entry": len(anon_explicit),
-              "one_name_two_files": len(same_name), "one_name_two_files_of_the_population_two_targets": len(cannot),
-              "collisions": len(coll), "final_name_problems": len(fn["problems"]),
-              "final_name_duplicates": len(fn["duplicates"])}
+              "leave_their_type_namespace": len(leaves_type), "one_name_two_files": len(same_name),
+              "one_name_two_files_of_the_population_two_targets": len(cannot), "collisions": len(coll),
+              "final_name_problems": len(fn["problems"]), "final_name_duplicates": len(fn["duplicates"])}
     report = {
-        "schema": "CE38-ORGANIZATION-SIGMA-REPORT-0", "counts": counts,
+        "schema": "CE38-ORGANIZATION-SIGMA-REPORT-1", "counts": counts,
         "collisions": coll,
         "final_names": {"verdict": fn["verdict"], "by_kind": dict(collections.Counter(p["kind"] for p in fn["problems"])),
                         "problems": fn["problems"], "duplicates": fn["duplicates"], "foundation_plan": fplan},
-        "splits": splits, "split_opens": split_opens, "leave_their_type_namespace": leaves_type,
-        "auto_named_instances_by_explicit_entry": anon_explicit,
+        "splits": splits, "file_rules_not_exact": file_ns_not, "split_opens": split_opens,
+        "leave_their_type_namespace": leaves_type, "auto_named_instances_differ": anon_differs,
         "one_name_two_files": same_name,
         "explicit_entries_why": {k: {"count": v, "examples": why_examples[k]} for k, v in why.most_common()},
         "rules_blocked_by_unmapped": {F: ns[:5] for F, ns in sorted(blocked.items())},
-        "unmapped": dict(sorted(unmapped.items())),
-        "expansion_disagrees_with_plan": differs, "final_names_outside_Cascade": not_cascade,
+        "unmapped": dict(sorted(unmapped.items())), "unmapped_but_moved": moved_unmapped,
+        "kept_by_ruling": sorted(kept),
+        "expansion_differs_from_intended": differs, "final_names_outside_Cascade": not_cascade,
         "subject_references": subjects,
         "plan": {k: v for k, v in sorted(rep.items())}}
-    moves = {"schema": "CE38-ORGANIZATION-MOVES-0", "verbatim": verbatim,
-             "removed_from_population": sorted({r["name"] for p in leaving for r in file_rows.get(p, [])}),
-             "negative_controls_json": [{"from": v["from"][len(SUCC):], "to": v["to"]}
-                                        for v in verbatim if v["kind"] == "negative-control"],
-             "settings": {"tree_root": "CascadeMemory", "module_root": ".", "exclude": EXCLUDE}}
-    return sigma, sigma_legacy, moves, report
+    moves = {"schema": "CE38-ORGANIZATION-MOVES-1",
+             "set_aside": {ph: sorted(v, key=lambda i: i["from"]) for ph, v in aside.items()},
+             "removed_from_population": sorted({r["name"] for p in out_of_build for r in file_rows.get(p, [])}),
+             "settings": {"tree_root": "CascadeMemory", "module_root": ".", "exclude": EXCLUDE, "compiled": COMPILED}}
+    return {"moves.json": moves, "layout.json": layout, "sigma.json": sigma, "report.json": report}
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--plan", default="/home/user/wt/org/plan.json")
+    ap.add_argument("--overrides", default=str(HERE / "overrides.json"))
     ap.add_argument("--dump", default="/home/user/wt/base/.work/consolidation/dump")
     ap.add_argument("--repo", default=str(tree.REPO))
     ap.add_argument("--out", default=str(HERE / "out"))
     a = ap.parse_args(argv)
     out = pathlib.Path(a.out)
-    docs = build(a.plan, a.dump, a.repo)
+    docs = build(a.plan, a.dump, a.repo, a.overrides)
     index = json.loads((pathlib.Path(a.dump) / "INDEX.json").read_text(encoding="utf-8"))
     inputs = {"plan": a.plan, "plan_sha256": tree.digest_obj(json.loads(pathlib.Path(a.plan).read_text("utf-8"))),
+              "overrides_sha256": tree.digest_obj(json.loads(pathlib.Path(a.overrides).read_text("utf-8"))),
               "dump": a.dump, "dump_checkout": (index.get("build") or {}).get("checkout"),
               "dump_schema": index.get("schema"), "tool": index.get("tool")}
-    for d in docs:
-        d["inputs"] = inputs
     out.mkdir(parents=True, exist_ok=True)
-    for name, doc in zip(("sigma.json", "sigma.legacy.json", "moves.json", "report.json"), docs):
+    for name, doc in docs.items():
+        doc["inputs"] = inputs
         (out / name).write_text(json.dumps(doc, indent=1, sort_keys=True, ensure_ascii=False) + "\n", encoding="utf-8")
-    rep = docs[3]
-    print(json.dumps(rep["counts"], indent=1))
+    rep = docs["report.json"]
+    print(json.dumps(rep["counts"], indent=1, ensure_ascii=False))
     print("final names:", rep["final_names"]["verdict"], rep["final_names"]["by_kind"])
-    print("plan findings:", json.dumps({k: len(v) for k, v in rep["plan"].items() if v}, indent=1))
+    print("plan findings:", json.dumps({k: len(v) for k, v in rep["plan"].items() if v}, indent=1, ensure_ascii=False))
     return 0
 
 

@@ -219,11 +219,16 @@ The tree root, the scratch directory and the index directory are settings, read 
 | `pinned` | `["Pinned/"]`: paths under the tree root (a directory ends with `/`) | `CASCADE_CONSOLIDATION_PINNED` (comma-separated) |
 | `module_root` | empty: the tree root itself (legacy: `A/B.lean` is module `A.B`, `../Corpus/X.lean` is `CascadeMemory.Corpus.X`) | `CASCADE_CONSOLIDATION_MODULE_ROOT` |
 | `exclude` | `[]`: directories under the tree root that are not part of it | `CASCADE_CONSOLIDATION_EXCLUDE` (comma-separated) |
+| `compiled` | `{"CascadeMemory/Inherited": ".", "CascadeMemory/Tooling": ".", "CascadeMemory/Pinned": "CascadeMemory"}`: repository directories outside the population whose files are compiled where a tree file imports them, named from the given directory | `CASCADE_CONSOLIDATION_COMPILED` (`dir=base,…`) |
 
 The layout (CE-38). With `"tree_root": "CascadeMemory", "module_root": "."` the file `CascadeMemory/Support/X.lean`
 is module `CascadeMemory.Support.X`, an import resolves as plain Lean resolves it (the name as a path from the
-module root), nothing is "outside" the tree, and `exclude` keeps the tools' own directories out
-(`consolidation`, `tools`, `subjects`, `recovery`, `bridges`, `Inherited`). The build passes `-i` to Lean, so every
+module root), nothing is "outside" the tree, and `exclude` keeps directories out of the population
+(`Controls`, `History`, `Inherited`, `Pinned`, `Tooling`, `bridges`, `consolidation`, `recovery`, `subjects`,
+`tools`). A `compiled` directory (Inherited copies, pinned sources, tooling) is outside the population but
+compiled where a population file imports it, with its own module names (pinned sources keep `Pinned.…`): it is
+read with the tree and never edited, moved or renamed, and a batch that renames a module such a file imports is
+refused. Bridges are checked at their own pin (`memory.py bridge`), not here. The build passes `-i` to Lean, so every
 compiled row leaves an `.ilean` (Lean's reference data) beside its `.olean`; a row missing either is compiled
 again, and the artifacts, the layout and the file's module name are in its key and in `BUILD.json`. A row keeps
 every diagnostic (`messages`: errors and warnings with kind and position, up to 200, with the total when cut).
@@ -251,6 +256,7 @@ or the convenience flags `--decl`, `--namespace`, `--module`, `--module-prefix`,
     relocate.py final-names --corpus DUMP --foundation DUMP --plan FOUNDATION-SIGMA.json [--corpus-sigma FILE]
     relocate.py plan-check --foundation DUMP --plan FOUNDATION-SIGMA.json [--corpus DUMP]
     relocate.py residue --namespace OLD NEW            non-Lean text that names an old name or path
+    relocate.py set-aside --moves MOVES.json [--phase P] --commission CE-38    take files out of the population
     migrate.py rename plan ... / migrate.py move apply ...   the same, with the ledger kind fixed
 
 From a Lab workspace: `python_script` with `CascadeMemory/consolidation/relocate.py` and the same arguments.
@@ -280,6 +286,22 @@ and dump become the tree's, one `CASCADE-MIGRATION-LEDGER-1` entry is appended t
 the residue left). Otherwise every tree file is restored byte for byte, and the trial's diagnostics (warnings
 included) are kept under the data directory. A later batch is planned on what the earlier ones left. An
 unchanged retry does no work: a certified σ is "done before"; a failed one on the same inputs is "blocked".
+
+σ may also carry `"file_namespaces": {module: {old: new}}` for a namespace split across files: in that module's file
+`namespace`/`end` lines follow the rule, its declarations take the longest matching rule (file rule winning a tie),
+and its auto-named instances are predicted from it. An `open F (a b)` whose names go to several namespaces becomes
+one `open` per target namespace; an `open F` of a namespace σ empties opens every namespace its members went to.
+When a batch changes modules, namespaces or sources a subject names, `subjects/*/subject.json` (`modules`,
+`namespaces`, `display_strip`) is rewritten in the same batch, and `memory.py facts SUBJECT --portable` and
+`memory.py check all` must pass or the batch rolls back. `negative_controls.json` follows file moves.
+
+**Set-aside.** History, scratch, negative controls, pinned sources and tooling leave the population verbatim, each
+with its reason (`history`, `scratch`, `negative control`, `pinned`, `tooling`) and destination: an excluded
+directory, or a compiled one for a file the population imports (its importers' import lines follow when its module
+name changes). Its check: the remaining population's facts are M0 under the identity, every file is
+byte-identical at its destination, and nothing left in the build imports a file set aside out of it. The ledger
+records a `remove` entry. `organize/sigma_build.py` writes the CE-38 steps (`moves.json` by phase, `layout.json`,
+`sigma.json`) from the survey plan and `organize/overrides.json`.
 
 # Changing mathematics
 

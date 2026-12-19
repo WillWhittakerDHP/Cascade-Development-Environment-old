@@ -228,6 +228,21 @@ def units(project, maintained_rows, status):
         if u["state"] == "ok" and not pathlib.Path(u["olean"]).is_file():
             u["state"] = "not built"
         out.append(u)
+    # compiled material the tree imports from outside its population (pinned sources, tooling) that the maintained
+    # build does not compile: read from the tree's build, under the module name its directory gives it
+    maintained = set(maintained_files())
+    for rel in sorted(status):
+        path = os.path.normpath(tree.TREE_PREFIX + rel).replace(os.sep, "/")
+        if not tree.fixed(rel) or path in maintained:
+            continue
+        row = status.get(rel)
+        olean = tree.olean_of(tree.ROOT, tree.OUT, rel)
+        mod = olean.relative_to(tree.OUT).with_suffix("").as_posix()
+        u = {"id": "maintained:" + mod, "tier": "maintained", "modpath": mod, "module": tree.module_of(rel),
+             "olean": str(olean), "file": path, "source": str(REPO / path), "state": row["state"] if row else "not built"}
+        if u["state"] == "ok" and not olean.is_file():
+            u["state"] = "not built"
+        out.append(u)
     for rel in maintained_files():
         row = maintained_rows.get(rel, {"state": "not built"})
         mod = rel[:-5]

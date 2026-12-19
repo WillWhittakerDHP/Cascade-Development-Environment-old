@@ -1,58 +1,56 @@
 {
- "auto_named_instances_by_explicit_entry": [
-  "B033.instDecidableEqOutcome",
-  "B033.instDecidableEqSrc",
-  "Cascade.State.instDecidableEqBearer",
-  "Cascade.State.instDecidableEqWet",
-  "CascadeResearch.A07.instDecidableEqCmd",
-  "CascadeResearch.A07.instDecidableEqOClaim",
-  "CascadeResearch.A07.instDecidableEqOVpPres",
-  "CascadeResearch.A07.instDecidableEqSPolicy",
-  "CascadeResearch.A07.instDecidableEqStatus",
-  "CascadeResearch.A07.instDecidableEqVP",
-  "CascadeResearch.A07.instDecidableEqValve",
-  "CascadeResearch.Histories.instDecidablePredFull",
-  "Critic.instDecidableEqThree"
+ "auto_named_instances_differ": [
+  {
+   "intended": "Cascade.Organization.Containment.instDecidableEqN4",
+   "name": "WholeContainment.instDecidableEqN4",
+   "predicted": "Cascade.Organization.Containment.instDecidableEqFourNames"
+  }
  ],
  "collisions": [],
  "counts": {
-  "authored_in_population": 16693,
-  "authored_left_unmapped": 105,
-  "authored_mapped": 16280,
-  "auto_named_instances_by_explicit_entry": 13,
+  "authored_in_population": 16310,
+  "authored_left_in_place": 62,
+  "authored_mapped": 16302,
+  "auto_named_instances_differ": 1,
   "collisions": 0,
-  "expansion_changed": 30531,
-  "expansion_disagrees_with_plan": 0,
-  "explicit_entries": 738,
-  "explicit_entries_legacy": 738,
+  "expansion_changed": 30564,
+  "expansion_differs_from_intended": 1,
+  "explicit_entries": 23,
+  "file_namespace_rules": 64,
+  "file_rules_not_exact": 0,
   "final_name_duplicates": 110,
   "final_name_problems": 0,
-  "final_names_outside_Cascade": 28,
-  "leave_their_type_namespace": 4,
-  "module_moves_destination": 749,
-  "module_moves_legacy": 741,
-  "namespace_rules": 848,
+  "final_names_outside_Cascade": 4,
+  "kept_by_ruling": 6,
+  "layout_module_moves": 727,
+  "leave_their_type_namespace": 0,
+  "module_moves": 731,
+  "namespace_rules": 850,
   "one_name_two_files": 88,
   "one_name_two_files_of_the_population_two_targets": 0,
   "plan_files": 831,
-  "split_namespaces": 25,
-  "split_opens": 41,
-  "split_opens_that_stop": 24,
-  "verbatim_moves": 72
- },
- "expansion_disagrees_with_plan": [],
- "explicit_entries_why": {
-  "a declaration the plan leaves unmapped shares its namespace": {
-   "count": 32,
-   "examples": [
-    "CascadeResearch.Histories.Run -> Cascade.Dynamics.Runs.Run",
-    "CascadeResearch.Histories.Run.append -> Cascade.Dynamics.Runs.Run.append",
-    "CascadeResearch.Histories.Run.cons_iff -> Cascade.Dynamics.Runs.Run.cons_iff",
-    "CascadeResearch.Histories.Run.nil_iff -> Cascade.Dynamics.Runs.Run.nil_iff",
-    "CascadeResearch.Histories.Run.single -> Cascade.Dynamics.Runs.Run.single",
-    "Research.B002.Reroot.amalg_own -> Cascade.Assembly.Reroot.amalg_own"
-   ]
+  "set_aside_after_layout": 1,
+  "set_aside_before_layout": 84,
+  "set_aside_by_reason": {
+   "history": 39,
+   "negative control": 4,
+   "pinned": 10,
+   "scratch": 29,
+   "tooling": 11
   },
+  "split_namespaces": 24,
+  "split_opens": 41,
+  "split_opens_that_stop": 0,
+  "unmapped_but_moved": 0
+ },
+ "expansion_differs_from_intended": [
+  {
+   "intended": "Cascade.Organization.Containment.instDecidableEqN4",
+   "name": "WholeContainment.instDecidableEqN4",
+   "relocate": "Cascade.Organization.Containment.instDecidableEqFourNames"
+  }
+ ],
+ "explicit_entries_why": {
   "a deeper namespace of the same prefix goes elsewhere": {
    "count": 3,
    "examples": [
@@ -61,25 +59,19 @@
     "B3A13.Replacement.Pump.roleRepairs_never_distinguish -> Cascade.Organization.Occupancy.Replacement.Pump.roleRepairs_never_distinguish"
    ]
   },
-  "its namespace splits across files": {
-   "count": 701,
+  "a root-level declaration to its file's topic namespace": {
+   "count": 20,
    "examples": [
-    "B005.CriticB004.NotRange -> Cascade.Inquiry.Issues.Limits.ObstructionBreaking.NotRange",
-    "B005.CriticB004.SubPlusUniv -> Cascade.Inquiry.Issues.Limits.PartitionDecomposition.SubPlusUniv",
-    "B005.CriticB004.breaksSomeIn_partIssue_iff_exact_of_isEmpty -> Cascade.Inquiry.Issues.Limits.ObstructionBreaking.breaksSomeIn_partIssue_iff_exact_of_isEmpty",
-    "B005.CriticB004.cover_needed -> Cascade.Inquiry.Issues.Limits.PartitionDecomposition.cover_needed",
-    "B005.CriticB004.down_needed -> Cascade.Inquiry.Issues.Limits.PartitionDecomposition.down_needed",
-    "B005.CriticB004.empty_mem_of_pairwiseWitnessed -> Cascade.Inquiry.Issues.Limits.PartitionDecomposition.empty_mem_of_pairwiseWitnessed"
-   ]
-  },
-  "private name": {
-   "count": 2,
-   "examples": [
-    "_private.CascadeMemory.Successor.COMMISSIONS.«B3-A11».recovery.PortTable.0.CascadeResearch.A11Recovery.steps_iff_counted -> _private.CascadeMemory.Excursion.Hiding.PortTable.0.Cascade.Excursion.Hiding.PortTable.steps_iff_counted",
-    "_private.CascadeMemory.Successor.COMMISSIONS.«B3-A11».recovery.Recovery.0.CascadeResearch.A11Recovery.replace_part -> _private.CascadeMemory.Excursion.Hiding.TrapHorizons.0.Cascade.Excursion.Hiding.TrapHorizons.replace_part"
+    "INF -> Cascade.Balance.WindowFeasibility.INF",
+    "check2 -> Cascade.Balance.WindowFeasibility.check2",
+    "check3 -> Cascade.Balance.WindowFeasibility.check3",
+    "checkInst -> Cascade.Balance.WindowFeasibility.checkInst",
+    "descLen -> Cascade.FinHigraph.Descendants.descLen",
+    "eq_of_eqvGen -> Cascade.Language.Identifications.eq_of_eqvGen"
    ]
   }
  },
+ "file_rules_not_exact": [],
  "final_names": {
   "by_kind": {},
   "duplicates": [
@@ -1039,30 +1031,6 @@
   "verdict": "clean"
  },
  "final_names_outside_Cascade": [
-  "CascadeResearch.Histories.Run.lpow",
-  "CascadeResearch.Wholes.Pres1.restrict",
-  "INF",
-  "Research.B002.Reroot.reachAll",
-  "Research.B002.Reroot.reachAll.go",
-  "check2",
-  "check3",
-  "checkInst",
-  "descLen",
-  "eq_of_eqvGen",
-  "fibres",
-  "formulaMin",
-  "go",
-  "hist",
-  "irange",
-  "ladder",
-  "overlap",
-  "pairsOf",
-  "some_branch_twice",
-  "sumR",
-  "totalH",
-  "two_needed",
-  "windowOK",
-  "windowsOK",
   "«command#b002_scan__»",
   "«command#b002_scan_expect_hit__»",
   "«command#critic_scan__»",
@@ -1072,44 +1040,20 @@
   "dump": "/tmp/claude-0/s/345776348868/scratchpad/v1/dump",
   "dump_checkout": "a45c5e23d848070046f33472cce859a54d54a331",
   "dump_schema": "CASCADE-CONSOLIDATION-DUMP-1",
+  "overrides_sha256": "94efdad7c97ae81b94bf0f78aa8e3294925f756a1578bc241ea11eccc2466a7f",
   "plan": "/home/user/wt/org/plan.json",
   "plan_sha256": "9f58dfd1be79c07dad67998b28d919487f0a5960110a6614237dda7a0859220c",
   "tool": "5410cc287ccf10c1f57b48a4fe4652085965ae8dd71c19c9d50cc07974620adc"
  },
- "leave_their_type_namespace": [
-  {
-   "name": "CascadeResearch.Histories.Run.lpow",
-   "new": "CascadeResearch.Histories.Run.lpow",
-   "type": "CascadeResearch.Histories.Run",
-   "type_kind": "inductive",
-   "type_new": "Cascade.Dynamics.Runs.Run",
-   "type_outside_tree": false
-  },
-  {
-   "name": "CascadeResearch.Wholes.Pres1.restrict",
-   "new": "CascadeResearch.Wholes.Pres1.restrict",
-   "type": "CascadeResearch.Wholes.Pres1",
-   "type_kind": "definition",
-   "type_new": "Cascade.Organization.Correspondence.Wholes.Pres1",
-   "type_outside_tree": false
-  },
-  {
-   "name": "B3A08.Feedback.SlopeAgg.abs_le",
-   "new": "Cascade.Feedback.SlopeAgg.abs_le",
-   "type": "B3A08.Feedback.SlopeAgg",
-   "type_kind": "structure",
-   "type_new": "Cascade.Feedback.Balance.SlopeAgg",
-   "type_outside_tree": false
-  },
-  {
-   "name": "B3A08.Feedback.SlopeAgg.bijective",
-   "new": "Cascade.Feedback.SlopeAgg.bijective",
-   "type": "B3A08.Feedback.SlopeAgg",
-   "type_kind": "structure",
-   "type_new": "Cascade.Feedback.Balance.SlopeAgg",
-   "type_outside_tree": false
-  }
+ "kept_by_ruling": [
+  "Cascade.Fml.mapOrg",
+  "Cascade.Fml.orgOK",
+  "«command#b002_scan__»",
+  "«command#b002_scan_expect_hit__»",
+  "«command#critic_scan__»",
+  "«command#reroot_scan__»"
  ],
+ "leave_their_type_namespace": [],
  "one_name_two_files": [
   {
    "case": "an Inherited copy (stays, outside the population) and its moving original",
@@ -2040,133 +1984,42 @@
    "CascadeMemory/Successor/RECOVERIES/gen9-recovery/historical/gen9-final-lean/Extra/AccountsRCDA1.lean (blocked)",
    "CascadeMemory/bridges/B007Bridge.lean (failed)"
   ],
-  "imports: an Inherited/bridges file imports a module that moves (relocate does not edit it)": [
+  "imports: a compiled file (never edited), or a bridge, imports a module that σ moves": [
    {
     "becomes": "CascadeMemory.Support.Grounds.Limits.Withdrawal",
+    "built_in_dump": false,
     "file": "CascadeMemory/bridges/B007Bridge.lean",
-    "imports": "Research.B007.CriticGroundsReview",
-    "note": "file not built in the dump"
+    "imports": "Research.B007.CriticGroundsReview"
    },
    {
     "becomes": "CascadeMemory.Withdrawal.Resolution",
+    "built_in_dump": false,
     "file": "CascadeMemory/bridges/B007Bridge.lean",
-    "imports": "CascadeMemory.Corpus.Withdrawal.Resolution",
-    "note": "file not built in the dump"
+    "imports": "CascadeMemory.Corpus.Withdrawal.Resolution"
    }
   ],
-  "layout: a tree file imports an excluded file (destination layout cannot build it yet)": [
-   {
-    "file": "CascadeMemory/Corpus/Matching/Recovers.lean",
-    "import": "CascadeMemory.Inherited.A001.MatchingHall"
-   },
-   {
-    "file": "CascadeMemory/Corpus/Withdrawal/Recovers.lean",
-    "import": "CascadeMemory.Inherited.B005.WithdrawalSurvival"
-   },
-   {
-    "file": "CascadeMemory/Corpus/Withdrawal/Recovers.lean",
-    "import": "CascadeMemory.Inherited.RR13.Ch9Relations"
-   }
+  "layout: files the destination population holds that the legacy one does not": [
+   "CascadeMemory/Corpus/Matching/Composition.lean",
+   "CascadeMemory/Corpus/Matching/Edges.lean",
+   "CascadeMemory/Corpus/Matching/Pairs.lean",
+   "CascadeMemory/Corpus/Matching/Recovers.lean",
+   "CascadeMemory/Corpus/Matching/Selected.lean",
+   "CascadeMemory/Corpus/Withdrawal/Recovers.lean",
+   "CascadeMemory/Corpus/Withdrawal/Stain.lean"
   ],
-  "pinned: a file outside Pinned/ that imports pinned material": [
-   {
-    "file": "CascadeMemory/Successor/COMMISSIONS/B3-A01/preparation/Present.lean",
-    "import": "Pinned.BookIIIPreparation.BookIII.Furnace.Orders"
-   },
-   {
-    "file": "CascadeMemory/Successor/COMMISSIONS/B3-A01/preparation/Stages.lean",
-    "import": "Pinned.BookIIIPreparation.BookIII.Source.Coordinates"
-   }
-  ],
-  "pinned: a pinned source whose import line the move rewrites": [
-   {
-    "file": "CascadeMemory/Successor/Pinned/BookIIIPreparation/ASIMath/Context.lean",
-    "import": "Pinned.BookIIIPreparation.ASIMath.Interval"
-   },
-   {
-    "file": "CascadeMemory/Successor/Pinned/BookIIIPreparation/ASIMath/Run.lean",
-    "import": "Pinned.BookIIIPreparation.ASIMath.Interval"
-   },
-   {
-    "file": "CascadeMemory/Successor/Pinned/BookIIIPreparation/BookIII/Furnace/Orders.lean",
-    "import": "Pinned.BookIIIPreparation.BookIII.History.Log"
-   },
-   {
-    "file": "CascadeMemory/Successor/Pinned/BookIIIPreparation/BookIII/Furnace/Orders.lean",
-    "import": "Pinned.BookIIIPreparation.BookIII.Source.Furnace"
-   },
-   {
-    "file": "CascadeMemory/Successor/Pinned/BookIIIPreparation/BookIII/History/Log.lean",
-    "import": "Pinned.BookIIIPreparation.BookIII.Source.HistDuration"
-   },
-   {
-    "file": "CascadeMemory/Successor/Pinned/BookIIIPreparation/BookIII/Source/Furnace.lean",
-    "import": "Pinned.BookIIIPreparation.BookIII.Source.HistDuration"
-   },
-   {
-    "file": "CascadeMemory/Successor/Pinned/BookIIIPreparation/BookIII/Source/Furnace.lean",
-    "import": "Pinned.BookIIIPreparation.ASIMath.Context"
-   },
-   {
-    "file": "CascadeMemory/Successor/Pinned/BookIIIPreparation/BookIII/Source/HistDuration.lean",
-    "import": "Pinned.BookIIIPreparation.BookIII.Source.History"
-   },
-   {
-    "file": "CascadeMemory/Successor/Pinned/BookIIIPreparation/BookIII/Source/HistDuration.lean",
-    "import": "Pinned.BookIIIPreparation.ASIDyn.Dynamics16.Math.Duration"
-   },
-   {
-    "file": "CascadeMemory/Successor/Pinned/BookIIIPreparation/BookIII/Source/History.lean",
-    "import": "Pinned.BookIIIPreparation.ASIMath.Run"
-   }
-  ],
-  "placement: left out of σ (their destination collides)": [
-   "CascadeMemory/Successor/RECOVERIES/gen9-coverage/lean/Audit.lean",
-   "CascadeMemory/Successor/RECOVERIES/gen9-recovery/lean/Audit.lean",
-   "CascadeMemory/Successor/RECOVERIES/register-recovery/lean/Audit.lean"
-  ],
-  "placement: tooling files that take one Tooling/<Name>": [
-   {
-    "files": [
-     "RECOVERIES/gen9-coverage/lean/Audit.lean",
-     "RECOVERIES/gen9-recovery/lean/Audit.lean",
-     "RECOVERIES/register-recovery/lean/Audit.lean"
-    ],
-    "name": "Audit"
-   }
-  ],
-  "placement: two verbatim moves to one path": [],
+  "placement: a set-aside destination that exists": [],
+  "placement: two set-aside files to one path": [],
   "plan: a final module that is a foundation module": [],
   "plan: files not on disk": [],
-  "plan: namespace keys that match no declaration of their file": [
-   "COMMISSIONS/B3-A08/organized/CriticProbe.lean: SlopeAgg",
-   "Research/A002Critic2/NestedVsRelease.lean: NSpec",
-   "Research/A010/JointReturn.lean: `Research.A010.Joint`.)",
-   "Research/PumpDutiesCritique.lean: UnderCapacity"
-  ],
-  "plan: two files, one module": [
-   {
-    "files": [
-     "CascadeMemory/Successor/RECOVERIES/gen9-coverage/lean/Audit.lean",
-     "CascadeMemory/Successor/RECOVERIES/gen9-recovery/lean/Audit.lean",
-     "CascadeMemory/Successor/RECOVERIES/register-recovery/lean/Audit.lean"
-    ],
-    "module": "CascadeMemory.Tooling.Audit"
-   }
-  ]
+  "plan: namespace keys that match no declaration of their file": [],
+  "plan: two files, one module": []
  },
- "rules_blocked_by_unmapped": {
-  "CascadeResearch.Histories.Run": [
-   "CascadeResearch.Histories.Run.lpow"
-  ],
-  "Research.B002.Reroot": [
-   "Research.B002.Reroot.reachAll"
-  ]
- },
- "schema": "CE38-ORGANIZATION-SIGMA-REPORT-0",
+ "rules_blocked_by_unmapped": {},
+ "schema": "CE38-ORGANIZATION-SIGMA-REPORT-1",
  "split_opens": [
   {
    "file": "CascadeMemory/Successor/COMMISSIONS/B3-A07/attribution/CriticProbe.lean",
+   "how": "opens every target",
    "kind": "open",
    "line": 46,
    "names": null,
@@ -2186,6 +2039,7 @@
   },
   {
    "file": "CascadeMemory/Successor/COMMISSIONS/B3-A07/attribution/Response.lean",
+   "how": "opens every target",
    "kind": "open",
    "line": 43,
    "names": null,
@@ -2205,13 +2059,14 @@
   },
   {
    "file": "CascadeMemory/Successor/COMMISSIONS/B3-A10/histories/CriticProbe.lean",
+   "how": "one open per target namespace",
    "kind": "open",
    "line": 6,
    "names": [
     "proj_of_all"
    ],
    "namespace": "CascadeResearch.Histories",
-   "stops_a_batch": true,
+   "stops_a_batch": false,
    "targets": [
     "Cascade.Dynamics.Runs",
     "Cascade.Histories.Equivalence",
@@ -2220,6 +2075,7 @@
   },
   {
    "file": "CascadeMemory/Successor/COMMISSIONS/B3-A10/histories/CriticProbe.lean",
+   "how": "opens every target",
    "kind": "open",
    "line": 38,
    "names": null,
@@ -2233,6 +2089,7 @@
   },
   {
    "file": "CascadeMemory/Successor/COMMISSIONS/B3-A10/histories/CriticProbe.lean",
+   "how": "opens every target",
    "kind": "open",
    "line": 444,
    "names": null,
@@ -2246,6 +2103,7 @@
   },
   {
    "file": "CascadeMemory/Successor/COMMISSIONS/B3-A10/histories/RecoveryComplements.lean",
+   "how": "opens every target",
    "kind": "open",
    "line": 10,
    "names": null,
@@ -2259,6 +2117,7 @@
   },
   {
    "file": "CascadeMemory/Successor/COMMISSIONS/B3-A11/synthesis/Formation.lean",
+   "how": "one open per target namespace",
    "kind": "open",
    "line": 42,
    "names": [
@@ -2268,7 +2127,7 @@
     "formed_conservative_iff"
    ],
    "namespace": "CascadeResearch.Histories",
-   "stops_a_batch": true,
+   "stops_a_batch": false,
    "targets": [
     "Cascade.Dynamics.Runs",
     "Cascade.Histories.Equivalence",
@@ -2277,13 +2136,14 @@
   },
   {
    "file": "CascadeMemory/Successor/CriticRR13/Ch10.lean",
+   "how": "one open per target namespace",
    "kind": "open",
    "line": 6,
    "names": [
     "prodS"
    ],
    "namespace": "B1B91Lex",
-   "stops_a_batch": true,
+   "stops_a_batch": false,
    "targets": [
     "Cascade.Assembly.Surgery.Examples.ProductOfBits",
     "Cascade.Observation.PointDetermination.Correspondences"
@@ -2291,13 +2151,14 @@
   },
   {
    "file": "CascadeMemory/Successor/RECOVERIES/B1-A03/Lead.lean",
+   "how": "one open per target namespace",
    "kind": "open",
    "line": 11,
    "names": [
     "prodS"
    ],
    "namespace": "B1B91Lex",
-   "stops_a_batch": true,
+   "stops_a_batch": false,
    "targets": [
     "Cascade.Assembly.Surgery.Examples.ProductOfBits",
     "Cascade.Observation.PointDetermination.Correspondences"
@@ -2305,6 +2166,7 @@
   },
   {
    "file": "CascadeMemory/Successor/RECOVERIES/RR-04/FixedGraph.lean",
+   "how": "one open per target namespace",
    "kind": "open",
    "line": 8,
    "names": [
@@ -2312,7 +2174,7 @@
     "Gr_completes"
    ],
    "namespace": "BookIIR",
-   "stops_a_batch": true,
+   "stops_a_batch": false,
    "targets": [
     "Cascade.Form.LeafClaim.PortionFormulas.OneHolder",
     "Cascade.Organization.Incidence.ExistentialSignatures"
@@ -2320,6 +2182,7 @@
   },
   {
    "file": "CascadeMemory/Successor/RECOVERIES/RR-06/HistoricalWitness.lean",
+   "how": "opens every target",
    "kind": "open",
    "line": 326,
    "names": null,
@@ -2332,13 +2195,14 @@
   },
   {
    "file": "CascadeMemory/Successor/RECOVERIES/RR-14/Critic2.lean",
+   "how": "one open per target namespace",
    "kind": "open",
    "line": 9,
    "names": [
     "prodS"
    ],
    "namespace": "B1B91Lex",
-   "stops_a_batch": true,
+   "stops_a_batch": false,
    "targets": [
     "Cascade.Assembly.Surgery.Examples.ProductOfBits",
     "Cascade.Observation.PointDetermination.Correspondences"
@@ -2346,6 +2210,7 @@
   },
   {
    "file": "CascadeMemory/Successor/RECOVERIES/RelevancePilot/CompareRoutes.lean",
+   "how": "opens every target",
    "kind": "open",
    "line": 3,
    "names": null,
@@ -2358,6 +2223,7 @@
   },
   {
    "file": "CascadeMemory/Successor/RECOVERIES/RelevancePilot/Counting.lean",
+   "how": "opens every target",
    "kind": "open",
    "line": 3,
    "names": null,
@@ -2370,6 +2236,7 @@
   },
   {
    "file": "CascadeMemory/Successor/RECOVERIES/RelevancePilot/HistoricalCounting.lean",
+   "how": "opens every target",
    "kind": "open",
    "line": 237,
    "names": null,
@@ -2382,13 +2249,14 @@
   },
   {
    "file": "CascadeMemory/Successor/Research/A005/SchemaResidual.lean",
+   "how": "one open per target namespace",
    "kind": "open",
    "line": 6,
    "names": [
     "cell"
    ],
    "namespace": "B006.ExperimentOrder",
-   "stops_a_batch": true,
+   "stops_a_batch": false,
    "targets": [
     "Cascade.Inquiry.Issues.ExperimentOrder",
     "Cascade.Inquiry.Schema.OutcomeCells"
@@ -2396,6 +2264,7 @@
   },
   {
    "file": "CascadeMemory/Successor/Research/A010/Courses.lean",
+   "how": "one open per target namespace",
    "kind": "open",
    "line": 4,
    "names": [
@@ -2405,7 +2274,7 @@
     "Run.nil"
    ],
    "namespace": "CascadeResearch.Histories",
-   "stops_a_batch": true,
+   "stops_a_batch": false,
    "targets": [
     "Cascade.Dynamics.Runs",
     "Cascade.Histories.Equivalence",
@@ -2414,6 +2283,7 @@
   },
   {
    "file": "CascadeMemory/Successor/Research/A010/CoursesSim.lean",
+   "how": "one open per target namespace",
    "kind": "open",
    "line": 3,
    "names": [
@@ -2423,7 +2293,7 @@
     "Run.nil"
    ],
    "namespace": "CascadeResearch.Histories",
-   "stops_a_batch": true,
+   "stops_a_batch": false,
    "targets": [
     "Cascade.Dynamics.Runs",
     "Cascade.Histories.Equivalence",
@@ -2432,6 +2302,7 @@
   },
   {
    "file": "CascadeMemory/Successor/Research/A010/CriticProbes.lean",
+   "how": "one open per target namespace",
    "kind": "open",
    "line": 7,
    "names": [
@@ -2441,7 +2312,7 @@
     "Run.nil"
    ],
    "namespace": "CascadeResearch.Histories",
-   "stops_a_batch": true,
+   "stops_a_batch": false,
    "targets": [
     "Cascade.Dynamics.Runs",
     "Cascade.Histories.Equivalence",
@@ -2450,6 +2321,7 @@
   },
   {
    "file": "CascadeMemory/Successor/Research/A010/JointReturn.lean",
+   "how": "one open per target namespace",
    "kind": "open",
    "line": 5,
    "names": [
@@ -2463,7 +2335,7 @@
     "Run.append"
    ],
    "namespace": "CascadeResearch.Histories",
-   "stops_a_batch": true,
+   "stops_a_batch": false,
    "targets": [
     "Cascade.Dynamics.Runs",
     "Cascade.Histories.Equivalence",
@@ -2472,6 +2344,7 @@
   },
   {
    "file": "CascadeMemory/Successor/Research/AndOrDecision.lean",
+   "how": "opens every target",
    "kind": "open",
    "line": 471,
    "names": null,
@@ -2484,6 +2357,7 @@
   },
   {
    "file": "CascadeMemory/Successor/Research/B002/CriticProbe.lean",
+   "how": "opens every target",
    "kind": "open",
    "line": 6,
    "names": null,
@@ -2496,6 +2370,7 @@
   },
   {
    "file": "CascadeMemory/Successor/Research/B002/Reroot.lean",
+   "how": "opens every target",
    "kind": "open",
    "line": 20,
    "names": null,
@@ -2508,6 +2383,7 @@
   },
   {
    "file": "CascadeMemory/Successor/Research/B002/RerootTests.lean",
+   "how": "opens every target",
    "kind": "open",
    "line": 6,
    "names": null,
@@ -2520,6 +2396,7 @@
   },
   {
    "file": "CascadeMemory/Successor/Research/B006/Critic/ExpOrderProbe.lean",
+   "how": "opens every target",
    "kind": "open",
    "line": 12,
    "names": null,
@@ -2532,6 +2409,7 @@
   },
   {
    "file": "CascadeMemory/Successor/Research/B022Critic/WholesReview.lean",
+   "how": "opens every target",
    "kind": "open",
    "line": 23,
    "names": null,
@@ -2545,13 +2423,14 @@
   },
   {
    "file": "CascadeMemory/Successor/Research/B022Critic2/PoolingForms.lean",
+   "how": "one open per target namespace",
    "kind": "open",
    "line": 6,
    "names": [
     "pool"
    ],
    "namespace": "CascadeResearch.Wholes",
-   "stops_a_batch": true,
+   "stops_a_batch": false,
    "targets": [
     "Cascade.Answer.Readings.Pooling",
     "Cascade.Organization.Correspondence.Wholes",
@@ -2560,13 +2439,14 @@
   },
   {
    "file": "CascadeMemory/Successor/Research/B041/FerrersSplitWitness.lean",
+   "how": "one open per target namespace",
    "kind": "open",
    "line": 19,
    "names": [
     "Pres1"
    ],
    "namespace": "CascadeResearch.Wholes",
-   "stops_a_batch": true,
+   "stops_a_batch": false,
    "targets": [
     "Cascade.Answer.Readings.Pooling",
     "Cascade.Organization.Correspondence.Wholes",
@@ -2575,13 +2455,14 @@
   },
   {
    "file": "CascadeMemory/Successor/Research/B041/StableDescent.lean",
+   "how": "one open per target namespace",
    "kind": "open",
    "line": 36,
    "names": [
     "Pres1"
    ],
    "namespace": "CascadeResearch.Wholes",
-   "stops_a_batch": true,
+   "stops_a_batch": false,
    "targets": [
     "Cascade.Answer.Readings.Pooling",
     "Cascade.Organization.Correspondence.Wholes",
@@ -2590,6 +2471,7 @@
   },
   {
    "file": "CascadeMemory/Successor/Research/B041/StableDescent.lean",
+   "how": "one open per target namespace",
    "kind": "open",
    "line": 564,
    "names": [
@@ -2597,7 +2479,7 @@
     "Zigzag"
    ],
    "namespace": "B3A06.Critic",
-   "stops_a_batch": true,
+   "stops_a_batch": false,
    "targets": [
     "Cascade.Assembly.Surgery.Zigzag",
     "Cascade.Observation.Filtering.Counterexamples"
@@ -2605,6 +2487,7 @@
   },
   {
    "file": "CascadeMemory/Successor/Research/B048/BlockReturns.lean",
+   "how": "one open per target namespace",
    "kind": "open",
    "line": 26,
    "names": [
@@ -2618,7 +2501,7 @@
     "proj_proj"
    ],
    "namespace": "CascadeResearch.Histories",
-   "stops_a_batch": true,
+   "stops_a_batch": false,
    "targets": [
     "Cascade.Dynamics.Runs",
     "Cascade.Histories.Equivalence",
@@ -2627,13 +2510,14 @@
   },
   {
    "file": "CascadeMemory/Successor/Research/B048/BlockReturnsDLTS.lean",
+   "how": "one open per target namespace",
    "kind": "open",
    "line": 23,
    "names": [
     "proj"
    ],
    "namespace": "CascadeResearch.Histories",
-   "stops_a_batch": true,
+   "stops_a_batch": false,
    "targets": [
     "Cascade.Dynamics.Runs",
     "Cascade.Histories.Equivalence",
@@ -2642,13 +2526,14 @@
   },
   {
    "file": "CascadeMemory/Successor/Research/B048/OneSharedPartialRuns.lean",
+   "how": "one open per target namespace",
    "kind": "open",
    "line": 23,
    "names": [
     "proj"
    ],
    "namespace": "CascadeResearch.Histories",
-   "stops_a_batch": true,
+   "stops_a_batch": false,
    "targets": [
     "Cascade.Dynamics.Runs",
     "Cascade.Histories.Equivalence",
@@ -2657,6 +2542,7 @@
   },
   {
    "file": "CascadeMemory/Successor/Research/B048/OrderedCuts.lean",
+   "how": "one open per target namespace",
    "kind": "open",
    "line": 39,
    "names": [
@@ -2668,7 +2554,7 @@
     "proj_nil"
    ],
    "namespace": "CascadeResearch.Histories",
-   "stops_a_batch": true,
+   "stops_a_batch": false,
    "targets": [
     "Cascade.Dynamics.Runs",
     "Cascade.Histories.Equivalence",
@@ -2677,13 +2563,14 @@
   },
   {
    "file": "CascadeMemory/Successor/Research/B048/ReturnGradesExamples.lean",
+   "how": "one open per target namespace",
    "kind": "open",
    "line": 22,
    "names": [
     "proj"
    ],
    "namespace": "CascadeResearch.Histories",
-   "stops_a_batch": true,
+   "stops_a_batch": false,
    "targets": [
     "Cascade.Dynamics.Runs",
     "Cascade.Histories.Equivalence",
@@ -2692,6 +2579,7 @@
   },
   {
    "file": "CascadeMemory/Successor/Research/B048/UnavoidableCuts.lean",
+   "how": "one open per target namespace",
    "kind": "open",
    "line": 27,
    "names": [
@@ -2705,7 +2593,7 @@
     "proj_proj"
    ],
    "namespace": "CascadeResearch.Histories",
-   "stops_a_batch": true,
+   "stops_a_batch": false,
    "targets": [
     "Cascade.Dynamics.Runs",
     "Cascade.Histories.Equivalence",
@@ -2714,13 +2602,14 @@
   },
   {
    "file": "CascadeMemory/Successor/Research/ChoicePredecessor/FiniteWitness.lean",
+   "how": "one open per target namespace",
    "kind": "open",
    "line": 268,
    "names": [
     "rviabChoice"
    ],
    "namespace": "B3A11.Critic",
-   "stops_a_batch": true,
+   "stops_a_batch": false,
    "targets": [
     "Cascade.ChoiceSystem.Viability",
     "Cascade.Excursion.Hiding.Counterexamples"
@@ -2728,6 +2617,7 @@
   },
   {
    "file": "CascadeMemory/Successor/Research/CriticB033/CreativeSupplyField.lean",
+   "how": "opens every target",
    "kind": "open",
    "line": 17,
    "names": null,
@@ -2741,6 +2631,7 @@
   },
   {
    "file": "CascadeMemory/Successor/Research/CriticB033/PlacementEntailment.lean",
+   "how": "opens every target",
    "kind": "open",
    "line": 13,
    "names": null,
@@ -2754,13 +2645,14 @@
   },
   {
    "file": "CascadeMemory/Successor/Research/PumpDuties.lean",
+   "how": "one open per target namespace",
    "kind": "open",
    "line": 31,
    "names": [
     "criterion_as_admission"
    ],
    "namespace": "CascadeResearch.A07",
-   "stops_a_batch": true,
+   "stops_a_batch": false,
    "targets": [
     "Cascade.Correspondence.Transfer.PresentationTransport",
     "Cascade.Reference.Designation.Change",
@@ -2775,6 +2667,7 @@
   },
   {
    "file": "CascadeMemory/Successor/Research/RankedRuns/BookMagazine.lean",
+   "how": "one open per target namespace",
    "kind": "open",
    "line": 101,
    "names": [
@@ -2782,7 +2675,7 @@
     "bookOn"
    ],
    "namespace": "B3A13.Change.Table",
-   "stops_a_batch": true,
+   "stops_a_batch": false,
    "targets": [
     "Cascade.Inquiry.ChangeVersusRevision.Examples.BookTable",
     "Cascade.Inquiry.ChangeVersusRevision.Examples.MagazineTable"
@@ -2814,10 +2707,6 @@
   "B3A08.Critic": [
    "Cascade.Form.Splits.Closure.Counterexamples",
    "Cascade.Form.Splits.ProductHull"
-  ],
-  "B3A08.Feedback.SlopeAgg": [
-   "Cascade.Feedback.Balance.SlopeAgg",
-   "Cascade.Feedback.SlopeAgg"
   ],
   "B3A11.Critic": [
    "Cascade.ChoiceSystem.Viability",
@@ -3158,58 +3047,6 @@
    "subject": "withdrawal"
   }
  ],
- "unmapped": {
-  "Research/A003/DirectionalRefinement.lean": [
-   "Cascade.Fml.mapOrg",
-   "Cascade.Fml.orgOK"
-  ],
-  "Research/A010/JointReturn.lean": [
-   "CascadeResearch.Histories.Run.lpow"
-  ],
-  "Research/B002/CriticProbe.lean": [
-   "«command#critic_scan__»"
-  ],
-  "Research/B002/CutTree.lean": [
-   "«command#b002_scan__»",
-   "«command#b002_scan_expect_hit__»"
-  ],
-  "Research/B002/RerootTests.lean": [
-   "Research.B002.Reroot.reachAll",
-   "Research.B002.Reroot.reachAll.go",
-   "«command#reroot_scan__»"
-  ],
-  "Research/B041/StableDescent.lean": [
-   "CascadeResearch.Wholes.Pres1.restrict"
-  ],
-  "Research/BoundedStoreBalance/ContributorOverlap.lean": [
-   "overlap",
-   "some_branch_twice",
-   "two_needed"
-  ],
-  "Research/BoundedStoreBalance/WindowCheck.lean": [
-   "INF",
-   "check2",
-   "check3",
-   "checkInst",
-   "formulaMin",
-   "go",
-   "hist",
-   "irange",
-   "pairsOf",
-   "sumR",
-   "totalH",
-   "windowOK",
-   "windowsOK"
-  ],
-  "Research/EqvGenInvariant.lean": [
-   "eq_of_eqvGen"
-  ],
-  "Research/Fibres.lean": [
-   "fibres"
-  ],
-  "Research/RR21/Ladder.lean": [
-   "descLen",
-   "ladder"
-  ]
- }
+ "unmapped": {},
+ "unmapped_but_moved": []
 }
