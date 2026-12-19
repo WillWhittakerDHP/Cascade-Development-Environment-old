@@ -2022,10 +2022,14 @@ def set_aside(state, items, authority, store=None, jobs=2, setup=None, inject=No
         if moved_badly and failure is None:
             failure = ("bytes", [f"{t}: not byte-identical to the file set aside" for t in moved_badly])
         a_facts = engine().load_facts(state.dump)
-        drop = {i["old_module"] for i in plan_items if not i["compiled"]}
+        # what leaves the population: everything set aside but a compiled file the remaining population imports
+        # (that one stays in the graph, fixed, under its module map)
+        for i in plan_items:
+            i["in_build"] = bool(i["compiled"]) and i["dst_rel"] in b_state.g
+        drop = {i["old_module"] for i in plan_items if not i["in_build"]}
         a_rest = restrict_facts(a_facts, drop)
         b_facts = engine().load_facts(b_dump)
-        mods = {i["old_module"]: i["new_module"] for i in plan_items if i["compiled"] and i["new_module"] != i["old_module"]}
+        mods = {i["old_module"]: i["new_module"] for i in plan_items if i["in_build"] and i["new_module"] != i["old_module"]}
         entry = {"schema": LEDGER_SCHEMA, "kind": "remove", "mapping": {"declarations": [], "modules": mods}}
         config = None
         if a_rest.failures:
@@ -2085,7 +2089,8 @@ def set_aside(state, items, authority, store=None, jobs=2, setup=None, inject=No
                       "facts_digest": a_facts.facts_digest, "layout": state.layout.describe()},
              "head": {"facts_digest": b_facts.facts_digest, "build": tree.read_json(state.out / "BUILD.json").get("rows")},
              "mapping": {"declarations": [], "modules": mods}, "removals": removals, "witnesses": [],
-             "set_aside": [{k: i[k] for k in ("from", "to", "reason", "sha256", "compiled", "old_module", "new_module")}
+             "set_aside": [{k: i[k] for k in ("from", "to", "reason", "sha256", "compiled", "in_build", "old_module",
+                                              "new_module")}
                            for i in plan_items],
              "evidence": {"verification": {"certified": True, "check": result.get("check"),
                                            "result_digest": tree.digest_obj(res["verification"]),

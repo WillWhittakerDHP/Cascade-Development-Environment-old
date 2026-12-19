@@ -362,6 +362,7 @@ class RelocationTest(unittest.TestCase):
                  {"from": S + "Pinned/P/B.lean", "to": "CascadeMemory/Pinned/P/B.lean", "reason": "pinned"},
                  {"from": S + "Tools/Same.lean", "to": "CascadeMemory/Tooling/Same.lean", "reason": "tooling"},
                  {"from": S + "Old/Hist.lean", "to": "CascadeMemory/History/Old/Hist.lean", "reason": "history"},
+                 {"from": S + "Tools/Lone.lean", "to": "CascadeMemory/Tooling/Lone.lean", "reason": "tooling"},
                  {"from": S + "Old/Broken.lean", "to": "CascadeMemory/Controls/Broken.lean", "reason": "negative control"}]
         res = f.set_aside(self.setup, items)
         self.assertEqual(res["status"], "kept", json.dumps(res, indent=1, default=str)[:5000])
@@ -377,6 +378,8 @@ class RelocationTest(unittest.TestCase):
         entry = f.store.entries()[-1]
         self.assertEqual(entry["kind"], "remove")
         self.assertIn({"name": "hist", "module": "Old.Hist", "reason": "history"}, entry["removals"])
+        # tooling nothing imports leaves the graph (compiled only when imported): its declarations leave the population
+        self.assertIn({"name": "lone", "module": "Tools.Lone", "reason": "tooling"}, entry["removals"])
         self.assertEqual(entry["mapping"]["modules"], {"Tools.Same": "CascadeMemory.Tooling.Same"})
         self.assertTrue(all("sha256" in i for i in entry["set_aside"]))
         # fixed files are compiled and read, outside the population
@@ -447,6 +450,7 @@ SET_ASIDE.update({
     "CascadeMemory/Successor/Tools/Same.lean": "namespace Tools\ndef Same (a b : Prop) : Prop := a = b\nend Tools\n",
     "CascadeMemory/Successor/Alg/Check.lean": "import Tools.Same\nexample : Tools.Same True True := rfl\n",
     "CascadeMemory/Successor/Old/Hist.lean": "def hist : Nat := 3\n",
+    "CascadeMemory/Successor/Tools/Lone.lean": "def lone : Nat := 4\n",
     "CascadeMemory/Successor/Old/Broken.lean": "def broken : Nat := \"x\"\n"})
 COMPILED = {"CascadeMemory/Pinned": "CascadeMemory", "CascadeMemory/Tooling": ".", "CascadeMemory/Inherited": "."}
 DEST_EXCLUDE = ["Controls", "History", "Inherited", "Pinned", "Tooling", "consolidation", "subjects"]
