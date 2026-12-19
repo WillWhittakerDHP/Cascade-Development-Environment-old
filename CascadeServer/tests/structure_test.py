@@ -82,6 +82,21 @@ st_in = ST.Stmt("I", ["A", "d", "Nat", ["@", "Not", A("Nat", app("Eq", "Nat", 0,
 check(not any(ST.match(ST.freeze(app("Eq", "Nat", ["x", 0], ["x", 1])), u, {}, {0, 1})
               for u in ST.subterms(st_in.concl)), "a pattern variable never captures an inner bound variable")
 
+# ...but a written pattern searched anywhere reaches inside binders, as Loogle does (CE-38): ?x = ?y finds k = n
+ix_in = ST.StructIndex([("I", st_in.tree if hasattr(st_in, "tree") else ["A", "d", "Nat", ["@", "Not",
+                        A("Nat", app("Eq", "Nat", 0, 1))]], {})])
+check([w for _, w in ix_in.pattern(app("Eq", "Nat", ["x", 0], ["x", 1]), 2)] == ["subterm"],
+      "pattern search matches a subterm under an inner binder (k = n inside ∀ k)")
+check(ST.instance_of(ST.Stmt("E", A("Nat", A("Nat", app("Eq", "Nat", 1, 0)))), st_in) is None,
+      "related (instance_of) is unchanged: no instance through an inner binder")
+# a pattern variable in head position stands for the function part: ?P ?x against R c d binds ?P := R c, ?x := d
+sub = {}
+check(ST.match(("@~", ("x", 0), ("x", 1)), ("@", "R", "c", "d"), sub, {0, 1}) and sub == {0: ("@", "R", "c"), 1: "d"},
+      "?P ?x matches R c d with ?P := R c (before: ?P := R, then d against ?x only)")
+sub = {}
+check(ST.match(("@~", "R", ("x", 1)), ("@", "R", "c", "d"), sub, {1}) and sub == {1: "d"},
+      "a constant head still skips the leading (implicit) arguments")
+
 # written patterns
 res = lambda n: {"mul": "HMul.hMul"}.get(n, n)
 pt, nv = ST.parse_pattern("?a + ?b = ?b + ?a", res)
