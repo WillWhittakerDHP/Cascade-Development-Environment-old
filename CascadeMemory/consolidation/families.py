@@ -288,11 +288,28 @@ class Analysis:
 
     # -- which declaration an auxiliary belongs to
 
+    @staticmethod
+    def generated(d):
+        """Lean generated it for another declaration (facts v2 `own.kind`; the legacy `auxiliary` for an older dump).
+        A name never decides this: see Dump.lean `ownOf`."""
+        own = d.get("own")
+        return own["kind"] == "generated" if own else bool(d.get("auxiliary"))
+
+    @staticmethod
+    def owner(d):
+        """The declaration a generated row belongs to, or the candidate owner of an `ambiguous` one (no range of
+        its own and no record in Lean: it has no source to keep apart from that owner's).  An `authored` row
+        has none, whatever its name."""
+        own = d.get("own")
+        if own is None:
+            return d.get("parent")
+        return own.get("parent") if own["kind"] != "authored" else None
+
     def _roots(self):
         pop, D = self.pop, self.pop.decls
         parent = [None] * len(D)
         for d in D:
-            p = d.get("parent")
+            p = self.owner(d)
             if p:
                 i = pop.resolve(p, d["unit"])
                 if i is not None and i != d["i"] and D[i]["unit"] == d["unit"]:
@@ -312,7 +329,7 @@ class Analysis:
                     stack.pop()
                 while stack and not (stack[-1][0] <= start and end <= stack[-1][1]):
                     stack.pop()
-                if stack and (stack[-1][0], stack[-1][1]) != (start, end) and not stack[-1][2]["auxiliary"]:
+                if stack and (stack[-1][0], stack[-1][1]) != (start, end) and not self.generated(stack[-1][2]):
                     parent[d["i"]] = stack[-1][2]["i"]
                     d["generated_in"] = stack[-1][2]["name"]
                 else:
@@ -328,7 +345,7 @@ class Analysis:
 
     def top(self, d):
         """A declaration someone wrote and could delete: no auxiliary, no constructor, projection or recursor."""
-        return self.root[d["i"]] == d["i"] and not d["auxiliary"] and d["kind"] not in ("constructor", "recursor", "quot")
+        return self.root[d["i"]] == d["i"] and not self.generated(d) and d["kind"] not in ("constructor", "recursor", "quot")
 
     # -- who uses what (auxiliaries folded into the declaration they belong to, on both sides)
 
