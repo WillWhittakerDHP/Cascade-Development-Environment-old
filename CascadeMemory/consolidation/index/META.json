@@ -440,7 +440,7 @@
  "files": {
   "REPORT.md": {
    "bytes": 2705,
-   "sha256": "6aacf9d01caf0ec43d6fae5d5f1f9b36244da8a1a66a02d5873e511a240d676f"
+   "sha256": "a13733ec23770ed250b28c302eda1b2fb1958ecdfd702781f9c59a058694641c"
   },
   "declarations.000.json": {
    "bytes": 1499918,
@@ -475,7 +475,7 @@
    "sha256": "17f48ddb3c36a513ee7a1b0a8589e2d9e94dcb3a6794724084f2fd7fb7eee932"
   }
  },
- "generated_at": "2026-12-19T15:08:06Z",
+ "generated_at": "2026-12-19T16:53:15Z",
  "left_out": {
   "applied": false,
   "declarations": 0,
@@ -508,7 +508,7 @@
   "reader": "fd2531977fdf84466b81858db3671512e8333132695263ad25ef1a8023b2ef9d",
   "residuals_sha256": "a5a750e0c7f11db84b335fa73eca27527ac9dabbd3b63552e197e21b57de54da",
   "revision": "938a6ad83ba9d847727de95da14734a21f0cfed3",
-  "revision_note": "CE-38 integration: facts v2 dump of this revision's tree, the 46 workspace-derived units included (Owner, 19 Dec 2026); the compression account is CE-36's last (consolidation/account.json)",
+  "revision_note": "CE-38 integration: facts v2 dump of this revision's tree, the 46 workspace-derived units included (Owner, 19 Dec 2026); the compression account is CE-36's last (consolidation/account.json); families regenerated with the CE-38 routine's families.py (an older dump's row whose parent does not contain its range is authored)",
   "survivors_sha256": "2bae48beaf6819f3b0eb14abdf47b495d062b435a7735a5ab8da47fdd53b40c2",
   "tree_build": {
    "artifacts": [
@@ -1368,6 +1368,6 @@
  "tools": {
   "Dump.lean": "8acd88e885a11fb5c86310bbd1f4212f539beeeb6c30904ec11d69669050a905",
   "equivalences.py": "9767ef83cbe898958102da8647c4acc42f3651b72f0cf52ebd446cba029baf0b",
-  "families.py": "8e445ab041ce545ea08e3eff49a34a15424a0d4c3369d46e98fe2fd3c49b5e91"
+  "families.py": "a71e6334f179c9122908a095f1d6818f0028beba70b78b6638ac1107f85e9b92"
  }
 }

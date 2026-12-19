@@ -462,6 +462,48 @@ class ComparisonTest(unittest.TestCase):
         finally:
             shutil.rmtree(tmp)
 
+    def test_declaration_replaced_by_expression_needs_checked_recovery(self):
+        """Modelled on the four B3-A01/B3-A10 pairs: `descB` became the expression `flip connects`."""
+        rows = [row("connects", "definition", ("DC", ["Nat"]), ("VC", ["Nat"])),
+                row("descB", "definition", ("DB", ["Nat"]), ("VB", ["Nat"])),
+                row("B_of_A", "theorem", ("S", ["Eq", "descB"]), ("P", ["rfl"]))]
+        b_rows = [rows[0], row("B_of_A", "theorem", ("S'", ["Eq", "flip", "connects"]), ("P", ["rfl"]))]
+        ex = NAT + [ext("flip")]
+        ev = {"kind": "restate", "mapping": {"replacements": {"descB": "flip connects"}}}
+        res = C.compare(facts(rows, ex), facts(b_rows, ex), ev)
+        self.assertEqual(cls(res, "B_of_A"), "unresolved:migration_evidence_missing")   # not M0/M1, not M3
+        self.assertEqual(rec(res, "descB")["accounting"], "replaced_by_expression")
+        w = witness(rows[2], b_rows[1], direction="both_ways", transformation=("application", "definitional"))
+        w["bridges"] = [{"replaces": "descB", "statement": "descB = flip connects", "proof": "rfl",
+                         "definitional": True}]
+        w.pop("id")
+        w["id"] = C.digest_obj(w)[:16]
+        res = C.compare(facts(rows, ex), facts(b_rows, ex), dict(ev, witnesses=[w]))
+        self.assertEqual(cls(res, "B_of_A"), "M2")
+        self.assertEqual(rec(res, "descB")["replacement_checked_by"], [w["id"]])
+        self.assertTrue(res["finding"]["complete"])
+
+    def test_four_pairs_recorded_evidence(self):
+        """The recorded run at 42bdec58 (evidence/four-pairs-m2.json): M2 with checked witnesses, unresolved
+        without them."""
+        doc = json.loads((HERE.parent / "evidence" / "four-pairs-m2.json").read_text(encoding="utf-8"))
+        names = ["Cascade.State.Accounts." + n for n in ("B_of_A", "closed_absent_collapse_B",
+                                                         "B_determines_A_of_noClosed", "different_changes_same_later")]
+        wit = {w["id"]: w for w in doc["ledger"]["witnesses"]}
+        with_w = {r["name"]: r for r in doc["comparison_with_witnesses"]["records"]}
+        without = {r["name"]: r for r in doc["comparison_without_witnesses"]["records"]}
+        for n in names:
+            self.assertEqual(with_w[n]["class"], "M2")
+            w = wit[with_w[n]["witness"]]
+            self.assertIsNone(C._Witnesses.sound(w))
+            self.assertEqual(w["direction"], "both_ways")
+            self.assertEqual([(b["statement"], b["proof"], b["definitional"]) for b in w["bridges"]],
+                             [("descB = flip connects", "rfl", True)])
+            self.assertEqual((without[n]["status"], without[n]["reason"]["kind"]),
+                             ("unresolved", "migration_evidence_missing"))
+        self.assertEqual(doc["comparison_with_witnesses"]["coverage"]["unresolved"], 0)
+        self.assertTrue(doc["comparison_with_witnesses"]["finding"]["complete"])
+
     # ------------------------------------------------------------------ boundary fixtures (Toolchain changes)
 
     def boundary_pair(self):
@@ -712,6 +754,8 @@ theorem str (n : Nat) (h : 0 < n) (_h5 : 5 < n) : n = n := rfl
 theorem rev (n : Nat) : n = n := rfl
 theorem arb : 2 = 2 := rfl
 theorem dir (a b : Nat) (h : a = b) : b = a := h.symm
+theorem succ (n : Nat) : n + 1 = n + 1 := rfl
+theorem vac (n : Nat) : (False → n = n) ∧ (False → n = n) := ⟨fun _ => rfl, fun _ => rfl⟩
 def f (n : Nat) : Nat := n + 1
 def Q : Prop := 2 + 2 = 4
 def Sat {α : Type} (p : α → Prop) : Prop := ∀ x, p x
@@ -800,6 +844,22 @@ class RecoveryLeanTest(unittest.TestCase):
         self.assertIn("unused citation", whys[1])
         self.assertEqual(out["check"]["failure"], "detected")
         self.assertIn("no proof of inequivalence", out["rejected"][0]["establishes"])
+
+    def test_closed_premise_discharged_outright_but_not_from_a_non_binder_hypothesis(self):
+        """Owner's ruling (CE-38 step 3): a proof argument that uses no hypothesis of the adapter's context proves
+        the instantiated premise outright and is accepted, recorded as `discharged_outright`; one built from a
+        local hypothesis that is not an old binder (here `hf`, introduced at the conclusion) is still refused."""
+        out = self.run_requests([
+            {"old": {"name": "O.succ", "statement": "∀ (n : Nat), n + 1 = n + 1"}, "new": "N.weak",
+             "adapter": "fun n => N.weak (n + 1) (Nat.succ_pos n)"},
+            {"old": {"name": "O.vac", "statement": "∀ (n : Nat), (False → n = n) ∧ (False → n = n)"}, "new": "N.weak",
+             "adapter": "fun n => ⟨fun hf => N.weak n hf.elim, fun hf => N.weak n hf.elim⟩"}])
+        self.assertEqual(len(out["witnesses"]), 1, out["rejected"])
+        w = out["witnesses"][0]
+        self.assertIn("discharged_outright", w["transformation"])
+        self.assertIn(w["discharged_outright"][0]["premise"], ("0 < n + 1", "0 < n.succ"))   # as the proof states it
+        self.assertEqual(len(out["rejected"]), 1)
+        self.assertIn("built with False.elim, not from the old binders", " ".join(out["rejected"][0]["why"]))
 
     def test_reject_reverse_only_weakening(self):
         out = self.run_requests([{"old": {"name": "O.rev", "statement": "∀ (n : Nat), n = n"}, "new": "N.weak"},

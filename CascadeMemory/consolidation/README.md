@@ -181,12 +181,41 @@ facts digests and tool digests it was made on. Applying or verifying it against 
 inserted so that its digests are the facts' digests). For a theorem, the adapter must apply the new result at the old
 binders. Allowed are instantiation, pairing and projections (currying and uncurrying), abstraction, application of
 a hypothesis, `Iff.mp`/`Iff.mpr`, projections of the conclusion and dropped premises. Arbitrary proofs, unused
-citations, `sorry` and the deleted result are rejected. A converse adapter makes the witness `both_ways`. For a
+citations, `sorry` and the deleted result are rejected. A proof argument that uses no hypothesis of the adapter's
+context is also accepted (Owner's ruling, CE-38 step 3). It may use only binders it introduces itself and the data
+binders that fix its proposition, as in `fun h : False => h.elim` for the premise `False → 0 < n` of `A False`. Such
+an argument proves the instantiated premise outright, which only strengthens the recovered use. The witness
+records it as `discharged_outright`, with the premise as the proof states it. A proof built with a constant from a
+hypothesis of the context is still refused, whether that hypothesis is an old binder or one introduced elsewhere.
+A converse adapter makes the witness `both_ways`. For a
 definition, a pointwise `=` or `↔` must be proved at the old definition's own parameters. Extra binders become the
 witness's recorded `constraints`, which must equal the declared ones, so a dropped `[Nonempty α]` is refused. A
 `both_ways` witness with constraints is not interchangeability for dependents. An `Iff.intro` whose direction
 ignores its hypothesis is a bare iff between proved propositions and is refused. The printed old statement must be
 A's under σ, and the new one B's. A rejection establishes nothing about inequivalence.
+
+**A declaration replaced by an expression.** A ledger's `mapping.replacements` (`{"descB": "flip connects"}`)
+records a declaration that has no successor name because the head uses an expression in its place. That declaration
+is M3 with accounting `replaced_by_expression`. Its replacement is shown, along with the witnesses that check it.
+A statement that uses it cannot be decided by structure: without a witness it is unresolved
+(`migration_evidence_missing`), never M0, M1 or M3. A `recover` request can rebuild the replaced declaration from
+source (`defs`). The rebuilt declaration's type and body digests must be A's under σ; an abstracted `_proof_n`
+counts by position only. The request can also add `bridges` (`descB = flip connects`) that are proved by
+definitional unfolding alone. The old statement is then written with the rebuilt declaration and recovered as usual.
+
+*The four pairs at 42bdec58* ([evidence/four-pairs-m2.json](evidence/four-pairs-m2.json)) were first reported by
+the facts engineer. They are `B_of_A`, `closed_absent_collapse_B`, `B_determines_A_of_noClosed` and
+`different_changes_same_later`, in B3-A01's `preparation/Accounts.lean` against B3-A10's transfer copy
+`histories/TransferAccounts.lean`. No pair shares a digest, because A01 states them with `descB` and A10 with
+`flip connects`; the finder was right by its own rule. I built only the 15 modules involved, with `-j 1`, in a
+disposable worktree of 42bdec58, and dumped A = {Stages, Accounts} and B = {Transfer, TransferAccounts} with facts
+v2. σ moves the namespace `Cascade.State` to `CascadeResearch.Transfer.State` and records `descB`, `atReportTime`
+and `atEvalTime` as replaced by `flip connects`, `leaksAt _ 0` and `leaksAt _ 1`. It also records three removals
+that the copies' docstrings give. Results without witnesses: the four pairs and A10's two `readings_*` theorems
+are unresolved. Results with the six witnesses from `compare.py recover`: all six are **M2, checked both ways**.
+Each adapter applies the A10 theorem, and its converse applies the A01 statement, both by `rfl` unfolding of the
+rebuilt definition. The comparison is then complete: 194 M1, 6 M2, 7 M3 (3 recorded removals, 3 replaced
+definitions, one equation lemma of `descB`) and 0 unresolved.
 
 ```
 compare.py run --a FACTS --b FACTS [--evidence LEDGER ...] [--legacy DIR] [--config FILE] [--out DIR] [--json]
@@ -547,7 +576,26 @@ stops as no progress. The checkpoint keeps the merges of such a round, and a lat
 and ledgers does not count them as supported: it lists them as `tried in LABEL round N and taken back: <the
 engine's reason>` and ends `blocked`, because each needs a hand merge or an entry in `ledger/kept.json`. A change
 to any Lean file of the tree, to a ledger, to `negative_controls.json` or to the tools makes them count as
-supported again. When no supported
+supported again.
+
+**Withdrawals (CE-38).** When a trial fails, the engine keeps the rendered text and every message Lean gave for it
+(warnings included, such as an unused simp argument) under `.work/consolidation/consolidate/trials/LABEL/itN/`, maps
+each error to the declaration that holds it and withdraws only the live merges that declaration depends on
+(`suspected`); merges stated over a withdrawn one follow it (`dependent`, with the predecessor named); a failure no
+declaration can be placed in withdraws every merge touching the file (`precautionary`). Names printed in a goal
+display or bound in the failing proof establish nothing. An `Ambiguous term` error (an opened survivor meeting a
+root declaration the removed local one used to shadow) is repaired by writing the name in full. Each withdrawal
+carries its *basis*: the facts of the copy, the survivor, the failing declaration and what it depends on, the names
+in those files that could shadow them, the tools and the build. Withdrawals are recorded from every round, kept
+edits or not; while a basis is unchanged neither `plan` nor `apply` counts that merge as supported or tries it again,
+and a run that kept edits and left such merges ends `blocked` with them counted (decision 83). A changed proof,
+shadowing name, instance, attribute, engine or build reopens exactly the merges that rest on it; an unrelated edit in
+the same file does not. Before compiling, a merge is refused when an authored declaration under its name (`Slot.inst`
+beside `Slot`) is not merged with it, and when copy and survivor differ in `simp`, instance status or priority,
+reducibility or `ext`. After a round, every declaration read before must be read after or be a deletion the ledger
+names; an unaccounted disappearance stops the round even when every survivor compiles unchanged. `account.py
+residuals` writes `withdrawals.json` from the ledgers. CE-36's failing replay and its repair are in
+`evidence/ce38-g-replay/`. When no supported
 merge is left, the account and the index are refreshed.
 
 **What a stop leaves unsaid elsewhere.** A run that stops, or that holds only part of the tree, does not refresh
