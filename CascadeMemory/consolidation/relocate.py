@@ -189,6 +189,16 @@ def module_derived(name, old_mod, new_mod, kind=None, clash_root=None):
     return out
 
 
+# an auxiliary macro, elaborator or unexpander declaration: `_aux_<module>___<tag>_<name>_<n>`, where <name> is the
+# syntax kind (macro_rules, elab_rules) or the constant a notation unfolds to (unexpand), flattened with `_`
+AUX_NAME = re.compile(r"^(_aux_.*?___[A-Za-z]+_)(.+)_(\d+)$")
+
+
+def flat(name):
+    """A name flattened as Lean writes it inside an auxiliary name: its components joined with `_`."""
+    return "_".join(parts(name))
+
+
 def namespaces_of(names):
     out = set()
     for n in names:
@@ -284,6 +294,10 @@ class Expansion:
         self.how = {}
         self.new = {}                   # name -> new name (rows of A)
         by_name = {r["name"]: r for r in rows}
+        self.flat = {}                  # flattened name -> name, for the names auxiliary names embed (None: ambiguous)
+        for r in rows:
+            k = flat(r["name"])
+            self.flat[k] = r["name"] if k not in self.flat else None
         explicit_base = {}
         for old, new in spec["declarations"].items():
             explicit_base[old] = new
@@ -354,6 +368,10 @@ class Expansion:
             return explicit[name], "explicit"
         mod, base = unmangle(name)
         nb, how = self._base(base, r, explicit, by_name)
+        embedded = self._embedded(nb, explicit, by_name)
+        if embedded != nb:
+            nb, how = embedded, (how + "; " if how != "identity" else "") + "embeds a renamed name"
+            self.derived.add(name)
         clash_root = None
         if r.get("module") and parts(base)[-1].startswith("inst"):
             suf = "_" + lower_first(parts(r["module"])[0])
@@ -368,6 +386,22 @@ class Expansion:
             nm = self.module(mod)
             return f"_private.{nm}.0.{nb}", how if nm == mod else how + "; private name follows its module"
         return nb, how
+
+    def _embedded(self, nb, explicit, by_name):
+        """An auxiliary name follows the name it embeds: `_aux_M___macroRules_Mac_termTwice!__1` becomes
+        `…_macroRules_Cascade_Mac_termTwice!__1` when σ renames the kind `Mac.termTwice!_`; a private kind embeds
+        its module (`_private_M_0_…`), an unexpander the constant its notation unfolds to.  The embedded name is a
+        proper part of the auxiliary one, so it is mapped first (on demand when its row comes later)."""
+        ps = parts(nb)
+        m = AUX_NAME.match(ps[-1]) if ps else None
+        e = self.flat.get(m.group(2)) if m else None
+        if not e:
+            return nb
+        if e not in self.new:
+            self.new[e], self.how[e] = self._map(by_name[e], explicit, by_name)
+        if self.new[e] == e:
+            return nb
+        return name_join(ps[:-1] + [m.group(1) + flat(self.new[e]) + "_" + m.group(3)])
 
     def changed(self):
         return {n: m for n, m in self.new.items() if n != m}

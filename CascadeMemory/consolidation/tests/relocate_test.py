@@ -653,6 +653,27 @@ class NameTextTest(unittest.TestCase):
         ex = relocate.Expansion(rows, relocate.read_spec(namespaces=[("A", "Cascade.A")]))
         self.assertEqual(ex.new["A.NSpec.exists_forall₂"], "Cascade.A.NSpec.exists_forall₂")
 
+    def test_auxiliary_names_follow_the_name_they_embed(self):
+        # as Lean names them: a macro_rules declaration embeds its kind, an unexpander the constant it unfolds to
+        names = ["Mac.dbl", "Mac.termTwice!_", "Mac._aux_M_Mac___macroRules_Mac_termTwice!__1",
+                 "Mac._aux_M_Mac___unexpand_Mac_dbl_1", "Mac._aux_M_Mac___unexpand_Nat_succ_1",
+                 "_private.M.Mac.0.Mac.termDbl", "_private.M.Mac.0.Mac._aux_M_Mac___macroRules__private_M_Mac_0_Mac_termDbl_1"]
+        rows = [relocate.norm_row({"name": n, "module": "M.Mac", "kind": "definition"}) for n in names]
+        ex = relocate.Expansion(rows, relocate.read_spec(namespaces=[("Mac", "Cascade.Mac")], modules=[("M.Mac", "C.M")]))
+        self.assertEqual(ex.new["Mac._aux_M_Mac___macroRules_Mac_termTwice!__1"],
+                         "Cascade.Mac._aux_C_M___macroRules_Cascade_Mac_termTwice!__1")
+        self.assertEqual(ex.new["Mac._aux_M_Mac___unexpand_Mac_dbl_1"], "Cascade.Mac._aux_C_M___unexpand_Cascade_Mac_dbl_1")
+        self.assertEqual(ex.new["Mac._aux_M_Mac___unexpand_Nat_succ_1"], "Cascade.Mac._aux_C_M___unexpand_Nat_succ_1")
+        self.assertEqual(ex.new["_private.M.Mac.0.Mac._aux_M_Mac___macroRules__private_M_Mac_0_Mac_termDbl_1"],
+                         "_private.C.M.0.Cascade.Mac._aux_C_M___macroRules__private_C_M_0_Cascade_Mac_termDbl_1")
+        self.assertIn("Mac._aux_M_Mac___macroRules_Mac_termTwice!__1", ex.derived)
+        # under a module move alone the private kind's module is the only part that changes
+        ex = relocate.Expansion(rows, relocate.read_spec(modules=[("M.Mac", "C.M")]))
+        self.assertEqual(ex.new["_private.M.Mac.0.Mac._aux_M_Mac___macroRules__private_M_Mac_0_Mac_termDbl_1"],
+                         "_private.C.M.0.Mac._aux_C_M___macroRules__private_C_M_0_Mac_termDbl_1")
+        self.assertEqual(ex.new["Mac._aux_M_Mac___macroRules_Mac_termTwice!__1"],
+                         "Mac._aux_C_M___macroRules_Mac_termTwice!__1")
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
