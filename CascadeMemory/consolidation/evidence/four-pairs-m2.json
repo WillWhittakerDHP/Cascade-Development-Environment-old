@@ -1,0 +1,2593 @@
+{
+ "schema": "CASCADE-EVIDENCE-1",
+ "title": "Four pairs at 42bdec58: B3-A01 preparation (Accounts, Stages) against the B3-A10 transfer copies (TransferAccounts, Transfer)",
+ "finding": "No pair shares a digest because A01 states them with descB where A10 states them with flip connects (and A01's atReportTime/atEvalTime are A10's leaksAt at 0/1). Under σ (namespace Cascade.State → CascadeResearch.Transfer.State; descB, atReportTime, atEvalTime replaced by expressions) the four pairs and the two readings theorems are unresolved (migration_evidence_missing) without witnesses and M2, checked both ways, with them. The replaced definitions are rebuilt from source, checked against A01's facts, and bridged to their replacements by rfl alone (descB = flip connects).",
+ "how": {
+  "commit": "42bdec58bc6a5ff3ec3517e156b1545d699a5585",
+  "build": "tree.py build -j 1 --only COMMISSIONS.«B3-A01».preparation.Accounts COMMISSIONS.«B3-A10».histories.TransferAccounts (15 modules) in a disposable worktree of 42bdec58, removed afterwards",
+  "facts": "finder.read_units (facts v2, Dump.lean of ce38/base) over A = {Stages, Accounts} of B3-A01 and B = {Transfer, TransferAccounts} of B3-A10",
+  "recover": "compare.py recover --a A --b B --requests <requests> --imports COMMISSIONS.«B3-A10».histories.TransferAccounts --evidence <ledger>",
+  "compare": "compare.py run --a A --b B --evidence <ledger with witnesses>  (and without witnesses)"
+ },
+ "requests": [
+  {
+   "old": {
+    "name": "Cascade.State.Accounts.B_of_A",
+    "statement": "∀ (w : World), descB w = fun s => (descA w s).2"
+   },
+   "new": "CascadeResearch.Transfer.State.Accounts.B_of_A",
+   "adapter": "fun w => CascadeResearch.Transfer.State.Accounts.B_of_A w",
+   "open": [
+    "Cascade.Answer",
+    "Cascade.Family",
+    "CascadeResearch.Transfer.State",
+    "CascadeResearch.Transfer.State.Accounts"
+   ],
+   "defs": {
+    "descB": {
+     "name": "Cascade.State.Accounts.descB",
+     "source": "(w : World) : Fin 3 → Bool := fun s => (w s).conn"
+    }
+   },
+   "bridges": [
+    {
+     "replaces": "Cascade.State.Accounts.descB",
+     "statement": "descB = flip connects",
+     "proof": "rfl"
+    }
+   ],
+   "converse": "fun old w => old w"
+  },
+  {
+   "old": {
+    "name": "Cascade.State.Accounts.closed_absent_collapse_B",
+    "statement": "descB allClosed = descB allAbsent ∧ installed 0 allClosed ≠ installed 0 allAbsent ∧ descA allClosed ≠ descA allAbsent"
+   },
+   "new": "CascadeResearch.Transfer.State.Accounts.closed_absent_collapse_B",
+   "adapter": "CascadeResearch.Transfer.State.Accounts.closed_absent_collapse_B",
+   "open": [
+    "Cascade.Answer",
+    "Cascade.Family",
+    "CascadeResearch.Transfer.State",
+    "CascadeResearch.Transfer.State.Accounts"
+   ],
+   "defs": {
+    "descB": {
+     "name": "Cascade.State.Accounts.descB",
+     "source": "(w : World) : Fin 3 → Bool := fun s => (w s).conn"
+    }
+   },
+   "bridges": [
+    {
+     "replaces": "Cascade.State.Accounts.descB",
+     "statement": "descB = flip connects",
+     "proof": "rfl"
+    }
+   ],
+   "converse": "fun old => old"
+  },
+  {
+   "old": {
+    "name": "Cascade.State.Accounts.B_determines_A_of_noClosed",
+    "statement": "∀ {w w' : World}, NoClosed w → NoClosed w' → descB w = descB w' → descA w = descA w'"
+   },
+   "new": "CascadeResearch.Transfer.State.Accounts.B_determines_A_of_noClosed",
+   "adapter": "fun hw hw' h => CascadeResearch.Transfer.State.Accounts.B_determines_A_of_noClosed hw hw' h",
+   "open": [
+    "Cascade.Answer",
+    "Cascade.Family",
+    "CascadeResearch.Transfer.State",
+    "CascadeResearch.Transfer.State.Accounts"
+   ],
+   "defs": {
+    "descB": {
+     "name": "Cascade.State.Accounts.descB",
+     "source": "(w : World) : Fin 3 → Bool := fun s => (w s).conn"
+    }
+   },
+   "bridges": [
+    {
+     "replaces": "Cascade.State.Accounts.descB",
+     "statement": "descB = flip connects",
+     "proof": "rfl"
+    }
+   ],
+   "converse": "fun old {w w'} hw hw' h => old hw hw' h"
+  },
+  {
+   "old": {
+    "name": "Cascade.State.Accounts.different_changes_same_later",
+    "statement": "descA cycled ≠ descA kept ∧ descB cycled ≠ descB kept ∧ descA cycled 2 = descA kept 2 ∧ descA replaced = descA kept ∧ descRich replaced 2 ≠ descRich kept 2"
+   },
+   "new": "CascadeResearch.Transfer.State.Accounts.different_changes_same_later",
+   "adapter": "CascadeResearch.Transfer.State.Accounts.different_changes_same_later",
+   "open": [
+    "Cascade.Answer",
+    "Cascade.Family",
+    "CascadeResearch.Transfer.State",
+    "CascadeResearch.Transfer.State.Accounts"
+   ],
+   "defs": {
+    "descB": {
+     "name": "Cascade.State.Accounts.descB",
+     "source": "(w : World) : Fin 3 → Bool := fun s => (w s).conn"
+    }
+   },
+   "bridges": [
+    {
+     "replaces": "Cascade.State.Accounts.descB",
+     "statement": "descB = flip connects",
+     "proof": "rfl"
+    }
+   ],
+   "converse": "fun old => old"
+  },
+  {
+   "old": {
+    "name": "Cascade.State.readings_agree_of_no_replacement",
+    "statement": "∀ (h : SocketLog), h.occupant 0 = h.occupant 1 → atReportTime h = atEvalTime h"
+   },
+   "new": "CascadeResearch.Transfer.State.readings_agree_of_no_replacement",
+   "adapter": "fun h hr => CascadeResearch.Transfer.State.readings_agree_of_no_replacement h hr",
+   "converse": "fun old h hr => old h hr",
+   "open": [
+    "Cascade.Answer",
+    "Cascade.Family",
+    "Cascade.Sufficiency",
+    "CascadeResearch.Transfer.State"
+   ],
+   "defs": {
+    "atReportTime": {
+     "name": "Cascade.State.atReportTime",
+     "source": "(h : SocketLog) : Bool := h.leaks (h.occupant 0)"
+    },
+    "atEvalTime": {
+     "name": "Cascade.State.atEvalTime",
+     "source": "(h : SocketLog) : Bool := h.leaks (h.occupant 1)"
+    }
+   },
+   "bridges": [
+    {
+     "replaces": "Cascade.State.atReportTime",
+     "statement": "∀ h, atReportTime h = leaksAt h 0",
+     "proof": "fun _ => rfl"
+    },
+    {
+     "replaces": "Cascade.State.atEvalTime",
+     "statement": "∀ h, atEvalTime h = leaksAt h 1",
+     "proof": "fun _ => rfl"
+    }
+   ]
+  },
+  {
+   "old": {
+    "name": "Cascade.State.readings_differ_under_replacement",
+    "statement": "∃ h : SocketLog, atReportTime h = true ∧ atEvalTime h = false"
+   },
+   "new": "CascadeResearch.Transfer.State.readings_differ_under_replacement",
+   "adapter": "CascadeResearch.Transfer.State.readings_differ_under_replacement",
+   "converse": "fun old => old",
+   "open": [
+    "Cascade.Answer",
+    "Cascade.Family",
+    "Cascade.Sufficiency",
+    "CascadeResearch.Transfer.State"
+   ],
+   "defs": {
+    "atReportTime": {
+     "name": "Cascade.State.atReportTime",
+     "source": "(h : SocketLog) : Bool := h.leaks (h.occupant 0)"
+    },
+    "atEvalTime": {
+     "name": "Cascade.State.atEvalTime",
+     "source": "(h : SocketLog) : Bool := h.leaks (h.occupant 1)"
+    }
+   },
+   "bridges": [
+    {
+     "replaces": "Cascade.State.atReportTime",
+     "statement": "∀ h, atReportTime h = leaksAt h 0",
+     "proof": "fun _ => rfl"
+    },
+    {
+     "replaces": "Cascade.State.atEvalTime",
+     "statement": "∀ h, atEvalTime h = leaksAt h 1",
+     "proof": "fun _ => rfl"
+    }
+   ]
+  }
+ ],
+ "ledger": {
+  "schema": "CASCADE-MIGRATION-LEDGER-1",
+  "kind": "move",
+  "id": "a01-to-a10-transfer",
+  "base": {
+   "repository": "WillWhittakerDHP/Cascade-Development-Environment",
+   "commit": "42bdec58bc6a5ff3ec3517e156b1545d699a5585",
+   "modules": [
+    "COMMISSIONS.«B3-A01».preparation.Stages",
+    "COMMISSIONS.«B3-A01».preparation.Accounts"
+   ]
+  },
+  "head": {
+   "repository": "WillWhittakerDHP/Cascade-Development-Environment",
+   "commit": "42bdec58bc6a5ff3ec3517e156b1545d699a5585",
+   "modules": [
+    "COMMISSIONS.«B3-A10».histories.Transfer",
+    "COMMISSIONS.«B3-A10».histories.TransferAccounts"
+   ]
+  },
+  "mapping": {
+   "namespaces": {
+    "Cascade.State": "CascadeResearch.Transfer.State"
+   },
+   "modules": {
+    "COMMISSIONS.«B3-A01».preparation.Stages": [
+     "COMMISSIONS.«B3-A10».histories.Transfer"
+    ],
+    "COMMISSIONS.«B3-A01».preparation.Accounts": [
+     "COMMISSIONS.«B3-A10».histories.TransferAccounts"
+    ]
+   },
+   "replacements": {
+    "Cascade.State.Accounts.descB": "flip CascadeResearch.Transfer.State.Accounts.connects",
+    "Cascade.State.atReportTime": "CascadeResearch.Transfer.State.leaksAt 0",
+    "Cascade.State.atEvalTime": "CascadeResearch.Transfer.State.leaksAt 1"
+   }
+  },
+  "removals": [
+   {
+    "name": "Cascade.State.Accounts.B_answers_connects",
+    "reason": "TransferAccounts.lean: equated connects with descB; gone with descB"
+   },
+   {
+    "name": "Cascade.State.identity_not_from_position",
+    "reason": "Transfer.lean: not transferred (rests on a seat fixture N-r2 lacks)"
+   },
+   {
+    "name": "Cascade.State.rtg_mono",
+    "reason": "Transfer.lean: before the copied range (from 'Splices and persistence')"
+   }
+  ],
+  "authority": {
+   "commission": "CE-38",
+   "participant": "engine"
+  },
+  "witnesses": [
+   {
+    "schema": "CASCADE-RECOVERY-WITNESS-1",
+    "kind": "theorem",
+    "checked": true,
+    "direction": "both_ways",
+    "transformation": [
+     "application",
+     "definitional"
+    ],
+    "constraints": [],
+    "old": {
+     "name": "Cascade.State.Accounts.B_of_A",
+     "module": "COMMISSIONS.«B3-A01».preparation.Accounts",
+     "type": {
+      "d": "bc2b4cb0791387eec7b74d31f460f4b7",
+      "c": [
+       "Cascade.State.Accounts.World",
+       "Eq",
+       "Fin",
+       "OfNat.ofNat",
+       "Nat",
+       "instOfNatNat",
+       "Bool",
+       "Cascade.State.Accounts.descB",
+       "Prod.snd",
+       "Cascade.State.Accounts.descA"
+      ]
+     },
+     "value_d": null,
+     "binders": [
+      {
+       "bi": "d",
+       "t": {
+        "c": [
+         "CascadeResearch.Transfer.State.Accounts.World"
+        ],
+        "d": "95d33338392677ef274a6c747d618c7b",
+        "v": []
+       }
+      }
+     ]
+    },
+    "new": {
+     "name": "CascadeResearch.Transfer.State.Accounts.B_of_A",
+     "module": "COMMISSIONS.«B3-A10».histories.TransferAccounts",
+     "type": {
+      "d": "b0c14e45056c3fd69cd3874768f971a6",
+      "c": [
+       "CascadeResearch.Transfer.State.Accounts.World",
+       "Eq",
+       "Fin",
+       "OfNat.ofNat",
+       "Nat",
+       "instOfNatNat",
+       "Bool",
+       "flip",
+       "CascadeResearch.Transfer.State.Accounts.connects",
+       "Prod.snd",
+       "CascadeResearch.Transfer.State.Accounts.descA"
+      ]
+     },
+     "value_d": null,
+     "binders": [
+      {
+       "bi": "d",
+       "t": {
+        "c": [
+         "CascadeResearch.Transfer.State.Accounts.World"
+        ],
+        "d": "95d33338392677ef274a6c747d618c7b",
+        "v": []
+       }
+      }
+     ]
+    },
+    "pinned": {
+     "revision": {
+      "a": {
+       "lean": "Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)",
+       "foundation": "portable-b5e28f7f3d028ad4170cb4c30a786ea757ae7ad1a79f95a4065c2f164db3c020",
+       "tool": "fd2531977fdf84466b81858db3671512e8333132695263ad25ef1a8023b2ef9d",
+       "schema": "CASCADE-CONSOLIDATION-DUMP-2",
+       "repository": "WillWhittakerDHP/Cascade-Development-Environment",
+       "commit": "42bdec58bc6a5ff3ec3517e156b1545d699a5585",
+       "modules": [
+        "COMMISSIONS.«B3-A01».preparation.Stages",
+        "COMMISSIONS.«B3-A01».preparation.Accounts"
+       ],
+       "build": "portable-b5e28f7f3d028ad4170cb4c30a786ea757ae7ad1a79f95a4065c2f164db3c020",
+       "facts_digest": "8ea6cfec2f6c05ff13387462975fcb21d48d3d3458fea2b4bde939422f232fd7"
+      },
+      "b": {
+       "lean": "Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)",
+       "foundation": "portable-b5e28f7f3d028ad4170cb4c30a786ea757ae7ad1a79f95a4065c2f164db3c020",
+       "tool": "fd2531977fdf84466b81858db3671512e8333132695263ad25ef1a8023b2ef9d",
+       "schema": "CASCADE-CONSOLIDATION-DUMP-2",
+       "repository": "WillWhittakerDHP/Cascade-Development-Environment",
+       "commit": "42bdec58bc6a5ff3ec3517e156b1545d699a5585",
+       "modules": [
+        "COMMISSIONS.«B3-A10».histories.Transfer",
+        "COMMISSIONS.«B3-A10».histories.TransferAccounts"
+       ],
+       "build": "portable-b5e28f7f3d028ad4170cb4c30a786ea757ae7ad1a79f95a4065c2f164db3c020",
+       "facts_digest": "8e15e396e07d4d477bddb7ebb7eeb452ff9ab4e75dbb5bfe44bc3a18210f367b"
+      }
+     },
+     "facts_digest": {
+      "a": "8ea6cfec2f6c05ff13387462975fcb21d48d3d3458fea2b4bde939422f232fd7",
+      "b": "8e15e396e07d4d477bddb7ebb7eeb452ff9ab4e75dbb5bfe44bc3a18210f367b"
+     }
+    },
+    "axioms": [
+     "propext"
+    ],
+    "replacements": [
+     {
+      "name": "Cascade.State.Accounts.descB",
+      "source": "(w : World) : Fin 3 → Bool := fun s => (w s).conn",
+      "type": {
+       "d": "bd9a58b82c3ed3a25e2a092bc170a04e",
+       "c": [
+        "Cascade.State.Accounts.World",
+        "Fin",
+        "OfNat.ofNat",
+        "Nat",
+        "instOfNatNat",
+        "Bool"
+       ]
+      },
+      "value_d": "65bfeb18373aa27653cbac21e03d86eb"
+     }
+    ],
+    "bridges": [
+     {
+      "replaces": "Cascade.State.Accounts.descB",
+      "statement": "descB = flip connects",
+      "proof": "rfl",
+      "definitional": true,
+      "digest": "c8f36867f8cfcbda1b5e63505ec066ab"
+     }
+    ],
+    "tools": {
+     "compare": "ad766829eca51504eca1c0863627ab799cff54fd83eb3792940ebf91e8a033d0",
+     "recover": "6a7a94203adbba0cc7f8be3216fe5500466469fb651e93e6e4c6aca8c9fa1cfc",
+     "dump": "8acd88e885a11fb5c86310bbd1f4212f539beeeb6c30904ec11d69669050a905"
+    },
+    "source": {
+     "adapter": "fun w => CascadeResearch.Transfer.State.Accounts.B_of_A w",
+     "converse": "fun old w => old w",
+     "old": {
+      "name": "Cascade.State.Accounts.B_of_A",
+      "statement": "∀ (w : World), descB w = fun s => (descA w s).2"
+     },
+     "defs": {
+      "descB": {
+       "name": "Cascade.State.Accounts.descB",
+       "source": "(w : World) : Fin 3 → Bool := fun s => (w s).conn"
+      }
+     },
+     "bridges": [
+      {
+       "replaces": "Cascade.State.Accounts.descB",
+       "statement": "descB = flip connects",
+       "proof": "rfl"
+      }
+     ],
+     "open": [
+      "Cascade.Answer",
+      "Cascade.Family",
+      "CascadeResearch.Transfer.State",
+      "CascadeResearch.Transfer.State.Accounts"
+     ]
+    },
+    "id": "2ddd3941e67474dd"
+   },
+   {
+    "schema": "CASCADE-RECOVERY-WITNESS-1",
+    "kind": "theorem",
+    "checked": true,
+    "direction": "both_ways",
+    "transformation": [
+     "application",
+     "definitional"
+    ],
+    "constraints": [],
+    "old": {
+     "name": "Cascade.State.Accounts.closed_absent_collapse_B",
+     "module": "COMMISSIONS.«B3-A01».preparation.Accounts",
+     "type": {
+      "d": "e9cbb642a8b4be0f831ab6babf903cb2",
+      "c": [
+       "And",
+       "Eq",
+       "Fin",
+       "OfNat.ofNat",
+       "Nat",
+       "instOfNatNat",
+       "Bool",
+       "Cascade.State.Accounts.descB",
+       "Cascade.State.Accounts.allClosed",
+       "Cascade.State.Accounts.allAbsent",
+       "Ne",
+       "Cascade.State.Accounts.installed",
+       "Fin.instOfNat",
+       "Nat.instNeZeroSucc",
+       "Prod",
+       "Cascade.State.Accounts.descA"
+      ]
+     },
+     "value_d": null,
+     "binders": []
+    },
+    "new": {
+     "name": "CascadeResearch.Transfer.State.Accounts.closed_absent_collapse_B",
+     "module": "COMMISSIONS.«B3-A10».histories.TransferAccounts",
+     "type": {
+      "d": "fbe153c4037a496d4105ba2878fa595b",
+      "c": [
+       "And",
+       "Eq",
+       "Fin",
+       "OfNat.ofNat",
+       "Nat",
+       "instOfNatNat",
+       "Bool",
+       "flip",
+       "CascadeResearch.Transfer.State.Accounts.World",
+       "CascadeResearch.Transfer.State.Accounts.connects",
+       "CascadeResearch.Transfer.State.Accounts.allClosed",
+       "CascadeResearch.Transfer.State.Accounts.allAbsent",
+       "Ne",
+       "CascadeResearch.Transfer.State.Accounts.installed",
+       "Fin.instOfNat",
+       "Nat.instNeZeroSucc",
+       "Prod",
+       "CascadeResearch.Transfer.State.Accounts.descA"
+      ]
+     },
+     "value_d": null,
+     "binders": []
+    },
+    "pinned": {
+     "revision": {
+      "a": {
+       "lean": "Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)",
+       "foundation": "portable-b5e28f7f3d028ad4170cb4c30a786ea757ae7ad1a79f95a4065c2f164db3c020",
+       "tool": "fd2531977fdf84466b81858db3671512e8333132695263ad25ef1a8023b2ef9d",
+       "schema": "CASCADE-CONSOLIDATION-DUMP-2",
+       "repository": "WillWhittakerDHP/Cascade-Development-Environment",
+       "commit": "42bdec58bc6a5ff3ec3517e156b1545d699a5585",
+       "modules": [
+        "COMMISSIONS.«B3-A01».preparation.Stages",
+        "COMMISSIONS.«B3-A01».preparation.Accounts"
+       ],
+       "build": "portable-b5e28f7f3d028ad4170cb4c30a786ea757ae7ad1a79f95a4065c2f164db3c020",
+       "facts_digest": "8ea6cfec2f6c05ff13387462975fcb21d48d3d3458fea2b4bde939422f232fd7"
+      },
+      "b": {
+       "lean": "Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)",
+       "foundation": "portable-b5e28f7f3d028ad4170cb4c30a786ea757ae7ad1a79f95a4065c2f164db3c020",
+       "tool": "fd2531977fdf84466b81858db3671512e8333132695263ad25ef1a8023b2ef9d",
+       "schema": "CASCADE-CONSOLIDATION-DUMP-2",
+       "repository": "WillWhittakerDHP/Cascade-Development-Environment",
+       "commit": "42bdec58bc6a5ff3ec3517e156b1545d699a5585",
+       "modules": [
+        "COMMISSIONS.«B3-A10».histories.Transfer",
+        "COMMISSIONS.«B3-A10».histories.TransferAccounts"
+       ],
+       "build": "portable-b5e28f7f3d028ad4170cb4c30a786ea757ae7ad1a79f95a4065c2f164db3c020",
+       "facts_digest": "8e15e396e07d4d477bddb7ebb7eeb452ff9ab4e75dbb5bfe44bc3a18210f367b"
+      }
+     },
+     "facts_digest": {
+      "a": "8ea6cfec2f6c05ff13387462975fcb21d48d3d3458fea2b4bde939422f232fd7",
+      "b": "8e15e396e07d4d477bddb7ebb7eeb452ff9ab4e75dbb5bfe44bc3a18210f367b"
+     }
+    },
+    "axioms": [
+     "propext"
+    ],
+    "replacements": [
+     {
+      "name": "Cascade.State.Accounts.descB",
+      "source": "(w : World) : Fin 3 → Bool := fun s => (w s).conn",
+      "type": {
+       "d": "bd9a58b82c3ed3a25e2a092bc170a04e",
+       "c": [
+        "Cascade.State.Accounts.World",
+        "Fin",
+        "OfNat.ofNat",
+        "Nat",
+        "instOfNatNat",
+        "Bool"
+       ]
+      },
+      "value_d": "65bfeb18373aa27653cbac21e03d86eb"
+     }
+    ],
+    "bridges": [
+     {
+      "replaces": "Cascade.State.Accounts.descB",
+      "statement": "descB = flip connects",
+      "proof": "rfl",
+      "definitional": true,
+      "digest": "c8f36867f8cfcbda1b5e63505ec066ab"
+     }
+    ],
+    "tools": {
+     "compare": "ad766829eca51504eca1c0863627ab799cff54fd83eb3792940ebf91e8a033d0",
+     "recover": "6a7a94203adbba0cc7f8be3216fe5500466469fb651e93e6e4c6aca8c9fa1cfc",
+     "dump": "8acd88e885a11fb5c86310bbd1f4212f539beeeb6c30904ec11d69669050a905"
+    },
+    "source": {
+     "adapter": "CascadeResearch.Transfer.State.Accounts.closed_absent_collapse_B",
+     "converse": "fun old => old",
+     "old": {
+      "name": "Cascade.State.Accounts.closed_absent_collapse_B",
+      "statement": "descB allClosed = descB allAbsent ∧ installed 0 allClosed ≠ installed 0 allAbsent ∧ descA allClosed ≠ descA allAbsent"
+     },
+     "defs": {
+      "descB": {
+       "name": "Cascade.State.Accounts.descB",
+       "source": "(w : World) : Fin 3 → Bool := fun s => (w s).conn"
+      }
+     },
+     "bridges": [
+      {
+       "replaces": "Cascade.State.Accounts.descB",
+       "statement": "descB = flip connects",
+       "proof": "rfl"
+      }
+     ],
+     "open": [
+      "Cascade.Answer",
+      "Cascade.Family",
+      "CascadeResearch.Transfer.State",
+      "CascadeResearch.Transfer.State.Accounts"
+     ]
+    },
+    "id": "9966a79f21dac488"
+   },
+   {
+    "schema": "CASCADE-RECOVERY-WITNESS-1",
+    "kind": "theorem",
+    "checked": true,
+    "direction": "both_ways",
+    "transformation": [
+     "application",
+     "definitional"
+    ],
+    "constraints": [],
+    "old": {
+     "name": "Cascade.State.Accounts.B_determines_A_of_noClosed",
+     "module": "COMMISSIONS.«B3-A01».preparation.Accounts",
+     "type": {
+      "d": "37dd9840dcef51997745eda2eaab2e33",
+      "c": [
+       "Cascade.State.Accounts.World",
+       "Cascade.State.Accounts.NoClosed",
+       "Eq",
+       "Fin",
+       "OfNat.ofNat",
+       "Nat",
+       "instOfNatNat",
+       "Bool",
+       "Cascade.State.Accounts.descB",
+       "Prod",
+       "Cascade.State.Accounts.descA"
+      ]
+     },
+     "value_d": null,
+     "binders": [
+      {
+       "bi": "i",
+       "t": {
+        "c": [
+         "CascadeResearch.Transfer.State.Accounts.World"
+        ],
+        "d": "95d33338392677ef274a6c747d618c7b",
+        "v": []
+       }
+      },
+      {
+       "bi": "i",
+       "t": {
+        "c": [
+         "CascadeResearch.Transfer.State.Accounts.World"
+        ],
+        "d": "95d33338392677ef274a6c747d618c7b",
+        "v": []
+       }
+      },
+      {
+       "bi": "d",
+       "t": {
+        "c": [
+         "CascadeResearch.Transfer.State.Accounts.NoClosed"
+        ],
+        "d": "323323876429c116c89841c13b04ff4c",
+        "v": [
+         0
+        ]
+       }
+      },
+      {
+       "bi": "d",
+       "t": {
+        "c": [
+         "CascadeResearch.Transfer.State.Accounts.NoClosed"
+        ],
+        "d": "323323876429c116c89841c13b04ff4c",
+        "v": [
+         1
+        ]
+       }
+      },
+      {
+       "bi": "d",
+       "t": {
+        "c": [
+         "Eq",
+         "Fin",
+         "OfNat.ofNat",
+         "Nat",
+         "instOfNatNat",
+         "Bool",
+         "cascade_recover_2_descB"
+        ],
+        "d": "65713cfcc749a46d4bfcc46d46f99bac",
+        "v": [
+         0,
+         1
+        ]
+       }
+      }
+     ]
+    },
+    "new": {
+     "name": "CascadeResearch.Transfer.State.Accounts.B_determines_A_of_noClosed",
+     "module": "COMMISSIONS.«B3-A10».histories.TransferAccounts",
+     "type": {
+      "d": "1d089a3c4b3341fecebe5d5cfb3922cc",
+      "c": [
+       "CascadeResearch.Transfer.State.Accounts.World",
+       "CascadeResearch.Transfer.State.Accounts.NoClosed",
+       "Eq",
+       "Fin",
+       "OfNat.ofNat",
+       "Nat",
+       "instOfNatNat",
+       "Bool",
+       "flip",
+       "CascadeResearch.Transfer.State.Accounts.connects",
+       "Prod",
+       "CascadeResearch.Transfer.State.Accounts.descA"
+      ]
+     },
+     "value_d": null,
+     "binders": [
+      {
+       "bi": "i",
+       "t": {
+        "c": [
+         "CascadeResearch.Transfer.State.Accounts.World"
+        ],
+        "d": "95d33338392677ef274a6c747d618c7b",
+        "v": []
+       }
+      },
+      {
+       "bi": "i",
+       "t": {
+        "c": [
+         "CascadeResearch.Transfer.State.Accounts.World"
+        ],
+        "d": "95d33338392677ef274a6c747d618c7b",
+        "v": []
+       }
+      },
+      {
+       "bi": "d",
+       "t": {
+        "c": [
+         "CascadeResearch.Transfer.State.Accounts.NoClosed"
+        ],
+        "d": "323323876429c116c89841c13b04ff4c",
+        "v": [
+         0
+        ]
+       }
+      },
+      {
+       "bi": "d",
+       "t": {
+        "c": [
+         "CascadeResearch.Transfer.State.Accounts.NoClosed"
+        ],
+        "d": "323323876429c116c89841c13b04ff4c",
+        "v": [
+         1
+        ]
+       }
+      },
+      {
+       "bi": "d",
+       "t": {
+        "c": [
+         "Eq",
+         "Fin",
+         "OfNat.ofNat",
+         "Nat",
+         "instOfNatNat",
+         "Bool",
+         "flip",
+         "CascadeResearch.Transfer.State.Accounts.World",
+         "CascadeResearch.Transfer.State.Accounts.connects"
+        ],
+        "d": "56934350ded148e558661b5baeb1b4e8",
+        "v": [
+         0,
+         1
+        ]
+       }
+      }
+     ]
+    },
+    "pinned": {
+     "revision": {
+      "a": {
+       "lean": "Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)",
+       "foundation": "portable-b5e28f7f3d028ad4170cb4c30a786ea757ae7ad1a79f95a4065c2f164db3c020",
+       "tool": "fd2531977fdf84466b81858db3671512e8333132695263ad25ef1a8023b2ef9d",
+       "schema": "CASCADE-CONSOLIDATION-DUMP-2",
+       "repository": "WillWhittakerDHP/Cascade-Development-Environment",
+       "commit": "42bdec58bc6a5ff3ec3517e156b1545d699a5585",
+       "modules": [
+        "COMMISSIONS.«B3-A01».preparation.Stages",
+        "COMMISSIONS.«B3-A01».preparation.Accounts"
+       ],
+       "build": "portable-b5e28f7f3d028ad4170cb4c30a786ea757ae7ad1a79f95a4065c2f164db3c020",
+       "facts_digest": "8ea6cfec2f6c05ff13387462975fcb21d48d3d3458fea2b4bde939422f232fd7"
+      },
+      "b": {
+       "lean": "Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)",
+       "foundation": "portable-b5e28f7f3d028ad4170cb4c30a786ea757ae7ad1a79f95a4065c2f164db3c020",
+       "tool": "fd2531977fdf84466b81858db3671512e8333132695263ad25ef1a8023b2ef9d",
+       "schema": "CASCADE-CONSOLIDATION-DUMP-2",
+       "repository": "WillWhittakerDHP/Cascade-Development-Environment",
+       "commit": "42bdec58bc6a5ff3ec3517e156b1545d699a5585",
+       "modules": [
+        "COMMISSIONS.«B3-A10».histories.Transfer",
+        "COMMISSIONS.«B3-A10».histories.TransferAccounts"
+       ],
+       "build": "portable-b5e28f7f3d028ad4170cb4c30a786ea757ae7ad1a79f95a4065c2f164db3c020",
+       "facts_digest": "8e15e396e07d4d477bddb7ebb7eeb452ff9ab4e75dbb5bfe44bc3a18210f367b"
+      }
+     },
+     "facts_digest": {
+      "a": "8ea6cfec2f6c05ff13387462975fcb21d48d3d3458fea2b4bde939422f232fd7",
+      "b": "8e15e396e07d4d477bddb7ebb7eeb452ff9ab4e75dbb5bfe44bc3a18210f367b"
+     }
+    },
+    "axioms": [
+     "Quot.sound",
+     "propext"
+    ],
+    "replacements": [
+     {
+      "name": "Cascade.State.Accounts.descB",
+      "source": "(w : World) : Fin 3 → Bool := fun s => (w s).conn",
+      "type": {
+       "d": "bd9a58b82c3ed3a25e2a092bc170a04e",
+       "c": [
+        "Cascade.State.Accounts.World",
+        "Fin",
+        "OfNat.ofNat",
+        "Nat",
+        "instOfNatNat",
+        "Bool"
+       ]
+      },
+      "value_d": "65bfeb18373aa27653cbac21e03d86eb"
+     }
+    ],
+    "bridges": [
+     {
+      "replaces": "Cascade.State.Accounts.descB",
+      "statement": "descB = flip connects",
+      "proof": "rfl",
+      "definitional": true,
+      "digest": "c8f36867f8cfcbda1b5e63505ec066ab"
+     }
+    ],
+    "tools": {
+     "compare": "ad766829eca51504eca1c0863627ab799cff54fd83eb3792940ebf91e8a033d0",
+     "recover": "6a7a94203adbba0cc7f8be3216fe5500466469fb651e93e6e4c6aca8c9fa1cfc",
+     "dump": "8acd88e885a11fb5c86310bbd1f4212f539beeeb6c30904ec11d69669050a905"
+    },
+    "source": {
+     "adapter": "fun hw hw' h => CascadeResearch.Transfer.State.Accounts.B_determines_A_of_noClosed hw hw' h",
+     "converse": "fun old {w w'} hw hw' h => old hw hw' h",
+     "old": {
+      "name": "Cascade.State.Accounts.B_determines_A_of_noClosed",
+      "statement": "∀ {w w' : World}, NoClosed w → NoClosed w' → descB w = descB w' → descA w = descA w'"
+     },
+     "defs": {
+      "descB": {
+       "name": "Cascade.State.Accounts.descB",
+       "source": "(w : World) : Fin 3 → Bool := fun s => (w s).conn"
+      }
+     },
+     "bridges": [
+      {
+       "replaces": "Cascade.State.Accounts.descB",
+       "statement": "descB = flip connects",
+       "proof": "rfl"
+      }
+     ],
+     "open": [
+      "Cascade.Answer",
+      "Cascade.Family",
+      "CascadeResearch.Transfer.State",
+      "CascadeResearch.Transfer.State.Accounts"
+     ]
+    },
+    "id": "c8b32362dd4e63d6"
+   },
+   {
+    "schema": "CASCADE-RECOVERY-WITNESS-1",
+    "kind": "theorem",
+    "checked": true,
+    "direction": "both_ways",
+    "transformation": [
+     "application",
+     "definitional"
+    ],
+    "constraints": [],
+    "old": {
+     "name": "Cascade.State.Accounts.different_changes_same_later",
+     "module": "COMMISSIONS.«B3-A01».preparation.Accounts",
+     "type": {
+      "d": "8033b7590564b9cbd6630b4e0ae73d2f",
+      "c": [
+       "And",
+       "Ne",
+       "Fin",
+       "OfNat.ofNat",
+       "Nat",
+       "instOfNatNat",
+       "Prod",
+       "Bool",
+       "Cascade.State.Accounts.descA",
+       "Cascade.State.Accounts.cycled",
+       "Cascade.State.Accounts.kept",
+       "Cascade.State.Accounts.descB",
+       "Eq",
+       "Fin.instOfNat",
+       "Nat.instNeZeroSucc",
+       "Cascade.State.Accounts.replaced",
+       "Option",
+       "Cascade.State.Accounts.Body",
+       "Cascade.State.Accounts.descRich"
+      ]
+     },
+     "value_d": null,
+     "binders": []
+    },
+    "new": {
+     "name": "CascadeResearch.Transfer.State.Accounts.different_changes_same_later",
+     "module": "COMMISSIONS.«B3-A10».histories.TransferAccounts",
+     "type": {
+      "d": "5efbe6f50ce8bf56b231d9cd03344b32",
+      "c": [
+       "And",
+       "Ne",
+       "Fin",
+       "OfNat.ofNat",
+       "Nat",
+       "instOfNatNat",
+       "Prod",
+       "Bool",
+       "CascadeResearch.Transfer.State.Accounts.descA",
+       "CascadeResearch.Transfer.State.Accounts.cycled",
+       "CascadeResearch.Transfer.State.Accounts.kept",
+       "flip",
+       "CascadeResearch.Transfer.State.Accounts.World",
+       "CascadeResearch.Transfer.State.Accounts.connects",
+       "Eq",
+       "Fin.instOfNat",
+       "Nat.instNeZeroSucc",
+       "CascadeResearch.Transfer.State.Accounts.replaced",
+       "Option",
+       "CascadeResearch.Transfer.State.Accounts.Body",
+       "CascadeResearch.Transfer.State.Accounts.descRich"
+      ]
+     },
+     "value_d": null,
+     "binders": []
+    },
+    "pinned": {
+     "revision": {
+      "a": {
+       "lean": "Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)",
+       "foundation": "portable-b5e28f7f3d028ad4170cb4c30a786ea757ae7ad1a79f95a4065c2f164db3c020",
+       "tool": "fd2531977fdf84466b81858db3671512e8333132695263ad25ef1a8023b2ef9d",
+       "schema": "CASCADE-CONSOLIDATION-DUMP-2",
+       "repository": "WillWhittakerDHP/Cascade-Development-Environment",
+       "commit": "42bdec58bc6a5ff3ec3517e156b1545d699a5585",
+       "modules": [
+        "COMMISSIONS.«B3-A01».preparation.Stages",
+        "COMMISSIONS.«B3-A01».preparation.Accounts"
+       ],
+       "build": "portable-b5e28f7f3d028ad4170cb4c30a786ea757ae7ad1a79f95a4065c2f164db3c020",
+       "facts_digest": "8ea6cfec2f6c05ff13387462975fcb21d48d3d3458fea2b4bde939422f232fd7"
+      },
+      "b": {
+       "lean": "Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)",
+       "foundation": "portable-b5e28f7f3d028ad4170cb4c30a786ea757ae7ad1a79f95a4065c2f164db3c020",
+       "tool": "fd2531977fdf84466b81858db3671512e8333132695263ad25ef1a8023b2ef9d",
+       "schema": "CASCADE-CONSOLIDATION-DUMP-2",
+       "repository": "WillWhittakerDHP/Cascade-Development-Environment",
+       "commit": "42bdec58bc6a5ff3ec3517e156b1545d699a5585",
+       "modules": [
+        "COMMISSIONS.«B3-A10».histories.Transfer",
+        "COMMISSIONS.«B3-A10».histories.TransferAccounts"
+       ],
+       "build": "portable-b5e28f7f3d028ad4170cb4c30a786ea757ae7ad1a79f95a4065c2f164db3c020",
+       "facts_digest": "8e15e396e07d4d477bddb7ebb7eeb452ff9ab4e75dbb5bfe44bc3a18210f367b"
+      }
+     },
+     "facts_digest": {
+      "a": "8ea6cfec2f6c05ff13387462975fcb21d48d3d3458fea2b4bde939422f232fd7",
+      "b": "8e15e396e07d4d477bddb7ebb7eeb452ff9ab4e75dbb5bfe44bc3a18210f367b"
+     }
+    },
+    "axioms": [
+     "Classical.choice",
+     "Quot.sound",
+     "propext"
+    ],
+    "replacements": [
+     {
+      "name": "Cascade.State.Accounts.descB",
+      "source": "(w : World) : Fin 3 → Bool := fun s => (w s).conn",
+      "type": {
+       "d": "bd9a58b82c3ed3a25e2a092bc170a04e",
+       "c": [
+        "Cascade.State.Accounts.World",
+        "Fin",
+        "OfNat.ofNat",
+        "Nat",
+        "instOfNatNat",
+        "Bool"
+       ]
+      },
+      "value_d": "65bfeb18373aa27653cbac21e03d86eb"
+     }
+    ],
+    "bridges": [
+     {
+      "replaces": "Cascade.State.Accounts.descB",
+      "statement": "descB = flip connects",
+      "proof": "rfl",
+      "definitional": true,
+      "digest": "c8f36867f8cfcbda1b5e63505ec066ab"
+     }
+    ],
+    "tools": {
+     "compare": "ad766829eca51504eca1c0863627ab799cff54fd83eb3792940ebf91e8a033d0",
+     "recover": "6a7a94203adbba0cc7f8be3216fe5500466469fb651e93e6e4c6aca8c9fa1cfc",
+     "dump": "8acd88e885a11fb5c86310bbd1f4212f539beeeb6c30904ec11d69669050a905"
+    },
+    "source": {
+     "adapter": "CascadeResearch.Transfer.State.Accounts.different_changes_same_later",
+     "converse": "fun old => old",
+     "old": {
+      "name": "Cascade.State.Accounts.different_changes_same_later",
+      "statement": "descA cycled ≠ descA kept ∧ descB cycled ≠ descB kept ∧ descA cycled 2 = descA kept 2 ∧ descA replaced = descA kept ∧ descRich replaced 2 ≠ descRich kept 2"
+     },
+     "defs": {
+      "descB": {
+       "name": "Cascade.State.Accounts.descB",
+       "source": "(w : World) : Fin 3 → Bool := fun s => (w s).conn"
+      }
+     },
+     "bridges": [
+      {
+       "replaces": "Cascade.State.Accounts.descB",
+       "statement": "descB = flip connects",
+       "proof": "rfl"
+      }
+     ],
+     "open": [
+      "Cascade.Answer",
+      "Cascade.Family",
+      "CascadeResearch.Transfer.State",
+      "CascadeResearch.Transfer.State.Accounts"
+     ]
+    },
+    "id": "b13da54a17efee7f"
+   },
+   {
+    "schema": "CASCADE-RECOVERY-WITNESS-1",
+    "kind": "theorem",
+    "checked": true,
+    "direction": "both_ways",
+    "transformation": [
+     "application",
+     "definitional"
+    ],
+    "constraints": [],
+    "old": {
+     "name": "Cascade.State.readings_agree_of_no_replacement",
+     "module": "COMMISSIONS.«B3-A01».preparation.Stages",
+     "type": {
+      "d": "3eaae07d81520db657bfb3832ce588bc",
+      "c": [
+       "Cascade.State.SocketLog",
+       "Eq",
+       "Fin",
+       "OfNat.ofNat",
+       "Nat",
+       "instOfNatNat",
+       "Cascade.State.SocketLog.occupant",
+       "Fin.instOfNat",
+       "Nat.instNeZeroSucc",
+       "Bool",
+       "Cascade.State.atReportTime",
+       "Cascade.State.atEvalTime"
+      ]
+     },
+     "value_d": null,
+     "binders": [
+      {
+       "bi": "d",
+       "t": {
+        "c": [
+         "CascadeResearch.Transfer.State.SocketLog"
+        ],
+        "d": "95d33338392677ef274a6c747d618c7b",
+        "v": []
+       }
+      },
+      {
+       "bi": "d",
+       "t": {
+        "c": [
+         "Eq",
+         "Fin",
+         "OfNat.ofNat",
+         "Nat",
+         "instOfNatNat",
+         "CascadeResearch.Transfer.State.SocketLog.occupant",
+         "Fin.instOfNat",
+         "Nat.instNeZeroSucc"
+        ],
+        "d": "efc86808038d8f030778edf117689947",
+        "v": [
+         0
+        ]
+       }
+      }
+     ]
+    },
+    "new": {
+     "name": "CascadeResearch.Transfer.State.readings_agree_of_no_replacement",
+     "module": "COMMISSIONS.«B3-A10».histories.Transfer",
+     "type": {
+      "d": "b0af2d0726a8be286a42ca595a23f546",
+      "c": [
+       "CascadeResearch.Transfer.State.SocketLog",
+       "Eq",
+       "Fin",
+       "OfNat.ofNat",
+       "Nat",
+       "instOfNatNat",
+       "CascadeResearch.Transfer.State.SocketLog.occupant",
+       "Fin.instOfNat",
+       "Nat.instNeZeroSucc",
+       "Bool",
+       "CascadeResearch.Transfer.State.leaksAt"
+      ]
+     },
+     "value_d": null,
+     "binders": [
+      {
+       "bi": "d",
+       "t": {
+        "c": [
+         "CascadeResearch.Transfer.State.SocketLog"
+        ],
+        "d": "95d33338392677ef274a6c747d618c7b",
+        "v": []
+       }
+      },
+      {
+       "bi": "d",
+       "t": {
+        "c": [
+         "Eq",
+         "Fin",
+         "OfNat.ofNat",
+         "Nat",
+         "instOfNatNat",
+         "CascadeResearch.Transfer.State.SocketLog.occupant",
+         "Fin.instOfNat",
+         "Nat.instNeZeroSucc"
+        ],
+        "d": "efc86808038d8f030778edf117689947",
+        "v": [
+         0
+        ]
+       }
+      }
+     ]
+    },
+    "pinned": {
+     "revision": {
+      "a": {
+       "lean": "Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)",
+       "foundation": "portable-b5e28f7f3d028ad4170cb4c30a786ea757ae7ad1a79f95a4065c2f164db3c020",
+       "tool": "fd2531977fdf84466b81858db3671512e8333132695263ad25ef1a8023b2ef9d",
+       "schema": "CASCADE-CONSOLIDATION-DUMP-2",
+       "repository": "WillWhittakerDHP/Cascade-Development-Environment",
+       "commit": "42bdec58bc6a5ff3ec3517e156b1545d699a5585",
+       "modules": [
+        "COMMISSIONS.«B3-A01».preparation.Stages",
+        "COMMISSIONS.«B3-A01».preparation.Accounts"
+       ],
+       "build": "portable-b5e28f7f3d028ad4170cb4c30a786ea757ae7ad1a79f95a4065c2f164db3c020",
+       "facts_digest": "8ea6cfec2f6c05ff13387462975fcb21d48d3d3458fea2b4bde939422f232fd7"
+      },
+      "b": {
+       "lean": "Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)",
+       "foundation": "portable-b5e28f7f3d028ad4170cb4c30a786ea757ae7ad1a79f95a4065c2f164db3c020",
+       "tool": "fd2531977fdf84466b81858db3671512e8333132695263ad25ef1a8023b2ef9d",
+       "schema": "CASCADE-CONSOLIDATION-DUMP-2",
+       "repository": "WillWhittakerDHP/Cascade-Development-Environment",
+       "commit": "42bdec58bc6a5ff3ec3517e156b1545d699a5585",
+       "modules": [
+        "COMMISSIONS.«B3-A10».histories.Transfer",
+        "COMMISSIONS.«B3-A10».histories.TransferAccounts"
+       ],
+       "build": "portable-b5e28f7f3d028ad4170cb4c30a786ea757ae7ad1a79f95a4065c2f164db3c020",
+       "facts_digest": "8e15e396e07d4d477bddb7ebb7eeb452ff9ab4e75dbb5bfe44bc3a18210f367b"
+      }
+     },
+     "facts_digest": {
+      "a": "8ea6cfec2f6c05ff13387462975fcb21d48d3d3458fea2b4bde939422f232fd7",
+      "b": "8e15e396e07d4d477bddb7ebb7eeb452ff9ab4e75dbb5bfe44bc3a18210f367b"
+     }
+    },
+    "axioms": [
+     "propext"
+    ],
+    "replacements": [
+     {
+      "name": "Cascade.State.atReportTime",
+      "source": "(h : SocketLog) : Bool := h.leaks (h.occupant 0)",
+      "type": {
+       "d": "507041e59715e38ec3d24f80747158ba",
+       "c": [
+        "Cascade.State.SocketLog",
+        "Bool"
+       ]
+      },
+      "value_d": "aee43dd07e504fee7a063e5d0ea351ba"
+     },
+     {
+      "name": "Cascade.State.atEvalTime",
+      "source": "(h : SocketLog) : Bool := h.leaks (h.occupant 1)",
+      "type": {
+       "d": "507041e59715e38ec3d24f80747158ba",
+       "c": [
+        "Cascade.State.SocketLog",
+        "Bool"
+       ]
+      },
+      "value_d": "c0e140347309d40e5de438d8e84bd4fd"
+     }
+    ],
+    "bridges": [
+     {
+      "replaces": "Cascade.State.atReportTime",
+      "statement": "∀ h, atReportTime h = leaksAt h 0",
+      "proof": "fun _ => rfl",
+      "definitional": true,
+      "digest": "306496201ae9e7ab6588f865e110b9a4"
+     },
+     {
+      "replaces": "Cascade.State.atEvalTime",
+      "statement": "∀ h, atEvalTime h = leaksAt h 1",
+      "proof": "fun _ => rfl",
+      "definitional": true,
+      "digest": "a21c8db8cfd8921de7b89a4557771f5c"
+     }
+    ],
+    "tools": {
+     "compare": "ad766829eca51504eca1c0863627ab799cff54fd83eb3792940ebf91e8a033d0",
+     "recover": "6a7a94203adbba0cc7f8be3216fe5500466469fb651e93e6e4c6aca8c9fa1cfc",
+     "dump": "8acd88e885a11fb5c86310bbd1f4212f539beeeb6c30904ec11d69669050a905"
+    },
+    "source": {
+     "adapter": "fun h hr => CascadeResearch.Transfer.State.readings_agree_of_no_replacement h hr",
+     "converse": "fun old h hr => old h hr",
+     "old": {
+      "name": "Cascade.State.readings_agree_of_no_replacement",
+      "statement": "∀ (h : SocketLog), h.occupant 0 = h.occupant 1 → atReportTime h = atEvalTime h"
+     },
+     "defs": {
+      "atReportTime": {
+       "name": "Cascade.State.atReportTime",
+       "source": "(h : SocketLog) : Bool := h.leaks (h.occupant 0)"
+      },
+      "atEvalTime": {
+       "name": "Cascade.State.atEvalTime",
+       "source": "(h : SocketLog) : Bool := h.leaks (h.occupant 1)"
+      }
+     },
+     "bridges": [
+      {
+       "replaces": "Cascade.State.atReportTime",
+       "statement": "∀ h, atReportTime h = leaksAt h 0",
+       "proof": "fun _ => rfl"
+      },
+      {
+       "replaces": "Cascade.State.atEvalTime",
+       "statement": "∀ h, atEvalTime h = leaksAt h 1",
+       "proof": "fun _ => rfl"
+      }
+     ],
+     "open": [
+      "Cascade.Answer",
+      "Cascade.Family",
+      "Cascade.Sufficiency",
+      "CascadeResearch.Transfer.State"
+     ]
+    },
+    "id": "237fe5166ca2ba12"
+   },
+   {
+    "schema": "CASCADE-RECOVERY-WITNESS-1",
+    "kind": "theorem",
+    "checked": true,
+    "direction": "both_ways",
+    "transformation": [
+     "application",
+     "definitional"
+    ],
+    "constraints": [],
+    "old": {
+     "name": "Cascade.State.readings_differ_under_replacement",
+     "module": "COMMISSIONS.«B3-A01».preparation.Stages",
+     "type": {
+      "d": "0d462417425f929dceeb2fc3f1e8ec24",
+      "c": [
+       "Exists",
+       "Cascade.State.SocketLog",
+       "And",
+       "Eq",
+       "Bool",
+       "Cascade.State.atReportTime",
+       "Bool.true",
+       "Cascade.State.atEvalTime",
+       "Bool.false"
+      ]
+     },
+     "value_d": null,
+     "binders": []
+    },
+    "new": {
+     "name": "CascadeResearch.Transfer.State.readings_differ_under_replacement",
+     "module": "COMMISSIONS.«B3-A10».histories.Transfer",
+     "type": {
+      "d": "616fd51740e79e6abdb61756fdfb772e",
+      "c": [
+       "Exists",
+       "CascadeResearch.Transfer.State.SocketLog",
+       "And",
+       "Eq",
+       "Bool",
+       "CascadeResearch.Transfer.State.leaksAt",
+       "OfNat.ofNat",
+       "Fin",
+       "Nat",
+       "instOfNatNat",
+       "Fin.instOfNat",
+       "Nat.instNeZeroSucc",
+       "Bool.true",
+       "Bool.false"
+      ]
+     },
+     "value_d": null,
+     "binders": []
+    },
+    "pinned": {
+     "revision": {
+      "a": {
+       "lean": "Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)",
+       "foundation": "portable-b5e28f7f3d028ad4170cb4c30a786ea757ae7ad1a79f95a4065c2f164db3c020",
+       "tool": "fd2531977fdf84466b81858db3671512e8333132695263ad25ef1a8023b2ef9d",
+       "schema": "CASCADE-CONSOLIDATION-DUMP-2",
+       "repository": "WillWhittakerDHP/Cascade-Development-Environment",
+       "commit": "42bdec58bc6a5ff3ec3517e156b1545d699a5585",
+       "modules": [
+        "COMMISSIONS.«B3-A01».preparation.Stages",
+        "COMMISSIONS.«B3-A01».preparation.Accounts"
+       ],
+       "build": "portable-b5e28f7f3d028ad4170cb4c30a786ea757ae7ad1a79f95a4065c2f164db3c020",
+       "facts_digest": "8ea6cfec2f6c05ff13387462975fcb21d48d3d3458fea2b4bde939422f232fd7"
+      },
+      "b": {
+       "lean": "Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)",
+       "foundation": "portable-b5e28f7f3d028ad4170cb4c30a786ea757ae7ad1a79f95a4065c2f164db3c020",
+       "tool": "fd2531977fdf84466b81858db3671512e8333132695263ad25ef1a8023b2ef9d",
+       "schema": "CASCADE-CONSOLIDATION-DUMP-2",
+       "repository": "WillWhittakerDHP/Cascade-Development-Environment",
+       "commit": "42bdec58bc6a5ff3ec3517e156b1545d699a5585",
+       "modules": [
+        "COMMISSIONS.«B3-A10».histories.Transfer",
+        "COMMISSIONS.«B3-A10».histories.TransferAccounts"
+       ],
+       "build": "portable-b5e28f7f3d028ad4170cb4c30a786ea757ae7ad1a79f95a4065c2f164db3c020",
+       "facts_digest": "8e15e396e07d4d477bddb7ebb7eeb452ff9ab4e75dbb5bfe44bc3a18210f367b"
+      }
+     },
+     "facts_digest": {
+      "a": "8ea6cfec2f6c05ff13387462975fcb21d48d3d3458fea2b4bde939422f232fd7",
+      "b": "8e15e396e07d4d477bddb7ebb7eeb452ff9ab4e75dbb5bfe44bc3a18210f367b"
+     }
+    },
+    "axioms": [
+     "Classical.choice",
+     "Quot.sound",
+     "propext"
+    ],
+    "replacements": [
+     {
+      "name": "Cascade.State.atReportTime",
+      "source": "(h : SocketLog) : Bool := h.leaks (h.occupant 0)",
+      "type": {
+       "d": "507041e59715e38ec3d24f80747158ba",
+       "c": [
+        "Cascade.State.SocketLog",
+        "Bool"
+       ]
+      },
+      "value_d": "aee43dd07e504fee7a063e5d0ea351ba"
+     },
+     {
+      "name": "Cascade.State.atEvalTime",
+      "source": "(h : SocketLog) : Bool := h.leaks (h.occupant 1)",
+      "type": {
+       "d": "507041e59715e38ec3d24f80747158ba",
+       "c": [
+        "Cascade.State.SocketLog",
+        "Bool"
+       ]
+      },
+      "value_d": "c0e140347309d40e5de438d8e84bd4fd"
+     }
+    ],
+    "bridges": [
+     {
+      "replaces": "Cascade.State.atReportTime",
+      "statement": "∀ h, atReportTime h = leaksAt h 0",
+      "proof": "fun _ => rfl",
+      "definitional": true,
+      "digest": "306496201ae9e7ab6588f865e110b9a4"
+     },
+     {
+      "replaces": "Cascade.State.atEvalTime",
+      "statement": "∀ h, atEvalTime h = leaksAt h 1",
+      "proof": "fun _ => rfl",
+      "definitional": true,
+      "digest": "a21c8db8cfd8921de7b89a4557771f5c"
+     }
+    ],
+    "tools": {
+     "compare": "ad766829eca51504eca1c0863627ab799cff54fd83eb3792940ebf91e8a033d0",
+     "recover": "6a7a94203adbba0cc7f8be3216fe5500466469fb651e93e6e4c6aca8c9fa1cfc",
+     "dump": "8acd88e885a11fb5c86310bbd1f4212f539beeeb6c30904ec11d69669050a905"
+    },
+    "source": {
+     "adapter": "CascadeResearch.Transfer.State.readings_differ_under_replacement",
+     "converse": "fun old => old",
+     "old": {
+      "name": "Cascade.State.readings_differ_under_replacement",
+      "statement": "∃ h : SocketLog, atReportTime h = true ∧ atEvalTime h = false"
+     },
+     "defs": {
+      "atReportTime": {
+       "name": "Cascade.State.atReportTime",
+       "source": "(h : SocketLog) : Bool := h.leaks (h.occupant 0)"
+      },
+      "atEvalTime": {
+       "name": "Cascade.State.atEvalTime",
+       "source": "(h : SocketLog) : Bool := h.leaks (h.occupant 1)"
+      }
+     },
+     "bridges": [
+      {
+       "replaces": "Cascade.State.atReportTime",
+       "statement": "∀ h, atReportTime h = leaksAt h 0",
+       "proof": "fun _ => rfl"
+      },
+      {
+       "replaces": "Cascade.State.atEvalTime",
+       "statement": "∀ h, atEvalTime h = leaksAt h 1",
+       "proof": "fun _ => rfl"
+      }
+     ],
+     "open": [
+      "Cascade.Answer",
+      "Cascade.Family",
+      "Cascade.Sufficiency",
+      "CascadeResearch.Transfer.State"
+     ]
+    },
+    "id": "9cefa7daa18a0fbd"
+   }
+  ]
+ },
+ "recovery": {
+  "schema": "CASCADE-RECOVERY-1",
+  "execution": {
+   "status": "completed",
+   "reason": null
+  },
+  "rejected": [],
+  "tools": {
+   "compare": "ad766829eca51504eca1c0863627ab799cff54fd83eb3792940ebf91e8a033d0",
+   "recover": "6a7a94203adbba0cc7f8be3216fe5500466469fb651e93e6e4c6aca8c9fa1cfc"
+  },
+  "pinned": {
+   "a": {
+    "lean": "Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)",
+    "foundation": "portable-b5e28f7f3d028ad4170cb4c30a786ea757ae7ad1a79f95a4065c2f164db3c020",
+    "tool": "fd2531977fdf84466b81858db3671512e8333132695263ad25ef1a8023b2ef9d",
+    "schema": "CASCADE-CONSOLIDATION-DUMP-2",
+    "repository": "WillWhittakerDHP/Cascade-Development-Environment",
+    "commit": "42bdec58bc6a5ff3ec3517e156b1545d699a5585",
+    "modules": [
+     "COMMISSIONS.«B3-A01».preparation.Stages",
+     "COMMISSIONS.«B3-A01».preparation.Accounts"
+    ],
+    "build": "portable-b5e28f7f3d028ad4170cb4c30a786ea757ae7ad1a79f95a4065c2f164db3c020",
+    "facts_digest": "8ea6cfec2f6c05ff13387462975fcb21d48d3d3458fea2b4bde939422f232fd7"
+   },
+   "b": {
+    "lean": "Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)",
+    "foundation": "portable-b5e28f7f3d028ad4170cb4c30a786ea757ae7ad1a79f95a4065c2f164db3c020",
+    "tool": "fd2531977fdf84466b81858db3671512e8333132695263ad25ef1a8023b2ef9d",
+    "schema": "CASCADE-CONSOLIDATION-DUMP-2",
+    "repository": "WillWhittakerDHP/Cascade-Development-Environment",
+    "commit": "42bdec58bc6a5ff3ec3517e156b1545d699a5585",
+    "modules": [
+     "COMMISSIONS.«B3-A10».histories.Transfer",
+     "COMMISSIONS.«B3-A10».histories.TransferAccounts"
+    ],
+    "build": "portable-b5e28f7f3d028ad4170cb4c30a786ea757ae7ad1a79f95a4065c2f164db3c020",
+    "facts_digest": "8e15e396e07d4d477bddb7ebb7eeb452ff9ab4e75dbb5bfe44bc3a18210f367b"
+   }
+  },
+  "check": {
+   "schema": "CASCADE-CHECK-1",
+   "check": "checked recovery",
+   "required": true,
+   "execution": {
+    "status": "completed"
+   },
+   "finding": {
+    "established": true,
+    "observed": {
+     "witnesses": 6,
+     "rejected": 0
+    }
+   },
+   "outcome": "pass",
+   "why": "the check established the expected result"
+  }
+ },
+ "comparison_with_witnesses": {
+  "action": {
+   "authority": "This result grants no authority. Integration follows ENGINEERING.md §5 and the commission that owns the sources; adoption and exceptions are the Owner's.",
+   "warranted": [
+    "M2 and M3 changes to adopted mathematics outside a candidate are refused at integration until the edition arrangements are activated; adoption is the Owner's alone."
+   ]
+  },
+  "coverage": {
+   "ambiguous_ownership": 0,
+   "artifacts_accounted_with_parent": 53,
+   "artifacts_new_in_b": 1,
+   "artifacts_not_regenerated": 0,
+   "authored": 96,
+   "classified": 207,
+   "declarations_a": 207,
+   "declarations_b": 202,
+   "domain_complete": true,
+   "exclusions": [],
+   "external_constants": 124,
+   "external_unobserved": 5,
+   "generated": 111,
+   "observations": {
+    "a": 0,
+    "b": 0,
+    "compared": 0,
+    "withheld": 0
+   },
+   "private": 6,
+   "unresolved": 0,
+   "unresolved_by_reason": {}
+  },
+  "execution": {
+   "reason": null,
+   "seconds": 0.03,
+   "status": "completed"
+  },
+  "finding": {
+   "additions": {
+    "count": 1,
+    "names": [
+     "CascadeResearch.Transfer.State.leaksAt"
+    ],
+    "truncated": false
+   },
+   "ambiguous_matches": 0,
+   "attribute_changes": {
+    "count": 0,
+    "names": [],
+    "truncated": false
+   },
+   "classes": {
+    "M0": 0,
+    "M1": 194,
+    "M2": 6,
+    "M3": 7
+   },
+   "complete": true,
+   "computability_lost": {
+    "count": 0,
+    "names": [],
+    "truncated": false
+   },
+   "evaluation_changed": {
+    "count": 0,
+    "names": [],
+    "truncated": false
+   },
+   "external_mappings": [],
+   "gaps": {
+    "count": 0,
+    "names": [],
+    "truncated": false
+   },
+   "grounding_changed": 16,
+   "merged_into": {
+    "count": 0,
+    "names": [],
+    "truncated": false
+   },
+   "new_axioms": {
+    "count": 0,
+    "names": [],
+    "truncated": false
+   },
+   "nonstandard_axioms": [],
+   "owner_exceptions_presented": [],
+   "proofs_changed": 9,
+   "proposed_count": 0,
+   "proposed_mappings": [],
+   "reused": [],
+   "reused_count": 0,
+   "sigma": {
+    "declarations": 0,
+    "digest": "99e1d8084b4b50c3295874a0a42b5875d99e9c309b27b4368f3078f2b1e64445",
+    "entries": 1,
+    "externals": 0,
+    "kinds": {
+     "move": 1
+    },
+    "modules": 2,
+    "namespaces": 1,
+    "removals": 3,
+    "reused_by_history": [],
+    "witnesses": 6
+   },
+   "unlisted_moves": {
+    "count": 0,
+    "names": [],
+    "truncated": false
+   },
+   "upstream_change_count": 6,
+   "upstream_changes": [
+    {
+     "affected": [],
+     "affected_count": 0,
+     "affected_listing": "complete",
+     "class": "M2",
+     "kind": "statement_changed",
+     "module": "COMMISSIONS.«B3-A01».preparation.Accounts",
+     "name": "Cascade.State.Accounts.B_determines_A_of_noClosed",
+     "recovery": "both_ways"
+    },
+    {
+     "affected": [],
+     "affected_count": 0,
+     "affected_listing": "complete",
+     "class": "M2",
+     "kind": "statement_changed",
+     "module": "COMMISSIONS.«B3-A01».preparation.Accounts",
+     "name": "Cascade.State.Accounts.B_of_A",
+     "recovery": "both_ways"
+    },
+    {
+     "affected": [],
+     "affected_count": 0,
+     "affected_listing": "complete",
+     "class": "M2",
+     "kind": "statement_changed",
+     "module": "COMMISSIONS.«B3-A01».preparation.Accounts",
+     "name": "Cascade.State.Accounts.closed_absent_collapse_B",
+     "recovery": "both_ways"
+    },
+    {
+     "affected": [],
+     "affected_count": 0,
+     "affected_listing": "complete",
+     "class": "M2",
+     "kind": "statement_changed",
+     "module": "COMMISSIONS.«B3-A01».preparation.Accounts",
+     "name": "Cascade.State.Accounts.different_changes_same_later",
+     "recovery": "both_ways"
+    },
+    {
+     "affected": [],
+     "affected_count": 0,
+     "affected_listing": "complete",
+     "class": "M2",
+     "kind": "statement_changed",
+     "module": "COMMISSIONS.«B3-A01».preparation.Stages",
+     "name": "Cascade.State.readings_agree_of_no_replacement",
+     "recovery": "both_ways"
+    },
+    {
+     "affected": [],
+     "affected_count": 0,
+     "affected_listing": "complete",
+     "class": "M2",
+     "kind": "statement_changed",
+     "module": "COMMISSIONS.«B3-A01».preparation.Stages",
+     "name": "Cascade.State.readings_differ_under_replacement",
+     "recovery": "both_ways"
+    }
+   ],
+   "version": {
+    "because": [
+     "1 additions",
+     "194 verified migrations (M1)",
+     "6 M2 and 7 M3 among A's declarations"
+    ],
+    "level": "major",
+    "status": "proposed"
+   }
+  },
+  "inputs": {
+   "a": {
+    "build": "portable-b5e28f7f3d028ad4170cb4c30a786ea757ae7ad1a79f95a4065c2f164db3c020",
+    "commit": "42bdec58bc6a5ff3ec3517e156b1545d699a5585",
+    "facts_digest": "8ea6cfec2f6c05ff13387462975fcb21d48d3d3458fea2b4bde939422f232fd7",
+    "foundation": "portable-b5e28f7f3d028ad4170cb4c30a786ea757ae7ad1a79f95a4065c2f164db3c020",
+    "lean": "Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)",
+    "modules": [
+     "COMMISSIONS.«B3-A01».preparation.Stages",
+     "COMMISSIONS.«B3-A01».preparation.Accounts"
+    ],
+    "repository": "WillWhittakerDHP/Cascade-Development-Environment",
+    "schema": "CASCADE-CONSOLIDATION-DUMP-2",
+    "tool": "fd2531977fdf84466b81858db3671512e8333132695263ad25ef1a8023b2ef9d"
+   },
+   "b": {
+    "build": "portable-b5e28f7f3d028ad4170cb4c30a786ea757ae7ad1a79f95a4065c2f164db3c020",
+    "commit": "42bdec58bc6a5ff3ec3517e156b1545d699a5585",
+    "facts_digest": "8e15e396e07d4d477bddb7ebb7eeb452ff9ab4e75dbb5bfe44bc3a18210f367b",
+    "foundation": "portable-b5e28f7f3d028ad4170cb4c30a786ea757ae7ad1a79f95a4065c2f164db3c020",
+    "lean": "Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)",
+    "modules": [
+     "COMMISSIONS.«B3-A10».histories.Transfer",
+     "COMMISSIONS.«B3-A10».histories.TransferAccounts"
+    ],
+    "repository": "WillWhittakerDHP/Cascade-Development-Environment",
+    "schema": "CASCADE-CONSOLIDATION-DUMP-2",
+    "tool": "fd2531977fdf84466b81858db3671512e8333132695263ad25ef1a8023b2ef9d"
+   },
+   "config": {
+    "affected_budget": 2000000,
+    "allow_missing_facts": [],
+    "external_implementation_changes": "require_evidence",
+    "interchangeable_upstream": "unresolved",
+    "name_cap": 40,
+    "proposals": "verify",
+    "records": "all"
+   },
+   "evidence": {
+    "digest": "99e1d8084b4b50c3295874a0a42b5875d99e9c309b27b4368f3078f2b1e64445",
+    "entries": [
+     {
+      "base": {
+       "commit": "42bdec58bc6a5ff3ec3517e156b1545d699a5585",
+       "modules": [
+        "COMMISSIONS.«B3-A01».preparation.Stages",
+        "COMMISSIONS.«B3-A01».preparation.Accounts"
+       ],
+       "repository": "WillWhittakerDHP/Cascade-Development-Environment"
+      },
+      "head": {
+       "commit": "42bdec58bc6a5ff3ec3517e156b1545d699a5585",
+       "modules": [
+        "COMMISSIONS.«B3-A10».histories.Transfer",
+        "COMMISSIONS.«B3-A10».histories.TransferAccounts"
+       ],
+       "repository": "WillWhittakerDHP/Cascade-Development-Environment"
+      },
+      "id": "a01-to-a10-transfer",
+      "kind": "move"
+     }
+    ],
+    "entry_count": 1
+   },
+   "key": "a578b11f4818870178cf862e3ab4e301d7f55f559650192bb60c6ac530c7432c",
+   "tools": {
+    "compare": "ad766829eca51504eca1c0863627ab799cff54fd83eb3792940ebf91e8a033d0",
+    "recover": "6a7a94203adbba0cc7f8be3216fe5500466469fb651e93e6e4c6aca8c9fa1cfc"
+   }
+  },
+  "operation": "compare",
+  "schema": "CASCADE-COMPARISON-1",
+  "records": [
+   {
+    "accounting": "intended_removal",
+    "class": "M3",
+    "kind": "theorem",
+    "module": "COMMISSIONS.«B3-A01».preparation.Accounts",
+    "name": "Cascade.State.Accounts.B_answers_connects",
+    "removal": "TransferAccounts.lean: equated connects with descB; gone with descB",
+    "status": "classified"
+   },
+   {
+    "accounting": "changed",
+    "class": "M2",
+    "closure": "changed",
+    "direction": "both_ways",
+    "grounding": "changed",
+    "kind": "theorem",
+    "local": "replaced_reference",
+    "local_diff": [
+     {
+      "at": "Cascade.State.Accounts.descB",
+      "part": "statement",
+      "state": "replaced",
+      "why": "Cascade.State.Accounts.descB was replaced by an expression; structure cannot decide, only a checked recovery"
+     }
+    ],
+    "module": "COMMISSIONS.«B3-A01».preparation.Accounts",
+    "name": "Cascade.State.Accounts.B_determines_A_of_noClosed",
+    "proof": "changed",
+    "sigma": "namespace",
+    "status": "classified",
+    "target": {
+     "module": "COMMISSIONS.«B3-A10».histories.TransferAccounts",
+     "name": "CascadeResearch.Transfer.State.Accounts.B_determines_A_of_noClosed"
+    },
+    "transformation": [
+     "application",
+     "definitional"
+    ],
+    "upstream_via": [
+     "Cascade.State.Accounts.descB"
+    ],
+    "witness": "c8b32362dd4e63d6"
+   },
+   {
+    "accounting": "changed",
+    "class": "M2",
+    "closure": "changed",
+    "direction": "both_ways",
+    "grounding": "changed",
+    "kind": "theorem",
+    "local": "replaced_reference",
+    "local_diff": [
+     {
+      "at": "Cascade.State.Accounts.descB",
+      "part": "statement",
+      "state": "replaced",
+      "why": "Cascade.State.Accounts.descB was replaced by an expression; structure cannot decide, only a checked recovery"
+     }
+    ],
+    "module": "COMMISSIONS.«B3-A01».preparation.Accounts",
+    "name": "Cascade.State.Accounts.B_of_A",
+    "proof": "changed",
+    "sigma": "namespace",
+    "status": "classified",
+    "target": {
+     "module": "COMMISSIONS.«B3-A10».histories.TransferAccounts",
+     "name": "CascadeResearch.Transfer.State.Accounts.B_of_A"
+    },
+    "transformation": [
+     "application",
+     "definitional"
+    ],
+    "upstream_via": [
+     "Cascade.State.Accounts.descB"
+    ],
+    "witness": "2ddd3941e67474dd"
+   },
+   {
+    "accounting": "changed",
+    "class": "M2",
+    "closure": "changed",
+    "direction": "both_ways",
+    "grounding": "changed",
+    "kind": "theorem",
+    "local": "replaced_reference",
+    "local_diff": [
+     {
+      "at": "Cascade.State.Accounts.descB",
+      "part": "statement",
+      "state": "replaced",
+      "why": "Cascade.State.Accounts.descB was replaced by an expression; structure cannot decide, only a checked recovery"
+     }
+    ],
+    "module": "COMMISSIONS.«B3-A01».preparation.Accounts",
+    "name": "Cascade.State.Accounts.closed_absent_collapse_B",
+    "proof": "changed",
+    "sigma": "namespace",
+    "status": "classified",
+    "target": {
+     "module": "COMMISSIONS.«B3-A10».histories.TransferAccounts",
+     "name": "CascadeResearch.Transfer.State.Accounts.closed_absent_collapse_B"
+    },
+    "transformation": [
+     "application",
+     "definitional"
+    ],
+    "upstream_via": [
+     "Cascade.State.Accounts.descB"
+    ],
+    "witness": "9966a79f21dac488"
+   },
+   {
+    "accounting": "replaced_by_expression",
+    "class": "M3",
+    "kind": "definition",
+    "module": "COMMISSIONS.«B3-A01».preparation.Accounts",
+    "name": "Cascade.State.Accounts.descB",
+    "replacement": "flip CascadeResearch.Transfer.State.Accounts.connects",
+    "replacement_checked_by": [
+     "2ddd3941e67474dd",
+     "9966a79f21dac488",
+     "b13da54a17efee7f",
+     "c8b32362dd4e63d6"
+    ],
+    "status": "classified",
+    "why": "no successor name; the expression that replaced it carries no promise by itself"
+   },
+   {
+    "accounting": "artifact_of_parent",
+    "artifact": true,
+    "class": "M3",
+    "kind": "theorem",
+    "module": "COMMISSIONS.«B3-A01».preparation.Accounts",
+    "name": "Cascade.State.Accounts.descB.eq_1",
+    "own": "generated",
+    "replacement": null,
+    "status": "classified",
+    "via_parent": "Cascade.State.Accounts.descB",
+    "why": "no successor name; the expression that replaced it carries no promise by itself"
+   },
+   {
+    "accounting": "changed",
+    "class": "M2",
+    "closure": "changed",
+    "direction": "both_ways",
+    "grounding": "changed",
+    "kind": "theorem",
+    "local": "replaced_reference",
+    "local_diff": [
+     {
+      "at": "Cascade.State.Accounts.descB",
+      "part": "statement",
+      "state": "replaced",
+      "why": "Cascade.State.Accounts.descB was replaced by an expression; structure cannot decide, only a checked recovery"
+     }
+    ],
+    "module": "COMMISSIONS.«B3-A01».preparation.Accounts",
+    "name": "Cascade.State.Accounts.different_changes_same_later",
+    "proof": "changed",
+    "sigma": "namespace",
+    "status": "classified",
+    "target": {
+     "module": "COMMISSIONS.«B3-A10».histories.TransferAccounts",
+     "name": "CascadeResearch.Transfer.State.Accounts.different_changes_same_later"
+    },
+    "transformation": [
+     "application",
+     "definitional"
+    ],
+    "upstream_via": [
+     "Cascade.State.Accounts.descB"
+    ],
+    "witness": "b13da54a17efee7f"
+   },
+   {
+    "accounting": "replaced_by_expression",
+    "class": "M3",
+    "kind": "definition",
+    "module": "COMMISSIONS.«B3-A01».preparation.Stages",
+    "name": "Cascade.State.atEvalTime",
+    "replacement": "CascadeResearch.Transfer.State.leaksAt 1",
+    "replacement_checked_by": [
+     "237fe5166ca2ba12",
+     "9cefa7daa18a0fbd"
+    ],
+    "status": "classified",
+    "why": "no successor name; the expression that replaced it carries no promise by itself"
+   },
+   {
+    "accounting": "replaced_by_expression",
+    "class": "M3",
+    "kind": "definition",
+    "module": "COMMISSIONS.«B3-A01».preparation.Stages",
+    "name": "Cascade.State.atReportTime",
+    "replacement": "CascadeResearch.Transfer.State.leaksAt 0",
+    "replacement_checked_by": [
+     "237fe5166ca2ba12",
+     "9cefa7daa18a0fbd"
+    ],
+    "status": "classified",
+    "why": "no successor name; the expression that replaced it carries no promise by itself"
+   },
+   {
+    "accounting": "intended_removal",
+    "class": "M3",
+    "kind": "theorem",
+    "module": "COMMISSIONS.«B3-A01».preparation.Stages",
+    "name": "Cascade.State.identity_not_from_position",
+    "removal": "Transfer.lean: not transferred (rests on a seat fixture N-r2 lacks)",
+    "status": "classified"
+   },
+   {
+    "accounting": "changed",
+    "class": "M2",
+    "closure": "changed",
+    "direction": "both_ways",
+    "grounding": "changed",
+    "kind": "theorem",
+    "local": "replaced_reference",
+    "local_diff": [
+     {
+      "at": "Cascade.State.atReportTime",
+      "part": "statement",
+      "state": "replaced",
+      "why": "Cascade.State.atReportTime was replaced by an expression; structure cannot decide, only a checked recovery"
+     }
+    ],
+    "module": "COMMISSIONS.«B3-A01».preparation.Stages",
+    "name": "Cascade.State.readings_agree_of_no_replacement",
+    "proof": "changed",
+    "sigma": "namespace",
+    "status": "classified",
+    "target": {
+     "module": "COMMISSIONS.«B3-A10».histories.Transfer",
+     "name": "CascadeResearch.Transfer.State.readings_agree_of_no_replacement"
+    },
+    "transformation": [
+     "application",
+     "definitional"
+    ],
+    "upstream_via": [
+     "Cascade.State.atEvalTime",
+     "Cascade.State.atReportTime"
+    ],
+    "witness": "237fe5166ca2ba12"
+   },
+   {
+    "accounting": "changed",
+    "class": "M2",
+    "closure": "changed",
+    "direction": "both_ways",
+    "grounding": "changed",
+    "kind": "theorem",
+    "local": "replaced_reference",
+    "local_diff": [
+     {
+      "at": "Cascade.State.atReportTime",
+      "part": "statement",
+      "state": "replaced",
+      "why": "Cascade.State.atReportTime was replaced by an expression; structure cannot decide, only a checked recovery"
+     }
+    ],
+    "module": "COMMISSIONS.«B3-A01».preparation.Stages",
+    "name": "Cascade.State.readings_differ_under_replacement",
+    "proof": "changed",
+    "sigma": "namespace",
+    "status": "classified",
+    "target": {
+     "module": "COMMISSIONS.«B3-A10».histories.Transfer",
+     "name": "CascadeResearch.Transfer.State.readings_differ_under_replacement"
+    },
+    "transformation": [
+     "application",
+     "definitional"
+    ],
+    "upstream_via": [
+     "Cascade.State.atEvalTime",
+     "Cascade.State.atReportTime"
+    ],
+    "witness": "9cefa7daa18a0fbd"
+   },
+   {
+    "accounting": "intended_removal",
+    "class": "M3",
+    "kind": "theorem",
+    "module": "COMMISSIONS.«B3-A01».preparation.Stages",
+    "name": "Cascade.State.rtg_mono",
+    "removal": "Transfer.lean: before the copied range (from 'Splices and persistence')",
+    "status": "classified"
+   }
+  ],
+  "records_note": "records of the 194 M1 declarations (the namespace move Cascade.State → CascadeResearch.Transfer.State) are omitted; rerun to see them"
+ },
+ "comparison_without_witnesses": {
+  "action": {
+   "authority": "This result grants no authority. Integration follows ENGINEERING.md §5 and the commission that owns the sources; adoption and exceptions are the Owner's.",
+   "warranted": [
+    "Unresolved declarations are residual questions for work that is authorized to need them: Lexicographer: 6 migration_evidence_missing. Nothing is settled because nobody looked.",
+    "M2 and M3 changes to adopted mathematics outside a candidate are refused at integration until the edition arrangements are activated; adoption is the Owner's alone.",
+    "No version number: only a lower bound, until nothing is unresolved and nothing is excluded."
+   ]
+  },
+  "coverage": {
+   "ambiguous_ownership": 0,
+   "artifacts_accounted_with_parent": 53,
+   "artifacts_new_in_b": 1,
+   "artifacts_not_regenerated": 0,
+   "authored": 96,
+   "classified": 201,
+   "declarations_a": 207,
+   "declarations_b": 202,
+   "domain_complete": true,
+   "exclusions": [],
+   "external_constants": 124,
+   "external_unobserved": 5,
+   "generated": 111,
+   "observations": {
+    "a": 0,
+    "b": 0,
+    "compared": 0,
+    "withheld": 0
+   },
+   "private": 6,
+   "unresolved": 6,
+   "unresolved_by_reason": {
+    "migration_evidence_missing": 6
+   }
+  },
+  "execution": {
+   "reason": null,
+   "seconds": 0.03,
+   "status": "completed"
+  },
+  "finding": {
+   "additions": {
+    "count": 1,
+    "names": [
+     "CascadeResearch.Transfer.State.leaksAt"
+    ],
+    "truncated": false
+   },
+   "ambiguous_matches": 0,
+   "attribute_changes": {
+    "count": 0,
+    "names": [],
+    "truncated": false
+   },
+   "classes": {
+    "M0": 0,
+    "M1": 194,
+    "M2": 0,
+    "M3": 7
+   },
+   "complete": false,
+   "computability_lost": {
+    "count": 0,
+    "names": [],
+    "truncated": false
+   },
+   "evaluation_changed": {
+    "count": 0,
+    "names": [],
+    "truncated": false
+   },
+   "external_mappings": [],
+   "gaps": {
+    "count": 0,
+    "names": [],
+    "truncated": false
+   },
+   "grounding_changed": 16,
+   "merged_into": {
+    "count": 0,
+    "names": [],
+    "truncated": false
+   },
+   "new_axioms": {
+    "count": 0,
+    "names": [],
+    "truncated": false
+   },
+   "nonstandard_axioms": [],
+   "owner_exceptions_presented": [],
+   "proofs_changed": 9,
+   "proposed_count": 0,
+   "proposed_mappings": [],
+   "reused": [],
+   "reused_count": 0,
+   "sigma": {
+    "declarations": 0,
+    "digest": "2ad15bdc6fdfdc10945b6288054697da1cffb1d115b7d8cbb988d5b5f68e74fa",
+    "entries": 1,
+    "externals": 0,
+    "kinds": {
+     "move": 1
+    },
+    "modules": 2,
+    "namespaces": 1,
+    "removals": 3,
+    "reused_by_history": [],
+    "witnesses": 0
+   },
+   "unlisted_moves": {
+    "count": 0,
+    "names": [],
+    "truncated": false
+   },
+   "upstream_change_count": 0,
+   "upstream_changes": [],
+   "version": {
+    "because": [
+     "1 additions",
+     "194 verified migrations (M1)",
+     "0 M2 and 7 M3 among A's declarations"
+    ],
+    "level": "major",
+    "no_number_because": [
+     "6 declarations are unresolved"
+    ],
+    "status": "lower_bound"
+   }
+  },
+  "inputs": {
+   "a": {
+    "build": "portable-b5e28f7f3d028ad4170cb4c30a786ea757ae7ad1a79f95a4065c2f164db3c020",
+    "commit": "42bdec58bc6a5ff3ec3517e156b1545d699a5585",
+    "facts_digest": "8ea6cfec2f6c05ff13387462975fcb21d48d3d3458fea2b4bde939422f232fd7",
+    "foundation": "portable-b5e28f7f3d028ad4170cb4c30a786ea757ae7ad1a79f95a4065c2f164db3c020",
+    "lean": "Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)",
+    "modules": [
+     "COMMISSIONS.«B3-A01».preparation.Stages",
+     "COMMISSIONS.«B3-A01».preparation.Accounts"
+    ],
+    "repository": "WillWhittakerDHP/Cascade-Development-Environment",
+    "schema": "CASCADE-CONSOLIDATION-DUMP-2",
+    "tool": "fd2531977fdf84466b81858db3671512e8333132695263ad25ef1a8023b2ef9d"
+   },
+   "b": {
+    "build": "portable-b5e28f7f3d028ad4170cb4c30a786ea757ae7ad1a79f95a4065c2f164db3c020",
+    "commit": "42bdec58bc6a5ff3ec3517e156b1545d699a5585",
+    "facts_digest": "8e15e396e07d4d477bddb7ebb7eeb452ff9ab4e75dbb5bfe44bc3a18210f367b",
+    "foundation": "portable-b5e28f7f3d028ad4170cb4c30a786ea757ae7ad1a79f95a4065c2f164db3c020",
+    "lean": "Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)",
+    "modules": [
+     "COMMISSIONS.«B3-A10».histories.Transfer",
+     "COMMISSIONS.«B3-A10».histories.TransferAccounts"
+    ],
+    "repository": "WillWhittakerDHP/Cascade-Development-Environment",
+    "schema": "CASCADE-CONSOLIDATION-DUMP-2",
+    "tool": "fd2531977fdf84466b81858db3671512e8333132695263ad25ef1a8023b2ef9d"
+   },
+   "config": {
+    "affected_budget": 2000000,
+    "allow_missing_facts": [],
+    "external_implementation_changes": "require_evidence",
+    "interchangeable_upstream": "unresolved",
+    "name_cap": 40,
+    "proposals": "verify",
+    "records": "all"
+   },
+   "evidence": {
+    "digest": "2ad15bdc6fdfdc10945b6288054697da1cffb1d115b7d8cbb988d5b5f68e74fa",
+    "entries": [
+     {
+      "base": {
+       "commit": "42bdec58bc6a5ff3ec3517e156b1545d699a5585",
+       "modules": [
+        "COMMISSIONS.«B3-A01».preparation.Stages",
+        "COMMISSIONS.«B3-A01».preparation.Accounts"
+       ],
+       "repository": "WillWhittakerDHP/Cascade-Development-Environment"
+      },
+      "head": {
+       "commit": "42bdec58bc6a5ff3ec3517e156b1545d699a5585",
+       "modules": [
+        "COMMISSIONS.«B3-A10».histories.Transfer",
+        "COMMISSIONS.«B3-A10».histories.TransferAccounts"
+       ],
+       "repository": "WillWhittakerDHP/Cascade-Development-Environment"
+      },
+      "id": "a01-to-a10-transfer",
+      "kind": "move"
+     }
+    ],
+    "entry_count": 1
+   },
+   "key": "9b1b597011718a4c710a750574d4bcbe7a4c2702c36cb7a3f56fdafc2b7b8a86",
+   "tools": {
+    "compare": "ad766829eca51504eca1c0863627ab799cff54fd83eb3792940ebf91e8a033d0",
+    "recover": "6a7a94203adbba0cc7f8be3216fe5500466469fb651e93e6e4c6aca8c9fa1cfc"
+   }
+  },
+  "operation": "compare",
+  "schema": "CASCADE-COMPARISON-1",
+  "records": [
+   {
+    "accounting": "intended_removal",
+    "class": "M3",
+    "kind": "theorem",
+    "module": "COMMISSIONS.«B3-A01».preparation.Accounts",
+    "name": "Cascade.State.Accounts.B_answers_connects",
+    "removal": "TransferAccounts.lean: equated connects with descB; gone with descB",
+    "status": "classified"
+   },
+   {
+    "accounting": "changed",
+    "closure": "changed",
+    "grounding": "changed",
+    "kind": "theorem",
+    "local": "replaced_reference",
+    "local_diff": [
+     {
+      "at": "Cascade.State.Accounts.descB",
+      "part": "statement",
+      "state": "replaced",
+      "why": "Cascade.State.Accounts.descB was replaced by an expression; structure cannot decide, only a checked recovery"
+     }
+    ],
+    "module": "COMMISSIONS.«B3-A01».preparation.Accounts",
+    "name": "Cascade.State.Accounts.B_determines_A_of_noClosed",
+    "proof": "changed",
+    "reason": {
+     "detail": {
+      "replaced": [
+       "Cascade.State.Accounts.descB"
+      ],
+      "why": "it is stated with a declaration that was replaced by an expression; whether the statement survives is decided only by a checked recovery"
+     },
+     "kind": "migration_evidence_missing",
+     "meaning": "No ledger entry says what became of this declaration, and structure alone does not decide it.",
+     "question_for": "Lexicographer"
+    },
+    "sigma": "namespace",
+    "status": "unresolved",
+    "target": {
+     "module": "COMMISSIONS.«B3-A10».histories.TransferAccounts",
+     "name": "CascadeResearch.Transfer.State.Accounts.B_determines_A_of_noClosed"
+    },
+    "upstream_via": [
+     "Cascade.State.Accounts.descB"
+    ]
+   },
+   {
+    "accounting": "changed",
+    "closure": "changed",
+    "grounding": "changed",
+    "kind": "theorem",
+    "local": "replaced_reference",
+    "local_diff": [
+     {
+      "at": "Cascade.State.Accounts.descB",
+      "part": "statement",
+      "state": "replaced",
+      "why": "Cascade.State.Accounts.descB was replaced by an expression; structure cannot decide, only a checked recovery"
+     }
+    ],
+    "module": "COMMISSIONS.«B3-A01».preparation.Accounts",
+    "name": "Cascade.State.Accounts.B_of_A",
+    "proof": "changed",
+    "reason": {
+     "detail": {
+      "replaced": [
+       "Cascade.State.Accounts.descB"
+      ],
+      "why": "it is stated with a declaration that was replaced by an expression; whether the statement survives is decided only by a checked recovery"
+     },
+     "kind": "migration_evidence_missing",
+     "meaning": "No ledger entry says what became of this declaration, and structure alone does not decide it.",
+     "question_for": "Lexicographer"
+    },
+    "sigma": "namespace",
+    "status": "unresolved",
+    "target": {
+     "module": "COMMISSIONS.«B3-A10».histories.TransferAccounts",
+     "name": "CascadeResearch.Transfer.State.Accounts.B_of_A"
+    },
+    "upstream_via": [
+     "Cascade.State.Accounts.descB"
+    ]
+   },
+   {
+    "accounting": "changed",
+    "closure": "changed",
+    "grounding": "changed",
+    "kind": "theorem",
+    "local": "replaced_reference",
+    "local_diff": [
+     {
+      "at": "Cascade.State.Accounts.descB",
+      "part": "statement",
+      "state": "replaced",
+      "why": "Cascade.State.Accounts.descB was replaced by an expression; structure cannot decide, only a checked recovery"
+     }
+    ],
+    "module": "COMMISSIONS.«B3-A01».preparation.Accounts",
+    "name": "Cascade.State.Accounts.closed_absent_collapse_B",
+    "proof": "changed",
+    "reason": {
+     "detail": {
+      "replaced": [
+       "Cascade.State.Accounts.descB"
+      ],
+      "why": "it is stated with a declaration that was replaced by an expression; whether the statement survives is decided only by a checked recovery"
+     },
+     "kind": "migration_evidence_missing",
+     "meaning": "No ledger entry says what became of this declaration, and structure alone does not decide it.",
+     "question_for": "Lexicographer"
+    },
+    "sigma": "namespace",
+    "status": "unresolved",
+    "target": {
+     "module": "COMMISSIONS.«B3-A10».histories.TransferAccounts",
+     "name": "CascadeResearch.Transfer.State.Accounts.closed_absent_collapse_B"
+    },
+    "upstream_via": [
+     "Cascade.State.Accounts.descB"
+    ]
+   },
+   {
+    "accounting": "replaced_by_expression",
+    "class": "M3",
+    "kind": "definition",
+    "module": "COMMISSIONS.«B3-A01».preparation.Accounts",
+    "name": "Cascade.State.Accounts.descB",
+    "replacement": "flip CascadeResearch.Transfer.State.Accounts.connects",
+    "status": "classified",
+    "why": "no successor name; the expression that replaced it carries no promise by itself"
+   },
+   {
+    "accounting": "artifact_of_parent",
+    "artifact": true,
+    "class": "M3",
+    "kind": "theorem",
+    "module": "COMMISSIONS.«B3-A01».preparation.Accounts",
+    "name": "Cascade.State.Accounts.descB.eq_1",
+    "own": "generated",
+    "replacement": null,
+    "status": "classified",
+    "via_parent": "Cascade.State.Accounts.descB",
+    "why": "no successor name; the expression that replaced it carries no promise by itself"
+   },
+   {
+    "accounting": "changed",
+    "closure": "changed",
+    "grounding": "changed",
+    "kind": "theorem",
+    "local": "replaced_reference",
+    "local_diff": [
+     {
+      "at": "Cascade.State.Accounts.descB",
+      "part": "statement",
+      "state": "replaced",
+      "why": "Cascade.State.Accounts.descB was replaced by an expression; structure cannot decide, only a checked recovery"
+     }
+    ],
+    "module": "COMMISSIONS.«B3-A01».preparation.Accounts",
+    "name": "Cascade.State.Accounts.different_changes_same_later",
+    "proof": "changed",
+    "reason": {
+     "detail": {
+      "replaced": [
+       "Cascade.State.Accounts.descB"
+      ],
+      "why": "it is stated with a declaration that was replaced by an expression; whether the statement survives is decided only by a checked recovery"
+     },
+     "kind": "migration_evidence_missing",
+     "meaning": "No ledger entry says what became of this declaration, and structure alone does not decide it.",
+     "question_for": "Lexicographer"
+    },
+    "sigma": "namespace",
+    "status": "unresolved",
+    "target": {
+     "module": "COMMISSIONS.«B3-A10».histories.TransferAccounts",
+     "name": "CascadeResearch.Transfer.State.Accounts.different_changes_same_later"
+    },
+    "upstream_via": [
+     "Cascade.State.Accounts.descB"
+    ]
+   },
+   {
+    "accounting": "replaced_by_expression",
+    "class": "M3",
+    "kind": "definition",
+    "module": "COMMISSIONS.«B3-A01».preparation.Stages",
+    "name": "Cascade.State.atEvalTime",
+    "replacement": "CascadeResearch.Transfer.State.leaksAt 1",
+    "status": "classified",
+    "why": "no successor name; the expression that replaced it carries no promise by itself"
+   },
+   {
+    "accounting": "replaced_by_expression",
+    "class": "M3",
+    "kind": "definition",
+    "module": "COMMISSIONS.«B3-A01».preparation.Stages",
+    "name": "Cascade.State.atReportTime",
+    "replacement": "CascadeResearch.Transfer.State.leaksAt 0",
+    "status": "classified",
+    "why": "no successor name; the expression that replaced it carries no promise by itself"
+   },
+   {
+    "accounting": "intended_removal",
+    "class": "M3",
+    "kind": "theorem",
+    "module": "COMMISSIONS.«B3-A01».preparation.Stages",
+    "name": "Cascade.State.identity_not_from_position",
+    "removal": "Transfer.lean: not transferred (rests on a seat fixture N-r2 lacks)",
+    "status": "classified"
+   },
+   {
+    "accounting": "changed",
+    "closure": "changed",
+    "grounding": "changed",
+    "kind": "theorem",
+    "local": "replaced_reference",
+    "local_diff": [
+     {
+      "at": "Cascade.State.atReportTime",
+      "part": "statement",
+      "state": "replaced",
+      "why": "Cascade.State.atReportTime was replaced by an expression; structure cannot decide, only a checked recovery"
+     }
+    ],
+    "module": "COMMISSIONS.«B3-A01».preparation.Stages",
+    "name": "Cascade.State.readings_agree_of_no_replacement",
+    "proof": "changed",
+    "reason": {
+     "detail": {
+      "replaced": [
+       "Cascade.State.atReportTime"
+      ],
+      "why": "it is stated with a declaration that was replaced by an expression; whether the statement survives is decided only by a checked recovery"
+     },
+     "kind": "migration_evidence_missing",
+     "meaning": "No ledger entry says what became of this declaration, and structure alone does not decide it.",
+     "question_for": "Lexicographer"
+    },
+    "sigma": "namespace",
+    "status": "unresolved",
+    "target": {
+     "module": "COMMISSIONS.«B3-A10».histories.Transfer",
+     "name": "CascadeResearch.Transfer.State.readings_agree_of_no_replacement"
+    },
+    "upstream_via": [
+     "Cascade.State.atEvalTime",
+     "Cascade.State.atReportTime"
+    ]
+   },
+   {
+    "accounting": "changed",
+    "closure": "changed",
+    "grounding": "changed",
+    "kind": "theorem",
+    "local": "replaced_reference",
+    "local_diff": [
+     {
+      "at": "Cascade.State.atReportTime",
+      "part": "statement",
+      "state": "replaced",
+      "why": "Cascade.State.atReportTime was replaced by an expression; structure cannot decide, only a checked recovery"
+     }
+    ],
+    "module": "COMMISSIONS.«B3-A01».preparation.Stages",
+    "name": "Cascade.State.readings_differ_under_replacement",
+    "proof": "changed",
+    "reason": {
+     "detail": {
+      "replaced": [
+       "Cascade.State.atReportTime"
+      ],
+      "why": "it is stated with a declaration that was replaced by an expression; whether the statement survives is decided only by a checked recovery"
+     },
+     "kind": "migration_evidence_missing",
+     "meaning": "No ledger entry says what became of this declaration, and structure alone does not decide it.",
+     "question_for": "Lexicographer"
+    },
+    "sigma": "namespace",
+    "status": "unresolved",
+    "target": {
+     "module": "COMMISSIONS.«B3-A10».histories.Transfer",
+     "name": "CascadeResearch.Transfer.State.readings_differ_under_replacement"
+    },
+    "upstream_via": [
+     "Cascade.State.atEvalTime",
+     "Cascade.State.atReportTime"
+    ]
+   },
+   {
+    "accounting": "intended_removal",
+    "class": "M3",
+    "kind": "theorem",
+    "module": "COMMISSIONS.«B3-A01».preparation.Stages",
+    "name": "Cascade.State.rtg_mono",
+    "removal": "Transfer.lean: before the copied range (from 'Splices and persistence')",
+    "status": "classified"
+   }
+  ],
+  "records_note": "records of the 194 M1 declarations (the namespace move Cascade.State → CascadeResearch.Transfer.State) are omitted; rerun to see them"
+ }
+}

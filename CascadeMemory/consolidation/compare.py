@@ -65,7 +65,7 @@ PRIVATE = re.compile(r"^_private\.(.+?)\.0\.(.+)$")
 ON_DEMAND = ("matcher", "reserved_name", "internal_name")
 ADAPTERS = ("instantiation", "defeq", "pairing", "projection", "application", "abstraction", "drop_premise",
             "conclusion_projection", "iff_direction", "instance_from_scope", "instance_global", "definitional",
-            "pointwise_eq", "pointwise_iff", "identity_under_sigma")
+            "pointwise_eq", "pointwise_iff", "identity_under_sigma", "discharged_outright")
 DEFAULT_CONFIG = {
     # "verify": a unique structural match for an unrecorded disappearance is verified like a rename and counts;
     # "report": it is reported and the declaration stays unresolved; "off": no proposals.
@@ -322,6 +322,9 @@ class Step:
         self.namespaces = sorted((m.get("namespaces") or {}).items(), key=lambda kv: -len(kv[0]))
         self.modules = {k: ([v] if isinstance(v, str) else list(v)) for k, v in (m.get("modules") or {}).items()}
         self.externals = dict(m.get("externals") or {})
+        # a declaration replaced by an expression of the head (`descB` ↦ `flip connects`): no successor name, so
+        # references to it can be decided only by a checked recovery
+        self.replaced = dict(m.get("replacements") or {})
         self.proposed = bool(entry.get("proposed"))
         self.removed, self.removed_qual = {}, {}
         for r in entry.get("removals") or ():
@@ -344,6 +347,8 @@ class Step:
                 break
         if hit is None and name in self.removed:
             return None, mods, "removed", self.removed[name]
+        if hit is None and name in self.replaced:
+            return None, mods, "replaced", self.replaced[name]
         if hit is None:
             hit = self.decls.get(name)
         moved = []
@@ -381,7 +386,7 @@ class Sigma:
             self.preservations += [dict(p, _entry=s.id) for p in e.get("preservations") or ()]
             self.required_observations |= set(e.get("required_observations") or ())
             moves = [(k if isinstance(k, str) else k[1], v[0]) for k, v in list(s.decls.items()) + list(s.qual.items())]
-            gone = set(s.removed) | {k[1] for k in s.removed_qual} | {o for o, n in moves if n is None}
+            gone = set(s.removed) | set(s.replaced) | {k[1] for k in s.removed_qual} | {o for o, n in moves if n is None}
             fill = {}
             for o, n in moves:
                 if n is not None:
@@ -419,9 +424,11 @@ class Sigma:
         out = None
         for s in self.steps:
             new, mods2, h, extra = s.apply(cur, mods)
-            if h == "removed":
-                out = {"name": None, "modules": mods, "how": "removed", "reason": extra, "via": via + [s.id],
+            if h in ("removed", "replaced"):
+                out = {"name": None, "modules": mods, "how": h, "reason": extra, "via": via + [s.id],
                        "last": cur, "explicit_module": False}
+                if h == "replaced":
+                    out["replacement"] = extra
                 break
             if h != "identity":
                 via.append(s.id)
@@ -658,8 +665,8 @@ def read_legacy(directory, module_of=None):
 
 # ------------------------------------------------------------------------------------------------ the engine
 
-UNSET, GONE, REMOVED, AMBIG, FAILED = None, -1, -2, -3, -4
-SAME, DIFF, UNKNOWN, NONINJ = 0, 1, 2, 3
+UNSET, GONE, REMOVED, AMBIG, FAILED, REPLACED = None, -1, -2, -3, -4, -5
+SAME, DIFF, UNKNOWN, NONINJ, REPL = 0, 1, 2, 3, 4
 
 
 def kind_class(kind):
@@ -817,6 +824,8 @@ class _Engine:
             return j, info
         got = self.sigma.map(name, module)
         if got["name"] is None:
+            if got["how"] == "replaced":
+                return REPLACED, {"how": "replaced", "replacement": got["replacement"], "via": got["via"]}
             return REMOVED, {"how": "removed", "reason": got["reason"], "via": got["via"]}
         how = got["how"]
         loose = "explicit" if how in ("explicit", "proposed") and not got["explicit_module"] else \
@@ -842,7 +851,8 @@ class _Engine:
             got = (UNKNOWN, None)
         else:
             t = self.target(k)
-            got = (SAME, t) if t >= 0 else (UNKNOWN, None) if t in (AMBIG, FAILED) else (DIFF, None)
+            got = (SAME, t) if t >= 0 else (UNKNOWN, None) if t in (AMBIG, FAILED) else \
+                (REPL, None) if t == REPLACED else (DIFF, None)
         self.cmap[key] = got
         self.cmap_by_name.setdefault(x, []).append(key)
         if self.journal is not None:
@@ -905,6 +915,12 @@ class _Engine:
             return SAME
         if da.get(d_key) != db.get(d_key):
             st, x = self.same_consts(i, da.get(c_key, ()), j, db.get(c_key, ()))
+            repl = [c for c in da.get(c_key, ()) if self.map_const(c, i)[0] == REPL]
+            if repl:
+                diffs.append({"part": what, "state": "replaced", "at": repl[0],
+                              "why": f"{repl[0]} was replaced by an expression; structure cannot decide, only a "
+                                     "checked recovery"})
+                return REPL
             if st == NONINJ:
                 diffs.append({"part": what, "state": "not_comparable",
                               "why": "σ identifies two constants of this expression; digests cannot decide"})
@@ -916,6 +932,9 @@ class _Engine:
             diffs.append({"part": what, "why": "a reference does not reach its counterpart under σ", "at": x})
         elif st == UNKNOWN:
             diffs.append({"part": what, "state": "unknown", "why": "a referenced declaration is unresolved", "at": x})
+        elif st == REPL:
+            diffs.append({"part": what, "state": "replaced", "at": x,
+                          "why": f"{x} was replaced by an expression; structure cannot decide, only a checked recovery"})
         elif st == NONINJ:
             diffs.append({"part": what, "state": "not_comparable",
                           "why": "σ identifies two constants of this expression; digests cannot decide"})
@@ -982,7 +1001,7 @@ class _Engine:
 
     @staticmethod
     def _worse(a, b):
-        order = {SAME: 0, NONINJ: 1, UNKNOWN: 2, DIFF: 3}
+        order = {SAME: 0, NONINJ: 1, REPL: 2, UNKNOWN: 3, DIFF: 4}
         return a if order[a] >= order[b] else b
 
     # -- a matching digest is a lead
@@ -1214,6 +1233,16 @@ def _run(A, B, sigma, cfg, result):
                     own_ichg[i] = True
                 else:
                     own_chg[i] = True
+            elif st == REPL:
+                w = wit.find(i, t)
+                witness_of[i] = w
+                if w and w.get("accepted"):
+                    if w["direction"] == "both_ways" and not w.get("conditional"):
+                        own_ichg[i] = True
+                    else:
+                        own_chg[i] = True
+                else:
+                    own_unv[i] = True
             elif st in (UNKNOWN, NONINJ):
                 w = wit.find(i, t) if st == NONINJ else None
                 if w and w.get("accepted") and w.get("kind") == "identity":
@@ -1332,6 +1361,13 @@ def _run(A, B, sigma, cfg, result):
         # -- no successor
         if t == REMOVED:
             rec.update({"class": "M3", "accounting": "intended_removal", "removal": inf.get("reason")})
+        elif t == REPLACED:
+            rec.update({"class": "M3", "accounting": "replaced_by_expression", "replacement": inf.get("replacement"),
+                        "why": "no successor name; the expression that replaced it carries no promise by itself"})
+            checks = [w["id"] for w in sigma.witnesses for b in w.get("bridges") or ()
+                      if b.get("replaces") == d["name"] and b.get("definitional")]
+            if checks:
+                rec["replacement_checked_by"] = sorted(set(checks))[:5]
         elif t == FAILED:
             unresolve(rec, inf.get("reason") if inf.get("reason") in REASONS else "build_failed",
                       {"module": inf.get("module"), "diagnostic": inf.get("diagnostic"), "side": inf.get("side", "b")})
@@ -1356,7 +1392,8 @@ def _run(A, B, sigma, cfg, result):
             st, diffs = local[i]
             if diffs:
                 rec["local_diff"] = diffs[:6]
-            rec["local"] = {SAME: "same", DIFF: "different", UNKNOWN: "unknown", NONINJ: "not_comparable"}[st]
+            rec["local"] = {SAME: "same", DIFF: "different", UNKNOWN: "unknown", NONINJ: "not_comparable",
+                          REPL: "replaced_reference"}[st]
             closure = "unverified" if dep_unv[i] else "changed" if dep_chg[i] else \
                 "interchangeable_change" if dep_ichg[i] else "same"
             if closure != "same":
@@ -1402,6 +1439,18 @@ def _run(A, B, sigma, cfg, result):
                     unresolve(rec, "recovery_chain_broken", w["broken"])
                 else:
                     rec["class"] = "M3"
+            elif st == REPL:
+                rec["accounting"] = "changed"
+                if w and w.get("accepted"):
+                    rec.update({"class": "M2", "witness": w["id"], "direction": w["direction"],
+                                "transformation": w.get("transformation")})
+                elif w and w.get("broken"):
+                    unresolve(rec, "recovery_chain_broken", w["broken"])
+                else:
+                    unresolve(rec, "migration_evidence_missing",
+                              {"why": "it is stated with a declaration that was replaced by an expression; whether "
+                                      "the statement survives is decided only by a checked recovery",
+                               "replaced": [x.get("at") for x in diffs if x.get("state") == "replaced"][:3]})
             elif st in (UNKNOWN, NONINJ) or dangling[i]:
                 rec["accounting"] = "unresolved"
                 if st == NONINJ:
@@ -1882,7 +1931,12 @@ def recover_source(requests, imports):
        "statement": "∀ n, OLD n = NEW n" (the token OLD stands for the rebuilt old definition),
        "adapter": TEXT, "constraints": [binder texts declared as the scope], "levels": [..]}
     Statements and sources are written with the head's names (σ applied); the driver checks the printed digests
-    against the facts of both revisions."""
+    against the facts of both revisions.  Optional, for a declaration the head replaced by an expression:
+      "defs": {TOKEN: {"name": OLD DECL, "source": "(w : World) : Fin 3 → Bool := fun s => (w s).conn"}}
+        rebuilds it (its digests are checked against A's row); TOKEN stands for it in every text of the request;
+      "bridges": [{"replaces": OLD DECL, "statement": "∀ w, TOKEN w = flip connects w", "proof": "fun _ => rfl"}]
+        proved by definitional unfolding alone;
+      "open": [namespaces] opened for the request's texts."""
     dump = (HERE / "Dump.lean").read_text(encoding="utf-8")
     digests = dump[dump.index("/-! ## digests -/"):dump.index("/-! ## reading a module -/")]
     body = (HERE / "Recover.lean").read_text(encoding="utf-8")
@@ -1894,6 +1948,26 @@ def recover_source(requests, imports):
         tn = f"cascade_recover_{k}"
         lv = r.get("levels") or []
         out += "section\n" + (f"universe {' '.join(lv)}\n" if lv else "")
+        if r.get("open"):
+            out += f"open {' '.join(r['open'])}\n"
+        toks = {t: f"cascade_recover_{k}_{t}" for t in (r.get("defs") or {})}
+
+        def sub(text, toks=toks):
+            for t, n in toks.items():
+                text = re.sub(r"(?<![\w.'])" + re.escape(t) + r"(?![\w.'])", n, text)
+            return text
+        r = dict(r, old=dict(r["old"]))
+        for key in ("adapter", "converse", "statement"):
+            if r.get(key):
+                r[key] = sub(r[key])
+        if r["old"].get("statement"):
+            r["old"]["statement"] = sub(r["old"]["statement"])
+        for t, dd in (r.get("defs") or {}).items():
+            out += f"def {toks[t]} {sub(dd['source'])}\n#cascade_recover_aux {_lean_str(toks[t])}\n"
+        for j, br in enumerate(r.get("bridges") or ()):
+            bn = f"cascade_recover_{k}_bridge{j}"
+            out += f"theorem {bn} : {sub(br['statement'])} :=\n  {sub(br['proof'])}\n"
+            out += f"#cascade_recover_bridge {_lean_str(bn)}\n"
         if r.get("kind", "theorem") == "theorem":
             adapter = r.get("adapter") or f"by intros; apply {r['new']} <;> assumption"
             out += f"theorem {tn} : {r['old']['statement']} :=\n  {adapter}\n"
@@ -1943,9 +2017,25 @@ def run_recover(requests, imports, env=None, lean="lean", workdir=None, timeout=
         for m in mine:
             got = RECOVER_RE.search(str(m.get("data", "")))
             if got:
-                o["printed"] = json.loads(got.group(1))
+                doc = json.loads(got.group(1))
+                if "aux" in doc:
+                    o.setdefault("aux", {})[doc["aux"]] = doc
+                elif "bridge" in doc:
+                    o.setdefault("bridges", []).append(doc)
+                else:
+                    o["printed"] = doc
         outcomes.append(o)
     return {"execution": {"status": "completed", "reason": None}, "outcomes": outcomes}
+
+
+AUX_PROOF = re.compile(r"\._proof_\d+$")
+
+
+def _proofs_as_one(names):
+    """Abstracted auxiliary proofs (`X._proof_1`) are named after whichever declaration first needed that
+    proposition, so a rebuilt declaration's are named differently; by proof irrelevance only their position,
+    fixed by the equal skeleton, matters."""
+    return [("<auxiliary proof>" if n and AUX_PROOF.search(n) else n) for n in names]
 
 
 def _end(printed_side, facts_row, mapped_consts, value=False):
@@ -1954,7 +2044,8 @@ def _end(printed_side, facts_row, mapped_consts, value=False):
     side = printed_side.get("value") if value else printed_side
     if side is None or facts_row is None:
         return False
-    return side.get("d") == facts_row.get(key_d) and list(side.get("c", ())) == list(mapped_consts)
+    return side.get("d") == facts_row.get(key_d) and \
+        _proofs_as_one(side.get("c", ())) == _proofs_as_one(mapped_consts)
 
 
 def recover(requests, a, b, evidence=None, imports=(), env=None, lean="lean", workdir=None, raw=None):
@@ -1971,10 +2062,13 @@ def recover(requests, a, b, evidence=None, imports=(), env=None, lean="lean", wo
         out["check"] = check_record("checked recovery", execution=ran["execution"])
         return out
 
-    def mapped(row, key):
+    def mapped(row, key, aux=None):
         i = row["i"]
         got = []
         for x in row.get(key, ()):
+            if aux and x in aux:
+                got.append(aux[x])
+                continue
             st, t = eng.map_const(x, i)
             got.append(None if st != SAME else t if isinstance(t, str) else B.decls[t]["name"])
         return got
@@ -1982,19 +2076,47 @@ def recover(requests, a, b, evidence=None, imports=(), env=None, lean="lean", wo
     def row_of(F, name):
         ix = F.by_name.get(name) or ()
         return F.decls[ix[0]] if len(ix) == 1 else None
-    for r, o in zip(requests, ran["outcomes"]):
+    for k, (r, o) in enumerate(zip(requests, ran["outcomes"])):
         kind = r.get("kind", "theorem")
         why = list(o.get("errors") or ())
         pr = o.get("printed")
         old_name = r["old"]["name"]
         ra, rb = row_of(A, old_name), row_of(B, r["new"])
+        # declarations replaced by an expression, rebuilt: each must be A's own declaration, under σ
+        aux, replacements = {}, []
+        for t, dd in (r.get("defs") or {}).items():
+            n = f"cascade_recover_{k}_{t}"
+            aux[dd["name"]] = n
+        for t, dd in (r.get("defs") or {}).items():
+            n, row_ = aux[dd["name"]], row_of(A, dd["name"])
+            got = (o.get("aux") or {}).get(n)
+            if row_ is None:
+                why.append(f"{dd['name']} is not (uniquely) a declaration of A")
+            elif got is None:
+                why.append(f"the rebuilt {dd['name']} did not elaborate")
+            elif not (_end(got["type"], row_, mapped(row_, "tc", aux))
+                      and _end(got, row_, [x if x is not None or not AUX_PROOF.search(c) else c
+                                           for c, x in zip(row_.get("vc", ()), mapped(row_, "vc", aux))],
+                               value=True)):
+                why.append(f"the rebuilt {dd['name']} is not A's declaration under σ")
+            else:
+                replacements.append({"name": dd["name"], "source": dd["source"],
+                                     "type": {"d": row_["td"], "c": list(row_["tc"])}, "value_d": row_.get("vd")})
+        bridges = []
+        for br, got in zip(r.get("bridges") or (), o.get("bridges") or ()):
+            if not got.get("definitional"):
+                why.append(f"the bridge {br['statement']} is not definitional: it uses {got.get('other_constants')}")
+            bridges.append({"replaces": br.get("replaces"), "statement": br["statement"], "proof": br["proof"],
+                            "definitional": bool(got.get("definitional")), "digest": got["statement"].get("d")})
+        if len(bridges) != len(r.get("bridges") or ()):
+            why.append("a bridge did not check")
         if pr is None:
             why.append("the check did not complete for this request")
         else:
             why += pr.get("bad") or []
             if ra is None:
                 why.append(f"{old_name} is not (uniquely) a declaration of A")
-            elif not _end(pr["old"], ra, mapped(ra, "tc")):
+            elif not _end(pr["old"], ra, mapped(ra, "tc", aux)):
                 why.append("the checked old statement is not A's statement under σ")
             elif kind == "definition" and not _end(pr["old"], ra, mapped(ra, "vc"), value=True):
                 why.append("the rebuilt old definition's body is not A's under σ")
@@ -2024,6 +2146,8 @@ def recover(requests, a, b, evidence=None, imports=(), env=None, lean="lean", wo
             trans = ["pointwise_eq" if pr.get("mode") == "eq" else "pointwise_iff"]
             cons = pr.get("constraints") or []
         trans = [t for t in trans if t in ADAPTERS] or ["identity_under_sigma"]
+        if replacements:
+            trans = sorted(set(trans) | {"definitional"})
         w = {"schema": WITNESS_SCHEMA, "kind": kind, "checked": True, "direction": direction,
              "transformation": trans, "constraints": cons,
              "old": {"name": old_name, "module": ra["module"], "type": {"d": ra["td"], "c": list(ra["tc"])},
@@ -2033,9 +2157,11 @@ def recover(requests, a, b, evidence=None, imports=(), env=None, lean="lean", wo
              "pinned": {"revision": {"a": A.identity, "b": B.identity},
                         "facts_digest": {"a": A.facts_digest, "b": B.facts_digest}},
              "axioms": pr.get("axioms"),
+             "replacements": replacements, "bridges": bridges,
+             "discharged_outright": pr.get("discharged_outright") or [],
              "tools": dict(tool_digests(), dump=file_sha(HERE / "Dump.lean")),
              "source": {k: r.get(k) for k in ("adapter", "converse", "statement") if r.get(k)} |
-                       {"old": r["old"]}}
+                       {"old": r["old"]} | {k2: r[k2] for k2 in ("defs", "bridges", "open") if r.get(k2)}}
         w["id"] = digest_obj(w)[:16]
         out["witnesses"].append(w)
     out["check"] = check_record("checked recovery", execution={"status": "completed"},

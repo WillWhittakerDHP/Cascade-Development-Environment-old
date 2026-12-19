@@ -136,6 +136,14 @@ if __name__ == "__main__":
         elif fault.startswith("writes:"):                   # writes:REL:TEXT, after the engine's own build
             _, rel, text = fault.split(":", 2)
             (tree.ROOT / rel).write_text(text + "\\n")
+        elif fault.startswith("forgets:"):                  # a declaration no merge names is gone after the round
+            name = fault.split(":", 1)[1]
+            for path in (tree.DATA / "dump").rglob("*.jsonl"):
+                lines = path.read_text().splitlines()
+                kept = [l for l in lines if json.loads(l).get("name") != name]
+                if len(kept) != len(lines):          # a new file: the round's snapshot may share the old one
+                    path.unlink()
+                    path.write_text("".join(l + "\\n" for l in kept))
         elif fault.startswith("unreads:"):                  # the reader "failed" on this file after the round
             index = tree.DATA / "dump" / "INDEX.json"
             doc = json.loads(index.read_text())
@@ -187,7 +195,7 @@ def find_lean():
 class Checkout:
     """A checkout of the tools with a tree, outside any other repository."""
 
-    def __init__(self, base, lean_dir=None, git=True):
+    def __init__(self, base, lean_dir=None, git=True, files=None):
         self.base = pathlib.Path(base).resolve()
         self.repo, self.found = self.base / "repo", self.base / "found"
         self.tools = self.repo / "CascadeMemory" / "consolidation"
@@ -198,7 +206,7 @@ class Checkout:
         for name in ("population.workspaces.json", "alternates.json"):        # nothing is withheld here
             (self.tools / name).write_text('{"files": []}\n')
         (self.repo / ".gitignore").write_text(".work/\n__pycache__/\n")
-        for rel, text in FILES.items():
+        for rel, text in (files or FILES).items():
             self.write(rel, text)
         self.env = {k: v for k, v in os.environ.items() if not k.startswith("CASCADE_")}
         if lean_dir:
@@ -1147,8 +1155,11 @@ class RoutineTest(unittest.TestCase):
         doc = stopped("garbles-the-ledger", "f7", 13, "stopped", "an error the routine did not expect (JSONDecodeError")
         self.assertIn("Traceback", (co.scratch() / "consolidate" / "logs" / "error-f7.log").read_text())
         self.assertTrue((self.round_dir("f7", 1) / "ledger.f7-r1.not-applied.json").is_file())
+        # step 3: a declaration disappears that no merge accounts for, while every survivor compiles unchanged
+        doc = stopped("forgets:UX.thirty", "f0", 13, "stopped", "disappeared that no merge of the round accounts for")
+        self.assertIn("UX.thirty", " ".join(doc["lines"]))   # nothing uses it: every other digest is unchanged
         # the engine keeps none of its merges: no progress, and the same plan is not tried twice
-        stopped("deletes-nothing", "f8", 13, "stopped", "no progress: round 1 deleted nothing")
+        stopped("deletes-nothing", "f8", 13, "stopped", "no progress: round 1 had this same plan")   # its withdrawals carry no basis
         self.assertEqual(co.checkpoint("f8")["rounds"][-1]["status"], "no-deletion")
         code, doc = self.faulty("deletes-nothing", "--label", "f8", "--resume")     # (the same tools: the same engine)
         self.assertEqual((code, doc["verdict"]), (13, "stopped"), doc)
@@ -1539,6 +1550,217 @@ class RoutineTest(unittest.TestCase):
         self.assertEqual((code, doc["verdict"]), (0, "clean"), doc)
         self.assertIn("Since the checkpoint, 1 tree file(s) changed: T/Z.lean", " ".join(doc["lines"]))
 
+
+
+# CE-38 A-E: the shape of CE-36's failing render (return 036, evidence/ce38-g-replay) in two small namespaces.  P is
+# the survivor; Q copies it (with an authored `Slot.inst`, `Slot.conn`, `Slot.body`, an authored `Slot.elim` and the
+# generated components of two inductives), adds a theorem unique to it over the merged type, a proof that works only
+# because Q's `foo` is `@[simp]` (its hypothesis named like a merged declaration), and a use of `Maximal` that a root
+# declaration of the same name makes ambiguous once Q's own is gone.
+SLOT_FILES = {"T/R.lean": 'def Maximal (p : Nat → Prop) (n : Nat) : Prop := p n ∧ ∀ m, p m → n ≥ m\n', "T/P.lean": "import T.R\n\nnamespace P\ninductive Body where\n  | b0\n  | b1\n  deriving DecidableEq\n\n/-- A stage's link. -/\ninductive Slot where\n  | absent\n  | opened (b : Body)\n  | closed (b : Body)\n\n/-- Is a link installed? -/\ndef Slot.inst : Slot → Bool\n  | Slot.absent => false\n  | _ => true\n\n/-- Does it connect now? -/\ndef Slot.conn : Slot → Bool\n  | Slot.opened _ => true\n  | _ => false\n\n/-- Which body is installed. -/\ndef Slot.body : Slot → Option Body\n  | Slot.absent => none\n  | Slot.opened b => some b\n  | Slot.closed b => some b\n\n/-- Cases on a slot, written by hand. -/\ndef Slot.elim {α : Sort _} (a : α) (o c : Body → α) : Slot → α\n  | Slot.absent => a\n  | Slot.opened b => o b\n  | Slot.closed b => c b\n\ndef World : Type := Fin 3 → Slot\ndef descA (w : World) (s : Fin 3) : Bool × Bool := ((w s).inst, (w s).conn)\ndef descB (w : World) (s : Fin 3) : Bool := (w s).conn\ndef NoClosed (w : World) : Prop := ∀ s, (w s).inst = (w s).conn\ndef allClosed : World := fun _ => Slot.closed Body.b0\ndef allAbsent : World := fun _ => Slot.absent\n\ndef Maximal (p : Nat → Prop) (n : Nat) : Prop := p n ∧ ∀ m, p m → m ≤ n\n\ndef foo (n : Nat) : Nat := n + 0\n\n/-- (A) is recovered from (B) on the worlds with no closed stage. -/\ntheorem A_of_B_noClosed {w w' : World} (hw : NoClosed w) (hw' : NoClosed w') (h : descB w = descB w') :\n    descA w = descA w' := by\n  funext s\n  have hs := congrFun h s\n  simp only [descA, descB] at *\n  rw [hw s, hw' s, hs]\n\n/-- Without it, closed and absent collapse under (B) and (A) separates them. -/\ntheorem closed_absent_separated : descB allClosed = descB allAbsent ∧ descA allClosed ≠ descA allAbsent :=\n  ⟨rfl, fun h => absurd (congrFun h 0) (by decide)⟩\nend P\n", "T/Q.lean": "import T.P\n\nnamespace Q\ninductive Body where\n  | b0\n  | b1\n  deriving DecidableEq\n\n/-- A stage's link. -/\ninductive Slot where\n  | absent\n  | opened (b : Body)\n  | closed (b : Body)\n\n/-- Is a link installed? -/\ndef Slot.inst : Slot → Bool\n  | Slot.absent => false\n  | _ => true\n\n/-- Does it connect now? -/\ndef Slot.conn : Slot → Bool\n  | Slot.opened _ => true\n  | _ => false\n\n/-- Which body is installed. -/\ndef Slot.body : Slot → Option Body\n  | Slot.absent => none\n  | Slot.opened b => some b\n  | Slot.closed b => some b\n\n/-- Cases on a slot, written by hand. -/\ndef Slot.elim {α : Sort _} (a : α) (o c : Body → α) : Slot → α\n  | Slot.absent => a\n  | Slot.opened b => o b\n  | Slot.closed b => c b\n\ndef World : Type := Fin 3 → Slot\ndef descA (w : World) (s : Fin 3) : Bool × Bool := ((w s).inst, (w s).conn)\ndef descB (w : World) (s : Fin 3) : Bool := (w s).conn\ndef NoClosed (w : World) : Prop := ∀ s, (w s).inst = (w s).conn\ndef allClosed : World := fun _ => Slot.closed Body.b0\ndef allAbsent : World := fun _ => Slot.absent\n\ndef Maximal (p : Nat → Prop) (n : Nat) : Prop := p n ∧ ∀ m, p m → m ≤ n\n\n@[simp] def foo (n : Nat) : Nat := n + 0\n\n/-- (A) is recovered from (B) on the worlds with no closed stage. -/\ntheorem A_of_B_noClosed {w w' : World} (hw : NoClosed w) (hw' : NoClosed w') (h : descB w = descB w') :\n    descA w = descA w' := by\n  funext s\n  have hs := congrFun h s\n  simp only [descA, descB] at *\n  rw [hw s, hw' s, hs]\n\n/-- Without it, closed and absent collapse under (B) and (A) separates them. -/\ntheorem closed_absent_separated : descB allClosed = descB allAbsent ∧ descA allClosed ≠ descA allAbsent :=\n  ⟨rfl, fun h => absurd (congrFun h 0) (by decide)⟩\n\n/-- Unique to this file, stated over the type that is merged. -/\ntheorem unique_over_slot (s : Slot) (h : s.conn = true) : s.inst = true := by\n  cases s <;> simp_all [Slot.inst, Slot.conn]\n\n/-- Works only because this file's `foo` is `@[simp]`; its hypothesis is named like a merged declaration. -/\ntheorem uses_simp (descB : Nat) : foo descB = descB := by simp\n\ntheorem max_use : Maximal (fun n => n ≤ 3) 3 := ⟨Nat.le_refl 3, fun _ h => h⟩\nend Q\n"}
+INJECT = {"CASCADE_CONSOLIDATION_INJECT_IGNORE_ATTRS": "1"}
+
+
+class SlotTest(unittest.TestCase):
+    """CE-38 acceptance A/B, C (in part), D and E on the fixture above, one history in numbered steps."""
+    maxDiff = None
+
+    @classmethod
+    def setUpClass(cls):
+        lean_dir = find_lean()
+        if not lean_dir:
+            raise unittest.SkipTest("no Lean here: the routine's own run is tested where the tools run")
+        if not shutil.which("git"):
+            raise unittest.SkipTest("no git here: the synthetic checkout is a git repository")
+        cls.tmp = tempfile.mkdtemp(prefix="consolidate-slot-test-")
+        cls.co = Checkout(cls.tmp, lean_dir, files=SLOT_FILES)
+
+    @classmethod
+    def tearDownClass(cls):
+        if os.environ.get("CONSOLIDATE_TEST_KEEP"):
+            print(f"kept: {cls.tmp}", file=sys.stderr)
+        else:
+            shutil.rmtree(cls.tmp, ignore_errors=True)
+
+    def call(self, *args, inject=False):
+        env = dict(self.co.env, **INJECT) if inject else None
+        return self.co.call(*args, "-j", "2", "--json", env=env)
+
+    def dump_rows(self, rel):
+        out = {}
+        for path in (self.co.scratch() / "dump").rglob("*.jsonl"):
+            if path.as_posix().endswith(rel.replace(".lean", ".jsonl")):
+                for line in path.read_text().splitlines():
+                    row = json.loads(line)
+                    out[row["name"]] = row
+        return out
+
+    def test_1_ownership_and_a_normal_plan(self):
+        """A/B: ownership from Lean's records and ranges, never from a suffix; D: an attribute mismatch is refused
+        in normal operation."""
+        code, doc = self.call("plan", PREFIX + "T/Q.lean")
+        self.assertEqual((code, doc["verdict"]), (10, "actionable"), doc)
+        rows = self.dump_rows("T/Q.lean")
+        for name in ("Q.Slot.inst", "Q.Slot.conn", "Q.Slot.body", "Q.Slot.elim"):
+            self.assertEqual(rows[name]["own"]["kind"], "authored", rows[name])
+            self.assertTrue(rows[name]["range"])
+        for name in ("Q.Slot.rec", "Q.Slot.opened", "Q.Body.noConfusion"):
+            self.assertEqual(rows[name]["own"]["kind"], "generated", rows[name])
+        merges = {m["delete"]: m["survivor"] for m in doc["survey"]["merges"]}
+        for name in ("Slot", "Slot.inst", "Slot.conn", "Slot.body", "Slot.elim", "Body", "World", "descA", "descB",
+                     "NoClosed", "Maximal", "A_of_B_noClosed", "closed_absent_separated"):
+            self.assertEqual(merges.get("Q." + name), "P." + name, name)
+        self.assertNotIn("Q.foo", merges)                           # Q's foo is @[simp], P's is not
+        self.assertNotIn("Q.unique_over_slot", merges)
+        why = doc["survey"]["engine"]["left_to_judgment"]
+        self.assertEqual(why.get("the members differ in attributes consumers' proofs use (simp)"), 1, why)
+
+    def test_2_an_injected_bad_plan_fails_beside_safe_work(self):
+        """D/E: with the attribute check turned off the foo merge breaks `uses_simp`.  Only that merge is withdrawn
+        (suspected, for the declaration that failed; `descB`, a hypothesis name in the goal display, is not), the
+        trial and every message are kept, the other merges in the same file stay, and the result is `blocked`."""
+        co = self.co
+        code, doc = self.call("apply", "--label", "slot", "--commission", "CE-38", "--participant", "routine",
+                              PREFIX + "T/Q.lean", inject=True)
+        self.assertEqual((code, doc["verdict"]), (12, "blocked"), doc)
+        state = co.checkpoint("slot")
+        done = [r for r in state["rounds"] if r["status"] == "completed"]
+        self.assertEqual(len(done), 1, state["rounds"])
+        withdrawn = {w["name"]: w for r in state["rounds"] for w in r.get("withdrawn", [])}
+        self.assertEqual(sorted(withdrawn), ["Q.foo"], withdrawn)
+        w = withdrawn["Q.foo"]["why"]
+        self.assertEqual((w["kind"], w["declaration"]), ("suspected", "Q.uses_simp"), w)
+        self.assertTrue(withdrawn["Q.foo"]["basis"]["digest"])
+        trial = co.scratch() / w["trial"]
+        self.assertIn("theorem uses_simp", trial.read_text())
+        diags = json.loads(trial.with_name(trial.name + ".diagnostics.json").read_text())
+        self.assertTrue(diags["complete"])
+        self.assertTrue(any(m["severity"] == "error" for m in diags["messages"]))
+        deleted = {d["name"] for d in done[0]["deleted"]}
+        self.assertGreaterEqual(len(deleted), 8)                    # unrelated deletions in the failing file stay
+        self.assertIn("Q.descB", deleted)
+        self.assertIn("Q.Slot.inst", deleted)                       # merged with its own family, never stranded
+        text = co.read("T/Q.lean")
+        self.assertNotIn("def Slot.inst", text)
+        self.assertIn("theorem unique_over_slot", text)             # C: a unique theorem over the merged type
+        self.assertIn("P.Maximal", text)                            # the ambiguous alias was written in full
+        self.assertIn("@[simp] def foo", text)
+
+    def test_3_an_unchanged_repeat_does_no_work_and_a_relevant_change_reopens(self):
+        """E: the same apply again makes no attempt and no edit and is still `blocked` with the withdrawal counted;
+        an unrelated edit in the failing file leaves it set aside; a changed proof of the failing declaration
+        reopens it."""
+        co = self.co
+        co.commit("the kept round of label slot")
+        before = co.tracked()
+        code, doc = self.call("apply", "--label", "slot", "--commission", "CE-38", "--participant", "routine",
+                              PREFIX + "T/Q.lean", inject=True)
+        self.assertEqual((code, doc["verdict"]), (12, "blocked"), doc)
+        self.assertEqual(co.tracked(), before)
+        self.assertEqual(len(co.checkpoint("slot")["rounds"]), 1)
+        code, doc = self.call("plan", PREFIX + "T/Q.lean", inject=True)
+        self.assertEqual((code, doc["verdict"]), (12, "blocked"), doc)
+        self.assertEqual([m["delete"] for m in doc["survey"]["tried"]], ["Q.foo"])
+        co.write("T/Q.lean", co.read("T/Q.lean").replace("end Q", "theorem unrelated : 1 + 1 = 2 := rfl\nend Q"))
+        code, doc = self.call("plan", PREFIX + "T/Q.lean", inject=True)
+        self.assertEqual((code, doc["verdict"]), (12, "blocked"), doc)
+        co.write("T/Q.lean", co.read("T/Q.lean").replace("foo descB = descB := by simp", "foo descB = descB := rfl"))
+        code, doc = self.call("plan", PREFIX + "T/Q.lean", inject=True)
+        self.assertEqual((code, doc["verdict"]), (10, "actionable"), doc)
+        self.assertEqual([m["delete"] for m in doc["survey"]["merges"]], ["Q.foo"])
+
+
+# Step 3 (IMPLEMENTATION, CE-38): preserve the original use through a chain of changes.  `A_noPersp` was renamed and
+# generalized into `A persp`; `A False` recovers the old use, `A True` imposes the withdrawn condition (DESIGN §12,
+# Recovering a reference).  The comparison engine's checked recovery (compare.recover, M2) is the witness.
+NOPERSP_OLD = """
+namespace H
+/-- The account without a perspective condition. -/
+theorem A_noPersp (n : Nat) : n ≤ n + n := Nat.le_add_left n n
+end H
+"""
+NOPERSP_NEW = """
+namespace H
+/-- Generalized: `persp` is the perspective condition, under which the account needs `0 < n`; `A False` is the old
+account, `A True` imposes the condition that was withdrawn. -/
+theorem A (persp : Prop) (n : Nat) (_h : persp → 0 < n) : n ≤ n + n := Nat.le_add_left n n
+end H
+"""
+
+
+class WithdrawnConditionTest(unittest.TestCase):
+    """Step 3's acceptance: follow `A_noPersp` to `A False` through the rename; `A True` is rejected for that use."""
+
+    @classmethod
+    def setUpClass(cls):
+        if not find_lean():
+            raise unittest.SkipTest("no Lean here")
+        import compare
+        import finder
+        cls.C = compare
+        cls.tmp = tempfile.TemporaryDirectory(prefix="nopersp-test-")
+        root = pathlib.Path(cls.tmp.name)
+        try:
+            env, paths, foundation, project = finder.lean_setup()
+            exe, key = finder.build_tool(env, foundation)
+        except SystemExit as exc:
+            raise unittest.SkipTest(f"no foundation for the dump tool here: {exc}")
+        cls.facts = {}
+        for side, text in (("a", NOPERSP_OLD), ("b", NOPERSP_NEW)):
+            src, out = root / side / "src", root / side / "olean"
+            e = dict(env, LEAN_PATH=os.pathsep.join([str(out), paths[-1]]))
+            (src / "H").mkdir(parents=True)
+            (src / "H" / "Acc.lean").write_text(text.lstrip("\n"), encoding="utf-8")
+            (out / "H").mkdir(parents=True)
+            p = subprocess.run(["lean", f"--root={src}", "-o", str(out / "H" / "Acc.olean"), str(src / "H" / "Acc.lean")],
+                               env=e, capture_output=True, text=True)
+            assert p.returncode == 0, p.stdout + p.stderr
+            units = [{"id": "research:H/Acc", "tier": "research", "modpath": "H/Acc", "module": "H.Acc",
+                      "olean": str(out / "H" / "Acc.olean"), "file": "H/Acc.lean", "state": "ok"}]
+            finder.read_units(units, e, exe, key, {"lean": foundation["lean"], "foundation": "test"},
+                              dump=root / side / "dump", jobs=1, say=lambda m: None)
+            cls.facts[side] = compare.load_facts(root / side / "dump")
+            if side == "b":
+                cls.env = e
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def request(self, adapter):
+        return {"old": {"name": "H.A_noPersp", "statement": "∀ (n : Nat), n ≤ n + n"}, "new": "H.A", "adapter": adapter}
+
+    def test_A_False_recovers_the_old_use_through_the_rename(self):
+        """`persp := False` makes the premise `False → 0 < n` vacuous: `fun h => False.elim h` uses no hypothesis of
+        the adapter's context, so it proves the premise outright and is recorded as `discharged_outright`."""
+        C = self.C
+        out = C.recover([self.request("fun n => H.A False n (fun h => False.elim h)")],
+                        self.facts["a"], self.facts["b"], imports=["H.Acc"], env=self.env)
+        self.assertEqual(out["execution"]["status"], "completed", out["execution"])
+        self.assertEqual(out["rejected"], [], out["rejected"])
+        self.assertIn("discharged_outright", out["witnesses"][0]["transformation"])
+        self.assertEqual(out["witnesses"][0]["discharged_outright"][0]["premise"], "False → 0 < n")
+        mapping = {"kind": "restate", "mapping": {"declarations": {"H.A_noPersp": "H.A"}}}
+        res = C.compare(self.facts["a"], self.facts["b"], dict(mapping, witnesses=out["witnesses"]),
+                        {"allow_missing_facts": ["externals"]})
+        rec = {r["name"]: r for r in res["records"]}
+        self.assertEqual(rec["H.A_noPersp"]["class"], "M2", rec["H.A_noPersp"])
+
+    def test_A_True_is_rejected_for_the_old_use_and_the_rename_alone_carries_nothing(self):
+        C = self.C
+        # `A True` imposes the condition that was withdrawn: no adapter recovers the old use from it
+        bad = C.recover([self.request("fun n => H.A True n (fun _ => by omega)"),
+                         self.request("fun n => H.A True n (fun _ => sorry)")],
+                        self.facts["a"], self.facts["b"], imports=["H.Acc"], env=self.env)
+        self.assertEqual(bad["execution"]["status"], "completed", bad["execution"])
+        self.assertEqual(bad["witnesses"], [])
+        self.assertEqual(len(bad["rejected"]), 2, bad["rejected"])
+        self.assertTrue(any("sorry" in " ".join(r["why"]) for r in bad["rejected"]), bad["rejected"])
+        # without a witness the rename alone does not carry the old use
+        mapping = {"kind": "restate", "mapping": {"declarations": {"H.A_noPersp": "H.A"}}}
+        res = C.compare(self.facts["a"], self.facts["b"], mapping, {"allow_missing_facts": ["externals"]})
+        rec = {r["name"]: r for r in res["records"]}
+        self.assertNotIn(rec["H.A_noPersp"].get("class"), ("M0", "M1", "M2"), rec["H.A_noPersp"])
 
 if __name__ == "__main__":
     unittest.main(verbosity=1)

@@ -44,8 +44,10 @@ import argparse
 import collections
 import heapq
 import json
+import os
 import pathlib
 import re
+import shutil
 import subprocess
 import sys
 
@@ -70,6 +72,10 @@ OPEN_LIST = re.compile(r"^(\s*open\s+)(\S+)\s*\(([^()\n]*)\)(\s*(?:in)?\s*)$")
 SKIP_LINE = re.compile(r"^\s*(import|namespace|end|section)\b")
 UNKNOWN = re.compile(r"[Uu]nknown (?:identifier|constant)\W+([^\W\d][\w'!?.]*)")
 UNKNOWN_NS = re.compile(r"[Uu]nknown namespace\W+([^\W\d][\w'!?.]*)")
+AMBIGUOUS = re.compile(r"Ambiguous term\s+([^\W\d][\w'!?.]*)")
+DECL_HEAD = re.compile(r"^\s*(?:@\[[^\]]*\]\s*)*(?:(?:private|protected|noncomputable|partial|unsafe|nonrec)\s+)*"
+                       r"(?:theorem|lemma|def|abbrev|instance|structure|inductive|class|opaque|axiom)\s+([^\s:({\[]+)")
+TRIAL_MESSAGES = 40
 
 
 def shown(name):
@@ -237,6 +243,20 @@ class Plan:
     def tier(self, i):
         return self.pop.tier[self.pop.decls[i]["unit"]]
 
+    def find(self, rel, written):
+        """The top-level declaration of a tree file that a declaration head `written` names (namespaces as written
+        in the file are not known, so the longest name ending in it wins; none when several fit equally)."""
+        if rel is None or written is None:
+            return None
+        rel = rel_of(rel) if rel.startswith(TREE_PREFIX) else rel
+        D = self.pop.decls
+        fits = [d for d in D if self.pop.tier[d["unit"]] == "research" and rel_of(self.pop.file[d["unit"]]) == rel
+                and self.an.top(d) and (shown(d["name"]) == written or shown(d["name"]).endswith("." + written))]
+        if len(fits) == 1:
+            return fits[0]["i"]
+        exact = [d for d in fits if shown(d["name"]) == written]
+        return exact[0]["i"] if len(exact) == 1 else None
+
     def corpus(self, i):
         return self.pop.file[self.pop.decls[i]["unit"]].startswith("CascadeMemory/Corpus/")
 
@@ -256,6 +276,17 @@ class Plan:
         return min(cands, key=lambda i: (bool(self.an.sorry[i]), rank[self.tier(i)],
                                          self.order.get(self.rel(i), -1) if self.tier(i) == "research" else -1,
                                          self.pop.file[D[i]["unit"]], D[i]["range"][0], D[i]["name"]))
+
+    def attrs_differ(self, c, s):
+        """The consumer-relevant attributes (facts v2 `attrs`) in which a copy and its survivor differ: such members
+        are not duplicates to merge silently (DESIGN §12; a proof may work only because the copy is `@[simp]`).
+        CASCADE_CONSOLIDATION_INJECT_IGNORE_ATTRS=1 turns the check off, only so that tests can inject that bad plan."""
+        if os.environ.get("CASCADE_CONSOLIDATION_INJECT_IGNORE_ATTRS") == "1":
+            return []
+        a, b = self.pop.decls[c].get("attrs"), self.pop.decls[s].get("attrs")
+        if not a or not b:
+            return []
+        return [k for k in ("simp", "instance", "inst_prio", "reducibility", "ext") if a.get(k) != b.get(k)]
 
     def renamable(self, d):
         """A member under another name is merged when it is plainly the same mathematics: a theorem, or a
@@ -331,6 +362,10 @@ class Plan:
                 if not same_file and self.tier(s) == "research" and self.order[self.rel(s)] >= self.order[self.rel(c)]:
                     note(dig, c, s, "survivor not earlier in the file order")
                     continue
+                differ = self.attrs_differ(c, s)
+                if differ:
+                    note(dig, c, s, "the members differ in attributes consumers' proofs use (" + ", ".join(differ) + ")")
+                    continue
                 if (rename or same_file) and not self.renamable(D[c]):
                     note(dig, c, s, "another name, small or a closed example value")
                     continue
@@ -349,9 +384,24 @@ class Plan:
         by_unit = collections.defaultdict(list)
         for d in D:
             by_unit[d["unit"]].append(d)
+        # an authored declaration written under a merged declaration's name (`Slot.inst` beside `Slot`) is a fact of
+        # its own (DESIGN §12, ownership): merged with it, or the merge is refused, never left behind to shadow the
+        # survivor's name or lose its dot-notation home
+        under = collections.defaultdict(list)
+        for _, c, _, _, _ in keep:
+            head = shown(D[c]["name"]) + "."
+            under[c] = [d["i"] for d in by_unit[D[c]["unit"]]
+                        if d["i"] != c and self.an.top(d) and shown(d["name"]).startswith(head)]
+        stranded = {}
         diverged = set()
         while True:
             drop = set()
+            for _, c, _, _, _ in keep:
+                if c in merged:
+                    left = [j for j in under[c] if j not in merged]
+                    if left:
+                        drop.add(c)
+                        stranded.setdefault(c, [shown(D[j]["name"]) for j in left])
             for dig, c, s, rename, same_file in keep:
                 if c not in merged:
                     continue
@@ -382,6 +432,9 @@ class Plan:
         for dig, c, s, rename, same_file in keep:
             if c in merged:
                 self.merges.append((dig, c, s, rename, same_file))
+            elif c in stranded:
+                note(dig, c, s, "an authored declaration under its name is not merged, and would be left behind")
+                self.judgment[-1]["stranded"] = stranded[c][:8]
             elif D[c]["unit"] in diverged and not same_file:
                 note(dig, c, s, "the two files declare one name differently (diverged versions)")
             else:
@@ -436,14 +489,25 @@ class Plan:
                         self.user_lines[self.rel(j)][old.rsplit(".", 1)[-1]].append((D[j]["range"][0], D[j]["range"][1]))
             self.units[rel]["dels"].append(dl)
 
-    def close(self, off):
-        """Taking a merge back takes back every merge stated over that copy."""
+    def close(self, off, why=None):
+        """Taking a merge back takes back every merge stated over that copy; `why` gets each one's predecessor."""
+        D = self.pop.decls
         while True:
-            more = {dl["c"] for u in self.units.values() for dl in u["dels"]
-                    if dl["c"] not in off and any(x in off for x in self.an.uses[dl["c"]] if x in self.planned)}
+            more = {}
+            for u in self.units.values():
+                for dl in u["dels"]:
+                    if dl["c"] in off:
+                        continue
+                    pred = next((x for x in sorted(self.an.uses[dl["c"]]) if x in self.planned and x in off), None)
+                    if pred is not None:
+                        more[dl["c"]] = pred
             if not more:
                 return off
-            off |= more
+            for c, pred in more.items():
+                if why is not None:
+                    why.setdefault(c, {"kind": "dependent", "predecessor": shown(D[pred]["name"]),
+                                       "error": "stated over a merge that was taken back: " + shown(D[pred]["name"])})
+            off |= set(more)
 
     def summary(self):
         D = self.pop.decls
@@ -478,6 +542,7 @@ class Render:
         self.plan, self.orig = plan, originals
         self.extra = collections.defaultdict(dict)       # file -> alias asked for by a compile error
         self.drop_ns = collections.defaultdict(set)      # file -> namespaces that no longer exist
+        self.qualify = collections.defaultdict(dict)     # file -> bare name written in full (an alias was ambiguous)
 
     def live(self, off):
         for urel, u in self.plan.units.items():
@@ -501,6 +566,7 @@ class Render:
                 for old, new in pairs:
                     if old != new:
                         full[old] = new
+        full.update(self.qualify.get(rel, {}))
         return suffix, full
 
     def all_suffixes(self, rel, off):
@@ -727,6 +793,68 @@ def digests(dump):
     return out
 
 
+def facts(dump):
+    """(file, name) -> the facts a withdrawal rests on, for every research declaration: canonical digest, statement
+    and value digests (a changed proof changes the value), attributes, and instance status."""
+    import families
+    an = families.Analysis(dump)
+    out = {}
+    for d in an.pop.decls:
+        if an.pop.tier[d["unit"]] != "research":
+            continue
+        out[(an.pop.file[d["unit"]], d["name"])] = [an.B.dig[d["i"]], (d.get("type") or {}).get("d"),
+                                                     (d.get("value") or {}).get("d"), d.get("attrs"), d["kind"]]
+    return out
+
+
+def basis_digest(fx, names, tools, build_id):
+    """One digest of the named declarations' facts (missing ones count as missing), and of the names that could
+    shadow them in their files, the tools and the build."""
+    import hashlib
+    files = {f for f, _ in names}
+    lasts = {n.rsplit(".", 1)[-1] for _, n in names}
+    shadows = sorted([f, n] for (f, n) in fx if f in files and n.rsplit(".", 1)[-1] in lasts)
+    body = json.dumps({"facts": [[f, n, fx.get((f, n))] for f, n in names], "shadows": shadows,
+                       "tools": tools, "build": build_id}, sort_keys=True)
+    return hashlib.sha256(body.encode()).hexdigest()
+
+
+def all_messages(rel, setup, out, timeout=900):
+    """Every message Lean gives for one tree file against the current build (None when it could not run)."""
+    env, paths, _, project = setup
+    env = dict(env, LEAN_PATH=os.pathsep.join([str(out), *map(str, paths)]))
+    try:
+        p = subprocess.run(["lean", "--json", f"--root={tree.module_root(tree.ROOT, rel)}", str((tree.ROOT / rel).resolve())],
+                           cwd=project, env=env, capture_output=True, text=True, timeout=timeout)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    msgs = []
+    for line in (p.stdout + p.stderr).splitlines():
+        try:
+            m = json.loads(line)
+        except ValueError:
+            if line.strip():
+                msgs.append({"severity": "error" if p.returncode else "information", "data": line[:2000], "pos": None})
+            continue
+        if isinstance(m, dict) and "severity" in m:
+            msgs.append({"severity": m["severity"], "data": str(m.get("data", ""))[:2000], "pos": m.get("pos"),
+                         "endPos": m.get("endPos"), "kind": m.get("kind")})
+    return msgs
+
+
+def failing_decl(text, line):
+    """The declaration of the rendered text that holds `line`: its name as written, and its text."""
+    lines = text.split("\n")
+    for k in range(min(line, len(lines)) - 1, -1, -1):
+        m = DECL_HEAD.match(lines[k])
+        if m:
+            end = k + 1
+            while end < len(lines) and not DECL_HEAD.match(lines[end]):
+                end += 1
+            return m.group(1), "\n".join(lines[k:end])
+    return None, ""
+
+
 def run_dump(jobs, expect_build):
     p = subprocess.run([sys.executable, str(HERE / "finder.py"), "dump", "-j", str(jobs), "--expect-build", expect_build],
                        capture_output=True, text=True)
@@ -782,6 +910,7 @@ def cmd_run(a):
         raise SystemExit("Git cannot confirm a clean successor tree; checkpoint and confirm its working state "
                          "before passing --dirty (Git metadata may be outside the Lab job)")
     before = digests(dump_dir)
+    before_facts = facts(dump_dir)
     plan = Plan(dump_dir, only_filter(a), touching_filter(a))
     print("plan:", json.dumps(plan.summary()), flush=True)
     # a run restricted with --touching-file rewrites, requires and rebuilds only its own part of the tree
@@ -809,28 +938,91 @@ def cmd_run(a):
         return [dl for urel, dl in all_dels if dl["c"] not in off and urel in deps]
 
     def take_back(rel, errors, why):
-        """Prefer the merges an error names; otherwise every merge touching the file."""
+        """Withdraw the live merges the failing declarations depend on (DESIGN §12, Withdrawals).  An error's position
+        is mapped to the declaration in the rendered text that holds it; that declaration's recorded dependencies, and
+        nothing else, are intersected with the live merges.  Names printed in the message (hypotheses of a goal
+        display, the arguments of an ambiguous term) and bound names in its text establish nothing.  When no error can be
+        placed, every merge touching the file is withdrawn as precautionary."""
         cands = touching(rel)
-        words = set()
+        by_c = {dl["c"]: dl for dl in cands}
+        text = (tree.ROOT / rel).read_text(encoding="utf-8") if (tree.ROOT / rel).is_file() else ""
+        hit, placed = {}, []
         for e in errors:
-            for tok in IDENT.findall(str(e.get("data", ""))):
-                words.add(tok)
-                words.add(tok.rsplit(".", 1)[-1])
-        named = [dl for dl in cands if dl["old"] in words or dl["new"] in words
-                 or dl["old"].rsplit(".", 1)[-1] in words or dl["new"].rsplit(".", 1)[-1] in words]
-        for dl in (named or cands):
+            if e.get("severity", "error") != "error":
+                continue
+            line = (e.get("pos") or {}).get("line")
+            name, _ = failing_decl(text, line) if line else (None, "")
+            i = plan.find(rel, name) if name else None
+            if i is None:
+                continue
+            placed.append(shown(D[i]["name"]))
+            deps = set(plan.an.uses[i]) | {i}            # the constants it actually used, never the words it wrote
+            for c in by_c:
+                if c in deps:
+                    hit.setdefault(c, (shown(D[i]["name"]), e))
+        if hit:
+            for c, (decl, e) in hit.items():
+                off.add(c)
+                why_off.setdefault(c, dict(why, kind="suspected", declaration=decl, suspects=len(hit),
+                                           line=(e.get("pos") or {}).get("line"), error=str(e.get("data", ""))[:500]))
+            return len(hit)
+        for dl in cands:
             off.add(dl["c"])
-            why_off.setdefault(dl["c"], why)
-        return len(named or cands)
+            why_off.setdefault(dl["c"], dict(why, kind="precautionary",
+                                             note="no error could be placed in a declaration of the rendered text"))
+        return len(cands)
 
+    trials = DATA / "consolidate" / "trials" / a.label
+    shutil.rmtree(trials, ignore_errors=True)
+
+    lean_setup = tree.lean_env(expect_build)
+    trial_msgs = {}
+
+    def keep_trial(it, rel, row):
+        """The rendered trial and every message Lean gave for it, kept privately with the round's evidence.  The
+        build keeps only a failure's first errors, so the failing file is elaborated once more on its own for all
+        of them, warnings included (an unused simp argument says which constant a simp call actually received)."""
+        d = trials / f"it{it}"
+        (d / rel).parent.mkdir(parents=True, exist_ok=True)
+        src = tree.ROOT / rel
+        if src.is_file():
+            (d / rel).write_text(src.read_text(encoding="utf-8"), encoding="utf-8")
+        msgs = all_messages(rel, lean_setup, out) if src.is_file() else None
+        row = dict(row, messages=msgs[:TRIAL_MESSAGES] if msgs is not None else None,
+                   messages_truncated=msgs is not None and len(msgs) > TRIAL_MESSAGES)
+        msgs = row.get("messages")
+        trial_msgs[(it, rel)] = msgs
+        tree.write_json(d / (rel + ".diagnostics.json"),
+                        {"messages": msgs if msgs is not None else row.get("errors", []),
+                         "complete": msgs is not None and not row.get("messages_truncated"),
+                         "error_count": row.get("error_count"), "warnings": row.get("warnings")})
+        return str((d / rel).relative_to(DATA))
+
+    tried = json.loads(pathlib.Path(a.tried).read_text(encoding="utf-8")) if getattr(a, "tried", None) else []
+    tools_now = {n: tree.file_sha(HERE / n) for n in ("migrate.py", "tree.py", "families.py", "finder.py")}
+    unchanged = {}
+    for t in tried:
+        b = t.get("basis") or {}
+        if b.get("digest") and b["digest"] == basis_digest(before_facts, [tuple(x) for x in b.get("names", [])],
+                                                           tools_now, expect_build):
+            unchanged[(t["file"], t["name"], t.get("survivor"))] = t
+    for urel, dl in all_dels:
+        t = unchanged.get((TREE_PREFIX + urel, dl["old"], dl["new"]))
+        if t is not None:                    # no second attempt when everything it rested on is as it was
+            off.add(dl["c"])
+            why_off[dl["c"]] = dict(t.get("why") or {}, kind="unchanged since tried",
+                                    tried=t.get("label"), earlier=(t.get("why") or {}).get("kind"))
     stuck = collections.Counter()
+    trial_of = {}
     for it in range(a.rounds):
-        plan.close(off)
+        plan.close(off, why_off)
         aliases, amb, gone = flush(plan, rnd, off)
         status = build(a.j, out, expect_build, edit)
         bad = sorted(rel for rel in ok0 if rel in status and status[rel].get("state") == "failed")
         live_n = sum(1 for _, dl in all_dels if dl["c"] not in off)
         print(f"round {it}: live merges {live_n}, removed files {len(gone)}, failing {len(bad)}", flush=True)
+        for rel in bad:
+            trial_of[(it, rel)] = keep_trial(it, rel, status[rel])
         if not bad:
             break
         fixed_any = False
@@ -838,6 +1030,13 @@ def cmd_run(a):
             for rel in bad:
                 sfx = rnd.all_suffixes(rel, off)
                 for e in status[rel].get("errors", []):
+                    for name in AMBIGUOUS.findall(e.get("data", "")):
+                        # an opened alias does not shadow a root or other visible name the removed local
+                        # declaration used to shadow (CE-36's `Maximal` against Mathlib's): write it in full
+                        name = name.rstrip(".")
+                        if name in sfx and len(sfx[name]) == 1 and name not in rnd.qualify[rel]:
+                            rnd.qualify[rel][name] = next(iter(sfx[name]))
+                            fixed_any = True
                     for name in UNKNOWN.findall(e.get("data", "")):
                         name = name.rstrip(".")
                         parts = name.split(".")
@@ -855,19 +1054,22 @@ def cmd_run(a):
                             rnd.drop_ns[rel].add(ns)
                             fixed_any = True
         if fixed_any:
-            log.append({"round": it, "repair": True, "failing": len(bad)})
+            log.append({"round": it, "repair": True, "failing": len(bad), "trials": [trial_of[(it, r)] for r in bad]})
             continue
         for rel in bad:
-            errs = status[rel].get("errors") or [{}]
+            errs = trial_msgs.get((it, rel)) or status[rel].get("errors") or [{}]
+            errs = [e for e in errs if e.get("severity", "error") == "error"] or [{}]
             err = errs[0]
-            why = {"file": rel, "line": (err.get("pos") or {}).get("line"), "error": str(err.get("data", ""))[:500]}
+            why = {"file": rel, "line": (err.get("pos") or {}).get("line"), "error": str(err.get("data", ""))[:500],
+                   "trial": trial_of[(it, rel)], "attempt": it}
             stuck[rel] += 1
             if stuck[rel] > 3:                       # naming the culprit did not help: everything touching the file
                 for dl in touching(rel):
-                    off.add(dl["c"]); why_off.setdefault(dl["c"], why)
+                    off.add(dl["c"]); why_off.setdefault(dl["c"], dict(why, kind="precautionary"))
             elif not take_back(rel, errs, why):
                 raise SystemExit(f"{rel} fails and no merge touches it: {why}")
-        log.append({"round": it, "repair": False, "failing": len(bad), "live": live_n})
+        log.append({"round": it, "repair": False, "failing": len(bad), "live": live_n,
+                    "trials": [trial_of[(it, r)] for r in bad]})
     else:
         raise SystemExit("did not converge; the tree is left as last written")
 
@@ -882,22 +1084,45 @@ def cmd_run(a):
         for file in changed:
             rel = rel_of(file)
             names = [k[1] for k in after if k[0] == file and k in before and before[k] != after[k]]
-            why = {"file": rel, "error": "a surviving declaration changed: " + ", ".join(names[:5])}
+            why = {"file": rel, "error": "a surviving declaration changed: " + ", ".join(names[:5]), "kind": "precautionary"}
             for dl in touching(rel):
                 off.add(dl["c"]); why_off.setdefault(dl["c"], why)
-        plan.close(off)
+        plan.close(off, why_off)
         aliases, amb, gone = flush(plan, rnd, off)
         status = build(a.j, out, expect_build, edit)
         bad = sorted(rel for rel in ok0 if rel in status and status[rel].get("state") == "failed")
         for rel in bad:
             errs = status[rel].get("errors") or [{}]
-            why = {"file": rel, "error": str(errs[0].get("data", ""))[:500]}
+            why = {"file": rel, "error": str(errs[0].get("data", ""))[:500], "kind": "precautionary",
+                   "trial": keep_trial(f"verify{it}", rel, status[rel])}
             for dl in touching(rel):
                 off.add(dl["c"]); why_off.setdefault(dl["c"], why)
     else:
         raise SystemExit("digests did not settle; the tree is left as last written")
 
     # ledger
+    tools = {n: tree.file_sha(HERE / n) for n in ("migrate.py", "tree.py", "families.py", "finder.py")}
+
+    def basis_of(dl, w):
+        """The relevant inputs of a withdrawal (DESIGN §12, Withdrawals; decision 82): the copy, its survivor, the
+        failing declaration and what it depends on, each with its facts, the names in the failing file that could
+        shadow one of them, the engine and the build.  An unchanged basis means the same attempt would fail the
+        same way; a change in any of them reopens the merge.  Unrelated edits in the same file do not."""
+        names = {(TREE_PREFIX + rel_of_i(dl["c"]), D[dl["c"]]["name"]), (dl["survivor_file"], D[dl["s"]]["name"])}
+        decl = w.get("declaration")
+        if decl:
+            i = plan.find(w.get("file"), decl)
+            if i is not None:
+                for j in set(plan.an.uses[i]) | {i}:
+                    names.add((plan.pop.file[D[j]["unit"]], D[j]["name"]))
+        pred = w.get("predecessor")
+        return {"names": sorted([f, n] for f, n in names), "declaration": decl, "predecessor": pred,
+                "digest": basis_digest(before_facts, sorted(names), tools, expect_build), "tools": tools,
+                "build": expect_build}
+
+    def rel_of_i(i):
+        return rel_of(plan.pop.file[D[i]["unit"]])
+
     fams = collections.defaultdict(lambda: {"deleted": [], "taken_back": []})
     for urel, dl in sorted(all_dels, key=lambda x: (x[0], x[1]["lines"])):
         f = fams[dl["digest"]]
@@ -905,7 +1130,8 @@ def cmd_run(a):
         f["survivor"] = {"name": dl["new"], "file": dl["survivor_file"], "tier": dl["survivor_tier"]}
         row = {"name": dl["old"], "file": TREE_PREFIX + urel, "lines": dl["lines"]}
         if dl["c"] in off:
-            f["taken_back"].append(dict(row, why=why_off.get(dl["c"], {"error": "stated over a merge that was taken back"})))
+            w = why_off.get(dl["c"], {"error": "stated over a merge that was taken back", "kind": "dependent"})
+            f["taken_back"].append(dict(row, survivor=dl["new"], why=w, basis=basis_of(dl, w)))
         else:
             f["deleted"].append(dict(row, users=sorted(dl["users"] - {urel})))
     deleted_names = sum(len(f["deleted"]) for f in fams.values())
@@ -979,6 +1205,8 @@ def main(argv=None):
     rp.add_argument("--rounds", type=int, default=14)
     rp.add_argument("--repair", type=int, default=4, help="rounds in which compile errors may add aliases")
     rp.add_argument("--dirty", action="store_true")
+    rp.add_argument("--tried", help="a JSON list of earlier withdrawals (ledger taken_back rows with their basis): a "
+                    "merge whose basis is unchanged is not attempted again")
     vp = sub.add_parser("verify"); vp.add_argument("before"); vp.add_argument("after")
     a = ap.parse_args(argv)
     return {"plan": cmd_plan, "run": cmd_run, "verify": cmd_verify}[a.cmd](a)
