@@ -145,6 +145,8 @@ def norm_row(r, module=None, tier=None, unit=None, file=None):
     if "td" in r and isinstance(r.get("own"), str):
         return r
     own = r.get("own") if isinstance(r.get("own"), dict) else None
+    if isinstance(r.get("own"), str):           # a row already read elsewhere (integrity passes the kind as a string)
+        own = {"kind": r["own"], "parent": r.get("parent")}
     kind = (own or {}).get("kind") or ("generated" if r.get("auxiliary") or r.get("kind") in
                                        ("constructor", "recursor") else "authored")
     parent = (own or {}).get("parent") or r.get("parent") or (r.get("induct") if kind == "generated" else None)

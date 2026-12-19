@@ -378,6 +378,19 @@ class FinalNamesTest(unittest.TestCase):
         corpus = [row("Cascade.Tm.eval.eq_1", "CascadeMemory.Support.A", "generated", "Cascade.Tm.eval")]
         self.assertEqual(relocate.final_name_check(corpus, found, FPLAN)["verdict"], "clean")
 
+    def test_5_integrity_rows_keep_ownership(self):
+        # integrity.py passes rows already read: ownership as a string, no digests; a realized equation lemma of a
+        # foundation declaration must stay generated, so it is not reported as a collision
+        def irow(name, module, own="authored", parent=None):
+            return {"name": name, "module": module, "own": own, "parent": parent, "private": False,
+                    "kind": "theorem", "file": "F.lean"}
+        found = [irow("Cascade.Tm.eval", "Cascade.Invariance"),
+                 irow("Cascade.Tm.eval.eq_1", "Cascade.Invariance", "generated", "Cascade.Tm.eval")]
+        corpus = [irow("Cascade.Tm.eval.eq_1", "CascadeMemory.Support.A", "generated", "Cascade.Tm.eval")]
+        self.assertEqual(relocate.final_name_check(corpus, found, FPLAN)["verdict"], "clean")
+        corpus = [irow("Cascade.Tm.eval.eq_1", "CascadeMemory.Support.A")]
+        self.assertEqual(relocate.final_name_check(corpus, found, FPLAN)["verdict"], "refused")
+
     def test_5_raw_dumped_rows(self):
         raw = [{"name": "Cascade.Form.f", "module": "CascadeMemory.S.A", "kind": "theorem",
                 "own": {"kind": "authored", "parent": None}, "type": {"d": "x", "c": []}}]
