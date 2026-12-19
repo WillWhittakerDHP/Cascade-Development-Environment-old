@@ -89,6 +89,59 @@ written, families and survivor records that would name one are dropped or reduce
 counts what was left out. `--include-unpublished` writes everything, from the same inputs. A build stops when it
 finds neither list and was not told to include everything.
 
+## Population and search interface
+
+The canonical searches read **one current population** (DESIGN §4): the adopted foundation's own modules, every
+compiling module of the research tree (`tree_root`) and the maintained subjects, at the revision and build the
+consolidation dump records. `population.py` makes it searchable by statement pattern without a second unit list or
+build: it reads the dump's `INDEX.json`, imports every dumped unit into import-all modules, and traces them once
+with CascadeLab's DeclTrace (statement trees, CASCADE-STREE-1).
+
+| Step | Script | Arguments |
+|---|---|---|
+| Make the population (after the build and dump of [Continue a run](#continue-a-run)) | `population.py` | `["build"]` (the server form: `["build", "--no-foundation"]`, the foundation being served from the adopted build's own index) |
+| Is it the one made from the dump now present? | `population.py` | `["status"]` |
+| Search it here, with the gateway's own code | `population.py` | `["search", "pattern", "Relation.ReflTransGen ?E ?a ?b → ?P ?a"]`, `["search", "related", "<declaration>"]` |
+| Compare with Loogle over the same population | `pattern_compare.py` | `["run", "--loogle", "<command starting Loogle on CascadePopulation<k>>", ...]` (one per group; without `--loogle`, the pattern side only) |
+
+Two files of the research tree declaring one name cannot be imported together (a commission's file and its
+inherited maintained copy, for example), so the units are grouped: as few import-all modules
+(`CascadePopulation0`, `1`, …) as keep each group free of a collision. On the tree of 19 December 2026 that is three
+(1,047, 21 and 3 modules). The build costs about two and a half minutes at one Lean process: 8 s to compile the
+import-all modules, 105 s to trace the large group and 11 s the others, on 49,453 traced declarations.
+
+It writes `<data>/population/`: `POPULATION.json` (schema `CASCADE-POPULATION-1`: tree root, revision, foundation
+build, digests of the dump index, of `DeclTrace.body.lean` and of `population.py`, generation time, every unit left
+out with its first error or reason, cost) and `structure.jsonl` (one row per declaration: statement tree, kind,
+module, unit, file, line, tier). A Lake-style `.trace` beside each import-all `.olean` lets a cache keyed to it
+(Loogle's on-disk index) be reused for this population and rebuilt for the next.
+
+**How a caller names the population** (`search_theorems`, `match="pattern"` or `"related"`):
+
+| `population` | Reads | When it is not served |
+|---|---|---|
+| omitted | the current population | the adopted build and the experimental index, with `population.state` and `why` |
+| `"current"` | the current population | refused, saying why (absent, unreadable, or made for another foundation build) |
+| `"adopted"` | the adopted build and the experimental index (the behaviour before CE-38) | |
+| anything else | refused: named workspaces and revisions are CE-39's | |
+
+Naming a `build` keeps that build's own index. **What is returned:** every answer carries `population`: its name,
+what it holds, tree root, revision, foundation build, dump digest, generation time, `current`, and coverage
+(units by tier, units left out, each with its first error or reason: did not compile, blocked by one that did not, a
+negative control or declared history). Rows carry `corpus` (`foundation:<build>`, `research:<revision>`,
+`maintained:<revision>`), `file` and `line`. A pattern of constants alone (`"Finset.sum"`, `"Finset.card,
+Set.Finite"`) finds every statement mentioning them, as Loogle does. Per-commit experimental Lean is not part of the
+current population: deliberate historical search keeps `population="adopted"`. **What is refused:** an unserved
+population name, `population` with another `match`, `population="current"` when none is served or it was made
+for another foundation build, a pattern that does not parse.
+
+**On the server.** The gateway reads `$CASCADE_POPULATION_DIR`, else `state/population/current` under the
+gateway's root, and checks the file against its digest and the population's foundation build against the active
+build. Nothing writes that directory yet: CE-39's refresh job runs, on corpus advance, foundation change or a change
+to the tools, the tree build, the dump and then `population.py build --no-foundation --out <state>/population/current`
+(write elsewhere and rename, so a reader never sees half a population). Until then pattern and related answer
+from the adopted build and the experimental index and say so.
+
 ## Settings
 
 The tree root, the scratch directory and the index directory are settings, read by `tree.py`:
