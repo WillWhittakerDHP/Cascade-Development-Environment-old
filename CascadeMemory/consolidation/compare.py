@@ -1206,7 +1206,7 @@ def _run(A, B, sigma, cfg, result):
             if st == DIFF:
                 w = wit.find(i, t)
                 witness_of[i] = w
-                if w and w.get("accepted") and w["direction"] == "both_ways":
+                if w and w.get("accepted") and w["direction"] == "both_ways" and not w.get("conditional"):
                     own_ichg[i] = True
                 else:
                     own_chg[i] = True
@@ -1847,13 +1847,197 @@ class _Witnesses:
                        + da["name"] + " than A has"}
             if why is None:
                 direction = "both_ways" if all(x["direction"] == "both_ways" for x in chain) else "one_way"
+                conditional = any(x.get("constraints") for x in chain)
                 trans = [tr for x in chain for tr in x.get("transformation", ())]
                 return {"accepted": True, "id": chain[0]["id"] if len(chain) == 1 else
                         "chain:" + "+".join(x["id"] for x in chain), "direction": direction, "transformation": trans,
                         "kind": chain[0].get("kind"), "chain": [x["id"] for x in chain],
+                        "conditional": conditional, "constraints": [c for x in chain for c in x.get("constraints") or ()],
                         "scope": (chain[0].get("old") or {}).get("binders")}
             broken = broken or why
         return {"accepted": False, "broken": broken}
+
+
+# ------------------------------------------------------------------------------- checked recovery (Lean)
+
+RECOVER_RE = re.compile(r"CASCADE-RECOVER (\{.*\})\s*$", re.S)
+
+
+def _lean_str(text):
+    return json.dumps(text, ensure_ascii=False)
+
+
+def recover_source(requests, imports):
+    """The Lean file that checks a batch of recovery requests in the head revision, and each request's line span.
+
+    A request is a dict:
+      {"kind": "theorem", "old": {"name": OLD, "statement": TEXT}, "new": NEW, "adapter": TEXT|None,
+       "converse": TEXT|None, "levels": [..]}
+      {"kind": "definition", "old": {"name": OLD, "source": "(n : Nat) : Nat := n + 1"}, "new": NEW,
+       "statement": "∀ n, OLD n = NEW n" (the token OLD stands for the rebuilt old definition),
+       "adapter": TEXT, "constraints": [binder texts declared as the scope], "levels": [..]}
+    Statements and sources are written with the head's names (σ applied); the driver checks the printed digests
+    against the facts of both revisions."""
+    dump = (HERE / "Dump.lean").read_text(encoding="utf-8")
+    digests = dump[dump.index("/-! ## digests -/"):dump.index("/-! ## reading a module -/")]
+    body = (HERE / "Recover.lean").read_text(encoding="utf-8")
+    body = "\n".join(line for line in body.splitlines() if not line.startswith("import ")).replace("--@DIGESTS@", digests)
+    out = "".join(f"import {m}\n" for m in imports) + "import Lean\n" + body + "\n"
+    spans = []
+    for k, r in enumerate(requests):
+        start = out.count("\n") + 1
+        tn = f"cascade_recover_{k}"
+        lv = r.get("levels") or []
+        out += "section\n" + (f"universe {' '.join(lv)}\n" if lv else "")
+        if r.get("kind", "theorem") == "theorem":
+            adapter = r.get("adapter") or f"by intros; apply {r['new']} <;> assumption"
+            out += f"theorem {tn} : {r['old']['statement']} :=\n  {adapter}\n"
+            out += (f"#cascade_recover_theorem {_lean_str(tn)} {_lean_str(r['new'])} {_lean_str(r['old']['name'])} "
+                    f"{_lean_str(r.get('converse') or '')}\n")
+        else:
+            od = f"cascade_recover_old_{k}"
+            stmt = re.sub(r"\bOLD\b", od, r["statement"])
+            out += f"def {od} {r['old']['source']}\n"
+            out += f"theorem {tn} : {stmt} :=\n  {r.get('adapter') or 'by intros; rfl'}\n"
+            out += f"#cascade_recover_def {_lean_str(tn)} {_lean_str(od)} {_lean_str(r['new'])}\n"
+        out += "end\n"
+        spans.append((start, out.count("\n")))
+    return out, spans
+
+
+def run_recover(requests, imports, env=None, lean="lean", workdir=None, timeout=900):
+    """Run the checks in Lean: one raw outcome per request ({"printed": {...}} and/or {"errors": [...]}), or an
+    execution failure for the whole batch (Release rule 1: a check that could not run is failed, never skipped)."""
+    import subprocess
+    import tempfile
+    text, spans = recover_source(requests, imports)
+    with tempfile.TemporaryDirectory(prefix="recover-", dir=workdir) as tmp:
+        path = pathlib.Path(tmp) / "Recover_batch.lean"
+        path.write_text(text, encoding="utf-8")
+        try:
+            p = subprocess.run([lean, "--json", str(path)], env=env, capture_output=True, text=True, timeout=timeout)
+        except subprocess.TimeoutExpired:
+            return {"execution": {"status": "timeout", "reason": f"Lean did not finish in {timeout}s"}}
+        except OSError as exc:
+            return {"execution": {"status": "could_not_run", "reason": str(exc)}}
+    msgs = []
+    for line in p.stdout.splitlines():
+        try:
+            msgs.append(json.loads(line))
+        except ValueError:
+            continue
+    body_end = spans[0][0] if spans else 10 ** 9
+    early = [m for m in msgs if m.get("severity") == "error" and (m.get("pos") or {}).get("line", 0) < body_end]
+    if early or (p.returncode and not msgs):
+        return {"execution": {"status": "could_not_run", "reason": "the checker did not elaborate",
+                              "diagnostic": ([m.get("data") for m in early] or [p.stderr[-2000:]])[:5]}}
+    outcomes = []
+    for (a, b) in spans:
+        mine = [m for m in msgs if a <= (m.get("pos") or {}).get("line", 0) <= b]
+        o = {"errors": [str(m.get("data"))[:600] for m in mine if m.get("severity") == "error"]}
+        for m in mine:
+            got = RECOVER_RE.search(str(m.get("data", "")))
+            if got:
+                o["printed"] = json.loads(got.group(1))
+        outcomes.append(o)
+    return {"execution": {"status": "completed", "reason": None}, "outcomes": outcomes}
+
+
+def _end(printed_side, facts_row, mapped_consts, value=False):
+    """Does a printed endpoint (σ-applied names) describe this row of the facts?"""
+    key_d, key_c = ("vd", "vc") if value else ("td", "tc")
+    side = printed_side.get("value") if value else printed_side
+    if side is None or facts_row is None:
+        return False
+    return side.get("d") == facts_row.get(key_d) and list(side.get("c", ())) == list(mapped_consts)
+
+
+def recover(requests, a, b, evidence=None, imports=(), env=None, lean="lean", workdir=None, raw=None):
+    """Checked directional recovery: each request becomes a pinned witness (`CASCADE-RECOVER-WITNESS-1`) or a
+    rejection with its reasons.  `a`, `b` are the facts of the two revisions (the old statement must be A's
+    statement under σ, the new one B's).  A rejection establishes nothing about inequivalence."""
+    A, B = as_facts(a), as_facts(b)
+    sigma = evidence if isinstance(evidence, Sigma) else Sigma(entries_of(evidence))
+    eng = _Engine(A, B, sigma, dict(DEFAULT_CONFIG))
+    ran = raw or run_recover(requests, imports, env=env, lean=lean, workdir=workdir)
+    out = {"schema": "CASCADE-RECOVERY-1", "execution": ran["execution"], "witnesses": [], "rejected": [],
+           "tools": tool_digests(), "pinned": {"a": A.identity, "b": B.identity}}
+    if ran["execution"]["status"] != "completed":
+        out["check"] = check_record("checked recovery", execution=ran["execution"])
+        return out
+
+    def mapped(row, key):
+        i = row["i"]
+        got = []
+        for x in row.get(key, ()):
+            st, t = eng.map_const(x, i)
+            got.append(None if st != SAME else t if isinstance(t, str) else B.decls[t]["name"])
+        return got
+
+    def row_of(F, name):
+        ix = F.by_name.get(name) or ()
+        return F.decls[ix[0]] if len(ix) == 1 else None
+    for r, o in zip(requests, ran["outcomes"]):
+        kind = r.get("kind", "theorem")
+        why = list(o.get("errors") or ())
+        pr = o.get("printed")
+        old_name = r["old"]["name"]
+        ra, rb = row_of(A, old_name), row_of(B, r["new"])
+        if pr is None:
+            why.append("the check did not complete for this request")
+        else:
+            why += pr.get("bad") or []
+            if ra is None:
+                why.append(f"{old_name} is not (uniquely) a declaration of A")
+            elif not _end(pr["old"], ra, mapped(ra, "tc")):
+                why.append("the checked old statement is not A's statement under σ")
+            elif kind == "definition" and not _end(pr["old"], ra, mapped(ra, "vc"), value=True):
+                why.append("the rebuilt old definition's body is not A's under σ")
+            if rb is None:
+                why.append(f"{r['new']} is not (uniquely) a declaration of B")
+            elif not _end(pr["new"], rb, rb.get("tc", ())):
+                why.append("the new result printed is not B's")
+            if kind == "definition":
+                declared = [c.strip() for c in r.get("constraints") or ()]
+                checked = [c.get("text", "").strip() for c in pr.get("constraints") or ()]
+                if len(declared) != len(checked) or any(c not in d and d not in c for c, d in zip(checked, declared)):
+                    why.append("the checked scope's constraints are not the declared ones: "
+                               f"checked {checked}, declared {declared} (a constraint dropped silently is no "
+                               "equivalence at the old scope)")
+            if kind == "theorem" and r.get("converse") and "converse_tags" not in pr:
+                why.append("the converse did not check")
+        if why:
+            out["rejected"].append({"request": r, "why": why,
+                                    "establishes": "nothing: a failed or refused check is no proof of inequivalence"})
+            continue
+        if kind == "theorem":
+            direction = "both_ways" if r.get("converse") else "one_way"
+            trans = sorted(set(pr.get("tags") or ()) | set(pr.get("converse_tags") or ()))
+            cons = []
+        else:
+            direction = "both_ways"
+            trans = ["pointwise_eq" if pr.get("mode") == "eq" else "pointwise_iff"]
+            cons = pr.get("constraints") or []
+        trans = [t for t in trans if t in ADAPTERS] or ["identity_under_sigma"]
+        w = {"schema": WITNESS_SCHEMA, "kind": kind, "checked": True, "direction": direction,
+             "transformation": trans, "constraints": cons,
+             "old": {"name": old_name, "module": ra["module"], "type": {"d": ra["td"], "c": list(ra["tc"])},
+                     "value_d": ra.get("vd") if kind == "definition" else None, "binders": pr["old"].get("binders")},
+             "new": {"name": rb["name"], "module": rb["module"], "type": {"d": rb["td"], "c": list(rb["tc"])},
+                     "value_d": rb.get("vd") if kind == "definition" else None, "binders": pr["new"].get("binders")},
+             "pinned": {"revision": {"a": A.identity, "b": B.identity},
+                        "facts_digest": {"a": A.facts_digest, "b": B.facts_digest}},
+             "axioms": pr.get("axioms"),
+             "tools": dict(tool_digests(), dump=file_sha(HERE / "Dump.lean")),
+             "source": {k: r.get(k) for k in ("adapter", "converse", "statement") if r.get(k)} |
+                       {"old": r["old"]}}
+        w["id"] = digest_obj(w)[:16]
+        out["witnesses"].append(w)
+    out["check"] = check_record("checked recovery", execution={"status": "completed"},
+                                finding={"established": not out["rejected"],
+                                         "observed": {"witnesses": len(out["witnesses"]),
+                                                      "rejected": len(out["rejected"])}})
+    return out
 
 
 # ------------------------------------------------------------------------------------ applications

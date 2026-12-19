@@ -23,13 +23,15 @@ with its adapter as a theorem and one of the commands below.  Each command print
   whose direction does not use its hypothesis is a bare iff between already proved propositions: rejected.
 -/
 import Lean
+
+namespace CascadeRecover.D
+open Lean
+--@DIGESTS@
+end CascadeRecover.D
+
 open Lean Meta Elab Command
 
 namespace CascadeRecover
-
-namespace D
---@DIGESTS@
-end D
 
 /-- The complete binder list of a type, as `Dump.lean` (facts, version 2) writes it. -/
 def bindJson (lps : Array Name) (ty : Expr) : Json := Id.run do
@@ -152,7 +154,6 @@ def analyse (v : Expr) (isHead : Expr → Bool) (forbidden : Array Name) (headIs
   let mut pre : Found := {}
   for c in v.getUsedConstants do
     if forbidden.contains c then pre := { pre with bad := pre.bad.push s!"the adapter cites {c}" }
-  if !env.contains ``And.intro then pure ()
   let (_, st) ← (lambdaTelescope v fun xs b => do
       let isHead' : Expr → Bool := fun f =>
         if headIsBinder then (xs.size > 0 && f == xs[0]!) else isHead f
@@ -191,8 +192,6 @@ elab "#cascade_recover_theorem " k:str new:str old:str conv:str : command => do
   let mut bad := found.bad
   -- reliance on the deleted result: the new result must not rest on it when the head still holds the name
   if env.contains oldN then
-    let used ← liftCoreM <| collectAxioms newN   -- forces the closure to be computed (cheap guard below)
-    let _ := used
     let mut seen : Std.HashSet Name := {}
     let mut todo : Array Name := #[newN]
     let mut steps := 0
