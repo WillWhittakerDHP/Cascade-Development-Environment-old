@@ -1,7 +1,7 @@
 import CascadeMemory.Corpus.Withdrawal.Resolution
 import CascadeMemory.Inherited.B005.WithdrawalSurvival
 import CascadeMemory.Inherited.RR13.Ch9Relations
-import CascadeMemory.Corpus.SameStatement
+import CascadeMemory.Tooling.SameStatement
 
 /-!
 # Withdrawal · the inherited statements, recovered

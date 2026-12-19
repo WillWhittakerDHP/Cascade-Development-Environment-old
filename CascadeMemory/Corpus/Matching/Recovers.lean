@@ -1,6 +1,6 @@
 import CascadeMemory.Corpus.Matching.Selected
 import CascadeMemory.Inherited.A001.MatchingHall
-import CascadeMemory.Corpus.SameStatement
+import CascadeMemory.Tooling.SameStatement
 
 /-!
 # Matching · the inherited statements, recovered
