@@ -111,9 +111,10 @@ partial def lvlHash (lps : Array Name) : Level → UInt64 × UInt64
 structure Key where
   e : Expr
   d : Nat
+  plain : Bool := false
 
-instance : BEq Key := ⟨fun x y => x.d == y.d && x.e.equal y.e⟩
-instance : Hashable Key := ⟨fun x => mixHash x.e.hash (hash x.d)⟩
+instance : BEq Key := ⟨fun x y => x.d == y.d && x.plain == y.plain && x.e.equal y.e⟩
+instance : Hashable Key := ⟨fun x => mixHash x.e.hash (hash (2 * x.d + if x.plain then 1 else 0))⟩
 
 structure St where
   consts : Array Name := #[]
@@ -122,8 +123,59 @@ structure St where
   vmap : Std.HashMap Nat Nat := {}
   memo : Std.HashMap Key H4 := {}
   size : Nat := 0
+  /-- Name literals that name a constant (`isK`), in first-occurrence order, kept apart from `consts`. -/
+  lits : Array Name := #[]
+  lmap : Std.HashMap Name Nat := {}
+  isK : Name → Bool := fun _ => false
+  /-- Inside a name literal that names no constant: its parts are hashed as they are. -/
+  plain : Nat := 0
 
 abbrev SkM := StateM St
+
+def litIdx (n : Name) : SkM UInt64 := do
+  let s ← get
+  match s.lmap[n]? with
+  | some i => return i.toUInt64
+  | none =>
+    let i := s.lits.size
+    set { s with lits := s.lits.push n, lmap := s.lmap.insert n i }
+    return i.toUInt64
+
+def strLit? (e : Expr) : Option String :=
+  match e.consumeMData with
+  | .lit (.strVal s) => some s
+  | _ => none
+
+def natLit? (e : Expr) : Option Nat :=
+  match e.consumeMData with
+  | .lit (.natVal k) => some k
+  | e' => if e'.isAppOfArity ``OfNat.ofNat 3 then
+      match (e'.getArg! 1).consumeMData with
+      | .lit (.natVal k) => some k
+      | _ => none
+    else none
+
+/-- A `Name` written as a literal (`Lean.Name.mkStr p "s"`, `mkNum`, `mkStr1`…`mkStr8`, `str`, `num`,
+`mkSimple`, `anonymous`): how a syntax kind's name, or a declaration's name in a quotation, is held in a value. -/
+partial def nameLit? (e : Expr) : Option Name :=
+  let e := e.consumeMData
+  if e.isConstOf ``Lean.Name.anonymous then some .anonymous else
+  match e.getAppFn with
+  | .const f _ =>
+    let args := e.getAppArgs
+    if (f == ``Lean.Name.mkStr || f == ``Lean.Name.str) && args.size == 2 then do
+      let p ← nameLit? args[0]!
+      return .str p (← strLit? args[1]!)
+    else if (f == ``Lean.Name.mkNum || f == ``Lean.Name.num) && args.size == 2 then do
+      let p ← nameLit? args[0]!
+      return .num p (← natLit? args[1]!)
+    else if f == ``Lean.Name.mkSimple && args.size == 1 then do
+      return .str .anonymous (← strLit? args[0]!)
+    else if [``Lean.Name.mkStr1, ``Lean.Name.mkStr2, ``Lean.Name.mkStr3, ``Lean.Name.mkStr4, ``Lean.Name.mkStr5,
+             ``Lean.Name.mkStr6, ``Lean.Name.mkStr7, ``Lean.Name.mkStr8].contains f && args.size ≥ 1 then
+      args.foldlM (fun n a => return .str n (← strLit? a)) Name.anonymous
+    else none
+  | _ => none
 
 def constIdx (n : Name) : SkM UInt64 := do
   let s ← get
@@ -176,7 +228,19 @@ partial def go (lps : Array Name) (e : Expr) (depth : Nat) : SkM H4 := do
   | .fvar id => let h := hash id.name; return H4.leaf 17 h h
   | .mvar id => let h := hash id.name; return H4.leaf 19 h h
   | _ =>
-    let key : Key := ⟨e, if e.looseBVarRange > depth then depth + 1 else 0⟩
+    let st0 ← get
+    if st0.plain == 0 then
+      if let some nm := nameLit? e then
+        if st0.isK nm then
+          -- a reference written as a name: by its index among such references, as a constant is by its index
+          let i ← litIdx nm
+          return H4.leaf 15 i i
+        else
+          modify fun s => { s with plain := s.plain + 1 }
+          let h ← go lps e depth
+          modify fun s => { s with plain := s.plain - 1 }
+          return h
+    let key : Key := ⟨e, if e.looseBVarRange > depth then depth + 1 else 0, st0.plain > 0⟩
     if let some h := (← get).memo[key]? then
       return h
     let h ← match e with
@@ -210,10 +274,12 @@ structure Skel where
   consts : Array Name
   vars : Array Nat
   size : Nat
+  lits : Array Name := #[]
 
-def skel (lps : Array Name) (e : Expr) : Skel :=
-  let (h, st) := (go lps e 0).run {}
-  ⟨h, st.consts, st.vars, st.size⟩
+/-- `isK`: which name literals are references (the names of constants); none by default. -/
+def skel (lps : Array Name) (e : Expr) (isK : Name → Bool := fun _ => false) : Skel :=
+  let (h, st) := (go lps e 0).run { isK }
+  ⟨h, st.consts, st.vars, st.size, st.lits⟩
 
 /-! ## JSON -/
 
@@ -221,7 +287,8 @@ def nameJ (n : Name) : Json := Json.str (n.toString (escape := true))
 
 def Skel.json (s : Skel) (extra : List (String × Json) := []) : Json :=
   Json.mkObj ([("d", Json.str s.h.kept), ("d0", Json.str s.h.erased),
-               ("c", Json.arr (s.consts.map nameJ)), ("n", toJson s.size)] ++ extra)
+               ("c", Json.arr (s.consts.map nameJ)), ("n", toJson s.size)] ++
+              (if s.lits.isEmpty then [] else [("nl", Json.arr (s.lits.map nameJ))]) ++ extra)
 
 /-- An argument of an application, in a context of `n` peeled binders (positions outermost first). -/
 def argDesc (n : Nat) (a : Expr) : String :=
@@ -699,8 +766,9 @@ def constJson (cx : Ctx) (modName : Name) (ci : ConstantInfo) : IO (Json × Arra
   let env := cx.env
   let n := ci.name
   let lps := ci.levelParams.toArray
-  let tsk := skel lps ci.type
-  let mut used : Array Name := tsk.consts
+  let isK := env.contains
+  let tsk := skel lps ci.type isK
+  let mut used : Array Name := tsk.consts ++ tsk.lits
   let value? : Option Expr := match ci with
     | .defnInfo v => some v.value
     | .thmInfo v => some v.value
@@ -725,8 +793,8 @@ def constJson (cx : Ctx) (modName : Name) (ci : ConstantInfo) : IO (Json × Arra
     ("unsafe", toJson ci.isUnsafe), ("partial", toJson ci.isPartial),
     ("type", tsk.json), ("bind", bind)]
   if let some v := value? then
-    let vsk := skel lps v
-    used := used ++ vsk.consts
+    let vsk := skel lps v isK
+    used := used ++ vsk.consts ++ vsk.lits
     fields := fields ++ [("value", vsk.json),
       ("sorry", toJson (tsk.consts.contains ``sorryAx || vsk.consts.contains ``sorryAx))]
   else
@@ -757,8 +825,8 @@ def constJson (cx : Ctx) (modName : Name) (ci : ConstantInfo) : IO (Json × Arra
     for c in v.ctors do
       match env.find? c with
       | some cc =>
-        let s := skel lps cc.type
-        used := used ++ s.consts
+        let s := skel lps cc.type isK
+        used := used ++ s.consts ++ s.lits
         let nf := match cc with | .ctorInfo x => x.numFields | _ => 0
         let label := match c with | .str _ l => l | _ => ""
         ctors := ctors.push (s.json [("name", nameJ c), ("label", Json.str label), ("fields", toJson nf)])
@@ -786,19 +854,21 @@ digests a definition's body with the names it mentions, or an inductive type's c
 def externalJson (env : Environment) (n : Name) (isInst : Bool) : Option Json := do
   let ci ← env.find? n
   let lps := ci.levelParams.toArray
-  let tsk := skel lps ci.type
+  let isK := env.contains
+  let tsk := skel lps ci.type isK
   let modName := (env.getModuleIdxFor? n).bind fun i => env.header.moduleNames[i.toNat]?
   let named (s : Skel) : H4 :=
-    s.consts.foldl (fun h c => let (a, b) := strHash (c.toString (escape := true)); h.mix (H4.leaf 211 a b)) s.h
+    let h := s.consts.foldl (fun h c => let (a, b) := strHash (c.toString (escape := true)); h.mix (H4.leaf 211 a b)) s.h
+    s.lits.foldl (fun h c => let (a, b) := strHash (c.toString (escape := true)); h.mix (H4.leaf 229 a b)) h
   let valueD : Json := match ci with
-    | .defnInfo v => Json.str (named (skel lps v.value)).kept
-    | .opaqueInfo v => Json.str (named (skel lps v.value)).kept
+    | .defnInfo v => Json.str (named (skel lps v.value isK)).kept
+    | .opaqueInfo v => Json.str (named (skel lps v.value isK)).kept
     | .inductInfo v =>
       let h := v.ctors.foldl (fun h c =>
         match env.find? c with
         | some cc =>
           let (a, b) := strHash (c.toString (escape := true))
-          (h.mix (H4.leaf 223 a b)).mix (named (skel cc.levelParams.toArray cc.type))
+          (h.mix (H4.leaf 223 a b)).mix (named (skel cc.levelParams.toArray cc.type isK))
         | none => h) (H4.leaf 227 0 0)
       Json.str h.kept
     | _ => Json.null
@@ -806,7 +876,8 @@ def externalJson (env : Environment) (n : Name) (isInst : Bool) : Option Json :=
     ("root", match modName with | some m => Json.str m.getRoot.toString | none => Json.null),
     ("module", match modName with | some m => nameJ m | none => Json.null),
     ("kind", Json.str (kindOf env ci isInst)),
-    ("type", Json.mkObj [("d", Json.str tsk.h.kept), ("c", Json.arr (tsk.consts.map nameJ))]),
+    ("type", Json.mkObj ([("d", Json.str tsk.h.kept), ("c", Json.arr (tsk.consts.map nameJ))] ++
+      (if tsk.lits.isEmpty then [] else [("nl", Json.arr (tsk.lits.map nameJ))]))),
     ("value_d", valueD)]
 
 /-- Writes one module's rows; returns their number and the constants of other modules they name. -/

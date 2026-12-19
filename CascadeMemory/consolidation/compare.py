@@ -163,9 +163,13 @@ def slim(row, intern=sys.intern):
         return d
     t = row.get("type") or {}
     d["td"], d["tc"] = t.get("d"), tuple(intern(c) for c in t.get("c", ()))
+    if t.get("nl"):                                 # name literals that name constants: references, like `c`
+        d["tn"] = tuple(intern(c) for c in t["nl"])
     v = row.get("value")
     if v:
         d["vd"], d["vc"] = v.get("d"), tuple(intern(c) for c in v.get("c", ()))
+        if v.get("nl"):
+            d["vn"] = tuple(intern(c) for c in v["nl"])
     kind, parent, by = _own(row)
     d["own"], d["parent"], d["by"] = kind, intern(parent) if parent else None, by
     d["private"] = bool(row.get("private")) or name.startswith("_private.")
@@ -221,7 +225,7 @@ class Facts:
     def _digest(self):
         sha = hashlib.sha256()
         for d in sorted(self.decls, key=lambda d: (d["module"], d["name"])):
-            sha.update(json.dumps([d.get(k) for k in ("module", "name", "kind", "td", "tc", "vd", "vc", "attrs", "axioms",
+            sha.update(json.dumps([d.get(k) for k in ("module", "name", "kind", "td", "tc", "tn", "vd", "vc", "vn", "attrs", "axioms",
                                                       "comp", "own", "parent", "ctors", "fields", "ctor", "shape", "failed")],
                                   sort_keys=True, default=list).encode("utf-8"))
         sha.update(json.dumps([sorted((self.externals or {}).items()), sorted(self.observations.items()),
@@ -977,6 +981,25 @@ class _Engine:
         return SAME, None
 
     def skel(self, i, da, j, db, d_key, c_key, what, diffs):
+        st = self._skel(i, da, j, db, d_key, c_key, what, diffs)
+        n_key = {"tc": "tn", "vc": "vn"}.get(c_key)
+        if st == SAME and n_key and (da.get(n_key) or db.get(n_key)):
+            # the name literals that name constants (a syntax kind in its parser, macro and unexpander), under σ
+            st, x = self.same_consts(i, da.get(n_key, ()), j, db.get(n_key, ()))
+            if st == DIFF:
+                diffs.append({"part": what, "why": "a name literal does not name its counterpart under σ", "at": x})
+            elif st == UNKNOWN:
+                diffs.append({"part": what, "state": "unknown", "why": "a name literal's declaration is unresolved",
+                              "at": x})
+            elif st == REPL:
+                diffs.append({"part": what, "state": "replaced", "at": x,
+                              "why": f"{x} was replaced by an expression; a name literal cannot follow it"})
+            elif st == NONINJ:
+                diffs.append({"part": what, "state": "not_comparable",
+                              "why": "σ identifies two names written as literals; digests cannot decide"})
+        return st
+
+    def _skel(self, i, da, j, db, d_key, c_key, what, diffs):
         if da.get(d_key) is None and db.get(d_key) is None:
             return SAME
         if da.get(d_key) != db.get(d_key):
@@ -1131,9 +1154,10 @@ class _Engine:
 def _context_refs(d):
     """The constants a declaration's meaning is stated with: its type, and its body or constructors."""
     k = d["kind"]
-    out = list(d.get("tc", ()))
+    out = list(d.get("tc", ())) + list(d.get("tn", ()))
     if k in DEF_KINDS:
         out += d.get("vc", ())
+        out += d.get("vn", ())
     elif k in ("structure", "inductive"):
         for c in d.get("ctors", ()):
             out += c[2]
@@ -1764,8 +1788,8 @@ def _run(A, B, sigma, cfg, result):
 
 def _literal_same(d, db):
     """Equal without σ: the same constants by name, not only under the mapping (else the source must migrate)."""
-    return all(d.get(k) == db.get(k) for k in ("tc", "vc", "ctors", "fields", "ctor", "all")
-               if not (k == "vc" and d["kind"] == "theorem"))
+    return all(d.get(k) == db.get(k) for k in ("tc", "tn", "vc", "vn", "ctors", "fields", "ctor", "all")
+               if not (k in ("vc", "vn") and d["kind"] == "theorem"))
 
 
 def _attr_diff(d, db, miss):
@@ -1921,7 +1945,7 @@ class _Witnesses:
         t = end.get("type") or {}
         if t.get("d") != d.get("td"):
             return False
-        if tuple(t.get("c", ())) != tuple(d.get("tc") or ()):
+        if tuple(t.get("c", ())) != tuple(d.get("tc") or ()) or tuple(t.get("nl", ())) != tuple(d.get("tn") or ()):
             return False                         # a witness is pinned: its endpoint names are the endpoint's own
         if "value_d" in end and end["value_d"] is not None and d.get("vd") is not None and end["value_d"] != d["vd"]:
             return False
@@ -2105,11 +2129,13 @@ def _proofs_as_one(names):
     return [("<auxiliary proof>" if n and AUX_PROOF.search(n) else n) for n in names]
 
 
-def _end(printed_side, facts_row, mapped_consts, value=False):
+def _end(printed_side, facts_row, mapped_consts, value=False, mapped_lits=None):
     """Does a printed endpoint (σ-applied names) describe this row of the facts?"""
     key_d, key_c = ("vd", "vc") if value else ("td", "tc")
     side = printed_side.get("value") if value else printed_side
     if side is None or facts_row is None:
+        return False
+    if mapped_lits is not None and list(side.get("nl", ())) != list(mapped_lits):
         return False
     return side.get("d") == facts_row.get(key_d) and \
         _proofs_as_one(side.get("c", ())) == _proofs_as_one(mapped_consts)
@@ -2161,10 +2187,10 @@ def recover(requests, a, b, evidence=None, imports=(), env=None, lean="lean", wo
                 why.append(f"{dd['name']} is not (uniquely) a declaration of A")
             elif got is None:
                 why.append(f"the rebuilt {dd['name']} did not elaborate")
-            elif not (_end(got["type"], row_, mapped(row_, "tc", aux))
+            elif not (_end(got["type"], row_, mapped(row_, "tc", aux), mapped_lits=mapped(row_, "tn", aux))
                       and _end(got, row_, [x if x is not None or not AUX_PROOF.search(c) else c
                                            for c, x in zip(row_.get("vc", ()), mapped(row_, "vc", aux))],
-                               value=True)):
+                               value=True, mapped_lits=mapped(row_, "vn", aux))):
                 why.append(f"the rebuilt {dd['name']} is not A's declaration under σ")
             else:
                 replacements.append({"name": dd["name"], "source": dd["source"],
@@ -2183,13 +2209,14 @@ def recover(requests, a, b, evidence=None, imports=(), env=None, lean="lean", wo
             why += pr.get("bad") or []
             if ra is None:
                 why.append(f"{old_name} is not (uniquely) a declaration of A")
-            elif not _end(pr["old"], ra, mapped(ra, "tc", aux)):
+            elif not _end(pr["old"], ra, mapped(ra, "tc", aux), mapped_lits=mapped(ra, "tn", aux)):
                 why.append("the checked old statement is not A's statement under σ")
-            elif kind == "definition" and not _end(pr["old"], ra, mapped(ra, "vc"), value=True):
+            elif kind == "definition" and not _end(pr["old"], ra, mapped(ra, "vc"), value=True,
+                                                   mapped_lits=mapped(ra, "vn")):
                 why.append("the rebuilt old definition's body is not A's under σ")
             if rb is None:
                 why.append(f"{r['new']} is not (uniquely) a declaration of B")
-            elif not _end(pr["new"], rb, rb.get("tc", ())):
+            elif not _end(pr["new"], rb, rb.get("tc", ()), mapped_lits=rb.get("tn", ())):
                 why.append("the new result printed is not B's")
             if kind == "definition":
                 declared = [c.strip() for c in r.get("constraints") or ()]
