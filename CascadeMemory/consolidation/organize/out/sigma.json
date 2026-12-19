@@ -22,7 +22,11 @@
   "totalH": "Cascade.Balance.WindowFeasibility.totalH",
   "two_needed": "Cascade.Balance.WindowFeasibility.two_needed",
   "windowOK": "Cascade.Balance.WindowFeasibility.windowOK",
-  "windowsOK": "Cascade.Balance.WindowFeasibility.windowsOK"
+  "windowsOK": "Cascade.Balance.WindowFeasibility.windowsOK",
+  "«_aux_Research_B002_CriticProbe___elabRules_command#critic_scan___1»": "Cascade.Assembly.FieldLocality.«_aux_Research_B002_CriticProbe___elabRules_command#critic_scan___1»",
+  "«_aux_Research_B002_CutTree___elabRules_command#b002_scan___1»": "Cascade.Assembly.FieldLocality.«_aux_Research_B002_CutTree___elabRules_command#b002_scan___1»",
+  "«_aux_Research_B002_CutTree___elabRules_command#b002_scan_expect_hit___1»": "Cascade.Assembly.FieldLocality.«_aux_Research_B002_CutTree___elabRules_command#b002_scan_expect_hit___1»",
+  "«_aux_Research_B002_RerootTests___elabRules_command#reroot_scan___1»": "Cascade.Assembly.FieldLocality.«_aux_Research_B002_RerootTests___elabRules_command#reroot_scan___1»"
  },
  "file_namespaces": {
   "CascadeMemory.Successor.B1B91.Lex1Probes": {
@@ -219,13 +223,13 @@
   }
  },
  "inputs": {
-  "dump": "/tmp/claude-0/s/345776348868/scratchpad/v1/dump",
-  "dump_checkout": "a45c5e23d848070046f33472cce859a54d54a331",
-  "dump_schema": "CASCADE-CONSOLIDATION-DUMP-1",
+  "dump": "/home/user/wt/reorg/.work/consolidation/dump",
+  "dump_checkout": "938a6ad83ba9d847727de95da14734a21f0cfed3",
+  "dump_schema": "CASCADE-CONSOLIDATION-DUMP-2",
   "overrides_sha256": "94efdad7c97ae81b94bf0f78aa8e3294925f756a1578bc241ea11eccc2466a7f",
   "plan": "/home/user/wt/org/plan.json",
   "plan_sha256": "9f58dfd1be79c07dad67998b28d919487f0a5960110a6614237dda7a0859220c",
-  "tool": "5410cc287ccf10c1f57b48a4fe4652085965ae8dd71c19c9d50cc07974620adc"
+  "tool": "fd2531977fdf84466b81858db3671512e8333132695263ad25ef1a8023b2ef9d"
  },
  "layout": "destination (after the layout batch)",
  "module_prefixes": {},
@@ -1338,7 +1342,8 @@
   "BarrierPreemptionHPFast": "Cascade.Causation.Actual.BarrierPreemption",
   "BookIIAttachment": "Cascade.Form.LeafClaim.PortionFormulas",
   "BookIII.Research.StateObservation": "Cascade.State.Observation",
-  "BookIIQ": "Cascade.Form.LeafClaim.PortionFormulas",
+  "BookIIQ.LF": "Cascade.Form.LeafClaim.PortionFormulas.LF",
+  "BookIIQ.QF": "Cascade.Form.LeafClaim.PortionFormulas.QF",
   "BookIIS.Witness": "Cascade.Organization.Incidence.ExistentialSignatures.Examples.SmallTestList",
   "BoundedDisturbance.Affine": "Cascade.Inquiry.DisturbingTests.BoundedDisturbance.Affine",
   "BoundedDisturbance.Gentle": "Cascade.Inquiry.DisturbingTests.BoundedDisturbance.Gentle",

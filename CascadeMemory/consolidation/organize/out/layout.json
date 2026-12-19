@@ -1,13 +1,13 @@
 {
  "declarations": {},
  "inputs": {
-  "dump": "/tmp/claude-0/s/345776348868/scratchpad/v1/dump",
-  "dump_checkout": "a45c5e23d848070046f33472cce859a54d54a331",
-  "dump_schema": "CASCADE-CONSOLIDATION-DUMP-1",
+  "dump": "/home/user/wt/reorg/.work/consolidation/dump",
+  "dump_checkout": "938a6ad83ba9d847727de95da14734a21f0cfed3",
+  "dump_schema": "CASCADE-CONSOLIDATION-DUMP-2",
   "overrides_sha256": "94efdad7c97ae81b94bf0f78aa8e3294925f756a1578bc241ea11eccc2466a7f",
   "plan": "/home/user/wt/org/plan.json",
   "plan_sha256": "9f58dfd1be79c07dad67998b28d919487f0a5960110a6614237dda7a0859220c",
-  "tool": "5410cc287ccf10c1f57b48a4fe4652085965ae8dd71c19c9d50cc07974620adc"
+  "tool": "fd2531977fdf84466b81858db3671512e8333132695263ad25ef1a8023b2ef9d"
  },
  "module_prefixes": {},
  "modules": {

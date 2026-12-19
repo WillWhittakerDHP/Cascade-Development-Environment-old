@@ -1,21 +1,15 @@
 {
- "auto_named_instances_differ": [
-  {
-   "intended": "Cascade.Organization.Containment.instDecidableEqN4",
-   "name": "WholeContainment.instDecidableEqN4",
-   "predicted": "Cascade.Organization.Containment.instDecidableEqFourNames"
-  }
- ],
+ "auto_named_instances_differ": [],
  "collisions": [],
  "counts": {
-  "authored_in_population": 16310,
+  "authored_in_population": 15926,
   "authored_left_in_place": 62,
-  "authored_mapped": 16302,
-  "auto_named_instances_differ": 1,
+  "authored_mapped": 15917,
+  "auto_named_instances_differ": 0,
   "collisions": 0,
-  "expansion_changed": 30564,
-  "expansion_differs_from_intended": 1,
-  "explicit_entries": 23,
+  "expansion_changed": 30382,
+  "expansion_differs_from_intended": 0,
+  "explicit_entries": 27,
   "file_namespace_rules": 64,
   "file_rules_not_exact": 0,
   "final_name_duplicates": 110,
@@ -25,8 +19,8 @@
   "layout_module_moves": 727,
   "leave_their_type_namespace": 0,
   "module_moves": 731,
-  "namespace_rules": 850,
-  "one_name_two_files": 88,
+  "namespace_rules": 851,
+  "one_name_two_files": 82,
   "one_name_two_files_of_the_population_two_targets": 0,
   "plan_files": 831,
   "set_aside_after_layout": 1,
@@ -43,13 +37,7 @@
   "split_opens_that_stop": 0,
   "unmapped_but_moved": 0
  },
- "expansion_differs_from_intended": [
-  {
-   "intended": "Cascade.Organization.Containment.instDecidableEqN4",
-   "name": "WholeContainment.instDecidableEqN4",
-   "relocate": "Cascade.Organization.Containment.instDecidableEqFourNames"
-  }
- ],
+ "expansion_differs_from_intended": [],
  "explicit_entries_why": {
   "a deeper namespace of the same prefix goes elsewhere": {
    "count": 3,
@@ -60,7 +48,7 @@
    ]
   },
   "a root-level declaration to its file's topic namespace": {
-   "count": 20,
+   "count": 24,
    "examples": [
     "INF -> Cascade.Balance.WindowFeasibility.INF",
     "check2 -> Cascade.Balance.WindowFeasibility.check2",
@@ -1037,13 +1025,13 @@
   "«command#reroot_scan__»"
  ],
  "inputs": {
-  "dump": "/tmp/claude-0/s/345776348868/scratchpad/v1/dump",
-  "dump_checkout": "a45c5e23d848070046f33472cce859a54d54a331",
-  "dump_schema": "CASCADE-CONSOLIDATION-DUMP-1",
+  "dump": "/home/user/wt/reorg/.work/consolidation/dump",
+  "dump_checkout": "938a6ad83ba9d847727de95da14734a21f0cfed3",
+  "dump_schema": "CASCADE-CONSOLIDATION-DUMP-2",
   "overrides_sha256": "94efdad7c97ae81b94bf0f78aa8e3294925f756a1578bc241ea11eccc2466a7f",
   "plan": "/home/user/wt/org/plan.json",
   "plan_sha256": "9f58dfd1be79c07dad67998b28d919487f0a5960110a6614237dda7a0859220c",
-  "tool": "5410cc287ccf10c1f57b48a4fe4652085965ae8dd71c19c9d50cc07974620adc"
+  "tool": "fd2531977fdf84466b81858db3671512e8333132695263ad25ef1a8023b2ef9d"
  },
  "kept_by_ruling": [
   "Cascade.Fml.mapOrg",
@@ -1150,60 +1138,10 @@
    "differ": true,
    "digests_equal": true,
    "files": {
-    "CascadeMemory/Inherited/A001/LiftVisibility.lean": "A001.LiftVisibility.Hom.fp",
-    "CascadeMemory/Successor/A001/LiftVisibility.lean": "Cascade.Organization.Lift.Visibility.Hom.fp"
-   },
-   "name": "A001.LiftVisibility.Hom.fp"
-  },
-  {
-   "case": "an Inherited copy (stays, outside the population) and its moving original",
-   "differ": true,
-   "digests_equal": true,
-   "files": {
-    "CascadeMemory/Inherited/A001/LiftVisibility.lean": "A001.LiftVisibility.Hom.fw",
-    "CascadeMemory/Successor/A001/LiftVisibility.lean": "Cascade.Organization.Lift.Visibility.Hom.fw"
-   },
-   "name": "A001.LiftVisibility.Hom.fw"
-  },
-  {
-   "case": "an Inherited copy (stays, outside the population) and its moving original",
-   "differ": true,
-   "digests_equal": true,
-   "files": {
-    "CascadeMemory/Inherited/A001/LiftVisibility.lean": "A001.LiftVisibility.Hom.inc",
-    "CascadeMemory/Successor/A001/LiftVisibility.lean": "Cascade.Organization.Lift.Visibility.Hom.inc"
-   },
-   "name": "A001.LiftVisibility.Hom.inc"
-  },
-  {
-   "case": "an Inherited copy (stays, outside the population) and its moving original",
-   "differ": true,
-   "digests_equal": true,
-   "files": {
-    "CascadeMemory/Inherited/A001/LiftVisibility.lean": "A001.LiftVisibility.Hom.rel",
-    "CascadeMemory/Successor/A001/LiftVisibility.lean": "Cascade.Organization.Lift.Visibility.Hom.rel"
-   },
-   "name": "A001.LiftVisibility.Hom.rel"
-  },
-  {
-   "case": "an Inherited copy (stays, outside the population) and its moving original",
-   "differ": true,
-   "digests_equal": true,
-   "files": {
     "CascadeMemory/Inherited/A001/LiftVisibility.lean": "A001.LiftVisibility.IncRel",
     "CascadeMemory/Successor/A001/LiftVisibility.lean": "Cascade.Organization.Lift.Visibility.IncRel"
    },
    "name": "A001.LiftVisibility.IncRel"
-  },
-  {
-   "case": "an Inherited copy (stays, outside the population) and its moving original",
-   "differ": true,
-   "digests_equal": true,
-   "files": {
-    "CascadeMemory/Inherited/A001/LiftVisibility.lean": "A001.LiftVisibility.IncRel.R",
-    "CascadeMemory/Successor/A001/LiftVisibility.lean": "Cascade.Organization.Lift.Visibility.IncRel.R"
-   },
-   "name": "A001.LiftVisibility.IncRel.R"
   },
   {
    "case": "an Inherited copy (stays, outside the population) and its moving original",
@@ -1244,16 +1182,6 @@
     "CascadeMemory/Successor/A001/LiftVisibility.lean": "Cascade.Organization.Lift.Visibility.IncRel.exLift"
    },
    "name": "A001.LiftVisibility.IncRel.exLift"
-  },
-  {
-   "case": "an Inherited copy (stays, outside the population) and its moving original",
-   "differ": true,
-   "digests_equal": true,
-   "files": {
-    "CascadeMemory/Inherited/A001/LiftVisibility.lean": "A001.LiftVisibility.IncRel.inc",
-    "CascadeMemory/Successor/A001/LiftVisibility.lean": "Cascade.Organization.Lift.Visibility.IncRel.inc"
-   },
-   "name": "A001.LiftVisibility.IncRel.inc"
   },
   {
    "case": "an Inherited copy (stays, outside the population) and its moving original",
@@ -2925,15 +2853,13 @@
    "new": [
     "(irregular: Corpus.Withdrawal.Stain.Ex)",
     "(irregular: Corpus.Withdrawal.Stain.Leak)",
+    "(irregular: Corpus.Withdrawal.Stain.Leak.ofNat_ctorIdx)",
     "(irregular: Corpus.Withdrawal.Stain.Prem)",
+    "(irregular: Corpus.Withdrawal.Stain.Prem.ofNat_ctorIdx)",
     "(irregular: Corpus.Withdrawal.Stain.Sit)",
-    "(irregular: Corpus.Withdrawal.Stain.Sit.leak)",
     "(irregular: Corpus.Withdrawal.Stain.Sit.meterWet)",
     "(irregular: Corpus.Withdrawal.Stain.Sit.moist)",
     "(irregular: Corpus.Withdrawal.Stain.Sit.seen)",
-    "(irregular: Corpus.Withdrawal.Stain.Sit.sensitive)",
-    "(irregular: Corpus.Withdrawal.Stain.Sit.visible)",
-    "(irregular: Corpus.Withdrawal.Stain.Sit.watched)",
     "(irregular: Corpus.Withdrawal.Stain.Sit.wetNextDay)",
     "(irregular: Corpus.Withdrawal.Stain.Sup)",
     "(irregular: Corpus.Withdrawal.Stain.all)",
@@ -2945,16 +2871,6 @@
     "(irregular: Corpus.Withdrawal.Stain.excludes_immediate_iff)",
     "(irregular: Corpus.Withdrawal.Stain.excludes_slow_iff)",
     "(irregular: Corpus.Withdrawal.Stain.immediate_excluded)",
-    "(irregular: Corpus.Withdrawal.Stain.instDecidableEqLeak)",
-    "(irregular: Corpus.Withdrawal.Stain.instDecidableEqPrem)",
-    "(irregular: Corpus.Withdrawal.Stain.instDecidableEqSit)",
-    "(irregular: Corpus.Withdrawal.Stain.instDecidableEqSit.decEq)",
-    "(irregular: Corpus.Withdrawal.Stain.instReprLeak)",
-    "(irregular: Corpus.Withdrawal.Stain.instReprLeak.repr)",
-    "(irregular: Corpus.Withdrawal.Stain.instReprPrem)",
-    "(irregular: Corpus.Withdrawal.Stain.instReprPrem.repr)",
-    "(irregular: Corpus.Withdrawal.Stain.instReprSit)",
-    "(irregular: Corpus.Withdrawal.Stain.instReprSit.repr)",
     "(irregular: Corpus.Withdrawal.Stain.isLeak)",
     "(irregular: Corpus.Withdrawal.Stain.loadOnly_not_excluded)",
     "(irregular: Corpus.Withdrawal.Stain.prem)",
@@ -2992,15 +2908,13 @@
    "new": [
     "(irregular: Corpus.Withdrawal.Stain.Ex).",
     "(irregular: Corpus.Withdrawal.Stain.Leak).",
+    "(irregular: Corpus.Withdrawal.Stain.Leak.ofNat_ctorIdx).",
     "(irregular: Corpus.Withdrawal.Stain.Prem).",
+    "(irregular: Corpus.Withdrawal.Stain.Prem.ofNat_ctorIdx).",
     "(irregular: Corpus.Withdrawal.Stain.Sit).",
-    "(irregular: Corpus.Withdrawal.Stain.Sit.leak).",
     "(irregular: Corpus.Withdrawal.Stain.Sit.meterWet).",
     "(irregular: Corpus.Withdrawal.Stain.Sit.moist).",
     "(irregular: Corpus.Withdrawal.Stain.Sit.seen).",
-    "(irregular: Corpus.Withdrawal.Stain.Sit.sensitive).",
-    "(irregular: Corpus.Withdrawal.Stain.Sit.visible).",
-    "(irregular: Corpus.Withdrawal.Stain.Sit.watched).",
     "(irregular: Corpus.Withdrawal.Stain.Sit.wetNextDay).",
     "(irregular: Corpus.Withdrawal.Stain.Sup).",
     "(irregular: Corpus.Withdrawal.Stain.all).",
@@ -3012,16 +2926,6 @@
     "(irregular: Corpus.Withdrawal.Stain.excludes_immediate_iff).",
     "(irregular: Corpus.Withdrawal.Stain.excludes_slow_iff).",
     "(irregular: Corpus.Withdrawal.Stain.immediate_excluded).",
-    "(irregular: Corpus.Withdrawal.Stain.instDecidableEqLeak).",
-    "(irregular: Corpus.Withdrawal.Stain.instDecidableEqPrem).",
-    "(irregular: Corpus.Withdrawal.Stain.instDecidableEqSit).",
-    "(irregular: Corpus.Withdrawal.Stain.instDecidableEqSit.decEq).",
-    "(irregular: Corpus.Withdrawal.Stain.instReprLeak).",
-    "(irregular: Corpus.Withdrawal.Stain.instReprLeak.repr).",
-    "(irregular: Corpus.Withdrawal.Stain.instReprPrem).",
-    "(irregular: Corpus.Withdrawal.Stain.instReprPrem.repr).",
-    "(irregular: Corpus.Withdrawal.Stain.instReprSit).",
-    "(irregular: Corpus.Withdrawal.Stain.instReprSit.repr).",
     "(irregular: Corpus.Withdrawal.Stain.isLeak).",
     "(irregular: Corpus.Withdrawal.Stain.loadOnly_not_excluded).",
     "(irregular: Corpus.Withdrawal.Stain.prem).",
