@@ -51,7 +51,8 @@ import tree  # noqa: E402
 parts, join, unmangle, under = relocate.parts, relocate.name_join, relocate.unmangle, relocate.under
 SUCC = "CascadeMemory/Successor/"
 CORPUS_KINDS = ("mathematics", "check")
-STAY = ("CascadeMemory/Inherited/", "CascadeMemory/bridges/")
+STAY = ("CascadeMemory/Inherited/", "CascadeMemory/bridges/", "CascadeMemory/Pinned/", "CascadeMemory/Tooling/")
+# (compiled or checked elsewhere, never edited: outside relocation's population in every layout)
 EXCLUDE = ["Controls", "History", "Inherited", "Pinned", "Tooling", "bridges", "consolidation", "recovery", "subjects",
            "tools"]
 COMPILED = dict(tree.COMPILED_DEFAULT)
@@ -179,6 +180,10 @@ def build(plan_path, dump, repo, overrides_path=None):
     # its import lines and references must already be final (they follow the layout batch and σ like any file's)
     pop_mods = {m for p in disk - {i["from"] for ph in aside.values() for i in ph} if not p.startswith(STAY)
                 for m in (legacy_mod[p], dest_mod[p])}
+    # a set-aside already made (the source gone, the destination there) is recorded as done, not asked again
+    done = [i for ph in aside.values() for i in ph if not (repo / i["from"]).exists() and (repo / i["to"]).is_file()]
+    for ph in aside:
+        aside[ph] = [i for i in aside[ph] if i not in done]
     for i in list(aside["before_layout"]):
         if i["reason"] == "tooling":
             imps = [n for _, _, n in tree.import_spans((repo / i["from"]).read_text(encoding="utf-8"))
@@ -186,11 +191,11 @@ def build(plan_path, dump, repo, overrides_path=None):
             if imps:
                 aside["before_layout"].remove(i)
                 aside["after_sigma"].append(dict(i, imports=imps[:3]))
-    every_aside = [i for ph in aside.values() for i in ph]
+    every_aside = [i for ph in aside.values() for i in ph] + done
     dests = collections.Counter(i["to"] for i in every_aside)
     rep["placement: two set-aside files to one path"] = sorted(d for d, n in dests.items() if n > 1)
     rep["placement: a set-aside destination that exists"] = sorted(i["to"] for i in every_aside
-                                                                  if (repo / i["to"]).exists())
+                                                                  if i not in done and (repo / i["to"]).exists())
     taken = collections.defaultdict(list)
     for p, m in new_mod.items():
         taken[m].append(p)
@@ -216,7 +221,8 @@ def build(plan_path, dump, repo, overrides_path=None):
                 rep["imports: a file that stays in the build imports one set aside out of it"].append(
                     {"file": p, "imports": name, "to": next(i["to"] for i in every_aside if i["from"] == q)})
     compiled_files = sorted(q for q in disk if q.startswith(STAY)) + \
-        [i["from"] for i in every_aside if i["reason"] in ("tooling", "pinned") and i not in aside["after_sigma"]]
+        [i["to"] if i in done else i["from"] for i in every_aside
+         if i["reason"] in ("tooling", "pinned") and i not in aside["after_sigma"]]
     for p in compiled_files:
         for _, _, name in tree.import_spans((repo / p).read_text(encoding="utf-8")):
             q = by_legacy.get(join(parts(name))) or by_dest.get(join(parts(name)))
@@ -574,7 +580,7 @@ def build(plan_path, dump, repo, overrides_path=None):
               "to_layout": {"tree_root": "CascadeMemory", "module_root": ".", "exclude": EXCLUDE,
                             "compiled": COMPILED}}
 
-    counts = {"plan_files": len(plan), "set_aside_before_layout": len(aside["before_layout"]),
+    counts = {"plan_files": len(plan), "set_aside_done": len(done), "set_aside_before_layout": len(aside["before_layout"]),
               "set_aside_after_layout": len(aside["after_layout"]),
               "set_aside_by_reason": dict(collections.Counter(i["reason"] for i in every_aside)),
               "layout_module_moves": len(layout_modules), "module_moves": len(dest_map),
@@ -606,6 +612,7 @@ def build(plan_path, dump, repo, overrides_path=None):
         "plan": {k: v for k, v in sorted(rep.items())}}
     moves = {"schema": "CE38-ORGANIZATION-MOVES-1",
              "set_aside": {ph: sorted(v, key=lambda i: i["from"]) for ph, v in aside.items()},
+             "done": sorted(done, key=lambda i: i["from"]),
              "removed_from_population": sorted({r["name"] for p in out_of_build for r in file_rows.get(p, [])}),
              "settings": {"tree_root": "CascadeMemory", "module_root": ".", "exclude": EXCLUDE, "compiled": COMPILED}}
     return {"moves.json": moves, "layout.json": layout, "sigma.json": sigma, "report.json": report}
