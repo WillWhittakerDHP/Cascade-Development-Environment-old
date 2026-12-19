@@ -831,5 +831,108 @@ class RecoveryLeanTest(unittest.TestCase):
         self.assertEqual(out["witnesses"][0]["constraints"][0]["text"], "Nonempty α")
 
 
+LIB = """
+namespace Mathlib
+def succ2 (n : Nat) : Nat := n + {k}
+theorem succ2_pos (n : Nat) : 0 < succ2 n := Nat.succ_pos _
+end Mathlib
+"""
+CONSUMER = """
+import Mathlib.Succ
+namespace T
+def wrap (n : Nat) : Nat := Mathlib.succ2 n
+def control (n : Nat) : Nat := Nat.add n n
+theorem uses (n : Nat) : 0 < wrap n := {proof}
+end T
+"""
+
+
+@unittest.skipUnless(LEAN, "Lean and the foundation are not available here (CI has none)")
+class BoundaryLeanTest(unittest.TestCase):
+    """The boundary fixtures end to end: a stand-in for a Mathlib dependency (`Mathlib.Succ`, outside the dumped
+    population, so its constants are externals) and Lean core (`Nat.add`), with fixed Cascade consumers (`T.C`),
+    compiled, dumped with the real reader, observed with `#eval`, and compared."""
+
+    SIDES = {"a": (1, "Mathlib.succ2_pos n"),
+             "proof": (1, "Nat.lt_of_lt_of_le (Mathlib.succ2_pos n) (Nat.le_refl _)"),
+             "b": (2, "Mathlib.succ2_pos n")}
+
+    @classmethod
+    def setUpClass(cls):
+        import finder
+        cls.tmp = tempfile.TemporaryDirectory(prefix="boundary-test-")
+        root = pathlib.Path(cls.tmp.name)
+        env, paths, foundation, project = finder.lean_setup()
+        exe, key = finder.build_tool(env, foundation)
+        cls.dumps = {}
+        for side, (k, proof) in cls.SIDES.items():
+            src, out = root / side / "src", root / side / "olean"
+            e = dict(env, LEAN_PATH=os.pathsep.join([str(out), paths[-1]]))
+            units = []
+            for rel, text in (("Mathlib/Succ.lean", LIB.replace("{k}", str(k))),
+                              ("T/C.lean", CONSUMER.replace("{proof}", proof))):
+                (src / rel).parent.mkdir(parents=True, exist_ok=True)
+                (src / rel).write_text(text.lstrip("\n"), encoding="utf-8")
+                olean = out / (rel[:-5] + ".olean")
+                olean.parent.mkdir(parents=True, exist_ok=True)
+                p = subprocess.run(["lean", f"--root={src}", "-o", str(olean), str(src / rel)], env=e,
+                                   capture_output=True, text=True)
+                assert p.returncode == 0 and ": error" not in p.stdout, p.stdout + p.stderr
+                if rel.startswith("T/"):                       # the population: Cascade's consumers only
+                    units.append({"id": "research:T/C", "tier": "research", "modpath": "T/C", "module": "T.C",
+                                  "olean": str(olean), "file": rel, "state": "ok"})
+            dump = root / side / "dump"
+            finder.read_units(units, e, exe, key, {"lean": foundation["lean"], "foundation": "test"},
+                              dump=dump, jobs=1, say=lambda m: None)
+            got = C.observe([{"name": "T.wrap", "expr": "T.wrap 3"}, {"name": "T.control", "expr": "T.control 3"}],
+                            ["T.C"], env=e)
+            assert got["execution"]["status"] == "completed", got
+            cls.dumps[side] = (dump, got["rows"])
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def facts(self, side, observed=True):
+        dump, rows = self.dumps[side]
+        obs = dump / "observations.jsonl"
+        if observed:
+            obs.write_text("".join(json.dumps(r) + "\n" for r in rows))
+        elif obs.exists():
+            obs.unlink()
+        return C.load_facts(dump)
+
+    def test_boundary_lean_externals_recorded(self):
+        f = self.facts("a")
+        self.assertIn("Mathlib.succ2", f.externals)
+        self.assertEqual(f.externals["Mathlib.succ2"]["root"], "Mathlib")
+        self.assertEqual(f.externals["Nat.add"]["root"], "Init")
+        self.assertEqual(f.observations["T.wrap"]["T.wrap 3"], "4")
+
+    def test_boundary_lean_pin_or_proof_only_change_is_M0(self):
+        res = C.compare(self.facts("a"), self.facts("proof"), None)
+        self.assertEqual(res["execution"]["status"], "completed", res["execution"])
+        self.assertEqual(res["finding"]["classes"]["M0"], res["coverage"]["declarations_a"])
+        self.assertEqual(rec(res, "T.uses")["grounding"], "changed")
+        self.assertEqual(res["finding"]["version"], {"status": "proposed", "level": "patch", "because": []})
+
+    def test_boundary_lean_changed_evaluation_is_M3_control_M0(self):
+        res = C.compare(self.facts("a"), self.facts("b"), None)
+        self.assertEqual(cls(res, "T.wrap"), "M3")
+        self.assertEqual(rec(res, "T.wrap")["observation"]["expressions"][0], {"expr": "T.wrap 3", "a": "4", "b": "5"})
+        self.assertEqual(cls(res, "T.control"), "M0")
+        self.assertEqual(cls(res, "T.uses"), "unresolved:observation_withheld")   # not propagated as M3
+        up = [u for u in res["finding"]["upstream_changes"] if u["name"] == "Mathlib.succ2"]
+        self.assertEqual((len(up), up[0]["kind"], up[0]["owner"]), (1, "external_implementation_changed", "mathlib"))
+
+    def test_boundary_lean_required_observation_withheld_is_unresolved(self):
+        res = C.compare(self.facts("a"), self.facts("b", observed=False), None)
+        self.assertEqual(cls(res, "T.wrap"), "unresolved:observation_withheld")
+        self.assertEqual(cls(res, "T.control"), "unresolved:observation_withheld")   # its observation is missing too
+        self.assertGreater(res["coverage"]["unresolved"], 0)
+        self.assertEqual(res["finding"]["version"]["status"], "lower_bound")
+        self.assertIn("observations", [e["what"] for e in res["coverage"]["exclusions"]])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
