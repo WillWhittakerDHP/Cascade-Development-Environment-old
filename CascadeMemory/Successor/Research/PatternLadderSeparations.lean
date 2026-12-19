@@ -1,5 +1,5 @@
 import Mathlib
-import Research.PatternLadder
+import CascadeMemory.Successor.Research.PatternLadder
 
 /-!
 # Pattern ladder: concrete separations (F) and witness capacity as rectangle cover (G)

@@ -1,4 +1,4 @@
-import Research.MinimalFailure.Basic
+import CascadeMemory.Successor.Research.MinimalFailure.Basic
 
 /-!
 # Common unknown rate error, exact stamps (critic check of yh42ktsw §6)

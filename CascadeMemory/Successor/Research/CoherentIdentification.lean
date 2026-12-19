@@ -1,5 +1,5 @@
 import Mathlib
-import Research.EqvGenInvariant
+import CascadeMemory.Successor.Research.EqvGenInvariant
 
 /-!
 # Coherent identification of unnamed constituents across descriptions

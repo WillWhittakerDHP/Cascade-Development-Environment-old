@@ -1,6 +1,6 @@
-import COMMISSIONS.«B3-A13».state.OpeningsBoundaries
-import COMMISSIONS.«B3-A13».state.ChangeReplacementBoundaries
-import COMMISSIONS.«B3-A13».state.ReviewProbeRR15
+import CascadeMemory.Successor.COMMISSIONS.«B3-A13».state.OpeningsBoundaries
+import CascadeMemory.Successor.COMMISSIONS.«B3-A13».state.ChangeReplacementBoundaries
+import CascadeMemory.Successor.COMMISSIONS.«B3-A13».state.ReviewProbeRR15
 
 /-!
 # RR-17 critic-3: boundary checks for bz88ehfn, amg233dn, zj8g3srb

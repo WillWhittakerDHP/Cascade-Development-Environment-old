@@ -1,4 +1,4 @@
-import Research.DutyDivision
+import CascadeMemory.Successor.Research.DutyDivision
 
 /-!
 # Selecting a division: which compliant histories a window-local division can keep (B057)
@@ -183,27 +183,27 @@ theorem asym_subset_full (j : Pump) : asym j ⊆ full j := by
 /-! ### Pinning lemmas: what `Γ`, the service and the readiness pair force -/
 
 theorem pin_ex_10 (x : Hist) (hΓ : x ∈ Γ) (hW : x ∈ Exactly) (h : circ x = (true, false)) :
-    x = mk true false true false := by
+    x = mk true false true «false» := by
   revert hΓ hW h; hist_cases x <;> simp [Γ, Exactly, circ]
 
 theorem pin_ex_01 (x : Hist) (hΓ : x ∈ Γ) (hW : x ∈ Exactly) (h : circ x = (false, true)) :
-    x = mk false true false true := by
+    x = mk false true false «true» := by
   revert hΓ hW h; hist_cases x <;> simp [Γ, Exactly, circ]
 
 theorem pin_ex_11A (x : Hist) (hW : x ∈ Exactly) (ha : x .rA = true) (hb : x .rB = true)
-    (hd : x .dA = true) : x = mk true true true false := by
+    (hd : x .dA = true) : x = mk true true true «false» := by
   revert hW ha hb hd; hist_cases x <;> simp [Exactly]
 
 theorem pin_ex_11B (x : Hist) (hW : x ∈ Exactly) (ha : x .rA = true) (hb : x .rB = true)
-    (hd : x .dB = true) : x = mk true true false true := by
+    (hd : x .dB = true) : x = mk true true false «true» := by
   revert hW ha hb hd; hist_cases x <;> simp [Exactly]
 
 theorem pin_ex_noA (x : Hist) (hΓ : x ∈ Γ) (hW : x ∈ Exactly) (ha : x .rA = true)
-    (hd : x .dA = false) : x = mk true true false true := by
+    (hd : x .dA = false) : x = mk true true false «true» := by
   revert hΓ hW ha hd; hist_cases x <;> simp [Γ, Exactly]
 
 theorem pin_al_01 (x : Hist) (hΓ : x ∈ Γ) (hW : x ∈ AtLeast) (h : circ x = (false, true)) :
-    x = mk false true false true := by
+    x = mk false true false «true» := by
   revert hΓ hW h; hist_cases x <;> simp [Γ, AtLeast, circ]
 
 /-! ### Divisions -/
@@ -350,7 +350,7 @@ theorem exactly_asym_forced (D : Pump → Set Hist) (hD : Adequate asym Γ Exact
     (∀ x ∈ Γ ∩ ⋂ j, D j, x .rA = true → x .dA = true) ∧
     (∀ x ∈ Γ ∩ ⋂ j, D j, x .rA = true → x .rB = true → x .dB = false) := by
   obtain ⟨hL, hS, hC⟩ := hD
-  have h1 : ∀ x ∈ Γ ∩ ⋂ j, D j, x .rA = true → x .dA = true := by
+  have h1 : ∀ x ∈ Γ ∩ ⋂ j, D j, x .rA = true → x .dA = «true» := by
     intro x hx hxa
     by_contra hxd
     rw [Bool.not_eq_true] at hxd
@@ -480,7 +480,7 @@ theorem laxA_inter_laxB : (fun j => laxA j ∩ laxB j) = each := by
   funext j; ext x; cases j <;> hist_cases x <;> simp [laxA, laxB, each]
 
 theorem each_both_deliver (x : Hist) (hx : x ∈ Γ ∩ ⋂ j, each j) (ha : x .rA = true)
-    (hb : x .rB = true) : x .dA = true ∧ x .dB = true :=
+    (hb : x .rB = true) : x .dA = true ∧ x .dB = «true» :=
   ⟨Set.mem_iInter.1 hx.2 .A ha, Set.mem_iInter.1 hx.2 .B hb⟩
 
 end TwoPumps

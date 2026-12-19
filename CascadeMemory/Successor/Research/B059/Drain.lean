@@ -1,7 +1,7 @@
 import Mathlib.Data.Fintype.Prod
 import Cascade.Assembly
 import Cascade.Abstraction
-import COMMISSIONS.«B3-A05».exterior.Redundant
+import CascadeMemory.Successor.COMMISSIONS.«B3-A05».exterior.Redundant
 
 open B3A05.Redundant (Inside Org Part allPartsOK isolates orgIn orgOut organization_decides passes trapOK xs Γ)
 
@@ -34,16 +34,16 @@ open B3A05.Redundant
 
 /-- (a) Under the indoor organization, every part-compliant configuration fails isolation. -/
 theorem allPartsOK_orgIn_fails :
-    ∀ x : Inside, allPartsOK x = true → isolates orgIn x = false := by decide
+    ∀ x : Inside, allPartsOK x = true → isolates orgIn x = «false» := by decide
 
 /-- (b) Under the outdoor organization, every part-compliant configuration isolates
 (conjunct 1 of `B3A05.Redundant.organization_decides`). -/
 theorem allPartsOK_orgOut_isolates :
-    ∀ x : Inside, allPartsOK x = true → isolates orgOut x = true :=
+    ∀ x : Inside, allPartsOK x = true → isolates orgOut x = «true» :=
   organization_decides.1
 
 /-- Part-compliant configurations exist (so (a) is not vacuous). -/
-theorem allPartsOK_nonempty : ∃ x : Inside, allPartsOK x = true :=
+theorem allPartsOK_nonempty : ∃ x : Inside, allPartsOK x = «true» :=
   ⟨xs 2 .closes .seated .clear .quiet, by decide⟩
 
 /-- There are exactly 4 part-compliant configurations (depth ∈ {2,3}, sewer free, the other
@@ -87,7 +87,7 @@ theorem duty_windowLocal (j : Part) (x y : Inside) (h : AgreeOnPart j x y) :
   cases j <;> simp only [AgreeOnPart] at h <;> simp [duty, trapOK, h]
 
 /-- Meeting every duty is `allPartsOK`. -/
-theorem mem_iInter_duty (x : Inside) : x ∈ (⋂ j, duty j) ↔ allPartsOK x = true := by
+theorem mem_iInter_duty (x : Inside) : x ∈ (⋂ j, duty j) ↔ allPartsOK x = «true» := by
   simp only [Set.mem_iInter]
   constructor
   · intro h

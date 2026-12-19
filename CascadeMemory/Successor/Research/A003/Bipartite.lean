@@ -1,4 +1,4 @@
-import Research.A003.RelaxedSection
+import CascadeMemory.Successor.Research.A003.RelaxedSection
 import Organization.Redescription.WithoutSection
 
 /-!
@@ -36,7 +36,7 @@ open Organization.Redescription (cmap)
 /-- Fine: `2` is a closed whole of the open parts `5`, `6`; no connection inside a part. -/
 def Pf : Pres := ⟨[2, 5, 6], [(5, 2), (6, 2)], [5, 6], [], [5, 6], [], [], [(5, 5), (6, 6)]⟩
 
-theorem wd : OneHolder.P.wellDeclared = true ∧ Pf.wellDeclared = true := by decide
+theorem wd : OneHolder.P.wellDeclared = true ∧ Pf.wellDeclared = «true» := by decide
 
 /-- A certified coarsening. -/
 def K : Coarsening Pf OneHolder.P := Coarsening.ofCheck cmap (by decide)
@@ -54,7 +54,7 @@ theorem Pf_holder {o : Nat} (h : Pf.isHolder o = true) : o = 5 ∨ o = 6 := by
 everything is. -/
 theorem lic_table : Pf.lic (some 5) (some 5) = false ∧ Pf.lic (some 6) (some 6) = false ∧
     Pf.lic (some 5) (some 6) = true ∧ Pf.lic (some 6) (some 5) = true ∧
-    OneHolder.P.lic (some 2) (some 2) = true := by decide
+    OneHolder.P.lic (some 2) (some 2) = «true» := by decide
 
 /-! ## No (relaxed) section -/
 
@@ -152,7 +152,7 @@ theorem up_owner_odd (G : Comp) (a : Nat) :
 
 theorem lic_cross (oa oc : Option Nat) :
     Pf.lic (oa.map fun _ => 5) (oc.map fun _ => 6) = true ∧
-      Pf.lic (oa.map fun _ => 6) (oc.map fun _ => 5) = true := by
+      Pf.lic (oa.map fun _ => 6) (oc.map fun _ => 5) = «true» := by
   cases oa <;> cases oc <;> simp only [Option.map_some, Option.map_none] <;> decide
 
 /-- **Every coarse completion lifts to a fine completion.** -/

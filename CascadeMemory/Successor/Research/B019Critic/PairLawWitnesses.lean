@@ -1,8 +1,8 @@
 import Mathlib
 import Cascade.Relational
-import Research.B019.ConstrainedContainment
-import Research.B019.UnionContainment
-import Research.B019.JoinTranslation
+import CascadeMemory.Successor.Research.B019.ConstrainedContainment
+import CascadeMemory.Successor.Research.B019.UnionContainment
+import CascadeMemory.Successor.Research.B019.JoinTranslation
 
 open WholeContainment (Faithful PairLaw mem_unionF unionF)
 
@@ -52,7 +52,7 @@ theorem F₁_law : PairLaw F₁ := by
 theorem F₂_law : PairLaw F₂ := by
   intro g h a b; cases g <;> cases h <;> simp [F₂] <;> revert a b <;> decide
 
-theorem strictly_below : (false : Bool) ≤ true ∧ (false : Bool) ≠ true := by decide
+theorem strictly_below : (false : Bool) ≤ true ∧ (false : Bool) ≠ «true» := by decide
 
 theorem cover_holds_F₁ : F₁ false ⊆ unionF F₁ (∅ : Set Bool) := by
   simp [F₁]

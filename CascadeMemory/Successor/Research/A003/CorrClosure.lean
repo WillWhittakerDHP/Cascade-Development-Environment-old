@@ -1,9 +1,9 @@
 import Organization.Correspondence
 import Organization.Lift
 import Cascade.Abstraction
-import A001.RegionRoute
+import CascadeMemory.Successor.A001.RegionRoute
 import Cascade.Relational
-import Research.A003.CoParticipation
+import CascadeMemory.Successor.Research.A003.CoParticipation
 
 /-!
 # A003 — The closure law and zoom along a correspondence

@@ -1,4 +1,4 @@
-import Research.B006.Grounds
+import CascadeMemory.Successor.Research.B006.Grounds
 
 open Corpus.Withdrawal (LabelLoss.R rBase rPrem rR)
 open Corpus.Withdrawal.LabelLoss (Prem Prem.q R Resp prem)

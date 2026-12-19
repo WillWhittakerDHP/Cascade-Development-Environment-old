@@ -1,4 +1,4 @@
-import Research.CrossedCuts
+import CascadeMemory.Successor.Research.CrossedCuts
 
 /-!
 # How many cases distinguish two fixed cuts? — the critic's re-check

@@ -1,5 +1,5 @@
-import Research.B012.UpperBoundary
-import Research.UpperSetCertificates
+import CascadeMemory.Successor.Research.B012.UpperBoundary
+import CascadeMemory.Successor.Research.UpperSetCertificates
 
 /-!
 # B013 — `UpperSetCertificates` statements as corollaries of B012's `UpperBoundary`

@@ -1,4 +1,4 @@
-import Research.LampRowsBounding
+import CascadeMemory.Successor.Research.LampRowsBounding
 
 /-!
 # Critic probe (B065, critic-1): the row-cover hypothesis of `exists_common_iff_bounded`

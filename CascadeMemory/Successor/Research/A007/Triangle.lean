@@ -1,4 +1,4 @@
-import Research.A007.Joint
+import CascadeMemory.Successor.Research.A007.Joint
 
 /-!
 # A007: the starred triangle (computed by `decide`, tied to the generic `J`)

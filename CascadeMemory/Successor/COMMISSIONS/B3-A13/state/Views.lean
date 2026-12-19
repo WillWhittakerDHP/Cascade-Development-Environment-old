@@ -3,8 +3,8 @@ import Mathlib.Data.Set.Function
 import Mathlib.Logic.Function.Basic
 import Mathlib.Tactic
 import Cascade.Answer.Field
-import Research.WindowGluing
-import Research.B026.Recon
+import CascadeMemory.Successor.Research.WindowGluing
+import CascadeMemory.Successor.Research.B026.Recon
 
 open Research.WindowGluing (res)
 

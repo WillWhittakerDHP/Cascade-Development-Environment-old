@@ -1,4 +1,4 @@
-import Research.ChoicePredecessor.FiniteWitness
+import CascadeMemory.Successor.Research.ChoicePredecessor.FiniteWitness
 
 /-!
 # The horizon preorder and simulations of choice systems (B068)

@@ -1,6 +1,6 @@
 import Form.Pres
-import Research.CT03.TopNeeds
-import Research.CT03Critic.TopTransferNotNecessary
+import CascadeMemory.Successor.Research.CT03.TopNeeds
+import CascadeMemory.Successor.Research.CT03Critic.TopTransferNotNecessary
 
 /-!
 # CT-03 judge (formalizer-1): the top transfer as an edge-endpoint homomorphism
@@ -69,7 +69,7 @@ theorem toTop_spec' (P : Pres) {G : Comp} {a : Nat}
     exact ⟨List.mem_append_left _ hm, by simp [Pres.topOwner, hm]⟩
 
 theorem holder_of_den_top (P : Pres) {G : Comp} {a o : Nat} (ho : G.owner a = some o)
-    (hd : P.den P.top o (P.toTop G a)) : P.isHolder o = true := by
+    (hd : P.den P.top o (P.toTop G a)) : P.isHolder o = «true» := by
   have h1 : P.toTop G a = o := by simp [Pres.toTop, ho]
   rw [h1, P.den_top] at hd
   exact (P.mem_holders).1 hd.1
@@ -91,7 +91,7 @@ theorem edgeOK_iff (P : Pres) (G : Comp) :
       have h2 := (toTop_spec' P (hown e he a ha)).2
       rw [h1] at h2 ⊢; exact h2.trans ho
   · rintro ⟨hE, hd⟩
-    have hown : ∀ e ∈ G.E, ∀ a ∈ [e.1, e.2], ∀ o, G.owner a = some o → P.isHolder o = true :=
+    have hown : ∀ e ∈ G.E, ∀ a ∈ [e.1, e.2], ∀ o, G.owner a = some o → P.isHolder o = «true» :=
       fun e he a ha o ho => holder_of_den_top P ho (hd e he a ha o ⟨o, ho, P.self_mem_ups o⟩)
     refine ⟨hown, fun e he => ?_⟩
     have h := ((P.mem_topE).1 (hE e he)).2.2
@@ -119,7 +119,7 @@ theorem edgeOK_of_completes (P : Pres) {G : Comp} (hG : P.Completes G) : EdgeOK 
 
 namespace LicW
 open Research.CT03.LicW (P G)
-theorem wd : P.wellDeclared = true ∧ P.presOK = true ∧ P.knownOK = true := by decide
+theorem wd : P.wellDeclared = true ∧ P.presOK = true ∧ P.knownOK = «true» := by decide
 theorem edgeOK_own : EdgeOwn P G := by
   intro e he a _ o ho
   simp only [G, List.mem_singleton] at he; subst he
@@ -130,13 +130,13 @@ end LicW
 
 namespace OwnW
 open Research.CT03.OwnW (P G)
-theorem wd : P.wellDeclared = true ∧ P.presOK = true ∧ P.knownOK = true := by decide
+theorem wd : P.wellDeclared = true ∧ P.presOK = true ∧ P.knownOK = «true» := by decide
 /-- The point clause of `own` holds. -/
 theorem own_point : ∀ a ∈ G.leaves, ∀ o, G.owner a = some o → P.isPoint o = true → a = o := by
   intro a _ o ho _
   simpa [G] using ho
 /-- The holder clause of `own` fails (leaf 1, owned by the closed whole 1). -/
-theorem not_own_holder : ¬ ∀ a ∈ G.leaves, ∀ o, G.owner a = some o → P.isHolder o = true :=
+theorem not_own_holder : ¬ ∀ a ∈ G.leaves, ∀ o, G.owner a = some o → P.isHolder o = «true» :=
   fun h => absurd (h 1 (by simp [G]) 1 rfl) (by decide)
 theorem not_edgeOK_own : ¬ EdgeOwn P G :=
   fun h => absurd (h (1, 1) (by simp [G]) 1 (by simp) 1 rfl) (by decide)
@@ -160,8 +160,8 @@ The holder clause fails, yet every route transfers, along the constant map to 2 
 namespace HomNotToTop
 open Research.CT03Critic.NonHolderW (P)
 open Research.CT03.OwnW (G)
-theorem wd : P.wellDeclared = true ∧ P.presOK = true ∧ P.knownOK = true := by decide
-theorem lic : ∀ e ∈ G.E, P.lic (G.owner e.1) (G.owner e.2) = true := by decide
+theorem wd : P.wellDeclared = true ∧ P.presOK = true ∧ P.knownOK = «true» := by decide
+theorem lic : ∀ e ∈ G.E, P.lic (G.owner e.1) (G.owner e.2) = «true» := by decide
 theorem not_edgeOK : ¬ EdgeOK P G :=
   fun h => absurd (h.1 (1, 1) (by simp [G]) 1 (by simp) 1 rfl) (by decide)
 theorem transfer (S T : List Nat) (ℓ : Nat) (h : P.Ans G S T ℓ) : P.Ans P.top S T ℓ := by
@@ -185,7 +185,7 @@ top exists; every route transfers vacuously (there are none). -/
 namespace Vacuous
 def P : Pres := ⟨[1], [], [], [1], [], [], [], [(1, 1)]⟩
 def G : Comp := ⟨[1, 5], fun n => if n = 1 then some 1 else none, [(5, 1)]⟩
-theorem wd : P.wellDeclared = true ∧ P.presOK = true ∧ P.knownOK = true := by decide
+theorem wd : P.wellDeclared = true ∧ P.presOK = true ∧ P.knownOK = «true» := by decide
 theorem edges : ∀ e ∈ G.E, e.1 ∈ G.leaves ∧ e.2 ∈ G.leaves := by decide
 theorem own : ∀ a ∈ G.leaves, ∀ o, G.owner a = some o →
     P.isHolder o = true ∧ (P.isPoint o = true → a = o) := by
@@ -199,7 +199,7 @@ theorem pres : ∀ x ∈ P.refs, x ∉ P.unsettled → ∃ a ∈ G.leaves, P.den
   simp only [P, List.mem_singleton] at hx; subst hx
   exact ⟨1, by simp [G], 1, by simp [G], P.self_mem_ups 1⟩
 theorem kn : ∀ e ∈ P.known, ∃ f ∈ G.E, P.den G e.1 f.1 ∧ P.den G e.2 f.2 := by simp [P]
-theorem not_lic : ¬ ∀ e ∈ G.E, P.lic (G.owner e.1) (G.owner e.2) = true := by decide
+theorem not_lic : ¬ ∀ e ∈ G.E, P.lic (G.owner e.1) (G.owner e.2) = «true» := by decide
 theorem no_ans (S T : List Nat) (ℓ : Nat) : ¬ P.Ans G S T ℓ := by
   rintro ⟨a, c, k, ⟨x, _, o, ho, _⟩, _, h1, _, w⟩
   obtain ⟨k, rfl⟩ : ∃ k', k = k' + 1 := ⟨k - 1, by omega⟩

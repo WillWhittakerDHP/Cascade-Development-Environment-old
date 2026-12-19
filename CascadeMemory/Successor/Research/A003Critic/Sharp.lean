@@ -1,5 +1,5 @@
 import Organization.Redescription.Joint
-import Research.A003.Bipartite
+import CascadeMemory.Successor.Research.A003.Bipartite
 
 open Research.A003.Bipartite (Gtri Gtri_completes K Pf Pf_holder)
 
@@ -16,9 +16,9 @@ namespace Research.A003Critic
 open Form Form.Pres Organization.Redescription.Gen Organization.Redescription.Joint Cascade.Agreement
 
 /-- Wording check: `2` is not declared closed (`closedB = []`); it is a non-open whole. -/
-theorem two_not_closed : Pf.closedB = [] ∧ Pf.isHolder 2 = false ∧ Pf.isPoint 2 = false := by decide
+theorem two_not_closed : Pf.closedB = [] ∧ Pf.isHolder 2 = false ∧ Pf.isPoint 2 = «false» := by decide
 
-theorem structs : OneHolder.P.struct = true ∧ Pf.struct = true := by decide
+theorem structs : OneHolder.P.struct = true ∧ Pf.struct = «true» := by decide
 
 
 /-- In every fine completion, a leaf whose coarsened owner is `2` is owned by `5` or `6`. -/

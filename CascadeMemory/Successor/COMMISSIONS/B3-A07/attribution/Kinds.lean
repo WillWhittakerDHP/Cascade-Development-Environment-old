@@ -2,7 +2,7 @@ import Cascade.Answer.Field
 import Cascade.Family
 import Cascade.Sufficiency
 import Cascade.Observation
-import Research.JointIdentification.OneTrialTwoTrial
+import CascadeMemory.Successor.Research.JointIdentification.OneTrialTwoTrial
 import Mathlib.Data.Set.Prod
 import Mathlib.Data.Fintype.Basic
 import Mathlib.Data.Fintype.Pi
@@ -179,8 +179,8 @@ theorem designation_existence_coupled :
   obtain ⟨m, hm, e⟩ := h (show ((false, true) : Bool × Bool) ∈
       Field denotesImpliesExists Prod.fst ×ˢ Field denotesImpliesExists Prod.snd from
     ⟨⟨(false, false), h2, rfl⟩, ⟨(true, true), h3, rfl⟩⟩)
-  have h1 : m.1 = false := congrArg Prod.fst e
-  have h2 : m.2 = true := congrArg Prod.snd e
+  have h1 : m.1 = «false» := congrArg Prod.fst e
+  have h2 : m.2 = «true» := congrArg Prod.snd e
   exact absurd (hm h2) (by rw [h1]; decide)
 
 /-- **One-way derivability where the description denotes.**  On the denoting cases existence is read off

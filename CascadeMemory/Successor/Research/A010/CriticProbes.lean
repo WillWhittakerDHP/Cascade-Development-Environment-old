@@ -1,5 +1,5 @@
-import Research.A010.Recurrence
-import Research.A010.Courses
+import CascadeMemory.Successor.Research.A010.Recurrence
+import CascadeMemory.Successor.Research.A010.Courses
 
 open Research.A010.Courses.Wear (C)
 

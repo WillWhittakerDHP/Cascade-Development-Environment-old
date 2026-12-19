@@ -1,4 +1,4 @@
-import B050.Remedy
+import CascadeMemory.Successor.B050.Remedy
 
 /-!
 # B050 — a remedy invisible in every finite record: the drawers
@@ -48,7 +48,7 @@ theorem strat_tail (σ : Strat ℕ Bool Bool) :
   | ask i k ih =>
       obtain ⟨N, hN⟩ := ih false
       refine ⟨max N (i + 1), fun Γ hs m m' hm1 hm2 hmΓ hm'Γ => ?_⟩
-      have hi : ∀ j, max N (i + 1) ≤ j → t i (some j) = false := by
+      have hi : ∀ j, max N (i + 1) ≤ j → t i (some j) = «false» := by
         intro j hj; simp [t]; omega
       exact hN (cell t Γ i false) (hs false) m m' (le_of_max_le_left hm1) (le_of_max_le_left hm2)
         ⟨hmΓ, hi m hm1⟩ ⟨hm'Γ, hi m' hm2⟩
@@ -99,8 +99,8 @@ theorem run_some_eq_none (p : Policy) :
             have := le_max_right (opened p k)
               (match p (run p none k) with | .inl i => i + 1 | .inr _ => 0)
             simp only [opened, h] at hm this ⊢; omega
-          have h1 : t i (some m) = false := by simp [t]; omega
-          have h2 : t i none = false := by simp [t]
+          have h1 : t i (some m) = «false» := by simp [t]; omega
+          have h2 : t i none = «false» := by simp [t]
           simp [h1, h2]
       | inr y => rfl
 
@@ -131,15 +131,15 @@ theorem run_search_before (m : ℕ) : ∀ k, k ≤ m → run search (some m) k =
   | k + 1, hk => by
       have ih := run_search_before m k (by omega)
       simp only [run, ih, search]
-      have : true ∉ List.replicate k false := by simp
+      have : true ∉ List.replicate k «false» := by simp
       simp only [this, if_false, List.length_replicate]
-      have : t k (some m) = false := by simp [t]; omega
+      have : t k (some m) = «false» := by simp [t]; omega
       rw [this, List.replicate_succ']
 
 theorem run_search_hit (m : ℕ) :
     run search (some m) (m + 1) = List.replicate m false ++ [true] := by
   simp only [run, run_search_before m m le_rfl, search]
-  have : true ∉ List.replicate m false := by simp
+  have : true ∉ List.replicate m «false» := by simp
   simp [this, t]
 
 theorem search_settles_eventually : SettlesEventually search W := by
@@ -171,7 +171,7 @@ theorem search_settles_eventually : SettlesEventually search W := by
       · exact heq
       · exfalso
         rw [run_search_before m' (m + 1) (by omega)] at hrec
-        have : true ∈ List.replicate (m + 1) false := by rw [hrec]; simp
+        have : true ∈ List.replicate (m + 1) «false» := by rw [hrec]; simp
         simp at this
     subst hm'; rfl
 

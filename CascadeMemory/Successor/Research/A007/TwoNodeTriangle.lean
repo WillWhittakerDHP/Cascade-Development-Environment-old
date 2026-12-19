@@ -1,5 +1,5 @@
-import Research.A007.TwoNode
-import Research.A007.Triangle
+import CascadeMemory.Successor.Research.A007.TwoNode
+import CascadeMemory.Successor.Research.A007.Triangle
 
 /-!
 # A007: the starred triangle with `e13` withdrawn, derived by the path theorem (item 4)

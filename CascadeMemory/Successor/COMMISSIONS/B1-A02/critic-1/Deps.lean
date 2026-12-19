@@ -1,4 +1,4 @@
-import COMMISSIONS.«B1-A02».SeparatorBridge
+import CascadeMemory.Successor.COMMISSIONS.«B1-A02».SeparatorBridge
 
 /-! Dependency audit for `B1A02.SeparatorBridge` (transitive, within Cascade/B1A02 names). -/
 

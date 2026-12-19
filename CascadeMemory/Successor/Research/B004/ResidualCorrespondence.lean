@@ -1,5 +1,5 @@
-import Research.B003.Refinement
-import Research.B004.OverlapResolution
+import CascadeMemory.Successor.Research.B003.Refinement
+import CascadeMemory.Successor.Research.B004.OverlapResolution
 
 /-!
 # B004 Target E — B003's residual pairs are the in-cell obstructions of the partition issue

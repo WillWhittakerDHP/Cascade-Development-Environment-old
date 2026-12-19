@@ -1,4 +1,4 @@
-import Research.A002.Converse
+import CascadeMemory.Successor.Research.A002.Converse
 
 /-!
 # A002 — the exact listing marker on the class-blob fragment
@@ -198,7 +198,7 @@ theorem verdict_agree (S : Spec) (I : Input) (q : Question)
     by_cases hbS : b ∈ S.bs
     · simp [extend, hbS]
     · have hU : b ∈ unlistedCands S I := mem_unlistedCands.2 ⟨hb, hbS⟩
-      have hsome : (α b).isSome = true := by
+      have hsome : (α b).isSome = «true» := by
         simp only [extend, List.mem_append, List.mem_filter, hbS, false_or] at hbα; exact hbα.2
       obtain ⟨v, hv⟩ := Option.isSome_iff_exists.1 hsome
       obtain ⟨w, hw⟩ := Option.isSome_iff_exists.1 ((hab b hU).1 ▸ hsome)

@@ -1,5 +1,5 @@
 import Mathlib
-import Research.WindowGluing
+import CascadeMemory.Successor.Research.WindowGluing
 
 /-!
 # Relative AND / OR splits of a partial criterion on a threefold product
@@ -25,7 +25,7 @@ namespace RelativeSplit
 /-! ## Pure Boolean facts (all by `decide`) -/
 
 theorem bool_mixed : ∀ l g1 g2 p q1 q2 : Bool, (l && g1) ≠ (l && g2) →
-    (l && g1) = (p || q1) → (l && g2) = (p || q2) → l = true ∧ p = false := by decide
+    (l && g1) = (p || q1) → (l && g2) = (p || q2) → l = true ∧ p = «false» := by decide
 
 theorem bool_flip : ∀ l1 l2 p1 p2 g q : Bool, (l1 && g) ≠ (l2 && g) →
     (l1 && g) = (p1 || q) → (l2 && g) = (p2 || q) →
@@ -170,7 +170,7 @@ theorem and1_or2_iff_structure :
 theorem mixed_of_flip2 {L P : X1 → Bool} {g q : X2 → X3 → Bool}
     (hA : ∀ x ∈ Γ, Q x = (L x.1 && g x.2.1 x.2.2))
     (hO : ∀ x ∈ Γ, Q x = (P x.1 || q x.2.1 x.2.2)) (h : Flip2 Γ Q) :
-    ∃ u, L u = true ∧ P u = false := by
+    ∃ u, L u = true ∧ P u = «false» := by
   obtain ⟨a, b, b', c, h1, h2, hne⟩ := h
   refine ⟨a, bool_mixed _ (g b c) (g b' c) _ (q b c) (q b' c) ?_
     ((hA _ h1).symm.trans (hO _ h1)) ((hA _ h2).symm.trans (hO _ h2))⟩
@@ -179,7 +179,7 @@ theorem mixed_of_flip2 {L P : X1 → Bool} {g q : X2 → X3 → Bool}
 theorem mixed_of_flip3 {L P : X1 → Bool} {g q : X2 → X3 → Bool}
     (hA : ∀ x ∈ Γ, Q x = (L x.1 && g x.2.1 x.2.2))
     (hO : ∀ x ∈ Γ, Q x = (P x.1 || q x.2.1 x.2.2)) (h : Flip3 Γ Q) :
-    ∃ u, L u = true ∧ P u = false := by
+    ∃ u, L u = true ∧ P u = «false» := by
   obtain ⟨a, b, c, c', h1, h2, hne⟩ := h
   refine ⟨a, bool_mixed _ (g b c) (g b c') _ (q b c) (q b c') ?_
     ((hA _ h1).symm.trans (hO _ h1)) ((hA _ h2).symm.trans (hO _ h2))⟩
@@ -188,7 +188,7 @@ theorem mixed_of_flip3 {L P : X1 → Bool} {g q : X2 → X3 → Bool}
 theorem split_of_flip1 {L P : X1 → Bool} {g q : X2 → X3 → Bool}
     (hA : ∀ x ∈ Γ, Q x = (L x.1 && g x.2.1 x.2.2))
     (hO : ∀ x ∈ Γ, Q x = (P x.1 || q x.2.1 x.2.2)) (h : Flip1 Γ Q) :
-    ∃ v w, L v = true ∧ P v = true ∧ L w = false ∧ P w = false := by
+    ∃ v w, L v = true ∧ P v = true ∧ L w = false ∧ P w = «false» := by
   obtain ⟨a, a', b, c, h1, h2, hne⟩ := h
   rw [hA _ h1, hA _ h2] at hne
   rcases bool_flip (L a) (L a') (P a) (P a') (g b c) (q b c) hne
@@ -204,7 +204,7 @@ theorem three_values_of_and1_or1 (hA : AndSplit1 Γ Q) (hO : OrSplit1 Γ Q) (h1 
     (h23 : Flip2 Γ Q ∨ Flip3 Γ Q) : ∃ u v w : X1, u ≠ v ∧ u ≠ w ∧ v ≠ w := by
   obtain ⟨L, g, hA⟩ := hA
   obtain ⟨P, q, hO⟩ := hO
-  obtain ⟨u, hu1, hu2⟩ : ∃ u, L u = true ∧ P u = false :=
+  obtain ⟨u, hu1, hu2⟩ : ∃ u, L u = true ∧ P u = «false» :=
     h23.elim (mixed_of_flip2 hA hO) (mixed_of_flip3 hA hO)
   obtain ⟨v, w, hv1, hv2, hw1, hw2⟩ := split_of_flip1 hA hO h1
   refine ⟨u, v, w, ?_, ?_, ?_⟩ <;> rintro rfl <;> simp_all
@@ -447,7 +447,7 @@ theorem excl_at {i m : Fin 3} (hA : AndAt Γ Q i) (hO : OrAt Γ Q i) (fi : FlipA
     (fm : FlipAt Γ Q m) (hm : m ≠ i) : False := by
   obtain ⟨L, g, hgi, hA⟩ := hA
   obtain ⟨P, q, hqi, hO⟩ := hO
-  obtain ⟨u, hu1, hu2⟩ : ∃ u, L u = true ∧ P u = false := by
+  obtain ⟨u, hu1, hu2⟩ : ∃ u, L u = true ∧ P u = «false» := by
     obtain ⟨x, hx, b, hb, hne⟩ := fm
     have hi : crd i (setc m x b) = crd i x := crd_setc_ne m i x b (Ne.symm hm)
     have e1 := hA _ hx
@@ -536,7 +536,7 @@ theorem roleForm_of_splits {i j k : Fin 3} (hij : i ≠ j) (hik : i ≠ k) (hjk 
   obtain ⟨x0, hx0, b0, hb0, hne0⟩ := fk
   have hi0 : crd i (setc k x0 b0) = crd i x0 := crd_setc_ne k i x0 b0 hik
   have hj0 : crd j (setc k x0 b0) = crd j x0 := crd_setc_ne k j x0 b0 hjk
-  obtain ⟨hL0, hH0⟩ : L (crd i x0) = true ∧ H (crd j x0) = false := by
+  obtain ⟨hL0, hH0⟩ : L (crd i x0) = true ∧ H (crd j x0) = «false» := by
     have e1 := hA _ hx0
     have e2 := hA _ hb0
     have o1 := hO _ hx0
@@ -573,7 +573,7 @@ theorem roleForm_of_splits {i j k : Fin 3} (hij : i ≠ j) (hik : i ≠ k) (hjk 
       _ = g (setc k x0 (crd k x)) := by rw [hxi, hL0, hxeq, Bool.true_and]
       _ = ori pz k x := hpz _
   -- rows from the flip in coordinate i
-  have row001 : ∃ x ∈ Γ, ori pl i x = false ∧ ori ph j x = false ∧ ori pz k x = true := by
+  have row001 : ∃ x ∈ Γ, ori pl i x = false ∧ ori ph j x = false ∧ ori pz k x = «true» := by
     obtain ⟨x, hx, b, hb, hne⟩ := fi
     have hj' : ori ph j (setc i x b) = ori ph j x := by
       unfold ori; rw [crd_setc_ne i j x b (Ne.symm hij)]
@@ -602,7 +602,7 @@ theorem roleForm_of_splits {i j k : Fin 3} (hij : i ≠ j) (hik : i ≠ k) (hjk 
     · exact ⟨⟨x, hx, hl, h1, hz⟩, ⟨_, hb, by rw [hi']; exact hl, h2, by rw [hk']; exact hz⟩⟩
     · exact ⟨⟨_, hb, by rw [hi']; exact hl, h2, by rw [hk']; exact hz⟩, ⟨x, hx, hl, h1, hz⟩⟩
   -- row 101 from the flip in coordinate k
-  have row101 : ∃ x ∈ Γ, ori pl i x = true ∧ ori ph j x = false ∧ ori pz k x = true := by
+  have row101 : ∃ x ∈ Γ, ori pl i x = true ∧ ori ph j x = false ∧ ori pz k x = «true» := by
     have hi' : ori pl i (setc k x0 b0) = ori pl i x0 := by unfold ori; rw [hi0]
     have hj' : ori ph j (setc k x0 b0) = ori ph j x0 := by unfold ori; rw [hj0]
     have u1 := hU x0 hx0

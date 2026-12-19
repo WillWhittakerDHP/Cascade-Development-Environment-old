@@ -1,6 +1,6 @@
 import Organization.Lift
 import Cascade.Abstraction
-import Research.Fibres
+import CascadeMemory.Successor.Research.Fibres
 
 /-!
 # A001 — Region routes and zoom: one theorem, partition as a special case

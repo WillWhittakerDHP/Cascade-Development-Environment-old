@@ -154,6 +154,6 @@ def namedRemainder : Claim := .ex 0 1 (.not (.within 0 2))
 
 theorem native_leaf_separates :
     namedRemainder.eval fixture childOnly Env.empty = false ∧
-    namedRemainder.eval fixture withRemainder Env.empty = true := by decide
+    namedRemainder.eval fixture withRemainder Env.empty = «true» := by decide
 
 end AttachmentRecovery

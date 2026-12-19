@@ -1,4 +1,4 @@
-import Research.EntryLedgerDepth
+import CascadeMemory.Successor.Research.EntryLedgerDepth
 
 /-!
 # Entry ledgers: the bounded-depth horizon in least-record form, and two modelling probes

@@ -1,7 +1,7 @@
 import Mathlib
 import Cascade.Assembly
-import Research.B022.Wholes
-import Research.InterfaceZigzag
+import CascadeMemory.Successor.Research.B022.Wholes
+import CascadeMemory.Successor.Research.InterfaceZigzag
 
 /-!
 # Stable descent under evidence restriction (B041)

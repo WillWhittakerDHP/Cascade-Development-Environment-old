@@ -1,4 +1,4 @@
-import Research.B047.DirectedFiniteLocal
+import CascadeMemory.Successor.Research.B047.DirectedFiniteLocal
 
 /-!
 # Countable cofinality for coordinate windows

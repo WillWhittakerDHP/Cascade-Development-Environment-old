@@ -1,8 +1,8 @@
 import Mathlib.Data.Set.Prod
 import Mathlib.Data.Set.Image
 import Mathlib.Tactic.Common
-import Research.LawTransport.Basic
-import Research.LawTransport.PipesOutlets
+import CascadeMemory.Successor.Research.LawTransport.Basic
+import CascadeMemory.Successor.Research.LawTransport.PipesOutlets
 
 /-!
 # Duty assignment I: the weakest sufficient rule judged on recorded facts (B056, item 1)

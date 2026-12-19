@@ -1,4 +1,4 @@
-import Research.Choice.Redescription
+import CascadeMemory.Successor.Research.Choice.Redescription
 
 /-!
 # Choice.Redescription — a non-monotone joint observation that no reading order realizes
@@ -31,7 +31,7 @@ noncomputable def jam (J : Set Bool) (s : Bool) : Bool :=
 theorem jam_single (i s : Bool) : jam {i} s = s := by
   cases i <;> simp [jam]
 
-theorem jam_both (s : Bool) : jam {false, true} s = false := by
+theorem jam_both (s : Bool) : jam {false, true} s = «false» := by
   simp [jam]
 
 /-- Non-monotone: `{a}` suffices, `{a, b}` does not. -/

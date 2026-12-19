@@ -1,10 +1,10 @@
-import COMMISSIONS.«B3-A11».synthesis.Passage
-import COMMISSIONS.«B3-A11».synthesis.Retention
-import COMMISSIONS.«B3-A11».synthesis.Interfaces
-import COMMISSIONS.«B3-A11».synthesis.Formation
-import COMMISSIONS.«B3-A11».synthesis.Whole
-import COMMISSIONS.«B3-A11».synthesis.State
-import COMMISSIONS.«B3-A11».synthesis.critic.Critic
+import CascadeMemory.Successor.COMMISSIONS.«B3-A11».synthesis.Passage
+import CascadeMemory.Successor.COMMISSIONS.«B3-A11».synthesis.Retention
+import CascadeMemory.Successor.COMMISSIONS.«B3-A11».synthesis.Interfaces
+import CascadeMemory.Successor.COMMISSIONS.«B3-A11».synthesis.Formation
+import CascadeMemory.Successor.COMMISSIONS.«B3-A11».synthesis.Whole
+import CascadeMemory.Successor.COMMISSIONS.«B3-A11».synthesis.State
+import CascadeMemory.Successor.COMMISSIONS.«B3-A11».synthesis.critic.Critic
 
 /-!
 # B3-A11 · Integrated entry point

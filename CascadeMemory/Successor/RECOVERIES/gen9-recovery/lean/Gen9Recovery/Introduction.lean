@@ -1,6 +1,6 @@
 import Cascade.Family
 import Cascade.Supply
-import RECOVERIES.«gen9-recovery».lean.Gen9Recovery.Statuses
+import CascadeMemory.Successor.RECOVERIES.«gen9-recovery».lean.Gen9Recovery.Statuses
 
 /-!
 # Gen9Recovery.Introduction — introducing a distinction: the regularity law and the no-information law

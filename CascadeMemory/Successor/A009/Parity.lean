@@ -1,4 +1,4 @@
-import Research.A009.Settle
+import CascadeMemory.Successor.Research.A009.Settle
 
 /-!
 # A009 — the parity criterion for settling with independent switches
@@ -265,7 +265,7 @@ theorem lucky_branch :
     cell sw (Set.univ : Set (Fin 2 → Bool)) 0 true ∈ mentionSome ROr := by
   rw [mem_mentionSome_iff]
   refine ⟨true, fun x hx => ?_⟩
-  have : x 0 = true := hx.2
+  have : x 0 = «true» := hx.2
   simp [ROr, this]
 
 /-- OR on two switches is settleable with two readings. -/
@@ -275,7 +275,7 @@ theorem settleable_two :
   cases o
   · refine (settleable_succ_iff _ _ _ 0 _).2 (Or.inr ⟨1, trivial, fun o' => ?_⟩)
     refine (settleable_zero_iff _ _ _ _).2 ((mem_mentionSome_iff _ _).2 ⟨o', fun x hx => ?_⟩)
-    have h0 : x 0 = false := hx.1.2
+    have h0 : x 0 = «false» := hx.1.2
     have h1 : x 1 = o' := hx.2
     simp [ROr, h0, h1]
   · exact settleable_mono _ _ subset_rfl (Nat.zero_le _) subset_rfl

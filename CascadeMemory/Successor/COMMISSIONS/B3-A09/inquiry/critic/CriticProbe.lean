@@ -1,8 +1,8 @@
-import COMMISSIONS.«B3-A09».inquiry.LinearRecovery
-import COMMISSIONS.«B3-A09».inquiry.Observers
-import COMMISSIONS.«B3-A09».inquiry.Experiments
-import COMMISSIONS.«B3-A09».inquiry.InformationStates
-import Research.Choice.Redescription
+import CascadeMemory.Successor.COMMISSIONS.«B3-A09».inquiry.LinearRecovery
+import CascadeMemory.Successor.COMMISSIONS.«B3-A09».inquiry.Observers
+import CascadeMemory.Successor.COMMISSIONS.«B3-A09».inquiry.Experiments
+import CascadeMemory.Successor.COMMISSIONS.«B3-A09».inquiry.InformationStates
+import CascadeMemory.Successor.Research.Choice.Redescription
 
 
 /-!

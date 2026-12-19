@@ -1,4 +1,4 @@
-import Research.B004.OverlapResolution
+import CascadeMemory.Successor.Research.B004.OverlapResolution
 
 /-!
 # B005 — futures of a resolution report under evidence restriction

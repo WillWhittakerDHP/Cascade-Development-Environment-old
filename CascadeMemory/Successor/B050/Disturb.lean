@@ -1,4 +1,4 @@
-import B050.Remedy
+import CascadeMemory.Successor.B050.Remedy
 
 /-!
 # B050 — readings that destroy an alternative
@@ -167,7 +167,7 @@ theorem not_settleableD (n : ℕ) :
                 (b := (false, true)) ?_ ?_ (k false) m (cell t Set.univ false false) hw'
                 ⟨trivial, rfl⟩ ⟨trivial, rfl⟩ (hs false)
               · intro j hj
-                have : j = false := by simpa [D] using hj
+                have : j = «false» := by simpa [D] using hj
                 subst this; rfl
               · intro y ⟨h1, h2⟩; simp [R] at h1 h2; simp_all
           | true =>
@@ -175,7 +175,7 @@ theorem not_settleableD (n : ℕ) :
                 (b := (true, false)) ?_ ?_ (k false) m (cell t Set.univ true false) hw'
                 ⟨trivial, rfl⟩ ⟨trivial, rfl⟩ (hs false)
               · intro j hj
-                have : j = true := by simpa [D] using hj
+                have : j = «true» := by simpa [D] using hj
                 subst this; rfl
               · intro y ⟨h1, h2⟩; simp [R] at h1 h2; simp_all
 

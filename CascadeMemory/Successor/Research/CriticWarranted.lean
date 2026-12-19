@@ -4,8 +4,8 @@ import Mathlib.Algebra.Order.Field.Rat
 import Mathlib.Data.Set.Function
 import Cascade.Answer.Field
 import Cascade.Observation
-import Research.WarrantedComparison
-import Research.CoordinateLocation
+import CascadeMemory.Successor.Research.WarrantedComparison
+import CascadeMemory.Successor.Research.CoordinateLocation
 
 open CascadeResearch.WarrantedComparison (PathState PathState.filter PathState.inlet allFilter allValve endpoints reversedOutlet sameOutlet crossed)
 

@@ -1,4 +1,4 @@
-import Research.B006.ObstructionCatalogue
+import CascadeMemory.Successor.Research.B006.ObstructionCatalogue
 
 /-!
 # B007 critic-1: per-presentation exactness of the hitting form fails

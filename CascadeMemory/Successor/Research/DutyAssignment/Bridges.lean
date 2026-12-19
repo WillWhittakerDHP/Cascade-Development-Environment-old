@@ -1,5 +1,5 @@
-import Research.DutyAssignment.TwoComponents
-import Research.Organized.LocalHull
+import CascadeMemory.Successor.Research.DutyAssignment.TwoComponents
+import CascadeMemory.Successor.Research.Organized.LocalHull
 import Organization.Occurrence
 
 /-!

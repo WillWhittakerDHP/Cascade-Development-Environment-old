@@ -1,4 +1,4 @@
-import COMMISSIONS.«B3-A11».synthesis.critic.Critic
+import CascadeMemory.Successor.COMMISSIONS.«B3-A11».synthesis.critic.Critic
 
 /-! Retrospective consequences over the experimental B3-A11 return, on N-r2. -/
 namespace CascadeResearch.A11Recovery

@@ -1,8 +1,8 @@
-import COMMISSIONS.«B3-A13».state.Change
-import COMMISSIONS.«B3-A13».state.Views
-import COMMISSIONS.«B3-A13».state.Replacement
-import COMMISSIONS.«B3-A13».state.Bridge
-import COMMISSIONS.«B3-A13».state.PriorRestrictedSufficiency
+import CascadeMemory.Successor.COMMISSIONS.«B3-A13».state.Change
+import CascadeMemory.Successor.COMMISSIONS.«B3-A13».state.Views
+import CascadeMemory.Successor.COMMISSIONS.«B3-A13».state.Replacement
+import CascadeMemory.Successor.COMMISSIONS.«B3-A13».state.Bridge
+import CascadeMemory.Successor.COMMISSIONS.«B3-A13».state.PriorRestrictedSufficiency
 import Mathlib.Algebra.Module.Submodule.Ker
 
 
@@ -352,7 +352,7 @@ theorem same_roleState : roleState shared = roleState separate := by
 /-- **With two roles, a role-addressed repair exposes shared occupancy.** -/
 theorem roleRepair_exposes_sharing :
     roleState (repairRole true true shared) false ≠
-      roleState (repairRole true true separate) false := by
+      roleState (repairRole true true separate) «false» := by
   simp [roleState, repairRole, repair, shared, separate]
 
 end TwoRoles

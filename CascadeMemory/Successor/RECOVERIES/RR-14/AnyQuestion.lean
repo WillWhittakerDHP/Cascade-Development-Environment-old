@@ -1,5 +1,5 @@
 import Cascade.Assembly
-import Research.B001.LocalAmalg
+import CascadeMemory.Successor.Research.B001.LocalAmalg
 
 open B001.Local (FieldEqQ)
 

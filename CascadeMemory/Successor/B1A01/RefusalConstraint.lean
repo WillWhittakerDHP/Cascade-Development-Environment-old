@@ -1,6 +1,6 @@
 import Cascade.Reference.Evaluator
 import Cascade.Examples.Supplied
-import B1A01.Refusal
+import CascadeMemory.Successor.B1A01.Refusal
 
 /-!
 # B1-A01 · A constraint calling an unsupplied law: the semantics certifies inconsistency

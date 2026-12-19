@@ -1,9 +1,9 @@
-import Research.A003.CorrClosure
-import Research.A003.CoParticipation
+import CascadeMemory.Successor.Research.A003.CorrClosure
+import CascadeMemory.Successor.Research.A003.CoParticipation
 import Organization.Lift
 import Organization.Correspondence
 import Cascade.Abstraction
-import A001.RegionRoute
+import CascadeMemory.Successor.A001.RegionRoute
 
 open A003.CorrClosure (Rc tc_transR_of_tc)
 

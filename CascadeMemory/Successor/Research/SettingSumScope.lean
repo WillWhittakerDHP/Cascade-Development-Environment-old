@@ -1,4 +1,4 @@
-import Research.SettingSum
+import CascadeMemory.Successor.Research.SettingSum
 
 /-!
 # Research.SettingSumScope — catalogues and the scope report through a sum of settings

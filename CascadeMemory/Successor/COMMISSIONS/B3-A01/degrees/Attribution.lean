@@ -1,7 +1,7 @@
 import Cascade.Reference
 import Cascade.Reference.Consequences
 import Cascade.Observation
-import Research.Reference.NoAtoms
+import CascadeMemory.Successor.Research.Reference.NoAtoms
 
 /-!
 # What binds attributions to one subject? (Phase A, downstream of locked N-r2)

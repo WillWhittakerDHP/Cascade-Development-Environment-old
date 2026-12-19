@@ -1,11 +1,11 @@
 import Mathlib.Tactic
 import Mathlib.Data.Set.Card
 import Cascade.Answer.Field
-import COMMISSIONS.«B3-A13».state.Bridge
-import COMMISSIONS.«B3-A13».state.Change
-import COMMISSIONS.«B3-A13».state.ChangeReplacementBoundaries
-import COMMISSIONS.«B3-A13».state.Replacement
-import COMMISSIONS.«B3-A13».state.Views
+import CascadeMemory.Successor.COMMISSIONS.«B3-A13».state.Bridge
+import CascadeMemory.Successor.COMMISSIONS.«B3-A13».state.Change
+import CascadeMemory.Successor.COMMISSIONS.«B3-A13».state.ChangeReplacementBoundaries
+import CascadeMemory.Successor.COMMISSIONS.«B3-A13».state.Replacement
+import CascadeMemory.Successor.COMMISSIONS.«B3-A13».state.Views
 
 open B3A13.Change (before present present_sufficient_iff revise reviseFB update)
 open B3A13.Replacement (Config install repair repairRole)

@@ -1,6 +1,6 @@
 import Mathlib
-import Research.Observability.ShiftPlateau
-import COMMISSIONS.«B3-A06».observability.Linear
+import CascadeMemory.Successor.Research.Observability.ShiftPlateau
+import CascadeMemory.Successor.COMMISSIONS.«B3-A06».observability.Linear
 
 open B3A06.Linear (Unob hist)
 

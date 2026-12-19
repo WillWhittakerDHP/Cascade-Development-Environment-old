@@ -1,7 +1,7 @@
 import Cascade.Sufficiency
 import Cascade.Observation
 import Cascade.Family.Hull
-import Research.B005.RestrictionFutures
+import CascadeMemory.Successor.Research.B005.RestrictionFutures
 
 open B005.RestrictionFutures (Γ₁)
 

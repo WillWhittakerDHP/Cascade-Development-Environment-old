@@ -1,6 +1,6 @@
-import Research.DutyAssignment.WeakestRule
-import Research.DutyDivision
-import Research.Organized.LocalHull
+import CascadeMemory.Successor.Research.DutyAssignment.WeakestRule
+import CascadeMemory.Successor.Research.DutyDivision
+import CascadeMemory.Successor.Research.Organized.LocalHull
 import Mathlib.Data.Set.Lattice.Indexed
 
 /-!

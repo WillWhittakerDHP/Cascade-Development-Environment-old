@@ -4,7 +4,7 @@ import Cascade.Reference.Supplier
 import Cascade.Support
 import Cascade.Supply
 import Cascade.Assembly
-import COMMISSIONS.«B3-A01».degrees.Attribution
+import CascadeMemory.Successor.COMMISSIONS.«B3-A01».degrees.Attribution
 
 open CascadeResearch.Reference (noAtoms)
 
@@ -90,7 +90,7 @@ def nativeRef (c : Case) (d : Nat) : Option Nat :=
 def toWorld (c : Case) : World := ⟨nativeRef c, c.ex, c.val⟩
 
 theorem toWorld_denotes_exists (c : Case) (d b : Nat) (h : (toWorld c).ref d = some b) :
-    c.ex b = true := by
+    c.ex b = «true» := by
   simp only [toWorld, nativeRef] at h
   split at h
   · split at h
@@ -498,7 +498,7 @@ theorem role_separated_discrepancy :
     Field (famC (fixedDesig 1) ExClaim.holds [planned 0, obsAbsent 1])
       (fun c => c.spec 1 == c.ex 1) = {false} := by
   have mem : ∀ c ∈ famC (fixedDesig 1) ExClaim.holds [planned 0, obsAbsent 1],
-      c.ex 1 = false ∧ c.spec 1 = true := by
+      c.ex 1 = false ∧ c.spec 1 = «true» := by
     rintro c ⟨hb, hx⟩
     obtain ⟨k, hk, hv⟩ := hx (planned 0) (by simp)
     obtain ⟨k', hk', hv'⟩ := hx (obsAbsent 1) (by simp)
@@ -629,7 +629,7 @@ theorem reference_correction :
     Field (famD [some 1] [obsAbsent 0]) (fun c => c.ex 2) = Set.univ ∧
     Field (famD [some 2] [obsAbsent 0]) (fun c => c.ex 1) = Set.univ ∧
     Field (famD [some 2] [obsAbsent 0]) (fun c => c.ex 2) = {false} := by
-  have absent : ∀ k c, c ∈ famD [some k] [obsAbsent 0] → c.ex k = false := by
+  have absent : ∀ k c, c ∈ famD [some k] [obsAbsent 0] → c.ex k = «false» := by
     rintro k c ⟨hd, hx⟩
     obtain ⟨k', hk', hv⟩ := hx (obsAbsent 0) (by simp)
     change c.desig 0 = some k' at hk'
@@ -679,7 +679,7 @@ theorem stale_coupling (A : Atoms) :
       have c1 := h.cons (.or (.not (.denotes (.d 0))) (.attrIs pres (.d 0) true))
         (by simp [staleInput, couple])
       simp only [fsemA, Tm.eval, hd] at c1
-      have hp : W.val pres 2 = true := by
+      have hp : W.val pres 2 = «true» := by
         rcases c1 with c1 | ⟨b, hb, hv⟩
         · exact absurd (by simp) c1
         · cases hb; exact hv

@@ -1,7 +1,7 @@
-import Research.B005.MeetFutures
+import CascadeMemory.Successor.Research.B005.MeetFutures
 import Cascade.Support
 import Organization.Incidence
-import Research.B004.OverlapResolution
+import CascadeMemory.Successor.Research.B004.OverlapResolution
 import CascadeMemory.Corpus.Withdrawal.Resolution
 
 open Corpus.Withdrawal (LabelLoss.R rBase rPrem rR)

@@ -1,5 +1,5 @@
 import Organization.ProductMeaning
-import Research.A002.NestedProduct
+import CascadeMemory.Successor.Research.A002.NestedProduct
 
 open A002.Nested (Kind NSpec)
 open A002.Nested.NSpec (H N cells org par subN tkids μF μN)
@@ -42,10 +42,10 @@ def pxDup : Spec where
   cls k b := (k == 0 && b == 100) || (k == 1 && b == 200)
 
 /-- The release's signature-cell product presentation is well formed with a duplicated listing … -/
-theorem pxDup_release_wf : pxDup.prodOrg.wellFormed = true := pxDup.prod_wellFormed_iff.2 (by decide)
+theorem pxDup_release_wf : pxDup.prodOrg.wellFormed = «true» := pxDup.prod_wellFormed_iff.2 (by decide)
 
 /-- … while the NSpec presentation of the same classification is not (two cells hold `100`). -/
-theorem pxDup_nspec_not_wf : (toN pxDup).org.wellFormed = false := by decide
+theorem pxDup_nspec_not_wf : (toN pxDup).org.wellFormed = «false» := by decide
 
 /-! ## 2. Agreement on well-tagged release instances (finite check) -/
 
@@ -60,12 +60,12 @@ theorem agree_unclassified :
 /-! ## 3. Untagged classes have no place in an NSpec tree -/
 
 /-- Release: a class tagged `5` (no such perspective) is ignored; well formed. -/
-theorem untagged_release_wf : Boundary.untaggedSpec.prodOrg.wellFormed = true :=
+theorem untagged_release_wf : Boundary.untaggedSpec.prodOrg.wellFormed = «true» :=
   Boundary.untaggedSpec.prod_wellFormed_iff.2 (by decide)
 
 /-- NSpec: every node lies in the root's tree (`par j < j`, default root), so the untagged class's
 leaf becomes a third component of the root and shares bearer `100`. -/
-theorem untagged_nspec_not_wf : (toN Boundary.untaggedSpec).org.wellFormed = false := by decide
+theorem untagged_nspec_not_wf : (toN Boundary.untaggedSpec).org.wellFormed = «false» := by decide
 
 /-! ## 4. Meanings agree where both are well formed (computed) -/
 

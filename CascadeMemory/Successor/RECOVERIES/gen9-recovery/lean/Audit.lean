@@ -1,17 +1,17 @@
-import RECOVERIES.«gen9-recovery».lean.Gen9Recovery.NecessaryObservations
-import RECOVERIES.«gen9-recovery».lean.Gen9Recovery.RepeatedChanges
-import RECOVERIES.«gen9-recovery».lean.Gen9Recovery.FiniteViews
-import RECOVERIES.«gen9-recovery».lean.Gen9Recovery.KnowledgeDeterioration
-import RECOVERIES.«gen9-recovery».lean.Gen9Recovery.Matchings
-import RECOVERIES.«gen9-recovery».lean.Gen9Recovery.Statuses
-import RECOVERIES.«gen9-recovery».lean.Gen9Recovery.Introduction
-import RECOVERIES.«gen9-recovery».lean.Gen9Recovery.Discrimination
-import RECOVERIES.«gen9-recovery».lean.Gen9Recovery.PortSummary
-import RECOVERIES.«gen9-recovery».lean.Gen9Recovery.EvidenceSupports
-import RECOVERIES.«gen9-recovery».lean.Gen9Recovery.FiniteSupport
-import RECOVERIES.«gen9-recovery».lean.Gen9Recovery.Transfer
-import RECOVERIES.«gen9-recovery».lean.Gen9Recovery.LaterBooks
-import RECOVERIES.«gen9-recovery».lean.Gen9Recovery.Correspondences
+import CascadeMemory.Successor.RECOVERIES.«gen9-recovery».lean.Gen9Recovery.NecessaryObservations
+import CascadeMemory.Successor.RECOVERIES.«gen9-recovery».lean.Gen9Recovery.RepeatedChanges
+import CascadeMemory.Successor.RECOVERIES.«gen9-recovery».lean.Gen9Recovery.FiniteViews
+import CascadeMemory.Successor.RECOVERIES.«gen9-recovery».lean.Gen9Recovery.KnowledgeDeterioration
+import CascadeMemory.Successor.RECOVERIES.«gen9-recovery».lean.Gen9Recovery.Matchings
+import CascadeMemory.Successor.RECOVERIES.«gen9-recovery».lean.Gen9Recovery.Statuses
+import CascadeMemory.Successor.RECOVERIES.«gen9-recovery».lean.Gen9Recovery.Introduction
+import CascadeMemory.Successor.RECOVERIES.«gen9-recovery».lean.Gen9Recovery.Discrimination
+import CascadeMemory.Successor.RECOVERIES.«gen9-recovery».lean.Gen9Recovery.PortSummary
+import CascadeMemory.Successor.RECOVERIES.«gen9-recovery».lean.Gen9Recovery.EvidenceSupports
+import CascadeMemory.Successor.RECOVERIES.«gen9-recovery».lean.Gen9Recovery.FiniteSupport
+import CascadeMemory.Successor.RECOVERIES.«gen9-recovery».lean.Gen9Recovery.Transfer
+import CascadeMemory.Successor.RECOVERIES.«gen9-recovery».lean.Gen9Recovery.LaterBooks
+import CascadeMemory.Successor.RECOVERIES.«gen9-recovery».lean.Gen9Recovery.Correspondences
 
 /-! Axiom audit of the Gen 9 recovery tree: every constant in namespace `Gen9Recovery` may depend only on
 `propext`, `Classical.choice`, `Quot.sound`.  A violation (including `sorryAx`) is an error. -/

@@ -1,4 +1,4 @@
-import Research.A005.SepSupport
+import CascadeMemory.Successor.Research.A005.SepSupport
 
 open Inquiry (separated_of_sepCheck)
 
@@ -25,9 +25,9 @@ def cA : G := .or (.inSet .ans [1]) (.not (.inSet (.ex 0) [0, 1]))
 /-- "`aux 0`, and `aux 0` implies `ex 0 ∈ [0,1]`": reduced form outside. -/
 def cB : G := .and (.bit (.aux 0)) (.or (.not (.bit (.aux 0))) (.inSet (.ex 0) [0, 1]))
 
-theorem cA_certified : monoOK σE true cA = true := by decide
-theorem cA_reduced_inside : inside Pans (fixG σE cA) = true := by decide
-theorem cB_reduced_outside : inside Pans (fixG σE cB) = false := by decide
+theorem cA_certified : monoOK σE true cA = «true» := by decide
+theorem cA_reduced_inside : inside Pans (fixG σE cA) = «true» := by decide
+theorem cB_reduced_outside : inside Pans (fixG σE cB) = «false» := by decide
 theorem sepH : Separated Pans ([cA, cB].map (fixG σE)) :=
   (separated_of_sepCheck (by decide)).1
 
@@ -103,7 +103,7 @@ theorem sep_map_of_reduceG {P : GV → Bool} {σ : Fixing} {cs : List G}
 
 theorem hm_of_all {P : GV → Bool} {σ : Fixing} {cs : List G}
     (h : ∀ c ∈ cs, monoOK σ true c = true) :
-    ∀ c ∈ cs, inside P (fixG σ c) = true → monoOK σ true c = true :=
+    ∀ c ∈ cs, inside P (fixG σ c) = true → monoOK σ true c = «true» :=
   fun c hc _ => h c hc
 
 end A005.SepSupport.Critic

@@ -1,4 +1,4 @@
-import Research.B046.Additivity
+import CascadeMemory.Successor.Research.B046.Additivity
 
 /-!
 # Scope probes for the fault-unit model of `CascadeResearch.Additivity` (B046, critic-1)

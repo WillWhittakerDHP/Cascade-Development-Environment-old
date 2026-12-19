@@ -1,6 +1,6 @@
-import COMMISSIONS.«B3-A13».state.Change
-import COMMISSIONS.«B3-A13».state.Views
-import COMMISSIONS.«B3-A13».state.Replacement
+import CascadeMemory.Successor.COMMISSIONS.«B3-A13».state.Change
+import CascadeMemory.Successor.COMMISSIONS.«B3-A13».state.Views
+import CascadeMemory.Successor.COMMISSIONS.«B3-A13».state.Replacement
 import Mathlib.Data.Set.Card
 
 open B3A13.Change (before lawful present)

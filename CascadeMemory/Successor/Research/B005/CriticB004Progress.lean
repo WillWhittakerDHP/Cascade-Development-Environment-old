@@ -1,4 +1,4 @@
-import Research.B004.Progress
+import CascadeMemory.Successor.Research.B004.Progress
 
 open B004.Progress (KWitnessed)
 
@@ -35,14 +35,14 @@ theorem breaksSomeIn_partIssue_iff_exact_of_isEmpty {M A B O : Type} [IsEmpty A]
     (BreaksSomeIn (partIssue q) Γ s o ↔ ∃ x y, Confused Γ s q x y ∧ o x ≠ o y) ↔
       (Nonempty O ∨ IsEmpty B) := by
   have hM : IsEmpty M := ⟨fun m => IsEmpty.false (q m)⟩
-  have hR : ¬ ∃ x y, Confused Γ s q x y ∧ o x ≠ o y := fun ⟨x, _⟩ => hM.false x
+  have hR : ¬ ∃ x y, Confused Γ s q x y ∧ o x ≠ o y := fun ⟨x, _⟩ => hM.«false» x
   have hL : BreaksSomeIn (partIssue q) Γ s o ↔ (Nonempty B ∧ IsEmpty O) := by
     constructor
     · rintro ⟨S, -, -, ⟨b, -⟩, ho⟩
-      refine ⟨⟨b⟩, ⟨fun c => ho ⟨c, fun w _ => (hM.false w).elim⟩⟩⟩
+      refine ⟨⟨b⟩, ⟨fun c => ho ⟨c, fun w _ => (hM.«false» w).elim⟩⟩⟩
     · rintro ⟨⟨b⟩, hO⟩
       refine ⟨∅, Set.empty_subset _, ⟨fun ⟨a, _⟩ => IsEmpty.false a, fun T hT => ?_⟩,
-        ⟨b, fun _ h => h.elim⟩, fun ⟨c, _⟩ => hO.false c⟩
+        ⟨b, fun _ h => h.elim⟩, fun ⟨c, _⟩ => hO.«false» c⟩
       exact absurd (Set.empty_subset T) hT.2
   rw [hL]
   constructor
@@ -53,8 +53,8 @@ theorem breaksSomeIn_partIssue_iff_exact_of_isEmpty {M A B O : Type} [IsEmpty A]
       · exact absurd (h.1 ⟨hB, not_nonempty_iff.1 hO⟩) hR
     · exact Or.inr (not_nonempty_iff.1 hB)
   · rintro (hO | hB)
-    · exact ⟨fun ⟨_, h⟩ => (h.false (Classical.choice hO)).elim, fun h => (hR h).elim⟩
-    · exact ⟨fun ⟨⟨b⟩, _⟩ => (hB.false b).elim, fun h => (hR h).elim⟩
+    · exact ⟨fun ⟨_, h⟩ => (h.«false» (Classical.choice hO)).elim, fun h => (hR h).elim⟩
+    · exact ⟨fun ⟨⟨b⟩, _⟩ => (hB.«false» b).elim, fun h => (hR h).elim⟩
 
 /-- The issue on `ℕ` whose only obstruction is `{0, …, k}`. -/
 def NotRange (k : ℕ) : Issue ℕ := {Γ | ¬ (↑(Finset.range (k + 1)) : Set ℕ) ⊆ Γ}

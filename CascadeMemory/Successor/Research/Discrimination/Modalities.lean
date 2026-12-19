@@ -1,4 +1,4 @@
-import Research.Discrimination.Fields
+import CascadeMemory.Successor.Research.Discrimination.Fields
 
 /-!
 # Change modalities (B028 §B)

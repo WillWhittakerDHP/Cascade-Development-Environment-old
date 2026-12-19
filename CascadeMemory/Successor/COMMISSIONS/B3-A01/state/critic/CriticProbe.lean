@@ -2,7 +2,7 @@ import Cascade.Observation
 import Cascade.Supply
 import Cascade.Assembly
 import Mathlib.Tactic.FinCases
-import COMMISSIONS.«B3-A01».state.StateObservation
+import CascadeMemory.Successor.COMMISSIONS.«B3-A01».state.StateObservation
 
 open BookIII.Research.StateObservation (Distinguishes)
 open BookIII.Research.StateObservation.History (allMid stateAt)

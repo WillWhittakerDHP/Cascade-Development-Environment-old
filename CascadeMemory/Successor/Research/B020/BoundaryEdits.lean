@@ -1,7 +1,7 @@
 import Mathlib
-import Research.A008.Partner
-import Research.GapCodes.PairCode
-import Research.AdmitWithdraw
+import CascadeMemory.Successor.Research.A008.Partner
+import CascadeMemory.Successor.Research.GapCodes.PairCode
+import CascadeMemory.Successor.Research.AdmitWithdraw
 
 open Research.A008.Partner (Hits ProfileEq UnionClosure mem_unionClosure_of_forall profileEq_imp_iff_subset_unionClosure profileEq_of_subset_unionClosure profileEq_unionClosure_iff)
 

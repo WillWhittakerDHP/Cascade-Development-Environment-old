@@ -1,6 +1,6 @@
 import Cascade.Answer.Readings
-import RECOVERIES.«B1-A07».ReadingFields
-import Research.Ladder
+import CascadeMemory.Successor.RECOVERIES.«B1-A07».ReadingFields
+import CascadeMemory.Successor.Research.Ladder
 
 open B1A07 (InertExtension)
 
@@ -113,7 +113,7 @@ theorem inert_changes_relative_and_field :
       ¬ exInT.Relative (fun _ => true) ∧
       exInS.field (fun _ => true) ≠ exInT.field (fun _ => true) := by
   refine ⟨⟨rfl, rfl, rfl, fun _ _ => trivial, fun x _ hx => ?_⟩, ?_, ?_, ?_⟩
-  · have hx' : x = true := by simpa [exInS] using hx
+  · have hx' : x = «true» := by simpa [exInS] using hx
     subst hx'
     refine ⟨⟨false, by simp [exInS]⟩, fun σ hσ hc => ?_⟩
     simp [exInS] at hσ hc

@@ -1,7 +1,7 @@
 import Organization.Correspondence
 import Cascade.Assembly
 import Organization.Incidence
-import Research.B004.OverlapResolution
+import CascadeMemory.Successor.Research.B004.OverlapResolution
 
 /-!
 # A003 (B) — Assembly order as transport exactness
@@ -204,8 +204,8 @@ theorem bin_not_exact3 : BinX f f Γ₁ K ∧ BinY f f Γ₂ K ∧ ¬ Exact3 f f
   have p2 : push2 f f K () () := ⟨true, true, rfl, rfl, rfl⟩
   have p3 : push2 f f (Δ Γ₂) () () := ⟨true, true, rfl, rfl, rfl, rfl⟩
   obtain ⟨a, b, _, _, n, ⟨m, ⟨hx, e1⟩, hk⟩, ⟨hy, e2⟩⟩ := h () () ⟨(), ⟨(), p1, p2⟩, p3⟩
-  have ha : a = false := hx
-  have hn : n = true := hy
+  have ha : a = «false» := hx
+  have hn : n = «true» := hy
   have hk' : m = n := hk
   exact absurd (ha.symm.trans (e1.trans (hk'.trans hn))) (by decide)
 end BinCounter
@@ -225,8 +225,8 @@ theorem exact3_not_binX : Exact3 f f Γ₁ ∅ K ∧ ¬ BinX f f Γ₁ K := by
     have p1 : push2 f f (Δ Γ₁) () () := ⟨false, false, rfl, rfl, rfl, rfl⟩
     have p2 : push2 f f K () () := ⟨true, true, rfl, rfl, rfl⟩
     obtain ⟨a, _, _, _, m, ⟨hx, e1⟩, hk⟩ := h () () ⟨(), p1, p2⟩
-    have ha : a = false := hx
-    have hm : m = true := hk
+    have ha : a = «false» := hx
+    have hm : m = «true» := hk
     exact absurd (ha.symm.trans (e1.trans hm)) (by decide)
 end EmptyCounter
 
@@ -391,9 +391,9 @@ theorem join_not_comp :
   constructor
   · rw [joinExact_iff]
     intro x' y' x _ hxc y _ _ x₀ y₀ h1 _ hk
-    have hx₀ : x₀ = true := hk
+    have hx₀ : x₀ = «true» := hk
     subst hx₀
-    have hx' : x' = true := by
+    have hx' : x' = «true» := by
       rcases h1 with h | h
       · exact absurd h (by decide)
       · exact h
@@ -403,7 +403,7 @@ theorem join_not_comp :
     intro H
     obtain ⟨x₁, _, _, _, c1, _, hk⟩ := H false () false true () () trivial (Or.inl rfl)
       ⟨true, Or.inl rfl, Or.inr rfl⟩ rfl ⟨(), trivial, trivial⟩ trivial trivial
-    have : x₁ = true := hk
+    have : x₁ = «true» := hk
     subst this
     rcases c1 with h | h <;> exact absurd h (by decide)
 end SeamCounter

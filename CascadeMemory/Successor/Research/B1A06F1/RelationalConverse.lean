@@ -1,8 +1,8 @@
-import Research.B1A06.ScopeConverse
-import Research.B1A06F1.RelationalKeep
+import CascadeMemory.Successor.Research.B1A06.ScopeConverse
+import CascadeMemory.Successor.Research.B1A06F1.RelationalKeep
 import Cascade.Answer.RelationalScope
 import Cascade.Answer.SuppliedScope
-import Research.B1A06.ScopeInstances
+import CascadeMemory.Successor.Research.B1A06.ScopeInstances
 
 open B1A06.ScopeConverse (ofPoss_possOf_inj possOf possOf_has relationalFamCat)
 

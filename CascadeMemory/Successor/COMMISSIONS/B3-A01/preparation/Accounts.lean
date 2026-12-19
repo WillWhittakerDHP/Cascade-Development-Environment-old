@@ -1,4 +1,4 @@
-import COMMISSIONS.«B3-A01».preparation.Stages
+import CascadeMemory.Successor.COMMISSIONS.«B3-A01».preparation.Stages
 import Mathlib.Tactic.FinCases
 
 /-!
@@ -203,7 +203,7 @@ def keptByLaw : Set World := {w | w 1 = w 0 ∧ w 2 = w 0}
 def openAtEnds (w : World) : Prop := connects 0 w = true ∧ connects 2 w = true
 
 /-- **A mode constant by law**: on that family the two inspections determine the stage between them. -/
-theorem constant_by_law_determined : Field.Determined (restrict keptByLaw openAtEnds) (connects 1) true := by
+theorem constant_by_law_determined : Field.Determined (restrict keptByLaw openAtEnds) (connects 1) «true» := by
   refine ⟨⟨kept, ⟨rfl, rfl⟩, rfl, rfl⟩, ?_⟩
   rintro w ⟨⟨h1, -⟩, h0, -⟩
   show (w 1).conn = true
@@ -394,7 +394,7 @@ theorem occurrences_do_not_give_sameBody :
     (∀ s, Field ({kept, keptOne} : Set World) (fun w => descRich w s) =
         Field ({replaced, replacedBack} : Set World) (fun w => descRich w s)) ∧
       Field.Determined ({kept, keptOne} : Set World) (sameBody 0 2) true ∧
-      Field.Determined ({replaced, replacedBack} : Set World) (sameBody 0 2) false := by
+      Field.Determined ({replaced, replacedBack} : Set World) (sameBody 0 2) «false» := by
   refine ⟨fun s => ?_, ⟨⟨kept, Or.inl rfl⟩, ?_⟩, ⟨⟨replaced, Or.inl rfl⟩, ?_⟩⟩
   · ext c
     constructor

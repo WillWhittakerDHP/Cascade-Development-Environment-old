@@ -1,7 +1,7 @@
-import Research.Representatives.Core
-import Research.Representatives.Examples
-import Research.Representatives.DisjointUnion
-import Research.Representatives.Pooling
+import CascadeMemory.Successor.Research.Representatives.Core
+import CascadeMemory.Successor.Research.Representatives.Examples
+import CascadeMemory.Successor.Research.Representatives.DisjointUnion
+import CascadeMemory.Successor.Research.Representatives.Pooling
 
 /-! Axiom report for the main declarations of the Representatives library. -/
 

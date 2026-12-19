@@ -1,4 +1,4 @@
-import B050.Remedy
+import CascadeMemory.Successor.B050.Remedy
 
 /-!
 # B050 — certifying failure at a deadline without listing strategies

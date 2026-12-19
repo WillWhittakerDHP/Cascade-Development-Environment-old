@@ -1,5 +1,5 @@
-import Research.LawTransport.Basic
-import Research.Organized.LocalHull
+import CascadeMemory.Successor.Research.LawTransport.Basic
+import CascadeMemory.Successor.Research.Organized.LocalHull
 
 open RR18.LocalHull (AgreeOn LocalConj proj_eq_iff)
 open Research.WindowGluing (res)

@@ -1,5 +1,5 @@
 import Mathlib
-import Research.B027.HistoryRecords2
+import CascadeMemory.Successor.Research.B027.HistoryRecords2
 
 open B027.HistoryRecords (D D' P R adm typeOf StepDet stepDet_finite_iff_monotone)
 
@@ -103,7 +103,7 @@ theorem D_eq : D (w ∘ id) Ψ (Set.range some) = D (w ∘ id) Ψ Set.univ := by
 
 theorem D'_ne : D' id σ id Ψ (Set.range some) ≠ D' id σ id Ψ Set.univ := by
   intro h
-  have hmem : (∅ : Finset (Set (Option ℕ))) ∈ D' id σ id Ψ Set.univ true :=
+  have hmem : (∅ : Finset (Set (Option ℕ))) ∈ D' id σ id Ψ Set.univ «true» :=
     ⟨by simp, none, trivial, true, Or.inl rfl, rfl, by simp⟩
   rw [← h] at hmem
   obtain ⟨-, k, ⟨m, rfl⟩, z', hσ, hz', -⟩ := hmem

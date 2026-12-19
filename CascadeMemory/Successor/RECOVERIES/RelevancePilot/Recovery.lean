@@ -1,4 +1,4 @@
-import RECOVERIES.«RR-06».HistoricalWitness
+import CascadeMemory.Successor.RECOVERIES.«RR-06».HistoricalWitness
 import Mathlib.Data.List.Sublists
 import Mathlib.Data.List.Dedup
 import Organization.Incidence
@@ -31,7 +31,7 @@ def mask {ι : Type} (F : List ι) (e : Bool) (b : ι → Bool) : Set (Option ι
 
 theorem compatible_iff {ι κ : Type} (ev : ι → κ → Bool) (F : List ι) (K : List κ)
     (b : ι → Bool) (e : Bool) (k : {k // k ∈ K}) :
-    k ∈ allPre (probe ev F K) (mask F e b) ↔ e = true ∧ BookIIR.compatB ev F b k.val = true := by
+    k ∈ allPre (probe ev F K) (mask F e b) ↔ e = true ∧ BookIIR.compatB ev F b k.val = «true» := by
   constructor
   · intro h
     refine ⟨h none trivial, (BookIIR.compatB_iff ev F).2 ?_⟩

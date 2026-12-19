@@ -1,4 +1,4 @@
-import Research.DatedResolution
+import CascadeMemory.Successor.Research.DatedResolution
 
 /-!
 # B029 critic-2 · probes on dated designation over admitted histories (aae66m49, n5zswh4g)

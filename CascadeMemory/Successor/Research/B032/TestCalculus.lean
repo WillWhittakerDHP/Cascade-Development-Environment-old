@@ -1,4 +1,4 @@
-import Research.B032.FutureTests
+import CascadeMemory.Successor.Research.B032.FutureTests
 import Mathlib.Topology.Bases
 import Mathlib.Data.Set.Prod
 
@@ -150,7 +150,7 @@ theorem square_all_covered :
   · refine ⟨{p | p.1 = false}, by simp [squareTests], rfl, ?_⟩
     rintro ⟨c, d⟩ (h : c = false)
     simp [h]
-  · have hb : b = false := by simpa using hx rfl
+  · have hb : b = «false» := by simpa using hx rfl
     refine ⟨{p | p.2 = false}, by simp [squareTests], hb, ?_⟩
     rintro ⟨c, d⟩ (h : d = false)
     simp [h]

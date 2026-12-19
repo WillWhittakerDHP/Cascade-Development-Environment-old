@@ -1,4 +1,4 @@
-import COMMISSIONS.«B3-A10».histories.Revision
+import CascadeMemory.Successor.COMMISSIONS.«B3-A10».histories.Revision
 
 /-!
 # B3-A10 · Withdrawal rebuilt on justifications (the repair the critique asked for)

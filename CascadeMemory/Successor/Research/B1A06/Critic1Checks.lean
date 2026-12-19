@@ -1,5 +1,5 @@
-import Research.B1A06.ScopeInstances
-import Research.B1A06.FallbackCoverage
+import CascadeMemory.Successor.Research.B1A06.ScopeInstances
+import CascadeMemory.Successor.Research.B1A06.FallbackCoverage
 
 /-!
 # B1A06Critic1 — critic-1's checks on two B1-A06 records

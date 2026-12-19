@@ -1,4 +1,4 @@
-import Research.A007.Joint
+import CascadeMemory.Successor.Research.A007.Joint
 
 /-!
 # A008: partner equivalence of left sides, hitting profiles, revision and embedding
@@ -245,7 +245,7 @@ theorem L1_pequiv_L2_const : PEquiv Pconst L1 L2 := by
     exact ⟨u, rfl, h⟩
 
 /-- (2b) `R0` distinguishes them: `(false, true)` is in `L1 ; R0`, not in `L2 ; R0`. -/
-theorem R0_separates : Relation.Comp L1 R0 false true ∧ ¬ Relation.Comp L2 R0 false true := by
+theorem R0_separates : Relation.Comp L1 R0 false true ∧ ¬ Relation.Comp L2 R0 false «true» := by
   refine ⟨⟨false, rfl, rfl, rfl⟩, ?_⟩
   rintro ⟨t, h1, h2, -⟩
   subst h2
@@ -455,7 +455,7 @@ theorem embedding_breaks :
   have hsep : ¬ PEquiv Pconst (Relation.Comp L1 Nisol) (Relation.Comp L2 Nisol) := by
     intro h
     have := congrFun (congrFun (h (fun _ v => v = true) ⟨true, fun _ _ => Iff.rfl⟩) false) true
-    have h1 : Relation.Comp (Relation.Comp L1 Nisol) (fun _ v => v = true) false true :=
+    have h1 : Relation.Comp (Relation.Comp L1 Nisol) (fun _ v => v = true) false «true» :=
       ⟨true, ⟨false, rfl, rfl⟩, rfl⟩
     rw [this] at h1
     obtain ⟨_, ⟨t, ht, hN⟩, -⟩ := h1

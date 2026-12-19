@@ -1,5 +1,5 @@
 import Cascade.Assembly
-import Research.ChoicePredecessor.Basic
+import CascadeMemory.Successor.Research.ChoicePredecessor.Basic
 import Mathlib.Order.OrderIsoNat
 import Mathlib.Data.Set.Finite.Basic
 import Mathlib.Data.Fintype.Card
@@ -225,7 +225,7 @@ def T₃ : Sys Bool Unit := ⟨Set.univ, fun s _ _ => s = true⟩
 
 /-- **A realized response is not a function of the formed condition.** -/
 theorem response_not_function :
-    true ∈ formedTo T₃ T₃.adm () ∧ T₃.step true () true ∧ T₃.step true () false := by
+    true ∈ formedTo T₃ T₃.adm () ∧ T₃.step true () true ∧ T₃.step true () «false» := by
   refine ⟨⟨trivial, true, rfl, trivial⟩, rfl, rfl⟩
 
 /-- A passive condition: nothing switches; each condition persists by a stay-put response. -/

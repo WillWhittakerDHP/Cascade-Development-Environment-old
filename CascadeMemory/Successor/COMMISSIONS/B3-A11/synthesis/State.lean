@@ -1,4 +1,4 @@
-import COMMISSIONS.«B3-A11».synthesis.Retention
+import CascadeMemory.Successor.COMMISSIONS.«B3-A11».synthesis.Retention
 
 /-!
 # B3-A11 · State — consumer-relative quotients versus attributed coordinates

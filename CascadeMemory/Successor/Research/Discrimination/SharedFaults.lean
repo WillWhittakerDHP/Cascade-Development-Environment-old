@@ -1,4 +1,4 @@
-import Research.Discrimination.Fields
+import CascadeMemory.Successor.Research.Discrimination.Fields
 
 /-!
 # Shared faults and re-addressing (B028 §D)
@@ -124,7 +124,7 @@ theorem reversal_earlier_pair :
     Settled (dropCost vlaw indepE honE) Prod.fst (true, false) ∧
     Settled (dropCost vlaw copyE honE) Prod.fst (false, false) ∧
     Settled (dropCost vlaw indepE honE) (Prod.snd ∘ Prod.fst) false ∧
-    Settled (dropCost vlaw copyE honE) (Prod.snd ∘ Prod.fst) false := by
+    Settled (dropCost vlaw copyE honE) (Prod.snd ∘ Prod.fst) «false» := by
   have mi : Monotone indepE := additive_mono _
   have mc : Monotone copyE := copyCost_mono _ _
   refine ⟨?_, ?_, ?_, ?_⟩ <;> unfold Settled
@@ -153,7 +153,7 @@ theorem reversal_present_pair :
     Settled (dropCost vlaw indepP honP) Prod.fst (true, false) ∧
     Settled (dropCost vlaw copyP honP) Prod.fst (true, true) ∧
     Settled (dropCost vlaw indepP honP) (Prod.snd ∘ Prod.fst) false ∧
-    Settled (dropCost vlaw copyP honP) (Prod.snd ∘ Prod.fst) true := by
+    Settled (dropCost vlaw copyP honP) (Prod.snd ∘ Prod.fst) «true» := by
   have mi : Monotone indepP := additive_mono _
   have mc : Monotone copyP := copyCost_mono _ _
   refine ⟨?_, ?_, ?_, ?_⟩ <;> unfold Settled
@@ -305,7 +305,7 @@ theorem B_question_separates :
     Settled (readCost lawAw B028.Discrimination.θF (fun a => a = true) (fun b => b = true) 2 ⊤)
       (fun x => x.2.1) false ∧
     Settled (readCost lawAw B028.Discrimination.θF (fun a => a = true) (fun b => b = true) ⊤ 1)
-      (fun x => x.2.1) true := by
+      (fun x => x.2.1) «true» := by
   have heq : effDrop B028.Discrimination.θF (fun b => b = true) 2 ⊤ = effDrop B028.Discrimination.θF (fun b => b = true) ⊤ 1 := by
     rw [effDrop_reject_only, effDrop_readdress_only, minB_w, minBr_w]; rfl
   refine ⟨heq, fun g => field_A_eq _ _ _ _ heq g, ?_, ?_⟩ <;> unfold Settled

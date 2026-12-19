@@ -1,4 +1,4 @@
-import Research.A005.CountConnect.Instance
+import CascadeMemory.Successor.Research.A005.CountConnect.Instance
 
 /-!
 # A005 follow-up: graft-closed = mix-closed; the converse fails inside Cascade
@@ -178,7 +178,7 @@ theorem possibleCount_xor_ordConnected : {k | PossibleCount Ixor inGas k}.OrdCon
     ext k; exact possibleCount_xor k
   rw [this]; exact Set.ordConnected_singleton
 
-theorem acyclic_xor : Ixor.org.H.acyclicCheck = true := by decide
+theorem acyclic_xor : Ixor.org.H.acyclicCheck = «true» := by decide
 
 /-- The two realized vectors differ (at description 0). -/
 theorem satVec_W1_ne_W2 : satVec Ixor inGas W1 ≠ satVec Ixor inGas W2 := by
@@ -206,6 +206,6 @@ theorem xor_not_graftClosed : ¬ MixClosed (realizable Ixor inGas) := fun h =>
   xor_converse_fails.1 (flipConnected_of_mixClosed _ h)
 
 /-- Also: `Ixor` is not a free family (its constraint couples the descriptions). -/
-theorem xor_not_free : freeFamily Ixor = false := by decide
+theorem xor_not_free : freeFamily Ixor = «false» := by decide
 
 end A005.CountConnect.Inst.Xor

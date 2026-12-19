@@ -1,5 +1,5 @@
 import Mathlib
-import Research.PenalizedField.LeastRecord
+import CascadeMemory.Successor.Research.PenalizedField.LeastRecord
 
 /-!
 # Penalized fields under finite penalties (B049, follow-up)
@@ -452,11 +452,11 @@ def cZero : Bool → Bool → ℕ∞ := fun _ _ => 0
 /-- Cost `0` at `true`; `false` infeasible. -/
 def cHalf : Bool → Bool → ℕ∞ := fun _ b => if b then 0 else ⊤
 
-lemma feas_cHalf_true : Feas cHalf true := ⟨true, by simp [cHalf]⟩
-lemma not_feas_cHalf_false : ¬ Feas cHalf false := by
+lemma feas_cHalf_true : Feas cHalf «true» := ⟨true, by simp [cHalf]⟩
+lemma not_feas_cHalf_false : ¬ Feas cHalf «false» := by
   rintro ⟨q, hq⟩; simp [cHalf] at hq
 lemma SConst_cHalf : SConst cHalf := by
-  have hb : ∀ b, Feas cHalf b → b = true := fun b hb => by
+  have hb : ∀ b, Feas cHalf b → b = «true» := fun b hb => by
     cases b
     · exact absurd hb not_feas_cHalf_false
     · rfl
@@ -504,7 +504,7 @@ theorem finite_bound_must_exceed_cost (K : ℕ) :
         rw [zero_add]
         exact le_trans (by exact_mod_cast this) le_self_add
       · exact le_rfl
-  · have hne : (false : Bool) ≠ true := by decide
+  · have hne : (false : Bool) ≠ «true» := by decide
     have e := Set.ext_iff.1 (h (prF false true 0 (K + 1) (K + 1))
       (prF_le (by omega) le_rfl le_rfl)) false
     rw [field_cHalf, mem_field_prF hne (m_cK_false K) (m_cK_true K) (Or.inl (by omega))] at e

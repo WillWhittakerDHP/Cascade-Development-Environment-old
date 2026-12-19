@@ -1,6 +1,6 @@
 import Mathlib
-import Research.Organized.ResponseWarrants
-import Research.Organized.FeedbackBalance
+import CascadeMemory.Successor.Research.Organized.ResponseWarrants
+import CascadeMemory.Successor.Research.Organized.FeedbackBalance
 
 open RR18.FeedbackBalance.Fibre (Balance U k)
 

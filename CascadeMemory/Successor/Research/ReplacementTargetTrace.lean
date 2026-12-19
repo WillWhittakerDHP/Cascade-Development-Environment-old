@@ -1,5 +1,5 @@
 import Mathlib.Tactic
-import COMMISSIONS.«B3-A13».state.Replacement
+import CascadeMemory.Successor.COMMISSIONS.«B3-A13».state.Replacement
 
 open B3A13.Replacement (Config install repair repairRole)
 
@@ -232,7 +232,7 @@ def Letter.isRole : Letter R K V → Bool
   | _ => false
 
 theorem translate_no_role (w : List (Letter R K V)) (o : R → K) :
-    ∀ a ∈ translate w o, a.isRole = false := by
+    ∀ a ∈ translate w o, a.isRole = «false» := by
   induction w generalizing o with
   | nil => simp [translate]
   | cons a w ih =>
@@ -385,7 +385,7 @@ theorem run_cond_of_no_role (u : List (Letter R K V)) (hu : ∀ a ∈ u, a.isRol
   induction u generalizing σ σ' with
   | nil => exact hc
   | cons a u ih =>
-    have hu' : ∀ b ∈ u, b.isRole = false := fun b hb => hu b (List.mem_cons_of_mem _ hb)
+    have hu' : ∀ b ∈ u, b.isRole = «false» := fun b hb => hu b (List.mem_cons_of_mem _ hb)
     apply ih hu'
     cases a with
     | rep k v => simp only [Letter.act, repair, hc]

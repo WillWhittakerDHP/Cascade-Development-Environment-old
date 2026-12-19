@@ -1,5 +1,5 @@
 import Mathlib
-import Research.B069.Reliability
+import CascadeMemory.Successor.Research.B069.Reliability
 
 open B069.Reliability (n)
 

@@ -1,4 +1,4 @@
-import Research.ReplacementTargetTrace
+import CascadeMemory.Successor.Research.ReplacementTargetTrace
 
 open B3A13.Replacement (Config repair TwoRoles.shared)
 

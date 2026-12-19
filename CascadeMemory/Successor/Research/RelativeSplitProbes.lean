@@ -1,4 +1,4 @@
-import Research.RelativeSplitThreeCoords
+import CascadeMemory.Successor.Research.RelativeSplitThreeCoords
 
 /-!
 # Probes of the relative-split classification (B035, critic-1)
@@ -17,7 +17,7 @@ def Γm : Set B3 := {x | x.2.1 = true → x.1 = true}
 
 def Qm (x : B3) : Bool := x.1 && (x.2.1 || x.2.2)
 
-theorem roleForm_example : RoleForm Γm Qm 0 1 2 false false false := by
+theorem roleForm_example : RoleForm Γm Qm 0 1 2 false false «false» := by
   refine ⟨fun x hx => ⟨?_, ?_⟩, ⟨(false, false, true), ?_, ?_⟩, ⟨(true, false, false), ?_, ?_⟩,
     ⟨(true, false, true), ?_, ?_⟩, ⟨(true, true, false), ?_, ?_⟩⟩ <;>
     simp_all [Γm, Qm, ori, crd_zero, crd_one, crd_two]

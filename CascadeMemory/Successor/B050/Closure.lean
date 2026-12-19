@@ -1,5 +1,5 @@
-import B050.Remedy
-import B050.Drawer
+import CascadeMemory.Successor.B050.Remedy
+import CascadeMemory.Successor.B050.Drawer
 
 /-!
 # B050 — a König bridge: eventually-settling policies that are closed are bounded
@@ -413,7 +413,7 @@ theorem run_search_of_no_hit (c : Case) :
         have hs : search (Drawer.run search c k) = .inl k := by rw [e]; simp [search]
         simp only [Drawer.run, hs] at h ⊢
         rw [e] at h ⊢
-        have htk : Drawer.t k c = false := by
+        have htk : Drawer.t k c = «false» := by
           cases htk : Drawer.t k c
           · rfl
           · exfalso; apply h; simp [htk]

@@ -1,4 +1,4 @@
-import COMMISSIONS.«LIB-P01».bridge.CascadeBridge.FiniteDepthObstruction
+import CascadeMemory.Successor.COMMISSIONS.«LIB-P01».bridge.CascadeBridge.FiniteDepthObstruction
 
 /-! CE-05 critic-1: audit of BRG-0002 (claim revision c-2f2affebd8de) against b731277. -/
 

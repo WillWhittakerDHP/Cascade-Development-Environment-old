@@ -1,5 +1,5 @@
-import Research.A004.ElementField
-import Research.A004.SeparableLaws
+import CascadeMemory.Successor.Research.A004.ElementField
+import CascadeMemory.Successor.Research.A004.SeparableLaws
 
 /-!
 # Joining the field formula (part A) to separable laws (part B) — A004 follow-up
@@ -235,11 +235,11 @@ theorem imp_empties : Field (famL [impLaw, perspLaw, interiorLaw, crossLaw]) Sit
   have hΓ : s ∈ Γ := famL_all ▸ famL_cons_sub _ _ hs
   have hl := landing_eq hΓ
   obtain ⟨-, ⟨-, hc⟩, ho, h4⟩ := hs
-  have hS : s.inS s.land = true := hc ▸ ho
+  have hS : s.inS s.land = «true» := hc ▸ ho
   rw [hl] at hS
   have himp : impLaw (classifOf s) := mem_adm_none.1 h4 impLaw (by simp)
-  have h0 : s.inS 0 = true := himp hS
-  have hp : s.inS 0 = false := hΓ.2.2.2.1
+  have h0 : s.inS 0 = «true» := himp hS
+  have hp : s.inS 0 = «false» := hΓ.2.2.2.1
   rw [hp] at h0; exact absurd h0 (by decide)
 
 /-- With `perspLaw`, the implication is the separable fact "`p₂ ∉ S`". -/

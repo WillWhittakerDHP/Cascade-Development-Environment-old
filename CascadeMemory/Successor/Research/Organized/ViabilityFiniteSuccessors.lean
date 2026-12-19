@@ -1,5 +1,5 @@
 import Mathlib
-import COMMISSIONS.«B3-A08».organized.Formation
+import CascadeMemory.Successor.COMMISSIONS.«B3-A08».organized.Formation
 
 open B3A08.Formation (Sys viabChoice mem_P_viabChoice_iff mem_iter_viabChoice_succ_iff)
 open B040.ChoicePredecessor (P iter L V V_sub_L iter_antitone)

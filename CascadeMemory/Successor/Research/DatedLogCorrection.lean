@@ -1,4 +1,4 @@
-import Research.DatedResolution
+import CascadeMemory.Successor.Research.DatedResolution
 
 /-!
 # B029 · Logs of role-addressed acts under correction and later replacement

@@ -1,4 +1,4 @@
-import Research.Choice.TransversalCritique
+import CascadeMemory.Successor.Research.Choice.TransversalCritique
 
 /-!
 # Choice.Compactness — when infinite access has a finite sufficient sub-choice
@@ -201,7 +201,7 @@ theorem cantor_not_certified_at_zero (F : Finset ℕ) :
   have h1 := hb (fun n => decide (n = m)) ⟨trivial, fun i hi => by
     have : i ≠ m := fun e => hm (e ▸ hi)
     simp [cT, this]⟩
-  have hb' : b = true := h0.2 fun _ => rfl
+  have hb' : b = «true» := h0.2 fun _ => rfl
   have := (h1.1 hb') m
   simp at this
 
@@ -210,7 +210,7 @@ theorem cantor_certified_elsewhere (x : ℕ → Bool) (hx : ∃ n, x n = true) :
     ∃ F : Finset ℕ, jointCell cT (↑F : Set ℕ) Set.univ x ∈ mentionSome cR := by
   obtain ⟨n, hn⟩ := hx
   refine ⟨{n}, false, fun y hy => ?_⟩
-  have : y n = true := by
+  have : y n = «true» := by
     have := hy.2 n (by simp)
     simpa [cT, hn] using this
   simp only [cR]
@@ -444,7 +444,7 @@ theorem list_no_small_certificate (n : ℕ) (F : Finset ℕ) (hF : F.card ≤ n)
   have h2 : lR ((List.replicate (n + 1) false).set j true) y := hy _ trivial (fun i hi => by
     have hne : j ≠ i := fun e => hjF (e ▸ hi)
     simp [lT, hne])
-  have e : (List.replicate (n + 1) false).set j true = List.replicate (n + 1) false :=
+  have e : (List.replicate (n + 1) false).set j true = List.replicate (n + 1) «false» :=
     h2.trans h1.symm
   have := congrArg (fun l : List Bool => l[j]?) e
   simp [hj] at this

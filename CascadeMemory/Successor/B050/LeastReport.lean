@@ -1,4 +1,4 @@
-import B050.Remedy
+import CascadeMemory.Successor.B050.Remedy
 
 /-!
 # B050 — when is there a least remedy among reports?

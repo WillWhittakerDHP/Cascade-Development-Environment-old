@@ -1,4 +1,4 @@
-import Research.A005.CountConnect.FollowUp
+import CascadeMemory.Successor.Research.A005.CountConnect.FollowUp
 
 /-!
 # A005 critic-1 probe
@@ -84,7 +84,7 @@ def Iimp : Input :=
   ⟨2, [[some 0, none], [some 0, none]], heaterOrg, [], [],
     [.or (.not (.denotes (.d 0))) (.denotes (.d 1))], []⟩
 
-theorem acyclic_imp : Iimp.org.H.acyclicCheck = true := by decide
+theorem acyclic_imp : Iimp.org.H.acyclicCheck = «true» := by decide
 
 def mkW (a b : Bool) : World :=
   ⟨fun d => if d = 0 then (if a then some 0 else none)
@@ -113,10 +113,10 @@ theorem satVec_mkW (a b : Bool) : satVec Iimp inGas (mkW a b) = ![a, b] := by
 theorem satVec_not_10 (W : World) (hW : Admissible Iimp W) :
     satVec Iimp inGas W ≠ ![true, false] := by
   intro h
-  have h0 : uev heaterOrg (W.ref 0) inGas = true := by
+  have h0 : uev heaterOrg (W.ref 0) inGas = «true» := by
     have := congrFun h ⟨0, by decide⟩
     rw [satVec_eq_uev acyclic_imp uf_inGas] at this; exact this
-  have h1 : uev heaterOrg (W.ref 1) inGas = false := by
+  have h1 : uev heaterOrg (W.ref 1) inGas = «false» := by
     have := congrFun h ⟨1, by decide⟩
     rw [satVec_eq_uev acyclic_imp uf_inGas] at this; exact this
   have d0 := hW.dom 0

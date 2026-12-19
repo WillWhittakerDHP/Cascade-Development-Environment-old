@@ -1,4 +1,4 @@
-import Research.B048.ReturnGradesExamples
+import CascadeMemory.Successor.Research.B048.ReturnGradesExamples
 
 /-!
 # B048 critic · names and statements of the grade separations cited by f2r6x642

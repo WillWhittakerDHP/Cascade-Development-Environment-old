@@ -1,6 +1,6 @@
 import Mathlib
-import Research.B024.NegativeWarrant
-import Research.PartialClassification.Marginals
+import CascadeMemory.Successor.Research.B024.NegativeWarrant
+import CascadeMemory.Successor.Research.PartialClassification.Marginals
 
 open PartialClassification.Marginals (MarginalAdequate SameMarg marg)
 open PartialClassification.NegativeWarrant (DetNeg Warrant)

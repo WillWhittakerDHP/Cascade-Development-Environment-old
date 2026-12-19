@@ -1,4 +1,4 @@
-import Research.A008.CriticPartner
+import CascadeMemory.Successor.Research.A008.CriticPartner
 
 /-!
 # A008 / B020: total left sides — refinement is union-closure plus `univ`

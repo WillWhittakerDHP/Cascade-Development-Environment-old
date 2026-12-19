@@ -1,4 +1,4 @@
-import Research.ChoicePredecessor.FiniteWitness
+import CascadeMemory.Successor.Research.ChoicePredecessor.FiniteWitness
 
 /-!
 # What the entire sequence of finite survival sets can miss

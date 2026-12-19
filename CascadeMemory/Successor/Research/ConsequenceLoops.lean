@@ -1,4 +1,4 @@
-import Research.ConsequenceExchange
+import CascadeMemory.Successor.Research.ConsequenceExchange
 
 /-!
 # Critic notes on `ConsequenceExchange` (B034, critic-1)

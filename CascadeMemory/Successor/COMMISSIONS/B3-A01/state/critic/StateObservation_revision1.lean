@@ -44,7 +44,7 @@ statement (there `resolves_channel_iff`, `resolves_of_channel`, `Hysteresis.sens
 `History.beginning_independent` name what the summary above calls `resolves_old_iff`, `resolves_of_old`,
 `on_off_not_distinguished`, `beginning_free`; `gerrymander` is stated there with the sharper conclusion `p.2 ≠ s₂`).
 -/
-import COMMISSIONS.«B3-A01».state.StateObservation
+import CascadeMemory.Successor.COMMISSIONS.«B3-A01».state.StateObservation
 
 set_option autoImplicit false
 

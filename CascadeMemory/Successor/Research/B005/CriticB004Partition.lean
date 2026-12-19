@@ -1,4 +1,4 @@
-import Research.B004.PartitionDecomposition
+import CascadeMemory.Successor.Research.B004.PartitionDecomposition
 
 /-!
 # B005 critic-1: probes on B004's PartitionDecomposition (partition decomposition, Gilmore)

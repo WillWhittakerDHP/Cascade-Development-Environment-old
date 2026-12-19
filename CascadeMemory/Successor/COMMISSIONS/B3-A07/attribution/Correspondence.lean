@@ -1,8 +1,8 @@
 import Cascade.Answer.Field
 import Cascade.Family
 import Cascade.Sufficiency
-import COMMISSIONS.«B3-A07».attribution.Presentations
-import COMMISSIONS.«B3-A07».attribution.Kinds
+import CascadeMemory.Successor.COMMISSIONS.«B3-A07».attribution.Presentations
+import CascadeMemory.Successor.COMMISSIONS.«B3-A07».attribution.Kinds
 import Mathlib.Logic.Equiv.Defs
 import Cascade.Relational
 import Organization.Lift

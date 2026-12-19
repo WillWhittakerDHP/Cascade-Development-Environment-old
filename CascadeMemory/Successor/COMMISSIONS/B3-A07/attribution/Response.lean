@@ -1,7 +1,7 @@
 import Cascade.Reference
-import COMMISSIONS.«B3-A07».attribution.Kinds
-import COMMISSIONS.«B3-A07».attribution.Existence
-import COMMISSIONS.«B3-A07».attribution.CriticProbe
+import CascadeMemory.Successor.COMMISSIONS.«B3-A07».attribution.Kinds
+import CascadeMemory.Successor.COMMISSIONS.«B3-A07».attribution.Existence
+import CascadeMemory.Successor.COMMISSIONS.«B3-A07».attribution.CriticProbe
 import Mathlib.Data.Fin.VecNotation
 import Mathlib.Data.Fintype.Pi
 
@@ -108,7 +108,7 @@ def toWorld (w : DualCase (Fin 2)) : World where
   ex b := if h : b < 2 then w.ex ⟨b, h⟩ else false
   val _ _ := false
 
-theorem innerRef_ex (w : DualCase (Fin 2)) {c : Fin 2} (h : innerRef w = some c) : w.ex c = true :=
+theorem innerRef_ex (w : DualCase (Fin 2)) {c : Fin 2} (h : innerRef w = some c) : w.ex c = «true» :=
   toRefCase_lawful w c h
 
 /-- **Every dual-domain case gives an admissible native world.** -/
@@ -146,10 +146,10 @@ theorem native_ref_is_inner (A : Reference.Atoms) (W : World) (hW : Reference.Ad
   let exF : Fin 2 → Bool := fun c => W.ex c.val
   rcases hdom with h | h | h
   · refine ⟨⟨some 0, exF, fun _ => false⟩, ?_, fun b hb => by simp [toWorld, hb, exF]⟩
-    have he : W.ex 0 = true := hW.exist 0 0 (by simp [I1]) h
+    have he : W.ex 0 = «true» := hW.exist 0 0 (by simp [I1]) h
     simp [toWorld, innerRef, exF, he, h]
   · refine ⟨⟨some 1, exF, fun _ => false⟩, ?_, fun b hb => by simp [toWorld, hb, exF]⟩
-    have he : W.ex 1 = true := hW.exist 0 1 (by simp [I1]) h
+    have he : W.ex 1 = «true» := hW.exist 0 1 (by simp [I1]) h
     simp [toWorld, innerRef, exF, he, h]
   · exact ⟨⟨none, exF, fun _ => false⟩, by simp [toWorld, innerRef, h], fun b hb => by simp [toWorld, hb, exF]⟩
 

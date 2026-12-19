@@ -1,4 +1,4 @@
-import Research.WithdrawalRecords.Grounds
+import CascadeMemory.Successor.Research.WithdrawalRecords.Grounds
 
 /-!
 # Correction readiness over grounds, and minimal-set updates (critic check of rjybnh57 §2)

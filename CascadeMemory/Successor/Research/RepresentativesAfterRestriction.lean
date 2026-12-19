@@ -1,7 +1,7 @@
 import Mathlib.Data.Finset.Card
 import Cascade.Standin
-import Research.Representatives.Core
-import Research.WitnessFamilyExtremes
+import CascadeMemory.Successor.Research.Representatives.Core
+import CascadeMemory.Successor.Research.WitnessFamilyExtremes
 
 /-! # Representatives after restriction and hidden-member caps
 
@@ -58,7 +58,7 @@ variable {n : Nat}
 
 theorem edge_on {P : List (Fin n)} {e : GEdge} {a b : Fin n}
     (ha : a ∈ P) (hb : b ∈ P) (hs : e.src = a.val) (hd : e.dst = b.val) :
-    onSlots P e = true := by
+    onSlots P e = «true» := by
   simp only [onSlots, Bool.and_eq_true, List.any_eq_true, beq_iff_eq]
   exact ⟨⟨a, ha, hs.symm⟩, ⟨b, hb, hd.symm⟩⟩
 
@@ -108,7 +108,7 @@ theorem member_bound (p : Standin n) {B : List (Fin n)} {baseEdges : List GEdge}
     let es := p.hiN.filter (onSlots P)
     have w' : UWalk n es (j + 1) a z :=
       UWalk.cons e (List.mem_filter.mpr ⟨he, edge_on (inB _ (hS _ ha)) hm hs hd⟩) hs hd wt
-    have hok : p.loOK = true := ((edges_family p baseEdges).mp ⟨B, hB⟩).1
+    have hok : p.loOK = «true» := ((edges_family p baseEdges).mp ⟨B, hB⟩).1
     obtain ⟨hlo, hbu, hkn, _, _, hbon⟩ := hB
     refine ⟨xs, by omega, es, ⟨fun u hu => inB u (hlo _ hu), ?_, ?_, ?_, ?_, ?_⟩,
       a, ha, z, hz, j+1, by omega, hℓ, w'⟩

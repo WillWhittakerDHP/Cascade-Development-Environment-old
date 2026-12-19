@@ -1,4 +1,4 @@
-import Research.B007.Referent
+import CascadeMemory.Successor.Research.B007.Referent
 
 /-!
 # B007 — follow-up: referent form, three-valve separation, the No side
@@ -75,7 +75,7 @@ theorem up_iff (S : Set V) (a : V) : a ∈ up R (Γ S) ↔ a ∈ S := by
   · intro h
     have hm : (fun x => if x ∈ S then true else false) ∈ Γ S :=
       ⟨trivial, fun p hp => by simp [prem, hp]⟩
-    have h' : (if a ∈ S then true else false) = true := h hm
+    have h' : (if a ∈ S then true else false) = «true» := h hm
     by_contra hn
     rw [if_neg hn] at h'
     exact Bool.false_ne_true h'
@@ -182,7 +182,7 @@ theorem no_to_open :
   have hl : ∀ S : Set Prem, Prem.tL ∈ S → Side.left ∈ up R (Γ S) :=
     fun S h m hm => hm.2 .tL h
   have hno : (verdict (Q .left) (Γ Set.univ)).2 := fun m hm h => by
-    have h' : m .right = false := hm.2 .nR trivial
+    have h' : m .right = «false» := hm.2 .nR trivial
     simp only [Q, R, other] at h
     rw [h'] at h
     exact Bool.false_ne_true h

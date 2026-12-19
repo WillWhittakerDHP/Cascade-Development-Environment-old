@@ -1,5 +1,5 @@
-import Research.RankedRuns.Threshold
-import COMMISSIONS.«B3-A13».state.Change
+import CascadeMemory.Successor.Research.RankedRuns.Threshold
+import CascadeMemory.Successor.COMMISSIONS.«B3-A13».state.Change
 
 /-!
 # A011 · Ranked runs: what "changed" and "wrong" say about the present (book and magazine)

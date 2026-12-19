@@ -1,5 +1,5 @@
 import Mathlib
-import Research.B067.TransmissionLedger
+import CascadeMemory.Successor.Research.B067.TransmissionLedger
 
 /-!
 # B067 — the transmission rule as a two-number step automaton (future-exact)
@@ -184,7 +184,7 @@ lemma inv_step {xs : List Report} {st : St} (hi : Inv xs st) (r : Report) :
     · show st.u1 h = _
       rw [e1, runCost_snoc hLne]
   · -- a new run starts with `r`
-    have hc' : ∀ y ∈ xs.getLast?, sameRun y r = false := by
+    have hc' : ∀ y ∈ xs.getLast?, sameRun y r = «false» := by
       intro y hy
       rw [Option.mem_def] at hy
       rw [hy, Option.map_some] at hopn

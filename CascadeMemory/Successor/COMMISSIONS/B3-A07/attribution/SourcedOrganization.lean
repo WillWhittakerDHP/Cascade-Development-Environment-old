@@ -1,6 +1,6 @@
 import Cascade.Answer.Field
 import Cascade.Family
-import COMMISSIONS.«B3-A07».attribution.Presentations
+import CascadeMemory.Successor.COMMISSIONS.«B3-A07».attribution.Presentations
 import Mathlib.Data.Fin.VecNotation
 import Mathlib.Tactic.FinCases
 import Mathlib.Data.Fintype.Basic
@@ -91,7 +91,7 @@ def stateQ (p : Fin 2) (x : OCase) : Status Bool :=
 
 /-- **A strict state claim entails the organizational claim.** -/
 theorem strict_entails_part {x : OCase} (hx : OLaw x) {s : Nat} {p : Fin 2} {v : Bool}
-    (h : (OClaim.stateIs s .strict p v).holds x) : x.1 p = true :=
+    (h : (OClaim.stateIs s .strict p v).holds x) : x.1 p = «true» :=
   (hx p).1 (by simp [OClaim.holds] at h; simp [h])
 
 /-- The two inquiries: source 0 says the candidate has part 0; source 1 reports part 0 on, strictly or
@@ -117,7 +117,7 @@ theorem same_family_before : ofam withStrict = ofam withIf := by
   · rintro ⟨hl, h0, h1⟩; exact ⟨hl, h0, h1 h0⟩
 
 /-- **Cross-kind support survives withdrawal of the organizational source.** -/
-theorem withdraw_org_strict : Field.Determined (ofam (owithdraw withStrict 0)) (hasPartQ 0) true := by
+theorem withdraw_org_strict : Field.Determined (ofam (owithdraw withStrict 0)) (hasPartQ 0) «true» := by
   refine ⟨⟨cOn, cOn_law, ?_⟩, ?_⟩
   · intro c hc
     simp [owithdraw, withStrict, OClaim.src] at hc
@@ -128,7 +128,7 @@ theorem withdraw_org_strict : Field.Determined (ofam (owithdraw withStrict 0)) (
 
 /-- **Under the conditional policy the same withdrawal reopens organization.** -/
 theorem withdraw_org_ifPresent : Field.Underdetermined (ofam (owithdraw withIf 0)) (hasPartQ 0) := by
-  have hsub : ∀ c ∈ owithdraw withIf 0, c = .stateIs 1 .ifPresent 0 true := by
+  have hsub : ∀ c ∈ owithdraw withIf 0, c = .stateIs 1 .ifPresent 0 «true» := by
     intro c hc; simp [owithdraw, withIf, OClaim.src] at hc; exact hc
   refine ⟨cOn, ⟨cOn_law, fun c hc => ?_⟩, cNone, ⟨cNone_law, fun c hc => ?_⟩, by decide⟩
   · rw [hsub c hc]; intro _; rfl

@@ -1,4 +1,4 @@
-import Research.Inspection.Reach
+import CascadeMemory.Successor.Research.Inspection.Reach
 
 /-!
 # Critique of `Inspection.Reach` (B043, critic-1)

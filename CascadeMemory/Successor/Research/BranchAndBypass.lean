@@ -1,4 +1,4 @@
-import Research.B007.Referent
+import CascadeMemory.Successor.Research.B007.Referent
 import Mathlib.Data.Finset.Max
 
 /-!
@@ -140,7 +140,7 @@ theorem after_withdrawal :
   · rw [yes_iff]
     simp [remaining]
 
-theorem not_interchangeable : ¬ Interch Set.univ report Set.univ question false true := by
+theorem not_interchangeable : ¬ Interch Set.univ report Set.univ question false «true» := by
   intro hi
   have h : answer false remaining = answer true remaining :=
     hi remaining (Set.subset_univ _)

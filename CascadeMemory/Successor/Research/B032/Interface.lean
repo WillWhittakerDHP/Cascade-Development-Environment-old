@@ -1,5 +1,5 @@
-import Research.B032.TestCalculus
-import Research.Fibres
+import CascadeMemory.Successor.Research.B032.TestCalculus
+import CascadeMemory.Successor.Research.Fibres
 
 /-!
 # Parts coupled through a read-only interface

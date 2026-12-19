@@ -1,6 +1,6 @@
 import Cascade.Answer.Readings
-import RECOVERIES.«RR-06».Fields
-import Research.PointDetermination
+import CascadeMemory.Successor.RECOVERIES.«RR-06».Fields
+import CascadeMemory.Successor.Research.PointDetermination
 
 open SupplyRecovery (fixed_image_exact_iff forced_iff forced_lower_unattained)
 

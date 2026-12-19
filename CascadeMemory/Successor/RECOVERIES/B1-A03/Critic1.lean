@@ -2,7 +2,7 @@ import Cascade.Sufficiency
 import Cascade.Observation
 import Cascade.Substitution
 import Cascade.Bracket
-import RECOVERIES.«B1-A03».Lead
+import CascadeMemory.Successor.RECOVERIES.«B1-A03».Lead
 
 open B1A03 (spec)
 

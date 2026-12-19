@@ -1,6 +1,6 @@
-import Research.UpperSetCertificates
-import Research.B010.Comparisons
-import Research.B005.MeetFutures
+import CascadeMemory.Successor.Research.UpperSetCertificates
+import CascadeMemory.Successor.Research.B010.Comparisons
+import CascadeMemory.Successor.Research.B005.MeetFutures
 
 open B010.Comparisons (Determined Fits agree_iff_fits)
 open B010.Comparisons (Agree Settles)

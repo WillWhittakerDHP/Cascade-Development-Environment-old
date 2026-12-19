@@ -1,4 +1,4 @@
-import Research.A005.SchemaResolves
+import CascadeMemory.Successor.Research.A005.SchemaResolves
 
 /-!
 # A005 — separating witnesses (concrete Cascade inputs)
@@ -18,7 +18,7 @@ open Cascade.Observation (Resolves)
 abbrev obsEF : Obs := ⟨"energized and free", [.and (E true) (F true)]⟩
 
 theorem predicts_EF {W : World} (hr : W.ref 0 = some 0) (o : Nat) :
-    obsEF.Predicts Ifree W o ↔ o = 0 ∧ W.val 0 0 = true ∧ W.val 1 0 = true := by
+    obsEF.Predicts Ifree W o ↔ o = 0 ∧ W.val 0 0 = true ∧ W.val 1 0 = «true» := by
   unfold Obs.Predicts
   constructor
   · rintro ⟨ho, h⟩

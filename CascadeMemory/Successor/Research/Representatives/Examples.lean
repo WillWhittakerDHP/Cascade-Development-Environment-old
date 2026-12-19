@@ -1,4 +1,4 @@
-import Research.Representatives.Core
+import CascadeMemory.Successor.Research.Representatives.Core
 
 /-!
 # Representatives: two separating examples

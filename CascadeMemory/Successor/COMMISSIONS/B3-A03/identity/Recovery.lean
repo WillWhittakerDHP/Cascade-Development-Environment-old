@@ -1,4 +1,4 @@
-import COMMISSIONS.«B3-A03».identity.Identity
+import CascadeMemory.Successor.COMMISSIONS.«B3-A03».identity.Identity
 
 namespace CascadeRecovery.A03
 open CascadeResearch.Identity
@@ -28,7 +28,7 @@ theorem realizable_iff_class_embedding (F : Flags H K) (hc : Coupled sub F) :
         exact decide_eq_true h
   · rintro ⟨j⟩
     let code : H → Nat := fun h => j (Quotient.mk (flagSetoid F hc) h)
-    have eqc (h h' : H) : code h = code h' ↔ F.same h h' = true := by
+    have eqc (h h' : H) : code h = code h' ↔ F.same h h' = «true» := by
       constructor
       · intro e
         exact Quotient.exact (j.injective e)

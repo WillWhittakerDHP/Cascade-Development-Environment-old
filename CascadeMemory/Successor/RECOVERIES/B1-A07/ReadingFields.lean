@@ -1,5 +1,5 @@
 import Cascade.Answer.Readings
-import Research.Ladder
+import CascadeMemory.Successor.Research.Ladder
 
 /-!
 # B1-A07: which answer sets are fields of readings, and why the stratum band of §14.3 is harmless

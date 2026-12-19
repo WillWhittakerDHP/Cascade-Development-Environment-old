@@ -1,6 +1,6 @@
 import Cascade.Answer.Readings
-import RECOVERIES.«B1-A07».ReadingFields
-import RR91.A1
+import CascadeMemory.Successor.RECOVERIES.«B1-A07».ReadingFields
+import CascadeMemory.Successor.RR91.A1
 
 open B1A07 (MultiRelative exOne multiField)
 

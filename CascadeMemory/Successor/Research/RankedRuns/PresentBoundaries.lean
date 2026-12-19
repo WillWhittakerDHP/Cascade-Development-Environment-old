@@ -1,4 +1,4 @@
-import Research.RankedRuns.BookMagazine
+import CascadeMemory.Successor.Research.RankedRuns.BookMagazine
 
 /-!
 # A011 critic-2 · Ranked runs: boundary witnesses (review of `sk5cgwj8`)

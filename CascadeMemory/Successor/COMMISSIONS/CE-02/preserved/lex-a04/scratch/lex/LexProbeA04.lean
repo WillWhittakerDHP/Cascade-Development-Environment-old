@@ -1,7 +1,7 @@
 import Cascade.Correspondence.Harel
 import Cascade.Org
-import COMMISSIONS.«B3-A04».harel.Config
-import COMMISSIONS.«B3-A04».harel.CriticProbe
+import CascadeMemory.Successor.COMMISSIONS.«B3-A04».harel.Config
+import CascadeMemory.Successor.COMMISSIONS.«B3-A04».harel.CriticProbe
 
 open Cascade.B3A04 (Cfg Y19)
 open Cascade.B3A04.Critic (cond0 occ)
@@ -28,10 +28,10 @@ def OrgBearer : Org := ⟨8, Y19, fun x => if x = 3 ∨ x = 5 then [0] else []�
 
 /-- (b) is a well-formed organization, so `Org.atomic_disjoint` (uniqueness of atomic placement
 of each μ-element) holds of it. -/
-theorem occ_wellFormed : OrgOcc.wellFormed = true := by decide
+theorem occ_wellFormed : OrgOcc.wellFormed = «true» := by decide
 
 /-- (a) is not well-formed: atomic disjointness fails. -/
-theorem bearer_not_wellFormed : OrgBearer.wellFormed = false := by decide
+theorem bearer_not_wellFormed : OrgBearer.wellFormed = «false» := by decide
 
 /-- Uniqueness, applied: each occurrence sits at no more than one atomic blob. -/
 theorem occ_unique_placement {x y : Fin 8} (hxy : x ≠ y) (hx : Y19.sub x = [])

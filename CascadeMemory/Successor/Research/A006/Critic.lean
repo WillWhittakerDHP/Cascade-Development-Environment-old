@@ -1,5 +1,5 @@
-import Research.A006.Multigraph
-import Research.A006.Examples
+import CascadeMemory.Successor.Research.A006.Multigraph
+import CascadeMemory.Successor.Research.A006.Examples
 
 /-!
 # A006 critic-1: checks on the unmediated-step / quotient criterion

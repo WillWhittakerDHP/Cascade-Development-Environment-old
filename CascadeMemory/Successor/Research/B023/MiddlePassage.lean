@@ -1,7 +1,7 @@
 import Mathlib
 import Organization.Lift
-import Research.A008.Partner
-import Research.B023.ContactSymmetry
+import CascadeMemory.Successor.Research.A008.Partner
+import CascadeMemory.Successor.Research.B023.ContactSymmetry
 
 /-!
 # B023 Target B: composing existential whole-level facts through a middle whole with passage

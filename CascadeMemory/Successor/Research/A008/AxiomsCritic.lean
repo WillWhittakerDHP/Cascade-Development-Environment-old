@@ -1,5 +1,5 @@
-import Research.A008.CriticPartner
-import Research.A008.PartnerTotal
+import CascadeMemory.Successor.Research.A008.CriticPartner
+import CascadeMemory.Successor.Research.A008.PartnerTotal
 
 #print axioms Research.A008.Partner.Critic.profileEq_imp_iff_sat_functional
 #print axioms Research.A008.Partner.Critic.sat_of_mem_unionClosure

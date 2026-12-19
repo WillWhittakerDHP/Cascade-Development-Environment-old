@@ -2,7 +2,7 @@ import Cascade.Answer.Field
 import Cascade.Assembly
 import Mathlib.Data.Set.Finite.Basic
 import Mathlib.Order.Interval.Set.Infinite
-import COMMISSIONS.«B1-A02».TwoErrors
+import CascadeMemory.Successor.COMMISSIONS.«B1-A02».TwoErrors
 
 open B1A02.TwoErrors (hull)
 

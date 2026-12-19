@@ -1,5 +1,5 @@
-import COMMISSIONS.«B3-A08».organized.Formation
-import COMMISSIONS.«B3-A10».histories.Ladder
+import CascadeMemory.Successor.COMMISSIONS.«B3-A08».organized.Formation
+import CascadeMemory.Successor.COMMISSIONS.«B3-A10».histories.Ladder
 
 /-!
 # B3-A11 · Formation — admitted conditions, enabled responses and continuation, as one system

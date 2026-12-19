@@ -1,8 +1,8 @@
-import Research.PointDetermination
+import CascadeMemory.Successor.Research.PointDetermination
 import Cascade.Sufficiency
 import Cascade.Observation
 import Cascade.Assembly
-import Research.ProductPreSurgery
+import CascadeMemory.Successor.Research.ProductPreSurgery
 import Cascade.Relational
 import Mathlib.Order.Setoid.Basic
 import Mathlib.Basic.Rel

@@ -1,4 +1,4 @@
-import Research.B007.ReferentMore
+import CascadeMemory.Successor.Research.B007.ReferentMore
 
 /-!
 # B007 critic-5 on `ReferentMore`

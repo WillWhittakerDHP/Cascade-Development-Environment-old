@@ -1,6 +1,6 @@
 import Mathlib
-import COMMISSIONS.«B3-A09».inquiry.Experiments
-import Research.ClearingRead
+import CascadeMemory.Successor.COMMISSIONS.«B3-A09».inquiry.Experiments
+import CascadeMemory.Successor.Research.ClearingRead
 
 open ClearingRead (GroundStep.step)
 open ClearingRead.GroundStep (step)
@@ -288,7 +288,7 @@ theorem same_current_different_counterfactual :
 def cool : PX → PX
   | (_, d) => (false, d)
 
-theorem cool_iterate_fst (n : ℕ) (x : PX) : (cool^[n + 1] x).1 = false := by
+theorem cool_iterate_fst (n : ℕ) (x : PX) : (cool^[n + 1] x).1 = «false» := by
   rw [Function.iterate_succ_apply']
   obtain ⟨t, d⟩ := cool^[n] x
   rfl
@@ -410,7 +410,7 @@ def dT : DTest → Bool → Bool
   | .strong, _ => false
 
 theorem strong_state (y θ₀ θ : Bool) :
-    (θ₀, θ) ∈ run dr dT [(.strong, y)] diag ↔ θ₀ = y ∧ θ = false := by
+    (θ₀, θ) ∈ run dr dT [(.strong, y)] diag ↔ θ₀ = y ∧ θ = «false» := by
   rw [mem_run_diag_iff]; simp [reads, dr, dT, eff]
 
 /-- `strong` settles the original `θ` (its reading precedes its effect). -/
@@ -422,7 +422,7 @@ theorem strong_settles_original (y : Bool) :
 
 /-- After `strong`, the current `θ` is `0` whatever the original was. -/
 theorem strong_damages (y θ₀ θ : Bool) (h : (θ₀, θ) ∈ run dr dT [(.strong, y)] diag) :
-    θ = false := ((strong_state y θ₀ θ).1 h).2
+    θ = «false» := ((strong_state y θ₀ θ).1 h).2
 
 /-- …so after reading `1` the current is no longer the original. -/
 theorem strong_current_ne_original : (true, false) ∈ run dr dT [(.strong, true)] diag ∧

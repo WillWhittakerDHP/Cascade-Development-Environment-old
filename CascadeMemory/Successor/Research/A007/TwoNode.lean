@@ -1,4 +1,4 @@
-import Research.A007.Joint
+import CascadeMemory.Successor.Research.A007.Joint
 import Cascade.Assembly.JoinTree
 import Mathlib.Data.Stream.Defs
 
@@ -185,7 +185,7 @@ theorem constrained_carrier_breaks :
   refine ⟨fun x y => ⟨fun _ k hk => by cases k <;> simp [bside] at hk, fun _ => rfl⟩, ?_, ?_⟩
   · rintro ⟨x, ⟨hx, -⟩, he⟩
     simp only [Prod.mk.injEq] at he
-    have : x false = x true := hx
+    have : x false = x «true» := hx
     rw [he.1, he.2] at this
     exact Bool.false_ne_true this
   · refine ⟨(fun _ => false, fun _ => true), ⟨⟨rfl, nofun⟩, ⟨rfl, nofun⟩,

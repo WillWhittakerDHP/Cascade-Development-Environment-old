@@ -1,5 +1,5 @@
 import Mathlib
-import Research.EqvGenInvariant
+import CascadeMemory.Successor.Research.EqvGenInvariant
 
 /-!
 # One question under several descriptions (B052)
@@ -117,7 +117,7 @@ theorem name_per_reading_imp_some :
 /-- A reading with no compatible history imposes nothing on any demand
 quantified over its histories: every candidate passes it. -/
 theorem empty_reading_vacuous (r : Rd) (hr : IsEmpty (H r)) (c : C) :
-    ∀ h, c ∈ S r h := fun h => (hr.false h).elim
+    ∀ h, c ∈ S r h := fun h => (hr.«false» h).elim
 
 /-- One reading, two histories with survivors `{0}` and `{1}`: some component
 continues in every case, but none can be named even with the reading fixed. -/

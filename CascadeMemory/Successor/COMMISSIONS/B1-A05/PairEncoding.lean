@@ -1,6 +1,6 @@
 import Cascade.Support
 import Mathlib.Tactic
-import Research.B1B90.Relevance
+import CascadeMemory.Successor.Research.B1B90.Relevance
 
 open B1B90.Relevance (Determines determines_univ)
 open B1B90.Relevance.Diag (DD det_single ff not_det_empty)

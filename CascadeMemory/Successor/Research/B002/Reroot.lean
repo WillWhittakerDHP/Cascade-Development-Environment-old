@@ -1,4 +1,4 @@
-import Research.B002.CutTree
+import CascadeMemory.Successor.Research.B002.CutTree
 import Cascade.TreeFamily
 
 /-!
@@ -263,7 +263,7 @@ theorem amalg_own_plain (T : Tree α) {p : List ℕ} {u : Tree α} (hp : T.sub p
 is a local value and some compatible child value extends through the subtree. -/
 theorem one_edge (vals : List α) (c : α → α → Bool) (tv : List α) (tk : Forest α) (a : α) :
     (∃ x, (⟨vals, .cons c tv tk .nil⟩ : Tree α).Fits x ∧ x.1 = a) ↔
-      a ∈ vals ∧ ∃ b, (∃ l, (⟨tv, tk⟩ : Tree α).Fits (b, l)) ∧ c a b = true := by
+      a ∈ vals ∧ ∃ b, (∃ l, (⟨tv, tk⟩ : Tree α).Fits (b, l)) ∧ c a b = «true» := by
   constructor
   · rintro ⟨⟨a', L⟩, hx, rfl⟩
     cases L with

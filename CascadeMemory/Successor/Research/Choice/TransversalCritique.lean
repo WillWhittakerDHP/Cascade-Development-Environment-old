@@ -1,6 +1,6 @@
-import Research.Choice.Transversal
-import Research.A009.Characterize
-import Research.Choice.Beyond
+import CascadeMemory.Successor.Research.Choice.Transversal
+import CascadeMemory.Successor.Research.A009.Characterize
+import CascadeMemory.Successor.Research.Choice.Beyond
 
 open Choice.Beyond (PairCriterion)
 open B010.Comparisons (Settles)
@@ -168,7 +168,7 @@ theorem cantor_no_finite (B : Finset ℕ) : ¬ Sufficient (mentionSome cR) cT (�
   have h1 := hb (fun n => decide (n = m)) ⟨trivial, fun i hi => by
     have : i ≠ m := fun e => hm (e ▸ hi)
     simp [cT, this]⟩
-  have hb' : b = true := h0.2 fun _ => rfl
+  have hb' : b = «true» := h0.2 fun _ => rfl
   have := (h1.1 hb') m
   simp at this
 

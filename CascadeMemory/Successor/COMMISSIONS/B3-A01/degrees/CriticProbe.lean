@@ -3,8 +3,8 @@ import Cascade.Reference
 import Cascade.Reference.Varying
 import Cascade.Reference.Consequences
 import Cascade.Assembly
-import COMMISSIONS.«B3-A01».degrees.Attribution
-import COMMISSIONS.«B3-A01».degrees.StateOperations
+import CascadeMemory.Successor.COMMISSIONS.«B3-A01».degrees.Attribution
+import CascadeMemory.Successor.COMMISSIONS.«B3-A01».degrees.StateOperations
 
 open CascadeResearch.Reference (noAtoms)
 open CascadeResearch.StateOps (mirrors post)

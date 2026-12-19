@@ -1,5 +1,5 @@
-import Research.B022.Wholes
-import Research.B003.Refinement
+import CascadeMemory.Successor.Research.B022.Wholes
+import CascadeMemory.Successor.Research.B003.Refinement
 
 /-!
 # What an identification must leave behind so that it can be corrected

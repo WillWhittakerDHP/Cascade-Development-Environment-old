@@ -1,4 +1,4 @@
-import Research.RankedRuns.Basic
+import CascadeMemory.Successor.Research.RankedRuns.Basic
 
 /-!
 # A011 · Ranked runs: the two-report threshold between "changed" and "wrong"

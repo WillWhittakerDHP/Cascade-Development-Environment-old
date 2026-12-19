@@ -140,7 +140,7 @@ def Hhouse : FinHigraph 3 := FinHigraph.mk' 3 [[1, 2], [], []] [] [(1, 2)]
 def Ohouse : Org := ⟨3, Hhouse, fun x => if x.val = 1 then [0] else if x.val = 2 then [1] else []⟩
 
 theorem house_wf : (Iadj Ohouse).checkWF = true ∧ (Inon Ohouse).checkWF = true ∧
-    (Iadj Ohouse).checkQ qAdj = true ∧ (Inon Ohouse).checkQ qAdj = true := by decide
+    (Iadj Ohouse).checkQ qAdj = true ∧ (Inon Ohouse).checkQ qAdj = «true» := by decide
 
 /-- **The reference evaluator returns the two different verdicts** on the house. -/
 theorem house_run :

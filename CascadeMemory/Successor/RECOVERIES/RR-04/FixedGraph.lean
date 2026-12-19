@@ -1,7 +1,7 @@
 import Form.Check
 import Form.Witness
 import Form.Identity
-import RECOVERIES.RelevancePilot.HistoricalCounting
+import CascadeMemory.Successor.RECOVERIES.RelevancePilot.HistoricalCounting
 
 open Form.Pres.OneHolder (P)
 open BookIIAttachment (LVal)

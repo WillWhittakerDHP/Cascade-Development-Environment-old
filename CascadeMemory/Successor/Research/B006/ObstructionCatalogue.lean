@@ -1,6 +1,6 @@
-import Research.B005.RestrictionFutures
-import Research.B1B90.Transversal
-import Research.B1B90.Relevance
+import CascadeMemory.Successor.Research.B005.RestrictionFutures
+import CascadeMemory.Successor.Research.B1B90.Transversal
+import CascadeMemory.Successor.Research.B1B90.Relevance
 
 open B1B90.Relevance (Determines)
 

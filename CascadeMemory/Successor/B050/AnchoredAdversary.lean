@@ -1,5 +1,5 @@
-import B050.Certificate
-import Research.A009.Settle
+import CascadeMemory.Successor.B050.Certificate
+import CascadeMemory.Successor.Research.A009.Settle
 
 open A009.Settle
 open A009.Settle.Gap (R t)

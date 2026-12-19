@@ -1,5 +1,5 @@
 import Cascade.Sufficiency
-import Research.PointDetermination
+import CascadeMemory.Successor.Research.PointDetermination
 
 /-! RR-06, retrospective of the November 29 Supply investigation.
 A retained image need not determine the original or the admitted question.

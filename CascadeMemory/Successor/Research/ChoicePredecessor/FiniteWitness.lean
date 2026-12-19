@@ -1,7 +1,7 @@
 import Mathlib
-import Research.ChoicePredecessor.Basic
-import Research.Organized.ViabilityFiniteSuccessors
-import Research.Organized.RobustViability
+import CascadeMemory.Successor.Research.ChoicePredecessor.Basic
+import CascadeMemory.Successor.Research.Organized.ViabilityFiniteSuccessors
+import CascadeMemory.Successor.Research.Organized.RobustViability
 
 /-!
 # Choice-family predecessors and the finite-witness condition (B040)

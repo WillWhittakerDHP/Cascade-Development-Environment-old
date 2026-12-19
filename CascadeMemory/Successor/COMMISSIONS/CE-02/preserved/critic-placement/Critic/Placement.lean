@@ -1,6 +1,6 @@
 import Cascade.Reference.Varying
-import Research.Reference.NoAtoms
-import COMMISSIONS.«CE-02».preserved.«formal-placed-exists».Research.PlacedExists
+import CascadeMemory.Successor.Research.Reference.NoAtoms
+import CascadeMemory.Successor.COMMISSIONS.«CE-02».preserved.«formal-placed-exists».Research.PlacedExists
 
 open PlacedExists (Wnone PossibleAnsWhere possibleAnsWhere_sub)
 
@@ -31,13 +31,13 @@ def effA (A : Atoms) (W : World) : Atoms where
   reaches b Y ℓ := A.reaches b Y ℓ ∧ W.ex b = true
 
 theorem effA_holds (A : Atoms) (W : World) (k : Key) (b : Nat) :
-    (effA A W).holds k b ↔ A.holds k b ∧ W.ex b = true := by
+    (effA A W).holds k b ↔ A.holds k b ∧ W.ex b = «true» := by
   cases k <;> rfl
 
 /-- In a world meeting `dom` and `exist`, every referred-to bearer exists. -/
 theorem ref_ex {I : InputA} {W : World} (dom : ∀ d, W.ref d ∈ I.candOf d)
     (ex : ∀ d b, d < I.nDesc → W.ref d = some b → W.ex b = true) {d b : Nat}
-    (h : W.ref d = some b) : W.ex b = true := by
+    (h : W.ref d = some b) : W.ex b = «true» := by
   by_cases hd : d < I.nDesc
   · exact ex d b hd h
   · have := dom d
@@ -118,7 +118,7 @@ theorem pot_no : PossibleAnsOver {A0} I0 qEx .no :=
 theorem pe_not_no : ¬ PossibleAnsWhere PlacedExists {A0} I0 qEx .no := by
   rintro ⟨A, hA, W, -, hP, he⟩
   simp only [Set.mem_singleton_iff] at hA; subst hA
-  have h7 : W.ex 7 = true := hP 0 7 ⟨rfl, rfl⟩
+  have h7 : W.ex 7 = «true» := hP 0 7 ⟨rfl, rfl⟩
   simp [answerOfA, qEx, fsemA, h7] at he
 
 /-- (2) With "no place" in the family, placement ⇒ existence again allows no. -/
@@ -142,7 +142,7 @@ theorem pot_yes_I1 : PossibleAnsOver {A0} I1 qTT .yes :=
 theorem pe_none_I1 (a : Ans) : ¬ PossibleAnsWhere PlacedExists {A0} I1 qTT a := by
   rintro ⟨A, hA, W, hW, hP, -⟩
   simp only [Set.mem_singleton_iff] at hA; subst hA
-  have h7 : W.ex 7 = true := hP 0 7 ⟨rfl, rfl⟩
+  have h7 : W.ex 7 = «true» := hP 0 7 ⟨rfl, rfl⟩
   have hmem : (Fml.not (Fml.exists_ 7)) ∈ I1.constraints := by simp [I1]
   have := hW.cons _ hmem
   rw [fsemA, fsemA] at this

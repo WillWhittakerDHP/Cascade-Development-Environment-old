@@ -1,4 +1,4 @@
-import Research.CoherentIdentification
+import CascadeMemory.Successor.Research.CoherentIdentification
 
 /-!
 # Probes of card vp7t4e68 (B021, critic-2)

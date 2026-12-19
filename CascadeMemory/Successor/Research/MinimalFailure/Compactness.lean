@@ -1,4 +1,4 @@
-import Research.MinimalFailure.Basic
+import CascadeMemory.Successor.Research.MinimalFailure.Basic
 
 /-!
 # Compactness (B047, item 5)

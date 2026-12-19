@@ -1,4 +1,4 @@
-import Research.B019.UnionContainment
+import CascadeMemory.Successor.Research.B019.UnionContainment
 
 /-!
 # Union containment under the pair-identity law, and co-occurrence of answers
@@ -70,7 +70,7 @@ instance : PartialOrder N4 where
 
 instance : DecidableRel (α := N4) (· ≤ ·) := fun x y => inferInstanceAs (Decidable (le' x y = true))
 
-theorem le_iff (x y : N4) : x ≤ y ↔ le' x y = true := Iff.rfl
+theorem le_iff (x y : N4) : x ≤ y ↔ le' x y = «true» := Iff.rfl
 
 theorem C_lt_P : C ≤ P ∧ C ≠ P := ⟨rfl, by decide⟩
 

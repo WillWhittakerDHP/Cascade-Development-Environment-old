@@ -1,6 +1,6 @@
-import Research.A005.SchemaResolves
-import Research.B003.Refinement
-import Research.OutcomeCell
+import CascadeMemory.Successor.Research.A005.SchemaResolves
+import CascadeMemory.Successor.Research.B003.Refinement
+import CascadeMemory.Successor.Research.OutcomeCell
 
 open B003.Refinement (Confused)
 open B006.ExperimentOrder (cell)
@@ -231,7 +231,7 @@ abbrev o₁ : Bool × Bool → Bool := Prod.snd
 abbrev o₂ : Bool × Bool → Bool := fun _ => false
 
 theorem fld₁ (a c : Bool) : Fld (· ∈ Γ) (graph o₁) q a c := ⟨(a, c), trivial, rfl, rfl⟩
-theorem fld₂ (a : Bool) : Fld (· ∈ Γ) (graph o₂) q a false := ⟨(a, false), trivial, rfl, rfl⟩
+theorem fld₂ (a : Bool) : Fld (· ∈ Γ) (graph o₂) q a «false» := ⟨(a, false), trivial, rfl, rfl⟩
 
 /-- (b) The converse fails: `o₁` contributes, yet no outcome splits. -/
 theorem contributes_not_split :
@@ -247,7 +247,7 @@ theorem flags_do_not_determine_contributes :
     (¬ SomeSplit (· ∈ Γ) (graph o₂) q ∧ ¬ AllReduce (· ∈ Γ) (graph o₂) q ∧
       ¬ AllResolve (· ∈ Γ) (graph o₂) q ∧ Covers (· ∈ Γ) (graph o₂) q) ∧
     Contributes Γ s q o₁ ∧ ¬ Contributes Γ s q o₂ := by
-  have f₂ : ∀ c, Feasible (· ∈ Γ) (graph o₂) c → c = false := fun c ⟨_, _, h⟩ => h.symm
+  have f₂ : ∀ c, Feasible (· ∈ Γ) (graph o₂) c → c = «false» := fun c ⟨_, _, h⟩ => h.symm
   refine ⟨⟨contributes_not_split.2, fun h => ?_, fun h => absurd (h false false true
       (fld₁ false false) (fld₁ true false)) (by decide),
       fun a _ => ⟨false, fld₁ a false⟩⟩,

@@ -1,4 +1,4 @@
-import Research.B006.ExperimentOrder
+import CascadeMemory.Successor.Research.B006.ExperimentOrder
 
 /-!
 # B006 critic-1 probe of `B006.ExperimentOrder` (e5f31e4)

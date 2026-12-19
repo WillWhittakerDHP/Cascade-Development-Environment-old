@@ -1,4 +1,4 @@
-import Research.B064.PoolingCertificates
+import CascadeMemory.Successor.Research.B064.PoolingCertificates
 
 /-!
 # Additions: path cells are sufficient, not necessary; the mark is needed

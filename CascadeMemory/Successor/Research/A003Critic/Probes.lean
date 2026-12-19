@@ -3,8 +3,8 @@ import Organization.Indispensable
 import Organization.Integrated
 import Cascade.Assembly
 import Organization.Incidence
-import Research.A003.AssemblyOrder
-import Research.A003.CoParticipation
+import CascadeMemory.Successor.Research.A003.AssemblyOrder
+import CascadeMemory.Successor.Research.A003.CoParticipation
 
 open A003.AssemblyOrder (BinX Exact3 push2 tH Δ)
 open A003.CoParticipation (Trans' trans_of_difunctional)
@@ -74,13 +74,13 @@ exactness at `X'` fails at `((), true)` (an `f`-fibre-mate `true` of the realize
 compatible with `true`, which `Γ₂` excludes). -/
 theorem exact3_not_binX_nondeg :
     Exact3 f g Γ₁ Γ₂ K ∧ ¬ BinX f g Γ₁ K ∧
-      comp (comp (push2 f f (Δ Γ₁)) (push2 f g K)) (push2 g g (Δ Γ₂)) () false := by
+      comp (comp (push2 f f (Δ Γ₁)) (push2 f g K)) (push2 g g (Δ Γ₂)) () «false» := by
   refine ⟨?_, ?_, ?_⟩
   · intro x' y' hc
     obtain ⟨m, -, hS⟩ := hc
     obtain ⟨c, d, hc, hd, hcΓ, hcd⟩ := hS
-    have hc0 : c = false := hcΓ
-    have hy' : y' = false := by
+    have hc0 : c = «false» := hcΓ
+    have hy' : y' = «false» := by
       rw [← hd, ← hcd, hc0]; rfl
     subst hy'
     exact ⟨false, false, rfl, rfl, false, ⟨false, ⟨rfl, rfl⟩, rfl⟩, ⟨rfl, rfl⟩⟩
@@ -88,8 +88,8 @@ theorem exact3_not_binX_nondeg :
     obtain ⟨a, b, -, hb, hcomp⟩ :=
       h () true ⟨(), ⟨false, false, rfl, rfl, rfl, rfl⟩, ⟨true, true, rfl, rfl, rfl⟩⟩
     obtain ⟨n, ⟨hn, e⟩, hk⟩ := hcomp
-    have hn' : a = false := hn
-    have hb' : b = true := hb
+    have hn' : a = «false» := hn
+    have hb' : b = «true» := hb
     have hk' : n = b := hk
     rw [← e, hn'] at hk'
     rw [hb'] at hk'

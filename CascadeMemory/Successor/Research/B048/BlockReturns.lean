@@ -1,4 +1,4 @@
-import Research.B048.OrderedCuts
+import CascadeMemory.Successor.Research.B048.OrderedCuts
 
 /-!
 # B048 · Blocks of shared occurrences and possible joint returns

@@ -1,4 +1,4 @@
-import Research.TwoBranchMeter.Basic
+import CascadeMemory.Successor.Research.TwoBranchMeter.Basic
 
 /-!
 # Two-branch meter at rate `1/2`: the self-updating record

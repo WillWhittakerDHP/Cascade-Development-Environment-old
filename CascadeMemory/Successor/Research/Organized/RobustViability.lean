@@ -1,4 +1,4 @@
-import COMMISSIONS.«B3-A08».organized.Formation
+import CascadeMemory.Successor.COMMISSIONS.«B3-A08».organized.Formation
 
 /-!
 # Controller-input, nature-response viability

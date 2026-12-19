@@ -154,7 +154,7 @@ instance {M : Type} (D : Set M) (e : M → Prop) [∀ m, Decidable (m ∈ D)] [D
     (m : M) : Decidable (m ∈ restrict D e) :=
   inferInstanceAs (Decidable (m ∈ D ∧ e m))
 
-theorem mem_Γ {org : Org} {m : Inside × Outside} : m ∈ Γ org ↔ lawful org m = true := Iff.rfl
+theorem mem_Γ {org : Org} {m : Inside × Outside} : m ∈ Γ org ↔ lawful org m = «true» := Iff.rfl
 
 theorem mem_restrict_Γ {org : Org} {e : Inside × Outside → Prop} {m : Inside × Outside} :
     m ∈ restrict (Γ org) e ↔ lawful org m = true ∧ e m := Iff.rfl
@@ -176,7 +176,7 @@ theorem every_inside_admitted (org : Org) (x : Inside) :
 
 theorem faults_admitted :
     (xs 0 .loose .blocked .charged, ⟨true, true⟩) ∈ Γ orgOut ∧
-      allPartsOK (xs 0 .loose .blocked .charged) = false := by decide
+      allPartsOK (xs 0 .loose .blocked .charged) = «false» := by decide
 
 /-! ## 1. One exterior reading, different hidden answers -/
 
@@ -207,7 +207,7 @@ theorem trap_not_identified :
 condition and the trap's seal. -/
 theorem test_quiet_settles :
     Field.Determined (restrict (Γ orgOut) (ev true false)) (isolates orgOut ∘ Prod.fst) true ∧
-      Field.Determined (restrict (Γ orgOut) (ev true false)) (trapSealed ∘ Prod.fst) true := by
+      Field.Determined (restrict (Γ orgOut) (ev true false)) (trapSealed ∘ Prod.fst) «true» := by
   refine ⟨⟨⟨(xs 2 .seated .clear .charged, ⟨true, false⟩), by decide⟩, ?_⟩,
     ⟨⟨(xs 2 .seated .clear .charged, ⟨true, false⟩), by decide⟩, ?_⟩⟩ <;>
   · rintro ⟨x, y⟩ hm
@@ -282,7 +282,7 @@ exact-detection supply. -/
 theorem limit_negative_open_positive_settled :
     Field.Underdetermined (restrict (ΓLimit orgOut) (ev true false)) (isolates orgOut ∘ Prod.fst) ∧
       Field.Determined (restrict (ΓLimit orgOut) (ev true true)) (isolates orgOut ∘ Prod.fst)
-        false := by
+        «false» := by
   refine ⟨⟨(xs 0 .seated .clear .charged, ⟨true, false⟩), by decide,
       (xs 2 .seated .clear .charged, ⟨true, false⟩), by decide, by decide⟩,
     ⟨(xs 0 .seated .clear .charged, ⟨true, true⟩), by decide⟩, ?_⟩
@@ -299,7 +299,7 @@ closed" fails; only one direction holds (for `orgOut`). -/
 theorem all_closed_rule_fails :
     isolates orgOut (xs 2 .seated .clear .quiet) = true ∧
       allClosed (xs 2 .seated .clear .quiet) = false ∧
-      ∀ x, allClosed x = true → isolates orgOut x = true := by decide
+      ∀ x, allClosed x = true → isolates orgOut x = «true» := by decide
 
 /-- **Locally acceptable parts need not make an acceptable whole; the same part values give
 different whole answers under different organizations.** -/
@@ -308,7 +308,7 @@ theorem organization_decides :
       allPartsOK (xs 2 .seated .clear .quiet) = true ∧
       isolates orgIn (xs 2 .seated .clear .quiet) = false ∧
       isolates orgOut (xs 1 .seated .blocked .quiet) = true ∧
-      allPartsOK (xs 1 .seated .blocked .quiet) = false := by decide
+      allPartsOK (xs 1 .seated .blocked .quiet) = «false» := by decide
 
 /-! ## 5. Bridge to `Assembly.field_of_amalg`, and its scoped obstruction -/
 

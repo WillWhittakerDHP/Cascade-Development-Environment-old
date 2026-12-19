@@ -1,4 +1,4 @@
-import Research.LinearTargetRecovery
+import CascadeMemory.Successor.Research.LinearTargetRecovery
 
 /-!
 # Dated linear target recovery over `ℝ`: the all-or-nothing dichotomy and two examples

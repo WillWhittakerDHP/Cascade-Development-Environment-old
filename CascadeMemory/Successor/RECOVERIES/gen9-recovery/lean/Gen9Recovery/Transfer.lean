@@ -3,7 +3,7 @@ import Cascade.Family
 import Cascade.Verdict
 import Cascade.Relational
 import Mathlib.Tactic.FinCases
-import COMMISSIONS.«B3-A07».attribution.Correspondence
+import CascadeMemory.Successor.COMMISSIONS.«B3-A07».attribution.Correspondence
 import Organization.Lift
 
 open Cascade.Relational.Separations (f)

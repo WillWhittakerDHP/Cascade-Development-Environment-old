@@ -1,6 +1,6 @@
 import Form.Witness
 import Form.LeafClaim
-import RECOVERIES.RelevancePilot.HistoricalCounting
+import CascadeMemory.Successor.RECOVERIES.RelevancePilot.HistoricalCounting
 
 open BookIIAttachment (LVal)
 
@@ -59,7 +59,7 @@ theorem relabelOK_of {V : List Nat} (h : relabelB Pf Pc κ V = true) : RelabelOK
     · exact ⟨h.1.1, h.1.2, by simpa using h.2⟩
 
 theorem lic_trivial (hc : Pc.closedB = []) (hx : Pc.excluded = []) (oa oc : Option Nat) :
-    Pc.lic oa oc = true := by
+    Pc.lic oa oc = «true» := by
   simp [Pres.lic, Pres.excl, hc, hx]
 
 theorem relabel_den {V : List Nat} (ok : RelabelOK Pf Pc κ V) (hG : Pf.Completes G) {x a : Nat} (hx : x ∈ V)

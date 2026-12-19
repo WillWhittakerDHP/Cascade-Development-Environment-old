@@ -1,4 +1,4 @@
-import Research.B033.Placement
+import CascadeMemory.Successor.Research.B033.Placement
 
 /-!
 # Placement: the exact sense of "only a presupposed condition is established" (critic of m7an829z)

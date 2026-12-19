@@ -1,4 +1,4 @@
-import Research.HorizonSimulation.Examples
+import CascadeMemory.Successor.Research.HorizonSimulation.Examples
 
 /-!
 # Impossibility certificates (B068, target 6)

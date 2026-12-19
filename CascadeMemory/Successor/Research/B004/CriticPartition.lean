@@ -1,4 +1,4 @@
-import Research.B004.PartitionDecomposition
+import CascadeMemory.Successor.Research.B004.PartitionDecomposition
 import Mathlib.Data.Set.Finite.Lattice
 
 /-!

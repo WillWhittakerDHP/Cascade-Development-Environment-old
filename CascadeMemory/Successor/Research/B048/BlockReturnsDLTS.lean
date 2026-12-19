@@ -1,5 +1,5 @@
-import Research.B048.BlockReturns
-import Research.A010.Designation
+import CascadeMemory.Successor.Research.B048.BlockReturns
+import CascadeMemory.Successor.Research.A010.Designation
 
 /-!
 # B048 · Bridge to deterministic runs (A010 `JointReturns` / `CompReturns`)

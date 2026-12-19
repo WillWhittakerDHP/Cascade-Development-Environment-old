@@ -1,6 +1,6 @@
 import Mathlib
-import Research.WindowGluing
-import Research.B026.Factor
+import CascadeMemory.Successor.Research.WindowGluing
+import CascadeMemory.Successor.Research.B026.Factor
 
 /-!
 # B047 — free realization for compatible families with finite local sets (vfy3sx8t, conj. 1)

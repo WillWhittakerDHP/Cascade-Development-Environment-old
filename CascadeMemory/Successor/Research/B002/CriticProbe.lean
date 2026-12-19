@@ -1,4 +1,4 @@
-import Research.B002.CutTree
+import CascadeMemory.Successor.Research.B002.CutTree
 
 /-! Critic probes for B002 cut claim (critic-1). -/
 

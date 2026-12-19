@@ -1,4 +1,4 @@
-import Research.HiddenRouteCap
+import CascadeMemory.Successor.Research.HiddenRouteCap
 
 /-! # Examples for the exact hidden-member cap
 

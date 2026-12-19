@@ -1,4 +1,4 @@
-import RECOVERIES.RelevancePilot.HistoricalCounting
+import CascadeMemory.Successor.RECOVERIES.RelevancePilot.HistoricalCounting
 
 open Form Form.Pres BookIIAttachment BookIIQ BookIIR
 namespace RelevancePilot
@@ -13,7 +13,7 @@ def eraseLocal : LF → LF
   | .feat a => .feat a
   | .under x => .under x
 
-theorem eraseLocal_free (p : LF) : (eraseLocal p).edgeFree = true := by
+theorem eraseLocal_free (p : LF) : (eraseLocal p).edgeFree = «true» := by
   induction p <;> simp_all [eraseLocal, LF.edgeFree]
 
 theorem eraseLocal_sound {G : Comp} (h : G.E = []) (P : Pres) (w : LVal) (l : Nat) (p : LF) :
@@ -31,7 +31,7 @@ def eraseInc : QF → QF
   | .route s t n => .route s t n
   | .ex x => .ex x
 
-theorem eraseInc_free (p : QF) : (eraseInc p).edgeFree = true := by
+theorem eraseInc_free (p : QF) : (eraseInc p).edgeFree = «true» := by
   induction p <;> simp_all [eraseInc, QF.edgeFree, eraseLocal_free]
 
 theorem eraseInc_sound {G : Comp} (h : G.E = []) (P : Pres) (w : LVal) (p : QF) :

@@ -1,7 +1,7 @@
 import Cascade.Sufficiency
 import Cascade.Observation
-import Research.B022.Readings
-import Research.B022.Correction
+import CascadeMemory.Successor.Research.B022.Readings
+import CascadeMemory.Successor.Research.B022.Correction
 
 open CascadeResearch.Wholes (pool)
 open B003.Refinement (resolves_pair_iff_kernel)

@@ -1,4 +1,4 @@
-import Research.B045.WarrantedDates
+import CascadeMemory.Successor.Research.B045.WarrantedDates
 
 /-!
 # Forgetting a report when only observable facts can be learned

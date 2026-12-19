@@ -1,4 +1,4 @@
-import Research.DivisionSelection
+import CascadeMemory.Successor.Research.DivisionSelection
 
 /-!
 # Critique of frrc6eg7 (B057 critic-1): division by selection

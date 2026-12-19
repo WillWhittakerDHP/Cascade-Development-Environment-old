@@ -1,5 +1,5 @@
-import COMMISSIONS.«B3-A13».state.Change
-import COMMISSIONS.«B3-A13».state.Bridge
+import CascadeMemory.Successor.COMMISSIONS.«B3-A13».state.Change
+import CascadeMemory.Successor.COMMISSIONS.«B3-A13».state.Bridge
 
 open B3A13.Change (before lawful present)
 

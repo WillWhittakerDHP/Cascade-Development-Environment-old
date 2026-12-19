@@ -1,6 +1,6 @@
 import Mathlib
-import Research.WindowGluing
-import Research.B026.Recon
+import CascadeMemory.Successor.Research.WindowGluing
+import CascadeMemory.Successor.Research.B026.Recon
 
 /-!
 # B026 — gluing factors into a carrier condition and a free-realization condition

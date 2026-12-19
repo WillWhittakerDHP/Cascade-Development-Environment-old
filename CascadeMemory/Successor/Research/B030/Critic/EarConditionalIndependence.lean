@@ -1,4 +1,4 @@
-import Research.B030.JoinInterface
+import CascadeMemory.Successor.Research.B030.JoinInterface
 
 /-!
 # The ear conditions are one conditional independence (B030 critic-1)

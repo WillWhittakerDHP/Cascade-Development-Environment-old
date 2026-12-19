@@ -1,4 +1,4 @@
-import Research.EntryLedger
+import CascadeMemory.Successor.Research.EntryLedger
 
 /-!
 # Entry ledgers at bounded depth

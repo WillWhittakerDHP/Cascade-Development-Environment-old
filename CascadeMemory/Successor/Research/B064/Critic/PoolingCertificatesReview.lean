@@ -1,6 +1,6 @@
-import Research.B064.PoolingCertificates
-import Research.B064.Additions
-import Research.PoolingChoices
+import CascadeMemory.Successor.Research.B064.PoolingCertificates
+import CascadeMemory.Successor.Research.B064.Additions
+import CascadeMemory.Successor.Research.PoolingChoices
 
 /-!
 # Critic probes for zysrx2x6 (B064)

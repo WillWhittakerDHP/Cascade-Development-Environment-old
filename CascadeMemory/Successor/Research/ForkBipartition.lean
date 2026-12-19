@@ -1,4 +1,4 @@
-import Research.AdaptiveRounds
+import CascadeMemory.Successor.Research.AdaptiveRounds
 
 /-!
 # A fork's branches can always be grouped into two incompatible parts

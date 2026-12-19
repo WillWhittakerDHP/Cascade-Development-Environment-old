@@ -1,5 +1,5 @@
-import Research.B048.UnavoidableCuts
-import Research.B048.TwoPartReturn
+import CascadeMemory.Successor.Research.B048.UnavoidableCuts
+import CascadeMemory.Successor.Research.B048.TwoPartReturn
 
 /-!
 # B048 · Separating the grades of warrant for a joint return

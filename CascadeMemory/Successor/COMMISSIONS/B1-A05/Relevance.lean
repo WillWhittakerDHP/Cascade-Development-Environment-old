@@ -1,7 +1,7 @@
 import Cascade.Support
 import Mathlib.Data.Finset.Basic
 import Mathlib.Tactic
-import Research.B1B90.Relevance
+import CascadeMemory.Successor.Research.B1B90.Relevance
 
 /-!
 # B1-A05 — question relevance: single-flip relevance, least determining sets, per-instance gates
@@ -87,7 +87,7 @@ namespace Or2
 /-- Both instances fixed `true` by their contracts. -/
 def K : Fin 2 → Bool → Prop := fun _ b => b = true
 
-theorem faithful_iff (σ₀ : Fin 2 → Bool) : (∃ τ, Within K τ ∧ B1B90.Relevance.Or2.ff τ = B1B90.Relevance.Or2.ff σ₀) ↔ B1B90.Relevance.Or2.ff σ₀ = true := by
+theorem faithful_iff (σ₀ : Fin 2 → Bool) : (∃ τ, Within K τ ∧ B1B90.Relevance.Or2.ff τ = B1B90.Relevance.Or2.ff σ₀) ↔ B1B90.Relevance.Or2.ff σ₀ = «true» := by
   constructor
   · rintro ⟨τ, hτ, he⟩
     rw [← he]; simp [B1B90.Relevance.Or2.ff, show τ 0 = true from hτ 0]

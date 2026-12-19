@@ -1,6 +1,6 @@
 import Mathlib
-import Research.PatternLadder
-import Research.PatternLadderSeparations
+import CascadeMemory.Successor.Research.PatternLadder
+import CascadeMemory.Successor.Research.PatternLadderSeparations
 
 /-! Critic probes for akn89d8z: rung inclusions the card's ladder wording presupposes,
 the r = 0 degenerate case, and that the empty description is admitted. -/

@@ -1,4 +1,4 @@
-import Research.Organized.SplittingClosure
+import CascadeMemory.Successor.Research.Organized.SplittingClosure
 
 /-!
 # The product hull test for relative splitting

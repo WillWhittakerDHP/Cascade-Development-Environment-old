@@ -1,4 +1,4 @@
-import Research.B005.ImageRetention
+import CascadeMemory.Successor.Research.B005.ImageRetention
 
 /-!
 # B005 critic-2 probe on ImageRetention: the nonempty-survivor field-update separation is degenerate

@@ -1,7 +1,7 @@
-import COMMISSIONS.«B3-A10».histories.Ladder
-import COMMISSIONS.«B3-A10».histories.Clocks
-import COMMISSIONS.«B3-A10».histories.Records
-import COMMISSIONS.«B3-A10».histories.Revision
+import CascadeMemory.Successor.COMMISSIONS.«B3-A10».histories.Ladder
+import CascadeMemory.Successor.COMMISSIONS.«B3-A10».histories.Clocks
+import CascadeMemory.Successor.COMMISSIONS.«B3-A10».histories.Records
+import CascadeMemory.Successor.COMMISSIONS.«B3-A10».histories.Revision
 
 open CascadeResearch.Histories (proj_of_all)
 
@@ -415,7 +415,7 @@ def entries : List (H → Prop) := [fun h => h.2 = false, fun h => h.1 = true]
 theorem tokenwise_correction_keeps :
     Field (famL (entries.set 1 (fun h => h.1 = false))) Prod.snd = {false} ∧
       Field (famL (entries.set 1 (fun h => h.1 = false))) Prod.fst = {false} := by
-  have mem : ∀ h : H, (∀ c ∈ entries.set 1 (fun h => h.1 = false), c h) ↔ h.2 = false ∧ h.1 = false := by
+  have mem : ∀ h : H, (∀ c ∈ entries.set 1 (fun h => h.1 = false), c h) ↔ h.2 = false ∧ h.1 = «false» := by
     intro h; simp [entries]
   constructor
   · exact field_pin _ _ _ (false, false) ((mem _).2 ⟨rfl, rfl⟩) rfl fun h hh => ((mem h).1 hh).1
@@ -459,7 +459,7 @@ theorem per_input_deadlock :
   constructor
   · rw [formed_conservative_iff]
     rintro x hx ⟨-, hd⟩
-    have hx' : x = false := hx
+    have hx' : x = «false» := hx
     subst hx'
     exact hd true true ⟨rfl, rfl, rfl⟩
   · intro h

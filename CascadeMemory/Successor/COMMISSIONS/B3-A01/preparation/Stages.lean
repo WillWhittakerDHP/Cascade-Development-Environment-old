@@ -1,4 +1,4 @@
-import COMMISSIONS.«B3-A01».preparation.Present
+import CascadeMemory.Successor.COMMISSIONS.«B3-A01».preparation.Present
 import Pinned.BookIIIPreparation.BookIII.Source.Coordinates
 
 /-!
@@ -176,7 +176,7 @@ def bodyAt (r : Replaced) : Fin 2 → Fin 2 := fun stage => if stage = 1 ∧ r =
 def sameBody (r : Replaced) : Bool := bodyAt r 0 == bodyAt r 1
 
 /-- **Same body exactly when the occupant was not replaced.** -/
-theorem same_body_iff_no_replacement (r : Replaced) : sameBody r = true ↔ r = false := by
+theorem same_body_iff_no_replacement (r : Replaced) : sameBody r = true ↔ r = «false» := by
   cases r <;> decide
 
 /-- **Without dated evidence the body question is open** although the socket question is settled. -/
@@ -263,7 +263,7 @@ theorem readings_agree_of_no_replacement (h : SocketLog) (hr : h.occupant 0 = h.
 the new one does not.  A report about "the valve" registered to the socket does not say which reading it has;
 the reading is a datum of the record. -/
 theorem readings_differ_under_replacement :
-    ∃ h : SocketLog, leaksAt h 0 = true ∧ leaksAt h 1 = false :=
+    ∃ h : SocketLog, leaksAt h 0 = true ∧ leaksAt h 1 = «false» :=
   ⟨⟨fun s => s, fun b => b == 0⟩, by decide, by decide⟩
 
 open CascadePositive.DirectionPersistence in

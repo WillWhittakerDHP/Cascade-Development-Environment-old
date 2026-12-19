@@ -1,7 +1,7 @@
 import Mathlib.Data.Set.Image
 import Mathlib.Data.Fin.VecNotation
 import Mathlib.Tactic.Common
-import Research.WindowGluing
+import CascadeMemory.Successor.Research.WindowGluing
 
 /-!
 # The least local-conjunction superset is the greatest family with the same local projections

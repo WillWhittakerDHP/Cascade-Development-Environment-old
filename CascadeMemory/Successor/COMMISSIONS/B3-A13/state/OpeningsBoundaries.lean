@@ -1,4 +1,4 @@
-import COMMISSIONS.«B3-A13».state.Openings
+import CascadeMemory.Successor.COMMISSIONS.«B3-A13».state.Openings
 
 open B3A13.Change (before lawful present)
 

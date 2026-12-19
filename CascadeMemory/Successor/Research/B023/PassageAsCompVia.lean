@@ -1,4 +1,4 @@
-import Research.B023.MiddlePassage
+import CascadeMemory.Successor.Research.B023.MiddlePassage
 
 /-!
 # B023 critic-1: the through-passage fact is an iterated release composition

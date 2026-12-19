@@ -1,6 +1,6 @@
-import Research.A009.Characterize
-import Research.Choice.Transversal
-import Research.RelativeSplitThreeCoords
+import CascadeMemory.Successor.Research.A009.Characterize
+import CascadeMemory.Successor.Research.Choice.Transversal
+import CascadeMemory.Successor.Research.RelativeSplitThreeCoords
 
 
 open Choice.Transversal (Breaks)

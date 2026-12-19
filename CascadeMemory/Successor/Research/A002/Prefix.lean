@@ -1,4 +1,4 @@
-import Research.A002.Exact
+import CascadeMemory.Successor.Research.A002.Exact
 
 /-!
 # A002 follow-up — prefix extensions, cell-preserving extensions, and the exact criterion on all of S's blobs
@@ -200,7 +200,7 @@ theorem cpListed_sound {S : Spec} {I : Input} {q : Question} (h : cpListed S I q
 
 /-- The cell question of the control, unstable over listing extensions (`Conv.cell_unstable`), is
 stable over cell-preserving ones and so marked. -/
-theorem cell_cpListed : cpListed Conv.S Conv.Ic Conv.qCell = true := by
+theorem cell_cpListed : cpListed Conv.S Conv.Ic Conv.qCell = «true» := by
   have : relevantKeysC Conv.Ic.toA Conv.qCell = [.constituent 3] := by
     simp [relevantKeysC, ckeys, Conv.qCell, Conv.Ic, Input.toA]
   unfold cpListed; rw [this]; decide
@@ -359,7 +359,7 @@ theorem verdict_agree_cp (S : Spec) (I : Input) (q : Question)
     by_cases hbS : b ∈ S.bs
     · simp [extendCP, hbS]
     · have hU : b ∈ unlistedCands S I := mem_unlistedCands.2 ⟨hb, hbS⟩
-      have hsome : (α b).isSome = true := by
+      have hsome : (α b).isSome = «true» := by
         rw [mem_extendCP] at hbα
         rcases hbα with h | h
         · exact absurd h hbS

@@ -1,4 +1,4 @@
-import Research.B005.HullAccount
+import CascadeMemory.Successor.Research.B005.HullAccount
 
 /-!
 # B005 critic-3: finiteness is needed in `hullDecides_iff_unique`; every upper set is an `Excludes`

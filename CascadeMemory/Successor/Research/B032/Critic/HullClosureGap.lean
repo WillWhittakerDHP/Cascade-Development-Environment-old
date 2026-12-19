@@ -1,4 +1,4 @@
-import Research.B032.Interface
+import CascadeMemory.Successor.Research.B032.Interface
 
 /-!
 # Hull over local cells is not closure (critic probe for pe33fbfv)

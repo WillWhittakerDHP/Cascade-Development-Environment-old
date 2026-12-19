@@ -5,8 +5,8 @@ import Cascade.Assembly
 import Cascade.Relational
 import Cascade.Approximation
 import Cascade.Bracket
-import Research.ProductPreSurgery
-import Research.PointDetermination
+import CascadeMemory.Successor.Research.ProductPreSurgery
+import CascadeMemory.Successor.Research.PointDetermination
 
 open B1B91Lex (prodS)
 

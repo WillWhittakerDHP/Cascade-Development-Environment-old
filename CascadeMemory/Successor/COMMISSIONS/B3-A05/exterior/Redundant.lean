@@ -1,7 +1,7 @@
 import Cascade.Assembly
 import Cascade.Abstraction
 import Mathlib.Data.Fintype.Prod
-import COMMISSIONS.«B3-A05».exterior.Drain
+import CascadeMemory.Successor.COMMISSIONS.«B3-A05».exterior.Drain
 
 /-!
 # Revised model after critique: a seal and a check valve in series (B3-A05, on N-r2)
@@ -114,11 +114,11 @@ theorem isolates_not_partwise :
         (e : Sewer → Bool), ∀ x : Inside,
         isolates orgOut x = (a x.depth && b x.check && c x.plug && d x.vent && e x.sewer) := by
   rintro ⟨a, b, c, d, e, h⟩
-  have h1 : (a 0 && b .closes && c .seated && d .clear && e .quiet) = true := by
+  have h1 : (a 0 && b .closes && c .seated && d .clear && e .quiet) = «true» := by
     exact (h (xs 0 .closes .seated .clear .quiet)).symm.trans (by decide : isolates orgOut (xs 0 .closes .seated .clear .quiet) = true)
-  have h2 : (a 2 && b .stuck && c .seated && d .clear && e .quiet) = true := by
+  have h2 : (a 2 && b .stuck && c .seated && d .clear && e .quiet) = «true» := by
     exact (h (xs 2 .stuck .seated .clear .quiet)).symm.trans (by decide : isolates orgOut (xs 2 .stuck .seated .clear .quiet) = true)
-  have h3 : (a 0 && b .stuck && c .seated && d .clear && e .quiet) = false := by
+  have h3 : (a 0 && b .stuck && c .seated && d .clear && e .quiet) = «false» := by
     exact (h (xs 0 .stuck .seated .clear .quiet)).symm.trans (by decide : isolates orgOut (xs 0 .stuck .seated .clear .quiet) = false)
   simp only [Bool.and_eq_true] at h1 h2
   rw [h1.1.1.1.1, h2.1.1.1.2, h1.1.1.2, h1.1.2, h1.2] at h3
@@ -185,7 +185,7 @@ theorem valve_observation_resolves :
         (trapSealed ∘ Prod.fst) ∧
       Field.Determined
         (restrict (Γ orgOut) (fun m => ev true false m ∧ m.1.check = .stuck))
-        (trapSealed ∘ Prod.fst) true := by
+        (trapSealed ∘ Prod.fst) «true» := by
   refine ⟨⟨(xs 0 .closes .seated .clear .charged, ⟨true, false⟩), by decide,
       (xs 2 .closes .seated .clear .charged, ⟨true, false⟩), by decide, by decide⟩,
     ⟨⟨(xs 2 .stuck .seated .clear .charged, ⟨true, false⟩), by decide⟩, ?_⟩⟩
@@ -206,7 +206,7 @@ positive still settles its failure. -/
 theorem limit_asymmetry :
     Field.Underdetermined (restrict (ΓLimit orgOut) (ev true false)) (isolates orgOut ∘ Prod.fst) ∧
       Field.Determined (restrict (ΓLimit orgOut) (ev true true)) (isolates orgOut ∘ Prod.fst)
-        false := by
+        «false» := by
   refine ⟨⟨(xs 0 .stuck .seated .clear .charged, ⟨true, false⟩), by decide,
       (xs 2 .closes .seated .clear .charged, ⟨true, false⟩), by decide, by decide⟩,
     ⟨⟨(xs 0 .stuck .seated .clear .charged, ⟨true, true⟩), by decide⟩, ?_⟩⟩
@@ -218,7 +218,7 @@ theorem limit_asymmetry :
 theorem all_closed_rule_fails :
     (∀ x, allClosed x = true → isolates orgOut x = true) ∧
       isolates orgOut (xs 0 .closes .seated .blocked .quiet) = true ∧
-      allClosed (xs 0 .closes .seated .blocked .quiet) = false := by decide
+      allClosed (xs 0 .closes .seated .blocked .quiet) = «false» := by decide
 
 /-- Locally acceptable parts suffice for isolation under one organization and not under another;
 a locally faulty assembly can isolate. -/
@@ -227,7 +227,7 @@ theorem organization_decides :
       allPartsOK (xs 2 .closes .seated .clear .quiet) = true ∧
       isolates orgIn (xs 2 .closes .seated .clear .quiet) = false ∧
       isolates orgOut (xs 0 .closes .seated .blocked .quiet) = true ∧
-      allPartsOK (xs 0 .closes .seated .blocked .quiet) = false := by decide
+      allPartsOK (xs 0 .closes .seated .blocked .quiet) = «false» := by decide
 
 /-! ## 5. The bridge to `field_of_amalg` depends on where the act is placed -/
 
@@ -320,7 +320,7 @@ theorem later_needs_tolerance :
       Field.Underdetermined (restrict (ΓLater orgOut) (evL true false)) (isolatesLater orgOut) ∧
       Field.Determined
         (restrict (ΓLater orgOut) (fun m => evL true false m ∧ trapOK m.1.1 = true))
-        (isolatesLater orgOut) true := by
+        (isolatesLater orgOut) «true» := by
   have w : ((xs 2 .closes .seated .clear .charged, (2 : Depth)), (⟨true, false⟩ : Outside)) ∈
       restrict (ΓLater orgOut) (evL true false) := by decide
   refine ⟨⟨⟨_, w⟩, ?_⟩,

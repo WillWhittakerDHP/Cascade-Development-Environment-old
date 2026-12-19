@@ -1,4 +1,4 @@
-import Research.B005.WithdrawalSurvival
+import CascadeMemory.Successor.Research.B005.WithdrawalSurvival
 
 /-!
 # B005 critic-2 probes on WithdrawalSurvival: which hypotheses are needed

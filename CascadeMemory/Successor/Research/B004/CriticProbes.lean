@@ -1,4 +1,4 @@
-import Research.B004.ResidualCorrespondence
+import CascadeMemory.Successor.Research.B004.ResidualCorrespondence
 
 /-!
 # B004 critic-1 probes on the formal-b004-overlap candidate (commit 6058772)

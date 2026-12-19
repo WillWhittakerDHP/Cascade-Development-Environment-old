@@ -1,7 +1,7 @@
 import Mathlib.Data.Fin.Basic
 import Mathlib.Tactic
-import COMMISSIONS.«B3-A13».state.Replacement
-import COMMISSIONS.«B3-A13».state.ChangeReplacementBoundaries
+import CascadeMemory.Successor.COMMISSIONS.«B3-A13».state.Replacement
+import CascadeMemory.Successor.COMMISSIONS.«B3-A13».state.ChangeReplacementBoundaries
 
 open B3A13.Replacement (Config install repair repairRole roleState)
 

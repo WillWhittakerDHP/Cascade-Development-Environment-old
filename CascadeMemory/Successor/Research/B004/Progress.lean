@@ -1,4 +1,4 @@
-import Research.B004.ResidualCorrespondence
+import CascadeMemory.Successor.Research.B004.ResidualCorrespondence
 
 /-!
 # B004 — progress by breaking obstructions; the k-witnessed hierarchy; three progress measures
@@ -96,9 +96,9 @@ theorem breaksSomeIn_partIssue_iff (hAO : Nonempty A ∨ Nonempty O) (Γ : Set M
     have hM : IsEmpty M := ⟨fun m => hA ⟨q m⟩⟩
     constructor
     · rintro ⟨S, -, -, -, ho⟩
-      exact absurd ⟨Classical.arbitrary O, fun w _ => (hM.false w).elim⟩ ho
+      exact absurd ⟨Classical.arbitrary O, fun w _ => (hM.«false» w).elim⟩ ho
     · rintro ⟨x, -⟩
-      exact (hM.false x).elim
+      exact (hM.«false» x).elim
 
 /-- **P1, absolute form.** -/
 theorem breaksSome_partIssue_iff [Nonempty A] (Γ : Set M) (q : M → A) (o : M → O) :

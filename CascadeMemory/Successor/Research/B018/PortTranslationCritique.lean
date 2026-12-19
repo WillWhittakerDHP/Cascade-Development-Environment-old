@@ -1,4 +1,4 @@
-import Research.B018.PortTranslation
+import CascadeMemory.Successor.Research.B018.PortTranslation
 
 /-!
 # B018 critic-1: checks on the pressure-report translation account (cv6sa43z)

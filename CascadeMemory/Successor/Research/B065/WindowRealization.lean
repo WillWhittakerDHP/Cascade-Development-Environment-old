@@ -1,4 +1,4 @@
-import Research.WindowCofinality
+import CascadeMemory.Successor.Research.WindowCofinality
 
 /-!
 # B065 — exact realization of compatible window families

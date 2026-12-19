@@ -1,4 +1,4 @@
-import Research.B006.CriticGrounds
+import CascadeMemory.Successor.Research.B006.CriticGrounds
 
 open Corpus.Withdrawal (LabelLoss.R rBase rPrem rR)
 open Corpus.Withdrawal.LabelLoss (R Resp)

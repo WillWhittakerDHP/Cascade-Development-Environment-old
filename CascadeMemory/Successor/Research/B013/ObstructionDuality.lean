@@ -1,4 +1,4 @@
-import Research.B012.WitnessBound
+import CascadeMemory.Successor.Research.B012.WitnessBound
 
 open B004.Progress (KWitnessed)
 

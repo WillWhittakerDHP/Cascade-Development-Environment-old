@@ -1,4 +1,4 @@
-import Research.HiddenRouteCapExamples
+import CascadeMemory.Successor.Research.HiddenRouteCapExamples
 
 /-! # Critic checks for the exact hidden-slot cap (card bgd864mq)
 

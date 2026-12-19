@@ -1,4 +1,4 @@
-import Research.B048.BlockReturnsDLTS
+import CascadeMemory.Successor.Research.B048.BlockReturnsDLTS
 
 /-!
 # B048 critic · One shared occurrence needs no full-run hypothesis

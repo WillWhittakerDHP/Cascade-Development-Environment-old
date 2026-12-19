@@ -1,6 +1,6 @@
-import Research.B005.RestrictionFutures
+import CascadeMemory.Successor.Research.B005.RestrictionFutures
 import Cascade.Support
-import Research.B005.Compression
+import CascadeMemory.Successor.Research.B005.Compression
 
 /-!
 # B005 critic-2 probes on RestrictionFutures (and the bridge to WithdrawalSurvival)

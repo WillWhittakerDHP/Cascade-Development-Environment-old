@@ -1,5 +1,5 @@
-import B050.LeastReport
-import B050.Disturb
+import CascadeMemory.Successor.B050.LeastReport
+import CascadeMemory.Successor.B050.Disturb
 /-! Prints the main statements of `LeastReport` and `Disturb` (no new declarations). -/
 open B050.Remedy
 open A009.Settle

@@ -1,5 +1,5 @@
-import Research.B060.Withdrawal
-import Research.B060.Direction
+import CascadeMemory.Successor.Research.B060.Withdrawal
+import CascadeMemory.Successor.Research.B060.Direction
 
 /-!
 # B060, item 4: an absorbed branch breaks the one-blocker-set hypothesis
@@ -86,7 +86,7 @@ theorem pathAvail_iff (W : Finset (Fin m)) : PathAvail W ↔ ∃ j, j ∈ W := b
 theorem path_H1 (hm : 0 < m) : ∃ x r, AbsLM (m := m) ∅ false x ∧ tMR x r :=
   ⟨0, false, ⟨by simp [tLM], ⟨0, hm⟩, by simp [mxB]⟩, by simp [tMR]⟩
 /-- Path-level H2: under `∅` some whole of the absorbed path ends at `ro`. -/
-theorem path_H2 (hm : 0 < m) : ∃ l x, AbsLM (m := m) ∅ l x ∧ tMR x true :=
+theorem path_H2 (hm : 0 < m) : ∃ l x, AbsLM (m := m) ∅ l x ∧ tMR x «true» :=
   ⟨true, 1, ⟨by simp [tLM], ⟨0, hm⟩, by simp [mxB]⟩, by simp [tMR]⟩
 theorem path_H3 : ¬ PathAvail (m := m) ∅ := by simp [pathAvail_iff]
 
@@ -178,8 +178,8 @@ theorem merged_avail_iff (W : Finset (Fin m)) : (merged m).Avail W ↔ ∃ j, j 
     have e1 := hp 1
     simp only [Fin.castSucc_zero, Fin.succ_zero_eq_one, Fin.castSucc_one, Fin.succ_one_eq_two,
       Fin.val_zero, Fin.val_one, ↓reduceIte, one_ne_zero] at e0 e1
-    have h0' : p 0 = .inl false := h0
-    have h2' : p 2 = .inl true := h2
+    have h0' : p 0 = .inl «false» := h0
+    have h2' : p 2 = .inl «true» := h2
     rw [h0'] at e0
     rw [h2'] at e1
     rcases hq : p 1 with b | j

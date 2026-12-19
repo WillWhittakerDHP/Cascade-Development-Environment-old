@@ -1,4 +1,4 @@
-import Research.A006.Directness
+import CascadeMemory.Successor.Research.A006.Directness
 
 /-!
 # A006: controls and counterexamples (finite, checked by `decide` plus explicit routes)

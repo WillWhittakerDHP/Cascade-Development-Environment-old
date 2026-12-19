@@ -1,4 +1,4 @@
-import Research.A002.CallLocality
+import CascadeMemory.Successor.Research.A002.CallLocality
 import Cascade.Examples.Supplied
 
 /-!

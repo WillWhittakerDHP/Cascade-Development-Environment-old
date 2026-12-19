@@ -1,4 +1,4 @@
-import Research.RepresentativesAfterRestriction
+import CascadeMemory.Successor.Research.RepresentativesAfterRestriction
 
 /-! # Exact, baseline-free hidden-member caps for bounded-route stand-in questions
 
@@ -143,7 +143,7 @@ theorem RouteSlots.lift {ℓ : Nat} {S T : List (Fin n)} {es : List GEdge} {V P 
   exact ulinkQ_iff_routeSlots.mpr ⟨_, a, ha, z, hz, vs, rfl, h1, h2,
     w.filter_on (hP a (by simp)) (fun u hu => hP u (by simp [hu]))⟩
 
-theorem hiN_on (p : Standin n) : ∀ e ∈ p.hiN, onSlots p.upSlots e = true :=
+theorem hiN_on (p : Standin n) : ∀ e ∈ p.hiN, onSlots p.upSlots e = «true» :=
   fun e he => ((edgeOK_iff p e).mp (List.mem_filter.mp he).2).1
 
 /-! ## Forced slots (target 1) -/
@@ -179,7 +179,7 @@ theorem forced_mem (p : Standin n) {c : List (Fin n) × List GEdge} (hc : c ∈ 
     · exact (Fin.ext (hwd.trans h) : w = u) ▸ hw
 
 theorem known_on_forced (p : Standin n) (hok : p.loOK = true) :
-    ∀ e ∈ p.known, onSlots (forced p) e = true := by
+    ∀ e ∈ p.known, onSlots (forced p) e = «true» := by
   intro e he
   have hup := ((edgeOK_iff p e).mp (List.all_eq_true.mp hok e he)).1
   simp only [onSlots, Bool.and_eq_true, List.any_eq_true, beq_iff_eq] at hup
@@ -282,7 +282,7 @@ theorem shared_capped_iff (p : Standin n) (hidden : Finset (Fin n)) (cap : Nat) 
         hiddenCount hidden (forced p ++ (List.ofFn W).flatten) ≤ cap := by
   constructor
   · rintro ⟨c, ⟨hc, hcap⟩, hq⟩
-    have hok : p.loOK = true := ((edges_family p c.2).mp ⟨c.1, hc⟩).1
+    have hok : p.loOK = «true» := ((edges_family p c.2).mp ⟨c.1, hc⟩).1
     have hx : ∀ i, ∃ V, RouteSlots n (Q i).ℓ (Q i).S (Q i).T p.hiN V ∧
         ∀ u ∈ forced p ++ V, u ∈ c.1 := fun i => by
       obtain ⟨V, -, hV, hs⟩ := route_extract p hc (hq i)

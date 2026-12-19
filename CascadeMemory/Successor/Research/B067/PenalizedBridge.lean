@@ -1,6 +1,6 @@
 import Mathlib
-import Research.PenalizedField.LeastRecord
-import Research.B067.Persistence
+import CascadeMemory.Successor.Research.PenalizedField.LeastRecord
+import CascadeMemory.Successor.Research.B067.Persistence
 
 /-!
 # B067 Part 1 against B049's penalized field (`field_eq_iff_sameRecord`, card h2b364e9)

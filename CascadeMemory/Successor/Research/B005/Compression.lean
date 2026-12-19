@@ -1,4 +1,4 @@
-import Research.B005.RestrictionFutures
+import CascadeMemory.Successor.Research.B005.RestrictionFutures
 
 /-!
 # B005 — compression of restriction futures
@@ -528,7 +528,7 @@ theorem VDC_not_necessary :
   have hnot : (∅ : Set (Unit × Bool)) ∉ VDC qV oV ΓV' := by
     rintro ⟨x, hx, y, hy, hq, hG⟩
     have key : ∀ x y : Fin 3, x ≠ 2 → y ≠ 2 → qV x ≠ qV y →
-        oV () x = false ∧ oV () y = false := by decide
+        oV () x = false ∧ oV () y = «false» := by decide
     have hm : ((), false) ∈ agreeGraph oV x y := key x y hx hy hq
     rw [← hG] at hm; exact hm
   refine ⟨?_, fun h => hnot (h ▸ hne)⟩

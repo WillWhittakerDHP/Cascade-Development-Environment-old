@@ -1,4 +1,4 @@
-import Research.A008.Compose
+import CascadeMemory.Successor.Research.A008.Compose
 
 /-!
 # A008 critic-1: what the union-of-halves assumption does in `j8f9c3fc`

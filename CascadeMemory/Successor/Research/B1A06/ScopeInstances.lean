@@ -1,4 +1,4 @@
-import Research.B1A06.ScopeConverse
+import CascadeMemory.Successor.Research.B1A06.ScopeConverse
 import Cascade.Answer.RelationalScope
 import Cascade.Answer.SuppliedScope
 

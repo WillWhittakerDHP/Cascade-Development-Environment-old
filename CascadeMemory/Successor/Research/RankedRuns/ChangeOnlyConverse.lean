@@ -1,4 +1,4 @@
-import Research.RankedRuns.Diagnosis
+import CascadeMemory.Successor.Research.RankedRuns.Diagnosis
 
 /-!
 # A011 critic-2 · The change-only form is exact

@@ -24,7 +24,7 @@ It then replays the r5 counterexample (unequal, overlapping open sets) and check
 Run: lake env lean <absolute path to this file>   (in the built project)
 -/
 import Cascade.AskScoped
-import COMMISSIONS.«B3-A01».evidence.r5_move_open_classes
+import CascadeMemory.Successor.COMMISSIONS.«B3-A01».evidence.r5_move_open_classes
 
 open R5MoveOpen (Iw inBlob no vs)
 
@@ -46,7 +46,7 @@ def SplitOK (S : Spec) (r : Record) : Prop :=
          (∀ k, k < S.K → S.ks.getD k 0 = p → r k b ≠ some true)
 
 theorem open_not_inPersp {S : Spec} {r : Record} (he : Encodes S r) (hs : SplitOK S r) {p b k : Nat}
-    (hk : k < S.K) (hkp : S.ks.getD k 0 = p) (ho : r k b = none) : S.inPersp p b = false := by
+    (hk : k < S.K) (hkp : S.ks.getD k 0 = p) (ho : r k b = none) : S.inPersp p b = «false» := by
   rcases hs p b with h | h
   · exact absurd ho (h k hk hkp)
   · unfold Spec.inPersp

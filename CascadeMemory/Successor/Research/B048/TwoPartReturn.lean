@@ -62,7 +62,7 @@ theorem admittedWords_eq :
   decide
 
 /-- Each merged word has the required projections. -/
-theorem admittedWords_admitted : ∀ w ∈ admittedWords, admitted w = true := by
+theorem admittedWords_admitted : ∀ w ∈ admittedWords, admitted w = «true» := by
   decide
 
 /-- A repeated joint state at positions `i < j ≤ n`. -/

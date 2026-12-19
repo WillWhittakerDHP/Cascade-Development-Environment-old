@@ -1,4 +1,4 @@
-import COMMISSIONS.«B3-A05».exterior.Redundant
+import CascadeMemory.Successor.COMMISSIONS.«B3-A05».exterior.Redundant
 
 /-!
 Independent review probes for B3-A05 at exact return 3559da1cc73d3a95e9812e4c0c7be7614f429560.
@@ -38,7 +38,7 @@ Thus the coverage counterexample challenges a narrower interpretation of the sen
 not the correctness of the return's proved statement. -/
 theorem original_readout_includes_cleanout :
     gasAtFixture orgOut (xs 2 .closes .seated .clear .charged) = false ∧
-      gasAtFixture orgOut (xs 2 .closes .loose .clear .charged) = true := by decide
+      gasAtFixture orgOut (xs 2 .closes .loose .clear .charged) = «true» := by decide
 
 /-- The trap tolerance is one sufficient condition for later isolation, not a necessary
 one. Under the return's valve/plug persistence, observing a closing valve gives later
@@ -48,7 +48,7 @@ theorem closing_valve_without_tolerance :
       (restrict (ΓLater orgOut) (fun m => evL true false m ∧ m.1.1.check = .closes))
       (isolatesLater orgOut) true ∧
     ∃ m ∈ restrict (ΓLater orgOut) (fun m => evL true false m ∧ m.1.1.check = .closes),
-      trapOK m.1.1 = false := by
+      trapOK m.1.1 = «false» := by
   have w : ((xs 0 .closes .seated .clear .charged, (0 : Depth)), (⟨true, false⟩ : Outside)) ∈
       restrict (ΓLater orgOut) (fun m => evL true false m ∧ m.1.1.check = .closes) := by decide
   refine ⟨⟨⟨_, w⟩, ?_⟩, ⟨_, w, by decide⟩⟩
@@ -77,7 +77,7 @@ theorem same_current_whole_different_future_fields :
     Field.Determined
       (restrict (ΓLater orgOut)
         (fun m => m.1.1 = xs 2 .stuck .seated .clear .charged ∧ evL true false m))
-      (isolatesLater orgOut) true := by
+      (isolatesLater orgOut) «true» := by
   refine ⟨by decide, by decide,
     ⟨((xs 1 .stuck .seated .clear .charged, 0), ⟨true, false⟩), by decide,
       ((xs 1 .stuck .seated .clear .charged, 1), ⟨true, false⟩), by decide, by decide⟩,

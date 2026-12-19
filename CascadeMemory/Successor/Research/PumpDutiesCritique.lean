@@ -1,4 +1,4 @@
-import Research.PumpDuties
+import CascadeMemory.Successor.Research.PumpDuties
 
 /-!
 # Critique of sqh5mj9m (B055 critic-1): where the separations come from
@@ -80,7 +80,7 @@ refusing the deviation, not from admission as such. -/
 theorem admit_amended_keeps_miss :
     restrict (restrict exactLaw fun h => amendedMet h = true) (fun h => meas h = 1) = evidence exactLaw ∧
       Field.Determined (restrict (restrict exactLaw fun h => amendedMet h = true) (fun h => meas h = 1))
-        dutyMet false := by
+        dutyMet «false» := by
   have heq : restrict (restrict exactLaw fun h => amendedMet h = true) (fun h => meas h = 1) =
       evidence exactLaw := by
     ext h
@@ -97,7 +97,7 @@ with the duty read on installed capacity (`asClaim`: "capacity ≥ κ"), the evi
 `D ∪ A` is determined met: the deviation is accepted on the record without the miss being settled. -/
 theorem acceptance_without_determined_miss :
     Field.Underdetermined (evidence tolLaw) asClaim ∧
-      Field.Determined (evidence tolLaw) (fun h => asClaim h || acceptedDev h) true :=
+      Field.Determined (evidence tolLaw) (fun h => asClaim h || acceptedDev h) «true» :=
   ⟨⟨actual, actual_tol, (2, 1),
       ⟨by show cap ((2, 1) : Hist) ≤ meas ((2, 1) : Hist) + 1 ∧ meas ((2, 1) : Hist) ≤ cap ((2, 1) : Hist) + 1
           decide, rfl⟩, by decide⟩,

@@ -1,5 +1,5 @@
-import Research.EditCausation
-import Research.Organized.FlatHalpernPearl
+import CascadeMemory.Successor.Research.EditCausation
+import CascadeMemory.Successor.Research.Organized.FlatHalpernPearl
 
 /-!
 # Bridge: RR18.FlatHalpernPearl (Bool roots) and EditCausation (multivalued roots)

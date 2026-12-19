@@ -1,4 +1,4 @@
-import Research.B005.MeetFutures
+import CascadeMemory.Successor.Research.B005.MeetFutures
 
 /-!
 # B005 critic-3: the G5 duality needs a finite carrier (maximal non-members side)

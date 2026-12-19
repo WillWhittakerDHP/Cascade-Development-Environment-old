@@ -1,4 +1,4 @@
-import Research.Discrimination.Fields
+import CascadeMemory.Successor.Research.Discrimination.Fields
 
 /-!
 # Two-report dissociation (B028 §C)
@@ -198,7 +198,7 @@ question 'is the earlier report upheld' (the past) is settled 'yes'. -/
 theorem witness_b :
     field (cost 1 2 1) present = univ ∧
       field (cost 1 2 1) cause = {Cause.changed, Cause.laterWrong} ∧
-      Settled (cost 1 2 1) past true := by
+      Settled (cost 1 2 1) past «true» := by
   refine ⟨?_, ?_, ?_⟩
   · ext b; rw [mem_field_iff_exists]; simp only [mem_univ, iff_true]
     revert b; decide

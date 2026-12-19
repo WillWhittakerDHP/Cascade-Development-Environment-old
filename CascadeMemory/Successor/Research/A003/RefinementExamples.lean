@@ -1,4 +1,4 @@
-import Research.A003.DirectionalRefinement
+import CascadeMemory.Successor.Research.A003.DirectionalRefinement
 
 /-!
 # A003 — each extra premise does work; composition
@@ -22,9 +22,9 @@ def OD : Org := ⟨OC.n, OC.H.collapse, OC.μ⟩
 /-- The same with component labels shifted by 5 (still partitioned). -/
 def OE : Org := ⟨OC.n, { OC.H with comp := fun x y => OC.H.comp x y + 5 }, OC.μ⟩
 
-theorem hcC : OC.H.acyclicCheck = true := by decide
-theorem hcD : OD.H.acyclicCheck = true := by decide
-theorem hcE : OE.H.acyclicCheck = true := by decide
+theorem hcC : OC.H.acyclicCheck = «true» := by decide
+theorem hcD : OD.H.acyclicCheck = «true» := by decide
+theorem hcE : OE.H.acyclicCheck = «true» := by decide
 
 theorem oldBearer_OC_0 : OldBearer OC 0 := ⟨⟨1, by decide⟩, (OC.mem_constSet hcC _ 0).mp (by decide)⟩
 
@@ -75,9 +75,9 @@ any component of it, while bearer 0 has become a member of it. -/
 theorem merge_inComponent_degenerates :
     OC.compMember ⟨0, by decide⟩ 0 0 = true ∧
     (∀ c b, OD.compMember ⟨0, by decide⟩ c b = false) ∧
-    OD.memAtom ⟨0, by decide⟩ 0 = true ∧ OC.memAtom ⟨0, by decide⟩ 0 = false := by
+    OD.memAtom ⟨0, by decide⟩ 0 = true ∧ OC.memAtom ⟨0, by decide⟩ 0 = «false» := by
   refine ⟨by decide, fun c b => ?_, by decide, by decide⟩
-  have hp : OD.H.partitioned ⟨0, by decide⟩ = false := by decide
+  have hp : OD.H.partitioned ⟨0, by decide⟩ = «false» := by decide
   simp [Org.compMember, hp]
 
 /-! ## (E5) does work: a new edge -/
@@ -89,10 +89,10 @@ def OF : Org := ⟨2, FinHigraph.mk' 2 [[], []] [] [], fun x => match x.val with
 def OG : Org := ⟨OF.n, { OF.H with edge := [(⟨0, by decide⟩, ⟨1, by decide⟩)] }, OF.μ⟩
 
 theorem examples_wellFormed : OC.wellFormed = true ∧ OD.wellFormed = true ∧ OE.wellFormed = true ∧
-    OF.wellFormed = true ∧ OG.wellFormed = true := by decide
+    OF.wellFormed = true ∧ OG.wellFormed = «true» := by decide
 
-theorem hcF : OF.H.acyclicCheck = true := by decide
-theorem hcG : OG.H.acyclicCheck = true := by decide
+theorem hcF : OF.H.acyclicCheck = «true» := by decide
+theorem hcG : OG.H.acyclicCheck = «true» := by decide
 
 /-- **(E5) does work**: adding an edge refines along the identity with (E1), (E2), (E4), so
 membership and components are preserved, but "bearer 0 reaches place 1 within one edge" becomes
@@ -129,9 +129,9 @@ immediate part of the old compound place `0`. -/
 def OB : Org := ⟨5, FinHigraph.mk' 5 [[1, 4], [2, 3], [4], [], []] [[], [0, 0, 0, 1]] [],
   fun x => match x.val with | 3 => [1] | 4 => [0] | _ => []⟩
 
-theorem hcA : OA.H.acyclicCheck = true := by decide
-theorem hcB : OB.H.acyclicCheck = true := by decide
-theorem wfAB : OA.wellFormed = true ∧ OB.wellFormed = true := by decide
+theorem hcA : OA.H.acyclicCheck = «true» := by decide
+theorem hcB : OB.H.acyclicCheck = «true» := by decide
+theorem wfAB : OA.wellFormed = true ∧ OB.wellFormed = «true» := by decide
 
 theorem rangeAB : ∀ X, X < OA.n → keepBlobs 4 5 X < OB.n := by
   intro X hX

@@ -1,6 +1,6 @@
 import Organization.CellScope
 import Cascade.AskScoped
-import Research.A002.CallLocality
+import CascadeMemory.Successor.Research.A002.CallLocality
 
 /-! Critic probe (A002, critic-1): `ckeys` of Research/A002/CallLocality.lean (formal-a002-listing),
 tested on nested / quantified / self / out-of-range law calls.  The probe first copied `ckeys` and

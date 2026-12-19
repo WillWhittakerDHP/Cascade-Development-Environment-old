@@ -1,6 +1,6 @@
 import Mathlib.Tactic
-import COMMISSIONS.«B3-A10».histories.Joint
-import Research.A010.JointReturn
+import CascadeMemory.Successor.COMMISSIONS.«B3-A10».histories.Joint
+import CascadeMemory.Successor.Research.A010.JointReturn
 
 /-!
 # B048 · Realizing ordered consistent cuts by one joint word

@@ -1,4 +1,4 @@
-import Research.B006.Grounds
+import CascadeMemory.Successor.Research.B006.Grounds
 
 /-!
 # B007 — follow-ups whose meaning is fixed by the reply

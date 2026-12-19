@@ -1,4 +1,4 @@
-import Research.A005.SchemaWitnesses
+import CascadeMemory.Successor.Research.A005.SchemaWitnesses
 
 /-!
 # A005 critic-2 checks
@@ -20,7 +20,7 @@ open Cascade.Observation (Resolves)
 /-- The flag hypotheses are jointly satisfiable whenever `Ready` holds. -/
 theorem flag_hyps_of_ready {I : Input} {q : Question} {m : Obs} (hr : Ready I q m) :
     ∃ base : Poss, (∀ a, base.has a = true ↔ PossibleAns I q a) ∧
-      (analyzeObs polarSolver I q m none base).allComputed = true := by
+      (analyzeObs polarSolver I q m none base).allComputed = «true» := by
   refine ⟨(semanticAnswer I q).poss, fun a => semanticAnswer_poss_has I q a, ?_⟩
   show (slices polarSolver I q m none).all (fun e => isVerdict e.2) = true
   simp only [slices, List.all_map, List.all_eq_true, List.mem_range, Function.comp_def]

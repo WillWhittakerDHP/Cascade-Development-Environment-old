@@ -1,6 +1,6 @@
 import Cascade.Assembly
-import Research.ProductPreSurgery
-import Research.B001.LocalAmalg
+import CascadeMemory.Successor.Research.ProductPreSurgery
+import CascadeMemory.Successor.Research.B001.LocalAmalg
 
 open B001.Local (FieldEqQ)
 open B1B91Lex (prodS)

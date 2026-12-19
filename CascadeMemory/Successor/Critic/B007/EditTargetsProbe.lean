@@ -1,4 +1,4 @@
-import Research.B007.EditTargets
+import CascadeMemory.Successor.Research.B007.EditTargets
 
 /-!
 # B007 critic-4 · probes of `B007.EditTargets`

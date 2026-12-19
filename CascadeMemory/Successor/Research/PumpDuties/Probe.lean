@@ -1,4 +1,4 @@
-import Research.PumpDuties
+import CascadeMemory.Successor.Research.PumpDuties
 
 open CascadeResearch.B055
 

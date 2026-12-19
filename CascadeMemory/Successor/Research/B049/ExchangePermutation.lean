@@ -1,6 +1,6 @@
 import Mathlib
-import Research.EntryLedger
-import Research.GapCodes.PresentationTransfer
+import CascadeMemory.Successor.Research.EntryLedger
+import CascadeMemory.Successor.Research.GapCodes.PresentationTransfer
 
 /-!
 # Local exchange of reports and permutation invariance up to future equivalence

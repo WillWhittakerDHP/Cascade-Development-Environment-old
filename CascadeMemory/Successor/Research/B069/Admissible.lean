@@ -1,4 +1,4 @@
-import Research.B069.Records
+import CascadeMemory.Successor.Research.B069.Records
 
 /-!
 # B069: records determine `P(Q)` on admissible configurations — the converse

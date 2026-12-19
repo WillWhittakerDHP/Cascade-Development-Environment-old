@@ -1,7 +1,7 @@
-import COMMISSIONS.«B3-A10».histories.Records
-import COMMISSIONS.«B3-A10».histories.Clocks
-import COMMISSIONS.«B3-A10».histories.Ladder
-import COMMISSIONS.«B3-A10».histories.Justification
+import CascadeMemory.Successor.COMMISSIONS.«B3-A10».histories.Records
+import CascadeMemory.Successor.COMMISSIONS.«B3-A10».histories.Clocks
+import CascadeMemory.Successor.COMMISSIONS.«B3-A10».histories.Ladder
+import CascadeMemory.Successor.COMMISSIONS.«B3-A10».histories.Justification
 
 /-! Retrospective consequences in the B3-A10 experimental vocabulary. -/
 

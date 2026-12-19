@@ -1,5 +1,5 @@
 import Mathlib
-import COMMISSIONS.«B3-A08».organized.Contribution
+import CascadeMemory.Successor.COMMISSIONS.«B3-A08».organized.Contribution
 
 open B3A08.Contribution (JointButFor OnlyOn)
 

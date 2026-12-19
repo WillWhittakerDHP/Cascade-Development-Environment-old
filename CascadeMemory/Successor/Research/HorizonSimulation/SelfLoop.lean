@@ -1,4 +1,4 @@
-import Research.HorizonSimulation.Simulation
+import CascadeMemory.Successor.Research.HorizonSimulation.Simulation
 
 /-!
 # Adjoining a fresh state (B068, targets 3 and 4)

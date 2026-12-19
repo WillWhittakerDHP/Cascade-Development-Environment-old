@@ -1,6 +1,6 @@
 import Cascade.Answer.Field
 import Cascade.Family
-import COMMISSIONS.«B3-A07».attribution.Kinds
+import CascadeMemory.Successor.COMMISSIONS.«B3-A07».attribution.Kinds
 import Mathlib.Data.Fintype.Basic
 import Organization.Incidence
 

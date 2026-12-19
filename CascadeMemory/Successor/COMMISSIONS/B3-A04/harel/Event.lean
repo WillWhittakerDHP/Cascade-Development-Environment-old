@@ -1,4 +1,4 @@
-import COMMISSIONS.«B3-A04».harel.Config
+import CascadeMemory.Successor.COMMISSIONS.«B3-A04».harel.Config
 
 /-!
 # When a result question is not a present-configuration question (B3-A04, after critique)
@@ -79,7 +79,7 @@ theorem no_update_from_config :
 theorem event_evidence_settles :
     Prod.fst '' restrict Γev (fun s => s.2 = true) = Prod.fst '' Γev ∧
       Answer.Field.Determined (restrict Γev (fun s => s.2 = true)) afterBS true ∧
-      Answer.Field.Determined (restrict Γev (fun s => s.2 = false)) afterBS false := by
+      Answer.Field.Determined (restrict Γev (fun s => s.2 = false)) afterBS «false» := by
   refine ⟨?_, ⟨⟨((.C, .G), true), rfl, rfl⟩, ?_⟩, ⟨⟨((.C, .G), false), rfl, rfl⟩, ?_⟩⟩
   · ext c
     simp only [Set.mem_image, restrict, Γev, Set.mem_ofPred_eq]

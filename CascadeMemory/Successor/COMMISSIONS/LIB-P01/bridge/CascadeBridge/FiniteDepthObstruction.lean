@@ -1,5 +1,5 @@
 import Cascade.Agreement
-import COMMISSIONS.«LIB-P01».CascadeCompanion.Refinement
+import CascadeMemory.Successor.COMMISSIONS.«LIB-P01».CascadeCompanion.Refinement
 
 /-!
 # CascadeBridge.FiniteDepthObstruction — what finite-depth questions cannot reach (LIB-P01)

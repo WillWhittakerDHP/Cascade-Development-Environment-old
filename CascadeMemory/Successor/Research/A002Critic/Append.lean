@@ -1,5 +1,5 @@
 import Organization.CellScope
-import Research.A002.Converse
+import CascadeMemory.Successor.Research.A002.Converse
 
 open A002.Conv (S S2)
 

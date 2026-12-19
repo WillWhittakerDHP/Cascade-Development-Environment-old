@@ -1,4 +1,4 @@
-import Research.B059.Guarantee
+import CascadeMemory.Successor.Research.B059.Guarantee
 
 /-!
 # Critique of B059 Guarantee: exactness results and boundary witnesses

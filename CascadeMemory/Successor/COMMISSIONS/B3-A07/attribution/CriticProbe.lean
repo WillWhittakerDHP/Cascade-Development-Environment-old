@@ -1,9 +1,9 @@
 import Cascade.Answer.Field
 import Cascade.Family
-import COMMISSIONS.«B3-A07».attribution.Kinds
-import COMMISSIONS.«B3-A07».attribution.Existence
-import COMMISSIONS.«B3-A07».attribution.Presentations
-import COMMISSIONS.«B3-A07».attribution.Change
+import CascadeMemory.Successor.COMMISSIONS.«B3-A07».attribution.Kinds
+import CascadeMemory.Successor.COMMISSIONS.«B3-A07».attribution.Existence
+import CascadeMemory.Successor.COMMISSIONS.«B3-A07».attribution.Presentations
+import CascadeMemory.Successor.COMMISSIONS.«B3-A07».attribution.Change
 import Mathlib.Order.Lattice
 import Mathlib.Order.Basic
 
@@ -236,7 +236,7 @@ def plannedOpen : Set (DualCase Cand) :=
 
 /-- **Conformance becomes open; absence of `0` stays determined.** -/
 theorem planned_open_designation :
-    Field.Underdetermined plannedOpen conforms ∧ Field.Determined plannedOpen (fun w => w.ex 0) false := by
+    Field.Underdetermined plannedOpen conforms ∧ Field.Determined plannedOpen (fun w => w.ex 0) «false» := by
   let w0 : DualCase Cand := ⟨some 0, fun _ => false, fun _ => true⟩
   let w1 : DualCase Cand := ⟨some 1, fun c => decide (c = 1), fun _ => true⟩
   have h0 : w0 ∈ plannedOpen := ⟨Or.inl rfl, rfl, rfl, rfl⟩

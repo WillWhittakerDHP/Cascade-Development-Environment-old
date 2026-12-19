@@ -1,4 +1,4 @@
-import Research.B060.Withdrawal
+import CascadeMemory.Successor.Research.B060.Withdrawal
 
 /-!
 # B060, item 2: the bound `M n k` is attained, for every `n` and `k`

@@ -1,4 +1,4 @@
-import Research.CrossedCutsCensus
+import CascadeMemory.Successor.Research.CrossedCutsCensus
 open CrossedCutsCensus (popcount)
 
 /-!

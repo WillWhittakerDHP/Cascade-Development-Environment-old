@@ -1,4 +1,4 @@
-import Research.HorizonSimulation.Certificates
+import CascadeMemory.Successor.Research.HorizonSimulation.Certificates
 
 /-!
 # Critic probe for ekeen34e (B068, critic-1)
@@ -99,7 +99,7 @@ theorem natRanking_compl_L :
 
 /-- `s ∉ L` iff some ordinal ranking certificate gives `s` a finite rank. -/
 theorem not_mem_L_iff_finite_rank (s : S) :
-    s ∉ L M ↔ ∃ (W : Set S) (ρ : S → Ordinal.{0}), s ∈ W ∧ IsRanking M W ρ ∧ ρ s < ω := by
+    s ∉ L M ↔ ∃ (W : Set S) (ρ : S → Ordinal.{0}), s ∈ W ∧ IsRanking M W ρ ∧ ρ s < omega0 := by
   constructor
   · intro hs
     refine ⟨(L M)ᶜ, fun a => (finRank M a : Ordinal.{0}), hs, ?_, natCast_lt_omega0 _⟩

@@ -1,4 +1,4 @@
-import Research.CE17Lex.Bridges
+import CascadeMemory.Successor.Research.CE17Lex.Bridges
 
 /-! CE-18: named statements of the CE-17 lexicographer's anonymous bridges in `Bridges.lean` (the `example`s on
 Sandwich/Routes against `Form.Pres`), so research records can cite them by declaration.

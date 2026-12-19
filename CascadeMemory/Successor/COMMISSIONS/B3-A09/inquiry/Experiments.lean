@@ -2,7 +2,7 @@ import Cascade.Observation
 import Cascade.Agreement
 import Cascade.Abstraction
 import Mathlib.Tactic
-import Research.B007.Missing
+import CascadeMemory.Successor.Research.B007.Missing
 
 open B007.Missing.B1 (coordObs)
 open B007.Missing.B2 (dObs dQ dStep tests)

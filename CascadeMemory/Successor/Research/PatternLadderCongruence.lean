@@ -1,5 +1,5 @@
 import Mathlib
-import Research.PatternLadder
+import CascadeMemory.Successor.Research.PatternLadder
 
 /-!
 # Which pattern summaries can be reused after operations (congruences)

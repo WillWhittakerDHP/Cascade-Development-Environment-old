@@ -1,4 +1,4 @@
-import RECOVERIES.B052.CommonQuestion
+import CascadeMemory.Successor.RECOVERIES.B052.CommonQuestion
 
 /-!
 # Critic-1 on g2kz3455: report links versus subject links as press-congruences

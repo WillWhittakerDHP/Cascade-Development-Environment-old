@@ -1,5 +1,5 @@
 import Cascade.Observation
-import Research.B003.Refinement
+import CascadeMemory.Successor.Research.B003.Refinement
 import Mathlib.Tactic
 import Mathlib.Order.UpperLower.Closure
 import Mathlib.Data.Set.Card

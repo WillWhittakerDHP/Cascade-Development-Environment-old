@@ -1,5 +1,5 @@
 import Mathlib
-import Research.B026.Recon
+import CascadeMemory.Successor.Research.B026.Recon
 
 /-!
 # Which answers survive reconstruction from local descriptions

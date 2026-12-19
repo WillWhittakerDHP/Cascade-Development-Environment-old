@@ -1,5 +1,5 @@
 import Mathlib
-import COMMISSIONS.«B3-A08».organized.Feedback
+import CascadeMemory.Successor.COMMISSIONS.«B3-A08».organized.Feedback
 
 open B3A08.Feedback (SlopeAgg)
 

@@ -1,7 +1,7 @@
 import Mathlib.Data.Set.Image
 import Mathlib.Data.Set.Prod
 import Mathlib.Tactic
-import COMMISSIONS.«B3-A06».observability.Filter
+import CascadeMemory.Successor.COMMISSIONS.«B3-A06».observability.Filter
 
 /-!
 # B3-A13 · Change of the subject versus revision of the grounds

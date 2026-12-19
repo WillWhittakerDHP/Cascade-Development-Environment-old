@@ -1,4 +1,4 @@
-import Research.B027.HistoryRecords
+import CascadeMemory.Successor.Research.B027.HistoryRecords
 
 open B027.HistoryRecords.Ex7 (v Ψ)
 
@@ -236,7 +236,7 @@ namespace ExA
 def w : Bool → Unit := fun _ => ()
 def σ : Bool → Bool → Prop := fun z z' => z' = z
 
-theorem mem_type (h : Bool) : ({true} : Set Bool) ∈ typeOf Ψ h ↔ h = true :=
+theorem mem_type (h : Bool) : ({true} : Set Bool) ∈ typeOf Ψ h ↔ h = «true» :=
   ⟨fun hm => hm.2, fun hh => ⟨Set.mem_singleton _, by rw [hh]; exact Set.mem_singleton _⟩⟩
 
 theorem typeT_not_enough :
@@ -249,7 +249,7 @@ theorem typeT_not_enough :
     cases h <;> cases y' <;> simp
   · intro hdet
     have hM := (stepDet_finite_iff_monotone id σ id w Ψ).1 (hdet.mono (Set.subset_univ _))
-    have hsub : typeOf Ψ false ⊆ typeOf Ψ true := by
+    have hsub : typeOf Ψ false ⊆ typeOf Ψ «true» := by
       rintro ψ ⟨hψ, hf⟩
       have : ψ = {true} := hψ
       rw [this] at hf

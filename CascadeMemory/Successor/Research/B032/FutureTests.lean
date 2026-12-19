@@ -1,7 +1,7 @@
 import Mathlib.Data.Set.Basic
 import Mathlib.Data.Finset.Basic
-import Research.B027.HistoryRecords
-import Research.B027.HistoryRecords2
+import CascadeMemory.Successor.Research.B027.HistoryRecords
+import CascadeMemory.Successor.Research.B027.HistoryRecords2
 
 open B027.HistoryRecords (StepDet typeOf)
 
@@ -278,7 +278,7 @@ def act (target : Bool) (x : State) (letter : Bool) : State :=
   if letter then (true, x.2.1, x.2.2) else (x.1, target, x.2.2)
 
 theorem commute (t : Bool) (x : State) :
-    act t (act t x true) false = act t (act t x false) true := rfl
+    act t (act t x true) false = act t (act t x false) «true» := rfl
 
 def run (t : Bool) (x : State) : List Bool → State
   | [] => x

@@ -1,5 +1,5 @@
-import Research.B042.Calibration
-import Research.B042.CarryOver
+import CascadeMemory.Successor.Research.B042.Calibration
+import CascadeMemory.Successor.Research.B042.CarryOver
 
 /-!
 # Boundaries of the B042 calibration and carry-over results (critic-1)
@@ -86,12 +86,12 @@ def rawT (z x a₁ b₁ a₂ b₂ : Bool) : Bool × Bool × Bool × Bool :=
 
 /-- The two histories in `shared_reference_error` have different raw readings. -/
 theorem shared_reference_error_raw_differs :
-    rawT false false false false false false ≠ rawT true true false false false false := by decide
+    rawT false false false false false false ≠ rawT true true false false false «false» := by decide
 
 /-- The raw-transcript-preserving witness: flip reference, subject and every reversal. Still no
 instrument changes (`aᵢ = bᵢ`), and the subjects are opposite. -/
 theorem shared_reference_error_raw :
-    rawT false false false false false false = rawT true true true true true true := by decide
+    rawT false false false false false false = rawT true true true true true «true» := by decide
 
 /-! ## 5. A supplied restriction on the error itself pins the subject without a reference -/
 

@@ -1,4 +1,4 @@
-import Research.B023.TilingContact
+import CascadeMemory.Successor.Research.B023.TilingContact
 
 /-!
 # B023 critic-1: what the tiling contact results rest on

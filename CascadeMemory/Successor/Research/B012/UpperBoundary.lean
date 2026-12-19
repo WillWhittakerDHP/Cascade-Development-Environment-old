@@ -1,5 +1,5 @@
 import Mathlib
-import Research.B010.Comparisons
+import CascadeMemory.Successor.Research.B010.Comparisons
 
 /-!
 # B012 — the boundary of an upper set: pointwise certificates, determining (teaching) sets,

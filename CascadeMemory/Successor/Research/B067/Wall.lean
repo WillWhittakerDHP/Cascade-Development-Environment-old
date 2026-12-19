@@ -1,5 +1,5 @@
 import Mathlib
-import Research.B067.Persistence
+import CascadeMemory.Successor.Research.B067.Persistence
 
 /-!
 # B067 Part 2 — the wall example
@@ -52,7 +52,7 @@ def Report.viol (r : Report) (h : H) : Bool :=
 /-- Withdraw the content, keep the delivery occurrence. -/
 def Report.withdraw (r : Report) : Report := { r with content := none }
 
-@[simp] lemma Report.viol_withdraw (r : Report) (h : H) : r.withdraw.viol h = false := rfl
+@[simp] lemma Report.viol_withdraw (r : Report) (h : H) : r.withdraw.viol h = «false» := rfl
 
 /-- Withdraw the content of the entry at position `i` (the entry stays in the log). -/
 def withdrawAt : ℕ → List Report → List Report

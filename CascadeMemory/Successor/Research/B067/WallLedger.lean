@@ -1,6 +1,6 @@
 import Mathlib
-import Research.B067.Wall
-import Research.B067.Ledger
+import CascadeMemory.Successor.Research.B067.Wall
+import CascadeMemory.Successor.Research.B067.Ledger
 
 /-!
 # B067 — the wall example read through the fault ledger

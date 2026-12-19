@@ -1,4 +1,4 @@
-import RR91.A1
+import CascadeMemory.Successor.RR91.A1
 
 /-!
 # RR-91, A1 (converse): RR-06's criterion derived from Chapter 8's

@@ -1,4 +1,4 @@
-import Research.Organized.ViabilityFiniteSuccessors
+import CascadeMemory.Successor.Research.Organized.ViabilityFiniteSuccessors
 
 open B3A08.Formation (Sys viabChoice mem_iter_viabChoice_succ_iff exists_step_of_mem_V)
 open B040.ChoicePredecessor (iter L V V_sub_iter)

@@ -1,5 +1,5 @@
-import Research.B032.TestCalculus
-import Research.B064.PoolingCertificates
+import CascadeMemory.Successor.Research.B032.TestCalculus
+import CascadeMemory.Successor.Research.B064.PoolingCertificates
 
 /-!
 # Bridge: the certificate criterion is B032's `all_iff_covered` on pattern cells

@@ -1,6 +1,6 @@
 import Mathlib
-import Research.AdmitWithdraw
-import COMMISSIONS.«B3-A13».state.Change
+import CascadeMemory.Successor.Research.AdmitWithdraw
+import CascadeMemory.Successor.COMMISSIONS.«B3-A13».state.Change
 
 /-!
 # B027 · History records (formalizer-1)
@@ -625,7 +625,7 @@ theorem KT_not_minimal :
     obtain ⟨x, hx, he⟩ := hmem
     rw [Set.mem_singleton_iff] at hx; subst hx
     simp only [Prod.mk.injEq] at he
-    have h1 : ({true} : Set Bool) ∈ typeOf Ψ true := ⟨Set.mem_singleton _, Set.mem_singleton _⟩
+    have h1 : ({true} : Set Bool) ∈ typeOf Ψ «true» := ⟨Set.mem_singleton _, Set.mem_singleton _⟩
     rw [he.1] at h1
     exact absurd h1.2 (by simp)
   · funext y
@@ -797,7 +797,7 @@ theorem converse_needs_richness :
       rw [← mem_iff_D, ← mem_iff_D, h]
     rw [this]
   · rintro ⟨T, hT⟩
-    have ht : T () true := (hT true true).mp ⟨true, rfl, rfl⟩
+    have ht : T () «true» := (hT true true).mp ⟨true, rfl, rfl⟩
     obtain ⟨z', hσ, hz'⟩ := (hT false true).mpr ht
     simp only [σ, id] at hσ hz'
     rw [hσ] at hz'
@@ -826,7 +826,7 @@ theorem withdrawal_witness :
   · have : H₁ ∩ ψ = H₂ ∩ ψ := by simp [H₁, H₂, ψ]
     rw [this]
   · intro h
-    have hm : (∅ : Finset (Set Bool)) ∈ D id Ψ H₂ false := ⟨by simp, false, trivial, rfl, by simp⟩
+    have hm : (∅ : Finset (Set Bool)) ∈ D id Ψ H₂ «false» := ⟨by simp, false, trivial, rfl, by simp⟩
     rw [← h] at hm
     obtain ⟨-, x, hx, hxv, -⟩ := hm
     rw [H₁, Set.mem_singleton_iff] at hx

@@ -1,5 +1,5 @@
 import Mathlib
-import Research.UpperSetCertificates
+import CascadeMemory.Successor.Research.UpperSetCertificates
 
 /-!
 # Scope of the upper-set certificate theorems (critic-1, B013, review of ndm9ca9t)

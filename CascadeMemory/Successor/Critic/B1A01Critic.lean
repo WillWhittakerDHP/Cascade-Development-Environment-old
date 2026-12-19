@@ -1,8 +1,8 @@
 import Cascade.Reference.Evaluator
 import Cascade.Examples.Supplied
 import Cascade.Relations
-import B1A01.Refusal
-import B1A01.Tokens
+import CascadeMemory.Successor.B1A01.Refusal
+import CascadeMemory.Successor.B1A01.Tokens
 
 open B1A01.Refusal (I1 D0 adm_I1)
 open B1A01.Tokens (Iat qC Wat adm_Wat)
@@ -151,7 +151,7 @@ theorem run_literal_answered :
 /-- Both renamed inputs are well formed and the question is in scope (one declared whole). -/
 theorem renaming_inputs_in_scope :
     Supplied.checkWF (Iat 0) 1 = true ∧ Supplied.checkWF (Iat 1) 1 = true ∧
-    Supplied.checkQ (Iat 0) 1 qC = true ∧ Supplied.checkQ (Iat 1) 1 qC = true := by
+    Supplied.checkQ (Iat 0) 1 qC = true ∧ Supplied.checkQ (Iat 1) 1 qC = «true» := by
   decide
 
 end Critic.B1A01

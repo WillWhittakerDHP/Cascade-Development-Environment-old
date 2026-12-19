@@ -1,4 +1,4 @@
-import Research.B005.Compression
+import CascadeMemory.Successor.Research.B005.Compression
 
 /-!
 # B005 critic-3: `Finitary` is needed for `→` of `rfut_class_singleton_iff`

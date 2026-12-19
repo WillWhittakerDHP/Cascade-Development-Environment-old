@@ -1,5 +1,5 @@
 import Mathlib.Tactic
-import COMMISSIONS.«B3-A10».histories.Runs
+import CascadeMemory.Successor.COMMISSIONS.«B3-A10».histories.Runs
 
 open CascadeResearch.Histories (LTS Run Run.cons Run.nil)
 
@@ -96,7 +96,7 @@ def R : Bool → Bool → Prop := fun _ _ => True
 
 /-- Closed at two inspections one tick apart: it was closed throughout. -/
 theorem one_tick_persists :
-    ∀ s : ℕ → Bool, s 0 = false → s 1 = false → PathIn R 1 s → ∀ k ≤ 1, s k = false := by
+    ∀ s : ℕ → Bool, s 0 = false → s 1 = false → PathIn R 1 s → ∀ k ≤ 1, s k = «false» := by
   intro s h0 h1 _ k hk
   interval_cases k <;> assumption
 
@@ -122,7 +122,7 @@ theorem one_tick_impossible : ¬ ∃ s : ℕ → Bool, s 0 = false ∧ s 1 = fal
 /-- Two ticks apart, a course exists and every course opened in between. -/
 theorem two_ticks_forced :
     (∃ s : ℕ → Bool, s 0 = false ∧ s 2 = false ∧ PathIn R 2 s) ∧
-    ∀ s : ℕ → Bool, s 0 = false → s 2 = false → PathIn R 2 s → s 1 = true := by
+    ∀ s : ℕ → Bool, s 0 = false → s 2 = false → PathIn R 2 s → s 1 = «true» := by
   refine ⟨⟨fun n => decide (n = 1), rfl, rfl, fun k hk => ?_⟩, fun s h0 _ hp => ?_⟩
   · interval_cases k <;> simp [R]
   · have := hp 0 (by omega); rw [h0] at this; simpa [R] using this

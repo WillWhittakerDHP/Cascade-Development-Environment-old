@@ -1,6 +1,6 @@
-import Research.Representatives.Core
-import Research.B1A04.DisjointUnion
-import Research.Discrimination.Modalities
+import CascadeMemory.Successor.Research.Representatives.Core
+import CascadeMemory.Successor.Research.B1A04.DisjointUnion
+import CascadeMemory.Successor.Research.Discrimination.Modalities
 
 /-!
 # B009 critic-1: witnesses for the review of

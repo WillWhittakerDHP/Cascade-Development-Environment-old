@@ -1,4 +1,4 @@
-import Research.B041.StableDescent
+import CascadeMemory.Successor.Research.B041.StableDescent
 
 /-!
 # Critic probes for n87gt9ep (B041, critic-1)

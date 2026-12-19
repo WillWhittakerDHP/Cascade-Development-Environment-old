@@ -1,4 +1,4 @@
-import Research.A006.Examples
+import CascadeMemory.Successor.Research.A006.Examples
 
 /-!
 # A006 (D): labelled (multigraph) quotient — no uniqueness clause

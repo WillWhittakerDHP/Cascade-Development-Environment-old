@@ -1,4 +1,4 @@
-import Research.MinimalFailure.Basic
+import CascadeMemory.Successor.Research.MinimalFailure.Basic
 
 /-!
 # Exact offsets and tolerance intervals (B047, items 2 and 3)

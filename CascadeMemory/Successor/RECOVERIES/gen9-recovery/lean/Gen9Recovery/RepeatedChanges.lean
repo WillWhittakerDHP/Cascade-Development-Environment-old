@@ -1,6 +1,6 @@
 import Cascade.Agreement
 import Cascade.Sufficiency
-import Research.Choice.Redescription
+import CascadeMemory.Successor.Research.Choice.Redescription
 
 open Choice.Redescription (run)
 

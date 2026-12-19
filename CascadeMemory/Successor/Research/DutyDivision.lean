@@ -1,5 +1,5 @@
-import Research.Organized.LocalHull
-import Research.CoordinateLocation
+import CascadeMemory.Successor.Research.Organized.LocalHull
+import CascadeMemory.Successor.Research.CoordinateLocation
 
 /-!
 # Dividing a service into window-local duties (B055)
@@ -352,8 +352,8 @@ theorem remedy_one_event :
     · simp only [dutyA, Set.mem_setOf_eq, hxy .s (by simp [winA]), hxy .d (by simp [winA])]
   · rintro x (rfl | rfl) <;> simp [Set.mem_iInter] <;> intro j <;> cases j <;> simp [dutyA, mkA]
   · rintro x ⟨-, hD⟩ hm
-    have hc : x .m = true → x .s = true := Set.mem_iInter.1 hD .controller
-    have hp : x .s = true → x .d = true := Set.mem_iInter.1 hD .pump
+    have hc : x .m = true → x .s = «true» := Set.mem_iInter.1 hD .controller
+    have hp : x .s = true → x .d = «true» := Set.mem_iInter.1 hD .pump
     exact hp (hc hm)
 
 /-! ## No exact chain division -/
@@ -517,7 +517,7 @@ theorem standby (f f' : Bool → Bool) (h0 : f false = false) (h0' : f' false = 
   refine ⟨by simp [night, h0, h0'], ?_, ?_, ?_⟩
   · exact (lost_command _ (by intro x hx; rw [Set.mem_singleton_iff] at hx; subst hx; rfl)).2
   · exact (lost_command _ (by intro x hx; rw [Set.mem_singleton_iff] at hx; subst hx; rfl)).2
-  · have key : f true = false ∨ f' true = false := by
+  · have key : f true = false ∨ f' true = «false» := by
       cases hf : f true <;> cases hf' : f' true <;> simp_all
     rcases key with hk | hk
     · left; intro hm

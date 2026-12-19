@@ -1,4 +1,4 @@
-import RECOVERIES.«register-recovery».lean.RegisterRecovery.Renaming
+import CascadeMemory.Successor.RECOVERIES.«register-recovery».lean.RegisterRecovery.Renaming
 import Organization.Atoms
 
 /-!

@@ -1,4 +1,4 @@
-import Research.Choice.Beyond
+import CascadeMemory.Successor.Research.Choice.Beyond
 
 /-!
 # Choice.Redescription — disturbing tests redescribed so the hitting theorem applies

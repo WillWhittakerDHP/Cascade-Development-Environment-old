@@ -1,5 +1,5 @@
 import Cascade.Approximation
-import COMMISSIONS.«B3-A13».state.Views
+import CascadeMemory.Successor.COMMISSIONS.«B3-A13».state.Views
 
 /-! Which lists of separate answer fields can belong to one intermediate family?
     Retrospective comparison using Version M's definitions at the 1.0.1 pin. -/

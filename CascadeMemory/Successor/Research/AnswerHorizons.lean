@@ -1,6 +1,6 @@
 import Mathlib
-import Research.Organized.ViabilityFiniteSuccessors
-import COMMISSIONS.«B3-A08».organized.Formation
+import CascadeMemory.Successor.Research.Organized.ViabilityFiniteSuccessors
+import CascadeMemory.Successor.COMMISSIONS.«B3-A08».organized.Formation
 
 open B3A08.Formation (Sys viabChoice mem_iter_viabChoice_succ_iff subset_P_viabChoice_iff exists_step_of_mem_V)
 open B040.ChoicePredecessor (iter L V V_sub_L iter_antitone)

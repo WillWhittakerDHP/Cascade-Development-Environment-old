@@ -1,4 +1,4 @@
-import COMMISSIONS.«LIB-P01».bridge.CascadeBridge.FiniteDepthObstruction
+import CascadeMemory.Successor.COMMISSIONS.«LIB-P01».bridge.CascadeBridge.FiniteDepthObstruction
 
 /-!
 CE-04 critic-1: the exactness sentence of BRG-0002 ("a language in S has P iff no pair") is true

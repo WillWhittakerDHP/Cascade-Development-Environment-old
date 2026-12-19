@@ -1,4 +1,4 @@
-import Research.B004.Progress
+import CascadeMemory.Successor.Research.B004.Progress
 
 open B004.Progress (KWitnessed)
 

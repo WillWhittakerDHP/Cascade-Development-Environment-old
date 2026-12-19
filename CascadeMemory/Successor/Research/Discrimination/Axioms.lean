@@ -1,8 +1,8 @@
-import Research.Discrimination.Fields
-import Research.Discrimination.Modalities
-import Research.Discrimination.TwoReport
-import Research.Discrimination.SharedFaults
-import Research.Discrimination.Parsimony
+import CascadeMemory.Successor.Research.Discrimination.Fields
+import CascadeMemory.Successor.Research.Discrimination.Modalities
+import CascadeMemory.Successor.Research.Discrimination.TwoReport
+import CascadeMemory.Successor.Research.Discrimination.SharedFaults
+import CascadeMemory.Successor.Research.Discrimination.Parsimony
 
 /-! Axiom audit of the headline declarations of B028.Discrimination. -/
 

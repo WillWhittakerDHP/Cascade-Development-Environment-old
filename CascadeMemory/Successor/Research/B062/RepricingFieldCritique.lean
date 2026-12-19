@@ -1,4 +1,4 @@
-import Research.B062.RepricingField
+import CascadeMemory.Successor.Research.B062.RepricingField
 
 /-!
 # Critic bridges for gf2j9x2v (B062, critic-1)

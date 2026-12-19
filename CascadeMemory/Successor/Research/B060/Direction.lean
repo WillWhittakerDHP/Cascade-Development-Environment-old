@@ -1,4 +1,4 @@
-import Research.B060.Withdrawal
+import CascadeMemory.Successor.Research.B060.Withdrawal
 
 /-!
 # B060, items 5 and 6: messages that answer every single withdrawal
@@ -38,12 +38,12 @@ theorem tables_empty_indep (d d' : Fin n → Bool) (i : Fin n) (x y : Bool) :
 
 /-- (b) `Avail_d(W) ↔ ∃ i ∈ W, d i = true`. -/
 theorem avail_iff (d : Fin n → Bool) (W : Finset (Fin n)) :
-    (chain n d).Avail W ↔ ∃ i ∈ W, d i = true := by
+    (chain n d).Avail W ↔ ∃ i ∈ W, d i = «true» := by
   constructor
   · rintro ⟨Q, hQ, h0, hn⟩
     by_contra hne
     have hne' : ∀ i ∈ W, d i = true → False := fun i hi hd => hne ⟨i, hi, hd⟩
-    have hall : ∀ l, Q l = false := by
+    have hall : ∀ l, Q l = «false» := by
       intro l
       induction l using Fin.induction with
       | zero => exact h0
@@ -72,7 +72,7 @@ theorem avail_iff (d : Fin n → Bool) (W : Finset (Fin n)) :
       simp [h1, h2]
 
 /-- (b) A single withdrawal `{r_i}` opens the chain iff link `i` points up. -/
-theorem avail_single (d : Fin n → Bool) (i : Fin n) : (chain n d).Avail {i} ↔ d i = true := by
+theorem avail_single (d : Fin n → Bool) (i : Fin n) : (chain n d).Avail {i} ↔ d i = «true» := by
   rw [avail_iff]; simp
 
 /-- (c) Any message from which a recipient answers every single withdrawal is injective. -/

@@ -1,6 +1,6 @@
 import Cascade.Answer.Field
 import Organization.Lift
-import RECOVERIES.«gen9-recovery».lean.Gen9Recovery.FiniteViews
+import CascadeMemory.Successor.RECOVERIES.«gen9-recovery».lean.Gen9Recovery.FiniteViews
 import Mathlib.Logic.Equiv.Basic
 
 /-!

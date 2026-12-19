@@ -1,6 +1,6 @@
-import COMMISSIONS.«B3-A13».state.Change
-import COMMISSIONS.«B3-A13».state.Views
-import COMMISSIONS.«B3-A13».state.Bridge
+import CascadeMemory.Successor.COMMISSIONS.«B3-A13».state.Change
+import CascadeMemory.Successor.COMMISSIONS.«B3-A13».state.Views
+import CascadeMemory.Successor.COMMISSIONS.«B3-A13».state.Bridge
 import Mathlib.Data.Set.Card
 
 /-!

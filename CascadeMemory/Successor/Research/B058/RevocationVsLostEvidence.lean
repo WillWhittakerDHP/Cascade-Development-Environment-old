@@ -1,4 +1,4 @@
-import Research.B058.Acceptance
+import CascadeMemory.Successor.Research.B058.Acceptance
 
 /-!
 # B058 critic-1: revocation of relief versus loss of evidence of the grant

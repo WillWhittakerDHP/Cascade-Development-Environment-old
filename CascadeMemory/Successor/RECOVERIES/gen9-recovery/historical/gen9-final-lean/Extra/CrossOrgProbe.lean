@@ -320,7 +320,7 @@ theorem joint_bath_two : ∀ r f, joint r f = true → r = .bath → f = .two :=
 separate possibilities admits the configuration (bathroom, floor one), so the separate
 reading leaves the floor of a bathroom candidate Mixed. -/
 theorem separate_loses :
-    roomPossible .bath = true ∧ floorPossible .one = true ∧ joint .bath .one = false := by decide
+    roomPossible .bath = true ∧ floorPossible .one = true ∧ joint .bath .one = «false» := by decide
 
 /-- (r1, finding 10) Individually possible memberships under different distinctions
 (`w` in the bathroom; `w` on floor one) do not warrant the joint configuration. Elementary
@@ -329,6 +329,6 @@ joint-versus-marginal result across distinctions. "Mixed" here means: the separa
 possibilities admit both answers. -/
 theorem individually_not_jointly :
     roomPossible .bath = true ∧ floorPossible .one = true ∧ joint .bath .one = false ∧
-    joint .bath .two = true := by decide
+    joint .bath .two = «true» := by decide
 
 end CrossOrgProbe

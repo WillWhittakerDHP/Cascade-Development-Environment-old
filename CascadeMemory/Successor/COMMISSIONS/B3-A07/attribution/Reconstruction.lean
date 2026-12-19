@@ -1,6 +1,6 @@
 import Cascade.Answer.Field
 import Cascade.Family
-import COMMISSIONS.«B3-A07».attribution.Presentations
+import CascadeMemory.Successor.COMMISSIONS.«B3-A07».attribution.Presentations
 
 /-!
 # What Book I's field machinery can and cannot see: evidence for an earlier supply layer
@@ -53,7 +53,7 @@ theorem verdict_relabel (Γ : Set M) (q : M → A) (π : A → B) (hπ : Functio
 /-- **A label contract decides the claim.**  Two contracts reading the same determined label as opposite claims
 about the bearer give the same verdict class and opposite determined claims. -/
 theorem contract_decides_claim (Γ : Set M) (q : M → Bool) (h : Field.Determined Γ q true) :
-    Field.Determined Γ (fun m => q m) true ∧ Field.Determined Γ (fun m => !q m) false := by
+    Field.Determined Γ (fun m => q m) true ∧ Field.Determined Γ (fun m => !q m) «false» := by
   refine ⟨h, h.1, fun m hm => ?_⟩
   simp [h.2 m hm]
 

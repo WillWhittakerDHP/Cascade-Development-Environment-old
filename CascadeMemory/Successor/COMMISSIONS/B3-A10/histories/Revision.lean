@@ -1,4 +1,4 @@
-import Research.EntryLedger
+import CascadeMemory.Successor.Research.EntryLedger
 import Cascade.Support
 import Cascade.Supply
 import Mathlib.Tactic
@@ -321,7 +321,7 @@ def famObj (I : Inquiry M Tok) (obj : Tok → Status) (skeptical : Bool) : Set M
 
 /-- **Credulous families lie inside skeptical ones.** -/
 theorem credulous_sub_skeptical (I : Inquiry M Tok) (obj : Tok → Status) :
-    famObj I obj false ⊆ famObj I obj true :=
+    famObj I obj false ⊆ famObj I obj «true» :=
   by
   rintro m ⟨hb, h⟩
   exact ⟨hb, fun t ⟨ha, hk⟩ => h t ⟨ha, by cases e : obj t <;> simp_all [keeps]⟩⟩
@@ -329,7 +329,7 @@ theorem credulous_sub_skeptical (I : Inquiry M Tok) (obj : Tok → Status) :
 /-- **An unresolved objection coincides with a resolved one under each policy.** -/
 theorem unresolved_coincides [DecidableEq Tok] (I : Inquiry M Tok) (obj : Tok → Status) (t : Tok) :
     famObj I (Function.update obj t .unresolved) true = famObj I (Function.update obj t .upheld) true ∧
-    famObj I (Function.update obj t .unresolved) false = famObj I (Function.update obj t .defeated) false := by
+    famObj I (Function.update obj t .unresolved) false = famObj I (Function.update obj t .defeated) «false» := by
   constructor <;>
   · unfold famObj; congr 1; ext u
     simp only [Set.mem_ofPred_eq]
@@ -356,19 +356,19 @@ theorem three_states :
     famObj I (fun _ => .unresolved) true = famObj I (fun _ => .upheld) true ∧
     famObj I (resolveFor fun _ => .unresolved) true ≠ famObj I (resolveFor fun _ => .upheld) true ∧
     famObj I (fun _ => .unresolved) false = famObj I (fun _ => .defeated) false ∧
-    famObj I (resolveAgainst fun _ => .unresolved) false ≠ famObj I (resolveAgainst fun _ => .defeated) false := by
+    famObj I (resolveAgainst fun _ => .unresolved) false ≠ famObj I (resolveAgainst fun _ => .defeated) «false» := by
   have upd : ∀ s : Status, (fun _ : Unit => s) = Function.update (fun _ => Status.none) () s := by
     intro s; funext u; cases u; simp
   refine ⟨?_, ?_, ?_, ?_⟩
   · rw [upd .unresolved, upd .upheld]; exact (unresolved_coincides I _ ()).1
   · intro h
-    have : false ∈ famObj I (resolveFor fun _ => .upheld) true := by
+    have : false ∈ famObj I (resolveFor fun _ => .upheld) «true» := by
       simp [famObj, Cascade.Support.fam, I, resolveFor, keeps]
     rw [← h] at this
     simp [famObj, Cascade.Support.fam, I, resolveFor, keeps] at this
   · rw [upd .unresolved, upd .defeated]; exact (unresolved_coincides I _ ()).2
   · intro h
-    have : false ∈ famObj I (resolveAgainst fun _ => .unresolved) false := by
+    have : false ∈ famObj I (resolveAgainst fun _ => .unresolved) «false» := by
       simp [famObj, Cascade.Support.fam, I, resolveAgainst, keeps]
     rw [h] at this
     simp [famObj, Cascade.Support.fam, I, resolveAgainst, keeps] at this

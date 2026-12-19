@@ -1,5 +1,5 @@
-import Research.A009.Obstruct
-import Research.A009.FreeAccess
+import CascadeMemory.Successor.Research.A009.Obstruct
+import CascadeMemory.Successor.Research.A009.FreeAccess
 
 /-!
 # A009 — with finite access, the line of inquiry is at its limit exactly when an obstruction exists

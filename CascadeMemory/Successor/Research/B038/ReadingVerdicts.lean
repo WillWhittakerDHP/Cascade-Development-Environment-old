@@ -1,7 +1,7 @@
 import Mathlib
 import Cascade.Observation
-import COMMISSIONS.«B3-A06».observability.Nonlinear
-import COMMISSIONS.«B3-A09».inquiry.LinearRecovery
+import CascadeMemory.Successor.COMMISSIONS.«B3-A06».observability.Nonlinear
+import CascadeMemory.Successor.COMMISSIONS.«B3-A09».inquiry.LinearRecovery
 
 /-!
 # When an imprecise reading settles a criterion (B038)
@@ -52,7 +52,7 @@ open Classical in
 /-- The verdict of a set of values on a criterion. -/
 noncomputable def verdict (S C : Set V) : Verdict :=
   if S = ∅ then .inconsistent else if S ⊆ C then .accept else if Disjoint S C then .reject
-  else .open
+  else .«open»
 
 theorem verdict_eq_inconsistent_iff {S C : Set V} :
     verdict S C = .inconsistent ↔ IsInconsistent S := by
@@ -95,7 +95,7 @@ theorem verdict_eq_reject_iff {S C : Set V} : verdict S C = .reject ↔ IsReject
       · rw [if_pos h3]; exact ⟨fun _ => ⟨hne, h3⟩, fun _ => rfl⟩
       · rw [if_neg h3]; exact ⟨(fun h => nomatch h), fun h => absurd h.2 h3⟩
 
-theorem verdict_eq_open_iff {S C : Set V} : verdict S C = .open ↔ IsOpen S C := by
+theorem verdict_eq_open_iff {S C : Set V} : verdict S C = .«open» ↔ IsOpen S C := by
   unfold verdict IsOpen
   by_cases h1 : S = ∅
   · rw [if_pos h1]

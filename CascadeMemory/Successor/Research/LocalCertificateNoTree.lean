@@ -1,5 +1,5 @@
 import Mathlib
-import Research.BoundedDisturbance
+import CascadeMemory.Successor.Research.BoundedDisturbance
 
 open BoundedDisturbance (Tree)
 open BoundedDisturbance.Gentle (U V admitted)
@@ -45,7 +45,7 @@ theorem run_off {Ans : Type} :
   | .done _, _, _ => rfl
   | .ask d k, θ, h => by
       simp only [offPath, List.mem_cons, not_or] at h
-      have hr : eqTest θ d = false := by simp [eqTest, h.1]
+      have hr : eqTest θ d = «false» := by simp [eqTest, h.1]
       simp only [run, offAns, hr]
       exact run_off (k false) θ h.2
 

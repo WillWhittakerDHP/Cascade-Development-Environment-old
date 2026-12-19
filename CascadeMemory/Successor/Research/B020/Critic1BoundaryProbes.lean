@@ -1,4 +1,4 @@
-import Research.B020.BoundaryEdits
+import CascadeMemory.Successor.Research.B020.BoundaryEdits
 
 open Research.A008.Partner (ProfileEq profileEq_of_subset_unionClosure subset_unionClosure)
 

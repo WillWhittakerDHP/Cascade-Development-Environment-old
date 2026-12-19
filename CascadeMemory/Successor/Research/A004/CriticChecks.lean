@@ -1,5 +1,5 @@
-import Research.A004.ElementField
-import Research.A004.SeparableLaws
+import CascadeMemory.Successor.Research.A004.ElementField
+import CascadeMemory.Successor.Research.A004.SeparableLaws
 import Organization.PerspectiveCells
 
 open Organization.SeparableLaws (exLaw_not_separable_general)

@@ -1,5 +1,5 @@
 import Mathlib
-import Research.AdaptiveChoice
+import CascadeMemory.Successor.Research.AdaptiveChoice
 
 /-!
 # Decision counts for adaptive testing
@@ -307,7 +307,7 @@ def agree (V : View) (x x' : St) : Bool :=
 
 theorem agree_step (e : Test) (V : View) (x x' : St) (h : agree (stepV e V) x x' = true) :
     model.read e x = model.read e x' ∧
-      agree V (model.effect e x) (model.effect e x') = true := by
+      agree V (model.effect e x) (model.effect e x') = «true» := by
   rcases x with ⟨a, b0, b1, c0, c1⟩
   rcases x' with ⟨a', b0', b1', c0', c1'⟩
   rcases V with ⟨h1, _ | i, _ | j⟩ <;>
@@ -596,7 +596,7 @@ theorem step_iff_all : ∀ (d : Bool) (V : V3) (x x' : Fin 3 × Bool),
 
 theorem kernel_iff (d : Bool) (w : List (Test 3)) (x x' : Fin 3 × Bool) :
     (inst 3 d).run (preset w) x = (inst 3 d).run (preset w) x' ↔
-      agree3 (viewd d w) x x' = true := by
+      agree3 (viewd d w) x x' = «true» := by
   induction w generalizing x x' with
   | nil => simp [Model.run, preset, viewd, agree3]
   | cons e w ih =>

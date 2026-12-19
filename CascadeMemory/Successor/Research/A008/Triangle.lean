@@ -1,5 +1,5 @@
-import Research.A008.Compose
-import Research.A007.Triangle
+import CascadeMemory.Successor.Research.A008.Compose
+import CascadeMemory.Successor.Research.A007.Triangle
 import Mathlib.Data.Fintype.Powerset
 import Mathlib.Data.Fintype.Prod
 import Mathlib.Data.Set.Finite.Basic

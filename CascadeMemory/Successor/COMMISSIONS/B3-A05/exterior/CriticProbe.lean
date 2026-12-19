@@ -1,8 +1,8 @@
 import Cascade.Assembly
 import Cascade.Abstraction
 import Mathlib.Data.Fintype.Prod
-import COMMISSIONS.«B3-A05».exterior.Drain
-import COMMISSIONS.«B3-A05».exterior.Redundant
+import CascadeMemory.Successor.COMMISSIONS.«B3-A05».exterior.Drain
+import CascadeMemory.Successor.COMMISSIONS.«B3-A05».exterior.Redundant
 
 open B3A05 (Inside Org allClosed ev gasAtFixture isolates lawful lawfulMis orgIn orgOut passes trapSealed xs Γ Γ1 ΓMis)
 open B3A05 (Depth Outside Plug Sewer Vent)
@@ -76,7 +76,7 @@ family, by reading the right-hand side of `whole_family_field` (one fixture valu
 theorem tested_quiet_via_interface :
     Field.Determined
       (restrict (Γ orgOut) (fun m => m.2.test = true ∧ gasAtFixture orgOut m.1 = false))
-      (isolates orgOut ∘ Prod.fst) true := by
+      (isolates orgOut ∘ Prod.fst) «true» := by
   refine ⟨⟨(xs 2 .seated .clear .charged, ⟨true, false⟩), by decide⟩, ?_⟩
   rintro ⟨x, y⟩ ⟨hm, ht, hg⟩
   change lawful orgOut (x, y) = true at hm
@@ -99,7 +99,7 @@ theorem isolates_orgIn_eq_allClosed : ∀ x, isolates orgIn x = allClosed x := b
 
 /-- So "isolates iff every part closed" fails for `orgOut` only because the vent does not
 participate in any route; for `orgIn` it holds. -/
-theorem all_closed_rule_holds_orgIn : ∀ x, isolates orgIn x = true ↔ allClosed x = true := by
+theorem all_closed_rule_holds_orgIn : ∀ x, isolates orgIn x = true ↔ allClosed x = «true» := by
   intro x; rw [isolates_orgIn_eq_allClosed]
 
 /-! ## P4. A series route: a whole condition that is no conjunction of part predicates -/
@@ -120,14 +120,14 @@ theorem series_not_conjunction :
   have h1 := H (xs 0 .seated .clear .quiet)
   have h2 := H (xs 2 .loose .clear .quiet)
   have h3 := H (xs 0 .loose .clear .quiet)
-  have e1 : isolates orgSeries (xs 0 .seated .clear .quiet) = true := by decide
-  have e2 : isolates orgSeries (xs 2 .loose .clear .quiet) = true := by decide
-  have e3 : isolates orgSeries (xs 0 .loose .clear .quiet) = false := by decide
+  have e1 : isolates orgSeries (xs 0 .seated .clear .quiet) = «true» := by decide
+  have e2 : isolates orgSeries (xs 2 .loose .clear .quiet) = «true» := by decide
+  have e3 : isolates orgSeries (xs 0 .loose .clear .quiet) = «false» := by decide
   rw [e1] at h1; rw [e2] at h2; rw [e3] at h3
-  have a1 : f 0 = true ∧ h .clear = true ∧ k .quiet = true := by
+  have a1 : f 0 = true ∧ h .clear = true ∧ k .quiet = «true» := by
     have := h1.symm; simp only [xs, Bool.and_eq_true] at this
     exact ⟨this.1.1.1, this.1.2, this.2⟩
-  have a2 : g .loose = true := by
+  have a2 : g .loose = «true» := by
     have := h2.symm; simp only [xs, Bool.and_eq_true] at this
     exact this.1.1.2
   have := h3.symm
@@ -170,7 +170,7 @@ example :
     Field.Underdetermined (restrict (B3A05.ΓLimit orgOut) (ev true false))
         (isolates orgOut ∘ Prod.fst) ∧
       Field.Determined (restrict (B3A05.ΓLimit orgOut) (ev true true))
-        (isolates orgOut ∘ Prod.fst) false := by
+        (isolates orgOut ∘ Prod.fst) «false» := by
   refine ⟨⟨(xs 2 .seated .clear .charged, ⟨true, false⟩), by decide,
       (xs 0 .seated .clear .charged, ⟨true, false⟩), by decide, by decide⟩,
     ⟨⟨(xs 0 .seated .clear .charged, ⟨true, true⟩), by decide⟩, ?_⟩⟩

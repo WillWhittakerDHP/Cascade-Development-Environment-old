@@ -1,4 +1,4 @@
-import Research.B010.Comparisons
+import CascadeMemory.Successor.Research.B010.Comparisons
 
 /-!
 # B010 critic-1: edge cases for `B010.Comparisons`

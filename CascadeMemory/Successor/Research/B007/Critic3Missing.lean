@@ -1,4 +1,4 @@
-import Research.B007.Missing
+import CascadeMemory.Successor.Research.B007.Missing
 
 /-!
 # B007 critic-3 · witnesses against the stated scope of `B007.Missing`

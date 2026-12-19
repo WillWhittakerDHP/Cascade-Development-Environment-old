@@ -1,5 +1,5 @@
 import Cascade.Reference.Evaluator
-import B1A01.Tokens
+import CascadeMemory.Successor.B1A01.Tokens
 
 open B1A01.Tokens (Wat relabel swap01)
 open Cascade.Examples.Supplied (Iroom)

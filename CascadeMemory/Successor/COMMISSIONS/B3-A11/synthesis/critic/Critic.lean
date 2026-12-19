@@ -1,7 +1,7 @@
-import COMMISSIONS.«B3-A11».synthesis.Interfaces
-import COMMISSIONS.«B3-A11».synthesis.Whole
-import COMMISSIONS.«B3-A11».synthesis.Formation
-import Research.Organized.RobustViability
+import CascadeMemory.Successor.COMMISSIONS.«B3-A11».synthesis.Interfaces
+import CascadeMemory.Successor.COMMISSIONS.«B3-A11».synthesis.Whole
+import CascadeMemory.Successor.COMMISSIONS.«B3-A11».synthesis.Formation
+import CascadeMemory.Successor.Research.Organized.RobustViability
 
 /-!
 # B3-A11 · Critic — rival constructions and counterexamples
@@ -268,7 +268,7 @@ def cutIsolates (c : Cfg) : Bool := routes.all (fun r => r.any (fun p => !passes
 
 /-- **`Whole.isolates_iff` coincides with A05's own route-list criterion.**  The new content is that
 the route list is computed from a graph, not that the criterion stops being stipulated. -/
-theorem isolates_iff_cutset (c : Cfg) : Isolates c ↔ cutIsolates c = true := by
+theorem isolates_iff_cutset (c : Cfg) : Isolates c ↔ cutIsolates c = «true» := by
   rw [isolates_iff]; revert c; decide
 
 end Drain

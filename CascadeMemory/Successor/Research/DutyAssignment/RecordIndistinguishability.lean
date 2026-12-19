@@ -1,4 +1,4 @@
-import Research.DutyAssignment.WeakestRule
+import CascadeMemory.Successor.Research.DutyAssignment.WeakestRule
 
 /-!
 # Duty assignment V: what a record cannot distinguish (B056, item 5)

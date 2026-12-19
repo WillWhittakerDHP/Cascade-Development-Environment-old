@@ -1,4 +1,4 @@
-import Research.DutyAssignment.WeakestRule
+import CascadeMemory.Successor.Research.DutyAssignment.WeakestRule
 
 /-!
 # Duty assignment II: separate local duties for two components (B056, item 2)

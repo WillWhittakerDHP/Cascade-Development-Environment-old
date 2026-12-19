@@ -1,5 +1,5 @@
-import Research.Discrimination.SharedFaults
-import Research.Discrimination.Fields
+import CascadeMemory.Successor.Research.Discrimination.SharedFaults
+import CascadeMemory.Successor.Research.Discrimination.Fields
 
 /-!
 # Critique of zpz4dg2q (B028 critic-1)
@@ -34,7 +34,7 @@ theorem past_copies_reverse_present :
     Settled (dropCost vlaw5 indepE' honE) Prod.fst (true, true) ∧
     Settled (dropCost vlaw5 copyE' honE) Prod.fst (false, false) ∧
     Settled (dropCost vlaw5 indepE' honE) (Prod.snd ∘ Prod.fst) true ∧
-    Settled (dropCost vlaw5 copyE' honE) (Prod.snd ∘ Prod.fst) false := by
+    Settled (dropCost vlaw5 copyE' honE) (Prod.snd ∘ Prod.fst) «false» := by
   have mi : Monotone indepE' := additive_mono _
   have mc : Monotone copyE' := copyCost_mono _ _
   refine ⟨?_, ?_, ?_, ?_⟩ <;> unfold Settled

@@ -1,4 +1,4 @@
-import Research.A002.NestedProduct
+import CascadeMemory.Successor.Research.A002.NestedProduct
 import Form.Witness
 
 /-!
@@ -200,7 +200,7 @@ theorem exists_one_absent : ∀ Cs : List ((α → Prop) × Bool), (∀ C ∈ Cs
         | cons h1 _ ih => exact .cons ⟨fun _ => rfl, fun w e => by cases e; exact h1⟩ ih
       · have := hvs.length_eq; simp at this ⊢; omega
     · obtain ⟨w, hw⟩ := hne C List.mem_cons_self
-      have hopt' : ∃ C' ∈ Cs, C'.2 = false := by
+      have hopt' : ∃ C' ∈ Cs, C'.2 = «false» := by
         obtain ⟨C', hC', h⟩ := hopt
         rcases List.mem_cons.1 hC' with rfl | hC'
         · rw [hC] at h; cases h
@@ -215,11 +215,11 @@ changes nothing (`optR_single_optional`). -/
 theorem optR_eq_hprod_iff {Cs : List ((α → Prop) × Bool)} (hne : ∀ C ∈ Cs, ∃ w, C.1 w)
     (h2 : 2 ≤ Cs.length) :
     (∀ os, OptR Cs os ↔ ∃ vs, os = vs.map some ∧ HProd (Cs.map Prod.fst) vs) ↔
-      ∀ C ∈ Cs, C.2 = true := by
+      ∀ C ∈ Cs, C.2 = «true» := by
   constructor
   · intro h
     by_contra hall
-    have hopt : ∃ C ∈ Cs, C.2 = false := by
+    have hopt : ∃ C ∈ Cs, C.2 = «false» := by
       by_contra hno
       exact hall fun C hC => by
         cases e : C.2

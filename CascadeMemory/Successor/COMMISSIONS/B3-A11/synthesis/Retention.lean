@@ -1,8 +1,8 @@
-import COMMISSIONS.«B3-A10».histories.Revision
+import CascadeMemory.Successor.COMMISSIONS.«B3-A10».histories.Revision
 import Cascade.Observation
 import Cascade.Agreement
-import Research.Choice.Redescription
-import COMMISSIONS.«B3-A09».inquiry.critic.CriticProbe
+import CascadeMemory.Successor.Research.Choice.Redescription
+import CascadeMemory.Successor.COMMISSIONS.«B3-A09».inquiry.critic.CriticProbe
 
 /-!
 # B3-A11 · Retention — what must be kept for a declared class of later questions

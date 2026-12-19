@@ -1,5 +1,5 @@
-import Research.B033.FieldRealization2
-import Research.B033.Withdrawal
+import CascadeMemory.Successor.Research.B033.FieldRealization2
+import CascadeMemory.Successor.Research.B033.Withdrawal
 
 /-!
 # Creative supply can have an antitone field (critic of yme2gvq5 §4(iii))
@@ -27,7 +27,7 @@ theorem avail_mono {S T : Set Unit} (h : S ⊆ T) (x : Bool) : avail S x ⊆ ava
   · intro m hm; exact hm
 
 /-- The supplier creates a meaning: none at `false` without it, one with it. -/
-theorem avail_creates : avail ∅ false = ∅ ∧ () ∈ avail {()} false := by
+theorem avail_creates : avail ∅ false = ∅ ∧ () ∈ avail {()} «false» := by
   refine ⟨?_, ?_⟩
   · ext m; simp [avail]
   · simp [avail]
@@ -44,9 +44,9 @@ theorem creativeField_eq (S : Set Unit) :
     · exact Or.inl rfl
     · refine Or.inr ⟨fun hS => ?_, rfl⟩
       cases x
-      · have h : () ∈ avail S false := hS
+      · have h : () ∈ avail S «false» := hS
         rw [hx] at h; exact h
-      · have h : () ∈ avail S true := Set.mem_univ _
+      · have h : () ∈ avail S «true» := Set.mem_univ _
         rw [hx] at h; exact h
   · rintro (rfl | ⟨hS, rfl⟩)
     · exact Or.inl ⟨true, (), Set.mem_univ _, rfl⟩
@@ -78,7 +78,7 @@ theorem expansion_not_fam :
     show () ∈ avail {()} false
     exact avail_creates.2
   have := hsub hin
-  have h2 : () ∈ avail ∅ false := this
+  have h2 : () ∈ avail ∅ «false» := this
   rw [avail_creates.1] at h2
   exact h2
 

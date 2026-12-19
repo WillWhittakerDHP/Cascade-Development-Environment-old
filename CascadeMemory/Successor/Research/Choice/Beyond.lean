@@ -1,6 +1,6 @@
-import Research.Choice.Transversal
-import Research.B010.Comparisons
-import Research.B004.Progress
+import CascadeMemory.Successor.Research.Choice.Transversal
+import CascadeMemory.Successor.Research.B010.Comparisons
+import CascadeMemory.Successor.Research.B004.Progress
 
 /-!
 # Choice.Beyond — exact converses, k-witness form, disturbing joint observations, comparison menus
@@ -305,7 +305,7 @@ noncomputable def tEx : Set Bool → Bool → Bool := fun J x => by
 
 theorem tEx_false (x : Bool) : tEx {false} x = x := by simp [tEx]
 
-theorem tEx_both (x : Bool) : tEx {false, true} x = false := by simp [tEx]
+theorem tEx_both (x : Bool) : tEx {false, true} x = «false» := by simp [tEx]
 
 /-- **3(a).** `{a}` is sufficient for the partition issue of the identity. -/
 theorem tEx_sufficient_a : Sufficient (partIssue (id : Bool → Bool)) tEx {{false}} Set.univ := by

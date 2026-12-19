@@ -1,7 +1,7 @@
-import Research.Organized.ResponseWarrants
+import CascadeMemory.Successor.Research.Organized.ResponseWarrants
 import Mathlib
-import COMMISSIONS.«B3-A08».organized.Feedback
-import COMMISSIONS.«B3-A08».organized.Step
+import CascadeMemory.Successor.COMMISSIONS.«B3-A08».organized.Feedback
+import CascadeMemory.Successor.COMMISSIONS.«B3-A08».organized.Step
 
 open B3A08.Feedback (DownSlope SlopeAgg loopG residual_slope unified_exists_unique)
 open B3A08.Step (Consistent)

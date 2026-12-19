@@ -1,7 +1,7 @@
 import Organization.Lift
 import Cascade.Abstraction
-import A001.LiftVisibility
-import A001.RegionRoute
+import CascadeMemory.Successor.A001.LiftVisibility
+import CascadeMemory.Successor.A001.RegionRoute
 
 open A001.LiftVisibility (fold inc2 inc3)
 

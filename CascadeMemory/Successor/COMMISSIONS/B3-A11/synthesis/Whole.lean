@@ -1,4 +1,4 @@
-import COMMISSIONS.«B3-A11».synthesis.Interfaces
+import CascadeMemory.Successor.COMMISSIONS.«B3-A11».synthesis.Interfaces
 import Cascade.Answer.Field
 
 /-!
@@ -98,7 +98,7 @@ theorem route_series {c : Cfg} (hw : wet c = false) (hv : closes c = false) :
 
 /-- **The whole criterion is a theorem about routes**: the derived criterion of isolation. -/
 theorem isolates_iff (c : Cfg) :
-    Isolates c ↔ (wet c = true ∨ closes c = true) ∧ seated c = true ∧ outdoor c = true := by
+    Isolates c ↔ (wet c = true ∨ closes c = true) ∧ seated c = true ∧ outdoor c = «true» := by
   constructor
   · intro h
     by_contra hc
@@ -137,7 +137,7 @@ theorem isolation_leaves_trap_open : Field {c | Isolates c} wet = {true, false} 
 
 /-- **Seeing a stuck valve then settles the trap.** -/
 theorem stuck_valve_settles_trap :
-    Field.Determined {c | Isolates c ∧ closes c = false} wet true := by
+    Field.Determined {c | Isolates c ∧ closes c = false} wet «true» := by
   refine ⟨⟨(true, false, true, true), (isolates_iff _).2 (by decide), rfl⟩, ?_⟩
   rintro c ⟨hi, hv⟩
   obtain ⟨hw | hw, -⟩ := (isolates_iff c).1 hi

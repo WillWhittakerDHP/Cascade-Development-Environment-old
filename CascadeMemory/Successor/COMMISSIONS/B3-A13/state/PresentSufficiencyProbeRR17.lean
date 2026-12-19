@@ -1,8 +1,8 @@
-import COMMISSIONS.«B3-A13».state.Change
-import COMMISSIONS.«B3-A13».state.Bridge
-import COMMISSIONS.«B3-A13».state.PriorRestrictedSufficiency
-import COMMISSIONS.«B3-A13».state.Openings
-import COMMISSIONS.«B3-A13».state.OpeningsBoundaries
+import CascadeMemory.Successor.COMMISSIONS.«B3-A13».state.Change
+import CascadeMemory.Successor.COMMISSIONS.«B3-A13».state.Bridge
+import CascadeMemory.Successor.COMMISSIONS.«B3-A13».state.PriorRestrictedSufficiency
+import CascadeMemory.Successor.COMMISSIONS.«B3-A13».state.Openings
+import CascadeMemory.Successor.COMMISSIONS.«B3-A13».state.OpeningsBoundaries
 
 open B3A13.Change (before lawful pred present)
 

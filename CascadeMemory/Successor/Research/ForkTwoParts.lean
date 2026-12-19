@@ -1,5 +1,5 @@
-import Research.AdaptiveChoice
-import Research.AdaptiveRounds
+import CascadeMemory.Successor.Research.AdaptiveChoice
+import CascadeMemory.Successor.Research.AdaptiveRounds
 import Mathlib.Data.Set.Finite.Basic
 import Mathlib.Order.WellFounded
 import Mathlib.Data.Fintype.Powerset
@@ -178,7 +178,7 @@ theorem fork : inst.fork Dm := by
     simp [inst] at h1
 
 theorem branch_T_reading {k : ℕ} {y : ℕ ⊕ Bool} {u v : ℕ × Bool}
-    (h : inst.branch Dm (.T k) y u v) : y = .inr false := by
+    (h : inst.branch Dm (.T k) y u v) : y = .inr «false» := by
   obtain ⟨⟨a, b⟩, ⟨a', b'⟩, ⟨-, -, hq⟩, h1, h2, -, -⟩ := h
   subst h1
   change Sum.inr (if k ≤ a' then false else b') = Sum.inr (if k ≤ a then false else b) at h2

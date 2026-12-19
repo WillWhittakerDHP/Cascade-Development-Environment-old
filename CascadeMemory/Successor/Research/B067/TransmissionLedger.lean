@@ -1,5 +1,5 @@
 import Mathlib
-import Research.B067.WallLedger
+import CascadeMemory.Successor.Research.B067.WallLedger
 
 /-!
 # B067 — the transmission rule is the per-source cost of run-labelled reports (all logs)
@@ -82,7 +82,7 @@ lemma violSrc_run (n : ℕ) (a : Report) (t : List Report)
   constructor
   · rintro ⟨x, hx, hv, rfl⟩
     obtain ⟨r, hr, rfl⟩ := List.mem_map.1 hx
-    have hany : (a :: t).any (·.viol h) = true := List.any_eq_true.2 ⟨r, hr, hv⟩
+    have hany : (a :: t).any (·.viol h) = «true» := List.any_eq_true.2 ⟨r, hr, hv⟩
     rw [ite_eq_left hany, Finset.mem_singleton]
     simp [lab, hom r hr]
   · intro hp

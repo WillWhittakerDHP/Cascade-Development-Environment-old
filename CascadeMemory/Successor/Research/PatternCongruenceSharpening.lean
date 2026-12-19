@@ -1,5 +1,5 @@
 import Mathlib
-import Research.PatternLadderCongruence
+import CascadeMemory.Successor.Research.PatternLadderCongruence
 
 /-!
 # Sharpenings of the pattern-summary congruence table

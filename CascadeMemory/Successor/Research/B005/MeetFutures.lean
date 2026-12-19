@@ -1,5 +1,5 @@
-import Research.B005.RestrictionFutures
-import Research.B005.WithdrawalSurvival
+import CascadeMemory.Successor.Research.B005.RestrictionFutures
+import CascadeMemory.Successor.Research.B005.WithdrawalSurvival
 import CascadeMemory.Corpus.Withdrawal.Core
 import CascadeMemory.Corpus.Withdrawal.Exclusion
 import CascadeMemory.Corpus.Withdrawal.Infinite

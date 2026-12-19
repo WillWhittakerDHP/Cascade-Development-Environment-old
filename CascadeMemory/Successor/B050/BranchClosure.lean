@@ -1,4 +1,4 @@
-import B050.Closure
+import CascadeMemory.Successor.B050.Closure
 
 /-!
 # Critic (B050, critic-2): what `ClosedOn` amounts to once every case stops

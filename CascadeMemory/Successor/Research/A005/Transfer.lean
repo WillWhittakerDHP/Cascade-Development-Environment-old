@@ -1,6 +1,6 @@
-import Research.A005.SepSupport
+import CascadeMemory.Successor.Research.A005.SepSupport
 import Cascade.Reference.Supplier
-import Research.Reference.NoAtoms
+import CascadeMemory.Successor.Research.Reference.NoAtoms
 
 /-!
 # A005 — gluing versus congruence: two locality statements and the lemma they share

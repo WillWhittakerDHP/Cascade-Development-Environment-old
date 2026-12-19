@@ -1,5 +1,5 @@
-import Research.B038.ReadingVerdicts
-import Research.B059.Guarantee
+import CascadeMemory.Successor.Research.B038.ReadingVerdicts
+import CascadeMemory.Successor.Research.B059.Guarantee
 
 /-!
 # Critic checks on B038.ReadingVerdicts (B038, critic-1)

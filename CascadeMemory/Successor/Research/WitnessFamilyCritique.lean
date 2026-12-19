@@ -1,4 +1,4 @@
-import Research.WitnessFamilyExtremes
+import CascadeMemory.Successor.Research.WitnessFamilyExtremes
 
 open Cascade.Research.Representatives (Poss)
 
@@ -134,7 +134,7 @@ def G : Finset (Fin 3) := Finset.univ
 
 def J : Finset Bool := Finset.univ
 
-theorem nested : E false ⊆ E true := by intro x _; simp [E, Ef]
+theorem nested : E false ⊆ E «true» := by intro x _; simp [E, Ef]
 
 theorem fresh_small_le : fresh sat univ E G false ≤ 2 := by
   have hw : Witness sat univ ((↑G : Set (Fin 3)) ∩ E false) ↑({0, 1} : Finset (Fin 3)) := by

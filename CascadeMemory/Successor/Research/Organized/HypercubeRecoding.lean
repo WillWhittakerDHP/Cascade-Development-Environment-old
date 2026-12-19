@@ -1,5 +1,5 @@
 import Mathlib
-import Research.Organized.SplittingClosure
+import CascadeMemory.Successor.Research.Organized.SplittingClosure
 
 /-!
 # Recodings of the Boolean cube that preserve every unary-conjunctive criterion
@@ -230,7 +230,7 @@ theorem not_preserves : ¬ Preserves e := by
   intro h
   have hs := h _ (facet_splits 0 false)
   rw [splitsId_iff] at hs
-  have hy : ∀ k, ![![true, true], ![false, false]] k ∈ e '' facet 0 false := by
+  have hy : ∀ k, ![![true, true], ![false, false]] k ∈ e '' facet 0 «false» := by
     intro k
     fin_cases k
     · refine ⟨![false, true], rfl, ?_⟩

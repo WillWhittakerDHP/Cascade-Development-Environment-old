@@ -1,5 +1,5 @@
-import Research.Choice.Describable
-import Research.Choice.TransversalCritiqueDepth
+import CascadeMemory.Successor.Research.Choice.Describable
+import CascadeMemory.Successor.Research.Choice.TransversalCritiqueDepth
 
 open Choice.TransversalCritique (Ind)
 

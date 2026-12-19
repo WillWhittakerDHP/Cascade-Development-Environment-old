@@ -1,5 +1,5 @@
 import Cascade.Reference
-import COMMISSIONS.«B3-A03».identity.Hybrid
+import CascadeMemory.Successor.COMMISSIONS.«B3-A03».identity.Hybrid
 
 open CascadeResearch.IdentityHybrid (eA flag sA)
 
@@ -51,7 +51,7 @@ theorem anchor_ref {A rs ps extra W} (h : AdmissibleA A (anchorIn rs ps extra) W
   have := h.dom 0; simpa [anchorIn, InputA.candOf] using this
 
 theorem anchor_flag {A rs ps extra W} (h : AdmissibleA A (anchorIn rs ps extra) W) (a : Nat) :
-    fsemA A 1 W [] [] (flag a) ↔ W.val a 0 = true := by
+    fsemA A 1 W [] [] (flag a) ↔ W.val a 0 = «true» := by
   simp [flag, fsemA, Tm.eval, anchor_ref h]
 
 theorem anchor_coupled {A rs ps extra W} (h : AdmissibleA A (anchorIn rs ps extra) W)
@@ -121,7 +121,7 @@ def fixedIn (k : Nat) : InputA :=
   anchorIn [⟨5, 0, dAbs, true⟩] [(5, .strict)] (desigCons ++ [flag (cA k)])
 
 theorem correction_native (A : Atoms) (k : Nat) (hk : k = 1 ∨ k = 2) (W : World)
-    (h : AdmissibleA A (fixedIn k) W) : W.ex k = false := by
+    (h : AdmissibleA A (fixedIn k) W) : W.ex k = «false» := by
   have hr := anchor_ref h
   have hrep := h.rep ⟨5, 0, dAbs, true⟩ (by simp [fixedIn, anchorIn])
   simp [fixedIn, anchorIn, InputA.policyOf, reportHolds, hr] at hrep
@@ -136,7 +136,7 @@ theorem correction_native (A : Atoms) (k : Nat) (hk : k = 1 ∨ k = 2) (W : Worl
 
 /-- The other candidate stays open after correction (witness for k = 2: candidate 1 present). -/
 theorem correction_reopens (A : Atoms) :
-    ∃ W, AdmissibleA A (fixedIn 2) W ∧ W.ex 1 = true := by
+    ∃ W, AdmissibleA A (fixedIn 2) W ∧ W.ex 1 = «true» := by
   refine ⟨⟨fun d => if d = 0 then some 0 else none, fun b => b == 0 || b == 1,
     fun a b => b == 0 && (a == cA 2 || a == dAbs || a == eA 1)⟩, ⟨?_, ?_, ?_, ?_⟩, rfl⟩
   · intro d; by_cases hd : d = 0 <;> simp [fixedIn, anchorIn, InputA.candOf, hd]

@@ -1,5 +1,5 @@
-import B050.LeastReport
-import B050.Disturb
+import CascadeMemory.Successor.B050.LeastReport
+import CascadeMemory.Successor.B050.Disturb
 
 /-!
 # Critic probes for a87ep3xe (B050 remedies)

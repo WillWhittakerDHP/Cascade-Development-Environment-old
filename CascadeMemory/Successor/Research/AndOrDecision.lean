@@ -1,7 +1,7 @@
 import Mathlib
-import Research.RelativeSplitThreeCoords
-import Research.CrossedCuts
-import Research.Organized.ProductHull
+import CascadeMemory.Successor.Research.RelativeSplitThreeCoords
+import CascadeMemory.Successor.Research.CrossedCuts
+import CascadeMemory.Successor.Research.Organized.ProductHull
 
 open RR18.SplittingClosure (Agree RelSplits)
 
@@ -126,7 +126,7 @@ theorem orRoot_iff {Γ : Set Ω} {T : Ω → Bool} :
 /-- **Two-block hull test.** An AND completion exists iff no admitted failure lies in the
 hull of the admitted successes. -/
 theorem andRoot_iff_hull {Γ : Set Ω} {T : Ω → Bool} :
-    AndRoot π₁ π₂ Γ T ↔ ∀ x ∈ Γ, x ∈ hull π₁ π₂ (Yes Γ T) → T x = true := by
+    AndRoot π₁ π₂ Γ T ↔ ∀ x ∈ Γ, x ∈ hull π₁ π₂ (Yes Γ T) → T x = «true» := by
   constructor
   · rintro ⟨f, g, h⟩ x hx ⟨⟨z, ⟨hzΓ, hzT⟩, hz⟩, ⟨w, ⟨hwΓ, hwT⟩, hw⟩⟩
     have e1 := h z hzΓ
@@ -134,9 +134,9 @@ theorem andRoot_iff_hull {Γ : Set Ω} {T : Ω → Bool} :
     rw [hzT, hz] at e1
     rw [hwT, hw] at e2
     rw [h x hx]
-    have a : f (π₁ x) = true := by
+    have a : f (π₁ x) = «true» := by
       revert e1; cases f (π₁ x) <;> simp
-    have b : g (π₂ x) = true := by
+    have b : g (π₂ x) = «true» := by
       revert e2; cases g (π₂ x) <;> simp
     rw [a, b]; rfl
   · intro h
@@ -157,7 +157,7 @@ theorem andRoot_iff_hull {Γ : Set Ω} {T : Ω → Bool} :
 /-- Dual hull test: an OR completion exists iff no admitted success lies in the hull of
 the admitted failures. -/
 theorem orRoot_iff_hull {Γ : Set Ω} {T : Ω → Bool} :
-    OrRoot π₁ π₂ Γ T ↔ ∀ x ∈ Γ, x ∈ hull π₁ π₂ (No Γ T) → T x = false := by
+    OrRoot π₁ π₂ Γ T ↔ ∀ x ∈ Γ, x ∈ hull π₁ π₂ (No Γ T) → T x = «false» := by
   rw [orRoot_iff, andRoot_iff_hull, yes_not]
   simp
 
@@ -177,14 +177,14 @@ theorem and_forced_pass {Γ : Set Ω} {T : Ω → Bool} (hA : AndRoot π₁ π�
       cases hT : T y
       · have e := hfg y hy
         rw [hT] at e
-        have h0 : (f (π₁ y) && g (π₂ y)) = false := e.symm
+        have h0 : (f (π₁ y) && g (π₂ y)) = «false» := e.symm
         rw [Bool.and_eq_false_iff] at h0
         rcases h0 with h1 | h1 <;> simp [h1]
       · have e := hfg y hy
         rw [hT] at e
-        have d1 : decide (∃ z ∈ Yes Γ T, π₁ z = π₁ y) = true :=
+        have d1 : decide (∃ z ∈ Yes Γ T, π₁ z = π₁ y) = «true» :=
           decide_eq_true ⟨y, ⟨hy, hT⟩, rfl⟩
-        have d2 : decide (∃ z ∈ Yes Γ T, π₂ z = π₂ y) = true :=
+        have d2 : decide (∃ z ∈ Yes Γ T, π₂ z = π₂ y) = «true» :=
           decide_eq_true ⟨y, ⟨hy, hT⟩, rfl⟩
         simp only [d1, d2, Bool.and_true]; exact e
     have := h _ _ hfit
@@ -196,8 +196,8 @@ theorem and_forced_pass {Γ : Set Ω} {T : Ω → Bool} (hA : AndRoot π₁ π�
     have e2 := hfg w hwΓ
     rw [hzT, hz] at e1
     rw [hwT, hw] at e2
-    have a : f (π₁ x) = true := by revert e1; cases f (π₁ x) <;> simp
-    have b : g (π₂ x) = true := by revert e2; cases g (π₂ x) <;> simp
+    have a : f (π₁ x) = «true» := by revert e1; cases f (π₁ x) <;> simp
+    have b : g (π₂ x) = «true» := by revert e2; cases g (π₂ x) <;> simp
     rw [a, b]; rfl
 
 /-- **(b) Forced fail under AND.** If some AND completion exists, the views determine the
@@ -240,14 +240,14 @@ theorem and_forced_fail {Γ : Set Ω} {T : Ω → Bool} (hinj : JointlyInjective
       have e2 := hfg y hyΓ
       rw [hzT, hz] at e1
       rw [hyT, hy] at e2
-      have b : g (π₂ z) = true := by revert e2; cases g (π₂ z) <;> simp
+      have b : g (π₂ z) = «true» := by revert e2; cases g (π₂ z) <;> simp
       rw [b, Bool.and_true] at e1
       rw [← e1]; simp
     · have e1 := hfg z hzΓ
       have e2 := hfg y hyΓ
       rw [hzT, hz] at e1
       rw [hyT, hy] at e2
-      have a : f (π₁ z) = true := by revert e2; cases f (π₁ z) <;> simp
+      have a : f (π₁ z) = «true» := by revert e2; cases f (π₁ z) <;> simp
       rw [a, Bool.true_and] at e1
       rw [← e1]; simp
 
@@ -431,7 +431,7 @@ theorem decides_single_iff_forced {Γ : Set Ω} {T : Ω → Bool} (hA : AndRoot 
     · right
       simp only [not_forall, Bool.not_eq_true] at hAP
       obtain ⟨f1, g1, hf1, hv1⟩ := hAP
-      have hOP : ∀ p q, OrFits ρ₁ ρ₂ Γ T p q → (p (ρ₁ x) || q (ρ₂ x)) = true := by
+      have hOP : ∀ p q, OrFits ρ₁ ρ₂ Γ T p q → (p (ρ₁ x) || q (ρ₂ x)) = «true» := by
         intro p q hp
         by_contra hne
         exact key false ⟨⟨f1, g1, hf1, hv1⟩, ⟨p, q, hp, by simpa using hne⟩⟩
@@ -734,7 +734,7 @@ non-admitted point lies in `H_P(Y)`. -/
 theorem and_accepts_two {L : X1 → Bool} {g : X2 → X3 → Bool}
     (hA : ∀ x ∈ Γ, Q x = (L x.1 && g x.2.1 x.2.2)) {x : X1 × X2 × X3} (hx : x ∉ Γ)
     (hH : x ∈ hull Prod.fst Prod.snd (Yes Γ Q)) :
-    ∃ u v, u ≠ v ∧ L u = true ∧ L v = true := by
+    ∃ u v, u ≠ v ∧ L u = true ∧ L v = «true» := by
   obtain ⟨⟨y1, ⟨hy1, ty1⟩, e1⟩, ⟨y2, ⟨hy2, ty2⟩, e2⟩⟩ := hH
   have a1 := hA y1 hy1
   have a2 := hA y2 hy2
@@ -748,7 +748,7 @@ theorem and_accepts_two {L : X1 → Bool} {g : X2 → X3 → Bool}
 
 /-- A flip at coordinate 1 makes any AND presentation along `{1} | {2,3}` reject a value. -/
 theorem and_rejects_one {L : X1 → Bool} {g : X2 → X3 → Bool}
-    (hA : ∀ x ∈ Γ, Q x = (L x.1 && g x.2.1 x.2.2)) (hF : Flip1 Γ Q) : ∃ w, L w = false := by
+    (hA : ∀ x ∈ Γ, Q x = (L x.1 && g x.2.1 x.2.2)) (hF : Flip1 Γ Q) : ∃ w, L w = «false» := by
   obtain ⟨a, a', b, c, h1, h2, hne⟩ := hF
   rw [hA _ h1, hA _ h2] at hne
   by_contra hc
@@ -762,7 +762,7 @@ a non-admitted point of `H_P(Y)` makes every AND presentation accept two distinc
 theorem and_two_accept_one_reject {L : X1 → Bool} {g : X2 → X3 → Bool}
     (hA : ∀ x ∈ Γ, Q x = (L x.1 && g x.2.1 x.2.2)) (hF : Flip1 Γ Q) {x : X1 × X2 × X3}
     (hx : x ∉ Γ) (hH : x ∈ hull Prod.fst Prod.snd (Yes Γ Q)) :
-    ∃ u v w, u ≠ v ∧ L u = true ∧ L v = true ∧ L w = false := by
+    ∃ u v w, u ≠ v ∧ L u = true ∧ L v = true ∧ L w = «false» := by
   obtain ⟨u, v, huv, hu, hv⟩ := and_accepts_two hA hx hH
   obtain ⟨w, hw⟩ := and_rejects_one hA hF
   exact ⟨u, v, w, huv, hu, hv, hw⟩
@@ -785,7 +785,7 @@ non-admitted point lies in `H_Q(N)`. -/
 theorem or_rejects_two {H : X2 → Bool} {q : X1 → X3 → Bool}
     (hO : ∀ x ∈ Γ, Q x = (H x.2.1 || q x.1 x.2.2)) {x : X1 × X2 × X3} (hx : x ∉ Γ)
     (hN : x ∈ hull v2 v13 (No Γ Q)) :
-    ∃ u v, u ≠ v ∧ H u = false ∧ H v = false := by
+    ∃ u v, u ≠ v ∧ H u = false ∧ H v = «false» := by
   obtain ⟨⟨n1, ⟨hn1, tn1⟩, e1⟩, ⟨n2, ⟨hn2, tn2⟩, e2⟩⟩ := hN
   have o1 := hO n1 hn1
   have o2 := hO n2 hn2
@@ -800,7 +800,7 @@ theorem or_rejects_two {H : X2 → Bool} {q : X1 → X3 → Bool}
 
 /-- A flip at coordinate 2 makes any OR presentation along `{2} | {1,3}` accept a value. -/
 theorem or_accepts_one {H : X2 → Bool} {q : X1 → X3 → Bool}
-    (hO : ∀ x ∈ Γ, Q x = (H x.2.1 || q x.1 x.2.2)) (hF : Flip2 Γ Q) : ∃ w, H w = true := by
+    (hO : ∀ x ∈ Γ, Q x = (H x.2.1 || q x.1 x.2.2)) (hF : Flip2 Γ Q) : ∃ w, H w = «true» := by
   obtain ⟨a, b, b', c, h1, h2, hne⟩ := hF
   rw [hO _ h1, hO _ h2] at hne
   by_contra hc
@@ -812,7 +812,7 @@ theorem or_accepts_one {H : X2 → Bool} {q : X1 → X3 → Bool}
 theorem or_two_reject_one_accept {H : X2 → Bool} {q : X1 → X3 → Bool}
     (hO : ∀ x ∈ Γ, Q x = (H x.2.1 || q x.1 x.2.2)) (hF : Flip2 Γ Q) {x : X1 × X2 × X3}
     (hx : x ∉ Γ) (hN : x ∈ hull v2 v13 (No Γ Q)) :
-    ∃ u v w, u ≠ v ∧ H u = false ∧ H v = false ∧ H w = true := by
+    ∃ u v w, u ≠ v ∧ H u = false ∧ H v = false ∧ H w = «true» := by
   obtain ⟨u, v, huv, hu, hv⟩ := or_rejects_two hO hx hN
   obtain ⟨w, hw⟩ := or_accepts_one hO hF
   exact ⟨u, v, w, huv, hu, hv, hw⟩

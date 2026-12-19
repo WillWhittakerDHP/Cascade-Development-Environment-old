@@ -1,4 +1,4 @@
-import COMMISSIONS.«B3-A05».exterior.Redundant
+import CascadeMemory.Successor.COMMISSIONS.«B3-A05».exterior.Redundant
 
 /-! B3-A05 retrospective consequences, on the returned static route and charge laws.
 The route criterion is extensional. A route is identified here by its set of
@@ -125,7 +125,7 @@ def exteriorCut (org : Redundant.Org) : PreSurgery (Redundant.Γ org) Redundant.
     exact hm.1.symm
 
 theorem exterior_amalg_iff (org : Redundant.Org) :
-    Amalg (exteriorCut org) ↔ ∀ x : Redundant.Inside, x.sewer = .charged → Redundant.isolates org x = false := by
+    Amalg (exteriorCut org) ↔ ∀ x : Redundant.Inside, x.sewer = .charged → Redundant.isolates org x = «false» := by
   constructor
   · intro h x hc
     cases hx : Redundant.isolates org x with
@@ -148,7 +148,7 @@ theorem exterior_amalg_iff (org : Redundant.Org) :
 theorem some_exterior_interface_iff (org : Redundant.Org) :
     (∃ (I : Type) (S : PreSurgery (Redundant.Γ org) Redundant.Inside Outside I),
       S.ins = Prod.fst ∧ S.out = Prod.snd ∧ Amalg S) ↔
-      ∀ x : Redundant.Inside, x.sewer = .charged → Redundant.isolates org x = false := by
+      ∀ x : Redundant.Inside, x.sewer = .charged → Redundant.isolates org x = «false» := by
   constructor
   · rintro ⟨I,S,hs,ho,ha⟩ x hc
     cases hx : Redundant.isolates org x with

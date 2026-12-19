@@ -1,5 +1,5 @@
 import Mathlib
-import Research.LawTransport.Basic
+import CascadeMemory.Successor.Research.LawTransport.Basic
 
 /-!
 # Pipes and outlets: locality, grouping and merging (B025, target A)

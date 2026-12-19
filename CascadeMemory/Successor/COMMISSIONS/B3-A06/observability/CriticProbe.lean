@@ -4,8 +4,8 @@ import Cascade.Assembly
 import Mathlib.Tactic
 import Mathlib.Topology.Order.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
-import COMMISSIONS.«B3-A06».observability.Filter
-import Research.InterfaceZigzag
+import CascadeMemory.Successor.COMMISSIONS.«B3-A06».observability.Filter
+import CascadeMemory.Successor.Research.InterfaceZigzag
 
 open B3A06.Filter (post post_image_update_iff)
 

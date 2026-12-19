@@ -1,5 +1,5 @@
-import Research.B019.UnionContainment
-import Research.B019.ConstrainedContainment
+import CascadeMemory.Successor.Research.B019.UnionContainment
+import CascadeMemory.Successor.Research.B019.ConstrainedContainment
 
 /-!
 # Sums of realizations: why single answers decide joint negations, and where the pair law blocks it

@@ -1,5 +1,5 @@
-import Research.Choice.Transversal
-import Research.Choice.Allowance
+import CascadeMemory.Successor.Research.Choice.Transversal
+import CascadeMemory.Successor.Research.Choice.Allowance
 
 /-!
 # Choice.Describability — which upper families of menus are hitting families of breaker sets

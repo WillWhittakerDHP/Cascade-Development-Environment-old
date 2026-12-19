@@ -1,5 +1,5 @@
-import Research.DutyDivision
-import Research.DivisionSelection
+import CascadeMemory.Successor.Research.DutyDivision
+import CascadeMemory.Successor.Research.DivisionSelection
 
 open B057.DivisionSelection (hull_mono)
 
@@ -67,7 +67,7 @@ theorem lost_call_iff (G' : Set Hist) :
     have e1 : x .m = g1 .m := h1 .m (by simp [win2])
     have e2 : x .d = g2 .d := h2 .d (by simp [win2])
     by_contra hd
-    have hd' : g2 .d = false := by rw [← e2]; simpa using hd
+    have hd' : g2 .d = «false» := by rw [← e2]; simpa using hd
     exact hn ⟨⟨g1, hg1, e1 ▸ hm⟩, ⟨g2, hg2, hd'⟩⟩
 
 /-! ## 3. Give the pump a view of the send: the lost call becomes the pump's breach -/

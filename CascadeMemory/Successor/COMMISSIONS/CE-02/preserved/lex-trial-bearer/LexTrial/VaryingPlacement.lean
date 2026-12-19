@@ -1,5 +1,5 @@
 import Cascade.Reference.Varying
-import Research.Reference.NoAtoms
+import CascadeMemory.Successor.Research.Reference.NoAtoms
 open Cascade Cascade.Reference
 open CascadeResearch.Reference (noAtoms)
 

@@ -1,5 +1,5 @@
-import Research.MinimalFailure.Offsets
-import Research.MinimalFailure.Occurrences
+import CascadeMemory.Successor.Research.MinimalFailure.Offsets
+import CascadeMemory.Successor.Research.MinimalFailure.Occurrences
 
 /-!
 # Sharp bound for finitely many exact values per round (critic, B047)

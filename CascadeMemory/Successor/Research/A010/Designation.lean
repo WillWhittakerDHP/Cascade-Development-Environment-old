@@ -200,8 +200,8 @@ theorem a2_before : Warranted (Fam Linked contentA attA everyReport) .v1 Ret := 
   refine ⟨⟨glue (fun _ => false) (fun _ => false), linked_allClosed,
     fun r _ => by cases r <;> rfl⟩, ?_⟩
   rintro h ⟨_, hc⟩
-  have c0 : h .v1 0 = false := hc .closed0 trivial
-  have c2 : h .v1 2 = false := hc .closed2 trivial
+  have c0 : h .v1 0 = «false» := hc .closed0 trivial
+  have c2 : h .v1 2 = «false» := hc .closed2 trivial
   show h .v1 0 = h .v1 2
   rw [c0, c2]
 
@@ -268,8 +268,8 @@ theorem a3_before :
   refine ⟨⟨⟨glue (fun _ => false) (fun _ => false), trivial, fun r _ => by cases r <;> rfl⟩, ?_⟩,
     fun ⟨_, hall⟩ => ?_⟩
   · rintro h ⟨_, hc⟩
-    have c0 : h .v1 0 = false := hc .c0v1 trivial
-    have c2 : h .v1 2 = false := hc .c2 trivial
+    have c0 : h .v1 0 = «false» := hc .c0v1 trivial
+    have c2 : h .v1 2 = «false» := hc .c2 trivial
     show h .v1 0 = h .v1 2
     rw [c0, c2]
   · have := hall (glue (fun _ => false) ![false, false, true])
@@ -488,8 +488,8 @@ theorem jointReturns_of_disjoint {A B : L → Bool} {S : DLTS σ L} {T : DLTS τ
     (hdisj : ∀ l, A l = true → B l = false) (hu : ∀ l ∈ u, A l = true)
     (hv : ∀ l ∈ v, B l = true) (hS : CompReturns S u) :
     JointWord A B u v (u ++ v) ∧ JointReturns A B S T (u ++ v) := by
-  have hBu : ∀ l ∈ u, ¬ B l = true := fun l hl => by simp [hdisj l (hu l hl)]
-  have hAv : ∀ l ∈ v, ¬ A l = true := fun l hl hA => by
+  have hBu : ∀ l ∈ u, ¬ B l = «true» := fun l hl => by simp [hdisj l (hu l hl)]
+  have hAv : ∀ l ∈ v, ¬ A l = «true» := fun l hl hA => by
     have := hdisj l hA
     rw [hv l hl] at this
     cases this

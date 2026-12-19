@@ -1,4 +1,4 @@
-import Research.HorizonSimulation.SelfLoop
+import CascadeMemory.Successor.Research.HorizonSimulation.SelfLoop
 
 /-!
 # Boundary examples (B068, target 5)
@@ -106,7 +106,7 @@ theorem R_isSim : IsSim M R := by
 theorem R_admPres : AdmPres M R := fun _ _ _ _ => trivial
 
 /-- **5(ii).** Without `NoEmptyResp`, 1(a) fails: `R` is not contained in `hle`. -/
-theorem not_hle : ¬ hle M true false := by
+theorem not_hle : ¬ hle M true «false» := by
   intro h
   obtain ⟨-, c, hc, -⟩ := h 1 ⟨trivial, (), rfl, Set.empty_subset _⟩
   exact Bool.false_ne_true hc

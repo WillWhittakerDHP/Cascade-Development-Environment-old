@@ -1,4 +1,4 @@
-import Research.A010.Courses
+import CascadeMemory.Successor.Research.A010.Courses
 
 open CascadeResearch.Histories (LTS Run Run.cons Run.nil)
 

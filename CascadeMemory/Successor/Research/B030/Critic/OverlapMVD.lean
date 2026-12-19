@@ -1,4 +1,4 @@
-import Research.B030.JoinInterface
+import CascadeMemory.Successor.Research.B030.JoinInterface
 
 /-!
 # MVD over a declared interface versus permutability (B030 critic-1)

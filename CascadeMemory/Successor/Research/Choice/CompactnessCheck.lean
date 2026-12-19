@@ -1,4 +1,4 @@
-import Research.Choice.Compactness
+import CascadeMemory.Successor.Research.Choice.Compactness
 
 /-!
 # Critic check for kngy96wj: the List example's profile image is not compact

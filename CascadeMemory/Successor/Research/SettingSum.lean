@@ -104,7 +104,7 @@ variable {S}
     (liftRoute S i rt).exec ⟨i, q⟩ = liftOutR S i (rt.exec q) := by simp [liftRoute]
 
 theorem liftRoute_cls_ne {i j : ι} (rt : Route (S i).Id (S i).Q (S i).A (S i).Correct) (q : (S j).Q)
-    (h : j ≠ i) : (liftRoute S i rt).cls ⟨j, q⟩ = false := onIdx_ne _ _ _ h
+    (h : j ≠ i) : (liftRoute S i rt).cls ⟨j, q⟩ = «false» := onIdx_ne _ _ _ h
 
 theorem liftOutR_answer {i : ι} {o : RouteOut (S i).A} {A : Σ j, (S j).A} (h : liftOutR S i o = .answer A) :
     ∃ a, o = .answer a ∧ A = ⟨i, a⟩ := by
@@ -209,7 +209,7 @@ theorem tryRoutes_skip {κ Q α : Type} {C : Q → α → Prop} (q : Q) :
         tryRoutes q ys ((xs.map (fun r => (r.id, Decline.outsideClass "class test failed"))).reverse ++ t)
   | [], ys, t, _ => by simp
   | x :: xs, ys, t, h => by
-    have hx : x.cls q = false := h x List.mem_cons_self
+    have hx : x.cls q = «false» := h x List.mem_cons_self
     simp only [List.cons_append, tryRoutes, hx, Bool.false_eq_true, ↓reduceIte]
     rw [tryRoutes_skip q xs ys _ (fun r hr => h r (List.mem_cons_of_mem _ hr))]
     simp
@@ -267,7 +267,7 @@ theorem sum_askWith_refused {P : ∀ i, (S i).Policy} {i : ι} {q : (S i).Q} {t 
     obtain ⟨j, -, rt, hrt, rfl⟩ := (mem_sumRegistry_iff (is := is) (P := P) (R := R')).1 hm
     by_cases hji : i = j
     · subst hji
-      have hc' : rt.cls q = true := by simpa using hc
+      have hc' : rt.cls q = «true» := by simpa using hc
       have hx' : liftOutR S i (rt.exec q) = .answer A := (liftRoute_exec_self i rt q).symm.trans hx
       obtain ⟨a, ha, -⟩ := liftOutR_answer hx'
       obtain ⟨d, hd, -⟩ := dispatch_refused_decline (validate := (S i).validate) h hrt hc'

@@ -1,5 +1,5 @@
 import Mathlib
-import Research.B027.HistoryRecords
+import CascadeMemory.Successor.Research.B027.HistoryRecords
 
 /-!
 # Clearing reads: settling versus the value of an unperformed act (B049)
@@ -164,7 +164,7 @@ theorem ground_determines_b (y : Bool) : ∀ p ∈ B027.HistoryRecords.adm Gab (
 
 /-- Without the ground, after `read A` reading `true`, `b` is open. -/
 theorem b_open_without_ground :
-    ((true, false), (false, false)) ∈ afterA true ∧ ((true, true), (false, false)) ∈ afterA true :=
+    ((true, false), (false, false)) ∈ afterA true ∧ ((true, true), (false, false)) ∈ afterA «true» :=
   ⟨⟨((true, false), (true, false)), rfl, rfl, rfl⟩, ⟨((true, true), (true, true)), rfl, rfl, rfl⟩⟩
 
 /-- **Failure 1: the same sentence about the post-state, clearing read.** Every post-state of a

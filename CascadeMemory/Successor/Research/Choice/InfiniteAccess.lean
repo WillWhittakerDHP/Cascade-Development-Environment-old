@@ -1,5 +1,5 @@
-import Research.A009.Critic.Probe
-import Research.Choice.Transversal
+import CascadeMemory.Successor.Research.A009.Critic.Probe
+import CascadeMemory.Successor.Research.Choice.Transversal
 
 open Choice.Transversal (jointCell)
 

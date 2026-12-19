@@ -1,4 +1,4 @@
-import Research.B006.ObstructionCatalogue
+import CascadeMemory.Successor.Research.B006.ObstructionCatalogue
 
 open B1B90.Relevance (Determines)
 
@@ -109,7 +109,7 @@ theorem perResponse_support_not_demand :
   · apply h {false} (Set.ssubset_univ_iff.2 (by
       intro he; have : true ∈ ({false} : Set Bool) := he ▸ trivial; simp at this))
     refine ⟨true, fun m hm => ?_⟩
-    have : m = false := hm.2 false rfl
+    have : m = «false» := hm.2 false rfl
     exact ⟨rfl, this⟩
 
 end General

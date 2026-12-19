@@ -1,6 +1,6 @@
-import Research.A009.Obstruct
-import Research.B004.Progress
-import Research.B012.UpperBoundary
+import CascadeMemory.Successor.Research.A009.Obstruct
+import CascadeMemory.Successor.Research.B004.Progress
+import CascadeMemory.Successor.Research.B012.UpperBoundary
 
 open B004.Progress (KWitnessed)
 

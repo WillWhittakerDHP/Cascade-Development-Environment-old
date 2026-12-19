@@ -1,5 +1,5 @@
 import Cascade.Assembly.JoinTree
-import Research.B002.CutAbstract
+import CascadeMemory.Successor.Research.B002.CutAbstract
 
 /-!
 # B002 — realized halves and independently feasible halves at a tree cut

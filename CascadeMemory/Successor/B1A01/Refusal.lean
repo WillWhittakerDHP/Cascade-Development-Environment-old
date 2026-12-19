@@ -1,6 +1,6 @@
 import Cascade.Reference.Evaluator
 import Cascade.Examples.Supplied
-import B1A01.Tokens
+import CascadeMemory.Successor.B1A01.Tokens
 
 /-!
 # B1-A01 · Refusal guards against the semantics' own conventions

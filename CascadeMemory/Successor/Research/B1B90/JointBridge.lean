@@ -1,4 +1,4 @@
-import Research.B1B90.Relevance
+import CascadeMemory.Successor.Research.B1B90.Relevance
 import Form.JointPotential
 
 /-!

@@ -1,7 +1,7 @@
 import Cascade.Correspondence.Harel
 import Cascade.Sufficiency
 import Mathlib.Data.Fintype.Prod
-import COMMISSIONS.«B3-A04».harel.Config
+import CascadeMemory.Successor.COMMISSIONS.«B3-A04».harel.Config
 
 open Cascade.B3A04 (CSet Cfg Trans Trans.fire Y19 Y19_acyclic afterB cmem enc inB inState move obsC obsG opV stepβ viewA ΓA β ι)
 
@@ -163,7 +163,7 @@ theorem liftV_β_eq_opV (c : Cfg) : liftV β (enc c) = opV (enc c) := by
 configuration, yet no entry of a root value is `D`. -/
 theorem liftV_nonatomic_guard_wrong :
     (Trans.fire ⟨4, 3, some 2⟩ (ι (.C, .E))).2 = true ∧
-      (liftV ⟨4, 3, some 2⟩ (enc (.C, .E))).2 = false := by decide
+      (liftV ⟨4, 3, some 2⟩ (enc (.C, .E))).2 = «false» := by decide
 
 /-! ## P5. On the `A`-evidence family the result question is a present question -/
 

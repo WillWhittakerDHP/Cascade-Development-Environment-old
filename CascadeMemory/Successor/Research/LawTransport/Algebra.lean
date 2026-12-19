@@ -1,4 +1,4 @@
-import Research.LawTransport.Basic
+import CascadeMemory.Successor.Research.LawTransport.Basic
 import Cascade.Sufficiency
 
 /-!

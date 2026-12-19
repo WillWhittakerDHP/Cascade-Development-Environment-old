@@ -1,4 +1,4 @@
-import Research.B004.OverlapResolution
+import CascadeMemory.Successor.Research.B004.OverlapResolution
 import Cascade.Family.Hull
 import Cascade.Support
 import Mathlib.Order.Antichain

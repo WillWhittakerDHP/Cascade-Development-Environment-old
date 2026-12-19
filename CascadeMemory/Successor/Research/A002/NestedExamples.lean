@@ -1,4 +1,4 @@
-import Research.A002.NestedProduct
+import CascadeMemory.Successor.Research.A002.NestedProduct
 
 /-!
 # A002 — nested product presentations: small and adverse instances
@@ -26,7 +26,7 @@ def vent : NSpec where
 theorem vent_shape : vent.tkids 0 = [1, 2] ∧ vent.tkids 1 = [3, 4] ∧ vent.N = 8 := by decide
 
 /-- Well formed (computed), hence no sharing between components (`wellFormed_iff`). -/
-theorem vent_wellFormed : vent.org.wellFormed = true := by decide
+theorem vent_wellFormed : vent.org.wellFormed = «true» := by decide
 
 theorem vent_noShare : vent.NoShare := (vent.wellFormed_iff.1 vent_wellFormed).2
 
@@ -70,7 +70,7 @@ theorem vent_root (v : Value ℕ) :
 def ventShared : NSpec := { vent with
   test := fun l b => (l == 3 && b == 10) || (l == 4 && (b == 20 || b == 10)) || (l == 2 && b == 30) }
 
-theorem ventShared_not_wellFormed : ventShared.org.wellFormed = false := by decide
+theorem ventShared_not_wellFormed : ventShared.org.wellFormed = «false» := by decide
 
 theorem ventShared_not_noShare : ¬ ventShared.NoShare := fun h =>
   absurd (ventShared.wellFormed_iff.2 ⟨by decide, h⟩) (by rw [ventShared_not_wellFormed]; decide)
@@ -83,12 +83,12 @@ def classShare : NSpec where
   test l b := (l == 3 && b == 10) || (l == 4 && b == 10) || (l == 2 && b == 30)
   bs := [10, 30]
 
-theorem classShare_wellFormed : classShare.org.wellFormed = true := by decide
+theorem classShare_wellFormed : classShare.org.wellFormed = «true» := by decide
 
 /-- A duplicated listing breaks well-formedness (two cells hold one bearer). -/
 def ventDup : NSpec := { vent with bs := [10, 20, 30, 10] }
 
-theorem ventDup_not_wellFormed : ventDup.org.wellFormed = false := by decide
+theorem ventDup_not_wellFormed : ventDup.org.wellFormed = «false» := by decide
 
 /-! ### Annihilation propagates through aspect nodes, not through class nodes -/
 
@@ -115,7 +115,7 @@ def ventCls : NSpec := { vent0 with kind := fun i => if i = 0 then .asp else if 
 theorem ventCls_root_computed :
     ordMeaning ventCls.H ventCls.μF ⟨0, by decide⟩ = [.tup [.atom 10, .atom 30]] := by decide
 
-theorem ventCls_wellFormed : ventCls.org.wellFormed = true := by decide
+theorem ventCls_wellFormed : ventCls.org.wellFormed = «true» := by decide
 
 /-! ### The release's root-only product is the depth-one case -/
 
@@ -128,7 +128,7 @@ def px : NSpec where
   test l b := (l == 3 && b == 100) || (l == 4 && b == 200)
   bs := [100, 200]
 
-theorem px_wellFormed : px.org.wellFormed = true := by decide
+theorem px_wellFormed : px.org.wellFormed = «true» := by decide
 
 theorem px_root_computed :
     ordMeaning px.H px.μF ⟨0, by decide⟩ = [.tup [.atom 100, .atom 200]] := by decide

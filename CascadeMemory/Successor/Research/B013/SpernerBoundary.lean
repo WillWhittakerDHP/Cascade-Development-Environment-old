@@ -1,4 +1,4 @@
-import Research.B012.UpperBoundary
+import CascadeMemory.Successor.Research.B012.UpperBoundary
 
 /-!
 # B013 — a Sperner bound for the boundary of an upper set of finite sets

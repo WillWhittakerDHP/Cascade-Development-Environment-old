@@ -1,4 +1,4 @@
-import COMMISSIONS.«B3-A04».harel.Generic
+import CascadeMemory.Successor.COMMISSIONS.«B3-A04».harel.Generic
 
 /-! Which source-target pairs admit the uniform guarded bridge on Y19?
 The original theorem suffices for distinct siblings. Self-transitions on basic

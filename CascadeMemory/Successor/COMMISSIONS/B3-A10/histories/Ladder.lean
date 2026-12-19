@@ -1,5 +1,5 @@
-import COMMISSIONS.«B3-A10».histories.Joint
-import COMMISSIONS.«B3-A08».organized.Formation
+import CascadeMemory.Successor.COMMISSIONS.«B3-A10».histories.Joint
+import CascadeMemory.Successor.COMMISSIONS.«B3-A08».organized.Formation
 import Cascade.Relational
 
 
@@ -397,8 +397,8 @@ theorem configurations_do_not_determine_enabling :
     F₁.adm = F₂.adm ∧ (∃ y, F₁.step true () y) ∧ ¬ (∃ y, F₂.step true () y) ∧
       Field F₂.adm (fun x => decide (Deadlocked F₂ x)) = {true, false} ∧
       Field (formed F₂) (fun e => decide (Deadlocked F₂ e.1)) = {false} := by
-  have hd : Deadlocked F₂ true := ⟨trivial, fun _ _ h => by simp [F₂] at h⟩
-  have hnd : ¬ Deadlocked F₂ false := fun h => h.2 () true ⟨rfl, rfl⟩
+  have hd : Deadlocked F₂ «true» := ⟨trivial, fun _ _ h => by simp [F₂] at h⟩
+  have hnd : ¬ Deadlocked F₂ «false» := fun h => h.2 () true ⟨rfl, rfl⟩
   refine ⟨rfl, ⟨false, rfl⟩, fun ⟨y, h⟩ => by simp [F₂] at h, ?_, ?_⟩
   · ext b
     simp only [Cascade.Answer.Field, Set.mem_image, Set.mem_insert_iff, Set.mem_singleton_iff]

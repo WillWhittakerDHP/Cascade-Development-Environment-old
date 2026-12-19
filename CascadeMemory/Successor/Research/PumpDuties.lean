@@ -3,8 +3,8 @@ import Cascade.Family
 import Mathlib.Data.Fintype.Basic
 import Mathlib.Data.Fin.VecNotation
 import Mathlib.Tactic.FinCases
-import COMMISSIONS.«B3-A08».organized.Contribution
-import COMMISSIONS.«B3-A07».attribution.Readings
+import CascadeMemory.Successor.COMMISSIONS.«B3-A08».organized.Contribution
+import CascadeMemory.Successor.COMMISSIONS.«B3-A07».attribution.Readings
 
 /-!
 # Three pumps in one storm: duties, bearers, capacity, readiness and readings (B055)
@@ -103,7 +103,7 @@ theorem same_pump_record : hClear 0 = hObs 0 ∧ hClear 1 ≠ hObs 1 := ⟨rfl, 
 
 /-- **Same verdict under A, different verdicts under B.** -/
 theorem A_same_B_differs :
-    develop hClear = true ∧ develop hObs = true ∧ deliver hClear = true ∧ deliver hObs = false :=
+    develop hClear = true ∧ develop hObs = true ∧ deliver hClear = true ∧ deliver hObs = «false» :=
   ⟨rfl, rfl, rfl, rfl⟩
 
 theorem develop_local : LocalOn law pump develop :=
@@ -121,7 +121,7 @@ theorem deliver_not_local : ¬ LocalOn law pump deliver := fun h =>
 theorem deliver_no_window_set : ¬ ∃ T : Set Bool, ∀ x ∈ law, (deliver x = true ↔ x 0 ∈ T) := by
   rintro ⟨T, hT⟩
   have h1 := (hT hClear hClear_mem).1 rfl
-  have h2 : deliver hObs = true := (hT hObs hObs_mem).2 h1
+  have h2 : deliver hObs = «true» := (hT hObs hObs_mem).2 h1
   exact absurd h2 (by decide)
 
 /-- Every verdict local to the pump agrees on the two histories. -/
@@ -132,19 +132,19 @@ theorem pump_local_agrees {V : Type} (D : Cfg → V) (hD : LocalOn law pump D) :
 met.** -/
 theorem obstructed_failure :
     deliver hObs = false ∧ develop hObs = true ∧
-      ∀ D : Cfg → Bool, LocalOn law pump D → D hClear = true → D hObs = true :=
+      ∀ D : Cfg → Bool, LocalOn law pump D → D hClear = true → D hObs = «true» :=
   ⟨rfl, rfl, fun D hD h => (pump_local_agrees D hD).trans h⟩
 
 /-- **No pump-local duty is sound for "deliver" and met by the working pump.** -/
 theorem no_sound_pump_local (D : Cfg → Bool) (hD : LocalOn law pump D)
-    (hsound : ∀ x ∈ law, D x = true → deliver x = true) : D hClear = false := by
+    (hsound : ∀ x ∈ law, D x = true → deliver x = true) : D hClear = «false» := by
   cases h : D hClear
   · rfl
   · have := hsound hObs hObs_mem ((pump_local_agrees D hD).trans h)
     exact absurd this (by decide)
 
 /-- **{A, clearance} is sound (and complete) for "deliver" on the admitted family.** -/
-theorem assignment_sound : ∀ x ∈ law, develop x = true → clearLine x = true → deliver x = true := by
+theorem assignment_sound : ∀ x ∈ law, develop x = true → clearLine x = true → deliver x = «true» := by
   intro x hx h1 h2
   have hx' : x 2 = (x 0 && !x 1) := hx
   simp only [develop, clearLine, deliver] at h1 h2 ⊢
@@ -322,35 +322,35 @@ def record : Set Disp := restrict Γ (fun f => (run f false).delivered = false)
 def drill (o : Bool) : Set Disp := restrict record (fun f => (run f true).delivered = o)
 
 /-- **"Deliver when called" is met on the uncalled night by every disposition.** -/
-theorem deliver_vacuous (f : Disp) : deliverWhenCalled (run f false) = true := rfl
+theorem deliver_vacuous (f : Disp) : deliverWhenCalled (run f false) = «true» := rfl
 
 /-- "Idle until called" on the actual night reads the disposition at `false`. -/
-theorem idle_actual (f : Disp) : idleUntilCalled (run f false) = !f false := rfl
+theorem idle_actual (f : Disp) : idleUntilCalled (run f false) = !f «false» := rfl
 
 /-- A pump that never delivers meets "deliver when called" on the actual night and is not ready. -/
 theorem dead_pump_complies :
-    deliverWhenCalled (run (fun _ => false) false) = true ∧ ready (fun _ => false) = false := ⟨rfl, rfl⟩
+    deliverWhenCalled (run (fun _ => false) false) = true ∧ ready (fun _ => false) = «false» := ⟨rfl, rfl⟩
 
 /-- **Readiness is not determined by the actual record.** -/
 theorem ready_open : Field.Underdetermined record ready :=
   ⟨id, ⟨trivial, rfl⟩, fun _ => false, ⟨trivial, rfl⟩, by decide⟩
 
 /-- **"Idle until called" is determined true on the record.** -/
-theorem idle_determined : Field.Determined record (fun f => idleUntilCalled (run f false)) true :=
+theorem idle_determined : Field.Determined record (fun f => idleUntilCalled (run f false)) «true» :=
   ⟨⟨id, trivial, rfl⟩, fun f ⟨_, hf⟩ => by
     show (false || !f false) = true
-    have : f false = false := hf
+    have : f false = «false» := hf
     rw [this]; rfl⟩
 
 /-- "Deliver when called", evaluated on the actual night, is determined true even over every
 disposition (vacuously). -/
 theorem deliver_determined_everywhere :
-    Field.Determined Γ (fun f => deliverWhenCalled (run f false)) true :=
+    Field.Determined Γ (fun f => deliverWhenCalled (run f false)) «true» :=
   ⟨⟨id, trivial⟩, fun f _ => deliver_vacuous f⟩
 
 /-- Read as a disposition property (all histories), "deliver when called" is readiness. -/
 theorem deliver_disposition_iff_ready (f : Disp) :
-    (∀ c, deliverWhenCalled (run f c) = true) ↔ ready f = true := by
+    (∀ c, deliverWhenCalled (run f c) = true) ↔ ready f = «true» := by
   constructor
   · intro h; simpa [deliverWhenCalled, run, ready] using h true
   · intro h c; cases c
@@ -437,7 +437,7 @@ def amendedMet (h : Hist) : Bool := dutyMet h || acceptedDev h
 while the amended duty is determined met. -/
 theorem acceptance_records_miss :
     Field.Determined (evidence exactLaw) dutyMet false ∧
-      Field.Determined (evidence exactLaw) amendedMet true :=
+      Field.Determined (evidence exactLaw) amendedMet «true» :=
   ⟨⟨⟨actual, actual_exact⟩, fun h ⟨_, hm⟩ => by simp [dutyMet, hm, κ]⟩,
    ⟨⟨actual, actual_exact⟩, fun h ⟨_, hm⟩ => by simp [amendedMet, acceptedDev, hm]⟩⟩
 

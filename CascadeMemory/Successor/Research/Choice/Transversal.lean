@@ -1,5 +1,5 @@
-import Research.B004.OverlapResolution
-import Research.A009.Obstruct
+import CascadeMemory.Successor.Research.B004.OverlapResolution
+import CascadeMemory.Successor.Research.A009.Obstruct
 
 /-!
 # Choice.Transversal — a choice of tests is sufficient exactly when it breaks every obstruction

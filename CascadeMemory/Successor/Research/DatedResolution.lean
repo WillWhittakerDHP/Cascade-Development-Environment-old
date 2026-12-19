@@ -1,5 +1,5 @@
-import Research.ReplacementTargetTrace
-import Research.OccupancyAttribution
+import CascadeMemory.Successor.Research.ReplacementTargetTrace
+import CascadeMemory.Successor.Research.OccupancyAttribution
 
 open B3A13.Replacement (Config repair TwoRoles.separate TwoRoles.Cfg)
 

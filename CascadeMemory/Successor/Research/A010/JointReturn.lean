@@ -1,6 +1,6 @@
 import Mathlib.Tactic
-import COMMISSIONS.«B3-A10».histories.Runs
-import COMMISSIONS.«B3-A10».histories.Joint
+import CascadeMemory.Successor.COMMISSIONS.«B3-A10».histories.Runs
+import CascadeMemory.Successor.COMMISSIONS.«B3-A10».histories.Joint
 
 open CascadeResearch.Histories (LTS Run Run.nil Run.cons Run.nil_iff Run.cons_iff Run.single Run.append
   run_append_iff sync run_sync_iff joinable_iff exists_merge_iff proj proj_append proj_cons_neg proj_cons_pos

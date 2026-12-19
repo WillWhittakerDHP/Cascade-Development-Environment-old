@@ -1,4 +1,4 @@
-import Research.B002.Reroot
+import CascadeMemory.Successor.Research.B002.Reroot
 
 /-! # B002 — tests and constant scans for `Research.B002.Reroot` -/
 

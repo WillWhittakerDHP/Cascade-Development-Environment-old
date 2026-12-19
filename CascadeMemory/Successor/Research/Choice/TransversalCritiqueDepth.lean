@@ -1,4 +1,4 @@
-import Research.Choice.Transversal
+import CascadeMemory.Successor.Research.Choice.Transversal
 
 /-!
 # Choice.TransversalCritiqueDepth — bounded allowance and adaptive witnesses for a83cgxg4 §4
@@ -23,7 +23,7 @@ theorem not_mem_mentionSome_eq {X : Type} {Δ : Set X} {x y : X} (hxy : x ≠ y)
 
 section Gap1
 
-theorem gap_two_pts : ∀ i : Fin 3, ∃ x y : Fin 3, x ≠ y ∧ Gap.t i x = false ∧ Gap.t i y = false := by
+theorem gap_two_pts : ∀ i : Fin 3, ∃ x y : Fin 3, x ≠ y ∧ Gap.t i x = false ∧ Gap.t i y = «false» := by
   decide
 
 theorem gap_not_depth1 (M : Set (Fin 3)) : ¬ Settleable Gap.R Gap.t M 1 Set.univ := by
@@ -65,7 +65,7 @@ theorem t4_indicators_separate :
     ∀ x y : Fin 4, x ≠ y → ∃ i : Fin 6, 2 ≤ i.val ∧ t4 i x ≠ t4 i y := by decide
 
 theorem t4_two_pts : ∀ i j : Fin 6, 2 ≤ i.val → 2 ≤ j.val →
-    ∃ x y : Fin 4, x ≠ y ∧ t4 i x = false ∧ t4 j x = false ∧ t4 i y = false ∧ t4 j y = false := by
+    ∃ x y : Fin 4, x ≠ y ∧ t4 i x = false ∧ t4 j x = false ∧ t4 i y = false ∧ t4 j y = «false» := by
   decide
 
 /-- The indicators cannot settle four points within two readings. -/
@@ -143,8 +143,8 @@ theorem fin3bool_static_needs_all {J : Set (Option (Fin 3))}
   obtain ⟨j, hj, a, ha, b, hb, hab⟩ := h {(i, false), (i, true)} (Set.subset_univ _)
     ⟨(i, false), by simp⟩ (by
       rintro ⟨c, hc⟩
-      have e1 : c = false := hc (i, false) (by simp)
-      have e2 : c = true := hc (i, true) (by simp)
+      have e1 : c = «false» := hc (i, false) (by simp)
+      have e2 : c = «true» := hc (i, true) (by simp)
       rw [e1] at e2
       exact Bool.false_ne_true e2)
   simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at ha hb

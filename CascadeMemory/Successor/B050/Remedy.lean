@@ -1,4 +1,4 @@
-import Research.A009.Settle
+import CascadeMemory.Successor.Research.A009.Settle
 
 /-!
 # B050 — remedies for an obstructed inquiry

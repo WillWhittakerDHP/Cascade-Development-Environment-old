@@ -1,6 +1,6 @@
 import Cascade.Reference
-import COMMISSIONS.«B3-A03».identity.Identity
-import COMMISSIONS.«B3-A03».identity.Hybrid
+import CascadeMemory.Successor.COMMISSIONS.«B3-A03».identity.Identity
+import CascadeMemory.Successor.COMMISSIONS.«B3-A03».identity.Hybrid
 
 /-!
 # B3-A03 critic probe
@@ -118,7 +118,7 @@ transitive.  So the gap in `intransitive_absent_admitted` is exactly the absent 
 theorem transitive_when_present {A : Atoms} {rs ps} {W : World}
     (h : AdmissibleA A (in3 rs ps) W) (h0 : W.ref 0 = some 0)
     (e1 : W.val (eA 1) 0 = true) (i12 : W.val (pairIdF 1 2) 0 = true)
-    (i23 : W.val (pairIdF 2 3) 0 = true) : W.val (pairIdF 1 3) 0 = true := by
+    (i23 : W.val (pairIdF 2 3) 0 = true) : W.val (pairIdF 1 3) 0 = «true» := by
   have mem : ∀ c ∈ couplings3, fsemA A 4 W [] [] c := fun c hc => h.cons c (by simpa [in3] using hc)
   have a := mem _ (by simp [couplings3, pairCouplings] :
     imp (.and (flag (pairIdF 1 2)) (flag (eA 1))) (.coref (.d 1) (.d 2)) ∈ couplings3)
@@ -129,7 +129,7 @@ theorem transitive_when_present {A : Atoms} {rs ps} {W : World}
   have d := mem _ (by simp [couplings3, pairCouplings] :
     imp (.coref (.d 1) (.d 3)) (flag (pairIdF 1 3)) ∈ couplings3)
   simp only [imp, iff, flag, fsemA, Tm.eval, h0] at a b c d
-  have e2 : W.val (eA 2) 0 = true := by
+  have e2 : W.val (eA 2) 0 = «true» := by
     rcases b with hb | ⟨hb, -⟩
     · simp [i12] at hb
     · rcases hb with hb | hb

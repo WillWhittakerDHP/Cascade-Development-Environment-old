@@ -1,5 +1,5 @@
-import RECOVERIES.SecondAssemblyRecovery.SecondAssemblyCells
-import RECOVERIES.SecondAssemblyRecovery.SecondAssemblyPremises
+import CascadeMemory.Successor.RECOVERIES.SecondAssemblyRecovery.SecondAssemblyCells
+import CascadeMemory.Successor.RECOVERIES.SecondAssemblyRecovery.SecondAssemblyPremises
 import Cascade.Assembly
 
 /-! Declaration and axiom checks for the Books I–II Second Assembly recovery. -/

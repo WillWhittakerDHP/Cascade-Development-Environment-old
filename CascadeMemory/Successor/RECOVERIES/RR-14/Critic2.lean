@@ -1,9 +1,9 @@
 import Cascade.Assembly
 import Cascade.Observation
 import Form.OpenGlue.Excursion
-import B1B91.Lex1Probes
-import Research.B001.LocalAmalg
-import RECOVERIES.«B1-A03».Lead
+import CascadeMemory.Successor.B1B91.Lex1Probes
+import CascadeMemory.Successor.Research.B001.LocalAmalg
+import CascadeMemory.Successor.RECOVERIES.«B1-A03».Lead
 
 open B001.Local (FieldEqQ)
 open B1B91Lex (prodS)

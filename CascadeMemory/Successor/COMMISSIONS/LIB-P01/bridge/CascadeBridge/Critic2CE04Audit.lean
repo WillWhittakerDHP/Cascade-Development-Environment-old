@@ -1,5 +1,5 @@
-import COMMISSIONS.«LIB-P01».bridge.CascadeBridge.FiniteDepthObstruction
-import COMMISSIONS.«LIB-P01».bridge.CascadeBridge.Critic1CE05Audit
+import CascadeMemory.Successor.COMMISSIONS.«LIB-P01».bridge.CascadeBridge.FiniteDepthObstruction
+import CascadeMemory.Successor.COMMISSIONS.«LIB-P01».bridge.CascadeBridge.Critic1CE05Audit
 
 /-! CE-04 critic-2: statement audit of BRG-0002 (claim revision c-4b1695413e42).
 Restates each sentence of the statement in Lean and discharges it from the named declarations. -/

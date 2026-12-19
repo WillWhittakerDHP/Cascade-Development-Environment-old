@@ -1,5 +1,5 @@
 import Mathlib
-import Research.B067.Persistence
+import CascadeMemory.Successor.Research.B067.Persistence
 
 /-!
 # B067 Part 3 — an exact summary: the fault ledger

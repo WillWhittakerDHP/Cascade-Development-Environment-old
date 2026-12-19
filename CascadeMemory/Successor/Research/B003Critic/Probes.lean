@@ -2,8 +2,8 @@ import Cascade.Observation
 import Cascade.Answer.Field
 import Cascade.Family
 import Mathlib.Tactic
-import Research.B003.Refinement
-import Research.B1B90.Relevance
+import CascadeMemory.Successor.Research.B003.Refinement
+import CascadeMemory.Successor.Research.B1B90.Relevance
 
 open B003.Refinement (Confused)
 open B003.Refinement.FourPoint (s)

@@ -1,5 +1,5 @@
-import Research.A007.Joint
-import Research.A007.Relax
+import CascadeMemory.Successor.Research.A007.Joint
+import CascadeMemory.Successor.Research.A007.Relax
 import Mathlib.Algebra.Order.BigOperators.Group.List
 import Mathlib.Algebra.Order.Group.Nat
 

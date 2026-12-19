@@ -1,4 +1,4 @@
-import Research.ChoicePredecessor.FiniteWitness
+import CascadeMemory.Successor.Research.ChoicePredecessor.FiniteWitness
 
 /-!
 # Boundary of the finite-witness limit theorem (B040, critic-1)

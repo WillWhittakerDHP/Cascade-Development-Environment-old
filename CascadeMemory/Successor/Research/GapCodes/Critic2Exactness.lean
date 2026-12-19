@@ -1,5 +1,5 @@
-import Research.GapCodes.PairCode
-import Research.GapCodes.PresentationTransfer
+import CascadeMemory.Successor.Research.GapCodes.PairCode
+import CascadeMemory.Successor.Research.GapCodes.PresentationTransfer
 import Cascade.Language.Polarity
 
 open EntryLedger (runOps runOps_nil runOps_cons runOps_append)

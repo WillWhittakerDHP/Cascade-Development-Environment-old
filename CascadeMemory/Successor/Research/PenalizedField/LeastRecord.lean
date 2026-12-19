@@ -1,5 +1,5 @@
 import Mathlib
-import Research.Discrimination.Fields
+import CascadeMemory.Successor.Research.Discrimination.Fields
 
 /-!
 # Penalized fields and the exactness of the least record (B049)
@@ -451,7 +451,7 @@ end General
 cost `n`. So `S false = {true} ⊂ S true = univ` and `m false - m true = n`. -/
 def cK (n : ℕ) : Bool → Bool → ℕ∞ := fun q b => if b then 0 else if q then n else ⊤
 
-lemma cK_ge (n : ℕ) (q : Bool) : (n : ℕ∞) ≤ cK n q false := by
+lemma cK_ge (n : ℕ) (q : Bool) : (n : ℕ∞) ≤ cK n q «false» := by
   cases q <;> simp [cK]
 
 /-- Under penalties bounded by `K ≤ n` the field of `cK n` does not depend on `n`. -/
@@ -470,7 +470,7 @@ lemma field_cK {n K : ℕ} (hn : K ≤ n) {ρ : Bool → ℕ∞} (hρ : Bounded 
       intro h; simp [h] at hlt
   · intro h
     by_cases ht : ρ true = ⊤
-    · obtain ⟨hf, rfl⟩ : ρ false ≠ ⊤ ∧ q = true := h.resolve_left (not_not.2 ht)
+    · obtain ⟨hf, rfl⟩ : ρ false ≠ ⊤ ∧ q = «true» := h.resolve_left (not_not.2 ht)
       have e : cK n true false = n := by simp [cK]
       refine ⟨false, ?_, fun q' b' => ?_⟩
       · rw [e]; exact ENat.add_lt_top.2 ⟨ENat.natCast_lt_top _, lt_top_iff_ne_top.2 hf⟩
@@ -482,21 +482,21 @@ lemma field_cK {n K : ℕ} (hn : K ≤ n) {ρ : Bool → ℕ∞} (hρ : Bounded 
       · rw [e, zero_add]; exact lt_top_iff_ne_top.2 ht
       · cases b'
         · have hK : ρ true ≤ K := (hρ true).resolve_left ht
-          calc cK n q true + ρ true = ρ true := by rw [e, zero_add]
+          calc cK n q true + ρ true = ρ «true» := by rw [e, zero_add]
             _ ≤ K := hK
             _ ≤ n := by exact_mod_cast hn
-            _ ≤ cK n q' false := cK_ge n q'
-            _ ≤ cK n q' false + ρ false := le_self_add
+            _ ≤ cK n q' «false» := cK_ge n q'
+            _ ≤ cK n q' false + ρ «false» := le_self_add
         · rw [e, e]
 
 lemma m_cK_true (n : ℕ) : m (cK n) true = 0 := by simp [m, cK]
 
 lemma m_cK_false (n : ℕ) : m (cK n) false = n := by simp [m, cK, iInf_bool_eq]
 
-lemma not_mem_S_cK_false (n : ℕ) : false ∉ S (cK n) false := by
+lemma not_mem_S_cK_false (n : ℕ) : false ∉ S (cK n) «false» := by
   simp [S, m_cK_false, cK]
 
-lemma mem_S_cK_true (n : ℕ) (q : Bool) : q ∈ S (cK n) true := by
+lemma mem_S_cK_true (n : ℕ) (q : Bool) : q ∈ S (cK n) «true» := by
   simp [S, m_cK_true, cK]
 
 /-- **Separating example.** `cK (K+1)` and `cK K` have nested argmin sets and least-cost
@@ -506,7 +506,7 @@ theorem bound_must_reach_spread (K : ℕ) :
     (∀ ρ : Bool → ℕ∞, Bounded K ρ → field (cK (K + 1)) ρ = field (cK K) ρ) ∧
     ¬ (∀ ρ : Bool → ℕ∞, Bounded (K + 1) ρ → field (cK (K + 1)) ρ = field (cK K) ρ) := by
   refine ⟨fun ρ hρ => by rw [field_cK (Nat.le_succ K) hρ, field_cK le_rfl hρ], fun h => ?_⟩
-  have hne : (false : Bool) ≠ true := by decide
+  have hne : (false : Bool) ≠ «true» := by decide
   have he := Set.ext_iff.1 (h (pr false true 0 (K + 1))
     (bounded_pr false true (Nat.zero_le _) le_rfl)) false
   rw [mem_field_pr hne (m_cK_false (K + 1)) (m_cK_true (K + 1)),

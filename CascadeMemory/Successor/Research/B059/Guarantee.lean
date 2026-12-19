@@ -1,5 +1,5 @@
 import Mathlib
-import COMMISSIONS.«B1-A02».TwoErrors
+import CascadeMemory.Successor.COMMISSIONS.«B1-A02».TwoErrors
 
 /-!
 # B059: guarantees, diagnosis from evidence, catalogues vs joint relations, the pump model,
@@ -579,7 +579,7 @@ def pumpTable4 : Fin 3 → Fin 3 → Bool :=
 theorem pumpTable4_spec :
     ∀ i j : Fin 3, pumpTable4 i j = true ↔ okEnd (9 + (i : ℕ)) (9 + (j : ℕ)) 4 := by decide
 
-theorem pumpTable4_rows : ∀ r, ∃ c, pumpTable4 r c = true := by decide
+theorem pumpTable4_rows : ∀ r, ∃ c, pumpTable4 r c = «true» := by decide
 
 theorem pumpTable4_choose1 : IsChoosing pumpTable4 {1} := by decide
 
@@ -641,7 +641,7 @@ theorem gapTable_chooseNum (hn : 2 ≤ n) : chooseNum (gapTable n) = 2 := by
   apply le_antisymm
   · refine (chooseNum_le _ (gapTable_choose2 hn)).trans (le_of_eq ?_)
     rw [Finset.card_pair]; simp [Fin.ext_iff]
-  · have hrows : ∀ r, ∃ c, gapTable n r c = true := fun r =>
+  · have hrows : ∀ r, ∃ c, gapTable n r c = «true» := fun r =>
       ⟨if r = ⟨0, by omega⟩ then ⟨1, by omega⟩ else ⟨0, by omega⟩, by
         split_ifs with h
         · subst h; simp [gapTable, Fin.ext_iff]
@@ -673,7 +673,7 @@ cover number lies between. -/
 theorem gapTable_gap (hn : 2 ≤ n) :
     chooseNum (gapTable n) = 2 ∧ rowsNum (gapTable n) = n ∧
       2 ≤ coverNum (gapTable n) ∧ coverNum (gapTable n) ≤ n := by
-  have hrows : ∀ r, ∃ c, gapTable n r c = true := fun r =>
+  have hrows : ∀ r, ∃ c, gapTable n r c = «true» := fun r =>
     ⟨if r = ⟨0, by omega⟩ then ⟨1, by omega⟩ else ⟨0, by omega⟩, by
       split_ifs with h
       · subst h; simp [gapTable, Fin.ext_iff]

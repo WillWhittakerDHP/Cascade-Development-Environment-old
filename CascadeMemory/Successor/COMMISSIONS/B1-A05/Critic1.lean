@@ -1,4 +1,4 @@
-import COMMISSIONS.«B1-A05».Relevance
+import CascadeMemory.Successor.COMMISSIONS.«B1-A05».Relevance
 
 /-!
 # B1-A05 critic-1: boundary witnesses for F1–F3 and O1 (research Lean, not adopted)
@@ -51,7 +51,7 @@ open B1A05.Or2
 /-- The gate `{0}` is sound for the box. -/
 theorem gate0_sound : GateSound B1B90.Relevance.Or2.ff {0} K := by
   intro σ₀ h
-  have h0 : σ₀ 0 = true := h 0 rfl
+  have h0 : σ₀ 0 = «true» := h 0 rfl
   exact (faithful_iff σ₀).2 (by simp [B1B90.Relevance.Or2.ff, h0])
 
 /-- It accepts `(true, false)`, which the relevant gate refuses. -/
@@ -68,11 +68,11 @@ def RelK (g : (Fin 2 → Bool) → Bool) (Kb : Fin 2 → Bool → Prop) (i : Fin
 theorem no_relK (i : Fin 2) : ¬ RelK B1B90.Relevance.Or2.ff K i := by
   rintro ⟨σ, σ', hag, hK, hne⟩
   fin_cases i
-  · have a : σ 1 = true := hK 1 (by decide)
-    have b : σ' 1 = true := (hag 1 (by decide)) ▸ a
+  · have a : σ 1 = «true» := hK 1 (by decide)
+    have b : σ' 1 = «true» := (hag 1 (by decide)) ▸ a
     exact hne (by simp [B1B90.Relevance.Or2.ff, a, b])
-  · have a : σ 0 = true := hK 0 (by decide)
-    have b : σ' 0 = true := (hag 0 (by decide)) ▸ a
+  · have a : σ 0 = «true» := hK 0 (by decide)
+    have b : σ' 0 = «true» := (hag 0 (by decide)) ▸ a
     exact hne (by simp [B1B90.Relevance.Or2.ff, a, b])
 
 /-- The contract-relative gate is empty, and the empty gate is unsound. -/

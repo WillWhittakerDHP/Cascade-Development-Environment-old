@@ -1,5 +1,5 @@
-import Research.Representatives.Core
-import Research.RR14.OneExcursion
+import CascadeMemory.Successor.Research.Representatives.Core
+import CascadeMemory.Successor.Research.RR14.OneExcursion
 
 /-!
 # Instance: pooling excursion relations as a constructed representative

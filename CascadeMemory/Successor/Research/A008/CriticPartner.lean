@@ -1,5 +1,5 @@
-import Research.A008.Partner
-import Research.A005.SchemaResidual
+import CascadeMemory.Successor.Research.A008.Partner
+import CascadeMemory.Successor.Research.A005.SchemaResidual
 
 /-!
 # A008 critic-1: functional and total left sides in `ft486vyz`

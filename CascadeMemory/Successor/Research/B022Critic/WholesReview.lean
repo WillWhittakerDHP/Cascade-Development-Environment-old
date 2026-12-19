@@ -1,4 +1,4 @@
-import Research.B022.Wholes
+import CascadeMemory.Successor.Research.B022.Wholes
 import Cascade.Observation
 
 /-!

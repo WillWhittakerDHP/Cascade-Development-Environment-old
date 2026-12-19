@@ -1,6 +1,6 @@
 import Mathlib
-import Research.LawTransport.Basic
-import Research.LawTransport.PipesOutlets
+import CascadeMemory.Successor.Research.LawTransport.Basic
+import CascadeMemory.Successor.Research.LawTransport.PipesOutlets
 
 /-!
 # The minimal count interface for "at most one" (B025, target B)
@@ -92,7 +92,7 @@ theorem atMostOne_descends_truncCount [Fintype G] (γ : C → G) :
 def occurs (γ : C → G) (x : C → Bool) : G → Bool := fun g => decide (0 < cnt γ x g)
 
 theorem occurs_eq_true_iff (γ : C → G) (x : C → Bool) (g : G) :
-    occurs γ x g = true ↔ ∃ c, γ c = g ∧ x c = true := by
+    occurs γ x g = true ↔ ∃ c, γ c = g ∧ x c = «true» := by
   simp [occurs, cnt, Finset.card_pos, Finset.filter_nonempty_iff]
 
 /-- **B2.** If some group contains two distinct constituents, at-most-one does not descend

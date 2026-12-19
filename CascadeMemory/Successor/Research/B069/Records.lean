@@ -1,5 +1,5 @@
 import Mathlib
-import Research.B069.Reliability
+import CascadeMemory.Successor.Research.B069.Reliability
 
 /-!
 # B069: which records determine `P(Q)` — the inclusion–exclusion criterion
@@ -524,8 +524,8 @@ theorem Q0_determinedOn_G4 : RecordsDetermineOn G4 R2 Q0 := by
     · exact allWork_dependsOn (by decide)
     · exact allWork_dependsOn (by decide)
   · intro ω hω
-    have hG : (ω 0 && ω 1 && ω 2 && ω 3) = false := by
-      have h' : ¬ ∀ i, ω i = true := hω
+    have hG : (ω 0 && ω 1 && ω 2 && ω 3) = «false» := by
+      have h' : ¬ ∀ i, ω i = «true» := hω
       rw [← allWork_univ4]
       unfold allWork
       simpa using h'

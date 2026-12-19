@@ -1,4 +1,4 @@
-import Research.Discrimination.Fields
+import CascadeMemory.Successor.Research.Discrimination.Fields
 
 /-!
 # Forced versus selected within the class of positive additive rankings (B028 §A5 addendum)

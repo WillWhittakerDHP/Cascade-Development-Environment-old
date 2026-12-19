@@ -1,5 +1,5 @@
 import Mathlib
-import Research.Representatives.Core
+import CascadeMemory.Successor.Research.Representatives.Core
 
 open Cascade.Research.Representatives (Poss)
 
@@ -313,8 +313,8 @@ theorem question_signed_up : SignedUp σ sat () := by
     Bool.false_eq_true, ite_false] at a b
   obtain ⟨h0, h1⟩ := hx
   rw [h0] at a; rw [h1] at b
-  have t1 : ∀ b : Bool, true ≤ b → b = true := by decide
-  have t2 : ∀ b : Bool, b ≤ false → b = false := by decide
+  have t1 : ∀ b : Bool, true ≤ b → b = «true» := by decide
+  have t2 : ∀ b : Bool, b ≤ false → b = «false» := by decide
   exact ⟨t1 _ a, t2 _ b⟩
 
 theorem corner_yes : sat (pt true false) () := by simp [sat, pt]
@@ -326,7 +326,7 @@ def P : Finset Pt := Finset.univ
 
 theorem P_closed : SJoinClosed σ (↑P : Set Pt) := fun _ _ _ _ => Finset.mem_univ _
 
-theorem P_bound : sbound σ P Finset.univ_nonempty = pt true false := by decide
+theorem P_bound : sbound σ P Finset.univ_nonempty = pt true «false» := by decide
 
 /-- The corner is admitted and is the witness the closure theorem returns. -/
 theorem P_corner_witness : Witness sat univ (↑P : Set Pt) {pt true false} := by
@@ -338,7 +338,7 @@ def C : Finset Pt := {pt false false, pt false true, pt true true}
 
 theorem C_nonempty : C.Nonempty := ⟨pt false false, by decide⟩
 
-theorem C_bound : sbound σ C C_nonempty = pt true false := by decide
+theorem C_bound : sbound σ C C_nonempty = pt true «false» := by decide
 
 theorem C_bound_outside : pt true false ∉ C := by decide
 

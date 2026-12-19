@@ -7,7 +7,7 @@ import Mathlib.Basic.Finite.Prod
 import Mathlib.Data.Fin.VecNotation
 import Mathlib.Tactic.FinCases
 import Mathlib.Data.Fintype.Card
-import Research.Organized.SplittingClosure
+import CascadeMemory.Successor.Research.Organized.SplittingClosure
 
 open RR18.SplittingClosure (RelSplits Splits SplitsS splits_iff_conj glue relSplits_iff_of_splits splitsS_inf splitsS_top splits_meet splits_of_ker splits_trivial)
 

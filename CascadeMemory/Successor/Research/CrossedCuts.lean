@@ -124,14 +124,14 @@ def second (T : Verdict) : Bool :=
 
 private theorem row_second : ∀ a b c d e l : Bool,
     (a && b) = true → (c && d) = false → (c && e) = true →
-    ∀ t : Bool, (if a && t then a && d else l && t) = false := by decide
+    ∀ t : Bool, (if a && t then a && d else l && t) = «false» := by decide
 
 private theorem col_second : ∀ a b c d e l : Bool,
     (a || b) = false → (c || b) = true →
-    (if a || d then e || d else c || l) = true := by decide
+    (if a || d then e || d else c || l) = «true» := by decide
 
 theorem adaptive_two (f g p q : Test) (ha : Fits (rowAnd f g)) (ho : Fits (colOr p q)) :
-    second (rowAnd f g) = false ∧ second (colOr p q) = true := by
+    second (rowAnd f g) = false ∧ second (colOr p q) = «true» := by
   rcases ha with ⟨_,h₂,_,h₄,h₅,_⟩
   rcases ho with ⟨j₁,_,j₃,_,_,_⟩
   exact ⟨row_second (f 0 1) (g 2 2) (f 2 2) (g 0 0) (g 1 0) (f 1 2)

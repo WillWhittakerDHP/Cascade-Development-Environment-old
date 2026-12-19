@@ -1,10 +1,10 @@
 import Mathlib
 import Cascade.Assembly
-import Research.B026.Recon
-import Research.B026.Factor
-import Research.B026.AnswerPreservation
-import Research.Organized.LocalHull
-import Research.B047.DirectedFiniteLocal
+import CascadeMemory.Successor.Research.B026.Recon
+import CascadeMemory.Successor.Research.B026.Factor
+import CascadeMemory.Successor.Research.B026.AnswerPreservation
+import CascadeMemory.Successor.Research.Organized.LocalHull
+import CascadeMemory.Successor.Research.B047.DirectedFiniteLocal
 
 /-!
 # Bridges for the extraction/reconstruction account (B026 critic-1)

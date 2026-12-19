@@ -1,4 +1,4 @@
-import B036.ArrestSeparation
+import CascadeMemory.Successor.B036.ArrestSeparation
 /-!
 # Barrier preemption with production variables: Halpern–Pearl names the arrester (its clauses decided by kernel evaluation)
 
@@ -87,13 +87,13 @@ def updHP (o : Order) (k : Nat) : Bool :=
       then stopOf o true true (iv o k (get (actual o) k) m' w z)
       else true
 
-theorem modHP_first : modHP .firstThenSecond 0 = true ∧ modHP .firstThenSecond 1 = false := by
+theorem modHP_first : modHP .firstThenSecond 0 = true ∧ modHP .firstThenSecond 1 = «false» := by
   decide
-theorem modHP_second : modHP .secondThenFirst 1 = true ∧ modHP .secondThenFirst 0 = false := by
+theorem modHP_second : modHP .secondThenFirst 1 = true ∧ modHP .secondThenFirst 0 = «false» := by
   decide
-theorem updHP_first : updHP .firstThenSecond 0 = true ∧ updHP .firstThenSecond 1 = false := by
+theorem updHP_first : updHP .firstThenSecond 0 = true ∧ updHP .firstThenSecond 1 = «false» := by
   decide +kernel
-theorem updHP_second : updHP .secondThenFirst 1 = true ∧ updHP .secondThenFirst 0 = false := by
+theorem updHP_second : updHP .secondThenFirst 1 = true ∧ updHP .secondThenFirst 0 = «false» := by
   decide +kernel
 
 end BarrierPreemptionHPFast

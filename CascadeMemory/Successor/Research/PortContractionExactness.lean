@@ -1,4 +1,4 @@
-import Research.TranslatedObservationSaturation
+import CascadeMemory.Successor.Research.TranslatedObservationSaturation
 
 /-!
 # Critic supplement to `TranslatedObservation` (B016, critic-1)

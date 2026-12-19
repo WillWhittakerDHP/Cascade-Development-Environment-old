@@ -1,4 +1,4 @@
-import Research.B003.Refinement
+import CascadeMemory.Successor.Research.B003.Refinement
 import Cascade.Family
 
 open B003.Refinement.FourPoint (o s)

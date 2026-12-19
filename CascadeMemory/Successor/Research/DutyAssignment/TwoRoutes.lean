@@ -1,4 +1,4 @@
-import Research.DutyAssignment.TwoComponents
+import CascadeMemory.Successor.Research.DutyAssignment.TwoComponents
 
 /-!
 # Duty assignment III: the two-route service (B056, item 3)

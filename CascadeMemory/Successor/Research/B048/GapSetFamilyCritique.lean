@@ -1,4 +1,4 @@
-import Research.B048.RunGrouping
+import CascadeMemory.Successor.Research.B048.RunGrouping
 
 /-!
 # B048 critic-2 · Gap-set families: what a summary must keep, and edge hypotheses
@@ -37,7 +37,7 @@ theorem fam_same_counts : counts fam₁ = {2, 3} ∧ counts fam₂ = {2, 3} := b
 def threeWith12 (𝒢 : Finset (Finset ℕ)) : Bool :=
   decide (∃ G ∈ 𝒢, 1 + G.card = 3 ∧ sameRun G 1 2 = true)
 
-theorem joint_question_differs : threeWith12 fam₁ = false ∧ threeWith12 fam₂ = true := by
+theorem joint_question_differs : threeWith12 fam₁ = false ∧ threeWith12 fam₂ = «true» := by
   decide
 
 /-- Four observations, two slots apart. -/

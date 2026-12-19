@@ -1,4 +1,4 @@
-import COMMISSIONS.«B1-A02».SeparatorBridge
+import CascadeMemory.Successor.COMMISSIONS.«B1-A02».SeparatorBridge
 
 /-!
 # B1-A02 critic-1 probes on `B1A02.SeparatorBridge`

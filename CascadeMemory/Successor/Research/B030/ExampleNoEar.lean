@@ -1,4 +1,4 @@
-import Research.B030.JoinInterface
+import CascadeMemory.Successor.Research.B030.JoinInterface
 import Mathlib.Data.Fintype.Basic
 import Mathlib.Data.Fin.VecNotation
 import Mathlib.Tactic.FinCases

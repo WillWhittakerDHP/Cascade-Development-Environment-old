@@ -1,5 +1,5 @@
-import Research.A002.NestedProduct
-import Research.A002.OptionalProduct
+import CascadeMemory.Successor.Research.A002.NestedProduct
+import CascadeMemory.Successor.Research.A002.OptionalProduct
 
 /-!
 # A002 — encoding optional components in Harel's product: a vent instance
@@ -24,7 +24,7 @@ def ventOpt : NSpec where
   test l b := (l == 3 && b == 10) || (l == 4 && b == 90) || (l == 5 && b == 20) || (l == 6 && b == 91)
   bs := [10, 20, 90, 91]
 
-theorem ventOpt_wellFormed : ventOpt.org.wellFormed = true := by decide
+theorem ventOpt_wellFormed : ventOpt.org.wellFormed = «true» := by decide
 
 /-- The encoded root meaning: all four combinations, **including the all-absent tuple** `(90, 91)`
 (as `A002.Optional.enc_allAbsent` predicts). -/

@@ -1,5 +1,5 @@
 import Mathlib
-import Research.PenalizedField.LeastRecord
+import CascadeMemory.Successor.Research.PenalizedField.LeastRecord
 
 /-!
 # Critique of h2b364e9 (B049, critic-1)

@@ -1,4 +1,4 @@
-import Research.B007.Referent
+import CascadeMemory.Successor.Research.B007.Referent
 
 /-!
 # B007 critic-2: witnesses against / around `B007.Referent`
@@ -78,11 +78,11 @@ theorem negative_condition_needed :
         Dset (fun m c => ¬ Rx m c) Set.univ prem Set.univ false ∧
       YesG Set.univ prem Set.univ (fun a m => Rx m (id a)) true =
         YesG Set.univ prem Set.univ (fun a m => Rx m (id a)) false ∧
-      ¬ Interch Set.univ prem Set.univ (fun a m => Rx m (id a)) true false := by
+      ¬ Interch Set.univ prem Set.univ (fun a m => Rx m (id a)) true «false» := by
   have hne : Dset (fun m c => ¬ Rx m c) Set.univ prem Set.univ true ≠
-      Dset (fun m c => ¬ Rx m c) Set.univ prem Set.univ false := by
+      Dset (fun m c => ¬ Rx m c) Set.univ prem Set.univ «false» := by
     intro h
-    have hmem : (∅ : Set Prem) ∈ Dset (fun m c => ¬ Rx m c) Set.univ prem Set.univ false :=
+    have hmem : (∅ : Set Prem) ∈ Dset (fun m c => ¬ Rx m c) Set.univ prem Set.univ «false» :=
       ⟨Set.empty_subset _, fun _ _ h => h⟩
     rw [← h] at hmem
     exact hmem.2 leftOnly_mem_empty rfl

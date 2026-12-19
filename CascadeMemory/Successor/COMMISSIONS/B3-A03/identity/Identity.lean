@@ -101,7 +101,7 @@ def Case.at (c : Case H K) (k : K) (h : H) : Bool := if sub k then c.v k (c.σ h
 
 /-- The designation reading of a claim. -/
 def satD (c : Case H K) : Claim H K → Prop
-  | .attr h k b => c.at sub k h = b
+  | .attr h k b => c.«at» sub k h = b
   | .same h h' => c.σ h = c.σ h'
   | .apart h h' => c.σ h ≠ c.σ h'
 
@@ -172,7 +172,7 @@ def famA (Q : List (Entry S H K)) (acc : Set S) : Set (Flags H K) :=
 variable (sub) in
 /-- The handle-level view of a case. -/
 def view (c : Case H K) : Flags H K :=
-  ⟨fun h h' => decide (c.σ h = c.σ h'), fun k h => c.at sub k h⟩
+  ⟨fun h h' => decide (c.σ h = c.σ h'), fun k h => c.«at» sub k h⟩
 
 theorem view_coupled (c : Case H K) : Coupled sub (view sub c) where
   refl h := by simp [view]
@@ -195,11 +195,11 @@ variable {K : Type} {sub : K → Bool} (F : Flags Nat K) (hF : Coupled sub F)
 def rep (h : Nat) : Nat := Nat.find (⟨h, hF.refl h⟩ : ∃ m, F.same h m = true)
 
 include hF in
-theorem rep_same (h : Nat) : F.same h (rep F hF h) = true :=
+theorem rep_same (h : Nat) : F.same h (rep F hF h) = «true» :=
   Nat.find_spec (⟨h, hF.refl h⟩ : ∃ m, F.same h m = true)
 
 include hF in
-theorem rep_eq_iff (h h' : Nat) : rep F hF h = rep F hF h' ↔ F.same h h' = true := by
+theorem rep_eq_iff (h h' : Nat) : rep F hF h = rep F hF h' ↔ F.same h h' = «true» := by
   constructor
   · intro e
     have h1 := rep_same F hF h
@@ -447,7 +447,7 @@ def planLevel : Kind → Bool
   | .called => false
   | .present => true
 
-@[simp] theorem at_deRe (c : C) (k : Kind) (h : Nat) : c.at deRe k h = c.v k (c.σ h) := rfl
+@[simp] theorem at_deRe (c : C) (k : Kind) (h : Nat) : c.«at» deRe k h = c.v k (c.σ h) := rfl
 
 /-- Plan: α's subject is called for.  Observer: β's subject is not present.  Source 2: α is β. -/
 def inquiry : List E :=
@@ -488,11 +488,11 @@ theorem mem_inquiry_univ (c : C) :
   simp [mem_famD, inquiry, satD]
 
 theorem mem_inquiry_noId (c : C) :
-    c ∈ famD deRe inquiry noId ↔ c.v .called (c.σ 0) = true ∧ c.v .present (c.σ 1) = false := by
+    c ∈ famD deRe inquiry noId ↔ c.v .called (c.σ 0) = true ∧ c.v .present (c.σ 1) = «false» := by
   simp [mem_famD, inquiry, satD, noId]
 
 theorem mem_inquiry'_noId (c : C) :
-    c ∈ famD deRe inquiry' noId ↔ c.v .called (c.σ 0) = true ∧ c.v .present (c.σ 0) = false := by
+    c ∈ famD deRe inquiry' noId ↔ c.v .called (c.σ 0) = true ∧ c.v .present (c.σ 0) = «false» := by
   simp [mem_famD, inquiry', satD, noId]
 
 /-- **Accepted: one absent subject, a determined discrepancy.**  Every admitted case has α's subject
@@ -502,7 +502,7 @@ theorem accepted_discrepancy :
     Field.Determined (famD deRe inquiry Set.univ) presentα false ∧
     Field.Determined (famD deRe inquiry Set.univ) calledα true ∧
     Field.Determined (famD deRe inquiry Set.univ) conforms false ∧
-    Field.Determined (famD deRe inquiry Set.univ) sameαβ true := by
+    Field.Determined (famD deRe inquiry Set.univ) sameαβ «true» := by
   have hne : (famD deRe inquiry Set.univ).Nonempty :=
     ⟨oneAbsent, (mem_inquiry_univ _).2 (by simp [oneAbsent, mk])⟩
   refine ⟨⟨hne, ?_⟩, ⟨hne, ?_⟩, ⟨hne, ?_⟩, ⟨hne, ?_⟩⟩ <;> intro c hc <;>
@@ -524,7 +524,7 @@ theorem withdrawal_reopens :
 the plan still determines that α's subject is called for. -/
 theorem observer_survives :
     Field.Determined (famD deRe inquiry noId) presentβ false ∧
-    Field.Determined (famD deRe inquiry noId) calledα true := by
+    Field.Determined (famD deRe inquiry noId) calledα «true» := by
   have hne : (famD deRe inquiry noId).Nonempty :=
     ⟨twoApart, (mem_inquiry_noId _).2 (by simp [twoApart, mk])⟩
   exact ⟨⟨hne, fun c hc => by simpa [presentβ] using ((mem_inquiry_noId c).1 hc).2⟩,
@@ -535,7 +535,7 @@ identity question is determined *no*. -/
 theorem correction_to_distinct :
     Field.Underdetermined (famD deRe corrected Set.univ) presentα ∧
     Field.Determined (famD deRe corrected Set.univ) presentβ false ∧
-    Field.Determined (famD deRe corrected Set.univ) sameαβ false := by
+    Field.Determined (famD deRe corrected Set.univ) sameαβ «false» := by
   have hm : ∀ c : C, c ∈ famD deRe corrected Set.univ ↔
       c.v .called (c.σ 0) = true ∧ c.v .present (c.σ 1) = false ∧ c.σ 0 ≠ c.σ 1 := by
     intro c; simp [mem_famD, corrected, satD]
@@ -649,7 +649,7 @@ theorem profile_not_identity :
     let c₂ := mk 0 0 (fun _ => true) (fun _ => true)
     c₁ ∈ famD deRe Q Set.univ ∧ c₂ ∈ famD deRe Q Set.univ ∧
     (view deRe c₁).val = (view deRe c₂).val ∧ (∀ k, (view deRe c₁).val k 0 = (view deRe c₁).val k 1) ∧
-    sameαβ c₁ = false ∧ sameαβ c₂ = true := by
+    sameαβ c₁ = false ∧ sameαβ c₂ = «true» := by
   intro Q c₁ c₂
   refine ⟨?_, ?_, ?_, ?_, by decide, by decide⟩
   · simp [Q, c₁, mem_famD, satD, mk]
@@ -670,7 +670,7 @@ and the identified subject is listed under one label and not the other. -/
 theorem agreement_is_per_kind :
     famD deRe listing Set.univ = ∅ ∧
     ∃ c ∈ famD planLevel listing Set.univ,
-      c.σ 0 = c.σ 1 ∧ c.at planLevel .called 0 ≠ c.at planLevel .called 1 := by
+      c.σ 0 = c.σ 1 ∧ c.«at» planLevel .called 0 ≠ c.«at» planLevel .called 1 := by
   refine ⟨Set.eq_empty_of_forall_notMem fun c hc => ?_, ?_⟩
   · rw [mem_famD] at hc
     have a := hc ⟨0, .attr 0 .called true⟩ (by simp [listing]) trivial

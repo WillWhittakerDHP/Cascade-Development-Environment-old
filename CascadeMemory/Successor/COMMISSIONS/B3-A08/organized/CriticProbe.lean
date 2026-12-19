@@ -6,12 +6,12 @@ import Mathlib.Tactic.FinCases
 import Mathlib.Topology.Order.IntermediateValue
 import Mathlib.Topology.MetricSpace.Contracting
 import Mathlib.Analysis.Normed.Order.Lattice
-import COMMISSIONS.«B3-A08».organized.Feedback
-import Research.Organized.SplittingClosure
-import Research.Organized.ProductHull
-import Research.PumpDuties
-import COMMISSIONS.«B3-A08».organized.Formation
-import COMMISSIONS.«B3-A08».organized.Grouping
+import CascadeMemory.Successor.COMMISSIONS.«B3-A08».organized.Feedback
+import CascadeMemory.Successor.Research.Organized.SplittingClosure
+import CascadeMemory.Successor.Research.Organized.ProductHull
+import CascadeMemory.Successor.Research.PumpDuties
+import CascadeMemory.Successor.COMMISSIONS.«B3-A08».organized.Formation
+import CascadeMemory.Successor.COMMISSIONS.«B3-A08».organized.Grouping
 
 open B3A08.Formation (InvDomain Sys viabChoice mem_iter_viabChoice_succ_iff subset_P_viabChoice_iff
   exists_step_of_mem_V)
@@ -288,7 +288,7 @@ value.  So `x₀ = 1` is not an HP actual cause (original or updated), though it
 theorem no_hp_contingency (w : Cfg) (_h0 : w 0 = act 0) (_hw : w ∈ C)
     (hflip : Function.update w 0 false ∉ C) :
     (fun j => if j = 1 then w 1 else act j) ∉ C := by
-  have h1 : w 1 = false := by
+  have h1 : w 1 = «false» := by
     by_contra h1
     apply hflip
     left; simpa [Function.update] using h1

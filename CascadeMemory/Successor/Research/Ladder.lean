@@ -1,5 +1,5 @@
-import Research.PointDetermination
-import RECOVERIES.«B1-A03».Critic1
+import CascadeMemory.Successor.Research.PointDetermination
+import CascadeMemory.Successor.RECOVERIES.«B1-A03».Critic1
 import Cascade.Substitution
 import Cascade.Assembly
 import Cascade.Answer.Readings

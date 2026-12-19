@@ -1,7 +1,7 @@
 import Mathlib
-import Research.B023.ContactSymmetry
-import Research.B023.PairwiseShadow
-import Research.B023.CircleContact
+import CascadeMemory.Successor.Research.B023.ContactSymmetry
+import CascadeMemory.Successor.Research.B023.PairwiseShadow
+import CascadeMemory.Successor.Research.B023.CircleContact
 
 /-!
 # B023 critic-2: boundaries of the contact-symmetry, pairwise-shadow and circle results

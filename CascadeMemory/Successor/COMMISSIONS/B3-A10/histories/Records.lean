@@ -2,7 +2,7 @@ import Cascade.Answer.Field
 import Cascade.Family
 import Mathlib.Tactic
 import Cascade.Assembly
-import Research.B007.Missing
+import CascadeMemory.Successor.Research.B007.Missing
 
 open B007.Missing.A2 (silentLossy)
 open Cascade.Assembly (Difunctional)

@@ -1,6 +1,6 @@
-import Research.Choice.Describable
-import Research.A009.Characterize
-import Research.RelativeSplitThreeCoords
+import CascadeMemory.Successor.Research.Choice.Describable
+import CascadeMemory.Successor.Research.A009.Characterize
+import CascadeMemory.Successor.Research.RelativeSplitThreeCoords
 
 open RelativeSplit.Bool3 (fin3_cases)
 

@@ -17,8 +17,8 @@ Detached regression, not native.  It shows what the general split guarantees and
 Run: lake env lean <absolute path to this file>   (in the built project)
 -/
 import Cascade.AskScoped
-import COMMISSIONS.«B3-A01».evidence.r5_move_open_classes
-import COMMISSIONS.«B3-A01».repair.probes.r6_split_condition
+import CascadeMemory.Successor.COMMISSIONS.«B3-A01».evidence.r5_move_open_classes
+import CascadeMemory.Successor.COMMISSIONS.«B3-A01».repair.probes.r6_split_condition
 
 open R5MoveOpen (inBlob no vs)
 

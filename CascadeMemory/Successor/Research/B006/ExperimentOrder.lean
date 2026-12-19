@@ -1,8 +1,8 @@
 import Cascade.Observation
 import Inquiry.Resolution
 import Mathlib.Tactic
-import COMMISSIONS.«B3-A09».inquiry.Experiments
-import Research.OutcomeCell
+import CascadeMemory.Successor.COMMISSIONS.«B3-A09».inquiry.Experiments
+import CascadeMemory.Successor.Research.OutcomeCell
 
 open B3A09.Experiments (more_informative_iff)
 
@@ -154,9 +154,9 @@ theorem down_needed :
   refine ⟨Or.inr rfl, fun _ _ _ _ _ => rfl, fun _ => Or.inl ?_, fun h => ?_⟩
   · ext m; simp [cell]
   · rcases h true with h1 | h1
-    · have : false ∈ cell (Set.univ : Set Bool) id true := by rw [h1]; trivial
+    · have : false ∈ cell (Set.univ : Set Bool) id «true» := by rw [h1]; trivial
       simp [cell] at this
-    · have : true ∈ cell (Set.univ : Set Bool) id true := by simp [cell]
+    · have : true ∈ cell (Set.univ : Set Bool) id «true» := by simp [cell]
       rw [h1] at this; exact this
 
 /-- **`∅ ∈ I` is needed when `O₂` is empty and `O₁` is not.**  `M = O₂ = Empty`, `O₁ = Unit`:

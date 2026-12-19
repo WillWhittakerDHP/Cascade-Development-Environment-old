@@ -1,5 +1,5 @@
-import Research.B1B90.Transversal
-import RECOVERIES.«B1-A04».Critic1
+import CascadeMemory.Successor.Research.B1B90.Transversal
+import CascadeMemory.Successor.RECOVERIES.«B1-A04».Critic1
 
 /-!
 # B1-B90: what a listed explanation's constraint set is, as a hitting set

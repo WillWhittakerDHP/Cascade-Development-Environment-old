@@ -1,5 +1,5 @@
-import Research.A003.DirectionalRefinement
-import Research.A003.RefinementExamples
+import CascadeMemory.Successor.Research.A003.DirectionalRefinement
+import CascadeMemory.Successor.Research.A003.RefinementExamples
 
 open Cascade.A003 (OA OB OC OD OF OG rangeAB)
 
@@ -111,7 +111,7 @@ end member
 /-- **Refines holds in both directions between `OC` and its π-collapse `OD`, along the identity**:
 removing the orthogonal decomposition and adding it are both "refinements". -/
 theorem refines_both_ways : Refines OC OD id ∧ Refines OD OC id ∧
-    OC.H.partitioned ⟨0, by decide⟩ = true ∧ OD.H.partitioned ⟨0, by decide⟩ = false := by
+    OC.H.partitioned ⟨0, by decide⟩ = true ∧ OD.H.partitioned ⟨0, by decide⟩ = «false» := by
   refine ⟨(sameParts_premises OC OC.H.collapse rfl).1, ?_, by decide, by decide⟩
   exact (sameParts_premises OD OC.H rfl).1
 

@@ -1,5 +1,5 @@
 import Mathlib
-import Research.EntryLedger
+import CascadeMemory.Successor.Research.EntryLedger
 
 open EntryLedger (runOps runOps_nil runOps_cons runOps_append Fut fut_univ_equivalence fut_univ_runOps)
 
@@ -136,7 +136,7 @@ theorem hrho : Function.Injective ρ := fun _ _ h => h
 
 /-- Under `ω*` words only `raise` occurs, so a raised visible bit stays raised. -/
 theorem vis_true (w : List Unit) : ∀ p : Bool × Bool, p.1 = true →
-    (runOps act₂ p (w.flatMap ω)).1 = true := by
+    (runOps act₂ p (w.flatMap ω)).1 = «true» := by
   induction w with
   | nil => intro p h; exact h
   | cons a v ih =>

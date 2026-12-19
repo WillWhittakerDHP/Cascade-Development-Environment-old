@@ -1,4 +1,4 @@
-import Research.A005.CountConnect.Abstract
+import CascadeMemory.Successor.Research.A005.CountConnect.Abstract
 import Cascade.DescriptionCount
 import Cascade.DescriptionCount.Examples
 

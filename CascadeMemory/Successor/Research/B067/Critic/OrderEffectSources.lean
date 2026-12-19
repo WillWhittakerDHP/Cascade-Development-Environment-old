@@ -1,8 +1,8 @@
 import Mathlib
-import Research.B067.Persistence
-import Research.B067.Ledger
-import Research.B067.Wall
-import Research.B067.PositionWeights
+import CascadeMemory.Successor.Research.B067.Persistence
+import CascadeMemory.Successor.Research.B067.Ledger
+import CascadeMemory.Successor.Research.B067.Wall
+import CascadeMemory.Successor.Research.B067.PositionWeights
 
 /-!
 # Critic probes for q6j7kkfz (B067, critic-1)

@@ -1,4 +1,4 @@
-import Research.ReplacementOccupancyMonoid
+import CascadeMemory.Successor.Research.ReplacementOccupancyMonoid
 
 open B3A13.Replacement (Config install repair repairRole roleState)
 

@@ -1,5 +1,5 @@
 import Cascade.AskScoped
-import RECOVERIES.«RR-11».ScopeCollision
+import CascadeMemory.Successor.RECOVERIES.«RR-11».ScopeCollision
 
 /-!
 # B012 — every account of R₈ is realized under ScopeCollision's shared scope report

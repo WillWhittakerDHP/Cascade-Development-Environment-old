@@ -1,7 +1,7 @@
 import Cascade.Supply
 import Cascade.Observation
 import Inquiry.Resolution
-import Research.AdaptiveChoice
+import CascadeMemory.Successor.Research.AdaptiveChoice
 import Mathlib.Tactic
 
 /-!
@@ -679,7 +679,7 @@ theorem alt_before_resolves : Resolves {m | m.1 = false} (dObs 2) dQ := by
   simpa [dQ, dObs] using h
 
 /-- After test 1 the alternative reads `false`, whatever it would have read before. -/
-theorem alt_after_constant (m : Bool × Bool × Bool) : dObs 2 (dStep 1 m) = false := rfl
+theorem alt_after_constant (m : Bool × Bool × Bool) : dObs 2 (dStep 1 m) = «false» := rfl
 
 /-- **The post-test alternative readout does not determine what the alternative would have read.** -/
 theorem alt_after_not_original : ¬ Resolves Set.univ (fun m => dObs 2 (dStep 1 m)) (dObs 2) := by

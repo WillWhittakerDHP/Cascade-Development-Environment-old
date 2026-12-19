@@ -1,4 +1,4 @@
-import Research.PointDetermination
+import CascadeMemory.Successor.Research.PointDetermination
 import Cascade.Sufficiency
 import Cascade.Observation
 import Cascade.Assembly
