@@ -462,6 +462,48 @@ class ComparisonTest(unittest.TestCase):
         finally:
             shutil.rmtree(tmp)
 
+    def test_declaration_replaced_by_expression_needs_checked_recovery(self):
+        """Modelled on the four B3-A01/B3-A10 pairs: `descB` became the expression `flip connects`."""
+        rows = [row("connects", "definition", ("DC", ["Nat"]), ("VC", ["Nat"])),
+                row("descB", "definition", ("DB", ["Nat"]), ("VB", ["Nat"])),
+                row("B_of_A", "theorem", ("S", ["Eq", "descB"]), ("P", ["rfl"]))]
+        b_rows = [rows[0], row("B_of_A", "theorem", ("S'", ["Eq", "flip", "connects"]), ("P", ["rfl"]))]
+        ex = NAT + [ext("flip")]
+        ev = {"kind": "restate", "mapping": {"replacements": {"descB": "flip connects"}}}
+        res = C.compare(facts(rows, ex), facts(b_rows, ex), ev)
+        self.assertEqual(cls(res, "B_of_A"), "unresolved:migration_evidence_missing")   # not M0/M1, not M3
+        self.assertEqual(rec(res, "descB")["accounting"], "replaced_by_expression")
+        w = witness(rows[2], b_rows[1], direction="both_ways", transformation=("application", "definitional"))
+        w["bridges"] = [{"replaces": "descB", "statement": "descB = flip connects", "proof": "rfl",
+                         "definitional": True}]
+        w.pop("id")
+        w["id"] = C.digest_obj(w)[:16]
+        res = C.compare(facts(rows, ex), facts(b_rows, ex), dict(ev, witnesses=[w]))
+        self.assertEqual(cls(res, "B_of_A"), "M2")
+        self.assertEqual(rec(res, "descB")["replacement_checked_by"], [w["id"]])
+        self.assertTrue(res["finding"]["complete"])
+
+    def test_four_pairs_recorded_evidence(self):
+        """The recorded run at 42bdec58 (evidence/four-pairs-m2.json): M2 with checked witnesses, unresolved
+        without them."""
+        doc = json.loads((HERE.parent / "evidence" / "four-pairs-m2.json").read_text(encoding="utf-8"))
+        names = ["Cascade.State.Accounts." + n for n in ("B_of_A", "closed_absent_collapse_B",
+                                                         "B_determines_A_of_noClosed", "different_changes_same_later")]
+        wit = {w["id"]: w for w in doc["ledger"]["witnesses"]}
+        with_w = {r["name"]: r for r in doc["comparison_with_witnesses"]["records"]}
+        without = {r["name"]: r for r in doc["comparison_without_witnesses"]["records"]}
+        for n in names:
+            self.assertEqual(with_w[n]["class"], "M2")
+            w = wit[with_w[n]["witness"]]
+            self.assertIsNone(C._Witnesses.sound(w))
+            self.assertEqual(w["direction"], "both_ways")
+            self.assertEqual([(b["statement"], b["proof"], b["definitional"]) for b in w["bridges"]],
+                             [("descB = flip connects", "rfl", True)])
+            self.assertEqual((without[n]["status"], without[n]["reason"]["kind"]),
+                             ("unresolved", "migration_evidence_missing"))
+        self.assertEqual(doc["comparison_with_witnesses"]["coverage"]["unresolved"], 0)
+        self.assertTrue(doc["comparison_with_witnesses"]["finding"]["complete"])
+
     # ------------------------------------------------------------------ boundary fixtures (Toolchain changes)
 
     def boundary_pair(self):

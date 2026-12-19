@@ -188,6 +188,29 @@ witness's recorded `constraints`, which must equal the declared ones, so a dropp
 ignores its hypothesis is a bare iff between proved propositions and is refused. The printed old statement must be
 A's under σ, and the new one B's. A rejection establishes nothing about inequivalence.
 
+**A declaration replaced by an expression.** A ledger's `mapping.replacements` (`{"descB": "flip connects"}`)
+records a declaration that has no successor name because the head uses an expression in its place. That declaration
+is M3 with accounting `replaced_by_expression`. Its replacement is shown, along with the witnesses that check it.
+A statement that uses it cannot be decided by structure: without a witness it is unresolved
+(`migration_evidence_missing`), never M0, M1 or M3. A `recover` request can rebuild the replaced declaration from
+source (`defs`). The rebuilt declaration's type and body digests must be A's under σ; an abstracted `_proof_n`
+counts by position only. The request can also add `bridges` (`descB = flip connects`) that are proved by
+definitional unfolding alone. The old statement is then written with the rebuilt declaration and recovered as usual.
+
+*The four pairs at 42bdec58* ([evidence/four-pairs-m2.json](evidence/four-pairs-m2.json)) were first reported by
+the facts engineer. They are `B_of_A`, `closed_absent_collapse_B`, `B_determines_A_of_noClosed` and
+`different_changes_same_later`, in B3-A01's `preparation/Accounts.lean` against B3-A10's transfer copy
+`histories/TransferAccounts.lean`. No pair shares a digest, because A01 states them with `descB` and A10 with
+`flip connects`; the finder was right by its own rule. I built only the 15 modules involved, with `-j 1`, in a
+disposable worktree of 42bdec58, and dumped A = {Stages, Accounts} and B = {Transfer, TransferAccounts} with facts
+v2. σ moves the namespace `Cascade.State` to `CascadeResearch.Transfer.State` and records `descB`, `atReportTime`
+and `atEvalTime` as replaced by `flip connects`, `leaksAt _ 0` and `leaksAt _ 1`. It also records three removals
+that the copies' docstrings give. Results without witnesses: the four pairs and A10's two `readings_*` theorems
+are unresolved. Results with the six witnesses from `compare.py recover`: all six are **M2, checked both ways**.
+Each adapter applies the A10 theorem, and its converse applies the A01 statement, both by `rfl` unfolding of the
+rebuilt definition. The comparison is then complete: 194 M1, 6 M2, 7 M3 (3 recorded removals, 3 replaced
+definitions, one equation lemma of `descB`) and 0 unresolved.
+
 ```
 compare.py run --a FACTS --b FACTS [--evidence LEDGER ...] [--legacy DIR] [--config FILE] [--out DIR] [--json]
 compare.py verify-relocation --a FACTS --b FACTS --sigma FILE [--out DIR]      exit 0 certified, 1 not, 2 not run

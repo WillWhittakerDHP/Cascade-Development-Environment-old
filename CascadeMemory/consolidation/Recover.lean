@@ -234,8 +234,10 @@ elab "#cascade_recover_theorem " k:str new:str old:str conv:str : command => do
       | .ok stx =>
         let r ← liftTermElabM <| Term.withLevelNames ci.levelParams do
           try
-            let pf ← Term.elabTermEnsuringType stx stmt
-            Term.synthesizeSyntheticMVarsNoPostponing
+            let pf ← Term.withoutErrToSorry do
+              let pf ← Term.elabTermEnsuringType stx stmt
+              Term.synthesizeSyntheticMVarsNoPostponing
+              pure pf
             let pf ← instantiateMVars pf
             if pf.hasMVar then return Except.error "converse: the adapter is not determined"
             unless ← isDefEq (← inferType pf) stmt do return Except.error "converse: the adapter has another type"
@@ -327,5 +329,24 @@ elab "#cascade_recover_def " k:str olddef:str new:str : command => do
               (Json.mkObj [("value", (D.skel nci.levelParams.toArray ((valueOf? nci).getD (mkConst ``Unit))).json)])),
     ("statement", jsonOf lps ci.type), ("bad", toJson bad), ("axioms", ← liftCoreM (axiomsJ kN))]
   report fields
+
+/-- A declaration of the old revision rebuilt from its source because the head replaced it by an expression:
+its digests, for the driver to compare with the old facts. -/
+elab "#cascade_recover_aux " k:str : command => do
+  let kN := k.getString.toName
+  let some ci := (← getEnv).find? kN | throwError "no rebuilt declaration {kN}"
+  let lps := ci.levelParams.toArray
+  report [("aux", Json.str k.getString), ("type", jsonOf lps ci.type),
+          ("value", (D.skel lps ((valueOf? ci).getD (mkConst ``Unit))).json)]
+
+/-- A bridge `old = expression` proved by definitional unfolding alone (`rfl`, `Eq.refl`, `funext` of those). -/
+elab "#cascade_recover_bridge " k:str : command => do
+  let kN := k.getString.toName
+  let some ci := (← getEnv).find? kN | throwError "no bridge {kN}"
+  let v := (valueOf? ci).getD (mkConst ``Unit)
+  let allowed : Array Name := #[``rfl, ``Eq.refl, ``funext, ``HEq.refl, ``Iff.rfl, ``Iff.refl, ``id]
+  let others := v.getUsedConstants.filter fun c => !allowed.contains c && !(ci.type.getUsedConstants.contains c)
+  report [("bridge", Json.str k.getString), ("statement", jsonOf ci.levelParams.toArray ci.type),
+          ("definitional", toJson others.isEmpty), ("other_constants", toJson (others.map toString))]
 
 end CascadeRecover
