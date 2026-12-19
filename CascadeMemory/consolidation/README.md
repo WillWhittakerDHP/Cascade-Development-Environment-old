@@ -115,6 +115,13 @@ a theorem, axiom or constructor). The defining context of a declaration stops at
 population (two namespaces with a structure `Slot` and authored `Slot.inst`, `Slot.elim`, … beside what Lean
 generates).
 
+**The ownership audit.** `ownership.py audit [--old-dump DIR] [--before-tree DIR --before-label REV]` lists the
+declarations somebody wrote that the earlier reader (facts version 1, by suffix) took for generated ones: those
+in the tree now, and those written at the baseline and deleted since, joined with `mapping.json` and the ledger
+(deleted with an entry of their own, verified duplicates, or candidates for an unintended loss). It writes
+[OWNERSHIP.md](OWNERSHIP.md) and `OWNERSHIP.json`; `--before-tree` is a directory holding the tree's Lean sources at
+the baseline commit (e.g. `git archive <commit> CascadeMemory/Successor | tar -x -C DIR`).
+
 ## Settings
 
 The tree root, the scratch directory and the index directory are settings, read by `tree.py`:
