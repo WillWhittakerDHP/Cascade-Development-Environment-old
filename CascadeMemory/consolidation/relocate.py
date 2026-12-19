@@ -446,8 +446,12 @@ class Source:
                 k = 0
                 toks = list(re.finditer(r"\(|\)|→|->|[^\s()]+", body))
                 mode = "ns"
+                same_line = False
                 for t in toks:
                     w = t.group(0)
+                    if w == "in" and mode in ("ns", "after"):
+                        same_line = True        # `open X in term` on one line: what follows is the term
+                        break
                     if w == "scoped" and mode == "ns" and not entry["spans"]:
                         entry["scoped"] = True
                     elif w == "(":
@@ -467,7 +471,11 @@ class Source:
                     elif mode == "renaming":
                         entry["renaming"].append(w)
                     k += 1
-                if inline:
+                if same_line:
+                    entry["inline"] = True
+                    entry["until"] = self._command_end(ln)
+                    entry["from"] = ln
+                elif inline:
                     nxt = ln + 1
                     while nxt < len(self.lines) and not self.lines[nxt].strip():
                         nxt += 1
@@ -1183,9 +1191,10 @@ class Planner:
         if o is not None:
             tgt_ns = [self.ex.namespace(t, module) for _, _, tok in o["spans"] for t in self.old_names.resolve_ns(tok, o["ns"])]
             for t in tgt_ns:
-                if under(target, t) and len(parts(target)) == len(parts(t)) + 1:
-                    if parts(target)[-1] != w:
-                        edits.append((a, b, join(parts(target)[-1:]), "open list"))
+                if under(target, t) and len(parts(target)) == len(parts(t)) + len(parts(w)):
+                    nw = join(parts(target)[len(parts(t)):])          # `Run.cons` in `open H (Run Run.cons)`
+                    if nw != w:
+                        edits.append((a, b, nw, "open list"))
                     return
             if changed or tgt_ns:
                 self._undecided(rel, src, a, b, c, f"named in an open/export list, but {target} is not in the "
@@ -1328,6 +1337,8 @@ class Planner:
                 covered.add(src.offset(s[1], s[2]))
         suffixes = {}
         for old in self.changed:
+            if unmangle(old)[1] == unmangle(self.ex.new.get(old, old))[1]:
+                continue                # a private name whose module alone moves: written by its base, unchanged
             ps = parts(unmangle(old)[1])
             for i in range(len(ps)):
                 if len(ps) - i >= 2 or True:
