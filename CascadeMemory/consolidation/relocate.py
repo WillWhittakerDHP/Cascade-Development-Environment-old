@@ -158,6 +158,35 @@ def unmangle(name):
     return (m.group(1), m.group(2)) if m else (None, name)
 
 
+def lower_first(s):
+    return s[:1].lower() + s[1:]
+
+
+def module_derived(name, old_mod, new_mod, kind=None):
+    """A name Lean derives from the module it is declared in, under a module rename: macro-scope names
+    (`…._@.M.<n>._hygCtx._hyg.<k>`), auxiliary macro and unexpander declarations (`_aux_M_mangled___…`, with a
+    private syntax kind's `_private_M_mangled_0_…` inside), and the
+    module-root suffix of an auto-named instance whose base name was taken (`instFoo_cOMMISSIONS`).  The name itself
+    if nothing in it derives from the module."""
+    if not old_mod or not new_mod or old_mod == new_mod:
+        return name
+    o, n = parts(old_mod), parts(new_mod)
+    out = name
+    for a, b in (("._@." + ".".join(o) + ".", "._@." + ".".join(n) + "."),
+                 ("_aux_" + "_".join(o) + "___", "_aux_" + "_".join(n) + "___"),
+                 ("_private_" + "_".join(o) + "_0_", "_private_" + "_".join(n) + "_0_")):
+        if a in out:
+            out = out.replace(a, b)
+        elif out.startswith(a[1:]) and a.startswith("."):
+            out = b[1:] + out[len(a) - 1:]
+    if kind == "instance":
+        ps = parts(out)
+        suf, nsuf = "_" + lower_first(o[0]), "_" + lower_first(n[0])
+        if ps and ps[-1].startswith("inst") and ps[-1].endswith(suf) and suf != nsuf:
+            out = name_join(ps[:-1] + [ps[-1][:-len(suf)] + nsuf])
+    return out
+
+
 def namespaces_of(names):
     out = set()
     for n in names:
@@ -249,6 +278,7 @@ class Expansion:
         self.file_rules = {m: sorted(rs.items(), key=lambda kv: -len(kv[0]))
                            for m, rs in (spec.get("file_namespaces") or {}).items()}
         self.anonymous = set(anonymous)
+        self.derived = set()            # names Lean derives from their module: never written in a source
         self.how = {}
         self.new = {}                   # name -> new name (rows of A)
         by_name = {r["name"]: r for r in rows}
@@ -322,6 +352,11 @@ class Expansion:
             return explicit[name], "explicit"
         mod, base = unmangle(name)
         nb, how = self._base(base, r, explicit, by_name)
+        derived = module_derived(nb, r.get("module"), self.module(r["module"]) if r.get("module") else None,
+                                 r.get("kind"))
+        if derived != nb:
+            nb, how = derived, (how + "; " if how != "identity" else "") + "module-derived name"
+            self.derived.add(name)
         if mod is not None:
             nm = self.module(mod)
             return f"_private.{nm}.0.{nb}", how if nm == mod else how + "; private name follows its module"
@@ -978,6 +1013,8 @@ class Planner:
         # reference sites
         check_all = scope_changed or new_module != module
         for c, ss in sorted(consts.items()):
+            if c in self.ex.derived:
+                continue                # Lean's own name for macro or instance machinery: no source writes it
             if c not in self.changed and not check_all and parts(unmangle(c)[1])[-1] not in self.capture:
                 continue
             for s in ss:
@@ -1239,8 +1276,8 @@ class Planner:
         was = self.old_names.resolve(w, old_ns, opens, module, self._ns_of_open(self.old_names, old_ns))
         if not was and c not in self.changed and not got:
             return              # the model cannot see how this resolves (an alias, a local, notation): unchanged
-        if was and c not in self.changed and {self.ex.new.get(x, x) for x in was} == got and len(got) > 1:
-            return              # as ambiguous as before (the elaborator disambiguates by type, as it did)
+        if was and c not in self.changed and {self.ex.new.get(x, x) for x in was} == got:
+            return              # the model resolves it as before (ambiguous, a field in `where`, a binder): unchanged
         form = self._form(target, new_ns, opens, new_module, locals_, w, module)
         edits.append((a, b, form, "reference"))
 
@@ -1337,7 +1374,7 @@ class Planner:
                 covered.add(src.offset(s[1], s[2]))
         suffixes = {}
         for old in self.changed:
-            if unmangle(old)[1] == unmangle(self.ex.new.get(old, old))[1]:
+            if old in self.ex.derived or unmangle(old)[1] == unmangle(self.ex.new.get(old, old))[1]:
                 continue                # a private name whose module alone moves: written by its base, unchanged
             ps = parts(unmangle(old)[1])
             for i in range(len(ps)):
@@ -1721,8 +1758,8 @@ def apply_batch(state, spec, authority, store, to_layout=None, kind=None, jobs=2
     b_state = TreeState(new_root, b_out, b_dump, state.repo, state.settings_path)
     new_modules = {planner.module_map.get(m, m) for m in old_modules}
     b_rels = [r for r in b_state.g if b_state.module_of(r) in new_modules]
-    if to_layout:       # compiled files keep their modules but not their paths relative to the new tree root
-        b_rels += sorted(r for r in b_state.fixed if r not in b_rels)
+    if to_layout:       # every path relative to the tree root changes: the whole new graph is built and dumped
+        b_rels += sorted(r for r in b_state.g if r not in b_rels)
     failure = None
     try:
         rows, _ = build_and_dump(b_state, jobs=jobs, only=b_rels or None, setup=setup, quiet=True)
@@ -1733,6 +1770,24 @@ def apply_batch(state, spec, authority, store, to_layout=None, kind=None, jobs=2
         # the whole population on both sides: B must be exactly σ(A), and the external boundary is the dump's
         a_facts = engine().load_facts(state.dump)
         b_facts = engine().load_facts(b_dump)
+        if to_layout:
+            # files the new layout's population holds and the old one did not (a corpus file nothing imported, a
+            # compiled file it imports): they join verbatim, so they are no σ image and are compared by their bytes
+            image = {planner.module_map.get(d["module"], d["module"]) for d in a_facts.decls} | \
+                {planner.module_map.get(m, m) for m in a_facts.failures}
+            mod_rel = {b_state.module_of(r): r for r in b_state.g}
+            joined = sorted({d["module"] for d in b_facts.decls} - image)
+            res["joined"] = [{"module": m, "file": b_state.repo_rel(mod_rel[m]) if m in mod_rel else None,
+                              "sha256": tree.file_sha(b_state.path(mod_rel[m])) if m in mod_rel else None,
+                              "fixed": mod_rel.get(m) in b_state.fixed,
+                              "declarations": sum(1 for d in b_facts.decls if d["module"] == m)} for m in joined]
+            edited = [j["file"] for j in res["joined"] if j["file"] is None or
+                      state.repo / j["file"] in {state.path(r) for r in planner.edits}]
+            if edited and failure is None:
+                failure = ("joined", [f"{f}: joins the population but the batch edits it (or it has no file)"
+                                      for f in edited])
+            if joined:
+                b_facts = restrict_facts(b_facts, set(joined))
         entry = {"schema": LEDGER_SCHEMA, "kind": planner.kind, "mapping": planner.sigma_entry()}
         result = engine().verify_relocation(a_facts, b_facts, [entry], config=planner.engine_config or None)
         res["engine_config"] = planner.engine_config
@@ -1803,6 +1858,7 @@ def apply_batch(state, spec, authority, store, to_layout=None, kind=None, jobs=2
                                            "result_digest": tree.digest_obj(res["verification"])},
                           "files": sorted(planner.touched), "moves": planner.file_moves,
                           "subjects": res.get("subjects"), "negative_controls": res.get("controls"),
+                          "joined": res.get("joined", []),
                           "residue": {"current": left["current"][:500], "current_total": len(left["current"]),
                                       "history_total": len(left["history"]),
                                       "rule": "reported, not rewritten: non-Lean text naming an old name or path"}},
