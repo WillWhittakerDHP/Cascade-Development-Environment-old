@@ -26,7 +26,7 @@ records arrived intact. What stays true lives here. Current sizes, drill results
 Every archive is age-encrypted to the server's key **and** the Owner's offline recovery key, kept on the server (60 per kind)
 and force-pushed as a snapshot (the newest 4 per kind) to the private backup repository `Cascade-Case-Bank`. The
 server's drill shows that the server's key decrypts and restores every kind, and that the remote holds byte-identical
-archives. The Owner's key is the way back from the loss of the whole server. Nobody is asked to test it routinely (decision of 19 Dec 2026: [plan](proposals/mathematical-memory/IMPLEMENTATION.md#backup-and-recovery-simplification-owner-decision-19-december-2026) to stop sealing the kinds that have no confidentiality reason).
+archives. The Owner's key is the way back from the loss of the whole server. Nobody is asked to test it routinely (decision of 19 Dec 2026: [plan](proposals/mathematical-memory/IMPLEMENTATION.md#backup-follow-through) to stop sealing the kinds that have no confidentiality reason).
 
 An archive over GitHub's 100 MB file limit (the `lab` archive is the first: 149 MB from 17 Dec 2026, when it began failing
 `cascade-backup.service`) leaves the server as numbered parts of at most 90 MB (`NAME.age.part000…`) beside a manifest

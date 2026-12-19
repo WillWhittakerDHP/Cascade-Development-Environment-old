@@ -20,7 +20,7 @@ This is the working design for a research system whose maintained object is the 
 
 Lean is the sole maintained source of Cascade's mathematical content. The adopted foundation and the maintained research corpus form one coherent, searchable environment, and each keeps its own standing. Cards, accounts, readings, teaching material and the Atlas are generated from the Lean, the case bank and the evidence stores. They are disposable and reproducible. Nobody edits them as a source, and none of them is cited as mathematical warrant. Authored cards and accounts cease to exist as an independent store.
 
-**Status.** Will approved this destination, the implementation sequence and the decisions in [DECISIONS.md](DECISIONS.md) on 17 December 2026. The design itself confers no operating authority. Will decides production cutover, the freezing and removal of the inherited store, and the adoption of editions (§14), each separately.
+**Status.** Will approved this destination and the decisions in [DECISIONS.md](DECISIONS.md) on 17 December 2026. The engineering that builds it, in order, is [IMPLEMENTATION.md](IMPLEMENTATION.md). The switch and freeze follow automatically once the readiness conditions (§7) are demonstrated and reversal is verified, and removal of the inherited store follows successful verification (decision 96). Will keeps the adoption of editions, the activation of the edition arrangements (§14) and the other matters listed in [what Will keeps](DECISIONS.md#what-will-keeps).
 
 ## 1. What the environment must support
 
@@ -251,7 +251,7 @@ Will chooses the phenomenon, intended use, resource limits and consequential tra
 
 **Revisions.** Substantive edits happen in a recoverable, isolated revision of corpus modules: the modules as they stood at its base, the edits, who made them, what the lead has settled and notes of unfinished work. A successor recovers the exact revision, unpublished changes including new files, broken uses and late returns from persistent sources. Concurrent revisions of the same modules are reconciled when they are integrated, and a conflict that needs judgment goes back to the leads concerned. Checkpoint substantive work to a verified remote.
 
-**Operational safeguards are not investigative governance.** The compaction stop, with one Archivist PRESERVE pass that recovers interrupted work, stays as it is. So do the commission identity rules and the release boundaries. These protect work and infrastructure. They don't direct the mathematics.
+**Operational safeguards are not investigative governance.** The compaction stop stays, with the stop hook's checkpoint of the workspace. Until the switch, one Archivist PRESERVE pass recovers interrupted work into the cards as now. After it, a lead's mathematics is already in its workspace revision, so no preservation pass is owed. The commission identity rules and the release boundaries stay. These protect work and infrastructure. They don't direct the mathematics.
 
 **What keeps the arrangement honest** is mechanism, not instruction (§6): the corpus check, the digest-keyed reviews, the generated views and the structural finder. Investigators are not given checklists, compulsory searches or reporting ceremonies.
 
@@ -303,7 +303,7 @@ Keep broader automatic dispatch, large comparative experiments and changes to sp
 
 ### Operations proposals
 
-Revisit these possibilities at the [workspace reassessment](IMPLEMENTATION.md#workspace-reassessment). Decisions 71 and 73 are deferred. Keep the Migration Assistant’s current routines until a replacement is demonstrated and authorized.
+Kept as ideas for [after CE-41](IMPLEMENTATION.md#after-ce-41), taken up only for recurring work that still costs effort (decisions 71, 94). The Migration Assistant keeps its current routines meanwhile.
 
 - Compare declared and observed state through registered checks that reuse existing verification tools.
 - Bind plans to input digests and refuse stale applications. Check authority separately at execution.
@@ -406,10 +406,10 @@ Before risking production data, require what the server shows itself: the latest
    7. keep operating the commission, case-bank and Laboratory infrastructure.
 
    The old population is pinned and recoverable, and the reversal path below has been demonstrated.
-3. **Freeze and pin the inherited store,** at the same transition. Card writes are refused by the server. The private memory repository is tagged at the frozen head, and its bundle is verified by the server's automated drill. Subject accounts are frozen the same way.
+3. **Freeze and pin the inherited store,** at the same transition, automatically once readiness is shown and reversal is verified. Card writes are refused by the server. The private memory repository is tagged at the frozen head, and its bundle is verified by the server's automated drill. Subject accounts are frozen the same way.
 4. **Convert** (§12): every inherited record receives an accountable disposition.
 5. **Verify preservation of reasoning** with fresh readers on representative old questions (§12).
-6. **Remove the inherited store from the live environment.** Remove its tools, views, the `maintained` field and the indexes over cards. The frozen store, its dispositions and the conversion evidence move to recovery and audit storage. They do not follow the mathematics into its vocabulary, its views or ordinary investigation. Old public links to frozen material keep resolving where practical, to a static archive visibly marked as historical, so someone following one can see what it referred to. The archive keeps the original access boundaries: private research material stays private.
+6. **Remove the inherited store from the live environment** once step 5 succeeds. Remove its tools, views, the `maintained` field and the indexes over cards. The frozen store, its dispositions and the conversion evidence move to recovery and audit storage. They do not follow the mathematics into its vocabulary, its views or ordinary investigation. Old public links to frozen material keep resolving where practical, to a static archive visibly marked as historical, so someone following one can see what it referred to. The archive keeps the original access boundaries: private research material stays private.
 
 ### Reversal path
 
@@ -423,7 +423,7 @@ A record whose content cannot be stated, a fidelity disagreement, a source that 
 
 Prefer deterministic operations, incremental builds, existing instruments and focused exception lists. Run cheap invariants over the affected population. Exercise changed behaviour with a representative edit, partial resolution, dependency withdrawal or concurrent change, as relevant. For a practical application, use the discriminating variations of the worked inquiry. Expand testing for a specific failure, a material uncovered risk or an explicit requirement.
 
-Measure actual costs on useful initial conversion work before extrapolating. The first families converted are part of the full run, inspected for cost per disposition and fidelity disagreement before the rest proceed. Respect agreed spending limits, and flag a material overrun before incurring it. Never examine the same material twice when a mechanical result or an earlier grouped decision already covers it.
+The first families converted are part of the full run. They are used to check that the method and economical classification are reliable before the rest proceed, not as a spending checkpoint (decision 90). Never examine the same material twice when a mechanical result or an earlier grouped decision already covers it. A verification that has passed stays good while its conditions are unchanged.
 
 ## 9. Status, role and standing
 
@@ -662,7 +662,7 @@ Compare the same contributions before and after. Report before and after counts,
 - **Recoverable history:** the frozen store, dispositions and ledgers.
 - **Lost reasoning capabilities:** loss-exposed records, and failures of the fresh-reader test.
 
-Also count mechanical resolutions, grouped decisions, specialist referrals and choices for Will. An unchanged rerun produces the same decisions without duplicating work. For representative old questions, a fresh investigator recovers the reasoning, limits and independent grounds, and uses them when the question, the observation, a ground or the possibilities change. A lost reasoning capability blocks the replacement.
+Generate these from the ledger and builds rather than collecting them separately. An unchanged rerun produces the same decisions without duplicating work. For representative old questions, a fresh investigator recovers the reasoning, limits and independent grounds, and uses them when the question, the observation, a ground or the possibilities change. A lost reasoning capability blocks the replacement.
 
 ## 13. Naming
 
@@ -853,7 +853,7 @@ Publishing a workspace to `lab/*` is not integration. Such work is examined at s
 - **Concurrency.** Comparisons are against the merge-base and recompute when `main` moves.
 - **No loops.** A dispatched specialist's own output is a revision like any other and passes the same check. A settled question is never raised again while its evidence is unchanged. A challenge to the machinery's premise goes to its owner, normally engineering, under existing authority limits. Keep the requirement visible and suppress repeat dispatch across sessions on unchanged evidence. A dispute or reframing leaves it open until settled or shown inapplicable. A genuinely new question that its revision creates goes to the dispatching commission, not back to the specialist automatically.
 
-**Automatic dispatch, routed by the nature of the question.** When an eligible residual question arises, the session machinery requests a fresh specialist suited to the question's kind, as it already requests the Archivist for preservation. Investigators don't have to remember that any specialist exists.
+**Automatic dispatch, routed by the nature of the question.** When an eligible residual question arises, the session machinery requests a fresh specialist suited to the question's kind. Investigators don't have to remember that any specialist exists.
 
 | Unresolved question | Specialist |
 | --- | --- |
@@ -873,11 +873,10 @@ Exposure is information. M2/M3 effects, outrun reviews, sweep leads and dependen
 
 | Mechanism | What it does |
 | --- | --- |
-| The server | Makes outstanding questions visible in compact, access-filtered results across clients, suppressing unchanged repeats |
-| Claude Code hooks | Inject the instruction to dispatch, with the evidence packet, at session start, after `workspace_publish` and before a pull request is opened |
-| Stop hook | Records deferral automatically for eligible questions left undispatched. Never blocks the turn or delays compaction, preservation or handoff. |
+| The server | Holds each question's state. Makes outstanding questions visible in compact, access-filtered results across clients, suppressing unchanged repeats |
+| A Claude Code hook | Injects the instruction to dispatch, with the evidence packet, at session start and after `workspace_publish` |
 
-A hook cannot start a subagent itself. The session makes the dispatch because it was told to, and the hook records dispatch or deferral without asking the lead to administer it. A specialist that receives a question of another kind returns it as a referral naming the right specialist. CE-39 demonstrates that this is reliable before anything relies on it. Dispatch is bounded by the commission's authority: one dispatch per question per session, with an evidence packet of bounded size. Questions that arise with no active mathematical commission, such as direct merges or upstream changes, go to the next engineering session in the same way. Scheduled invocation stays available for later consideration. There is no hosted or paid automatic invocation.
+A hook cannot start a subagent itself. The session makes the dispatch because it was told to. An undispatched question simply stays open on the server, so nothing is recorded at Stop and nothing can block a turn, compaction or handoff (decision 93). A specialist that receives a question of another kind returns it as a referral naming the right specialist. CE-39 demonstrates that this is reliable before anything relies on it. Dispatch is bounded by the commission's authority: one dispatch per question per session, with an evidence packet of bounded size. Questions that arise with no active mathematical commission, such as direct merges or upstream changes, go to the next engineering session in the same way. Scheduled invocation stays available for later consideration. There is no hosted or paid automatic invocation.
 
 **When dispatch is unavailable**, the question survives for the next eligible session. Mechanical work continues. The question stays visible in the pull-request check, the edition comparison, `commission_status` and `lab_status`. Nothing is treated as settled because nobody looked.
 
@@ -945,9 +944,9 @@ The comparison records and residual questions generate a report for each edition
 
 - how many items were settled mechanically;
 - how many required a model, distinguishing dispatch, return and actual settlement, with pending items visible once per question key;
-- for each, the obstruction, specialist's account of the response and current disposition (open, settled or shown inapplicable).
+- for each, the obstruction, its kind and current disposition (open, settled or shown inapplicable).
 
-Specialists label their own returns using a short open vocabulary. Include deterministic remedy, judgment-dependent, premise disputed and question reframed. Record independent discovery separately so it can coexist with any response or disposition. Missing labels are unknown. Show recurring challenges and discoveries alongside remedies. Only recurring, settled obstruction–remedy pairs with a reproducible deterministic remedy suggest an operation. Never promote a judgment, dispute, reframing or discovery on frequency alone. These counts are leads, never scores. The report counts items, not tokens, workers or cost. The aim is that the environment gets cheaper to operate as its mathematics is better understood.
+It is generated from records that exist anyway. Specialists owe no labels (decision 93). Only recurring, settled obstruction–remedy pairs with a reproducible deterministic remedy suggest an operation. Never promote a judgment, dispute, reframing or discovery on frequency alone. These counts are leads, never scores. The report counts items, not tokens, workers or cost. The aim is that the environment gets cheaper to operate as its mathematics is better understood.
 
 ### Responsibilities in edition preparation
 
