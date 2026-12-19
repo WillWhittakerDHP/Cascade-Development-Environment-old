@@ -42,6 +42,7 @@ import argparse
 import collections
 import heapq
 import json
+import os
 import pathlib
 import re
 import shutil
@@ -274,6 +275,17 @@ class Plan:
                                          self.order.get(self.rel(i), -1) if self.tier(i) == "research" else -1,
                                          self.pop.file[D[i]["unit"]], D[i]["range"][0], D[i]["name"]))
 
+    def attrs_differ(self, c, s):
+        """The consumer-relevant attributes (facts v2 `attrs`) in which a copy and its survivor differ: such members
+        are not duplicates to merge silently (DESIGN §12; a proof may work only because the copy is `@[simp]`).
+        CASCADE_CONSOLIDATION_INJECT_IGNORE_ATTRS=1 turns the check off, only so that tests can inject that bad plan."""
+        if os.environ.get("CASCADE_CONSOLIDATION_INJECT_IGNORE_ATTRS") == "1":
+            return []
+        a, b = self.pop.decls[c].get("attrs"), self.pop.decls[s].get("attrs")
+        if not a or not b:
+            return []
+        return [k for k in ("simp", "instance", "inst_prio", "reducibility", "ext") if a.get(k) != b.get(k)]
+
     def renamable(self, d):
         """A member under another name is merged when it is plainly the same mathematics: a theorem, or a
         function, predicate or type of some size.  Closed example values that happen to coincide are not."""
@@ -348,6 +360,10 @@ class Plan:
                 if not same_file and self.tier(s) == "research" and self.order[self.rel(s)] >= self.order[self.rel(c)]:
                     note(dig, c, s, "survivor not earlier in the file order")
                     continue
+                differ = self.attrs_differ(c, s)
+                if differ:
+                    note(dig, c, s, "the members differ in attributes consumers' proofs use (" + ", ".join(differ) + ")")
+                    continue
                 if (rename or same_file) and not self.renamable(D[c]):
                     note(dig, c, s, "another name, small or a closed example value")
                     continue
@@ -373,7 +389,7 @@ class Plan:
         for _, c, _, _, _ in keep:
             head = shown(D[c]["name"]) + "."
             under[c] = [d["i"] for d in by_unit[D[c]["unit"]]
-                        if d["i"] != c and an.top(d) and shown(d["name"]).startswith(head)]
+                        if d["i"] != c and self.an.top(d) and shown(d["name"]).startswith(head)]
         stranded = {}
         diverged = set()
         while True:
