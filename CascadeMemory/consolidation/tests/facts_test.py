@@ -20,6 +20,7 @@ import unittest
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 import families  # noqa: E402
+import ownership  # noqa: E402
 import finder  # noqa: E402
 
 
@@ -282,6 +283,37 @@ class FactsTest(unittest.TestCase):
             for part in [d["type"], d.get("value") or {"c": []}] + [b["t"] for b in d["bind"]]:
                 for c in part["c"]:
                     self.assertTrue(c in self.rows or c in self.externals, f"{d['name']} names {c}")
+
+    def test_ownership_audit_rule(self):
+        # the earlier reader's verdict, recomputed: an authored Slot.inst was "auxiliary", now it is authored
+        known = set(self.rows) | set(self.externals)
+        for n in ("A.Slot.inst", "A.Slot.elim", "A.Slot.ofNat", "A.Slot._scratch"):
+            self.assertTrue(ownership.old_rule(self.rows[n], known), n)
+            self.assertEqual(self.own(n)["kind"], "authored")
+        for n in ("A.Slot.conn", "A.Slot.body", "A.needs"):
+            self.assertFalse(ownership.old_rule(self.rows[n], known), n)
+        decls = ownership.parse_decls(FILES["Own/A.lean"])
+        names = [n for n, _, _ in decls]
+        self.assertIn("A.Slot.inst", names)
+        self.assertIn("A.Local.conn_inst", names)
+        body = dict((n, b) for n, _, b in decls)["A.Slot.inst"]
+        self.assertTrue(ownership.same_text(body, "A.Slot.inst", "/-- doc -/\ndef Slot.inst : Slot := ⟨true, 0⟩",
+                                            "B.Slot.inst"))
+        self.assertFalse(ownership.same_text(body, "A.Slot.inst", "def Slot.inst : Slot := ⟨false, 0⟩",
+                                             "B.Slot.inst"))
+
+    def test_population_changes_and_reuse(self):
+        # a unit read once is reused; what is external follows the population of each read
+        dump = pathlib.Path(self.tmp.name) / "dump-sub"
+        only_m2 = [u for u in self.units if u["modpath"] == "Own/M2"]
+        finder.read_units(only_m2, *self.args, dump=dump, jobs=1, say=lambda m: None)
+        ext = {json.loads(line)["name"] for line in (dump / "externals.jsonl").read_text().splitlines()}
+        self.assertIn("M.over_core", ext)                    # Own.M is not read here: outside
+        finder.read_units(self.units, *self.args, dump=dump, jobs=2, say=lambda m: None)
+        self.assertEqual((dump / "externals.jsonl").read_text(), (self.dump / "externals.jsonl").read_text())
+        finder.read_units(only_m2, *self.args, dump=dump, jobs=1, say=lambda m: None)
+        ext2 = {json.loads(line)["name"] for line in (dump / "externals.jsonl").read_text().splitlines()}
+        self.assertEqual(ext2, ext)
 
     def test_reread_is_stable(self):
         before = (self.dump / "externals.jsonl").read_text()

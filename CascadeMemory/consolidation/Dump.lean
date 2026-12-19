@@ -5,11 +5,10 @@ The finder's reader (CE-36): elaborated declarations of compiled modules, one JS
     dump run LIST [POPULATION]     LIST has lines `Module/Path<TAB>output.jsonl`; the modules are imported together
                                    (one `importModules`, extensions loaded) and each module's own constants are
                                    written, sorted by name.  Exit 3 when the import fails (e.g. two modules of the
-                                   list declare one name): the driver then splits the list.  POPULATION lists the
-                                   module paths of the whole dumped population, one per line (default: the modules
-                                   of LIST).  Beside each `output.jsonl` an `output.ext` names the constants outside
-                                   the population that the module's rows refer to, and `LIST.externals` holds one
-                                   JSON line for each such constant of the run.
+                                   list declare one name): the driver then splits the list.  Beside each `output.jsonl`,
+                                   `output.ext` holds the row (`externalJson`) of every constant of another module
+                                   that the module's rows name; the driver keeps those outside the population for
+                                   `externals.jsonl`.  POPULATION is accepted and ignored.
 
 Nothing is elaborated and no name or text is interpreted: every structural field is read off `Expr`.  Who owns a
 declaration (facts, version 2) is read from Lean's own records and from declaration ranges; a name never decides
@@ -776,8 +775,8 @@ def externalJson (env : Environment) (n : Name) : Option Json := do
     ("type", Json.mkObj [("d", Json.str tsk.h.kept), ("c", Json.arr (tsk.consts.map nameJ))]),
     ("value_d", valueD)]
 
-/-- Writes one module's rows; returns their number and the constants outside `population` they name. -/
-def writeModule (env : Environment) (attrs : Attrs) (population : Std.HashSet Name) (modName : Name)
+/-- Writes one module's rows; returns their number and the constants of other modules they name. -/
+def writeModule (env : Environment) (attrs : Attrs) (modName : Name)
     (out : System.FilePath) : IO (Nat × Array Name) := do
   let some idx := env.getModuleIdx? modName | throw <| IO.userError s!"module {modName} is not in the environment"
   let md := env.header.moduleData[idx.toNat]!
@@ -791,13 +790,12 @@ def writeModule (env : Environment) (attrs : Attrs) (population : Std.HashSet Na
     for c in used do
       if !seen.contains c then
         seen := seen.insert c
-        let inside := match env.getModuleIdxFor? c with
-          | some i => population.contains (env.header.moduleNames[i.toNat]!)
-          | none => false
-        if !inside && env.contains c then outside := outside.push c
+        let own := match env.getModuleIdxFor? c with
+          | some i => i == idx
+          | none => true
+        if !own && env.contains c then outside := outside.push c
   let sorted := rows.qsort (fun a b => a.1 < b.1)
   writeLines out (sorted.map (·.2))
-  writeLines (out.withExtension "ext") ((outside.map (·.toString (escape := true))).qsort (· < ·))
   return (sorted.size, outside)
 
 def pathName (l : String) : Name := (l.splitOn "/").foldl (fun n c => Name.str n c) Name.anonymous
@@ -808,13 +806,7 @@ unsafe def runList (list : System.FilePath) (population? : Option System.FilePat
     match l.splitOn "\t" with
     | [m, o] => (pathName m, (o : System.FilePath))
     | _ => (Name.anonymous, ("" : System.FilePath))
-  let mut population : Std.HashSet Name := {}
-  match population? with
-  | some f => for l in (← IO.FS.lines f) do
-      if !l.isEmpty then population := population.insert (pathName l)
-  | none => pure ()
-  for (m, _) in items do
-    population := population.insert m
+  let _ := population?          -- accepted for older drivers; what is external is decided by the driver
   initSearchPath (← findSysroot)
   enableInitializersExecution
   let env ← try
@@ -823,15 +815,18 @@ unsafe def runList (list : System.FilePath) (population? : Option System.FilePat
       IO.eprintln s!"IMPORT_FAILED {e}"
       return 3
   let attrs := Attrs.read env
-  let mut externals : Std.HashSet Name := {}
+  let mut cache : Std.HashMap Name String := {}
   for (m, o) in items do
-    let (k, outside) ← writeModule env attrs population m o
+    let (k, outside) ← writeModule env attrs m o
+    -- beside the rows: the row of every constant of another module they name (a function of this
+    -- module's imports alone, so it is reused with the rows)
+    let mut ext : Array (String × String) := #[]
     for c in outside do
-      externals := externals.insert c
+      if !cache.contains c then
+        if let some j := externalJson env c then cache := cache.insert c j.compress
+      if let some l := cache[c]? then ext := ext.push (c.toString (escape := true), l)
+    writeLines (o.withExtension "ext") ((ext.qsort (fun a b => a.1 < b.1)).map (·.2))
     IO.println s!"{m}\t{k}"
-  let rows := externals.toArray.filterMap fun c =>
-    (externalJson env c).map fun j => (c.toString (escape := true), j.compress)
-  writeLines (list.withExtension "externals") ((rows.qsort (fun a b => a.1 < b.1)).map (·.2))
   return 0
 
 def names (files : List String) : IO UInt32 := do
