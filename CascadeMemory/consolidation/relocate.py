@@ -537,6 +537,8 @@ class TreeState:
         self.dump = pathlib.Path(dump or (tree.DATA / "relocate" / "dump")).resolve()
         self.repo = pathlib.Path(repo or tree.REPO).resolve()
         self.settings_path = pathlib.Path(settings_path) if settings_path else HERE / "settings.json"
+        self.controls_path = HERE / "negative_controls.json" if root is None else None
+        self.root_prefix = (self.root.relative_to(self.repo).as_posix() + "/") if self.root.is_relative_to(self.repo) else ""
         self.layout = tree.layout(self.root)
         self.g, self.external, _ = tree.graph(self.root)
 
@@ -724,7 +726,44 @@ class Planner:
         for rel in sorted(st.g):
             self._file(rel)
         self._aliases()
+        self._unread()
         self.elapsed = round(time.time() - t0, 2)
+
+    def _unread(self):
+        """Modules of A that did not compile have no facts.  The engine may leave them out of the comparison
+        (`allow_missing_facts: unread_modules`, stated in the result) only when each is declared in
+        negative_controls.json (a control or history) and none imports, directly or not, a module this batch
+        touches; any other unread module refuses the batch before anything is edited (lead's decision, CE-38)."""
+        st = self.state
+        self.engine_config = {}
+        if not self.failed:
+            return
+        declared = set()
+        path = st.controls_path
+        if path and path.is_file():
+            doc = json.loads(path.read_text(encoding="utf-8"))
+            for e in doc.get("controls", []) + doc.get("history", []):
+                f = e.get("file", "")
+                declared |= {f, f[len(st.root_prefix):] if f.startswith(st.root_prefix) else f}
+        touched = set(self.touched) | set(self.file_moves)
+        bad = []
+        for rel in self.failed:
+            seen, todo = set(), list(st.g.get(rel, ()))
+            while todo:
+                n = todo.pop()
+                if n not in seen:
+                    seen.add(n); todo.extend(st.g.get(n, ()))
+            hit = sorted(seen & touched)
+            if rel not in declared:
+                bad.append(f"{rel}: did not compile and is not declared in negative_controls.json")
+            elif hit or rel in touched:
+                bad.append(f"{rel}: declared, but imports {', '.join(hit[:3]) or 'itself'} which this batch touches")
+        if bad:
+            self.refusals.append({"kind": "unread modules the comparison cannot cover", "names": bad})
+        else:
+            self.engine_config = {"allow_missing_facts": ["unread_modules"]}
+            self.notes.append({"what": "unread modules left out of the comparison (declared, untouched)",
+                               "files": self.failed})
 
     def _place(self, rel, new_module):
         st = self.state
@@ -1371,7 +1410,8 @@ def apply_batch(state, spec, authority, store, to_layout=None, kind=None, jobs=2
         a_facts = engine().load_facts(state.dump)
         b_facts = engine().load_facts(b_dump)
         entry = {"schema": LEDGER_SCHEMA, "kind": planner.kind, "mapping": planner.sigma_entry()}
-        result = engine().verify_relocation(a_facts, b_facts, [entry])
+        result = engine().verify_relocation(a_facts, b_facts, [entry], config=planner.engine_config or None)
+        res["engine_config"] = planner.engine_config
         res["verification"] = {k: result.get(k) for k in ("certified", "refusals", "check", "execution")}
         if not result.get("certified") and failure is None:
             failure = ("verification", [f"{k}: {', '.join(map(str, v['names'][:6]))}"
@@ -1433,7 +1473,9 @@ def apply_batch(state, spec, authority, store, to_layout=None, kind=None, jobs=2
     res.update(status="kept", verdict="clean", ledger=entry["id"], secs=round(time.time() - t0, 1),
                reasons=[f"certified: B is exactly σ(A) over {len(old_modules)} module(s); "
                         f"{res['edits']} edit(s), {len(planner.file_moves)} move(s)"])
+    controls = state.controls_path
     state.__init__(new_root, state.out, state.dump, state.repo, state.settings_path)
+    state.controls_path = controls
     return res
 
 
