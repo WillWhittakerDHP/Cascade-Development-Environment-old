@@ -166,6 +166,15 @@ def compile_group(out, k, mods, env, log):
         deferred.append(m.group(1))
 
 
+def lake_traces(out, names):
+    """Beside each import-all .olean, the `.trace` file Lake would write, with a `depHash` that changes whenever the
+    module does: tools that key a cache to it (Loogle's on-disk index: `--module CascadePopulation<k>`) then reuse
+    the cache for this population and rebuild it for the next."""
+    for name in names:
+        olean = out / "olean" / f"{name}.olean"
+        tree.write_json(olean.with_suffix(".trace"), {"depHash": sha(olean)[:16], "by": "population.py"})
+
+
 def build(out=DEFAULT_OUT, dump=DUMP, foundation=True, log=print):
     index, index_sha = read_index(dump)
     units, left = coverage(index, foundation)
@@ -192,6 +201,7 @@ def build(out=DEFAULT_OUT, dump=DUMP, foundation=True, log=print):
             pending[k + 1] = sorted(set(pending[k + 1]) | set(deferred))
         k += 1
     import_secs = round(time.time() - t0, 1)
+    lake_traces(out, [name for name, _ in roots])
     log(f"import-all modules: {[len(m) for _, m in roots]} modules in {import_secs}s (plan {plan_secs}s)")
     body = BODY.read_text(encoding="utf-8")
     unit_of = {u["module"]: u for u in units}
@@ -284,9 +294,9 @@ def search(query, mode, limit=20, out=DEFAULT_OUT):
     si = pop.index()
     t0 = time.time()
     if mode == "pattern":
-        pat, hits = PO.pattern(si, query, limit)
+        shown, hits = PO.pattern(si, query, limit)
         rows = [PO.row(k, si.meta[k], where=w) for k, w in hits[:limit]]
-        return {"population": pop.label(), "pattern": ST.show(pat), "results": rows, "count": len(rows),
+        return {"population": pop.label(), "pattern": shown, "results": rows, "count": len(rows),
                 "truncated": len(hits) > limit, "secs": round(time.time() - t0, 4), "index_secs": si.secs}
     key = PO.find(si, query)
     if key is None:

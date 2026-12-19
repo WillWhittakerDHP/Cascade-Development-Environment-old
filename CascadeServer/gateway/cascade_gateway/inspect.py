@@ -952,16 +952,15 @@ def search_structure(query, bname, ident, limit, match, experimental=True, popul
                            "current": False}}
     if match == "pattern":
         try:
-            pat, nv = ST.parse_pattern(q, _resolver(si))
+            shown, hits = PO.pattern(si, q, limit)
         except ValueError as e:
             raise C.GatewayError(f"pattern: {e}. Syntax: ?x for a variable, _ for anything, constants by full name "
                                  "or unique suffix, application by juxtaposition (implicit arguments omitted), "
                                  "= ≠ ↔ → ∧ ∨ ¬ ≤ < ∈ ∉ ⊆ + - * / ++ ∘ and numerals; e.g. "
                                  "\"Relation.ReflTransGen ?E ?a ?b → ?P ?a\".")
-        hits = si.pattern(pat, nv, limit=limit + 1)
         order = lambda kw: (not kw[0][0].startswith("adopted:"),)     # adopted first, then experimental
         rows = [_row(idx, k, si, where=w) for k, w in sorted(hits[:limit], key=order)]
-        return {**base, "pattern": ST.show(pat), "results": rows, "count": len(rows),
+        return {**base, "pattern": shown, "results": rows, "count": len(rows),
                 "truncated": len(hits) > limit, "secs": round(time.time() - t0, 3), "note": STRUCT_NOTE,
                 "experimental_index": EX.status(ident["build_id"]) if experimental else "not searched"}
     key = (corpus, q)
@@ -1026,14 +1025,14 @@ def search_population(q, pop, idx, state, bname, ident, limit, match):
             "population": pop.label()}
     if match == "pattern":
         try:
-            pat, hits = PO.pattern(si, q, limit)
+            shown, hits = PO.pattern(si, q, limit)
         except ValueError as e:
             raise C.GatewayError(f"pattern: {e}. Syntax: ?x for a variable, _ for anything, constants by full name "
                                  "or unique suffix, application by juxtaposition (implicit arguments omitted), "
                                  "= ≠ ↔ → ∧ ∨ ¬ ≤ < ∈ ∉ ⊆ + - * / ++ ∘ and numerals; e.g. "
                                  "\"Relation.ReflTransGen ?E ?a ?b → ?P ?a\".")
         rows = [rw(k, where=w) for k, w in hits[:limit]]
-        return {**base, "pattern": ST.show(pat), "results": rows, "count": len(rows), "truncated": len(hits) > limit,
+        return {**base, "pattern": shown, "results": rows, "count": len(rows), "truncated": len(hits) > limit,
                 "secs": round(time.time() - t0, 3), "struct_index_build_secs": getattr(si, "secs", None),
                 "note": STRUCT_NOTE + " " + POPULATION_NOTE}
     key = PO.find(si, q)

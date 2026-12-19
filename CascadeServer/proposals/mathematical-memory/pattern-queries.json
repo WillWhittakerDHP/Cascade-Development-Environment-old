@@ -1,0 +1,32 @@
+{
+ "schema": "CASCADE-PATTERN-QUERIES-1",
+ "note": "The fixed query set of the CE-38 pattern-search comparison (PATTERN-SEARCH-FINDING.md). `cascade` is the query as search_theorems match=\"pattern\" takes it; `loogle` is the same question in Loogle's syntax; `related` names a declaration for match=\"related\", which Loogle has no counterpart for. `origin` says where the query comes from: `real` queries are ones a recorded call or acceptance run actually used (the source is named); the others were written for the population's own vocabulary. Run with CascadeMemory/consolidation/pattern_compare.py.",
+ "queries": [
+  {"id": "m1", "kind": "constant", "cascade": "Cascade.Observation.Resolves", "loogle": "Cascade.Observation.Resolves", "origin": "population vocabulary"},
+  {"id": "m2", "kind": "constant", "cascade": "Relation.ReflTransGen", "loogle": "Relation.ReflTransGen", "origin": "population vocabulary"},
+  {"id": "m3", "kind": "constant", "cascade": "Finset.sum", "loogle": "Finset.sum", "origin": "population vocabulary"},
+  {"id": "m4", "kind": "constant", "cascade": "Set.iInter", "loogle": "Set.iInter", "origin": "population vocabulary"},
+  {"id": "m5", "kind": "constant", "cascade": "Function.Injective, Function.comp", "loogle": "Function.Injective, Function.comp", "origin": "population vocabulary"},
+  {"id": "m6", "kind": "constant", "cascade": "Cascade.Relational.comp", "loogle": "Cascade.Relational.comp", "origin": "real: search_theorems documentation example"},
+  {"id": "s1", "kind": "subterm", "cascade": "Set.image ?f (Set.image ?g ?s)", "loogle": "Set.image ?f (Set.image ?g ?s)", "origin": "population vocabulary"},
+  {"id": "s2", "kind": "subterm", "cascade": "Cascade.Relational.comp ?R ?S", "loogle": "Cascade.Relational.comp ?R ?S", "origin": "real: search_theorems documentation example"},
+  {"id": "s3", "kind": "subterm", "cascade": "?x ∈ Set.image ?f ?s", "loogle": "?x ∈ Set.image ?f ?s", "origin": "population vocabulary"},
+  {"id": "s4", "kind": "subterm", "cascade": "Relation.TransGen ?r ?a ?b", "loogle": "Relation.TransGen ?r ?a ?b", "origin": "population vocabulary"},
+  {"id": "s5", "kind": "subterm", "cascade": "Set.preimage ?f ?s", "loogle": "Set.preimage ?f ?s", "origin": "population vocabulary"},
+  {"id": "c1", "kind": "conclusion", "cascade": "?a + ?b = ?b + ?a", "loogle": "⊢ ?a + ?b = ?b + ?a", "origin": "real: Loogle acceptance, OPERATIONS.md (15 Dec 2026)"},
+  {"id": "c2", "kind": "conclusion", "cascade": "Decidable.decide ?p = Bool.true", "loogle": "⊢ Decidable.decide ?p = Bool.true", "origin": "population vocabulary"},
+  {"id": "c3", "kind": "conclusion", "cascade": "Min.min ?a ?b ≤ ?a", "loogle": "⊢ Min.min ?a ?b ≤ ?a", "origin": "population vocabulary"},
+  {"id": "c4", "kind": "conclusion", "cascade": "?f ∘ ?g = ?h", "loogle": "⊢ ?f ∘ ?g = ?h", "origin": "population vocabulary"},
+  {"id": "c5", "kind": "conclusion", "cascade": "List.reverse (List.reverse ?l) = ?l", "loogle": "⊢ List.reverse (List.reverse ?l) = ?l", "origin": "real: e2e known positive of find_related_mathlib_results (List.reverse_reverse)"},
+  {"id": "c6", "kind": "conclusion", "cascade": "Finset.card (Finset.filter ?p ?s) ≤ Finset.card ?s", "loogle": "⊢ Finset.card (Finset.filter ?p ?s) ≤ Finset.card ?s", "origin": "real: Loogle acceptance, Finset.card_filter_le (OPERATIONS.md)"},
+  {"id": "h1", "kind": "hypotheses", "cascade": "Relation.ReflTransGen ?E ?a ?b → ?P ?a", "loogle": "⊢ Relation.ReflTransGen ?E ?a ?b → ?P ?a", "origin": "real: search_theorems documentation example"},
+  {"id": "h2", "kind": "hypotheses", "cascade": "?a ≤ ?b → ?b ≤ ?a → ?a = ?b", "loogle": "⊢ ?a ≤ ?b → ?b ≤ ?a → ?a = ?b", "origin": "population vocabulary"},
+  {"id": "h3", "kind": "hypotheses", "cascade": "?R ?a ?b → ?R ?c ?b → ?R ?c ?d → ?R ?a ?d", "loogle": "⊢ ?R ?a ?b → ?R ?c ?b → ?R ?c ?d → ?R ?a ?d", "origin": "real: the k7b4qheq question (difunctionality under another name), the Loogle acceptance question"},
+  {"id": "h4", "kind": "hypotheses", "cascade": "Set.Finite ?s → ?P", "loogle": "⊢ Set.Finite ?s → _", "origin": "population vocabulary"},
+  {"id": "h5", "kind": "hypotheses", "cascade": "Function.Injective ?f → ?P", "loogle": "⊢ Function.Injective ?f → _", "origin": "population vocabulary"},
+  {"id": "h6", "kind": "hypotheses", "cascade": "Set.Nonempty ?s → ?P", "loogle": "⊢ Set.Nonempty ?s → _", "origin": "population vocabulary"},
+  {"id": "r1", "kind": "related", "related": "Research.DifunctionalUnfold.Difunctional.close", "origin": "real: the k7b4qheq question"},
+  {"id": "r2", "kind": "related", "related": "CascadeCompanion.Refinement.Counter.s_t_every_stage", "origin": "population: a research theorem with foundation generalizations"},
+  {"id": "r3", "kind": "related", "related": "Research.B002.fieldEq_cut_of_cut_image", "origin": "population: a research theorem equivalent to a foundation theorem"}
+ ]
+}

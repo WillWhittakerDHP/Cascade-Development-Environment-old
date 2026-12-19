@@ -166,11 +166,35 @@ def row(key, meta, **extra):
             "line": meta.get("line"), "statement": (meta.get("type") or "")[:400], "corpus": corpus, **extra}
 
 
+def constants_only(query):
+    """A query that is one constant or a comma-separated list of constants (Loogle's form "Finset.card, Set.Finite"):
+    the names, else None."""
+    names = []
+    for part in query.split(","):
+        try:
+            toks = ST._tokens(part.strip())
+        except ValueError:
+            return None
+        if len(toks) != 1 or toks[0][0] != "id":
+            return None
+        names.append(toks[0][1])
+    return names or None
+
+
 def pattern(si, query, limit):
-    """[(key, where)] of statements matching a pattern (raises ValueError on a pattern that does not parse)."""
+    """(shown pattern, [(key, where)]) of statements matching a pattern; raises ValueError on a pattern that does
+    not parse. A query of constants alone ("Cascade.Observation.Resolves" or "Finset.card, Set.Finite") finds every
+    statement that mentions all of them, applied or not, as Loogle does; any other pattern is matched structurally
+    (structure.StructIndex.pattern)."""
+    names = constants_only(query)
+    if names:
+        res = resolver(si)
+        full = [res(n) for n in names]
+        keys = sorted(si.candidates(set(full)))
+        return ", ".join(full), [(k, "mentions") for k in keys[:limit + 1]]
     pat, nv = ST.parse_pattern(query, resolver(si))
     hits = si.pattern(pat, nv, limit=limit + 1)
-    return pat, hits
+    return ST.show(pat), hits
 
 
 def related(si, key):
