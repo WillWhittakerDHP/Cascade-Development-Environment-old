@@ -1953,11 +1953,16 @@ def set_aside(state, items, authority, store=None, jobs=2, setup=None, inject=No
             for a, b, name in tree.import_spans(state.path(u).read_text(encoding="utf-8")):
                 if canon(name) == i["old_module"]:
                     import_edits.setdefault(u, []).append((a, b, i["new_module"]))
-    # files outside the graph that import a set-aside module: not built here, so not checked here
+    # files that a build here may compile but the graph does not hold now (a compiled directory's files, the tree's
+    # own files outside the graph) and that import a set-aside module.  Excluded directories (history, controls,
+    # the tools' archives) are not built here and are not the population: not checked.
     gone = {i["old_module"]: i for i in plan_items if not i["compiled"] or i["new_module"] != i["old_module"]}
     graph_paths = {str(state.path(r)) for r in state.g} | {str(i["_src"]) for i in plan_items}
-    for p in sorted((state.repo / "CascadeMemory").rglob("*.lean")) if gone else ():
-        if str(p.resolve()) in graph_paths or any(x in p.parts for x in RESIDUE_SKIP):
+    may_build = [pathlib.Path(d) for d, _ in lay.compiled] + [state.root]
+    excluded = [str((state.root / e).resolve()) + os.sep for e in lay.exclude]
+    for p in sorted({q for d in may_build if d.is_dir() for q in d.rglob("*.lean")}) if gone else ():
+        if str(p.resolve()) in graph_paths or any(x in p.parts for x in RESIDUE_SKIP) or \
+                any(str(p.resolve()).startswith(e) for e in excluded):
             continue
         for _, _, name in tree.import_spans(p.read_text(encoding="utf-8")):
             if canon(name) in gone:
