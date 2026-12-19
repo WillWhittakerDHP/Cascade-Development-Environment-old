@@ -173,7 +173,7 @@ def register(mcp, me, RO):
         would use it (bank snapshot restored into a scratch copy, research bundle cloned, library unpacked, lessons
         store integrity-checked, lab archives read), compare the off-server copy with the local one, check each
         archive's age, and that archives are also sealed to the Owner's recovery key. Touches no service. Runs in its
-        own unit and returns an operation id at once; ops_status gives the result (`drill`). Also weekly by timer;
+        own unit and returns an operation id at once; ops_status gives the result (`drill`). Also monthly by timer;
         ops_health shows the last result."""
         return await op_backup_drill()
 

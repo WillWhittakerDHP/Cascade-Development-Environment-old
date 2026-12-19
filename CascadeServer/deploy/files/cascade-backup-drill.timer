@@ -1,8 +1,8 @@
 [Unit]
-Description=Cascade backup restore drill, weekly
+Description=Cascade backup restore drill, monthly (and on demand after a change to cascade-backup)
 
 [Timer]
-OnCalendar=Sun *-*-* 09:43:00
+OnCalendar=*-*-01 09:43:00
 RandomizedDelaySec=900
 Persistent=true
 

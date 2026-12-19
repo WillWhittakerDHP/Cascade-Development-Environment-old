@@ -157,8 +157,8 @@ def health():
 
 
 ALERTS_FILE = Path(os.environ.get("CASCADE_OPS_ALERTS", "/srv/cascade/state/gateway/alerts.json"))
-BACKUP_STALE_SECS = 13 * 3600          # the backup runs every 6 hours: two missed runs is stale
-DRILL_STALE_SECS = 8 * 86400           # the restore drill runs weekly
+BACKUP_STALE_SECS = 30 * 3600          # the backup runs daily: a missed run is stale
+DRILL_STALE_SECS = 33 * 86400          # the restore drill runs monthly
 
 
 def _ts(s):
@@ -186,7 +186,7 @@ def compute_alerts(now=None):
     b = unit_last_run("cascade-backup.service")
     t = _ts(b.get("last_ended"))
     if b.get("result") == "success" and t and now - t > BACKUP_STALE_SECS:
-        alerts.append({"key": "backup-stale", "title": "backup has not succeeded for over 13 hours",
+        alerts.append({"key": "backup-stale", "title": "backup has not succeeded for over 30 hours",
                        "detail": f"last successful run ended {b.get('last_ended')}"})
     try:
         d = json.loads(DRILL_JSON.read_text())
@@ -197,7 +197,7 @@ def compute_alerts(now=None):
                            "detail": f"drill at {at}; failing checks: " + ", ".join(
                                k for k, v in (d.get("checks") or {}).items() if isinstance(v, dict) and not v.get("ok"))})
         elif dt and now - dt > DRILL_STALE_SECS:
-            alerts.append({"key": "drill-stale", "title": "no backup restore drill for over 8 days",
+            alerts.append({"key": "drill-stale", "title": "no backup restore drill for over 33 days",
                            "detail": f"last drill {at}"})
     except (OSError, json.JSONDecodeError):
         alerts.append({"key": "drill-missing", "title": "no backup restore drill result on the server",
