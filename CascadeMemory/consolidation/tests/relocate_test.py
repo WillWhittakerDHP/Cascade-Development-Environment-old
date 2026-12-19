@@ -75,7 +75,8 @@ end Core
 """
 
 LEGACY = {"CascadeMemory/Successor/Alg/Base.lean": BASE, "CascadeMemory/Successor/Alg/Use.lean": USE,
-          "CascadeMemory/Successor/Alg/Shadow.lean": SHADOW, "CascadeMemory/Corpus/Core.lean": CORE}
+          "CascadeMemory/Successor/Alg/Shadow.lean": SHADOW, "CascadeMemory/Corpus/Core.lean": CORE,
+          "notes/README.md": "The tripling is `Alg.triple` (see Alg/Base.lean).\n"}
 
 
 class Fixture:
@@ -94,9 +95,10 @@ class Fixture:
         self.state = relocate.TreeState(root, self.data / "build", self.data / "dump", self.repo, self.settings)
         self.store = relocate.Store(self.data / "relocate", self.repo / "ledger" / "relocations.jsonl")
 
-    def build(self, setup):
+    def build(self, setup, may_fail=()):
         rows, _ = relocate.build_and_dump(self.state, jobs=2, setup=setup)
-        bad = {r: (row.get("errors") or [{}])[0].get("data") for r, row in rows.items() if row.get("state") != "ok"}
+        bad = {r: (row.get("errors") or [{}])[0].get("data") for r, row in rows.items()
+               if row.get("state") != "ok" and r not in may_fail}
         if bad:
             raise AssertionError(f"fixture does not build: {bad}")
 
@@ -136,11 +138,11 @@ class RelocationTest(unittest.TestCase):
     def setUpClass(cls):
         cls.setup = relocate.lean_ready()
 
-    def fixture(self, files=None, **kw):
+    def fixture(self, files=None, may_fail=(), **kw):
         f = Fixture(files or LEGACY, **kw)
         self.addCleanup(f.close)
         t0 = time.time()
-        f.build(self.setup)
+        f.build(self.setup, may_fail)
         self.build_secs = time.time() - t0
         return f
 
@@ -155,6 +157,7 @@ class RelocationTest(unittest.TestCase):
         self.kept(res)
         self.assertIn("Alg.thrice n", f.text("CascadeMemory/Successor/Alg/Use.lean"))
         self.assertIn("`Alg.thrice`", f.text("CascadeMemory/Successor/Alg/Base.lean"))
+        self.assertEqual(res["batches"][0]["residue"]["first"], [{"file": "notes/README.md", "mention": "Alg.triple"}])
         # a swap
         res = f.apply(self.setup, spec(declarations={"Alg.double": "Alg.twice", "Alg.twice": "Alg.double"}))
         self.kept(res)
@@ -188,9 +191,9 @@ class RelocationTest(unittest.TestCase):
     def test_2a_retargeted_reference_same_structure_refused(self):
         f = self.fixture()
         before = f.snapshot()
-        res = f.apply(self.setup, spec(declarations={"Other.g": "Other.g2"}),
-                      inject={0: replace_in("CascadeMemory/Successor/Alg/Use.lean", "double n + Alg.triple",
-                                            "twice n + Alg.triple")})
+        res = f.apply(self.setup, spec(declarations={"Alg.triple": "Alg.thrice"}),
+                      inject={0: replace_in("CascadeMemory/Successor/Alg/Use.lean", "double n + Alg.thrice",
+                                            "twice n + Alg.thrice")})
         b = res["batches"][0]
         self.assertEqual(b["status"], "rolled back", json.dumps(b, indent=1, default=str)[:4000])
         self.assertEqual(b["reasons"][0].split(" ")[0], "verification")
@@ -249,6 +252,35 @@ class RelocationTest(unittest.TestCase):
         _, doc = relocate.plan(f.state, spec(declarations={"Other.g": "W.double"})["spec"])
         self.assertEqual(doc["verdict"], "refused")
         self.assertIn("shadowing alias", json.dumps(doc["refusals"]))
+        # a plan is bound to its inputs: changed sources make it stale
+        _, doc = relocate.plan(f.state, spec(declarations={"Other.g": "Other.g2"})["spec"])
+        self.assertEqual(doc["verdict"], "actionable")
+        self.assertEqual(relocate.batches_of_plans(f.state, [doc])[0]["spec"], doc["spec"])
+        p = f.repo / "CascadeMemory/Successor/Alg/Shadow.lean"
+        p.write_text(p.read_text() + "-- changed\n")
+        with self.assertRaises(relocate.Halt) as h:
+            relocate.batches_of_plans(f.state, [doc])
+        self.assertEqual(h.exception.verdict, "refused")
+
+    # unread modules (lead's decision): left out only when declared and untouched
+    def test_unread_modules_declared_and_untouched_only(self):
+        files = dict(LEGACY)
+        files["CascadeMemory/Successor/Alg/Broken.lean"] = "import Alg.Base\ndef broken : Nat := Alg.double true\n"
+        f = self.fixture(files, may_fail=("Alg/Broken.lean",))
+        _, doc = relocate.plan(f.state, spec(declarations={"Other.g": "Other.g2"})["spec"])
+        self.assertIn("not declared in negative_controls.json", json.dumps(doc["refusals"]))
+        controls = f.repo / "negative_controls.json"
+        controls.write_text(json.dumps({"schema": "CASCADE-CONSOLIDATION-NEGATIVE-CONTROLS-1", "controls": [],
+                                        "history": [{"file": "Alg/Broken.lean", "reason": "test"}]}))
+        f.state.controls_path = controls
+        p, doc = relocate.plan(f.state, spec(declarations={"Other.g": "Other.g2"})["spec"])
+        self.assertIn("imports Alg/Base.lean", json.dumps(doc["refusals"]))      # it imports a touched module
+        p, doc = relocate.plan(f.state, spec(declarations={"Z.h": "Z.h3"})["spec"])
+        self.assertEqual(doc["verdict"], "actionable", doc["refusals"])
+        self.assertEqual(p.engine_config, {"allow_missing_facts": ["unread_modules"]})
+        res = f.apply(self.setup, spec(declarations={"Z.h": "Z.h3"}))
+        self.kept(res)
+        self.assertEqual(res["batches"][0]["engine_config"], {"allow_missing_facts": ["unread_modules"]})
 
     # 7. rollback beside a safe batch, and an unchanged retry
     def test_7_rollback_beside_safe_batch_and_unchanged_retry(self):

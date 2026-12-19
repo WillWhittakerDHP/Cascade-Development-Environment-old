@@ -1246,7 +1246,7 @@ def plan(state, spec, to_layout=None, kind=None):
 def write_edits(state, planner):
     """Apply the plan's edits and file moves.  Returns the snapshot needed to restore every byte."""
     snap = {}
-    for rel in sorted(planner.touched):
+    for rel in sorted(state.g):                 # every tree file, so the restoration is exact whatever changed
         path = state.path(rel)
         snap[str(path)] = path.read_bytes()
     created = []
@@ -1272,6 +1272,13 @@ def write_edits(state, planner):
         dest.parent.mkdir(parents=True, exist_ok=True)
         dest.write_text(texts[rel], encoding="utf-8")
     return {"files": snap, "created": created}
+
+
+def beyond(state, planner, snap):
+    """Tree files that changed although the plan does not edit them (by hand, another process, a renderer bug)."""
+    planned = {str(state.path(r)) for r in planner.touched}
+    return sorted(p for p, data in snap["files"].items() if p not in planned
+                  and (not os.path.exists(p) or pathlib.Path(p).read_bytes() != data))
 
 
 def restore(snap, dirs_before=None):
@@ -1413,10 +1420,13 @@ def apply_batch(state, spec, authority, store, to_layout=None, kind=None, jobs=2
         result = engine().verify_relocation(a_facts, b_facts, [entry], config=planner.engine_config or None)
         res["engine_config"] = planner.engine_config
         res["verification"] = {k: result.get(k) for k in ("certified", "refusals", "check", "execution")}
+        extra = beyond(state, planner, snap)
         if not result.get("certified") and failure is None:
             failure = ("verification", [f"{k}: {', '.join(map(str, v['names'][:6]))}"
                                         for k, v in (result.get("refusals") or {}).items()]
                        or [str(result.get("execution"))])
+        if extra and failure is None:
+            failure = ("scope", [f"{p}: changed although the plan does not edit it" for p in extra])
     except Halt:
         raise
     except SystemExit as exc:
@@ -1454,6 +1464,10 @@ def apply_batch(state, spec, authority, store, to_layout=None, kind=None, jobs=2
         state.dump.rename(old)
     b_dump.rename(state.dump)
     shutil.rmtree(old, ignore_errors=True)
+    old_names = sorted({unmangle(n)[1] for n in planner.changed if not unmangle(n)[0]} |
+                       {m for m, n in planner.module_map.items() if m != n})
+    left = residue(state.repo, old_names, sorted(planner.file_moves and
+                                                 [state.repo_rel(r) for r in planner.file_moves] or []))
     entry = {"schema": LEDGER_SCHEMA, "kind": planner.kind,
              "base": {"sources": doc["bound_to"]["sources"], "facts_digest": a_facts.facts_digest,
                       "build": doc["bound_to"]["build"], "layout": doc["bound_to"]["layout"]},
@@ -1463,13 +1477,16 @@ def apply_batch(state, spec, authority, store, to_layout=None, kind=None, jobs=2
              "evidence": {"verification": {"certified": True, "check": result.get("check"),
                                            "result_digest": tree.digest_obj(res["verification"])},
                           "files": sorted(planner.touched), "moves": planner.file_moves,
-                          "residue": None},
+                          "residue": {"current": left["current"][:500], "current_total": len(left["current"]),
+                                      "history_total": len(left["history"]),
+                                      "rule": "reported, not rewritten: non-Lean text naming an old name or path"}},
              "authority": authority, "tools": tool_digests(),
              "relocation": {"spec": spec, "spec_digest": doc["spec_digest"], "plan": doc["id"], "to_layout": to_layout},
              "at": now()}
     entry["id"] = tree.digest_obj(entry)[:16]
     store.append(entry)
     shutil.rmtree(trial, ignore_errors=True)
+    res["residue"] = {"current": len(left["current"]), "history": len(left["history"]), "first": left["current"][:20]}
     res.update(status="kept", verdict="clean", ledger=entry["id"], secs=round(time.time() - t0, 1),
                reasons=[f"certified: B is exactly σ(A) over {len(old_modules)} module(s); "
                         f"{res['edits']} edit(s), {len(planner.file_moves)} move(s)"])
@@ -1477,6 +1494,22 @@ def apply_batch(state, spec, authority, store, to_layout=None, kind=None, jobs=2
     state.__init__(new_root, state.out, state.dump, state.repo, state.settings_path)
     state.controls_path = controls
     return res
+
+
+def batches_of_plans(state, docs):
+    """Plans written earlier, as batches, after checking that each was made on the present inputs.  Only the
+    first plan can be checked against the present tree; later ones are checked when their batch is planned again
+    (a batch is always planned afresh on the state the previous batch left)."""
+    out = []
+    for k, pd in enumerate(docs):
+        if k == 0:
+            _, fresh = plan(state, pd["spec"], pd.get("to_layout"), pd.get("kind"))
+            if fresh["bound_to"] != pd["bound_to"]:
+                raise Halt("refused", f"plan {pd.get('id')} was made on other inputs (stale): make it again",
+                           [f"  {key}: differs" for key in pd["bound_to"]
+                            if pd["bound_to"][key] != fresh["bound_to"].get(key)])
+        out.append({"spec": pd["spec"], "to_layout": pd.get("to_layout"), "kind": pd.get("kind")})
+    return out
 
 
 def apply(state, batches, authority, store=None, jobs=2, setup=None, say=print, inject=None):
@@ -1727,14 +1760,9 @@ def main(argv=None, kind=None):
             return report(doc, a.json)
         if a.cmd == "apply":
             batches = []
-            for pf in a.plan:
-                pd = json.loads(pathlib.Path(pf).read_text(encoding="utf-8"))
-                st = TreeState()
-                p, fresh = plan(st, pd["spec"], pd.get("to_layout"), pd.get("kind"))
-                if fresh["bound_to"] != pd["bound_to"]:
-                    raise Halt("refused", f"plan {pd.get('id')} was made on other inputs (stale): make it again",
-                               [f"  {k}: differs" for k in pd["bound_to"] if pd["bound_to"][k] != fresh["bound_to"].get(k)])
-                batches.append({"spec": pd["spec"], "to_layout": pd.get("to_layout"), "kind": pd.get("kind")})
+            if a.plan:
+                batches += batches_of_plans(TreeState(), [json.loads(pathlib.Path(pf).read_text(encoding="utf-8"))
+                                                          for pf in a.plan])
             for bf in a.batch:
                 bd = json.loads(pathlib.Path(bf).read_text(encoding="utf-8"))
                 batches.append({"spec": read_spec([bf]), "to_layout": bd.get("to_layout"), "kind": a.kind or kind})
