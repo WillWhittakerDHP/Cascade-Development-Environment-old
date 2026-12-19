@@ -70,9 +70,10 @@ DEFAULT_CONFIG = {
     # "verify": a unique structural match for an unrecorded disappearance is verified like a rename and counts;
     # "report": it is reported and the declaration stays unresolved; "off": no proposals.
     "proposals": "verify",
-    # dependents of a change that carries a both-ways witness: "M2" (interchangeable upstream, said in the record)
-    # or "unresolved" (recovery at the dependent's own scope is required evidence).
-    "interchangeable_upstream": "M2",
+    # dependents of a change that carries a both-ways witness: "unresolved" (recovery at the dependent's own scope
+    # is required evidence: a dependency's class is never propagated blindly, DESIGN §14) or "M2" (accept the
+    # upstream witness for its dependents; each such record says `own_scope_checked: false`).
+    "interchangeable_upstream": "unresolved",
     # an external definition whose body changed under the same name and type: "require_evidence" leaves affected
     # declarations unresolved unless a checked preservation or an equal observation is recorded; "report" only reports.
     "external_implementation_changes": "require_evidence",
@@ -368,21 +369,40 @@ class Sigma:
         self.steps = [Step(e, k) for k, e in enumerate(self.entries)]
         self.witnesses, self.exceptions, self.preservations = [], [], []
         self.required_observations = set()
-        vacated, self.reused = set(), {}
+        # Reuse: a name vacated by an earlier entry and later occupied by a declaration of another origin.  Each
+        # name's occupant carries the set of base names it descends from; renaming back (A → B → A) or merging
+        # into a vacated name refills it with a related origin and is not reuse.  Whether endpoint declarations
+        # under one name are one mathematics is decided at the endpoints, never here.
+        origin, vacated, self.reused = {}, {}, {}
         for s in self.steps:
             e = s.entry
             self.witnesses += [dict(w, _entry=s.id) for w in e.get("witnesses") or ()]
             self.exceptions += [dict(x, _entry=s.id) for x in e.get("owner_exceptions") or ()]
             self.preservations += [dict(p, _entry=s.id) for p in e.get("preservations") or ()]
             self.required_observations |= set(e.get("required_observations") or ())
-            filled = {v[0] for v in list(s.decls.values()) + list(s.qual.values()) if v[0]} | s.introduced
-            # a name vacated by an earlier entry and taken again: reused.  Whether the endpoint declarations
-            # under that name are one mathematics is decided at the endpoints, never here.
-            for n in filled & vacated:
-                self.reused[n] = s.id
-            now = {k if isinstance(k, str) else k[1] for k in list(s.decls) + list(s.qual)} \
-                | set(s.removed) | {k[1] for k in s.removed_qual}
-            vacated |= {n for n in now if n not in filled}
+            moves = [(k if isinstance(k, str) else k[1], v[0]) for k, v in list(s.decls.items()) + list(s.qual.items())]
+            gone = set(s.removed) | {k[1] for k in s.removed_qual} | {o for o, n in moves if n is None}
+            fill = {}
+            for o, n in moves:
+                if n is not None:
+                    fill.setdefault(n, set()).update(origin.get(o, {o}))
+            for n in s.introduced:
+                fill.setdefault(n, set())
+            moved_from = {o for o, _ in moves} | gone
+            new_origin = {}
+            for n, org in fill.items():
+                if n in vacated:
+                    if not (org & vacated.pop(n)):
+                        self.reused[n] = s.id
+                    new_origin[n] = org
+                elif n in moved_from:
+                    new_origin[n] = org
+                else:                                # the present occupant stays and absorbs what merges into it
+                    new_origin[n] = org | origin.get(n, {n})
+            for o in moved_from:
+                if o not in fill:
+                    vacated[o] = origin.pop(o, {o})
+            origin.update(new_origin)
         self._memo = {}
 
     def __bool__(self):
@@ -573,11 +593,16 @@ def legacy_entries(ledgers, mapping_rows=(), module_of=None):
         for e in doc.get("entries", ()) if isinstance(doc.get("entries"), list) else ():   # an engineer's entries
             if e.get("decision") != "merged":
                 continue
-            s = e.get("survivor") or {}
+            s = e.get("survivor")
+            if isinstance(s, list):                 # several survivors: which one a deleted name became is open
+                s = s[0] if len(s) == 1 else {"name": None, "several": [x.get("name") if isinstance(x, dict) else x
+                                                                        for x in s]}
+            s = {"name": s} if isinstance(s, str) else (s or {})
             for d in e.get("deleted", ()):
                 name = d.get("name") if isinstance(d, dict) else d
                 if not name or not ident.match(name) or not s.get("name") or not ident.match(s["name"]):
-                    unresolved.append({"old": name, "survivor": s.get("name"), "family": e.get("family")})
+                    unresolved.append({"old": name, "survivor": s.get("name") or s.get("several"),
+                                       "family": e.get("family")})
                     continue
                 pairs.append((name, d.get("file") if isinstance(d, dict) else None, s["name"], s.get("file")))
         covered |= {(o, of) for o, of, _, _ in pairs}
@@ -586,7 +611,8 @@ def legacy_entries(ledgers, mapping_rows=(), module_of=None):
     for r in mapping_rows:
         if (r.get("old"), r.get("file")) in covered:
             continue
-        if not r.get("survivor") or not ident.match(r["survivor"]) or not ident.match(r.get("old") or " "):
+        if not isinstance(r.get("survivor"), str) or not ident.match(r["survivor"]) \
+                or not ident.match(r.get("old") or " "):
             unresolved.append({"old": r.get("old"), "survivor": r.get("survivor"), "family": r.get("family")})
             continue
         pairs.append((r["old"], r.get("file"), r["survivor"], r.get("survivor_file")))
@@ -605,11 +631,21 @@ def _module_of_file(file):
     return p.replace("/", ".")
 
 
+def _legacy_phase(path):
+    """CE-36's ledgers in the order their work was done (σ composes in order): the engine's research runs, the
+    first hand rounds, the second phase (`p2-`), the third (`s2-`).  File names carry no dates; this is the order
+    of CE-36's phases as its README records them."""
+    n = pathlib.Path(path).stem
+    phase = 0 if n.startswith("research-copies") else 3 if n.startswith("p2-") else 4 if n.startswith("s2-") else \
+        1 if "-engine-" in n else 2
+    return phase, n
+
+
 def read_legacy(directory, module_of=None):
     """Every CE-36 ledger under `directory/ledger/*.json`, and `directory/mapping.json`, as entries."""
     directory = pathlib.Path(directory)
     ledgers = []
-    for p in sorted((directory / "ledger").glob("*.json")):
+    for p in sorted((directory / "ledger").glob("*.json"), key=_legacy_phase):
         doc = json.loads(p.read_text(encoding="utf-8"))
         if isinstance(doc, dict) and (str(doc.get("schema", "")).startswith("CASCADE-CONSOLIDATION-LEDGER")
                                       or isinstance(doc.get("entries"), list)):
@@ -699,6 +735,11 @@ class _Engine:
         self.ext_state = {}
         self.ext_map = {}
         self.notes = []
+        self.cmap_by_name = {}                     # constant name -> its keys in cmap (forgotten after a proposal)
+        self.children = {}                         # name -> generated declarations of A named below it
+        for d in a.decls:
+            if d["own"] == "generated" and d["parent"] and d["name"].startswith(d["parent"] + "."):
+                self.children.setdefault(d["parent"], []).append(d["i"])
 
     # -- where each declaration of A is in B
 
@@ -799,6 +840,7 @@ class _Engine:
             t = self.target(k)
             got = (SAME, t) if t >= 0 else (UNKNOWN, None) if t in (AMBIG, FAILED) else (DIFF, None)
         self.cmap[key] = got
+        self.cmap_by_name.setdefault(x, []).append(key)
         if self.journal is not None:
             self.journal.append(("c", key))
         return got
@@ -988,12 +1030,12 @@ class _Engine:
     def _forget(self, i):
         """Drop what was concluded about references to `i` and its children before its target was set."""
         name = self.A.decls[i]["name"]
-        for key in [k for k in self.cmap if (k if self.fast else k[0]) == name
-                    or (k if self.fast else k[0]).startswith(name + ".")]:
-            del self.cmap[key]
-        for k in range(len(self.tgt)):
-            if self.tgt[k] == GONE and self.A.decls[k]["own"] == "generated" and \
-                    self.A.decls[k]["name"].startswith(name + "."):
+        kids = self.children.get(name, ())
+        for x in [name] + [self.A.decls[k]["name"] for k in kids]:
+            for key in self.cmap_by_name.pop(x, ()):
+                self.cmap.pop(key, None)
+        for k in kids:
+            if self.tgt[k] == GONE:
                 self.tgt[k], self.info[k] = UNSET, None
 
 
@@ -1024,10 +1066,14 @@ def compare(a, b, evidence=None, config=None, operation="compare"):
     try:
         a, b = as_facts(a), as_facts(b)
         result["inputs"].update(a=a.identity, b=b.identity)
+        docs = []
         for doc in (evidence if isinstance(evidence, (list, tuple)) else [evidence]):
+            if isinstance(doc, (str, pathlib.Path)):
+                doc = json.loads(pathlib.Path(doc).read_text(encoding="utf-8"))
             if isinstance(doc, dict):
                 check_bound(doc, a, b)
-        sigma = evidence if isinstance(evidence, Sigma) else Sigma(entries_of(evidence))
+            docs.append(doc)
+        sigma = evidence if isinstance(evidence, Sigma) else Sigma(entries_of(docs))
         result["inputs"]["evidence"] = {"entries": [{"id": s.id, "kind": s.kind, "base": s.entry.get("base"),
                                                      "head": s.entry.get("head")} for s in sigma.steps][:200],
                                         "entry_count": len(sigma.steps), "digest": sigma.digest()}
@@ -1392,9 +1438,10 @@ def _run(A, B, sigma, cfg, result):
                                       "this declaration's own scope is not recorded"})
             else:
                 rec["accounting"] = "survivor"
-                rec["class"] = "M1" if moved or adiff else "M0"
-                if sigma and any(c[0] if isinstance(c, tuple) else False for c in ()):
-                    pass
+                literal = _literal_same(d, db)
+                if not literal:
+                    rec["references_renamed"] = True
+                rec["class"] = "M1" if moved or adiff or not literal else "M0"
             # behaviour: applies whatever the structure says, to this declaration only
             if rec["status"] == "classified" and not art:
                 if comp_lost:
@@ -1594,6 +1641,12 @@ def _run(A, B, sigma, cfg, result):
     result["_internal"] = {"tgt": tgt, "sources": sources, "local": local}
 
 
+def _literal_same(d, db):
+    """Equal without σ: the same constants by name, not only under the mapping (else the source must migrate)."""
+    return all(d.get(k) == db.get(k) for k in ("tc", "vc", "ctors", "fields", "ctor", "all")
+               if not (k == "vc" and d["kind"] == "theorem"))
+
+
 def _attr_diff(d, db, miss):
     aa, ab = d.get("attrs"), db.get("attrs")
     if aa is None or ab is None:
@@ -1747,11 +1800,8 @@ class _Witnesses:
         t = end.get("type") or {}
         if t.get("d") != d.get("td"):
             return False
-        cs = tuple(t.get("c", ()))
-        if cs == d.get("tc"):
-            pass
-        elif side == "a":
-            return False
+        if tuple(t.get("c", ())) != tuple(d.get("tc") or ()):
+            return False                         # a witness is pinned: its endpoint names are the endpoint's own
         if "value_d" in end and end["value_d"] is not None and d.get("vd") is not None and end["value_d"] != d["vd"]:
             return False
         return True
@@ -1815,13 +1865,14 @@ def verify_relocation(a, b, sigma, config=None):
     Anything else is a refusal naming the declarations.  `sigma` is a mapping, a plan or ledger entries; no
     mapping is proposed from structure here."""
     cfg = dict(config or {})
-    cfg["proposals"] = "off"
+    cfg["proposals"], cfg["records"] = "off", "all"
+    a, b = as_facts(a), as_facts(b)
     res = compare(a, b, sigma, cfg, operation="verify_relocation")
     if res["execution"]["status"] != "completed":
         res["certified"] = False
         res["check"] = check_record("relocation preserved under σ", execution=res["execution"])
         return res
-    A, B = as_facts(a), as_facts(b)
+    A, B = a, b
     internal = res["_internal"]
     refusals = {}
 
@@ -1850,7 +1901,8 @@ def verify_relocation(a, b, sigma, config=None):
                 refuse("computability changed", rec["name"])
     for j, src in enumerate(internal["sources"]):
         if not src:
-            refuse("added in B (not σ of any declaration of A)", B.decls[j]["name"])
+            refuse("generated in B without a counterpart in A" if is_artifact(B.decls[j])
+                   else "added in B (not σ of any declaration of A)", B.decls[j]["name"])
         elif len(src) > 1:
             refuse("two declarations of A map to one of B", B.decls[j]["name"])
     excl = [e["what"] for e in res["coverage"]["exclusions"] if not e.get("allowed")]
