@@ -10,7 +10,7 @@ from __future__ import annotations
 import asyncio, difflib, hashlib, importlib.util, json, os, re, subprocess, time, zipfile
 from pathlib import Path
 
-from . import archives as A, checks, core as C, expindex as EX, shapes as SH, structure as ST, sweep as SW
+from . import archives as A, checks, core as C, expindex as EX, population as PO, shapes as SH, structure as ST, sweep as SW
 
 NAME_RE = re.compile(r"^[^\s`«»\x00-\x1f]{1,300}$")
 PACKAGE_DIRS = {"mathlib": "mathlib", "batteries": "batteries", "aesop": "aesop", "Qq": "Qq",
@@ -714,14 +714,17 @@ async def trace_dependencies(name: str, direction: str = "uses", build: str | No
                          "the declaration it used on that chain." if transitive else "")}
 
 
-def search_theorems(query, build=None, release=None, limit=20, package=None, match="name"):
+def search_theorems(query, build=None, release=None, limit=20, package=None, match="name", population=None):
     bname, ident = resolve_build(build, release)
+    if population is not None and match not in ("pattern", "related"):
+        raise C.GatewayError('population applies to match="pattern" and "related"')
     if match in ("statement", "docstring"):
         return search_statements(query, bname, ident, limit, match)
     if match == "shape":
         return search_shapes(query, bname, ident, limit)
     if match in ("pattern", "related"):
-        return search_structure(query, bname, ident, limit, match)
+        return search_structure(query, bname, ident, limit, match, population=population,
+                                explicit_build=bool(build or release))
     if match != "name":
         raise C.GatewayError('match is "name", "statement", "docstring", "shape", "pattern" or "related"')
     res = C.directory_lookup(query, ident["build_id"], 2000 if package else limit)
@@ -904,31 +907,39 @@ def _refs_of(idx, si, key):
 
 
 def _resolver(si):
-    """A constant written in a pattern: its full name, or a unique dotted suffix of a constant the index's
-    statements mention (Cascade's own and the Mathlib/core constants they use)."""
-    names = set(si.by_const)
-
-    def resolve(tok):
-        if tok in names:
-            return tok
-        hits = sorted(n for n in names if n.endswith("." + tok))
-        if len(hits) == 1:
-            return hits[0]
-        if not hits:
-            raise ValueError(f"{tok!r} is not a constant mentioned by any statement in this index (write the full "
-                             "name; a constant no statement mentions cannot match)")
-        raise ValueError(f"{tok!r} is ambiguous: " + ", ".join(hits[:8]) + (" …" if len(hits) > 8 else ""))
-    return resolve
+    """A constant written in a pattern: its full name, or a unique dotted suffix (population.resolver)."""
+    return PO.resolver(si)
 
 
-def search_structure(query, bname, ident, limit, match, experimental=True):
+def population_dir():
+    return PO.default_dir(C.ROOT / "state")
+
+
+def search_structure(query, bname, ident, limit, match, experimental=True, population=None, explicit_build=False):
     q = (query or "").strip()
     if not q or len(q) > 2000:
         raise C.GatewayError("query: a pattern or a declaration name, 1-2000 characters")
+    try:
+        PO.check_name(population)
+    except ValueError as e:
+        raise C.GatewayError(str(e))
     idx, state = ref_index(ident)
     if idx is None:
         raise C.GatewayError(f"structural search needs the served reference index, which is {state['state']} for "
                              f"{bname}: {state['why']}")
+    if population != "adopted":
+        if explicit_build and population is None:
+            label = {"name": "adopted", "why": "a build was named, so its own index was searched"}
+        else:
+            pop, label = PO.state(population_dir(), ident["build_id"])
+            if pop is not None:
+                return search_population(q, pop, idx, state, bname, ident, limit, match)
+            if population == "current":
+                raise C.GatewayError(f"population current: {label['why']}")
+            label = {"name": "adopted", "current_population": label}
+        res = search_structure(q, bname, ident, limit, match, experimental, "adopted")
+        res["population"] = {**label, **res["population"]}
+        return res
     si = idx.struct_with_experimental() if experimental else idx.struct
     if si is None:
         raise C.GatewayError(f"the reference index of {bname} predates structural trees (CASCADE-STREE-1); it is "
@@ -936,7 +947,9 @@ def search_structure(query, bname, ident, limit, match, experimental=True):
     t0 = time.time()
     corpus = "adopted:" + ident["build_id"]
     base = {"build": bname, "release": ident.get("release"), "match": match, "index": state,
-            "comparison": "structural (elaborated statements, modulo binder names and instances)"}
+            "comparison": "structural (elaborated statements, modulo binder names and instances)",
+            "population": {"name": "adopted", "describes": f"the adopted build {bname} and the experimental index",
+                           "current": False}}
     if match == "pattern":
         try:
             pat, nv = ST.parse_pattern(q, _resolver(si))
@@ -985,6 +998,70 @@ def search_structure(query, bname, ident, limit, match, experimental=True):
             "secs": round(time.time() - t0, 3), "struct_index_build_secs": getattr(si, "secs", None),
             "experimental_index": EX.status(ident["build_id"]) if experimental else "not searched",
             "note": STRUCT_NOTE + " " + RELATED_NOTE}
+
+
+POPULATION_NOTE = ("Searched the one current population (`population`): the adopted foundation and the research tree "
+                   "at the revision named, one declaration at its home. Rows give `corpus` <tier>:<revision> "
+                   "(foundation, research, maintained), `file` and `line`. Per-commit experimental Lean is not part "
+                   "of it (population=\"adopted\" searches the adopted build and the experimental index).")
+
+
+def search_population(q, pop, idx, state, bname, ident, limit, match):
+    """search_structure over the current population (population.py): pattern or related, labelled."""
+    extra = ()
+    if not pop.has_foundation():
+        if idx.struct is None:
+            raise C.GatewayError(f"the reference index of {bname} predates structural trees; it is rebuilt by deploy "
+                                 "step 55")
+        extra = idx._struct_recs
+    si = pop.index(extra)
+    t0 = time.time()
+
+    def rw(key, **kw):
+        m = si.meta.get(key) or {}
+        return PO.row(key, m, **kw) if m.get("population") else _row(idx, key, si, **kw)
+
+    base = {"build": bname, "release": ident.get("release"), "match": match, "index": state,
+            "comparison": "structural (elaborated statements, modulo binder names and instances)",
+            "population": pop.label()}
+    if match == "pattern":
+        try:
+            pat, hits = PO.pattern(si, q, limit)
+        except ValueError as e:
+            raise C.GatewayError(f"pattern: {e}. Syntax: ?x for a variable, _ for anything, constants by full name "
+                                 "or unique suffix, application by juxtaposition (implicit arguments omitted), "
+                                 "= ≠ ↔ → ∧ ∨ ¬ ≤ < ∈ ∉ ⊆ + - * / ++ ∘ and numerals; e.g. "
+                                 "\"Relation.ReflTransGen ?E ?a ?b → ?P ?a\".")
+        rows = [rw(k, where=w) for k, w in hits[:limit]]
+        return {**base, "pattern": ST.show(pat), "results": rows, "count": len(rows), "truncated": len(hits) > limit,
+                "secs": round(time.time() - t0, 3), "struct_index_build_secs": getattr(si, "secs", None),
+                "note": STRUCT_NOTE + " " + POPULATION_NOTE}
+    key = PO.find(si, q)
+    if key is None:
+        if q in idx.decls:
+            raise C.GatewayError(f"{q} is a {idx.decls[q].get('kind')} or a generated declaration: structural "
+                                 "relations cover theorems and definitions")
+        raise C.GatewayError(f"{q} is not a theorem or definition of the current population (fully qualified name)")
+    r = PO.related(si, key)
+    me = rw(key)
+    m = si.meta.get(key) or {}
+    vr = set(m.get("value_refs") or []) if m.get("population") else _refs_of(idx, si, key)
+
+    def refs(k):
+        mk = si.meta.get(k) or {}
+        return set(mk.get("value_refs") or []) if mk.get("population") else _refs_of(idx, si, k)
+    rows_g = [rw(k, binding=x["binding"], cites=k[1] in vr) for k, x in r["generalizations"]]
+    rows_s = [rw(k, extra=x["extra"], cites=q in refs(k)) for k, x in r["specializations"]]
+    return {**base, "declaration": q, "corpus": key[0], "statement": me["statement"],
+            **({k: me[k] for k in ("file", "line") if me.get(k)}),
+            "unused_binders": m.get("unused") or [],
+            "same_statement": [rw(k) for k in r["same"]][:limit],
+            "equivalent": [rw(k) for k in r["equivalent"]][:limit],
+            "generalizations": rows_g[:limit], "specializations": rows_s[:limit],
+            "counts": {"same_statement": len(r["same"]), "equivalent": len(r["equivalent"]),
+                       "generalizations": len(rows_g), "specializations": len(rows_s)},
+            "secs": round(time.time() - t0, 3), "struct_index_build_secs": getattr(si, "secs", None),
+            "note": STRUCT_NOTE + " " + RELATED_NOTE + " " + POPULATION_NOTE}
 
 
 def decl_url(row, ident):
