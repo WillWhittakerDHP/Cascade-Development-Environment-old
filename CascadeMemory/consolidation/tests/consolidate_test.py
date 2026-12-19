@@ -1156,7 +1156,7 @@ class RoutineTest(unittest.TestCase):
         self.assertIn("Traceback", (co.scratch() / "consolidate" / "logs" / "error-f7.log").read_text())
         self.assertTrue((self.round_dir("f7", 1) / "ledger.f7-r1.not-applied.json").is_file())
         # step 3: a declaration disappears that no merge accounts for, while every survivor compiles unchanged
-        doc = stopped("forgets:UX.thirty", "f9", 13, "stopped", "disappeared that no merge of the round accounts for")
+        doc = stopped("forgets:UX.thirty", "f0", 13, "stopped", "disappeared that no merge of the round accounts for")
         self.assertIn("UX.thirty", " ".join(doc["lines"]))   # nothing uses it: every other digest is unchanged
         # the engine keeps none of its merges: no progress, and the same plan is not tried twice
         stopped("deletes-nothing", "f8", 13, "stopped", "no progress: round 1 had this same plan")   # its withdrawals carry no basis
