@@ -89,6 +89,32 @@ written, families and survivor records that would name one are dropped or reduce
 counts what was left out. `--include-unpublished` writes everything, from the same inputs. A build stops when it
 finds neither list and was not told to include everything.
 
+## Facts
+
+The finder's reader, [Dump.lean](Dump.lean), writes one JSON line per constant of every compiled module
+(`<data>/dump/<tier>/<key>/<module>.jsonl`, listed by `INDEX.json`, schema `CASCADE-CONSOLIDATION-DUMP-2`). The
+finder, the routine and the comparison engine read the same rows. Besides the skeleton digests (`type`, `value`:
+`{d, d0, c, n}`, with `c` the ordered list of constants named), `kind`, `module`, `range` and the statement
+fields, each row has these facts (version 2, CE-38):
+
+| Field | Meaning |
+|---|---|
+| `own` | Who owns the declaration: `{"kind", "parent", "by", "range_independent"}`. `kind` is `generated` when Lean records it as a component of another declaration (`by`: `constructor`, `recursor`, `aux_recursor`, `no_confusion`, `projection`, `matcher`, `ctor_idx`, `reserved_name`, `parent_projection`), or when its declaration range lies strictly inside another declaration's (`range_within_parent`: derived instances, `where` and `let rec` helpers, `@[ext]` lemmas). Names Lean gives to what it generates (`lean_scheme:<s>` for `injEq`, `sizeOf_spec`, `noConfusionType`, …; `internal_name` for `_proof_1`, `_sizeOf_1`, …) count only with `no_range` or `range_within_parent` beside them. `authored` is a declaration with a range of its own outside any other (`independent_range`; a generated-looking name it carries is kept as `name:<tag>`, never as evidence). `ambiguous` has no range and no record: `parent` then names the nearest prefix that is a constant, as a candidate (`prefix_constant`), not as an established owner. `range_independent` is `null` without a range. A suffix, a namespace prefix or a missing range alone never makes a row `generated`. |
+| `auxiliary`, `parent` | The earlier fields, kept for older readers: `auxiliary` = `own.kind == "generated"`, `parent` = `own.parent`. |
+| `attrs` | `{"simp", "instance", "inst_prio", "reducibility", "ext"}`: read from Lean's simp, instance and ext extensions and the reducibility status. A `scoped` attribute counts, and `attrs.scoped` names its namespace per attribute (`{"instance": "A.Local"}`); `inst_prio` is `null` for a non-instance. |
+| `axioms` | The axioms the declaration depends on, transitively, sorted (what `#print axioms` reports). Lean stores them for every imported declaration when the module is compiled, so the reader looks them up and walks nothing twice. |
+| `comp` | `computable`, `noncomputable` (a `noncomputable` definition) or `na` (a proof, type, constructor, recursor or axiom). |
+| `bind` | The complete binder list of the type, outermost first: `[{"bi": "d|i|s|c", "t": {"d", "c", "v"}}]`; `v` lists the earlier binders the binder's type mentions, by position. Instance constraints such as `[Nonempty α]` are data here (`"bi": "c"`). |
+
+Beside the rows, `externals.jsonl` (in the dump directory, named by `INDEX.json` `externals`) holds one row for
+every constant outside the dumped population that a row's `type`, `value` or `bind` names: `{"name", "root",
+"module", "kind", "type": {"d", "c"}, "value_d"}`, with `root` the library (`Init`, `Lean`, `Mathlib`,
+`Cascade`, …) and `value_d` a digest of a definition's body or an inductive type's constructors, named (`null` for
+a theorem, axiom or constructor). The defining context of a declaration stops at these rows. Each module's
+`.ext` file lists the external names its rows use. `tests/facts_test.py` checks every field on a synthetic
+population (two namespaces with a structure `Slot` and authored `Slot.inst`, `Slot.elim`, … beside what Lean
+generates).
+
 ## Settings
 
 The tree root, the scratch directory and the index directory are settings, read by `tree.py`:

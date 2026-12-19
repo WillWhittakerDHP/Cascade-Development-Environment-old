@@ -23,6 +23,7 @@ import pathlib
 import resource
 import subprocess
 import sys
+import threading
 import time
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -36,7 +37,8 @@ TOOL = DATA / "tool"
 MAINTAINED_BUILD = DATA / "maintained-build"
 FAMILIES = DATA / "families"
 MAINTAINED_DIRS = ["CascadeMemory/Corpus", "CascadeMemory/Inherited", "CascadeMemory/bridges"]
-SCHEMA = "CASCADE-CONSOLIDATION-DUMP-1"
+SCHEMA = "CASCADE-CONSOLIDATION-DUMP-2"      # facts, version 2: own, attrs, axioms, comp, bind, externals.jsonl
+EXTERNALS = "externals.jsonl"
 
 
 sha_file = tree.file_sha
@@ -242,6 +244,44 @@ def dump_path(u, dump=None):
     return (dump or DUMP) / u["tier"] / u["key"] / (u["modpath"] + ".jsonl")
 
 
+def ext_path(u, dump=None):
+    """Beside a unit's rows: the names of the constants outside the population that those rows refer to."""
+    return dump_path(u, dump).with_suffix(".ext")
+
+
+def read_externals(path):
+    """name -> its JSON line, from an `externals.jsonl` or a run's `.externals` file."""
+    rows = {}
+    if path.is_file():
+        with open(path, encoding="utf-8") as f:
+            for line in f:
+                line = line.rstrip("\n")
+                if line:
+                    rows[json.loads(line)["name"]] = line
+    return rows
+
+
+def write_externals(dump, ok, known):
+    """`externals.jsonl`: one row for every constant outside the population that a dumped row names, by name.
+    `known` holds the rows the runs wrote and those of the last dump with this reader.  Returns its INDEX entry."""
+    wanted = set()
+    for u in ok:
+        with open(ext_path(u, dump), encoding="utf-8") as f:
+            wanted.update(line.rstrip("\n") for line in f if line.strip())
+    # a name is written as Lean prints it; the row's own "name" is the same string
+    missing = sorted(n for n in wanted if n not in known)
+    if missing:
+        raise SystemExit(f"{len(missing)} constants outside the population have no row (first: {missing[:3]}); "
+                         "rerun the dump with --force")
+    text = "".join(known[n] + "\n" for n in sorted(wanted))
+    out = dump / EXTERNALS
+    if not out.is_file() or out.read_text(encoding="utf-8") != text:
+        tmp = out.with_suffix(".tmp")
+        tmp.write_text(text, encoding="utf-8")
+        tmp.replace(out)                # never rewritten in place: a snapshot may hold the earlier file by link
+    return {"file": EXTERNALS, "rows": len(wanted), "sha256": sha_file(out)}
+
+
 def pack(todo, names, closure):
     """Groups of units that can be imported together: no constant declared by two modules of one group's import
     closure.  First fit, in order; deterministic."""
@@ -277,7 +317,10 @@ def read_units(us, env, exe, tool_key, meta, dump=None, jobs=3, force=False, say
     dump = pathlib.Path(dump or DUMP)
     dump.mkdir(parents=True, exist_ok=True)
     index_path = dump / "INDEX.json"
-    old = json.loads(index_path.read_text()).get("units", {}) if index_path.is_file() and not force else {}
+    old_index = json.loads(index_path.read_text()) if index_path.is_file() and not force else {}
+    old = old_index.get("units", {})
+    # rows of constants outside the population are a function of the reader and the foundation build (the tool key)
+    known = read_externals(dump / EXTERNALS) if old_index.get("tool") == tool_key else {}
     ok = [u for u in us if u["state"] == "ok"]
     for u in ok:
         u["olean_sha"] = sha_file(u["olean"])
@@ -318,7 +361,8 @@ def read_units(us, env, exe, tool_key, meta, dump=None, jobs=3, force=False, say
         u["key"] = tree.digest_obj([tool_key, u["id"], [(uid, by_id[uid]["olean_sha"])
                                                         for uid in sorted(closure[u["id"]])]])
     todo = [u for u in ok if not (old.get(u["id"], {}).get("state") == "ok"
-                                 and old[u["id"]].get("key") == u["key"] and dump_path(u, dump).is_file())]
+                                 and old[u["id"]].get("key") == u["key"] and dump_path(u, dump).is_file()
+                                 and ext_path(u, dump).is_file())]
     say(f"{len(us)} units; {len(ok)} compiled; {len(todo)} to read")
     if todo:
         groups = pack(todo, names, closure)
@@ -326,17 +370,24 @@ def read_units(us, env, exe, tool_key, meta, dump=None, jobs=3, force=False, say
         lists = dump / ".lists"
         lists.mkdir(exist_ok=True)
         big_stack()
+        population = lists / "population.txt"       # every module of the population: what is not external
+        population.write_text("".join(u["modpath"] + "\n" for u in ok))
+        lock = threading.Lock()
 
         def run_group(tag, group):
             lf = lists / f"{tag}.txt"
             stage = lists / tag
             staged = [dump_path(u, stage) for u in group]
             lf.write_text("".join(f"{u['modpath']}\t{path}\n" for u, path in zip(group, staged)))
-            p = subprocess.run([str(exe), "run", str(lf)], env=env, capture_output=True, text=True)
+            p = subprocess.run([str(exe), "run", str(lf), str(population)], env=env, capture_output=True, text=True)
             if p.returncode == 0:
+                rows = read_externals(lf.with_suffix(".externals"))
+                with lock:
+                    known.update(rows)
                 for u, path in zip(group, staged):
                     dest = dump_path(u, dump)
                     dest.parent.mkdir(parents=True, exist_ok=True)
+                    path.with_suffix(".ext").replace(ext_path(u, dump))
                     path.replace(dest)
                 return [(u, None) for u in group]
             if len(group) == 1:
@@ -370,7 +421,8 @@ def read_units(us, env, exe, tool_key, meta, dump=None, jobs=3, force=False, say
             row["declarations"] = n; total += n
             row["dump"] = dump_path(u, dump).relative_to(dump).as_posix()
         doc[u["id"]] = row
-    tree.write_json(index_path, {"schema": SCHEMA, "tool": tool_key, **meta, "units": doc})
+    externals = write_externals(dump, [u for u in us if u["state"] == "ok"], known)
+    tree.write_json(index_path, {"schema": SCHEMA, "tool": tool_key, **meta, "externals": externals, "units": doc})
     return doc, total
 
 
