@@ -141,7 +141,8 @@ if __name__ == "__main__":
             for path in (tree.DATA / "dump").rglob("*.jsonl"):
                 lines = path.read_text().splitlines()
                 kept = [l for l in lines if json.loads(l).get("name") != name]
-                if len(kept) != len(lines):
+                if len(kept) != len(lines):          # a new file: the round's snapshot may share the old one
+                    path.unlink()
                     path.write_text("".join(l + "\\n" for l in kept))
         elif fault.startswith("unreads:"):                  # the reader "failed" on this file after the round
             index = tree.DATA / "dump" / "INDEX.json"
