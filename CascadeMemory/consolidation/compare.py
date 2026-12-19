@@ -789,7 +789,11 @@ class _Engine:
                     pj = self.target(pi)
                     if pj >= 0:
                         cand = B.decls[pj]["name"] + name[len(pname):]
-                        j, extra = self._locate([cand], [B.decls[pj]["module"]], True, i)
+                        # a child realized on demand lives in the module that realized it, not always its parent's
+                        mods = self.sigma.map_module(module)
+                        if B.decls[pj]["module"] not in mods and A.decls[pi]["module"] == module:
+                            mods = mods + [B.decls[pj]["module"]]
+                        j, extra = self._locate([cand], mods, True, i)
                         info = {"how": "parent", "parent": pname}
                         if extra:
                             info.update(extra)
@@ -1572,7 +1576,8 @@ def _run(A, B, sigma, cfg, result):
                            "allowed": "externals" in allow})
     if A.failures:
         exclusions.append({"what": "modules of A that could not be read", "modules": sorted(A.failures)[:cap],
-                           "count": len(A.failures), "why": "their declarations are not in the domain", "allowed": False})
+                           "count": len(A.failures), "why": "their declarations are not in the domain",
+                           "allowed": "unread_modules" in allow})
     if not B.observed and A.observed:
         exclusions.append({"what": "observations", "why": "B records no observations", "allowed": False})
     blocking = [e for e in exclusions if not e.get("allowed")]
