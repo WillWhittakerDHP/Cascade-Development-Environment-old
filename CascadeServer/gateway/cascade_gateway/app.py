@@ -806,8 +806,10 @@ def search_theorems(query: str, build: str | None = None, limit: int = 20, match
     together, never a claim that they are related; an empty result says only what this index holds.
     match="pattern": Loogle-style search of the build's own statements for a pattern written like Lean, e.g.
     "?a + ?b = ?b + ?a", "Relation.ReflTransGen ?E ?a ?b → ?P ?a" (hypotheses → conclusion, in any order),
-    "Cascade.Relational.comp ?R ?S" (anywhere in a statement); ?x variables, _ anything, constants by full name or
-    unique suffix, implicit arguments omitted. match="related": query is a declaration; returns the statements it
+    "Cascade.Relational.comp ?R ?S" (anywhere in a statement, inside binders too), "Finset.card, Set.Finite"
+    (constants alone: every statement mentioning them, as in Loogle); ?x variables, _ anything, constants by full
+    name or unique suffix, implicit arguments omitted. Matching is first-order: ?P ?a matches an application whose
+    last argument is ?a (?P stands for the rest), never "any statement", so write _ for an arbitrary conclusion. match="related": query is a declaration; returns the statements it
     follows from by instantiation (generalizations), those that follow from it (specializations, with the extra
     hypotheses they carry), equivalent and identical statements, and the theorem's unused hypotheses. Pattern and
     related compare elaborated statements modulo binder names and instances, without unfolding definitions.

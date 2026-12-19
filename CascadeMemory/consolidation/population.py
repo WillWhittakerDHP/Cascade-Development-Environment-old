@@ -59,14 +59,11 @@ def read_index(dump=DUMP):
 
 
 def controls():
-    """Files deliberately left out: negative controls and declared history (negative_controls.json)."""
+    """Files deliberately left out (negative_controls.json): file -> "negative control" or "declared history"."""
     path = HERE / "negative_controls.json"
-    rows = json.loads(path.read_text(encoding="utf-8")).get("controls", []) if path.is_file() else []
-    return {r["file"]: (r.get("reason") or "")[:300] for r in rows if r.get("file")}
-
-
-def _matches(file, ctl):
-    return any(file == c or file.endswith("/" + c) for c in ctl)
+    data = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+    return {r["file"]: label for key, label in (("controls", "negative control"), ("history", "declared history"))
+            for r in data.get(key, []) if r.get("file")}
 
 
 def coverage(index, foundation=True):
@@ -80,7 +77,8 @@ def coverage(index, foundation=True):
         if u.get("dump") and u.get("module"):
             units.append(u)
             continue
-        why = "negative control or declared history" if _matches(u.get("file", ""), ctl) else u.get("state")
+        hit = [c for c in ctl if u.get("file", "") == c or u.get("file", "").endswith("/" + c)]
+        why = ctl[hit[0]] if hit else u.get("state")
         left.append({"unit": uid, "file": u.get("file"), "state": u.get("state"), "why": why,
                      **({"first_error": str(u["first_error"])[:300]} if u.get("first_error") else {}),
                      **({"blocked_by": u["blocked_by"][:5]} if u.get("blocked_by") else {})})

@@ -23,6 +23,12 @@ on:
       - 'CascadeServer/tests/workspace_list_test.py'
       - 'CascadeServer/tests/workspace_checkout_test.py'
       - 'CascadeServer/tests/workspace_continuity_test.py'
+      - 'CascadeServer/gateway/cascade_gateway/structure.py'
+      - 'CascadeServer/gateway/cascade_gateway/population.py'
+      - 'CascadeServer/gateway/cascade_gateway/inspect.py'
+      - 'CascadeServer/tests/structure_test.py'
+      - 'CascadeServer/tests/ref_index_test.py'
+      - 'CascadeServer/tests/population_test.py'
       - '.github/workflows/gateway-retrieval.yml'
   workflow_dispatch:
 
@@ -55,5 +61,10 @@ jobs:
       - name: Workspace discovery, checkout, synchronization and publication retry
         run: |
           for test in workspace_list workspace_checkout workspace_continuity; do
+            "$RUNNER_TEMP/gw/bin/python" "CascadeServer/tests/${test}_test.py"
+          done
+      - name: Structural search (pattern, related) over the adopted index and the current population
+        run: |
+          for test in structure ref_index population; do
             "$RUNNER_TEMP/gw/bin/python" "CascadeServer/tests/${test}_test.py"
           done

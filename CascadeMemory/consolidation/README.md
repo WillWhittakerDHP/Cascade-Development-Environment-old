@@ -107,8 +107,8 @@ with CascadeLab's DeclTrace (statement trees, CASCADE-STREE-1).
 Two files of the research tree declaring one name cannot be imported together (a commission's file and its
 inherited maintained copy, for example), so the units are grouped: as few import-all modules
 (`CascadePopulation0`, `1`, …) as keep each group free of a collision. On the tree of 19 December 2026 that is three
-(1,047, 21 and 3 modules). The build costs about two and a half minutes at one Lean process: 8 s to compile the
-import-all modules, 105 s to trace the large group and 11 s the others, on 49,453 traced declarations.
+(1,047, 21 and 3 modules). The build takes 2 min 22 s to 2 min 46 s at one Lean process (two local runs): 8–13 s to
+compile the import-all modules and 116–133 s to trace them, for 49,453 traced declarations.
 
 It writes `<data>/population/`: `POPULATION.json` (schema `CASCADE-POPULATION-1`: tree root, revision, foundation
 build, digests of the dump index, of `DeclTrace.body.lean` and of `population.py`, generation time, every unit left
