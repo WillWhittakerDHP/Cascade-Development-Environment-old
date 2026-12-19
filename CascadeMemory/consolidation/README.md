@@ -111,7 +111,8 @@ every constant outside the dumped population that a row's `type`, `value` or `bi
 "module", "kind", "type": {"d", "c"}, "value_d"}`, with `root` the library (`Init`, `Lean`, `Mathlib`,
 `Cascade`, …) and `value_d` a digest of a definition's body or an inductive type's constructors, named (`null` for
 a theorem, axiom or constructor). The defining context of a declaration stops at these rows. Each module's
-`.ext` file lists the external names its rows use. `tests/facts_test.py` checks every field on a synthetic
+`.ext` file holds the rows of the constants of other modules that its rows name (a function of its imports,
+reused with its rows); `externals.jsonl` keeps those whose module was not read. `tests/facts_test.py` checks every field on a synthetic
 population (two namespaces with a structure `Slot` and authored `Slot.inst`, `Slot.elim`, … beside what Lean
 generates).
 
