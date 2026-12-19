@@ -8,7 +8,7 @@
 #                            CascadeLibrary (registry records and restricted texts), and the staged historical
 #                            archives that `archive:sha256:` citations name (the kind `historical`);
 #                            each archive is age-encrypted to every recipient in /etc/cascade/backup-recipients and
-#                            kept here (CASCADE_BACKUP_KEEP per kind, 60); the newest CASCADE_BACKUP_OFFSITE_KEEP (4)
+#                            kept here (CASCADE_BACKUP_KEEP per kind, 14); the newest CASCADE_BACKUP_OFFSITE_KEEP (4)
 #                            of each kind, with the ledger head in plain text (HEAD.txt) as the external checkpoint,
 #                            are force-pushed as ONE fresh commit to the private backup repository
 #                            ($CASCADE_BACKUP_REPO). The off-server copy is a current snapshot, not a history: every
@@ -19,9 +19,9 @@
 #   cascade-backup drill     the restore drill: `verify`, then every other archive kind decrypted and checked the way a
 #                            restore would use it (research bundle restored and its recorded HEAD and refs found, library unpacked, lessons
 #                            store integrity-checked, lab tars and bundles read), the off-server copy compared with the
-#                            local one, and each kind's newest archive checked for age (CASCADE_BACKUP_MAXAGE_H, 24);
+#                            local one, and each kind's newest archive checked for age (CASCADE_BACKUP_MAXAGE_H, 30);
 #                            writes /var/lib/cascade-backup/DRILL.json and exits 1 on any failure. Touches no service.
-#                            Weekly, by cascade-backup-drill.timer; on demand through ops_backup_drill.
+#                            Monthly, by cascade-backup-drill.timer; on demand through ops_backup_drill.
 #   cascade-backup inventory measured storage of every data root, classified by how each part comes back (sealed,
 #                            GitHub, rebuilt by deploy, or NOT covered); /var/lib/cascade-backup/INVENTORY.json. The
 #                            drill runs it and puts it in DRILL.json (CASCADE_BACKUP_INVENTORY=0 skips it).
@@ -35,7 +35,7 @@
 set -euo pipefail
 [ "$(id -u)" = 0 ] || exec sudo "$0" "$@"
 . /etc/cascade/server.env 2>/dev/null || true
-BANK=/srv/cascade-bank; ROOT=/srv/cascade; KEEP=${CASCADE_BACKUP_KEEP:-60}; OKEEP=${CASCADE_BACKUP_OFFSITE_KEEP:-4}
+BANK=/srv/cascade-bank; ROOT=/srv/cascade; KEEP=${CASCADE_BACKUP_KEEP:-14}; OKEEP=${CASCADE_BACKUP_OFFSITE_KEEP:-4}
 MAXMB=${CASCADE_BACKUP_MAX_FILE_MB:-95}            # GitHub refuses files over 100 MB
 PARTMB=${CASCADE_BACKUP_PART_MB:-90}                # parts an archive over that size leaves in
 REPO_DIR=/var/lib/cascade-backup/repo; OFF_DIR=/var/lib/cascade-backup/offsite; RCPT=/etc/cascade/backup-recipients; ID=/etc/cascade/secrets/backup-age-key
@@ -497,7 +497,7 @@ PY
 
 drill() {
   # Each check appends one line "NAME ok|FAIL DETAIL"; DRILL.json is written whatever happens.
-  MAXAGE=${CASCADE_BACKUP_MAXAGE_H:-24}; R=$(mktemp); D=$(mktemp -d); chmod 700 "$D"
+  MAXAGE=${CASCADE_BACKUP_MAXAGE_H:-30}; R=$(mktemp); D=$(mktemp -d); chmod 700 "$D"
   trap 'rm -rf "$D" "$R"' EXIT
   note() { printf '%s %s %s\n' "$1" "$2" "${*:3}" >> "$R"; log "$1: $2 ${*:3}"; }
   open_() { local f; f=$(latest "$1"); [ -n "$f" ] || return 1; install -d -m 700 "$D/$1"

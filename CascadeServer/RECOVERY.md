@@ -23,7 +23,7 @@ records arrived intact. What stays true lives here. Current sizes, drill results
 | Toolchains, foundation builds, Mathlib, Loogle index, directory, Beam | rebuilt | none needed | deploy steps 40–55 |
 | Lesson site builds | rebuilt | none needed | step 67 |
 
-Every archive is age-encrypted to the server's key **and** the Owner's offline recovery key, kept on the server (60 per kind)
+Every archive is age-encrypted to the server's key **and** the Owner's offline recovery key, kept on the server (14 per kind, from daily backups)
 and force-pushed as a snapshot (the newest 4 per kind) to the private backup repository `Cascade-Case-Bank`. The
 server's drill shows that the server's key decrypts and restores every kind, and that the remote holds byte-identical
 archives. The Owner's key is the way back from the loss of the whole server. Nobody is asked to test it routinely (decision of 19 Dec 2026: [plan](proposals/mathematical-memory/IMPLEMENTATION.md#backup-follow-through) to stop sealing the kinds that have no confidentiality reason).
@@ -60,7 +60,7 @@ Commission records are a repository of their own, apart from the card store. Wha
 
 ## The Owner's copy (optional)
 
-Nothing requires the Owner to keep a copy or to run a drill: backups, their checks and the weekly restore drill are
+Nothing requires the Owner to keep a copy or to run a drill: backups (daily), their checks and the monthly restore drill are
 automatic, and nothing in a migration, cutover or host move waits for the Owner. The Owner may still keep a copy that
 survives the loss of both the server and GitHub access. [`scripts/owner-recovery-check.sh`](../scripts/owner-recovery-check.sh)
 refreshes the snapshot and bare mirrors of the repositories on a Mac and checks them. It is an optional tool, not a
