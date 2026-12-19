@@ -87,6 +87,17 @@ end {ns}
 """
 
 
+SYNTAX = """
+namespace {ns}
+syntax "twice! " term : term
+macro_rules | `(twice! $x) => `($x + $x)
+def four : Nat := twice! 2
+local notation "dbl" => Nat.succ
+def six : Nat := dbl 5
+end {ns}
+"""
+
+
 FILES = {
     "Own/A.lean": namespace("A"),
     "Own/B.lean": namespace("B"),
@@ -105,6 +116,9 @@ attribute [simp] A.Slot.body A.Slot.conn
 attribute [instance 30] A.markedDef
 attribute [ext] A.Slot.ext'
 """,
+    # a syntax kind's name is a literal in its parser, macro and unexpander: under a rename it is a reference
+    "Own/S1.lean": SYNTAX.format(ns="Mac"),
+    "Own/S2.lean": SYNTAX.format(ns="Cascade.Mac"),
     "Own/M2.lean": """
 import Own.M
 namespace M2
@@ -349,6 +363,26 @@ class FactsTest(unittest.TestCase):
             idx = json.loads((alone / u["modpath"] / "INDEX.json").read_text())
             self.assertEqual((alone / u["modpath"] / idx["units"][u["id"]]["dump"]).read_text(),
                              (self.dump / self.index["units"][u["id"]]["dump"]).read_text(), u["id"])
+
+    def test_name_literals_are_references(self):
+        kind = self.rows["Mac.termTwice!_"]
+        self.assertEqual(kind["value"]["nl"], ["Mac.termTwice!_"])          # the parser names its own kind
+        macro = [d for n, d in self.rows.items() if "macroRules_Mac_termTwice" in n and d["module"] == "Own.S1"]
+        self.assertEqual(len(macro), 1)
+        self.assertIn("Mac.termTwice!_", macro[0]["value"]["nl"])
+        dbl = [n for n, d in self.rows.items() if n.startswith("_private.Own.S1.0.Mac.") and "termDbl" in n
+               and d["kind"] != "theorem"]
+        self.assertTrue(dbl, [n for n in self.rows if "S1" in n])
+        self.assertTrue(any(n in (d.get("value") or {}).get("nl", []) for d in self.rows.values() for n in dbl))
+        # a literal that names no constant stays as it is: no `nl` on a row without one
+        self.assertNotIn("nl", self.rows["A.computed"]["value"])
+        # the same text under another namespace: the same canonical digests, declaration for declaration
+        an = families.Analysis(self.dump)
+        digs = {}
+        for d in an.pop.decls:
+            if d["module"] in ("Own.S1", "Own.S2"):
+                digs.setdefault(d["module"], []).append(an.B.dig[d["i"]])
+        self.assertEqual(sorted(digs["Own.S1"]), sorted(digs["Own.S2"]))
 
     def test_reread_is_stable(self):
         before = (self.dump / "externals.jsonl").read_text()

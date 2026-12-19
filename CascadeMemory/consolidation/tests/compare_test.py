@@ -1137,5 +1137,100 @@ class ModuleMoveLeanTest(unittest.TestCase):
         self.assertFalse(res["certified"])
         self.assertEqual(cls(res, scoped[0]), "unresolved:sigma_ambiguous")
 
+# relocate's JOIN fixture (tests/relocate_test.py), with a private local notation beside the public syntax kind
+MACROS = """namespace {ns}
+inductive Col | red | blue deriving DecidableEq
+syntax "twice! " term : term
+macro_rules | `(twice! $x) => `($x + $x)
+def four : Nat := twice! 2
+local notation "dbl" => Nat.succ
+def six : Nat := dbl 5
+end {ns}
+"""
+
+
+@unittest.skipUnless(LEAN, "Lean and the foundation are not available here (CI has none)")
+class NameLiteralLeanTest(unittest.TestCase):
+    """A syntax kind's name is a literal in its parser, macro and unexpander (Dump.lean `nl`): it follows a module
+    move and a namespace rename under σ like any reference, so the move and the rename are M1."""
+
+    SIDES = {"a": ("M.Mac", "Mac"), "b": ("CascadeMemory.Successor.M.Mac", "Mac"), "c": ("M.Mac", "Cascade.Mac")}
+
+    @classmethod
+    def setUpClass(cls):
+        import finder
+        cls.tmp = tempfile.TemporaryDirectory(prefix="name-literal-test-")
+        root = pathlib.Path(cls.tmp.name)
+        env, paths, foundation, project = finder.lean_setup()
+        exe, key = finder.build_tool(env, foundation)
+        cls.facts = {}
+        for side, (mod, ns) in cls.SIDES.items():
+            rel = mod.replace(".", "/") + ".lean"
+            src, out = root / side / "src", root / side / "olean"
+            e = dict(env, LEAN_PATH=os.pathsep.join([str(out), paths[-1]]))
+            (src / rel).parent.mkdir(parents=True, exist_ok=True)
+            (src / rel).write_text(MACROS.format(ns=ns), encoding="utf-8")
+            olean = out / (rel[:-5] + ".olean")
+            olean.parent.mkdir(parents=True, exist_ok=True)
+            p = subprocess.run(["lean", f"--root={src}", "-o", str(olean), str(src / rel)], env=e,
+                               capture_output=True, text=True)
+            assert p.returncode == 0 and ": error" not in p.stdout, p.stdout + p.stderr
+            units = [{"id": "research:" + rel[:-5], "tier": "research", "modpath": rel[:-5], "module": mod,
+                      "olean": str(olean), "file": rel, "state": "ok"}]
+            dump = root / side / "dump"
+            finder.read_units(units, e, exe, key, {"lean": foundation["lean"], "foundation": "test"},
+                              dump=dump, jobs=1, say=lambda m: None)
+            cls.facts[side] = C.load_facts(dump)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def aux(self, a, b):
+        """relocate's explicit entries for the names Lean derives from the module and namespace
+        (`_aux_<module>___macroRules_<kind>_1`, `…___unexpand_…`): the one counterpart of each, as relocate
+        computes it from the compiled names."""
+        def key(n):
+            return tuple(w in n for w in ("macroRules", "unexpand", "termTwice", "termDbl", "Nat_succ", "_private"))
+        out = {}
+        for d in a.decls:
+            if "_aux_" in d["name"]:
+                [n] = [e["name"] for e in b.decls if "_aux_" in e["name"] and key(e["name"]) == key(d["name"])]
+                # a private name is mapped by its user part; the module it embeds follows the module map
+                out[C.PRIVATE.sub(r"\2", d["name"])] = C.PRIVATE.sub(r"\2", n)
+        return out
+
+    def test_module_move_certifies(self):
+        a, b = self.facts["a"], self.facts["b"]
+        lits = [d["name"] for d in a.decls if d.get("vn")]
+        self.assertGreaterEqual(len(lits), 4, lits)        # two kinds, a macro, an unexpander at least
+        sigma = {"kind": "move", "mapping": {"modules": {"M.Mac": "CascadeMemory.Successor.M.Mac"},
+                                             "declarations": self.aux(a, b)}}
+        res = C.verify_relocation(a, b, sigma)
+        self.assertTrue(res["certified"], res.get("refusals"))
+        for n in lits:
+            self.assertEqual(cls(res, n), "M1", n)
+
+    def test_namespace_rename_certifies(self):
+        a, c = self.facts["a"], self.facts["c"]
+        sigma = {"kind": "rename", "mapping": {"namespaces": {"Mac": "Cascade.Mac"},
+                                               "declarations": self.aux(a, c)}}
+        res = C.verify_relocation(a, c, sigma)
+        self.assertTrue(res["certified"], res.get("refusals"))
+        self.assertEqual(cls(res, "Mac.termTwice!_"), "M1")
+
+    def test_literals_are_compared(self):
+        # a kind's name literal that does not follow σ is a difference, not a pass
+        a, b = self.facts["a"], self.facts["b"]
+        broken = copy.deepcopy(b)
+        for d in broken.decls:
+            if d.get("vn") and "macroRules" in d["name"] and "termTwice" in d["name"]:
+                d["vn"] = tuple(x + "x" for x in d["vn"])
+        sigma = {"kind": "move", "mapping": {"modules": {"M.Mac": "CascadeMemory.Successor.M.Mac"},
+                                             "declarations": self.aux(a, b)}}
+        res = C.verify_relocation(a, broken, sigma)
+        self.assertFalse(res["certified"])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

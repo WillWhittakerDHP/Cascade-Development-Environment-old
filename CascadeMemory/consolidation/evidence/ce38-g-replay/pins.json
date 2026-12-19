@@ -1,0 +1,97 @@
+{
+ "schema": "CASCADE-EVIDENCE-PINS-1",
+ "what": "The B3-A10 transfer experiments that the G replay's scope deleted from, pinned with their import restrictions (decision 84: pin experiment inputs and restrictions before removing copies). This file only pins them. Whether the transfer checks should be reconstructed, and from which source, is a separate question.",
+ "experiments": [
+  {
+   "file": "CascadeMemory/Successor/COMMISSIONS/B3-A10/histories/Transfer.lean",
+   "module": "COMMISSIONS.«B3-A10».histories.Transfer",
+   "purpose": "transfer check: elaborating the copied body of the preparation's Stages (archive SHA-256 7786b666a504c8c890c806f20a19df3fda4efbfe0b67e2a4e7c3ca516ed7a03d) against locked N-r2",
+   "restriction_as_stated": "This module imports locked N-r2 and Mathlib only.",
+   "allowed_imports": [
+    "Cascade.Answer.Field",
+    "Cascade.Family",
+    "Cascade.Sufficiency",
+    "Mathlib.Order.Basic",
+    "Mathlib.Logic.Relation",
+    "Mathlib.Data.Fintype.Basic",
+    "Mathlib.Tactic"
+   ],
+   "forbidden": {
+    "modules": [
+     "COMMISSIONS.«B3-A01».preparation.Stages",
+     "COMMISSIONS.«B3-A01».preparation.Accounts",
+     "COMMISSIONS.«B3-A01».preparation.Present"
+    ],
+    "prefixes": [
+     "COMMISSIONS.«B3-A01».preparation.",
+     "Pinned.BookIIIPreparation."
+    ],
+    "why": "the preparation is the source of the copied text; a transfer check that reaches it, directly or through Stages' import of Pinned.BookIIIPreparation.BookIII.Source.Coordinates, no longer checks the text on N-r2 alone"
+   },
+   "sha256_intact": "f8fbd4bc31abb5a4fdf445fe2d4ab813517d48e4a53f92dcceb45d69147f6245",
+   "intact_at": [
+    "42bdec58bc6a5ff3ec3517e156b1545d699a5585",
+    "08c593b7ed53469a6a861defdf3ba5fb3b4f14be^"
+   ]
+  },
+  {
+   "file": "CascadeMemory/Successor/COMMISSIONS/B3-A10/histories/TransferAccounts.lean",
+   "module": "COMMISSIONS.«B3-A10».histories.TransferAccounts",
+   "purpose": "transfer check: elaborating the copied body of the preparation's Accounts (same archive) against locked N-r2, with the historical BookIII.State.Stages import replaced by Transfer.lean",
+   "restriction_as_stated": "the import of the historical `BookIII.State.Stages` is replaced by the transferred copy in `Transfer.lean` (and, through Transfer, locked N-r2 and Mathlib only)",
+   "allowed_imports": [
+    "COMMISSIONS.«B3-A10».histories.Transfer",
+    "Mathlib.Tactic.FinCases"
+   ],
+   "forbidden": {
+    "modules": [
+     "COMMISSIONS.«B3-A01».preparation.Accounts",
+     "COMMISSIONS.«B3-A01».preparation.Stages"
+    ],
+    "prefixes": [
+     "COMMISSIONS.«B3-A01».preparation.",
+     "Pinned.BookIIIPreparation."
+    ],
+    "why": "as for Transfer.lean"
+   },
+   "sha256_intact": "a3b328cd5c00accc1957d0031d9b5dff2656e2c4c3f870656e97f4d994ba6eec",
+   "intact_at": [
+    "42bdec58bc6a5ff3ec3517e156b1545d699a5585",
+    "08c593b7ed53469a6a861defdf3ba5fb3b4f14be^"
+   ]
+  }
+ ],
+ "history": [
+  {
+   "commit": "08c593b7ed53469a6a861defdf3ba5fb3b4f14be",
+   "date": "2026-12-17T23:39:42Z",
+   "what": "CE-36 engine round s2-cov-1 merged copies in both files into B3-A01 survivors and added the forbidden imports: Transfer.lean gained `import COMMISSIONS.«B3-A01».preparation.Stages`, TransferAccounts.lean `import COMMISSIONS.«B3-A01».preparation.Accounts`. The stated restriction held no longer; the header still said it did.",
+   "sha256_after": {
+    "Transfer.lean": "015dace1cddb30d7d1c251e75457a9afcca51d9b6dedfd03005fcacab49ede91",
+    "TransferAccounts.lean": "484c31441383b3de9f29c04fd47e21dd165b49d94aa573131336e6dfdaba60f4"
+   }
+  },
+  {
+   "commit": "d2db6e9d99fb881ca74fd8615a5631ab93fc2f4b",
+   "date": "2026-12-17T23:45:55Z",
+   "what": "Both files removed, with the preparation's Stages and Accounts as the one home (\"Nothing else imported them\"). The same commit removed two whole-file copies outside this scope: COMMISSIONS/B3-A11/recovery/Recovery.lean and A009/Critic/Probe.lean. Neither header stated an import restriction.",
+   "removed": [
+    "CascadeMemory/Successor/COMMISSIONS/B3-A10/histories/Transfer.lean",
+    "CascadeMemory/Successor/COMMISSIONS/B3-A10/histories/TransferAccounts.lean",
+    "CascadeMemory/Successor/COMMISSIONS/B3-A11/recovery/Recovery.lean",
+    "CascadeMemory/Successor/A009/Critic/Probe.lean"
+   ],
+   "recover_with": "git show d2db6e9d99fb881ca74fd8615a5631ab93fc2f4b^:<file>, or the intact text at 42bdec58"
+  },
+  {
+   "commit": "42bdec58bc6a5ff3ec3517e156b1545d699a5585",
+   "date": "2026-12-18T00:02:20Z",
+   "what": "The G replay's base, on the branch of return 036's fresh demonstration (not an ancestor of 08c593b7 or d2db6e9d; merge base 7f017f3b). It holds both files intact. The trial's round 1 deleted 33 declarations from them and made Transfer.lean import the B3-A01 preparation, breaching the restriction again (return 036, finding 1). That round was never committed. Its text is pinned in this directory by sha256 (README).",
+   "trial_sha256_after": {
+    "Transfer.lean": "6c7650fb… (prefix, as return 036 records it)",
+    "TransferAccounts.lean": "484c3144… (prefix; the same prefix as its text at 08c593b7, 484c31441383…)"
+   }
+  }
+ ],
+ "check": "An import restriction is a check of each module's import closure against `forbidden` (modules and prefixes), separate from transitive constant use (IMPLEMENTATION, acceptance F). The routine does not yet run it. Until it does, a merge whose survivor is in a forbidden module of an experiment must be refused by hand or recorded in ledger/kept.json."
+}

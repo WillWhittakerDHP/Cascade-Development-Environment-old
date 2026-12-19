@@ -1023,7 +1023,12 @@ def survey(T, seeds, whole, opts, identity, build=True, carried=None):
                          "by_standing": dict(by_where),
                          "unsettled": [f for f in fams if f["where"] in ("blocked", "waits")],
                          "leads_to_read": by_where.get("lead", 0)},
-            "merges": merges, "would_rewrite": sorted(tree.TREE_PREFIX + rel for rel in T.dependents(set(units))),
+            "merges": merges,
+            # copies whose proofs rest on significantly different constants from their survivors' (migrate.py,
+            # LEAD_MIN_DIFFERENT and LEAD_DISTANCE): independent arguments possibly worth keeping, not blockers
+            "proof_leads": [dict(dl["proof_lead"], file=tree.TREE_PREFIX + rel, delete=dl["old"], survivor=dl["new"])
+                            for rel, dels in sorted(units.items()) for dl in dels if dl.get("proof_lead")],
+            "would_rewrite": sorted(tree.TREE_PREFIX + rel for rel in T.dependents(set(units))),
             "plan_digest": tree.digest_obj(sorted((m["file"], m["delete"], m["survivor"]) for m in merges)),
             "states": states, "rows_ok": sorted(rel for rel in affected if states.get(rel) == "ok")}
 
@@ -1301,6 +1306,13 @@ def text_report(doc):
         else:
             L.append("Supported merges: none" + (" that has not been tried" if sv.get("tried") else "")
                      + ".  `apply` would change no file.")
+        if sv.get("proof_leads"):
+            L.append(f"Proof leads: {len(sv['proof_leads'])} copy(ies) whose proof rests on significantly different "
+                     "constants from the survivor's.  Each may be an independent argument worth keeping (a theorem "
+                     "beside the survivor, or a note); the merge does not wait for it:")
+            L += rows(sv["proof_leads"], lambda m: f"{m['delete']} -> {m['survivor']}: distance {m['distance']}; only the "
+                      f"copy uses {', '.join(m['only_copy'][:3]) or 'nothing else'}; only the survivor uses "
+                      f"{', '.join(m['only_survivor'][:3]) or 'nothing else'}", SHOWN)
         tried = sv.get("tried") or []
         if tried:
             L.append(f"Tried and taken back: {len(tried)} merge(s) the engine would plan again are NOT counted as "
@@ -1460,6 +1472,16 @@ def cmd_plan(a):
 
 
 # -- apply: the working revision, its checkpoint, the rounds
+
+def edits_committed():
+    """Whether the label's kept edits are committed, as git says it: True when the tree and the ledgers are clean,
+    False when anything under them is uncommitted, None where no repository speaks for the tree (a Lab job) or git
+    cannot say.  The checkpoint records that rounds were kept, not whether someone has committed them since."""
+    try:
+        g = git_state()
+    except Halt:
+        return None
+    return None if g is None else not g["dirty"]
 
 def git_state():
     """None where git does not speak for the tree (no repository holds it, as in a Lab job, or the repository
@@ -2155,7 +2177,12 @@ def cmd_apply(a):
         state.update(status=halt.verdict, stop={"reason": halt.reason, "at": now()})
         cp.save(state)
         halt.lines.append(f"  Kept: {len(kept)} verified round(s), {len(state['deleted'])} declaration(s) deleted.  "
-                          + ("Their edits are in the working tree, uncommitted; nothing else of this label is."
+                          + (("Their edits are committed; nothing else of this label is in the tree."
+                              if edits_committed() else
+                              "Their edits are in the working tree, uncommitted; nothing else of this label is."
+                              if edits_committed() is False else
+                              "Their edits are in the working tree (no repository here says whether they are "
+                              "committed); nothing else of this label is.")
                              if kept else "The tree holds no edit of this label.")
                           + f"  Checkpoint: {shown(cp.path)}")
         if not any("--resume" in ln for ln in halt.lines):
@@ -2227,8 +2254,12 @@ def cmd_apply(a):
     if kept and refreshed is None and len(state["deleted"]) > state.get("refreshed_deleted", 0):
         lines += not_refreshed_lines(a, state, command=not any("--whole-tree" in ln for ln in more))
     if kept:
-        lines.append(f"The edits of label {a.label} are in the working tree, uncommitted and unpublished: review them, "
-                     "then commit them with their ledgers.")
+        committed = edits_committed()
+        lines.append(f"The edits of label {a.label} are committed, not published." if committed else
+                     f"The edits of label {a.label} are in the working tree, uncommitted and unpublished: review them, "
+                     "then commit them with their ledgers." if committed is False else
+                     f"The edits of label {a.label} are in the working tree and unpublished (no repository here says "
+                     "whether they are committed): review them, then commit them with their ledgers.")
         lines += rewritten_lines(state)
         doc.update(index_refreshed=refreshed is not None, rewritten_files=rewritten_files(state)[0])
     state.update(status=verdict, refresh=refreshed, stop=None)
@@ -2390,6 +2421,20 @@ def one_round(a, cp, state, T, sv, identity, whole):
         raise Halt("stopped", f"round {n}: {len(unaccounted)} declaration(s) disappeared that no merge of the round "
                    "accounts for", ["  " + f"{nm} ({f})" for f, nm in unaccounted[:8]]
                    + ["  The survivors may all compile unchanged; an unaccounted deletion is refused all the same."])
+    # the merges under σ (repair C): each deleted copy maps to its survivor, generated children follow their parents,
+    # and the comparison engine certifies the dumps before and after under that σ.  A digest check cannot see a
+    # reference that now reaches a different constant of the same structure (a shadowing alias, a substituted
+    # survivor); σ can: under it the reference should reach σ of what it reached before.
+    stage("certifying the round's merges under σ (compare.py)")
+    history = {row.get("module") for row in (tree.read_json(rdir / "dump-before" / "INDEX.json").get("units") or {}).values()
+               if row.get("file") in declared or (row.get("file") or "").removeprefix(tree.TREE_PREFIX) in declared}
+    cert = migrate.certify(rdir / "dump-before", DATA / "dump", ledger, skip_modules=history - {None})
+    tree.write_json(rdir / "certificate.json", cert)
+    if not cert["certified"]:
+        raise Halt("stopped", f"round {n}: the comparison under σ does not certify the round's merges "
+                   f"({cert.get('problem_count', 0)} problem(s))",
+                   ["  " + k + ": " + ", ".join(v[:4]) for k, v in list(cert["problems"].items())[:6]]
+                   + [f"  certificate: {shown(rdir / 'certificate.json')}"])
     # it stays: keep what is needed to undo it, record it, and say who authorized it
     changed = sorted(rel for rel in pre_hashes if rel in now_hashes and now_hashes[rel] != pre_hashes[rel])
     removed = sorted(rel for rel in pre_hashes if rel not in now_hashes)
@@ -2404,7 +2449,10 @@ def one_round(a, cp, state, T, sv, identity, whole):
                                       "every file read before, and every file the round could rewrite, is read after",
                                       "every negative control still fails as recorded",
                                       "no pinned file and no file beyond the round's reach changed",
-                                      "every deleted name is gone"]}
+                                      "every deleted name is gone",
+                                      "every declaration read before is read after or is a deletion of the ledger",
+                                      "compare.py under σ: survivors M0/M1, deletions merges of the ledger"],
+                           "certificate": {"classes": cert["classes"], "key": cert.get("key")}}
     ledger_path.write_text(json.dumps(ledger, indent=1, sort_keys=True) + "\n", encoding="utf-8")
     state["rounds"].append({"n": n, "label": label, "status": "completed",
                             "circumstances": state["in_progress"]["circumstances"], "declarations_deleted": len(deleted),

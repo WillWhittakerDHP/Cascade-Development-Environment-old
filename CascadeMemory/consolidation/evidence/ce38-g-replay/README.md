@@ -105,9 +105,10 @@ The attempt-0 trial text and its complete diagnostics were kept by the routine i
 Unresolved evidence: none in this scope. The 9 blocked families are the same as before (the engine cannot merge
 them and no ledger settles them); they are not withdrawals.
 
-Two observations for the report wording, not engine faults: the repeat's report still says the label's edits are
-"uncommitted" after they were committed in the disposable worktree (the checkpoint's `edited` flag, not git, decides
-that sentence); and a fresh apply under the same label while the kept edits are uncommitted is refused (exit 14)
+Two observations for the report wording, not engine faults: the repeat's report still said the label's edits were
+"uncommitted" after they were committed in the disposable worktree (the checkpoint's `edited` flag, not git, decided
+that sentence; since the follow-up, git decides it, and where no repository speaks for the tree the report says so;
+SlotTest step 3 checks it); and a fresh apply under the same label while the kept edits are uncommitted is refused (exit 14)
 by design, so "repeat unchanged" means after committing the kept round or with `--resume`.
 
 ### Compilation cost, before any caching
@@ -117,3 +118,11 @@ compiler time in total (1.4–10 s each); each engine attempt recompiles only th
 10 s and 5 s), reusing 13–14. Most of the apply's wall time is in the finder's dumps and the routine's own
 checks, which a build cache would not touch. A shared cache would save at most the first scoped build (about a
 minute) in a fresh workspace. No caching was added.
+
+## Pins of the removed experiments
+
+`pins.json` pins the B3-A10 transfer experiments this scope deleted from (decision 84). It records the files, their
+intact sha256 (at `42bdec58` and before `08c593b7`), the import restriction their headers state ("locked N-r2 and
+Mathlib only") as allowed imports and forbidden modules or prefixes, the engine round `08c593b7` that first breached
+it, and `d2db6e9d`, the commit that removed both files together with two other whole-file copies that stated no
+restriction. It only pins them. The independent-transfer question is decided elsewhere.

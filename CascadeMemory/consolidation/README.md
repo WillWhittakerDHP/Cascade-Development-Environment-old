@@ -94,8 +94,13 @@ finds neither list and was not told to include everything.
 The finder's reader, [Dump.lean](Dump.lean), writes one JSON line per constant of every compiled module
 (`<data>/dump/<tier>/<key>/<module>.jsonl`, listed by `INDEX.json`, schema `CASCADE-CONSOLIDATION-DUMP-2`). The
 finder, the routine and the comparison engine read the same rows. Besides the skeleton digests (`type`, `value`:
-`{d, d0, c, n}`, with `c` the ordered list of constants named), `kind`, `module`, `range` and the statement
-fields, each row has these facts (version 2, CE-38):
+`{d, d0, c, n, nl}`, with `c` the ordered list of constants named), `kind`, `module`, `range` and the statement
+fields, each row has the facts in the table below (version 2, CE-38). `nl`, present only when non-empty, is the ordered list of the
+constants a value names by a *name literal* (`` `Mac.termTwice!_ `` as a `Lean.Name.mkStr` chain: a syntax kind's
+own name in its parser, its `macro_rules` and its unexpander, or `` `foo `` in a meta program). A literal that names
+a constant of the environment is a reference like those in `c`, in its own index space; one that names no constant
+stays verbatim in the digest. The canonical digests of `families.py` name `nl` exactly as they name `c`, and the
+comparison engine maps `nl` under σ like `c` (`tn`, `vn` in its slim rows).
 
 | Field | Meaning |
 |---|---|
@@ -143,7 +148,7 @@ endpoints), M3 (a demonstrated difference with no preservation evidence, a recor
 gap) or the status *unresolved*. Unresolved always carries its kind: `extraction_failed`, `build_failed`,
 `migration_evidence_missing`, `sigma_ambiguous`, `dependency_unavailable`, `recovery_chain_broken` or
 `observation_withheld`. It never counts as preservation or as loss. The engine decides sameness by name under σ:
-the skeleton digests must be equal and B's ordered constant list must be σ of A's, position by position. A reference
+the skeleton digests must be equal and B's ordered constant list, and its list of name literals, must be σ of A's, position by position. A reference
 retargeted to a different constant with the same structure is therefore a difference. Private names map with their
 module. Generated children (`own.kind == "generated"`) map with their parents. Lean writes the main module into
 a hygienic name (`SF.match_on_same_ctor._@.<Module>.<h>._hygCtx._hyg.81` from `deriving DecidableEq`), so the
@@ -624,6 +629,22 @@ names; an unaccounted disappearance stops the round even when every survivor com
 residuals` writes `withdrawals.json` from the ledgers. CE-36's failing replay and its repair are in
 `evidence/ce38-g-replay/`. When no supported
 merge is left, the account and the index are refreshed.
+
+**Merges under σ (CE-38, repair C).** Before a round is kept, `migrate.certify` expresses its merges as σ: each
+deleted copy maps to its survivor, and each declaration generated under a copy maps to the same name under the
+survivor. It then has `compare.py` compare the dumps before and after under σ. The round stays only when every
+declaration is M0 or M1, no attribute differs, no axiom is gained, nothing is unresolved, and every declaration after
+the round is σ of one before. Equation lemmas Lean generates on demand in a consumer are accounted with their
+parents. Declarations of files declared as history in `negative_controls.json` are excluded (counted, not compared). An axiom lost (a survivor whose proof needs fewer) is recorded in the certificate (`fewer_axioms`), not
+refused. A digest check cannot see a reference that now reaches another constant of the same structure, such as a
+shadowing alias or a substituted survivor; σ can. The certificate is `rounds/rN/certificate.json`, and the ledger's
+`authority.certificate` carries its classes and key.
+
+**Proof leads (CE-38, step 3).** When a theorem copy's proof rests on significantly different constants from its
+survivor's, the plan lists it under `proof_leads`. Constants count by canonical identity, so a constant and its
+copies count as one. "Significantly" means at least 2 constants differ and the Jaccard distance |A △ B| / |A ∪ B| is
+at least 0.5 (`LEAD_MIN_DIFFERENT`, `LEAD_DISTANCE` in `migrate.py`). A lead is an independent argument possibly worth
+keeping, and it does not block the merge.
 
 **What a stop leaves unsaid elsewhere.** A run that stops, or that holds only part of the tree, does not refresh
 the stored index and the account, and says so in its last lines: they describe the tree before the deletions the
