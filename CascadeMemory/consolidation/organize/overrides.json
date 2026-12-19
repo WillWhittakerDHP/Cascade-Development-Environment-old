@@ -1,0 +1,37 @@
+{
+ "schema": "CE38-ORGANIZATION-OVERRIDES-0",
+ "source": "the lead's rulings on the σ report (CE-38, ruling 6); applied by sigma_build.py over the merged plan",
+ "namespaces": {
+  "B3A08.Feedback.SlopeAgg": "Cascade.Feedback.Balance.SlopeAgg"
+ },
+ "follow_type": [
+  "CascadeResearch.Histories.Run.lpow",
+  "CascadeResearch.Wholes.Pres1.restrict"
+ ],
+ "root_to_topic": true,
+ "add_keys": {
+  "Research/B002/RerootTests.lean": {"from": "Research/B002/Reroot.lean", "keys": ["Research.B002.Reroot"]}
+ },
+ "drop_keys": {
+  "COMMISSIONS/B3-A08/organized/CriticProbe.lean": ["SlopeAgg"],
+  "Research/A002Critic2/NestedVsRelease.lean": ["NSpec"],
+  "Research/A010/JointReturn.lean": ["`Research.A010.Joint`.)"],
+  "Research/PumpDutiesCritique.lean": ["UnderCapacity"]
+ },
+ "stay": {
+  "namespaces": ["Cascade.Fml"],
+  "name_prefixes": ["«command#"]
+ },
+ "tooling_names": {
+  "RECOVERIES/register-recovery/lean/Audit.lean": "RegisterRecoveryAudit",
+  "RECOVERIES/gen9-coverage/lean/Audit.lean": "Gen9CoverageAudit",
+  "RECOVERIES/gen9-recovery/lean/Audit.lean": "Gen9RecoveryAudit"
+ },
+ "history_files": ["Atlas/lean/1.0.1/BuildIndex.lean"],
+ "after_layout": ["CascadeMemory/Corpus/SameStatement.lean"],
+ "notes": {
+  "drop_keys": "each names a namespace block of its file that declares nothing (NSpec, SlopeAgg and UnderCapacity hold only variables or are empty; the JointReturn key is a fragment of a docstring)",
+  "after_layout": "the Corpus files that import SameStatement are outside the legacy population, so it is set aside once the layout batch has brought them in",
+  "recovers": "Recovers files keep their kinds (ruling 6)"
+ }
+}

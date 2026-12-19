@@ -38,6 +38,9 @@ REPO = pathlib.Path(__file__).resolve().parents[2]
 
 
 CANDIDATE_ENV = "CASCADE_CONSOLIDATION_CANDIDATE"
+# repository directory -> the directory its files are named from (`settings`, `compiled`)
+# (bridges are not here: they are checked in a tree of inherited files at their own pin, `memory.py bridge`)
+COMPILED_DEFAULT = {"CascadeMemory/Inherited": ".", "CascadeMemory/Tooling": ".", "CascadeMemory/Pinned": "CascadeMemory"}
 FROM_ENV = object()
 
 
@@ -63,11 +66,18 @@ def settings(candidate=FROM_ENV, environment=True):
     outside the tree is named from the repository, `../Corpus/X.lean` = `CascadeMemory.Corpus.X`).  With
     `"module_root": "."` and `"tree_root": "CascadeMemory"` a file `Support/X.lean` is `CascadeMemory.Support.X`,
     imports resolve as plain Lean does (the name as a path from the module root), and nothing is "outside".
-    `exclude` lists directories under the tree root that are not part of it (`consolidation/`, `tools/`, ...)."""
+    `exclude` lists directories under the tree root that are not part of it (`consolidation/`, `tools/`, ...).
+
+    `compiled` maps repository directories to the directory Lean names their files from: material outside the
+    tree's population (Inherited copies, pinned sources, tooling) that a tree file may import.  Such a
+    file joins the graph when a tree file imports it, is compiled with its own module root and read with the tree,
+    and is never edited, moved or renamed by the tools (`fixed`).  Pinned sources keep their module names
+    (`Pinned.…`, named from `CascadeMemory/`); the others are named from the repository."""
     cfg = {"tree_root": "CascadeMemory/Successor", "data": ".work/consolidation",
            "index": "CascadeMemory/consolidation/index", "module_root": ""}
     pins = ["Pinned/"]
     exclude = []
+    compiled = dict(COMPILED_DEFAULT)
     path = pathlib.Path(__file__).resolve().parent / "settings.json"
     if path.is_file():
         stored = json.loads(path.read_text())
@@ -76,10 +86,15 @@ def settings(candidate=FROM_ENV, environment=True):
             pins = stored["pinned"]
         if isinstance(stored.get("exclude"), list) and all(isinstance(v, str) for v in stored["exclude"]):
             exclude = stored["exclude"]
+        if isinstance(stored.get("compiled"), dict) and all(isinstance(v, str) for v in stored["compiled"].values()):
+            compiled = stored["compiled"]
     if environment and os.environ.get("CASCADE_CONSOLIDATION_PINNED") is not None:
         pins = [v for v in os.environ["CASCADE_CONSOLIDATION_PINNED"].split(",") if v]
     if environment and os.environ.get("CASCADE_CONSOLIDATION_EXCLUDE") is not None:
         exclude = [v for v in os.environ["CASCADE_CONSOLIDATION_EXCLUDE"].split(",") if v]
+    if environment and os.environ.get("CASCADE_CONSOLIDATION_COMPILED") is not None:
+        compiled = dict(v.split("=", 1) for v in os.environ["CASCADE_CONSOLIDATION_COMPILED"].split(",") if "=" in v)
+    cfg["compiled"] = {k.strip("/"): (v.strip("/") or ".") for k, v in sorted(compiled.items()) if k.strip("/")}
     cfg["pinned"] = sorted({v.lstrip("/") for v in pins if v.strip("/")})
     cfg["exclude"] = sorted({v.strip("/") + "/" for v in exclude if v.strip("/")})
     cand = candidate_dir() if candidate is FROM_ENV else candidate
@@ -113,11 +128,14 @@ class Layout:
     """How a tree names its files: the directory Lean names them from (`base`), the module-name prefix that gives
     (the tree root's path under `base`), and the directories under the tree root left out."""
 
-    def __init__(self, root, base=None, exclude=()):
+    def __init__(self, root, base=None, exclude=(), compiled=None):
         self.root = pathlib.Path(root).resolve()
         self.base = pathlib.Path(base).resolve() if base else self.root
         self.prefix = list(self.root.relative_to(self.base).parts)     # refuses a base that does not hold the root
         self.exclude = tuple(sorted({e.strip("/") + "/" for e in exclude if e.strip("/")}))
+        # (directory, the directory its modules are named from), absolute; longest directory first
+        self.compiled = tuple(sorted(((pathlib.Path(d).resolve(), pathlib.Path(b).resolve())
+                                      for d, b in (compiled or {}).items()), key=lambda x: -len(x[0].parts)))
 
     @property
     def legacy(self):
@@ -125,15 +143,25 @@ class Layout:
 
     def describe(self):
         return {"tree_root": self.root.as_posix(), "module_root": self.base.as_posix(), "prefix": ".".join(self.prefix),
-                "exclude": list(self.exclude)}
+                "exclude": list(self.exclude),
+                "compiled": {d.as_posix(): b.as_posix() for d, b in self.compiled}}
+
+    def compiled_of(self, path):
+        """(directory, module base) of the compiled directory holding `path`, or None."""
+        path = pathlib.Path(os.path.normpath(path))
+        for d, b in self.compiled:
+            if path == d or d in path.parents:
+                return d, b
+        return None
 
 
 LAYOUTS = {}
 
 
-def set_layout(root, base=None, exclude=()):
-    """Name the files of the tree at `root` from `base` (a tree other than the configured one: a fixture, a copy)."""
-    lay = Layout(root, base, exclude)
+def set_layout(root, base=None, exclude=(), compiled=None):
+    """Name the files of the tree at `root` from `base` (a tree other than the configured one: a fixture, a copy).
+    `compiled` maps directories (absolute, or relative to the repository above `root`) to their module bases."""
+    lay = Layout(root, base, exclude, compiled)
     LAYOUTS[lay.root] = lay
     return lay
 
@@ -144,8 +172,40 @@ def layout(root=None):
         return LAYOUTS[root]
     if root == ROOT:
         base = (REPO / SETTINGS["module_root"]).resolve() if SETTINGS["module_root"] else ROOT
-        return LAYOUTS.setdefault(root, Layout(ROOT, base, SETTINGS["exclude"]))
+        return LAYOUTS.setdefault(root, Layout(ROOT, base, SETTINGS["exclude"], configured_compiled()))
     return Layout(root)
+
+
+def configured_compiled(repo=None, compiled=None):
+    """The `compiled` setting as absolute paths."""
+    repo = pathlib.Path(repo or REPO)
+    return {(repo / d).resolve(): (repo / b).resolve() for d, b in (compiled or SETTINGS["compiled"]).items()}
+
+
+def compiled_of(rel, root=None):
+    """The compiled directory (and its module base) a graph file lies in: outside the population (`settings`)."""
+    lay = layout(root)
+    return lay.compiled_of(lay.root / rel) if lay.compiled else None
+
+
+def fixed(rel, root=None):
+    """A file of the graph that the tools compile and read but never edit, move or rename: it lies in a compiled
+    directory (an Inherited copy, pinned sources, tooling, a bridge)."""
+    return compiled_of(rel, root) is not None
+
+
+def compiled_rel(root, name):
+    """The graph path of the compiled file an import names (`Pinned.A.B` -> `../Pinned/A/B.lean` from a legacy
+    tree, `Pinned/A/B.lean` from the destination), or None."""
+    lay = layout(root)
+    ps = name_parts(name)
+    if not lay.compiled or not ps:
+        return None
+    for d, b in lay.compiled:
+        path = b.joinpath(*ps[:-1], ps[-1] + ".lean")
+        if (d == path or d in path.parents) and path.is_file():
+            return os.path.relpath(path, lay.root).replace(os.sep, "/")
+    return None
 
 
 def pinned(rel):
@@ -207,7 +267,11 @@ def name_parts(name):
 def module_of(rel, root=None):
     """The module Lean names a tree file by: its path under the module root (`layout`).  A file outside the tree
     (`../X.lean`, legacy layout) is named from the repository."""
-    if outside(rel):
+    comp = compiled_of(rel, root)
+    if comp:
+        path = pathlib.Path(os.path.normpath(layout(root).root / rel))
+        parts = list(path.relative_to(comp[1]).with_suffix("").parts)
+    elif outside(rel):
         parts = [OUTSIDE] + list(pathlib.PurePosixPath(rel[3:]).with_suffix("").parts)
     else:
         parts = layout(root).prefix + list(pathlib.PurePosixPath(rel).with_suffix("").parts)
@@ -245,10 +309,17 @@ def outside_rel(root, name):
 def module_root(root, rel):
     """What Lean names a file by: tree files by their path under the tree, outside files by their path in the
     repository."""
+    comp = compiled_of(rel, root)
+    if comp:
+        return comp[1]
     return root.parent.parent if outside(rel) else layout(root).base
 
 
 def olean_of(root, out, rel):
+    comp = compiled_of(rel, root)
+    if comp:
+        path = pathlib.Path(os.path.normpath(layout(root).root / rel))
+        return out / path.relative_to(comp[1]).with_suffix(".olean")
     if outside(rel):
         rel = OUTSIDE + "/" + rel[3:]
     else:
@@ -327,7 +398,9 @@ def normalize(root=ROOT):
 
 def graph(root=ROOT):
     """Imports between the tree's files.  A tree file may also import a maintained subject's file by its
-    repository name (`CascadeMemory.Corpus...`); those files join the graph under paths that start with `../`."""
+    repository name (`CascadeMemory.Corpus...`); those files join the graph under paths that start with `../`.
+    A file in a compiled directory (`settings`) joins it the same way when imported, under its path from the
+    tree root; it is compiled and read, never edited (`fixed`)."""
     rels = files(root)
     by_module = {module_of(r, root): r for r in rels}
     g, external, unresolved_local = {}, {}, {}
@@ -340,7 +413,7 @@ def graph(root=ROOT):
         deps, ext = [], []
         for _, _, name in import_spans(text):
             canon = ".".join(p if IDENT.match(p) else f"«{p}»" for p in name_parts(name))
-            far = outside_rel(root, name)
+            far = compiled_rel(root, name) or outside_rel(root, name)
             if canon in by_module and not outside(rel):
                 deps.append(by_module[canon])
             elif far:
