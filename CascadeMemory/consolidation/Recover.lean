@@ -132,6 +132,10 @@ partial def result (isHead : Expr → Bool) (forbidden : Array Name) (e : Expr) 
       addTag "application"
       for a in args do arg forbidden a
     else match f with
+      | .const ``And.intro _ | .const ``Iff.intro _ =>
+        if args.size < 4 then addBad "an unapplied pairing" else
+        addTag "pairing"
+        for a in args[2:] do result isHead forbidden a
       | .const ``Iff.mp _ | .const ``Iff.mpr _ =>
         if args.size < 3 then addBad "an unapplied iff direction" else
         addTag "iff_direction"; result isHead forbidden args[2]!
@@ -167,6 +171,12 @@ def analyse (v : Expr) (isHead : Expr → Bool) (forbidden : Array Name) (headIs
     return { st with bad := st.bad.push "the endpoint is not applied: an unused citation is no recovery" }
   return st
 
+def valueOf? : ConstantInfo → Option Expr
+  | .thmInfo v => some v.value
+  | .defnInfo v => some v.value
+  | .opaqueInfo v => some v.value
+  | _ => none
+
 def jsonOf (lps : Array Name) (ty : Expr) : Json :=
   (D.skel lps ty).json [("binders", bindJson lps ty)]
 
@@ -187,7 +197,7 @@ elab "#cascade_recover_theorem " k:str new:str old:str conv:str : command => do
   let lps := ci.levelParams.toArray
   let forbidden := #[oldN, ``sorryAx, kN]
   let mut fields : List (String × Json) := [("request", Json.str k.getString), ("kind", Json.str "theorem")]
-  let some v := ci.value? | throwError "{kN} has no value"
+  let some v := valueOf? ci | throwError "{kN} has no value"
   let found ← liftTermElabM <| analyse v (fun f => f.isConstOf newN) forbidden false
   let mut bad := found.bad
   -- reliance on the deleted result: the new result must not rest on it when the head still holds the name
@@ -208,7 +218,7 @@ elab "#cascade_recover_theorem " k:str new:str old:str conv:str : command => do
         bad := bad.push s!"the new result rests on the old one ({oldN}): circular recovery"
         break
       if let some c := env.find? n then
-        for m in c.type.getUsedConstants ++ (c.value?.map (·.getUsedConstants) |>.getD #[]) do
+        for m in c.type.getUsedConstants ++ ((valueOf? c).map (·.getUsedConstants) |>.getD #[]) do
           if !seen.contains m then todo := todo.push m
   fields := fields ++ [("old", jsonOf lps ci.type), ("new", jsonOf nci.levelParams.toArray nci.type),
                        ("tags", toJson found.tags)]
@@ -255,8 +265,8 @@ partial def bareIffs (e : Expr) (acc : Nat := 0) : MetaM Nat := do
     let mut n := acc
     if f.isConstOf ``Iff.intro && args.size == 4 then
       for d in #[args[2]!, args[3]!] do
-        let d' ← etaExpand d
-        match d'.consumeMData with
+        let d' ← if d.consumeMData.isLambda then pure d.consumeMData else etaExpand d
+        match d' with
         | .lam _ _ b _ => if !b.hasLooseBVar 0 then n := n + 1
         | _ => n := n + 1
     n ← bareIffs f n
@@ -303,18 +313,18 @@ elab "#cascade_recover_def " k:str olddef:str new:str : command => do
     return (mode, cons, bad)
   let (mode, cons, b0) := r
   bad := bad ++ b0
-  let some v := ci.value? | throwError "{kN} has no value"
+  let some v := valueOf? ci | throwError "{kN} has no value"
   for c in v.getUsedConstants do
     if c == ``sorryAx then bad := bad.push "the proof uses sorry"
   let nb ← liftTermElabM <| bareIffs v
   if nb > 0 then
     bad := bad.push "a bare iff between already proved propositions: a direction does not use its hypothesis"
-  let ov := oci.value?.getD (mkConst ``Unit)
+  let ov := (valueOf? oci).getD (mkConst ``Unit)
   fields := fields ++ [("mode", Json.str mode), ("constraints", Json.arr cons),
     ("old", (jsonOf oci.levelParams.toArray oci.type).mergeObj
               (Json.mkObj [("value", (D.skel oci.levelParams.toArray ov).json)])),
     ("new", (jsonOf nci.levelParams.toArray nci.type).mergeObj
-              (Json.mkObj [("value", (D.skel nci.levelParams.toArray (nci.value?.getD (mkConst ``Unit))).json)])),
+              (Json.mkObj [("value", (D.skel nci.levelParams.toArray ((valueOf? nci).getD (mkConst ``Unit))).json)])),
     ("statement", jsonOf lps ci.type), ("bad", toJson bad), ("axioms", ← liftCoreM (axiomsJ kN))]
   report fields
 
