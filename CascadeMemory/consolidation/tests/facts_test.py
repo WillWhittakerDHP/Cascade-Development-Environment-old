@@ -1,0 +1,330 @@
+#!/usr/bin/env python3
+"""Facts, version 2, on a synthetic population (CE-38): who owns each declaration, the attributes that change a
+consumer's proofs, axioms, computability, complete binders, and the rows of the constants outside the population.
+
+Tiny Lean files are compiled in a temporary directory and read with the real dump tool.  Two namespaces each hold
+a structure `Slot`, declarations somebody wrote under names that look generated (`Slot.inst`, `Slot.elim`,
+`Slot.ofNat`, `Slot._scratch`), and what Lean really generates for the structure and for an inductive type.
+
+    python3 CascadeMemory/consolidation/tests/facts_test.py            (needs the portable Lean of the tools)
+"""
+import json
+import os
+import pathlib
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+
+HERE = pathlib.Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent))
+import families  # noqa: E402
+import ownership  # noqa: E402
+import finder  # noqa: E402
+
+
+def namespace(ns):
+    return f"""
+namespace {ns}
+structure Slot where
+  open_ : Bool
+  size : Nat
+  deriving Repr, DecidableEq
+
+inductive Mode where
+  | closed
+  | absent (n : Nat)
+
+/-! written by hand, under names that look generated -/
+def Slot.inst : Slot := ⟨true, 0⟩
+def Slot.conn (s : Slot) : Bool := s.open_
+def Slot.body (s : Slot) : Nat := s.size
+theorem Slot.elim (s : Slot) : s.body = s.size := rfl
+def Slot.ofNat (n : Nat) : Slot := ⟨false, n⟩
+def Slot._scratch : Nat := 3
+theorem Slot.mk.sizeOf_spec' (b : Bool) (n : Nat) : (Slot.mk b n).size = n := rfl
+
+/-! generated on demand: a matcher, equation lemmas -/
+def Mode.rank : Mode → Nat
+  | .closed => 0
+  | .absent n => n + 1
+theorem Mode.rank_closed : Mode.closed.rank = 0 := by simp [Mode.rank]
+theorem Slot.mk_inj (a b : Bool) (m n : Nat) (h : Slot.mk a m = Slot.mk b n) : m = n := (Slot.mk.injEq a m b n ▸ h).2
+def twice (n : Nat) : Nat := go n + go n
+where
+  go (k : Nat) : Nat := k
+
+/-! attributes -/
+@[simp] theorem Slot.body_mk (b : Bool) (n : Nat) : (Slot.mk b n).body = n := rfl
+class Marked (α : Type) where
+  mark : α
+instance (priority := 50) slotMarked : Marked Slot := ⟨Slot.inst⟩
+instance : Marked Nat := ⟨0⟩
+@[ext] theorem Slot.ext' {{s t : Slot}} (h₁ : s.open_ = t.open_) (h₂ : s.size = t.size) : s = t := by
+  cases s; cases t; simp_all
+@[reducible] def SlotAlias : Type := Slot
+@[ext] structure Pair where
+  a : Nat
+  b : Nat
+namespace Local
+scoped instance boolMarked : Marked Bool := ⟨true⟩
+@[scoped simp] theorem conn_inst : Slot.inst.conn = true := rfl
+end Local
+
+/-! axioms, computability, binders, privacy -/
+theorem uses_choice (p : Prop) : p ∨ ¬p := Classical.em p
+theorem no_axioms (n : Nat) : n = n := rfl
+theorem rests_on_choice (p : Prop) : ¬p ∨ p := (uses_choice p).symm
+noncomputable def chosen : Nat := Classical.choice ⟨0⟩
+def computed : Nat := 4
+theorem needs {{α : Type}} [Nonempty α] (x : α) : x = x := rfl
+theorem needs_not {{α : Type}} (x : α) : x = x := rfl
+private def hidden : Nat := 7
+theorem hidden_eq : hidden = 7 := rfl
+end {ns}
+"""
+
+
+FILES = {
+    "Own/A.lean": namespace("A"),
+    "Own/B.lean": namespace("B"),
+    # the context stops at Mathlib and at Lean's own library
+    "Own/M.lean": """
+import Mathlib.Order.Basic
+namespace M
+theorem over_mathlib {α : Type} [Preorder α] (a b : α) (h : a ≤ b) : ¬ b < a := not_lt_of_ge h
+def over_core (n : Nat) : Nat := Nat.succ n
+end M
+""",
+    "Own/M2.lean": """
+import Own.M
+namespace M2
+def again (n : Nat) : Nat := M.over_core (Nat.succ n)
+end M2
+""",
+}
+
+
+class FactsTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory(prefix="facts-test-")
+        root = pathlib.Path(cls.tmp.name)
+        src, out, cls.dump = root / "src", root / "olean", root / "dump"
+        env, paths, foundation, project = finder.lean_setup()
+        exe, key = finder.build_tool(env, foundation)
+        env["LEAN_PATH"] = os.pathsep.join([str(out), *paths])
+        units = []
+        for rel in FILES:
+            (src / rel).parent.mkdir(parents=True, exist_ok=True)
+            (src / rel).write_text(FILES[rel].lstrip("\n"), encoding="utf-8")
+            olean = out / (rel[:-5] + ".olean")
+            olean.parent.mkdir(parents=True, exist_ok=True)
+            p = subprocess.run(["lean", f"--root={src}", "-o", str(olean), str(src / rel)], env=env,
+                               capture_output=True, text=True)
+            if p.returncode or ": error" in p.stdout:
+                raise AssertionError(f"{rel} does not elaborate:\n{p.stdout}{p.stderr}")
+            units.append({"id": f"research:{rel[:-5]}", "tier": "research", "modpath": rel[:-5],
+                          "module": rel[:-5].replace("/", "."), "olean": str(olean), "file": rel, "state": "ok"})
+        cls.units = units
+        cls.args = (env, exe, key, {"lean": foundation["lean"], "foundation": "test",
+                                   "foundation_kind": "server-ordinary"})
+        t0 = time.time()
+        finder.read_units(units, *cls.args, dump=cls.dump, jobs=2, say=lambda m: None)
+        cls.read_seconds = time.time() - t0
+        cls.index = json.loads((cls.dump / "INDEX.json").read_text())
+        cls.rows = {}
+        for u in cls.index["units"].values():
+            with open(cls.dump / u["dump"], encoding="utf-8") as f:
+                for line in f:
+                    d = json.loads(line)
+                    cls.rows[d["name"]] = d
+        cls.externals = {json.loads(line)["name"]: json.loads(line)
+                         for line in (cls.dump / "externals.jsonl").read_text().splitlines()}
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def own(self, name):
+        return self.rows[name]["own"]
+
+    def assertOwn(self, name, kind, parent=None, by=None):
+        o = self.own(name)
+        self.assertEqual(o["kind"], kind, f"{name}: {o}")
+        self.assertEqual(o["parent"], parent, f"{name}: {o}")
+        if by is not None:
+            self.assertIn(by, o["by"], f"{name}: {o}")
+        # the legacy fields are derived from `own`
+        self.assertEqual(self.rows[name]["auxiliary"], kind == "generated", name)
+        self.assertEqual(self.rows[name]["parent"], parent, name)
+
+    # -- ownership
+
+    def test_schema(self):
+        self.assertEqual(self.index["schema"], "CASCADE-CONSOLIDATION-DUMP-2")
+        self.assertEqual(self.index["externals"]["file"], "externals.jsonl")
+        self.assertEqual(self.index["externals"]["rows"], len(self.externals))
+
+    def test_authored_under_generated_looking_names(self):
+        for ns in ("A", "B"):
+            for short in ("Slot.inst", "Slot.conn", "Slot.body", "Slot.elim", "Slot.ofNat", "Slot._scratch",
+                          "Slot.mk.sizeOf_spec'", "Slot.mk_inj", "Mode.rank", "Slot"):
+                n = f"{ns}.{short}"
+                self.assertOwn(n, "authored", None, "independent_range")
+                self.assertTrue(self.own(n)["range_independent"], n)
+        # the name that would once have decided is recorded as a name, not as evidence of parentage
+        self.assertIn("name:lean_scheme:ofNat", self.own("A.Slot.ofNat")["by"])
+        self.assertIn("name:internal_name", self.own("A.Slot._scratch")["by"])
+
+    def test_generated_components(self):
+        for ns in ("A", "B"):
+            cases = [
+                ("Slot.mk", "Slot", "constructor"), ("Slot.open_", "Slot", "projection"),
+                ("Slot.size", "Slot", "projection"), ("Slot.rec", "Slot", "recursor"),
+                ("Slot.casesOn", "Slot", "aux_recursor"), ("Slot.recOn", "Slot", "aux_recursor"),
+                ("Slot.noConfusion", "Slot", "no_confusion"), ("Slot.noConfusionType", "Slot",
+                                                                  "lean_scheme:noConfusionType"),
+                ("Slot.mk.injEq", "Slot.mk", "lean_scheme:injEq"), ("Slot.mk.inj", "Slot.mk", "lean_scheme:inj"),
+                ("Slot.mk.sizeOf_spec", "Slot.mk", "lean_scheme:sizeOf_spec"),
+                ("Slot.ctorIdx", "Slot", "ctor_idx"),
+                ("Mode.closed.elim", "Mode.closed", "aux_recursor"), ("Mode.ctorElim", "Mode", "aux_recursor"),
+                ("Mode.rank.match_1", "Mode.rank", "matcher"), ("Mode.rank.eq_1", "Mode.rank", "reserved_name"),
+                ("instDecidableEqSlot", "Slot", "range_within_parent"),
+                ("instReprSlot", "Slot", "range_within_parent"),
+                ("twice.go", "twice", "range_within_parent"),
+                ("Pair.ext", "Pair", "range_within_parent"),
+                ("Slot.ext'_iff", "Slot.ext'", "range_within_parent"),
+                ("chosen._proof_1", "chosen", "internal_name"),
+            ]
+            for short, parent, by in cases:
+                self.assertOwn(f"{ns}.{short}", "generated", f"{ns}.{parent}", by)
+        self.assertFalse(self.own("A.instReprSlot")["range_independent"])
+        self.assertIsNone(self.own("A.Slot.rec")["range_independent"])
+
+    def test_each_namespace_owns_its_own(self):
+        # nothing of one namespace is attributed to the other's `Slot`
+        for name, d in self.rows.items():
+            p = d["own"]["parent"]
+            if p and name.split(".")[0] in ("A", "B"):
+                self.assertEqual(p.split(".")[0], name.split(".")[0], name)
+
+    def test_private(self):
+        [hidden] = [n for n in self.rows if n.endswith(".A.hidden")]
+        self.assertTrue(self.rows[hidden]["private"])
+        self.assertOwn(hidden, "authored", None, "independent_range")
+
+    # -- attributes, axioms, computability, binders
+
+    def attrs(self, name):
+        return self.rows[name]["attrs"]
+
+    def test_attributes(self):
+        self.assertTrue(self.attrs("A.Slot.body_mk")["simp"])
+        self.assertFalse(self.attrs("A.Slot.body")["simp"])
+        self.assertTrue(self.attrs("A.slotMarked")["instance"])
+        self.assertEqual(self.attrs("A.slotMarked")["inst_prio"], 50)
+        self.assertEqual(self.attrs("A.instMarkedNat")["inst_prio"], 1000)
+        self.assertIsNone(self.attrs("A.Slot.inst")["inst_prio"])
+        self.assertFalse(self.attrs("A.Slot.inst")["instance"])
+        self.assertTrue(self.attrs("A.Slot.ext'")["ext"])
+        self.assertTrue(self.attrs("A.Pair.ext")["ext"])
+        self.assertFalse(self.attrs("A.Pair.ext_iff")["ext"])
+        self.assertEqual(self.attrs("A.SlotAlias")["reducibility"], "reducible")
+        self.assertEqual(self.attrs("A.computed")["reducibility"], "semireducible")
+        # scoped attributes are in force inside their namespace, and say which
+        self.assertTrue(self.attrs("A.Local.boolMarked")["instance"])
+        self.assertEqual(self.attrs("A.Local.boolMarked")["scoped"], {"instance": "A.Local"})
+        self.assertEqual(self.attrs("A.Local.conn_inst")["scoped"], {"simp": "A.Local"})
+        self.assertNotIn("scoped", self.attrs("A.Slot.body_mk"))
+
+    def test_axioms(self):
+        self.assertEqual(self.rows["A.uses_choice"]["axioms"], ["Classical.choice", "Quot.sound", "propext"])
+        self.assertEqual(self.rows["A.rests_on_choice"]["axioms"], ["Classical.choice", "Quot.sound", "propext"])
+        self.assertEqual(self.rows["A.no_axioms"]["axioms"], [])
+        self.assertEqual(self.rows["A.chosen"]["axioms"], ["Classical.choice"])
+
+    def test_computability(self):
+        self.assertEqual(self.rows["A.chosen"]["comp"], "noncomputable")
+        self.assertEqual(self.rows["A.computed"]["comp"], "computable")
+        self.assertEqual(self.rows["A.no_axioms"]["comp"], "na")
+        self.assertEqual(self.rows["A.Slot"]["comp"], "na")
+
+    def test_binders(self):
+        needs, needs_not = self.rows["A.needs"]["bind"], self.rows["A.needs_not"]["bind"]
+        self.assertEqual([b["bi"] for b in needs], ["i", "c", "d"])
+        self.assertEqual([b["bi"] for b in needs_not], ["i", "d"])
+        self.assertEqual(needs[1]["t"]["c"], ["Nonempty"])
+        self.assertEqual(needs[1]["t"]["v"], [0])            # `[Nonempty α]` names the binder before it
+        self.assertNotEqual(self.rows["A.needs"]["type"]["d"], self.rows["A.needs_not"]["type"]["d"])
+        for b in needs:
+            self.assertEqual(set(b["t"]), {"d", "c", "v"})
+
+    # -- where the defining context stops
+
+    def test_externals(self):
+        lt = self.externals["LT.lt"]
+        self.assertEqual(lt["root"], "Init")
+        self.assertEqual(set(lt), {"name", "root", "module", "kind", "type", "value_d"})
+        self.assertEqual(set(lt["type"]), {"d", "c"})
+        succ = self.externals["Nat.succ"]
+        self.assertEqual((succ["root"], succ["kind"]), ("Init", "constructor"))
+        pre = self.externals["Preorder"]
+        self.assertEqual(pre["root"], "Mathlib")
+        self.assertIsNotNone(pre["value_d"])                 # a structure: its constructor is digested
+        thm = self.externals["not_lt_of_ge"]
+        self.assertEqual((thm["root"], thm["kind"], thm["value_d"]), ("Mathlib", "theorem", None))
+        # constants inside the population are never external, even when another module of it names them
+        self.assertNotIn("M.over_core", self.externals)
+        self.assertTrue(all(not n.startswith(("A.", "B.", "M.", "M2.")) for n in self.externals))
+        # every constant a row names is in the population or in externals.jsonl
+        for d in self.rows.values():
+            for part in [d["type"], d.get("value") or {"c": []}] + [b["t"] for b in d["bind"]]:
+                for c in part["c"]:
+                    self.assertTrue(c in self.rows or c in self.externals, f"{d['name']} names {c}")
+
+    def test_ownership_audit_rule(self):
+        # the earlier reader's verdict, recomputed: an authored Slot.inst was "auxiliary", now it is authored
+        known = set(self.rows) | set(self.externals)
+        for n in ("A.Slot.inst", "A.Slot.elim", "A.Slot.ofNat", "A.Slot._scratch"):
+            self.assertTrue(ownership.old_rule(self.rows[n], known), n)
+            self.assertEqual(self.own(n)["kind"], "authored")
+        for n in ("A.Slot.conn", "A.Slot.body", "A.needs"):
+            self.assertFalse(ownership.old_rule(self.rows[n], known), n)
+        decls = ownership.parse_decls(FILES["Own/A.lean"])
+        names = [n for n, _, _ in decls]
+        self.assertIn("A.Slot.inst", names)
+        self.assertIn("A.Local.conn_inst", names)
+        body = dict((n, b) for n, _, b in decls)["A.Slot.inst"]
+        self.assertTrue(ownership.same_text(body, "A.Slot.inst", "/-- doc -/\ndef Slot.inst : Slot := ⟨true, 0⟩",
+                                            "B.Slot.inst"))
+        self.assertFalse(ownership.same_text(body, "A.Slot.inst", "def Slot.inst : Slot := ⟨false, 0⟩",
+                                             "B.Slot.inst"))
+
+    def test_reread_is_stable(self):
+        before = (self.dump / "externals.jsonl").read_text()
+        finder.read_units(self.units, *self.args, dump=self.dump, jobs=2, say=lambda m: None)
+        self.assertEqual((self.dump / "externals.jsonl").read_text(), before)
+
+    def test_families_read_own(self):
+        self.assertTrue(families.Analysis.generated(self.rows["A.Slot.mk.injEq"]))
+        self.assertFalse(families.Analysis.generated(self.rows["A.Slot.inst"]))
+        self.assertIsNone(families.Analysis.owner(self.rows["A.Slot.inst"]))
+        self.assertEqual(families.Analysis.owner(self.rows["A.instReprSlot"]), "A.Slot")
+        # an older dump: the legacy fields
+        self.assertTrue(families.Analysis.generated({"auxiliary": True}))
+        self.assertEqual(families.Analysis.owner({"parent": "X"}), "X")
+
+
+
+if __name__ == "__main__":
+    if os.environ.get("FACTS_SHOW"):
+        FactsTest.setUpClass()
+        for n, d in sorted(FactsTest.rows.items()):
+            if d["module"] in os.environ["FACTS_SHOW"].split(","):
+                print(n, "|", d["kind"], "|", json.dumps(d["own"]), "|", d["range"], "|", json.dumps(d["attrs"]),
+                      d["axioms"], d["comp"])
+        print(FactsTest.read_seconds, len(FactsTest.externals))
+        sys.exit(0)
+    unittest.main()
