@@ -1345,6 +1345,60 @@ class RoutineTest(unittest.TestCase):
         (co.tools / "negative_controls.json").unlink()
         self.assertEqual(co.git("status", "--porcelain"), "")
 
+    def test_15a_controls_and_history_set_apart_outside_the_tree_are_judged_and_excluded(self):
+        """Relocated controls (`CascadeMemory/Controls/`) are compiled on their own, against the tree's build, and
+        must fail as recorded; relocated history (`CascadeMemory/History/`) is excluded, not missing.  A set-apart
+        control that compiles stops the plan; one that cannot be judged is never clean."""
+        co = self.co
+        target = PREFIX + "T/P.lean"
+        control = co.repo / "CascadeMemory" / "Controls" / "X_INVERTED.lean"
+        control.parent.mkdir(parents=True)
+        inverted = "import T.P\nexample : P.IsOdd 7 := P.seven_odd\n" + FAILING
+        control.write_text(inverted)
+        old = co.repo / "CascadeMemory" / "History" / "Old.lean"
+        old.parent.mkdir(parents=True)
+        old.write_text("import Gone.Module\ntheorem old : True := trivial\n")
+        (co.tools / "negative_controls.json").write_text(json.dumps({
+            "schema": "CASCADE-CONSOLIDATION-NEGATIVE-CONTROLS-1",
+            "controls": [{"file": "CascadeMemory/Controls/X_INVERTED.lean", "reason": "inverted on purpose",
+                          "expected_error": EXPECTED_ERROR}],
+            "history": [{"file": "CascadeMemory/History/Old.lean", "reason": "a snapshot kept as it came"}]}))
+        co.commit("a control and a history file set apart")
+        code, doc = self.plan(target)
+        self.assertIsInstance(doc, dict, doc)
+        self.assertEqual((code, doc["verdict"]), (0, "clean"), doc)
+        cov = doc["survey"]["coverage"]
+        nc, ex = cov["negative_controls"], cov["excluded_history"]
+        self.assertEqual((nc["failed_as_expected"], nc["set_aside"], nc["not_in_tree"]),
+                         (["CascadeMemory/Controls/X_INVERTED.lean"], ["CascadeMemory/Controls/X_INVERTED.lean"], []))
+        self.assertEqual((ex["set_aside"], ex["not_in_tree"]), (["CascadeMemory/History/Old.lean"], []))
+        code, text = co.call("plan", target, "-j", "2")
+        self.assertIn("kept apart outside the tree, NOT COMPILED OR COMPARED (1): CascadeMemory/History/Old.lean", text)
+        code, doc = self.plan(target, "--no-build")                            # the kept result is reused
+        self.assertEqual((code, doc["verdict"]), (0, "clean"), doc)
+        # its text changed and nothing compiles it: not judged, and never clean
+        control.write_text(inverted.replace("by decide", "by  decide"))
+        code, doc = self.plan(target, "--no-build")
+        self.assertEqual((code, doc["verdict"]), (11, "incomplete"), doc)
+        self.assertEqual([r["file"] for r in doc["survey"]["coverage"]["negative_controls"]["not_read"]],
+                         ["CascadeMemory/Controls/X_INVERTED.lean"])
+        self.assertIn("1 negative control(s) could not be judged here", " ".join(doc["reasons"]))
+        # a set-apart control that compiles is a failed check
+        control.write_text(inverted.replace("(1 : Nat) = 2", "(1 : Nat) = 1"))
+        code, doc = self.plan(target)
+        self.assertEqual((code, doc["verdict"]), (13, "stopped"), doc)
+        self.assertEqual(doc["survey"]["coverage"]["negative_controls"]["compiled"], ["CascadeMemory/Controls/X_INVERTED.lean"])
+        # and one that is nowhere is still recorded and not in the tree
+        control.unlink()
+        code, doc = self.plan(target)
+        self.assertEqual((code, doc["verdict"]), (13, "stopped"), doc)
+        self.assertIn("recorded and not in the tree", doc["reasons"][0])
+        shutil.rmtree(control.parent)
+        shutil.rmtree(old.parent)
+        (co.tools / "negative_controls.json").unlink()
+        co.commit("the set-apart files removed again")
+        self.assertEqual(co.git("status", "--porcelain"), "")
+
     def test_16_a_git_that_cannot_answer_is_a_refusal_and_never_no_git(self):
         co = self.co
         head = co.repo / ".git" / "HEAD"

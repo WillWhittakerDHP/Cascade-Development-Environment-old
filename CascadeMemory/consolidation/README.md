@@ -529,12 +529,20 @@ path in the repository (`CascadeMemory/bridges/B007Bridge.lean`).
 - A **control** is meant to fail. One that fails with its recorded error is expected and is counted apart from
   the failures. One that fails otherwise is a failure. One that compiles is a failed check, and so is one that
   is recorded and not in the tree (renamed or removed), whatever the target: the check it makes is not made.
+  A control **set apart** outside the tree (`CascadeMemory/Controls/`, or a directory the layout excludes; named
+  by its path in the repository) is compiled on its own, outside the population, against the tree's build, the
+  maintained files' build and the foundation, for every plan, and judged the same way. Its result is kept in
+  `controls-build/STATUS.json`, keyed by its text, the oleans it imports and the foundation. One that cannot be
+  judged here (a tree file it imports is not built and current, `--no-build` with no kept result, no Lean) is
+  `not_read`, and the verdict is not clean.
 - **History** is a snapshot that is kept and not maintained. A listed file that fails, and every file blocked
   only behind listed files, is *excluded*: counted as `excluded`, named in every report, and said to be **not
   compared** in the report and in the verdict line (`... clean ...; 4 negative control(s) failing as expected; 38
   file(s) excluded as declared history (not compared)`). Excluded files are never counted as covered. A file
   blocked behind a listed file and behind an ordinary failure as well stays `blocked`, and the verdict
   `incomplete`. A listed file that compiles is a notice to remove the exclusion, and is compared like any file.
+  History set apart outside the tree (`CascadeMemory/History/`) is excluded as it is (`excluded_history.set_aside`):
+  named, not compiled, not compared, and not missing. Only a listed file that is nowhere is reported missing.
 
 Anything else that fails keeps the verdict `incomplete`.
 
