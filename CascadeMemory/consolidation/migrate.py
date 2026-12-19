@@ -817,6 +817,29 @@ def basis_digest(fx, names, tools, build_id):
     return hashlib.sha256(body.encode()).hexdigest()
 
 
+def all_messages(rel, setup, out, timeout=900):
+    """Every message Lean gives for one tree file against the current build (None when it could not run)."""
+    env, paths, _, project = setup
+    env = dict(env, LEAN_PATH=os.pathsep.join([str(out), *map(str, paths)]))
+    try:
+        p = subprocess.run(["lean", "--json", f"--root={tree.module_root(tree.ROOT, rel)}", str((tree.ROOT / rel).resolve())],
+                           cwd=project, env=env, capture_output=True, text=True, timeout=timeout)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    msgs = []
+    for line in (p.stdout + p.stderr).splitlines():
+        try:
+            m = json.loads(line)
+        except ValueError:
+            if line.strip():
+                msgs.append({"severity": "error" if p.returncode else "information", "data": line[:2000], "pos": None})
+            continue
+        if isinstance(m, dict) and "severity" in m:
+            msgs.append({"severity": m["severity"], "data": str(m.get("data", ""))[:2000], "pos": m.get("pos"),
+                         "endPos": m.get("endPos"), "kind": m.get("kind")})
+    return msgs
+
+
 def failing_decl(text, line):
     """The declaration of the rendered text that holds `line`: its name as written, and its text."""
     lines = text.split("\n")
@@ -955,14 +978,23 @@ def cmd_run(a):
     trials = DATA / "consolidate" / "trials" / a.label
     shutil.rmtree(trials, ignore_errors=True)
 
+    lean_setup = tree.lean_env(expect_build)
+    trial_msgs = {}
+
     def keep_trial(it, rel, row):
-        """The rendered trial and every message Lean gave for it, kept privately with the round's evidence."""
+        """The rendered trial and every message Lean gave for it, kept privately with the round's evidence.  The
+        build keeps only a failure's first errors, so the failing file is elaborated once more on its own for all
+        of them, warnings included (an unused simp argument says which constant a simp call actually received)."""
         d = trials / f"it{it}"
         (d / rel).parent.mkdir(parents=True, exist_ok=True)
         src = tree.ROOT / rel
         if src.is_file():
             (d / rel).write_text(src.read_text(encoding="utf-8"), encoding="utf-8")
+        msgs = all_messages(rel, lean_setup, out) if src.is_file() else None
+        row = dict(row, messages=msgs[:TRIAL_MESSAGES] if msgs is not None else None,
+                   messages_truncated=msgs is not None and len(msgs) > TRIAL_MESSAGES)
         msgs = row.get("messages")
+        trial_msgs[(it, rel)] = msgs
         tree.write_json(d / (rel + ".diagnostics.json"),
                         {"messages": msgs if msgs is not None else row.get("errors", []),
                          "complete": msgs is not None and not row.get("messages_truncated"),
@@ -1028,7 +1060,7 @@ def cmd_run(a):
             log.append({"round": it, "repair": True, "failing": len(bad), "trials": [trial_of[(it, r)] for r in bad]})
             continue
         for rel in bad:
-            errs = status[rel].get("messages") or status[rel].get("errors") or [{}]
+            errs = trial_msgs.get((it, rel)) or status[rel].get("errors") or [{}]
             errs = [e for e in errs if e.get("severity", "error") == "error"] or [{}]
             err = errs[0]
             why = {"file": rel, "line": (err.get("pos") or {}).get("line"), "error": str(err.get("data", ""))[:500],

@@ -619,9 +619,6 @@ def _build(root, out, jobs, only, timeout, quiet, dependents, expect_build, setu
                "errors": errors[:8], "error_count": len(errors),
                "sorry": sum(1 for m in msgs if "declaration uses `sorry`" in m["data"] or "declaration uses 'sorry'" in m["data"]),
                "warnings": sum(1 for m in msgs if m["severity"] == "warning")}
-        if not row["ok"]:                    # every message of a failure, warnings included (unused simp arguments)
-            row["messages"] = msgs[:40]
-            row["messages_truncated"] = len(msgs) > 40
         if not row["ok"] and olean.exists():
             olean.unlink()
         return row
