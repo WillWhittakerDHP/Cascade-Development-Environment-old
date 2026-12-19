@@ -1640,6 +1640,7 @@ class SlotTest(unittest.TestCase):
         an unrelated edit in the failing file leaves it set aside; a changed proof of the failing declaration
         reopens it."""
         co = self.co
+        co.commit("the kept round of label slot")
         before = co.tracked()
         code, doc = self.call("apply", "--label", "slot", "--commission", "CE-38", "--participant", "routine",
                               PREFIX + "T/Q.lean", inject=True)
@@ -1652,10 +1653,104 @@ class SlotTest(unittest.TestCase):
         co.write("T/Q.lean", co.read("T/Q.lean").replace("end Q", "theorem unrelated : 1 + 1 = 2 := rfl\nend Q"))
         code, doc = self.call("plan", PREFIX + "T/Q.lean", inject=True)
         self.assertEqual((code, doc["verdict"]), (12, "blocked"), doc)
-        co.write("T/Q.lean", co.read("T/Q.lean").replace("foo descB = descB := by simp", "foo descB = descB := by simp [foo]"))
+        co.write("T/Q.lean", co.read("T/Q.lean").replace("foo descB = descB := by simp", "foo descB = descB := rfl"))
         code, doc = self.call("plan", PREFIX + "T/Q.lean", inject=True)
         self.assertEqual((code, doc["verdict"]), (10, "actionable"), doc)
         self.assertEqual([m["delete"] for m in doc["survey"]["merges"]], ["Q.foo"])
+
+
+# Step 3 (IMPLEMENTATION, CE-38): preserve the original use through a chain of changes.  `A_noPersp` was renamed and
+# generalized into `A persp`; `A False` recovers the old use, `A True` imposes the withdrawn condition (DESIGN §12,
+# Recovering a reference).  The comparison engine's checked recovery (compare.recover, M2) is the witness.
+NOPERSP_OLD = """
+namespace H
+/-- The account without a perspective condition. -/
+theorem A_noPersp (n : Nat) : n ≤ n + n := Nat.le_add_left n n
+end H
+"""
+NOPERSP_NEW = """
+namespace H
+/-- Generalized: `persp` is the perspective condition, under which the account needs `0 < n`; `A False` is the old
+account, `A True` imposes the condition that was withdrawn. -/
+theorem A (persp : Prop) (n : Nat) (_h : persp → 0 < n) : n ≤ n + n := Nat.le_add_left n n
+end H
+"""
+
+
+class WithdrawnConditionTest(unittest.TestCase):
+    """Step 3's acceptance: follow `A_noPersp` to `A False` through the rename; `A True` is rejected for that use."""
+
+    @classmethod
+    def setUpClass(cls):
+        if not find_lean():
+            raise unittest.SkipTest("no Lean here")
+        import compare
+        import finder
+        cls.C = compare
+        cls.tmp = tempfile.TemporaryDirectory(prefix="nopersp-test-")
+        root = pathlib.Path(cls.tmp.name)
+        try:
+            env, paths, foundation, project = finder.lean_setup()
+            exe, key = finder.build_tool(env, foundation)
+        except SystemExit as exc:
+            raise unittest.SkipTest(f"no foundation for the dump tool here: {exc}")
+        cls.facts = {}
+        for side, text in (("a", NOPERSP_OLD), ("b", NOPERSP_NEW)):
+            src, out = root / side / "src", root / side / "olean"
+            e = dict(env, LEAN_PATH=os.pathsep.join([str(out), paths[-1]]))
+            (src / "H").mkdir(parents=True)
+            (src / "H" / "Acc.lean").write_text(text.lstrip("\n"), encoding="utf-8")
+            (out / "H").mkdir(parents=True)
+            p = subprocess.run(["lean", f"--root={src}", "-o", str(out / "H" / "Acc.olean"), str(src / "H" / "Acc.lean")],
+                               env=e, capture_output=True, text=True)
+            assert p.returncode == 0, p.stdout + p.stderr
+            units = [{"id": "research:H/Acc", "tier": "research", "modpath": "H/Acc", "module": "H.Acc",
+                      "olean": str(out / "H" / "Acc.olean"), "file": "H/Acc.lean", "state": "ok"}]
+            finder.read_units(units, e, exe, key, {"lean": foundation["lean"], "foundation": "test"},
+                              dump=root / side / "dump", jobs=1, say=lambda m: None)
+            cls.facts[side] = compare.load_facts(root / side / "dump")
+            if side == "b":
+                cls.env = e
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def request(self, adapter):
+        return {"old": {"name": "H.A_noPersp", "statement": "∀ (n : Nat), n ≤ n + n"}, "new": "H.A", "adapter": adapter}
+
+    @unittest.expectedFailure
+    def test_A_False_recovers_the_old_use_through_the_rename(self):
+        """Expected to fail until the engine accepts discharging a premise made vacuous by the instantiation
+        (`persp := False`: the premise `False → 0 < n` is proved by `False.elim` on its own bound hypothesis).
+        Recover.lean refuses any proof argument built with a constant ("a proof argument is built with False.elim,
+        not from the old binders"), so DESIGN §12's own example cannot be witnessed yet.  Asked of the engine."""
+        C = self.C
+        out = C.recover([self.request("fun n => H.A False n (fun h => False.elim h)")],
+                        self.facts["a"], self.facts["b"], imports=["H.Acc"], env=self.env)
+        self.assertEqual(out["execution"]["status"], "completed", out["execution"])
+        self.assertEqual(out["rejected"], [], out["rejected"])
+        mapping = {"kind": "restate", "mapping": {"declarations": {"H.A_noPersp": "H.A"}}}
+        res = C.compare(self.facts["a"], self.facts["b"], dict(mapping, witnesses=out["witnesses"]),
+                        {"allow_missing_facts": ["externals"]})
+        rec = {r["name"]: r for r in res["records"]}
+        self.assertEqual(rec["H.A_noPersp"]["class"], "M2", rec["H.A_noPersp"])
+
+    def test_A_True_is_rejected_for_the_old_use_and_the_rename_alone_carries_nothing(self):
+        C = self.C
+        # `A True` imposes the condition that was withdrawn: no adapter recovers the old use from it
+        bad = C.recover([self.request("fun n => H.A True n (fun _ => by omega)"),
+                         self.request("fun n => H.A True n (fun _ => sorry)")],
+                        self.facts["a"], self.facts["b"], imports=["H.Acc"], env=self.env)
+        self.assertEqual(bad["execution"]["status"], "completed", bad["execution"])
+        self.assertEqual(bad["witnesses"], [])
+        self.assertEqual(len(bad["rejected"]), 2, bad["rejected"])
+        self.assertTrue(any("sorry" in " ".join(r["why"]) for r in bad["rejected"]), bad["rejected"])
+        # without a witness the rename alone does not carry the old use
+        mapping = {"kind": "restate", "mapping": {"declarations": {"H.A_noPersp": "H.A"}}}
+        res = C.compare(self.facts["a"], self.facts["b"], mapping, {"allow_missing_facts": ["externals"]})
+        rec = {r["name"]: r for r in res["records"]}
+        self.assertNotIn(rec["H.A_noPersp"].get("class"), ("M0", "M1", "M2"), rec["H.A_noPersp"])
 
 if __name__ == "__main__":
     unittest.main(verbosity=1)

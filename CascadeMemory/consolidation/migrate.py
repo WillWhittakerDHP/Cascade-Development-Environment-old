@@ -938,8 +938,8 @@ def cmd_run(a):
     def take_back(rel, errors, why):
         """Withdraw the live merges the failing declarations depend on (DESIGN §12, Withdrawals).  An error's position
         is mapped to the declaration in the rendered text that holds it; that declaration's recorded dependencies, and
-        the merged names its own text writes, are intersected with the live merges.  Names printed in the message
-        (hypotheses of a goal display, the arguments of an ambiguous term) establish nothing.  When no error can be
+        nothing else, are intersected with the live merges.  Names printed in the message (hypotheses of a goal
+        display, the arguments of an ambiguous term) and bound names in its text establish nothing.  When no error can be
         placed, every merge touching the file is withdrawn as precautionary."""
         cands = touching(rel)
         by_c = {dl["c"]: dl for dl in cands}
@@ -949,19 +949,14 @@ def cmd_run(a):
             if e.get("severity", "error") != "error":
                 continue
             line = (e.get("pos") or {}).get("line")
-            name, body = failing_decl(text, line) if line else (None, "")
+            name, _ = failing_decl(text, line) if line else (None, "")
             i = plan.find(rel, name) if name else None
             if i is None:
                 continue
             placed.append(shown(D[i]["name"]))
-            deps = set(plan.an.uses[i]) | {i}
-            written = set()
-            for tok in IDENT.findall(body):
-                written.add(tok)
-                written.add(tok.rsplit(".", 1)[-1])
-            for c, dl in by_c.items():
-                if c in deps or dl["old"].rsplit(".", 1)[-1] in written and dl["old"].rsplit(".", 1)[-1] != name.rsplit(".", 1)[-1] \
-                        or c == i:
+            deps = set(plan.an.uses[i]) | {i}            # the constants it actually used, never the words it wrote
+            for c in by_c:
+                if c in deps:
                     hit.setdefault(c, (shown(D[i]["name"]), e))
         if hit:
             for c, (decl, e) in hit.items():
