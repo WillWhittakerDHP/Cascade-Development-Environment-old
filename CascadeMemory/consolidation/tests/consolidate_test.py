@@ -136,6 +136,13 @@ if __name__ == "__main__":
         elif fault.startswith("writes:"):                   # writes:REL:TEXT, after the engine's own build
             _, rel, text = fault.split(":", 2)
             (tree.ROOT / rel).write_text(text + "\\n")
+        elif fault.startswith("forgets:"):                  # a declaration no merge names is gone after the round
+            name = fault.split(":", 1)[1]
+            for path in (tree.DATA / "dump").rglob("*.jsonl"):
+                lines = path.read_text().splitlines()
+                kept = [l for l in lines if json.loads(l).get("name") != name]
+                if len(kept) != len(lines):
+                    path.write_text("".join(l + "\\n" for l in kept))
         elif fault.startswith("unreads:"):                  # the reader "failed" on this file after the round
             index = tree.DATA / "dump" / "INDEX.json"
             doc = json.loads(index.read_text())
@@ -1147,6 +1154,9 @@ class RoutineTest(unittest.TestCase):
         doc = stopped("garbles-the-ledger", "f7", 13, "stopped", "an error the routine did not expect (JSONDecodeError")
         self.assertIn("Traceback", (co.scratch() / "consolidate" / "logs" / "error-f7.log").read_text())
         self.assertTrue((self.round_dir("f7", 1) / "ledger.f7-r1.not-applied.json").is_file())
+        # step 3: a declaration disappears that no merge accounts for, while every survivor compiles unchanged
+        doc = stopped("forgets:X.fifteen", "f9", 13, "stopped", "disappeared that no merge of the round accounts for")
+        self.assertIn("X.fifteen", " ".join(doc["lines"]))
         # the engine keeps none of its merges: no progress, and the same plan is not tried twice
         stopped("deletes-nothing", "f8", 13, "stopped", "no progress: round 1 had this same plan")   # its withdrawals carry no basis
         self.assertEqual(co.checkpoint("f8")["rounds"][-1]["status"], "no-deletion")
