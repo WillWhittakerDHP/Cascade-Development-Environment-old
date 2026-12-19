@@ -1148,7 +1148,7 @@ class RoutineTest(unittest.TestCase):
         self.assertIn("Traceback", (co.scratch() / "consolidate" / "logs" / "error-f7.log").read_text())
         self.assertTrue((self.round_dir("f7", 1) / "ledger.f7-r1.not-applied.json").is_file())
         # the engine keeps none of its merges: no progress, and the same plan is not tried twice
-        stopped("deletes-nothing", "f8", 13, "stopped", "no progress: round 1 deleted nothing")
+        stopped("deletes-nothing", "f8", 13, "stopped", "no progress: round 1 had this same plan")   # its withdrawals carry no basis
         self.assertEqual(co.checkpoint("f8")["rounds"][-1]["status"], "no-deletion")
         code, doc = self.faulty("deletes-nothing", "--label", "f8", "--resume")     # (the same tools: the same engine)
         self.assertEqual((code, doc["verdict"]), (13, "stopped"), doc)
