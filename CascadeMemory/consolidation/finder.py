@@ -38,6 +38,7 @@ FAMILIES = DATA / "families"
 MAINTAINED_DIRS = ["CascadeMemory/Corpus", "CascadeMemory/Inherited", "CascadeMemory/bridges"]
 SCHEMA = "CASCADE-CONSOLIDATION-DUMP-2"      # facts, version 2: own, attrs, axioms, comp, bind, externals.jsonl
 EXTERNALS = "externals.jsonl"
+ATTRS_ADDED = "attributes_added.jsonl"
 
 
 sha_file = tree.file_sha
@@ -266,6 +267,28 @@ def ext_path(u, dump=None):
     return dump_path(u, dump).with_suffix(".ext")
 
 
+def attr_path(u, dump=None):
+    """Beside a unit's rows: the attributes its module attaches to declarations of other modules."""
+    return dump_path(u, dump).with_suffix(".attr")
+
+
+def write_attrs_added(dump, ok):
+    """`attributes_added.jsonl`: every attribute a module of the population attaches to a declaration of another
+    module (`attribute [simp] X` elsewhere), under the module that attaches it.  Not an attribute of `X`: a
+    declaration's `attrs` are those its own module attaches.  Returns its INDEX entry."""
+    lines = set()
+    for u in ok:
+        with open(attr_path(u, dump), encoding="utf-8") as f:
+            lines.update(line.rstrip("\n") for line in f if line.strip())
+    text = "".join(line + "\n" for line in sorted(lines))
+    out = dump / ATTRS_ADDED
+    if not out.is_file() or out.read_text(encoding="utf-8") != text:
+        tmp = out.with_suffix(".tmp")
+        tmp.write_text(text, encoding="utf-8")
+        tmp.replace(out)
+    return {"file": ATTRS_ADDED, "rows": len(lines), "sha256": sha_file(out)}
+
+
 def write_externals(dump, ok):
     """`externals.jsonl`: one row for every constant outside the population that a dumped row names, by name.
     A unit's `.ext` depends only on what it imports, so it is reused with its rows; which of its constants are
@@ -371,7 +394,7 @@ def read_units(us, env, exe, tool_key, meta, dump=None, jobs=3, force=False, say
                                                         for uid in sorted(closure[u["id"]])]])
     todo = [u for u in ok if not (old.get(u["id"], {}).get("state") == "ok"
                                  and old[u["id"]].get("key") == u["key"] and dump_path(u, dump).is_file()
-                                 and ext_path(u, dump).is_file())]
+                                 and ext_path(u, dump).is_file() and attr_path(u, dump).is_file())]
     say(f"{len(us)} units; {len(ok)} compiled; {len(todo)} to read")
     if todo:
         groups = pack(todo, names, closure)
@@ -391,6 +414,7 @@ def read_units(us, env, exe, tool_key, meta, dump=None, jobs=3, force=False, say
                     dest = dump_path(u, dump)
                     dest.parent.mkdir(parents=True, exist_ok=True)
                     path.with_suffix(".ext").replace(ext_path(u, dump))
+                    path.with_suffix(".attr").replace(attr_path(u, dump))
                     path.replace(dest)
                 return [(u, None) for u in group]
             if len(group) == 1:
@@ -425,7 +449,9 @@ def read_units(us, env, exe, tool_key, meta, dump=None, jobs=3, force=False, say
             row["dump"] = dump_path(u, dump).relative_to(dump).as_posix()
         doc[u["id"]] = row
     externals = write_externals(dump, [u for u in us if u["state"] == "ok"])
-    tree.write_json(index_path, {"schema": SCHEMA, "tool": tool_key, **meta, "externals": externals, "units": doc})
+    added = write_attrs_added(dump, [u for u in us if u["state"] == "ok"])
+    tree.write_json(index_path, {"schema": SCHEMA, "tool": tool_key, **meta, "externals": externals,
+                                 "attributes_added": added, "units": doc})
     return doc, total
 
 
