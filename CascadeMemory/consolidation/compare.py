@@ -59,6 +59,30 @@ STANDARD_AXIOMS = ("propext", "Classical.choice", "Quot.sound")
 LEVELS = ("patch", "minor", "major")
 DEF_KINDS = ("definition", "abbrev", "instance", "opaque")
 PRIVATE = re.compile(r"^_private\.(.+?)\.0\.(.+)$")
+
+
+def _plain(module):
+    """A module name as Lean writes it inside a macro-scoped name: components unescaped (`A.«RR-04».B` is
+    `A.RR-04.B` there, since Lean prints a name with macro scopes without escaping)."""
+    return re.sub(r"«([^»]*)»", r"\1", module)
+
+
+def macro_module(name):
+    """(start, end) of the module in the macro scopes of a name (`x._@.<Module>.<hash>._hygCtx._hyg.<k>` or
+    `x._@.<Module>._hyg.<k>`), else None."""
+    k = name.find("._@.")
+    if k < 0:
+        return None
+    comps = name[k + 4:].split(".")
+    for n, c in enumerate(comps):
+        if c in ("_hyg", "_hygCtx"):
+            end = n - 1 if c == "_hygCtx" else n
+            break
+    else:
+        return None
+    if end <= 0:
+        return None
+    return k + 4, k + 4 + len(".".join(comps[:end]))
 # Ownership evidence (Dump.lean `own.by`) for components produced whenever the source is unchanged.  The rest
 # (matchers, equation lemmas and other reserved names, `_proof_n`) are produced on demand, come and go with
 # proofs, and are accounted with their parent.
@@ -451,6 +475,20 @@ class Sigma:
             mods = [n for m in mods for n in s.modules.get(m, [m])]
         return mods
 
+    def map_macro(self, name, module):
+        """The names Lean gives `name` once σ's module moves apply to the module in its macro scopes: Lean writes
+        the main module into every hygienic name, so a matcher or auxiliary built under hygiene in a moved
+        module changes name with it.  The embedded module is matched against the declaring module, then against
+        every moved module.  [name] when the name has no macro scopes or its module does not move."""
+        span = macro_module(name)
+        if span is None:
+            return [name]
+        emb = name[span[0]:span[1]]
+        for m in [module] + [k for s in self.steps for k in s.modules]:
+            if m and _plain(m) == emb:
+                return list(dict.fromkeys(name[:span[0]] + _plain(n) + name[span[1]:] for n in self.map_module(m)))
+        return [name]
+
     def map_external(self, name):
         cur, via = name, []
         for s in self.steps:
@@ -794,17 +832,40 @@ class _Engine:
                 pname = A.decls[pi]["name"]
                 if name.startswith(pname + "."):
                     pj = self.target(pi)
+                    # an entry of σ for the child itself (relocate writes them for names Lean derives from the
+                    # module) is checked against the derivation from the parent and must agree with it
+                    own = self.sigma.map(name, module)
+                    own = own if own["how"] in ("explicit", "proposed", "removed", "replaced") else None
                     if pj >= 0:
-                        cand = B.decls[pj]["name"] + name[len(pname):]
+                        # the parent's new name, then the child's own suffix, whose macro scopes name the module
+                        cands = [B.decls[pj]["name"] + sfx for sfx in self.sigma.map_macro(name[len(pname):], module)]
                         # a child realized on demand lives in the module that realized it, not always its parent's
                         mods = self.sigma.map_module(module)
                         if B.decls[pj]["module"] not in mods and A.decls[pi]["module"] == module:
                             mods = mods + [B.decls[pj]["module"]]
-                        j, extra = self._locate([cand], mods, True, i)
+                        if own is not None and own["name"] not in cands:
+                            jd, _ = self._locate(cands, mods, True, i)
+                            if own["name"] is not None or jd >= 0:
+                                return AMBIG, {"how": "parent", "parent": pname, "candidates": [
+                                    {"name": c, "by": "derived from the parent"} for c in cands] + [
+                                    {"name": own["name"], "by": "σ entry " + ", ".join(own["via"]),
+                                     **({"removal": own.get("reason")} if own["name"] is None else {})}],
+                                    "conflict": "σ names the generated child differently from the name Lean "
+                                                "derives from its parent's successor"}
+                            return REMOVED, {"how": "removed", "reason": own["reason"], "via": own["via"]}
+                        j, extra = self._locate(cands, mods, True, i)
                         info = {"how": "parent", "parent": pname}
+                        if cands != [B.decls[pj]["name"] + name[len(pname):]]:
+                            info["macro_scope_module"] = True
+                        if own is not None:
+                            info["via"] = own["via"]
                         if extra:
                             info.update(extra)
                         return j, info
+                    if own is not None and own["name"] is not None:
+                        j, extra = self._locate([own["name"]], own["modules"], "explicit", i)
+                        if j >= 0:
+                            return j, {"how": own["how"], "via": own["via"], "parent": pname, **(extra or {})}
                     return pj, {"how": "parent", "parent": pname, **{k: v for k, v in (self.info[pi] or {}).items()
                                                                      if k in ("reason", "diagnostic", "candidates", "module")}}
         m = PRIVATE.match(name)
@@ -815,7 +876,9 @@ class _Engine:
             mods = got["modules"] if got["explicit_module"] else self.sigma.map_module(module)
             # the module a private name embeds is the module that declares it
             owners = self.sigma.map_module(m.group(1)) if m.group(1) != module else mods
-            names = [f"_private.{o}.0.{got['name']}" for o in owners]
+            base = self.sigma.map_macro(got["name"], module) if got["how"] not in ("explicit", "proposed") \
+                else [got["name"]]
+            names = [f"_private.{o}.0.{b}" for o in owners for b in base]
             how = got["how"] if got["how"] != "identity" or names != [name] else "identity"
             j, extra = self._locate(names, mods, how == "explicit" and "explicit", i)
             info = {"how": "private" if how in ("identity", "module") and names != [name] else how, "via": got["via"]}
@@ -830,8 +893,11 @@ class _Engine:
         how = got["how"]
         loose = "explicit" if how in ("explicit", "proposed") and not got["explicit_module"] else \
             (how == "identity" and len(A.by_name[name]) == 1)
-        j, extra = self._locate([got["name"]], got["modules"], loose, i)
+        names = [got["name"]] if how in ("explicit", "proposed") else self.sigma.map_macro(got["name"], module)
+        j, extra = self._locate(names, got["modules"], loose, i)
         info = {"how": how, "via": got["via"]}
+        if names != [got["name"]]:
+            info["macro_scope_module"] = True
         if extra:
             info.update(extra)
         return j, info
@@ -1373,7 +1439,8 @@ def _run(A, B, sigma, cfg, result):
                       {"module": inf.get("module"), "diagnostic": inf.get("diagnostic"), "side": inf.get("side", "b")})
             rec["accounting"] = "unresolved"
         elif t == AMBIG:
-            unresolve(rec, "sigma_ambiguous", {"candidates": inf.get("candidates")})
+            unresolve(rec, "sigma_ambiguous", {"candidates": inf.get("candidates"),
+                                               **({"conflict": inf["conflict"]} if inf.get("conflict") else {})})
             rec["accounting"] = "unresolved"
         elif t == GONE:
             if i in ambiguous:
@@ -1532,8 +1599,8 @@ def _run(A, B, sigma, cfg, result):
                                + ("" if cfg["proposals"] != "verify" else " and did not verify as a rename"),
                                "proposed": rec.get("target")})
                     rec["accounting"] = "unresolved"
-        # artifacts take their parent's standing
-        if art:
+        # artifacts take their parent's standing, except where σ and the derivation disagree about the artifact
+        if art and not inf.get("conflict"):
             pk = A.resolve(d["parent"], i) if d["parent"] else None
             prec = records[pk] if pk is not None and pk >= 0 else None
             own_class = rec.pop("class", None)

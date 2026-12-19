@@ -144,7 +144,11 @@ gap) or the status *unresolved*. Unresolved always carries its kind: `extraction
 `observation_withheld`. It never counts as preservation or as loss. The engine decides sameness by name under σ:
 the skeleton digests must be equal and B's ordered constant list must be σ of A's, position by position. A reference
 retargeted to a different constant with the same structure is therefore a difference. Private names map with their
-module. Generated children (`own.kind == "generated"`) map with their parents. An `ambiguous` row's candidate
+module. Generated children (`own.kind == "generated"`) map with their parents. Lean writes the main module into
+a hygienic name (`SF.match_on_same_ctor._@.<Module>.<h>._hygCtx._hyg.81` from `deriving DecidableEq`), so the
+engine moves that module part with σ's module moves, for children and other names alike. A σ entry for a generated
+child must name what this derivation gives; if it names something else, or records a removal of a child that Lean
+regenerates, the child is `sigma_ambiguous` and lists both names. An `ambiguous` row's candidate
 parent is never used. On-demand components (matchers, equation lemmas) take their parent's standing. The defining
 context (statements and the definitions they use, through Cascade, stopping at `externals.jsonl`) and proof
 grounding are reported separately. A declaration whose own text is unchanged while its context changed is shown as
