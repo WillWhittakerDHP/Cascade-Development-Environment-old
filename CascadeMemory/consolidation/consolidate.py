@@ -1790,7 +1790,7 @@ def tried_before(T, build_id):
     for w, where in withdrawals():
         if (w["file"], w["name"], w.get("survivor")) not in out and basis_unchanged(w, build_id):
             out[(w["file"], w["name"], w.get("survivor"))] = dict(
-                where, why=" ".join(str((w.get("why") or {}).get("error") or "the engine took it back").split())[:300],
+                where, by="basis", why=" ".join(str((w.get("why") or {}).get("error") or "the engine took it back").split())[:300],
                 kind=(w.get("why") or {}).get("kind"), declaration=(w.get("why") or {}).get("declaration"),
                 predecessor=(w.get("why") or {}).get("predecessor"))
     return out
@@ -2008,7 +2008,9 @@ def rounds(a, cp, state, seeds, whole, identity):
         RUN["prefix"] = f"the survey before round {1 + max([r['n'] for r in state['rounds']] + [0])}: "
         sv = survey(T, seeds, whole, a, identity, carried=carried)
         if sv["merges"]:                            # no second attempt when what a withdrawal rested on is unchanged
-            set_tried_aside(sv, tried_before(T, identity["build_id"]))
+            # (only withdrawals with their basis: a round rolled back by a failed check or an engine that did not
+            # complete is not a finding about its merges, and stops as before when nothing changed)
+            set_tried_aside(sv, {k: v for k, v in tried_before(T, identity["build_id"]).items() if v.get("by") == "basis"})
         carried = sv["lookup"]                      # the stored index is asked once in a run
         RUN["prefix"] = ""
         seeds = set(sv["seeds"])

@@ -959,12 +959,10 @@ class RoutineTest(unittest.TestCase):
             kept = co.scratch() / "consolidate" / "apply" / "two" / "rounds" / "r2" / "ledger.two-r2.not-applied.json"
             self.assertTrue(kept.is_file())
             self.assertEqual(co.git("status", "--porcelain", "--", str(co.root)), "")
-            # the same plan on the same tree with the same tools would fail the same way: nothing is attempted, and
-            # the result is `blocked` with the merges counted as tried (decision 83), said at once
+            # the same plan on the same tree with the same tools would fail the same way: no progress, said at once
             code, doc = self.apply("--label", "two", "--resume")
-            self.assertEqual((code, doc["verdict"]), (12, "blocked"), doc)
-            self.assertIn("already tried", doc["reasons"][0])
-            self.assertEqual(len(co.checkpoint("two")["rounds"]), 2)
+            self.assertEqual((code, doc["verdict"]), (13, "stopped"), doc)
+            self.assertIn("no progress", doc["reasons"][0])
             self.assertEqual(co.read("T/G.lean"), FILES["T/G.lean"])
         finally:
             (co.tools / "migrate.py").write_text(real)
