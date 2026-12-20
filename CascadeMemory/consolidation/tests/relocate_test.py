@@ -398,6 +398,35 @@ class RelocationTest(unittest.TestCase):
         self.assertIn("Same (@K.h) (@K.h)", cmd)
         self.assertIn("Cascade.S.𝒜₁", cmd)
 
+    # σ apply on the real tree, first trial: opens that change meaning in a moved namespace, a namespace left
+    # holding only `example`s, `where` fields, `@` alternatives, a docstring after `variable`, deriving instances
+    def test_sigma_keeps_what_opens_and_fields_mean(self):
+        f = self.fixture(SCOPES2)
+        S = "CascadeMemory/Successor/"
+        sigma = spec(declarations={"Wc.N4": "Cascade.Wc.Ex.Four"},
+                     namespaces={"Q": "Cascade.Fm.Q", "W": "Cascade.W", "Pt": "Cascade.Pt", "Outer3": "Cascade.Outer3",
+                                 "Outer3.Inner3": "Cascade.Away3.Inner3", "Wc": "Cascade.Wc",
+                                 "Wc.N4": "Cascade.Wc.Ex.Four"})
+        res = f.apply(self.setup, sigma)
+        self.kept(res)
+        q, w, pt, nest, wc = (f.text(S + p) for p in ("F/Q.lean", "F/UseW.lean", "F/UsePt.lean", "F/Nest3.lean",
+                                                       "F/Wc.lean"))
+        # inside `Cascade.Fm.Q`, `open Fm` would find `Cascade.Fm`: written so that it still opens the root's `Fm`
+        self.assertIn("namespace Cascade.Fm.Q\nopen _root_.Fm\n", q)
+        # `W` keeps only an `example` after σ: no namespace is left to open by the old name
+        self.assertIn("open Cascade.W\n", w)
+        self.assertNotIn("open W ", w)
+        # a field in a `where` block and an `@` alternative keep their short names
+        self.assertIn("where\n  val := 1", pt)
+        self.assertIn("| @exc n => trivial", pt)
+        # the `variable` replayed after the reopen, without the docstring that follows it
+        self.assertIn("namespace Cascade.Away3.Inner3\nvariable (k : Nat)\n", nest)
+        self.assertEqual(nest.count("/-- the third -/"), 1)
+        # a `deriving` instance goes where its type is declared (the expansion predicts it; the batch certified)
+        decls = {(d["old"], d["new"]) for d in f.store.entries()[-1]["mapping"]["declarations"]}
+        self.assertIn(("Wc.instDecidableEqN4", "Cascade.Wc.Ex.instDecidableEqFour"), decls)
+        self.assertIn("Ex.Four", wc)
+
     # set-aside (lead's ruling 1): history, controls, pinned and tooling leave the population verbatim
     def test_set_aside_then_layout(self):
         f = self.fixture(SET_ASIDE, may_fail=("Old/Broken.lean",), compiled=COMPILED)
@@ -536,6 +565,21 @@ SCOPES = {
     "#exists H.h\ndef lit : Lean.Name := `H.h\nmacro \"hh\" : term => `(H.f + H.g)\ndef viaMacro : Nat := hh\n"
     "def Same {α : Sort _} (_ _ : α) : Prop := True\nexample : Same (@H.h) (@H.h) := trivial\n"
     "def twice : Nat := S.𝒜₁ + S.𝒜₁\n",
+}
+
+SCOPES2 = {
+    "CascadeMemory/Successor/F/Fm.lean": "namespace Fm\ndef Comp : Type := Nat\nend Fm\n",
+    "CascadeMemory/Successor/F/Q.lean": "import F.Fm\nnamespace Q\nopen Fm\ndef useC (x : Comp) : Comp := x\nend Q\n",
+    "CascadeMemory/Successor/F/W.lean": "namespace W\ndef w : Nat := 1\nexample : w = 1 := rfl\nend W\n",
+    "CascadeMemory/Successor/F/UseW.lean": "import F.W\nopen W\ndef w2 : Nat := w + 1\n",
+    "CascadeMemory/Successor/F/Pt.lean": "namespace Pt\nstructure P where\n  val : Nat\n"
+    "inductive St where\n  | exc (n : Nat)\n  | ok\nend Pt\n",
+    "CascadeMemory/Successor/F/UsePt.lean": "import F.Pt\ndef p : Pt.P where\n  val := 1\n"
+    "theorem t (s : Pt.St) : True := by\n  cases s with\n  | @exc n => trivial\n  | ok => trivial\n",
+    "CascadeMemory/Successor/F/Nest3.lean": "namespace Outer3\nvariable (k : Nat)\n/-- the third -/\n"
+    "def c3 : Nat := k\nnamespace Inner3\ndef b3 : Nat := k\nend Inner3\nend Outer3\n",
+    "CascadeMemory/Successor/F/Wc.lean": "namespace Wc\ninductive N4 | a | b\n  deriving DecidableEq\n"
+    "example : N4.a ≠ N4.b := by decide\nend Wc\n",
 }
 
 SET_ASIDE = dict(LEGACY)
