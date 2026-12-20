@@ -62,8 +62,13 @@ FINAL_SCHEMA = "CASCADE-FINAL-NAMES-1"
 EXIT = {"clean": 0, "actionable": 10, "incomplete": 11, "blocked": 12, "stopped": 13, "refused": 14,
         "usage": 2, "tool-failure": 3}                     # consolidate.py's, so the two read alike
 PRIVATE = re.compile(r"^_private\.(.+?)\.0\.(.+)$")
-IDENT_TOKEN = re.compile(r"(?:«[^»\n]+»|[A-Za-z_\u0370-\u03ff\u1f00-\u1fff\u2100-\u214f][A-Za-z0-9_'!?\u0370-\u03ff\u1f00-\u1fff\u2100-\u214f₀-₉ᵢ-ᵪ]*)"
-                         r"(?:\.(?:«[^»\n]+»|[A-Za-z_\u0370-\u03ff][A-Za-z0-9_'!?\u0370-\u03ff₀-₉]*))*")
+# Lean's identifier characters (`isIdFirst`, `isIdRest`): letter-like Greek (not λ, Π, Σ), Coptic, Greek Extended,
+# the Letterlike block and the mathematical script letters (`𝒜₁`), subscripts after the first character
+_ID_FIRST = "A-Za-z_\u03b1-\u03ba\u03bc-\u03c9\u0391-\u039f\u03a1\u03a2\u03a4-\u03a9\u03ca-\u03fb\u1f00-\u1ffe" \
+            "\u2100-\u214f\U0001d49c-\U0001d59f"
+_ID_REST = _ID_FIRST + "0-9'!?\u2080-\u2089\u2090-\u209c\u1d62-\u1d6a\u2c7c"
+_ID_COMP = f"(?:«[^»\\n]+»|[{_ID_FIRST}][{_ID_REST}]*)"
+IDENT_TOKEN = re.compile(_ID_COMP + r"(?:\." + _ID_COMP + ")*")
 TEXT_SUFFIXES = (".md", ".json", ".jsonl", ".py", ".toml", ".txt", ".yml", ".yaml", ".csv", ".tsv")
 RESIDUE_SKIP = (".git", ".lake", ".work", "node_modules", "__pycache__")
 HISTORY = ("ledger", "receipts", "returns", "RECOVERIES", "Pinned", "releases", "pins")   # left alone, listed apart
@@ -354,6 +359,14 @@ class Expansion:
                         if k > 0:
                             new_last = new_last[:k] + N + new_last[k + len(O):]
             new_ns = self.namespace(ns, r["module"]) if ns else ns
+            parent = r.get("parent")
+            if r["own"] == "generated" and parent and parent in by_name and \
+                    name_join(parts(unmangle(parent)[1])[:-1]) == ns:
+                # a `deriving` instance: Lean declares it beside its type, in the namespace the type's declaration
+                # is elaborated in (`inductive Examples.T … deriving DecidableEq` gives `Examples.instDecidableEqT`)
+                if parent not in self.new:
+                    self.new[parent], self.how[parent] = self._map(by_name[parent], explicit, by_name)
+                new_ns = name_join(parts(unmangle(self.new[parent])[1])[:-1])
             got = name_join(parts(new_ns) + [new_last]) if new_ns else new_last
             if got != base:
                 return got, "auto-named instance, predicted"
@@ -474,7 +487,10 @@ class Source:
         self.macro_lines = set()
         stack = []                  # [kind, name, full, line, name_span]
         in_macro = False
+        skip_to = -1                # the continuation lines of an open list, read with its first line
         for ln, raw in enumerate(self.lines):
+            if ln <= skip_to:
+                continue
             s = raw.strip()
             base = self.starts[ln]
             lead = len(raw) - len(raw.lstrip())
@@ -547,12 +563,60 @@ class Source:
                     elif mode == "renaming":
                         entry["renaming"].append(w)
                     k += 1
+                last = ln
+                if mode == "names":
+                    # an explicit list that goes on over the following lines: `open F (a b` / `  c d)`
+                    k2 = ln + 1
+                    while mode == "names" and k2 < len(self.lines):
+                        rest = self.lines[k2]
+                        if rest[:1].strip() and COMMAND.match(rest):
+                            break
+                        for t in re.finditer(r"\(|\)|[^\s()]+", rest):
+                            w = t.group(0)
+                            if mode == "names":
+                                if w == ")":
+                                    mode = "after"
+                                elif w != "(":
+                                    entry["names"].append(w)
+                            elif w == "in":
+                                if rest[t.end():].strip():
+                                    same_line = True
+                                else:
+                                    inline = True
+                                break
+                        last = k2
+                        k2 += 1
+                    if mode == "names":
+                        mode, last = "unclosed", ln       # left to the token rules, which refuse what they cannot do
+                    else:
+                        skip_to = last
+                elif mode == "ns" and not inline and not same_line and entry["spans"]:
+                    # namespaces that go on over the following indented lines: `open A B` / `  C`
+                    k2 = ln + 1
+                    while k2 < len(self.lines):
+                        rest = self.lines[k2]
+                        ws = rest.split()
+                        if not ws or not rest[:1].isspace():
+                            break
+                        tail_in = ws[-1] == "in"
+                        if not all(IDENT_TOKEN.fullmatch(w) and w not in KEYWORDS for w in (ws[:-1] if tail_in else ws)):
+                            break
+                        for t in IDENT_TOKEN.finditer(rest):
+                            if t.group(0) != "in":
+                                entry["spans"].append((self.starts[k2] + t.start(), self.starts[k2] + t.end(),
+                                                       t.group(0)))
+                        last = skip_to = k2
+                        k2 += 1
+                        if tail_in:
+                            inline = entry["inline"] = True
+                            break
+                entry["last"] = last
                 if same_line:
                     entry["inline"] = True
-                    entry["until"] = self._command_end(ln)
-                    entry["from"] = ln
+                    entry["until"] = self._command_end(last)
+                    entry["from"] = last
                 elif inline:
-                    nxt = ln + 1
+                    nxt = last + 1
                     while nxt < len(self.lines) and not self.lines[nxt].strip():
                         nxt += 1
                     entry["until"] = self._command_end(nxt)
@@ -594,7 +658,7 @@ class Source:
         """The open/export line whose explicit name list holds this offset, if any."""
         ln = self.line_of(off)
         for o in self.opens:
-            if o["line"] == ln and (o["names"] is not None or o["hiding"] or o["renaming"]):
+            if o["line"] <= ln <= o.get("last", o["line"]) and (o["names"] is not None or o["hiding"] or o["renaming"]):
                 return o
         return None
 
@@ -647,7 +711,12 @@ class Names:
                     got.add(self.full(c, module))
         return got
 
-    def resolve_ns(self, token, ns):
+    def resolve_ns(self, token, ns, opened=()):
+        """The namespaces `token` names in an `open`/`export` line: under each enclosing namespace prefix, at the
+        root, and (Lean's `resolveNamespaceUsingOpenDecls`) under each namespace already open there; `_root_.X`
+        at the root only."""
+        if token.startswith("_root_."):
+            return [token[len("_root_."):]] if token[len("_root_."):] in self.namespaces else []
         p = parts(ns) if ns else []
         out = []
         for i in range(len(p), 0, -1):
@@ -656,6 +725,10 @@ class Names:
                 out.append(c)
         if token in self.namespaces:
             out.append(token)
+        for o in opened:
+            c = o + "." + token
+            if c in self.namespaces and c not in out:
+                out.append(c)
         return out
 
 
@@ -740,6 +813,25 @@ class TreeState:
                 if r not in seen:
                     seen.add(r); todo.append(r)
         return seen
+
+
+_FOUNDATION_DECLS = {}
+
+
+def foundation_decls():
+    """Every declaration the compiled foundation's own modules make (their `.ilean` files), or None without one."""
+    try:
+        _, paths, foundation, _ = tree.lean_env()
+    except SystemExit:
+        return None
+    lib = pathlib.Path(paths[0])
+    key = (str(lib), foundation.get("build_id"))
+    if key not in _FOUNDATION_DECLS:
+        names = set()
+        for p in sorted(lib.rglob("*.ilean")):
+            names.update(json.loads(p.read_text(encoding="utf-8")).get("decls", {}))
+        _FOUNDATION_DECLS[key] = names
+    return _FOUNDATION_DECLS[key]
 
 
 def lean_ready():
@@ -887,34 +979,75 @@ class Planner:
         # the resolution model over σ(A) and the rest of the dumped population
         old_known = {r["name"] for r in self.known_rows}
         for consts in self.sites.values():          # and every constant the reference data names (Init, Mathlib, ...)
-            old_known.update(consts)
+            # but an `example`'s elaboration name (`…._example`): it never enters the environment, and would keep
+            # an emptied namespace alive in the model
+            old_known.update(c for c in consts if parts(unmangle(c)[1])[-1:] != ["_example"])
+        # and every declaration of the foundation: a namespace σ moves a file into (`Cascade.Bracket.…`) can hold
+        # one that captures a name written short (`forall_iff`), though nothing in the tree names it
+        found = foundation_decls()
+        if found is None:
+            self.notes.append("the foundation build was not found: names only it declares are not in the model")
+        old_known.update(n for n in found or () if parts(unmangle(n)[1])[-1:] != ["_example"])
         mine = {r["name"] for r in self.rows}
         kept = {r["name"] for r in self.known_rows if r["module"] in self.fixed_modules}   # a fixed copy keeps its name
         new_known = {n for n in old_known if n not in mine} | kept | set(ex.new.values())
         self.old_names, self.new_names = Names(old_known), Names(new_known)
+        # namespaces declared outside the dumped population (Init, Mathlib, the foundation): always seen
+        self.external_ns = namespaces_of(old_known - {r["name"] for r in self.known_rows})
         # names σ introduces can capture an unchanged reference written short (`open` shadowing): every site whose
         # last component a new name ends with is checked again
         self.capture = {parts(unmangle(n)[1])[-1] for n in set(self.changed.values()) - old_known}
         # where each namespace's members go: the namespaces an `open` of it must name afterwards
-        self.ns_image = {}
+        self.ns_image, self.ns_image_by = {}, {}
         for r in self.rows:
             ps, nps = parts(unmangle(r["name"])[1]), parts(unmangle(ex.new[r["name"]])[1])
             for i in range(1, len(ps)):
                 suffix = ps[i:]
-                self.ns_image.setdefault(name_join(ps[:i]), set()).add(
-                    name_join(nps[:-len(suffix)]) if len(nps) > len(suffix) and nps[-len(suffix):] == suffix else None)
+                img = name_join(nps[:-len(suffix)]) if len(nps) > len(suffix) and nps[-len(suffix):] == suffix else None
+                self.ns_image.setdefault(name_join(ps[:i]), set()).add(img)
+                self.ns_image_by.setdefault(name_join(ps[:i]), {}).setdefault(img, set()).add(r["module"])
+        self.mod_rel = {st.module_of(rel): rel for rel in st.g}
+        self._seen_cache = {}
         self.emptied = {F for F, img in self.ns_image.items() if F not in self.new_names.namespaces and img - {F, None}}
         self.scope_words = {parts(F)[-1] for F in self.emptied} | {parts(old)[-1] for old, _ in ex.ns_rules} | \
             {parts(old)[-1] for rules in ex.file_rules.values() for old, _ in rules}
         self.handled = {}
         self.edits = {}
         self.touched = set()
+        self.root_written = {}
         for rel in sorted(st.g):
             if rel not in st.fixed:
                 self._file(rel)
+        self._derived_beside_root_written()
         self._aliases()
         self._unread()
         self.elapsed = round(time.time() - t0, 2)
+
+    def _derived_beside_root_written(self):
+        """A type declared by its full name from the root (`inductive _root_.N.T … deriving Repr`, written so
+        because its new name is outside the namespace it is declared in): Lean declares the `deriving` instances in
+        the namespace of the declaration's context, not the type's.  The expansion predicted the type's; corrected
+        here, with everything generated under the instance."""
+        ex = self.ex
+        fixed = 0
+        for r in self.rows:
+            par = r.get("parent")
+            if r["own"] != "generated" or par not in self.root_written or r["kind"] != "instance" or \
+                    not ex.how.get(r["name"], "").startswith("auto-named instance") or unmangle(r["name"])[0]:
+                continue
+            was = ex.new[r["name"]]
+            ctx = self.root_written[par]
+            now = name_join((parts(ctx) if ctx else []) + parts(was)[-1:])
+            if now == was:
+                continue
+            for x in self.rows:
+                y = ex.new[x["name"]]
+                if y == was or y.startswith(was + "."):
+                    ex.new[x["name"]] = now + y[len(was):]
+            ex.how[r["name"]] += "; a deriving instance of a type declared from the root"
+            fixed += 1
+        if fixed:
+            self.changed = ex.changed()
 
     def _unread(self):
         """Modules of A that did not compile have no facts.  The engine may leave them out of the comparison
@@ -1064,7 +1197,7 @@ class Planner:
                            fixed_copy=len(s) > 6 and s[6] in self.fixed_modules and c in self.changed)
         # docstring and comment mentions
         self._comments(rel, src, edits)
-        self._unresolved_tokens(rel, src, consts)
+        self._unresolved_tokens(rel, src, consts, edits)
         edits = self._merge(rel, edits)
         if edits or rel in self.file_moves:
             self.edits[rel] = edits
@@ -1112,9 +1245,52 @@ class Planner:
         nt = self.ex.namespace(t, module)
         if nt != t:
             return [nt]
-        if t in self.emptied:
-            return sorted(x for x in self.ns_image[t] if x and x != t)
+        if t in self.emptied or t in self.ns_image_by and not self._ns_visible(t, module):
+            # emptied, or emptied as far as this file can see (what is left of it is in modules it does not
+            # import): only where the file can see a member, since Lean knows a namespace only by the
+            # declarations imported
+            seen = self._seen_modules(module)
+            return sorted(x for x, mods in self.ns_image_by[t].items() if x and x != t and (seen is None or mods & seen))
         return []
+
+    def _vanished(self, t, module):
+        """The namespace `t` is gone after σ and nothing takes its place: no rule renames it, no declaration is left
+        under it, and its members' new names do not keep their place under any namespace (all renamed)."""
+        return self.ex.namespace(t, module) == t and t not in self.new_names.namespaces and \
+            t in self.ns_image_by and not self._open_new(t, module)
+
+    def _ns_visible(self, ns, module):
+        """Whether `module`'s file sees the namespace `ns` after σ: some declaration under it (by its new name) is in a
+        module it imports, or in its own; a namespace no dumped module declares (Init, Mathlib, …) is taken as seen."""
+        if not hasattr(self, "_ns_mods"):
+            self._ns_mods = {}
+            for r in self.known_rows:
+                n = self.ex.new.get(r["name"], r["name"])
+                ps = parts(unmangle(n)[1])
+                for i in range(1, len(ps)):
+                    self._ns_mods.setdefault(name_join(ps[:i]), set()).add(r["module"])
+        if ns in self.external_ns:
+            return True
+        mods = self._ns_mods.get(ns)
+        seen = self._seen_modules(module)
+        return mods is None or seen is None or bool(mods & seen)
+
+    def _seen_modules(self, module):
+        """The modules `module`'s file imports, directly or not, and its own (None when the file is unknown)."""
+        if module in self._seen_cache:
+            return self._seen_cache[module]
+        rel = self.mod_rel.get(module)
+        if rel is None:
+            return None
+        seen, todo = {rel}, [rel]
+        while todo:
+            for d in self.state.g.get(todo.pop(), ()):
+                if d not in seen:
+                    seen.add(d)
+                    todo.append(d)
+        out = {self.state.module_of(r) for r in seen}
+        self._seen_cache[module] = out
+        return out
 
     def _ns_of_open(self, names, src_ns, new=False, module=None):
         """The namespaces an open line opens, as the old text resolves them; after the change, those namespaces'
@@ -1136,7 +1312,7 @@ class Planner:
         ex = self.ex
         module = self.state.module_of(rel)
         changed = False
-        new_full = {}
+        new_full, new_rel = {}, {}
         for b in sorted(src.blocks + src.unclosed, key=lambda b: b["line"]):
             if b["kind"] != "namespace":
                 continue
@@ -1146,14 +1322,22 @@ class Planner:
             nf = ex.namespace(full, module)
             no = new_full.get(outer, ex.namespace(outer, module) if outer else "")
             new_full[full] = nf
+            new_rel[(b["line"])] = b["name"]
             if nf == full and no == outer:
                 continue
             if no and not under(nf, no) or nf == no:
-                self._undecided(rel, src, b["name_span"][0], b["name_span"][1], full,
-                                f"namespace {full} becomes {nf}, outside its enclosing namespace {no or '(root)'}",
-                                blocking=True)
+                why = self._reopen(rel, src, b, nf, module, new_rel, edits)
+                if why is None:
+                    new_rel[b["line"]] = nf
+                    new_rel.setdefault("reopened", set()).add(b["line"])
+                    changed = True
+                else:
+                    self._undecided(rel, src, b["name_span"][0], b["name_span"][1], full,
+                                    f"namespace {full} becomes {nf}, outside its enclosing namespace {no or '(root)'}"
+                                    f" ({why})", blocking=True)
                 continue
             rel_name = nf[len(no) + 1:] if no else nf
+            new_rel[b["line"]] = rel_name
             if rel_name != b["name"]:
                 edits.append((b["name_span"][0], b["name_span"][1], rel_name, "namespace"))
                 if b.get("end_span"):
@@ -1165,17 +1349,48 @@ class Planner:
                 if got:
                     changed = True
                     continue
+            if o["kind"] == "open" and o["names"] is None and not o["hiding"] and not o["renaming"]:
+                gone = [(a, b) for a, b, tok in o["spans"]
+                        if (lambda ts: ts and all(self._vanished(t, module) for t in ts))(
+                            self.old_names.resolve_ns(tok, o["ns"], self._opened(src, o)))]
+                if gone:
+                    changed = True
+                    if len(gone) == len(o["spans"]) and o["inline"] and o.get("from") == o.get("last", o["line"]):
+                        self._undecided(rel, src, gone[0][0], gone[-1][1], "", "`open … in` a term on one line, "
+                                        "whose namespaces are all gone", blocking=True)
+                        continue
+                    if len(gone) == len(o["spans"]):
+                        # every namespace the line opens is gone (its members renamed, none left): the line goes
+                        a0 = src.starts[o["line"]]
+                        last = o.get("last", o["line"])
+                        b0 = src.starts[last + 1] if last + 1 < len(src.starts) else len(src.text)
+                        edits.append((a0, b0, "", "open (its namespaces are gone)"))
+                        self.handled.setdefault(rel, []).append((a0, b0))
+                        continue
+                    for a, b in gone:
+                        a1 = a
+                        while a1 > 0 and src.text[a1 - 1] in " \t":
+                            a1 -= 1
+                        edits.append((a1, b, "", "open (its namespace is gone)"))
             for a, b, tok in o["spans"]:
-                targets = self.old_names.resolve_ns(tok, o["ns"])
+                targets = self.old_names.resolve_ns(tok, o["ns"], self._opened(src, o))
+                if targets and all(self._vanished(t, module) for t in targets) and o["kind"] == "open" and \
+                        o["names"] is None and not o["hiding"] and not o["renaming"]:
+                    continue
                 new_for = {t: self._open_new(t, module) for t in targets}
                 if not any(new_for.values()):
                     if o["ns"] and ex.namespace(o["ns"], module) != o["ns"]:
                         changed = True          # its context moved: the references below are rechecked
+                    if self._open_recheck(rel, src, o, a, b, tok, module, edits):
+                        changed = True
                     continue
                 changed = True
                 nctx = ex.namespace(o["ns"], module) if o["ns"] else ""
-                forms = [self._ns_form(nt, nctx) for nt in sorted({x for v in new_for.values() for x in v})]
-                if any(t in self.new_names.namespaces for t in targets) and o["names"] is None:
+                opened_new = self._opened_new(src, o, module)
+                forms = [self._ns_form(nt, nctx, opened_new, o["names"] is not None)
+                         for nt in sorted({x for v in new_for.values() for x in v})]
+                if any(t in self.new_names.namespaces and self._ns_visible(t, module) for t in targets) and \
+                        o["names"] is None:
                     forms = [tok] + forms     # the old namespace still has members (outside σ): keep it open
                 if o["names"] is not None and len(forms) > 1:
                     self._undecided(rel, src, a, b, tok, "an explicit open list over a namespace that splits",
@@ -1184,6 +1399,218 @@ class Planner:
                 edits.append((a, b, " ".join(forms), "open"))
         return changed
 
+    @staticmethod
+    def _open_effect(names, tok, ctx, opened):
+        """What `open tok` opens in `ctx`: Lean takes the innermost scope match and every match under an open
+        namespace."""
+        got = names.resolve_ns(tok, ctx)
+        out = got[:1]
+        for o in opened:
+            c = o + "." + tok
+            if c in names.namespaces and c not in out:
+                out.append(c)
+        return set(out)
+
+    def _open_recheck(self, rel, src, o, a, b, tok, module, edits):
+        """An open token whose own targets σ leaves alone, in a namespace σ moves: in the new context the token
+        may name another namespace (`open Form` inside `Cascade.Form.…` finds `Cascade.Form` first).  Write it so
+        that it opens what it opened before."""
+        if tok.startswith("_root_."):
+            return False
+        was = self._open_effect(self.old_names, tok, o["ns"], self._opened(src, o))
+        if not was or was & self.emptied or any(not self._ns_visible(t, module) for t in was):
+            return False
+        nctx = self.ex.namespace(o["ns"], module) if o["ns"] else ""
+        opened_new = self._opened_new(src, o, module)
+        if self._open_effect(self.new_names, tok, nctx, opened_new) == was:
+            return False
+        forms = []
+        for nt in sorted(was):
+            f = self._ns_form(nt, nctx, opened_new, o["names"] is not None)
+            if self._open_effect(self.new_names, f, nctx, opened_new) != {nt}:
+                f = "_root_." + nt
+            forms.append(f)
+        if o["names"] is not None and len(forms) > 1:
+            self._undecided(rel, src, a, b, tok, "an explicit open list whose namespace now resolves otherwise",
+                            blocking=True)
+            return False
+        edits.append((a, b, " ".join(forms), "open"))
+        return True
+
+    SCOPE_REPLAY = re.compile(r"^(?:universe|set_option)\b")
+    SCOPE_OTHER = re.compile(r"^(?:include|omit|export|local|scoped|attribute|notation|infix|infixl|infixr|"
+                             r"prefix|postfix|macro|syntax)\b")
+
+    def _reopen(self, rel, src, b, nf, module, new_rel, edits):
+        """A namespace σ sends outside the namespace that encloses it in the file: close the enclosing namespaces
+        and sections before it and reopen them after it, `namespace NF` … `end NF` between.  The lines in force at
+        each enclosing level are repeated, inside NF and where the levels are reopened: `open` by the full new
+        names of what it opened (an explicit list grouped by where its names went), `variable` with each name
+        written as it resolves in the context it is repeated in, `universe` and `set_option` as written; a
+        section is reopened as it was opened (`noncomputable section`).  None when done, else why not."""
+        if not b.get("end_span") or b.get("end") is None:
+            return "it is not closed"
+        allb = src.blocks + [dict(u, end=None) for u in src.unclosed]
+        enc = sorted((e for e in allb if e["line"] < b["line"] and (e.get("end") is None or e["end"] > b["end"])),
+                     key=lambda e: e["line"])
+        if not enc:
+            return "nothing encloses it"
+        if any(e["line"] in new_rel.get("reopened", ()) for e in enc):
+            return "an enclosing namespace is itself reopened"
+        if any(e["kind"] == "section" and e.get("end") is None for e in enc):
+            return "an unclosed section encloses it"
+        new_module = self.module_map.get(module, module)
+        closed = [c for c in allb if c["line"] > enc[0]["line"] and c.get("end") is not None and c["end"] < b["line"]]
+        opens_at = {o["line"]: o for o in src.opens}
+        skip = set()
+        for o in src.opens:
+            skip.update(range(o["line"] + 1, o.get("last", o["line"]) + 1))
+        items = []                  # (level, kind, payload)
+        ln = enc[0]["line"] + 1
+        while ln < b["line"]:
+            level = max(i for i, e in enumerate(enc) if e["line"] < ln)
+            if ln in skip or any(c["line"] <= ln <= c["end"] for c in closed) or any(e["line"] == ln for e in enc):
+                ln += 1
+                continue
+            raw = src.lines[ln]
+            t = raw.strip()
+            if not t or raw[:1].isspace():
+                ln += 1
+                continue
+            if ln in opens_at:
+                o = opens_at[ln]
+                if not o["inline"]:
+                    if o["kind"] != "open" or o["hiding"] or o["renaming"]:
+                        return "an export, or an open with hiding or renaming, in force"
+                    if self._open_replay(src, o, module) is None:
+                        return f"an open line the model cannot repeat in force (line {ln + 1})"
+                    items.append((level, "open", o))
+            elif t.startswith("variable") and re.match(r"variable\b", t):
+                stop = ln + 1                   # its continuation lines: indented code, up to a blank or a command
+                while stop < len(src.lines) and src.lines[stop].strip() and src.lines[stop][:1].isspace():
+                    stop += 1
+                items.append((level, "variable", (src.starts[ln], src.starts[stop] if stop < len(src.starts)
+                                                  else len(src.text), src.context(src.starts[ln])[1])))
+                ln = stop
+                continue
+            elif self.SCOPE_REPLAY.match(t):
+                if not re.search(r"\sin(\s|$)", t):
+                    items.append((level, "text", t))
+            elif self.SCOPE_OTHER.match(t):
+                return f"`{t.split()[0]}` in force at the enclosing level"
+            ln += 1
+
+        def render(level_ctx):
+            out = {}
+            for level, kind, payload in items:
+                if kind == "text":
+                    out.setdefault(level, []).append(payload)
+                    continue
+                if kind == "open":
+                    out.setdefault(level, []).extend(self._open_replay(src, payload, module, level_ctx(level)))
+                    continue
+                txt = self._variable_text(rel, src, payload, level_ctx(level), module, new_module)
+                if txt is None:
+                    return None
+                out.setdefault(level, []).append(txt)
+            return out
+
+        nfw = join(parts(nf))
+        inside = render(lambda level: nf)
+        outside = render(lambda level: self.ex.namespace(enc[level]["full"], module) if enc[level]["full"] else "")
+        if inside is None or outside is None:
+            return "a `variable` line whose names the model cannot write in the new context"
+        heads = [("namespace " + new_rel.get(e["line"], e["name"])) if e["kind"] == "namespace"
+                 else src.lines[e["line"]].strip() for e in enc]
+        ends = [("end " + new_rel.get(e["line"], e["name"])) if e["kind"] == "namespace"
+                else ("end " + e["name"] if e["name"] else "end") for e in enc]
+        sections = [i for i, e in enumerate(enc) if e["kind"] == "section"]
+        open_nf = [f"namespace {nfw}"]
+        for i in range(len(enc)):
+            if i in sections:
+                open_nf.append(heads[i])
+            open_nf += inside.get(i, [])
+        close_nf = [ends[i] for i in reversed(sections)] + [f"end {nfw}"]
+        reopen = []
+        for i in range(len(enc)):
+            reopen.append(heads[i])
+            reopen += outside.get(i, [])
+        ns_line, end_line = src.line_of(b["name_span"][0]), b["end"]
+        ns_kw = src.starts[ns_line] + (len(src.lines[ns_line]) - len(src.lines[ns_line].lstrip()))
+        end_kw = src.starts[end_line] + (len(src.lines[end_line]) - len(src.lines[end_line].lstrip()))
+        if not src.text[ns_kw:].startswith("namespace") or not src.text[end_kw:].startswith("end"):
+            return "its namespace or end line is not plain"
+        edits.append((ns_kw, b["name_span"][1], "\n".join(list(reversed(ends)) + open_nf),
+                      "namespace (reopened outside)"))
+        edits.append((end_kw, b["end_span"][1], "\n".join(close_nf + reopen), "end (reopened outside)"))
+        return None
+
+    def _open_replay(self, src, o, module, ctx=None):
+        """An `open` line in force, as lines that open the same things by their full new names, or None.  In `ctx`,
+        a full name a namespace prefix would capture (`Form` inside `Cascade.Form.…`) is written from the root."""
+        def absn(x):
+            got = self.new_names.resolve_ns(x, ctx) if ctx is not None else [x]
+            return join(parts(x)) if not got or got[0] == x else "_root_." + join(parts(x))
+        targets = []
+        for _, _, tok in o["spans"]:
+            got = self.old_names.resolve_ns(tok, o["ns"], self._opened(src, o))
+            if not got:
+                return None
+            for t0 in got:
+                if self._vanished(t0, module):
+                    continue
+                nt = self._open_new(t0, module) or [t0]
+                if t0 in self.new_names.namespaces and t0 not in nt and self._ns_visible(t0, module):
+                    nt = [t0] + nt
+                targets += [x for x in nt if x not in targets]
+        kw = "open scoped " if o["scoped"] else "open "
+        if o["names"] is None:
+            return [kw + " ".join(absn(x) for x in targets)] if targets else []
+        if len(o["spans"]) != 1:
+            return None
+        t = (self.old_names.resolve_ns(o["spans"][0][2], o["ns"], self._opened(src, o)) or [None])[0]
+        groups, order = {}, []
+        for w in o["names"]:
+            c = name_join(parts(t) + parts(w))
+            if c in self.changed and not unmangle(c)[0]:
+                n = parts(self.changed[c])
+                ns_new, last = name_join(n[:-len(parts(w))]), join(n[-len(parts(w)):])
+            elif c in self.old_names.public:
+                ns_new, last = self.ex.namespace(t, module), w
+            else:
+                return None
+            if ns_new not in groups:
+                order.append(ns_new)
+            groups.setdefault(ns_new, []).append(last)
+        return [f"{kw}{absn(ns)} ({' '.join(groups[ns])})" for ns in order]
+
+    def _variable_text(self, rel, src, span, ctx, module, new_module):
+        """A `variable` command's text with each name it writes as that name resolves in the context `ctx` (σ's
+        image of the constant it named), or None when a name cannot be placed."""
+        a0, b0, opens = span
+        text = src.text[a0:b0].rstrip()
+        reps = []
+        for c, ss in self.sites.get(rel, {}).items():
+            for s in ss:
+                a, b = src.offset(s[1], s[2]), src.offset(s[3], s[4])
+                if not (a0 <= a < a0 + len(text)) or s[0] != "use":
+                    continue
+                w = src.text[a:b]
+                if w[:1] == "@":
+                    a, w = a + 1, w[1:]
+                if not IDENT_TOKEN.fullmatch(w):
+                    continue
+                target = self.ex.new.get(c, c)
+                got = self.new_names.resolve(w, ctx, opens, new_module,
+                                             self._ns_of_open(self.new_names, ctx, True, module))
+                if got == {target}:
+                    continue
+                reps.append((a - a0, b - a0 if b - a0 <= len(text) else len(text),
+                             self._form(target, ctx, opens, new_module, set(), w, module)))
+        for a, b, nw in sorted(reps, reverse=True):
+            text = text[:a] + nw + text[b:]
+        return text
+
     def _open_list(self, rel, src, o, module, edits):
         """`open F (a b c)` (or `export`) where σ sends the listed names to more than one namespace, or renames one:
         one line per namespace they go to, each naming its members, from the names the list resolves to.  Returns
@@ -1191,7 +1618,7 @@ class Planner:
         if len(o["spans"]) != 1 or o["hiding"] or o["renaming"] or o["scoped"]:
             return None
         a0, b0, tok = o["spans"][0]
-        targets = self.old_names.resolve_ns(tok, o["ns"])
+        targets = self.old_names.resolve_ns(tok, o["ns"], self._opened(src, o))
         if len(targets) != 1:
             return None
         t = targets[0]
@@ -1214,7 +1641,8 @@ class Planner:
             return None
         line = src.lines[o["line"]]
         start = src.starts[o["line"]] + (len(line) - len(line.lstrip()))
-        close = src.code.find(")", b0, src.starts[o["line"] + 1] if o["line"] + 1 < len(src.starts) else len(src.code))
+        last = o.get("last", o["line"])
+        close = src.code.find(")", b0, src.starts[last + 1] if last + 1 < len(src.starts) else len(src.code))
         if not src.text[start:].startswith(o["kind"]) or close < 0:
             self._undecided(rel, src, a0, b0, tok, "an open list over a namespace σ splits, not on one line",
                             blocking=True)
@@ -1222,20 +1650,51 @@ class Planner:
         nctx = self.ex.namespace(o["ns"], module) if o["ns"] else ""
         indent = line[:len(line) - len(line.lstrip())]
         sep = (" in\n" if o["inline"] else "\n") + indent
-        text = sep.join(f"{o['kind']} {tok if ns == t else self._ns_form(ns, nctx)} ({' '.join(groups[ns])})"
+        opened_new = self._opened_new(src, o, module)
+        text = sep.join(f"{o['kind']} {tok if ns == t else self._ns_form(ns, nctx, opened_new, True)} "
+                        f"({' '.join(groups[ns])})"
                         for ns in order)
         edits.append((start, close + 1, text, "open list"))
         self.handled.setdefault(rel, []).append((start, close + 1))
         return True
 
-    def _ns_form(self, nt, ctx):
+    def _opened(self, src, o):
+        """The namespaces open where the open/export line `o` stands (by the lines before it), as the old text
+        resolves them."""
+        out = []
+        for p in src.context(src.starts[o["line"]])[1]:
+            # only a plain `open X` opens X for namespace resolution (Lean's `OpenDecl.simple ns []`); not
+            # `open X (a)`, `open X hiding a`, `open X renaming …`, nor `export`
+            if p is not o and p["line"] < o["line"] and p["kind"] == "open" and p["names"] is None \
+                    and not p["renaming"] and not p["hiding"]:
+                for _, _, tok in p["spans"]:
+                    out += self.old_names.resolve_ns(tok, p["ns"])
+        return out
+
+    def _ns_form(self, nt, ctx, opened=(), explicit=False):
+        """The shortest way to write the namespace `nt` in an open line in `ctx`, with `opened` (new names) already
+        open there.  Lean takes the innermost scope match and every open namespace's match: with an explicit
+        list, two of these (even the same namespace twice) make the names ambiguous."""
         ps = parts(nt)
         for i in range(len(ps) - 1, -1, -1):
             cand = join(ps[i:])
             got = self.new_names.resolve_ns(cand, ctx)
-            if got[:1] == [nt] and len(set(got)) == 1:
+            via = [o + "." + cand for o in opened if o + "." + cand in self.new_names.namespaces]
+            hits = got[:1] + via
+            if got[:1] == [nt] and len(set(got)) == 1 and set(hits) == {nt} and (not explicit or len(hits) == 1):
+                return cand
+            if not got and via and set(via) == {nt} and (not explicit or len(via) == 1):
                 return cand
         return nt
+
+    def _opened_new(self, src, o, module):
+        """The namespaces open where `o` stands, by their new names."""
+        out = []
+        for t in self._opened(src, o):
+            for x in (self._open_new(t, module) or [t]):
+                if x not in out:
+                    out.append(x)
+        return out
 
     def _undecided(self, rel, src, a, b, const, why, blocking=True):
         ln = src.line_of(a)
@@ -1256,9 +1715,23 @@ class Planner:
             return
         if w[:1] in ".@" and IDENT_TOKEN.fullmatch(w[1:]) and kind == "use":
             a, w = a + 1, w[1:]               # `.ask`, `@foo`: the range includes the dot or the `@`
+        if not IDENT_TOKEN.fullmatch(w) and kind == "use":
+            # a range wider than a name: an argument of a macro (`(@foo)`), or notation, or an instance found by
+            # synthesis (`inferInstanceAs (DecidableEq V)`).  The name is edited where it is written, and only there;
+            # where no token of the range writes it, nothing here names it.
+            tail = parts(unmangle(c)[1])
+            hits = [m for m in IDENT_TOKEN.finditer(w)
+                    if (m.start() == 0 or w[m.start() - 1] != ".") and len(parts(m.group(0))) <= len(tail)
+                    and parts(m.group(0)) == tail[len(tail) - len(parts(m.group(0))):]]
+            if not hits:
+                return
+            if len(hits) > 1:
+                if changed:
+                    self._undecided(rel, src, a, b, c, "the site is notation or syntax that writes the name more "
+                                    "than once", blocking=True)
+                return
+            a, b, w = a + hits[0].start(), a + hits[0].end(), hits[0].group(0)
         if not IDENT_TOKEN.fullmatch(w):
-            if changed and kind == "use":
-                self._undecided(rel, src, a, b, c, "the site is notation or syntax, not an identifier", blocking=True)
             return
         new_ns, opens = self._new_context(src, a, module)
         if kind == "def":
@@ -1267,7 +1740,7 @@ class Planner:
         # an `open X (f)` / `export X (f)` list, `hiding`, `renaming`: relative to the line's namespace
         o = src.in_open_list(a)
         if o is not None:
-            tgt_ns = [self.ex.namespace(t, module) for _, _, tok in o["spans"] for t in self.old_names.resolve_ns(tok, o["ns"])]
+            tgt_ns = [self.ex.namespace(t, module) for _, _, tok in o["spans"] for t in self.old_names.resolve_ns(tok, o["ns"], self._opened(src, o))]
             for t in tgt_ns:
                 if under(target, t) and len(parts(target)) == len(parts(t)) + len(parts(w)):
                     nw = join(parts(target)[len(parts(t)):])          # `Run.cons` in `open H (Run Run.cons)`
@@ -1279,9 +1752,19 @@ class Planner:
                                 "namespace that line opens", blocking=True)
             return
         ps_c = parts(unmangle(c)[1])
-        prev = src.code[:a].rstrip()[-1:]
+        prev = src.code[:a].rstrip().rstrip("@").rstrip()[-1:]          # `| @exc n …`: an alternative too
+        if prev == "|" and re.search(r"\{[^{}|]*\|\s*@?\s*$", src.code[max(0, a - 300):a]):
+            prev = ""                   # `{d | Reach …}`: set-builder notation, not an alternative
         local_field = container and unmangle(container)[1] == name_join(ps_c[:-1])
-        if len(parts(w)) == 1 and w == ps_c[-1] and (prev == "|" or local_field):
+        line_end = src.code.find("\n", b)
+        rest = src.code[b:line_end if line_end >= 0 else len(src.code)]
+        nxt = src.code[line_end + 1:line_end + 200].lstrip()[:1] if line_end >= 0 else ""
+        lead0 = src.code[src.starts[src.line_of(a)]:a]
+        # a field of a structure instance written in a `where` block: first on its line, after a line that does not
+        # end in an operator, followed by binders and `:=`, or by alternatives on the next lines (`read\n  | …`)
+        where_field = not lead0.strip() and src.code[:a].rstrip()[-1:] not in tuple("=∧∨+-*/→↔<>≤≥(:|&∘•×⊆⊂∈∪∩") \
+            and (re.match(r"[^:=()]*:=", rest) is not None or not rest.strip() and nxt == "|")
+        if len(parts(w)) == 1 and w == ps_c[-1] and (prev == "|" or local_field or where_field):
             # an alternative name (`induction … with | stop`, a match arm) or a field named inside its own
             # structure: written by its last component, whatever the namespace
             nt = parts(unmangle(target)[1])
@@ -1294,7 +1777,12 @@ class Planner:
             return
         before = src.text[a - 1] if a > 0 else ""
         after = src.code[b:b + 4].lstrip()
-        if before == "." or after.startswith(":=") and len(parts(w)) == 1:
+        lead = src.code[src.starts[src.line_of(a)]:a]
+        # a structure-instance field: `{ f := …`, `, f := …`, `{ s with f := …`, or first on its line (`where`); not
+        # a name in a type or a term before the `:=` of a definition (`def f : Flags := …`, `Set C := …`)
+        field_position = re.search(r"(?:[{,]|\bwith)\s*$", lead) is not None or \
+            not lead.strip() and src.code[:a].rstrip()[-1:] not in tuple("=∧∨+-*/→↔<>≤≥(:|&∘•×⊆⊂∈∪∩")
+        if before == "." or after.startswith(":=") and len(parts(w)) == 1 and field_position:
             # generalized field notation, a leading dot, or a structure-instance field (one component; a dotted
             # name before `:=` ends a declaration's type): resolved by the type
             ps, ws = parts(c), parts(w)
@@ -1362,6 +1850,8 @@ class Planner:
             nw = tb
         else:
             nw = "_root_." + tb
+        if nw.startswith("_root_."):
+            self.root_written[c] = new_ns      # Lean declares its `deriving` instances in `new_ns` itself
         if nw != w:
             edits.append((a, b, nw, "declaration"))
 
@@ -1398,17 +1888,27 @@ class Planner:
             nm = m.group(1).strip()
             if nm in self.changed and not unmangle(nm)[0]:
                 edits.append((a, m.end(1), self.changed[nm], "docstring"))
-        for old in self.changed:
-            if unmangle(old)[0] or len(parts(old)) < 2:
+        if getattr(self, "_mentionable", None) is None:
+            self._mentionable = {old for old in self.changed if not unmangle(old)[0] and len(parts(old)) >= 2}
+        for m in IDENT_TOKEN.finditer(src.text):
+            tok = m.group(0)
+            if "." not in tok:
                 continue
-            for m in re.finditer(re.escape(old) + r"(?![A-Za-z0-9_'.])", src.text):
-                if src.code[m.start():m.end()] != old and src.text[m.start() - 1:m.start()] != "`":
-                    self.notes.append({"file": self.state.repo_rel(rel), "line": src.line_of(m.start()) + 1,
+            for k in [0] + [i + 1 for i, ch in enumerate(tok) if ch == "."]:
+                old = tok[k:]
+                if "." not in old or old not in self._mentionable:
+                    continue
+                a = m.start() + k
+                if src.code[a:m.end()] != old and src.text[a - 1:a] != "`":
+                    self.notes.append({"file": self.state.repo_rel(rel), "line": src.line_of(a) + 1,
                                        "mention": old, "what": "comment or string mention, left as written"})
 
-    def _unresolved_tokens(self, rel, src, consts):
+    def _unresolved_tokens(self, rel, src, consts, edits):
         """Code tokens that may name a changed constant but have no reference data: name literals, quotations,
-        macro bodies.  Each is listed; such a site stops the batch."""
+        macro bodies, arguments of commands that read a name.  Resolved by the model where they stand (a macro body
+        is resolved where it is defined): a token that names no changed constant there is not one; a changed
+        constant's full name is rewritten to its new full name (a name literal must name σ of what it named); any
+        other is listed, and stops the batch."""
         covered = set()
         for c, ss in consts.items():
             for s in ss:
@@ -1419,34 +1919,65 @@ class Planner:
                 continue                # a private name whose module alone moves: written by its base, unchanged
             ps = parts(unmangle(old)[1])
             for i in range(len(ps)):
-                if len(ps) - i >= 2 or True:
-                    suffixes.setdefault(join(ps[i:]), set()).add(old)
-                    suffixes.setdefault(name_join(ps[i:]), set()).add(old)
+                suffixes.setdefault(join(ps[i:]), set()).add(old)
+                suffixes.setdefault(name_join(ps[i:]), set()).add(old)
+        module = self.state.module_of(rel)
+
+        def named(tok, off):
+            """The changed constants `tok` names at `off`, and whether it is one's full public name."""
+            if tok in self.changed and unmangle(tok)[0] is None and tok in suffixes.get(tok, ()):
+                return [tok], True
+            ns, opens = src.context(off)
+            was = self.old_names.resolve(tok, ns, opens, module, self._ns_of_open(self.old_names, ns))
+            return sorted(x for x in was if x in suffixes[tok]), False
+
+        new_module = self.module_map.get(module, module)
+
+        def decide(m0, m1, tok, why, quoted=False):
+            hits, full = named(tok, m0)
+            if not hits:
+                return
+            ns, opens = src.context(m0)
+            nns = self.ex.namespace(ns, module) if ns else ""
+            got = self.new_names.resolve(tok, nns, opens, new_module, self._ns_of_open(self.new_names, nns, True, module))
+            if len(hits) == 1 and got == {self.ex.new.get(hits[0], hits[0])}:
+                return                  # written as before, it names σ of what it named where it stands
+            if full and not quoted:
+                edits.append((m0, m1, join(parts(self.changed[tok])), "unreferenced full name"))
+                return
+            if quoted:
+                why += " (rewriting it would change the quotation's text)"
+            self._undecided(rel, src, m0, m1, hits[0], why, blocking=True)
+
         for m in re.finditer(r"``?(" + IDENT_TOKEN.pattern + ")", src.code):
             tok = m.group(1)
-            if tok in suffixes and len(parts(tok)) >= 1:
+            if tok in suffixes:
                 double = src.code[m.start():m.start() + 2] == "``"
                 if double and m.start(1) in covered:
                     continue
-                self._undecided(rel, src, m.start(1), m.end(1), sorted(suffixes[tok])[0],
-                                "a name literal (resolved by no reference data)", blocking=True)
+                if not double:
+                    # a single-quoted name literal is not resolved: it names a constant only when written in full
+                    if tok in self.changed and unmangle(tok)[0] is None and tok in suffixes[tok]:
+                        edits.append((m.start(1), m.end(1), join(parts(self.changed[tok])), "name literal"))
+                    continue
+                decide(m.start(1), m.end(1), tok, "a name literal (resolved by no reference data)")
         for m in IDENT_TOKEN.finditer(src.code):
             tok = m.group(0)
             if m.start() in covered or tok not in suffixes:
                 continue
+            if src.code[m.start() - 1:m.start()] in ("`", "."):
+                continue                # a name literal (above), or a field after a term
             ln = src.line_of(m.start())
-            if ln in src.macro_lines and (len(parts(tok)) >= 2 or True):
-                if src.code[m.start() - 1:m.start()] == "`":
-                    continue
-                self._undecided(rel, src, m.start(), m.end(), sorted(suffixes[tok])[0],
-                                "inside a macro, notation or syntax command without reference data", blocking=True)
-            elif len(parts(tok)) >= 2 and src.code[m.start() - 1:m.start()] not in ".`":
+            if ln in src.macro_lines:
+                decide(m.start(), m.end(), tok, "inside a macro, notation or syntax command without reference data",
+                       quoted=True)
+            elif len(parts(tok)) >= 2:
                 if any(src.offset(s[1], s[2]) <= m.start() < src.offset(s[3], s[4]) for ss in consts.values() for s in ss):
                     continue
-                if any(o["line"] == ln for o in src.opens) or any(b["line"] == ln or b["end"] == ln for b in src.blocks):
+                if any(o["line"] <= ln <= o.get("last", o["line"]) for o in src.opens) or \
+                        any(b["line"] == ln or b["end"] == ln for b in src.blocks):
                     continue
-                self._undecided(rel, src, m.start(), m.end(), sorted(suffixes[tok])[0],
-                                "a qualified name with no reference data at this position", blocking=True)
+                decide(m.start(), m.end(), tok, "a qualified name with no reference data at this position")
 
     def _merge(self, rel, edits):
         edits = sorted(set(edits))
