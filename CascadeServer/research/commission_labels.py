@@ -6,8 +6,9 @@
 
 The file holds identifiers only: no brief, return, handoff, participant or transcript, and no credential, so CI reads it
 from the repository like any other file. `write` takes the registry's own list (the `ids` of `commission_status("list")`,
-or the store's `/commission/list`) on stdin, adds the commission directories already public under COMMISSIONS/, and the
-two fixed names DESIGN §6 names (`COMMISSIONS`, `RECOVERIES`). `check` verifies shape and that nothing is lost.
+or the store's `/commission/list`) on stdin, adds the commission directories already public under any COMMISSIONS/
+directory (top level or inside the corpus), keeps every label the file already holds (a label is never dropped), and
+the two fixed names DESIGN §6 names (`COMMISSIONS`, `RECOVERIES`). `check` verifies shape and that nothing is lost.
 
 Currency: a label registered after the file was generated is not in it. The file says when it was generated and how
 many labels it holds; regenerate it (the command above) whenever a commission opens, and CE-38's check should refuse a
@@ -22,12 +23,30 @@ FIXED = ["COMMISSIONS", "RECOVERIES"]
 ID_RE = re.compile(r"^(?:[A-Z]{1,3}\d{1,3}|[A-Z]{1,3}\d?-[A-Z]?\d{1,3}|CT-\d{2,3}|C\d{3})$")
 
 
+def public_dirs():
+    """Commission directories already public: the top-level COMMISSIONS/ and any COMMISSIONS/ directory inside the
+    corpus (CascadeMemory/Successor/COMMISSIONS/ held B3-A02, B3-A12 and B3-A13, which the registry does not list)."""
+    out = set()
+    for top in [ROOT / "COMMISSIONS"] + sorted((ROOT / "CascadeMemory").glob("**/COMMISSIONS")):
+        if top.is_dir():
+            out |= {p.name for p in top.iterdir() if p.is_dir() and ID_RE.match(p.name)}
+    return sorted(out)
+
+
 def write(a):
     ids = json.load(sys.stdin).get("ids")
     if not isinstance(ids, list) or not ids:
         sys.exit("stdin: the JSON of commission_status(\"list\") with its ids")
-    public = [p.name for p in (ROOT / "COMMISSIONS").iterdir() if p.is_dir() and ID_RE.match(p.name)]
-    labels = sorted(set(map(str, ids)) | set(public))
+    public = public_dirs()
+    # a label once registered stays registered: the corpus check must keep refusing it after its directory has gone
+    # (the reorganization moves commission directories out of module paths) and whether or not the registry holds it
+    kept = []
+    if Path(a.out).is_file():
+        try:
+            kept = json.loads(Path(a.out).read_text()).get("labels") or []
+        except ValueError:
+            kept = []
+    labels = sorted(set(map(str, ids)) | set(public) | set(map(str, kept)))
     bad = [x for x in labels if not ID_RE.match(x)]
     if bad:
         sys.exit(f"not commission identifiers: {bad[:5]}")
@@ -46,7 +65,7 @@ def check(a):
     if not isinstance(L, list) or L != sorted(set(L)) or d.get("count") != len(L): problems.append("labels: sorted, unique, counted")
     elif [x for x in L if not ID_RE.match(x)]: problems.append("an entry is not a commission identifier")
     if d.get("fixed_names") != FIXED: problems.append("fixed_names")
-    pub = {p.name for p in (ROOT / "COMMISSIONS").iterdir() if p.is_dir() and ID_RE.match(p.name)} if (ROOT / "COMMISSIONS").is_dir() else set()
+    pub = set(public_dirs())
     lost = sorted(pub - set(L or []))
     if lost: problems.append(f"public COMMISSIONS/ directories missing from the labels: {lost[:5]}")
     print("ok" if not problems else "FAIL " + "; ".join(problems))
