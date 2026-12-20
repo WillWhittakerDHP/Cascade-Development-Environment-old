@@ -232,6 +232,19 @@ class ModesTest(unittest.TestCase):
         self.assertIn("historical material", integrity.human(r))
 
 
+class ExcludedTest(unittest.TestCase):
+    """negative_controls.json names a file under the tree, or with the tree's prefix written: both are read."""
+
+    def test_both_spellings(self):
+        with tempfile.TemporaryDirectory() as t:
+            t = pathlib.Path(t)
+            (t / "nc.json").write_text(json.dumps({"controls": [{"file": "Controls/X_INVERTED.lean"}],
+                                                   "history": [{"file": "TR/bridges/Old.lean"}]}))
+            got = integrity.excluded_files(t, {"tree_root": "TR", "negative_controls": "nc.json"})
+            self.assertEqual(set(got), {"TR/Controls/X_INVERTED.lean", "TR/bridges/Old.lean"})
+            self.assertTrue(got["TR/bridges/Old.lean"].startswith("history"))
+
+
 class FactsTest(unittest.TestCase):
     """sorry, axioms and duplicate homes on a synthetic dump."""
 
