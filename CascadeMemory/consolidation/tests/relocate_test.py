@@ -406,7 +406,7 @@ class RelocationTest(unittest.TestCase):
         sigma = spec(declarations={"Wc.N4": "Cascade.Wc.Ex.Four"},
                      namespaces={"Q": "Cascade.Fm.Q", "W": "Cascade.W", "Pt": "Cascade.Pt", "Outer3": "Cascade.Outer3",
                                  "Outer3.Inner3": "Cascade.Away3.Inner3", "Wc": "Cascade.Wc",
-                                 "Wc.N4": "Cascade.Wc.Ex.Four"})
+                                 "Wc.N4": "Cascade.Wc.Ex.Four", "Cap": "Cascade.Bracket.Cap"})
         res = f.apply(self.setup, sigma)
         self.kept(res)
         q, w, pt, nest, wc = (f.text(S + p) for p in ("F/Q.lean", "F/UseW.lean", "F/UsePt.lean", "F/Nest3.lean",
@@ -414,14 +414,17 @@ class RelocationTest(unittest.TestCase):
         # inside `Cascade.Fm.Q`, `open Fm` would find `Cascade.Fm`: written so that it still opens the root's `Fm`
         self.assertIn("namespace Cascade.Fm.Q\nopen _root_.Fm\n", q)
         # `W` keeps only an `example` after σ: no namespace is left to open by the old name
-        self.assertIn("open Cascade.W\n", w)
-        self.assertNotIn("open W ", w)
+        self.assertIn("open Fm\n  Cascade.W\n", w)               # on the open's continuation line
+        self.assertNotIn(" W ", w)
         # a field in a `where` block and an `@` alternative keep their short names
-        self.assertIn("where\n  val := 1", pt)
+        self.assertIn("where\n  f x' := x'\n  val := 1", pt)       # after a line ending in a primed name
         self.assertIn("| @exc n => trivial", pt)
         # the `variable` replayed after the reopen, without the docstring that follows it
         self.assertIn("namespace Cascade.Away3.Inner3\nvariable (k : Nat)\n", nest)
         self.assertEqual(nest.count("/-- the third -/"), 1)
+        self.assertIn("{x | Outer3.c3 k = x}", nest)          # set-builder notation: a reference, not an alternative
+        # in `Cascade.Bracket.Cap` the foundation's `Cascade.Bracket.forall_iff` would capture the name written short
+        self.assertIn("theorem t : True := Lo.forall_iff", f.text(S + "F/Cap.lean"))
         # a `deriving` instance goes where its type is declared (the expansion predicts it; the batch certified)
         decls = {(d["old"], d["new"]) for d in f.store.entries()[-1]["mapping"]["declarations"]}
         self.assertIn(("Wc.instDecidableEqN4", "Cascade.Wc.Ex.instDecidableEqFour"), decls)
@@ -571,13 +574,16 @@ SCOPES2 = {
     "CascadeMemory/Successor/F/Fm.lean": "namespace Fm\ndef Comp : Type := Nat\nend Fm\n",
     "CascadeMemory/Successor/F/Q.lean": "import F.Fm\nnamespace Q\nopen Fm\ndef useC (x : Comp) : Comp := x\nend Q\n",
     "CascadeMemory/Successor/F/W.lean": "namespace W\ndef w : Nat := 1\nexample : w = 1 := rfl\nend W\n",
-    "CascadeMemory/Successor/F/UseW.lean": "import F.W\nopen W\ndef w2 : Nat := w + 1\n",
-    "CascadeMemory/Successor/F/Pt.lean": "namespace Pt\nstructure P where\n  val : Nat\n"
+    "CascadeMemory/Successor/F/UseW.lean": "import F.W\nimport F.Fm\nopen Fm\n  W\ndef w2 : Nat := w + 1\n",
+    "CascadeMemory/Successor/F/Pt.lean": "namespace Pt\nstructure P where\n  f : Nat → Nat\n  val : Nat\n"
     "inductive St where\n  | exc (n : Nat)\n  | ok\nend Pt\n",
-    "CascadeMemory/Successor/F/UsePt.lean": "import F.Pt\ndef p : Pt.P where\n  val := 1\n"
+    "CascadeMemory/Successor/F/UsePt.lean": "import F.Pt\ndef p : Pt.P where\n  f x' := x'\n  val := 1\n"
     "theorem t (s : Pt.St) : True := by\n  cases s with\n  | @exc n => trivial\n  | ok => trivial\n",
-    "CascadeMemory/Successor/F/Nest3.lean": "namespace Outer3\nvariable (k : Nat)\n/-- the third -/\n"
-    "def c3 : Nat := k\nnamespace Inner3\ndef b3 : Nat := k\nend Inner3\nend Outer3\n",
+    "CascadeMemory/Successor/F/Nest3.lean": "import Mathlib.Data.Set.Defs\nnamespace Outer3\nvariable (k : Nat)\n/-- the third -/\n"
+    "def c3 : Nat := k\nnamespace Inner3\ndef b3 : Nat := k\ndef s3 : Set Nat := {x | c3 k = x}\nend Inner3\n"
+    "end Outer3\n",
+    "CascadeMemory/Successor/F/Cap.lean": "import Cascade.Bracket\nnamespace Lo\ntheorem forall_iff : True := trivial\n"
+    "end Lo\nnamespace Cap\nopen Lo\ntheorem t : True := forall_iff\nend Cap\n",
     "CascadeMemory/Successor/F/Wc.lean": "namespace Wc\ninductive N4 | a | b\n  deriving DecidableEq\n"
     "example : N4.a ≠ N4.b := by decide\nend Wc\n",
 }

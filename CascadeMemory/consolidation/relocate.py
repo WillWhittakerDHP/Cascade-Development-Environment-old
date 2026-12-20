@@ -590,6 +590,26 @@ class Source:
                         mode, last = "unclosed", ln       # left to the token rules, which refuse what they cannot do
                     else:
                         skip_to = last
+                elif mode == "ns" and not inline and not same_line and entry["spans"]:
+                    # namespaces that go on over the following indented lines: `open A B` / `  C`
+                    k2 = ln + 1
+                    while k2 < len(self.lines):
+                        rest = self.lines[k2]
+                        ws = rest.split()
+                        if not ws or not rest[:1].isspace():
+                            break
+                        tail_in = ws[-1] == "in"
+                        if not all(IDENT_TOKEN.fullmatch(w) and w not in KEYWORDS for w in (ws[:-1] if tail_in else ws)):
+                            break
+                        for t in IDENT_TOKEN.finditer(rest):
+                            if t.group(0) != "in":
+                                entry["spans"].append((self.starts[k2] + t.start(), self.starts[k2] + t.end(),
+                                                       t.group(0)))
+                        last = skip_to = k2
+                        k2 += 1
+                        if tail_in:
+                            inline = entry["inline"] = True
+                            break
                 entry["last"] = last
                 if same_line:
                     entry["inline"] = True
@@ -795,6 +815,25 @@ class TreeState:
         return seen
 
 
+_FOUNDATION_DECLS = {}
+
+
+def foundation_decls():
+    """Every declaration the compiled foundation's own modules make (their `.ilean` files), or None without one."""
+    try:
+        _, paths, foundation, _ = tree.lean_env()
+    except SystemExit:
+        return None
+    lib = pathlib.Path(paths[0])
+    key = (str(lib), foundation.get("build_id"))
+    if key not in _FOUNDATION_DECLS:
+        names = set()
+        for p in sorted(lib.rglob("*.ilean")):
+            names.update(json.loads(p.read_text(encoding="utf-8")).get("decls", {}))
+        _FOUNDATION_DECLS[key] = names
+    return _FOUNDATION_DECLS[key]
+
+
 def lean_ready():
     import finder
     env, paths, foundation, project = finder.lean_setup()
@@ -943,21 +982,32 @@ class Planner:
             # but an `example`'s elaboration name (`…._example`): it never enters the environment, and would keep
             # an emptied namespace alive in the model
             old_known.update(c for c in consts if parts(unmangle(c)[1])[-1:] != ["_example"])
+        # and every declaration of the foundation: a namespace σ moves a file into (`Cascade.Bracket.…`) can hold
+        # one that captures a name written short (`forall_iff`), though nothing in the tree names it
+        found = foundation_decls()
+        if found is None:
+            self.notes.append("the foundation build was not found: names only it declares are not in the model")
+        old_known.update(n for n in found or () if parts(unmangle(n)[1])[-1:] != ["_example"])
         mine = {r["name"] for r in self.rows}
         kept = {r["name"] for r in self.known_rows if r["module"] in self.fixed_modules}   # a fixed copy keeps its name
         new_known = {n for n in old_known if n not in mine} | kept | set(ex.new.values())
         self.old_names, self.new_names = Names(old_known), Names(new_known)
+        # namespaces declared outside the dumped population (Init, Mathlib, the foundation): always seen
+        self.external_ns = namespaces_of(old_known - {r["name"] for r in self.known_rows})
         # names σ introduces can capture an unchanged reference written short (`open` shadowing): every site whose
         # last component a new name ends with is checked again
         self.capture = {parts(unmangle(n)[1])[-1] for n in set(self.changed.values()) - old_known}
         # where each namespace's members go: the namespaces an `open` of it must name afterwards
-        self.ns_image = {}
+        self.ns_image, self.ns_image_by = {}, {}
         for r in self.rows:
             ps, nps = parts(unmangle(r["name"])[1]), parts(unmangle(ex.new[r["name"]])[1])
             for i in range(1, len(ps)):
                 suffix = ps[i:]
-                self.ns_image.setdefault(name_join(ps[:i]), set()).add(
-                    name_join(nps[:-len(suffix)]) if len(nps) > len(suffix) and nps[-len(suffix):] == suffix else None)
+                img = name_join(nps[:-len(suffix)]) if len(nps) > len(suffix) and nps[-len(suffix):] == suffix else None
+                self.ns_image.setdefault(name_join(ps[:i]), set()).add(img)
+                self.ns_image_by.setdefault(name_join(ps[:i]), {}).setdefault(img, set()).add(r["module"])
+        self.mod_rel = {st.module_of(rel): rel for rel in st.g}
+        self._seen_cache = {}
         self.emptied = {F for F, img in self.ns_image.items() if F not in self.new_names.namespaces and img - {F, None}}
         self.scope_words = {parts(F)[-1] for F in self.emptied} | {parts(old)[-1] for old, _ in ex.ns_rules} | \
             {parts(old)[-1] for rules in ex.file_rules.values() for old, _ in rules}
@@ -1168,8 +1218,43 @@ class Planner:
         if nt != t:
             return [nt]
         if t in self.emptied:
-            return sorted(x for x in self.ns_image[t] if x and x != t)
+            # only where the file can see a member: Lean knows a namespace only by the declarations imported
+            seen = self._seen_modules(module)
+            return sorted(x for x, mods in self.ns_image_by[t].items() if x and x != t and (seen is None or mods & seen))
         return []
+
+    def _ns_visible(self, ns, module):
+        """Whether `module`'s file sees the namespace `ns` after σ: some declaration under it (by its new name) is in a
+        module it imports, or in its own; a namespace no dumped module declares (Init, Mathlib, …) is taken as seen."""
+        if not hasattr(self, "_ns_mods"):
+            self._ns_mods = {}
+            for r in self.known_rows:
+                n = self.ex.new.get(r["name"], r["name"])
+                ps = parts(unmangle(n)[1])
+                for i in range(1, len(ps)):
+                    self._ns_mods.setdefault(name_join(ps[:i]), set()).add(r["module"])
+        if ns in self.external_ns:
+            return True
+        mods = self._ns_mods.get(ns)
+        seen = self._seen_modules(module)
+        return mods is None or seen is None or bool(mods & seen)
+
+    def _seen_modules(self, module):
+        """The modules `module`'s file imports, directly or not, and its own (None when the file is unknown)."""
+        if module in self._seen_cache:
+            return self._seen_cache[module]
+        rel = self.mod_rel.get(module)
+        if rel is None:
+            return None
+        seen, todo = {rel}, [rel]
+        while todo:
+            for d in self.state.g.get(todo.pop(), ()):
+                if d not in seen:
+                    seen.add(d)
+                    todo.append(d)
+        out = {self.state.module_of(r) for r in seen}
+        self._seen_cache[module] = out
+        return out
 
     def _ns_of_open(self, names, src_ns, new=False, module=None):
         """The namespaces an open line opens, as the old text resolves them; after the change, those namespaces'
@@ -1242,7 +1327,8 @@ class Planner:
                 opened_new = self._opened_new(src, o, module)
                 forms = [self._ns_form(nt, nctx, opened_new, o["names"] is not None)
                          for nt in sorted({x for v in new_for.values() for x in v})]
-                if any(t in self.new_names.namespaces for t in targets) and o["names"] is None:
+                if any(t in self.new_names.namespaces and self._ns_visible(t, module) for t in targets) and \
+                        o["names"] is None:
                     forms = [tok] + forms     # the old namespace still has members (outside σ): keep it open
                 if o["names"] is not None and len(forms) > 1:
                     self._undecided(rel, src, a, b, tok, "an explicit open list over a namespace that splits",
@@ -1270,7 +1356,7 @@ class Planner:
         if tok.startswith("_root_."):
             return False
         was = self._open_effect(self.old_names, tok, o["ns"], self._opened(src, o))
-        if not was:
+        if not was or was & self.emptied:
             return False
         nctx = self.ex.namespace(o["ns"], module) if o["ns"] else ""
         opened_new = self._opened_new(src, o, module)
@@ -1334,10 +1420,9 @@ class Planner:
                 if not o["inline"]:
                     if o["kind"] != "open" or o["hiding"] or o["renaming"]:
                         return "an export, or an open with hiding or renaming, in force"
-                    lines = self._open_replay(src, o, module)
-                    if lines is None:
+                    if self._open_replay(src, o, module) is None:
                         return f"an open line the model cannot repeat in force (line {ln + 1})"
-                    items += [(level, "text", x) for x in lines]
+                    items.append((level, "open", o))
             elif t.startswith("variable") and re.match(r"variable\b", t):
                 stop = ln + 1                   # its continuation lines: indented code, up to a blank or a command
                 while stop < len(src.lines) and src.lines[stop].strip() and src.lines[stop][:1].isspace():
@@ -1358,6 +1443,9 @@ class Planner:
             for level, kind, payload in items:
                 if kind == "text":
                     out.setdefault(level, []).append(payload)
+                    continue
+                if kind == "open":
+                    out.setdefault(level, []).extend(self._open_replay(src, payload, module, level_ctx(level)))
                     continue
                 txt = self._variable_text(rel, src, payload, level_ctx(level), module, new_module)
                 if txt is None:
@@ -1395,8 +1483,12 @@ class Planner:
         edits.append((end_kw, b["end_span"][1], "\n".join(close_nf + reopen), "end (reopened outside)"))
         return None
 
-    def _open_replay(self, src, o, module):
-        """An `open` line in force, as lines that open the same things by their full new names, or None."""
+    def _open_replay(self, src, o, module, ctx=None):
+        """An `open` line in force, as lines that open the same things by their full new names, or None.  In `ctx`,
+        a full name a namespace prefix would capture (`Form` inside `Cascade.Form.…`) is written from the root."""
+        def absn(x):
+            got = self.new_names.resolve_ns(x, ctx) if ctx is not None else [x]
+            return join(parts(x)) if not got or got[0] == x else "_root_." + join(parts(x))
         targets = []
         for _, _, tok in o["spans"]:
             got = self.old_names.resolve_ns(tok, o["ns"], self._opened(src, o))
@@ -1404,12 +1496,12 @@ class Planner:
                 return None
             for t0 in got:
                 nt = self._open_new(t0, module) or [t0]
-                if t0 in self.new_names.namespaces and t0 not in nt:
+                if t0 in self.new_names.namespaces and t0 not in nt and self._ns_visible(t0, module):
                     nt = [t0] + nt
                 targets += [x for x in nt if x not in targets]
         kw = "open scoped " if o["scoped"] else "open "
         if o["names"] is None:
-            return [kw + " ".join(join(parts(x)) for x in targets)]
+            return [kw + " ".join(absn(x) for x in targets)]
         if len(o["spans"]) != 1:
             return None
         t = (self.old_names.resolve_ns(o["spans"][0][2], o["ns"], self._opened(src, o)) or [None])[0]
@@ -1426,7 +1518,7 @@ class Planner:
             if ns_new not in groups:
                 order.append(ns_new)
             groups.setdefault(ns_new, []).append(last)
-        return [f"{kw}{join(parts(ns))} ({' '.join(groups[ns])})" for ns in order]
+        return [f"{kw}{absn(ns)} ({' '.join(groups[ns])})" for ns in order]
 
     def _variable_text(self, rel, src, span, ctx, module, new_module):
         """A `variable` command's text with each name it writes as that name resolves in the context `ctx` (σ's
@@ -1507,7 +1599,10 @@ class Planner:
         resolves them."""
         out = []
         for p in src.context(src.starts[o["line"]])[1]:
-            if p is not o and p["line"] < o["line"]:
+            # only a plain `open X` opens X for namespace resolution (Lean's `OpenDecl.simple ns []`); not
+            # `open X (a)`, `open X hiding a`, `open X renaming …`, nor `export`
+            if p is not o and p["line"] < o["line"] and p["kind"] == "open" and p["names"] is None \
+                    and not p["renaming"] and not p["hiding"]:
                 for _, _, tok in p["spans"]:
                     out += self.old_names.resolve_ns(tok, p["ns"])
         return out
@@ -1594,6 +1689,8 @@ class Planner:
             return
         ps_c = parts(unmangle(c)[1])
         prev = src.code[:a].rstrip().rstrip("@").rstrip()[-1:]          # `| @exc n …`: an alternative too
+        if prev == "|" and re.search(r"\{[^{}|]*\|\s*@?\s*$", src.code[max(0, a - 300):a]):
+            prev = ""                   # `{d | Reach …}`: set-builder notation, not an alternative
         local_field = container and unmangle(container)[1] == name_join(ps_c[:-1])
         line_end = src.code.find("\n", b)
         rest = src.code[b:line_end if line_end >= 0 else len(src.code)]
@@ -1601,7 +1698,7 @@ class Planner:
         lead0 = src.code[src.starts[src.line_of(a)]:a]
         # a field of a structure instance written in a `where` block: first on its line, after a line that does not
         # end in an operator, followed by binders and `:=`, or by alternatives on the next lines (`read\n  | …`)
-        where_field = not lead0.strip() and src.code[:a].rstrip()[-1:] not in tuple("=∧∨+-*/→↔<>≤≥(:|&∘•×⊆⊂∈∪∩'") \
+        where_field = not lead0.strip() and src.code[:a].rstrip()[-1:] not in tuple("=∧∨+-*/→↔<>≤≥(:|&∘•×⊆⊂∈∪∩") \
             and (re.match(r"[^:=()]*:=", rest) is not None or not rest.strip() and nxt == "|")
         if len(parts(w)) == 1 and w == ps_c[-1] and (prev == "|" or local_field or where_field):
             # an alternative name (`induction … with | stop`, a match arm) or a field named inside its own
@@ -1620,7 +1717,7 @@ class Planner:
         # a structure-instance field: `{ f := …`, `, f := …`, `{ s with f := …`, or first on its line (`where`); not
         # a name in a type or a term before the `:=` of a definition (`def f : Flags := …`, `Set C := …`)
         field_position = re.search(r"(?:[{,]|\bwith)\s*$", lead) is not None or \
-            not lead.strip() and src.code[:a].rstrip()[-1:] not in tuple("=∧∨+-*/→↔<>≤≥(:|&∘•×⊆⊂∈∪∩'")
+            not lead.strip() and src.code[:a].rstrip()[-1:] not in tuple("=∧∨+-*/→↔<>≤≥(:|&∘•×⊆⊂∈∪∩")
         if before == "." or after.startswith(":=") and len(parts(w)) == 1 and field_position:
             # generalized field notation, a leading dot, or a structure-instance field (one component; a dotted
             # name before `:=` ends a declaration's type): resolved by the type
