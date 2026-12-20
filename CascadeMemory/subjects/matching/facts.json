@@ -145,11 +145,11 @@
 "endLine": 25,
 "kind": "def",
 "line": 24,
-"module": "CascadeMemory.Corpus.Matching.Pairs",
-"name": "Corpus.Matching.Allowed",
+"module": "CascadeMemory.Matching.Pairs",
+"name": "Cascade.Matching.Allowed",
 "origin": "subject",
 "refs": [],
-"signature": "Corpus.Matching.Allowed {A B : Type} (R : A → B → Prop) (U : Set A) (V : Set B) : Set (↑U ≃ ↑V)",
+"signature": "Cascade.Matching.Allowed {A B : Type} (R : A → B → Prop) (U : Set A) (V : Set B) : Set (↑U ≃ ↑V)",
 "source": "def Allowed : Set (U ≃ V) := {e | ∀ a, R a.1 (e a).1}",
 "srefs": []
 },
@@ -160,11 +160,11 @@
 "endLine": 25,
 "kind": "def",
 "line": 23,
-"module": "CascadeMemory.Corpus.Matching.Selected",
-"name": "Corpus.Matching.Assignment",
+"module": "CascadeMemory.Matching.Assignment",
+"name": "Cascade.Matching.Assignment",
 "origin": "subject",
 "refs": [],
-"signature": "Corpus.Matching.Assignment {A B : Type} (R : A → B → Prop) (U : Set A) (V : Set B) : Prop",
+"signature": "Cascade.Matching.Assignment {A B : Type} (R : A → B → Prop) (U : Set A) (V : Set B) : Prop",
 "source": "def Assignment : Prop := ∃ f : U → V, Function.Injective f ∧ ∀ a, R a.1 (f a).1",
 "srefs": []
 },
@@ -172,19 +172,19 @@
 "axioms": [
 "Quot.sound"
 ],
-"body": 3699645933,
+"body": 296516805,
 "doc": "The edge sets that **carry** an admitted matching: they contain every pair it uses.",
 "endLine": 51,
 "kind": "def",
 "line": 50,
-"module": "CascadeMemory.Corpus.Matching.Edges",
-"name": "Corpus.Matching.Carrying",
+"module": "CascadeMemory.Matching.Edges",
+"name": "Cascade.Matching.Carrying",
 "origin": "subject",
 "refs": [
-"Corpus.Matching.graph",
-"Corpus.Withdrawal.Generated"
+"Cascade.Matching.graph",
+"Cascade.Withdrawal.Generated"
 ],
-"signature": "Corpus.Matching.Carrying {A B : Type} {U : Set A} {V : Set B} (Γ : Set (↑U ≃ ↑V)) :\n  Set (Set (A × B))",
+"signature": "Cascade.Matching.Carrying {A B : Type} {U : Set A} {V : Set B} (Γ : Set (↑U ≃ ↑V)) :\n  Set (Set (A × B))",
 "source": "def Carrying (Γ : Set (U ≃ V)) : Set (Set (A × B)) := Generated (graph '' Γ)",
 "srefs": []
 },
@@ -197,11 +197,11 @@
 "endLine": 36,
 "kind": "def",
 "line": 34,
-"module": "CascadeMemory.Corpus.Matching.Pairs",
-"name": "Corpus.Matching.Necessary",
+"module": "CascadeMemory.Matching.Pairs",
+"name": "Cascade.Matching.Necessary",
 "origin": "subject",
 "refs": [],
-"signature": "Corpus.Matching.Necessary {A B : Type} {U : Set A} {V : Set B} (Γ : Set (↑U ≃ ↑V)) (a : ↑U)\n  (b : ↑V) : Prop",
+"signature": "Cascade.Matching.Necessary {A B : Type} {U : Set A} {V : Set B} (Γ : Set (↑U ≃ ↑V)) (a : ↑U)\n  (b : ↑V) : Prop",
 "source": "def Necessary (Γ : Set (U ≃ V)) (a : U) (b : V) : Prop := Γ.Nonempty ∧ ∀ e ∈ Γ, e a = b",
 "srefs": []
 },
@@ -214,15 +214,15 @@
 "endLine": 66,
 "kind": "theorem",
 "line": 63,
-"module": "CascadeMemory.Corpus.Matching.Pairs",
-"name": "Corpus.Matching.Necessary.anti",
+"module": "CascadeMemory.Matching.Pairs",
+"name": "Cascade.Matching.Necessary.anti",
 "origin": "subject",
 "refs": [
-"Corpus.Matching.Necessary"
+"Cascade.Matching.Necessary"
 ],
-"signature": "Corpus.Matching.Necessary.anti {A B : Type} {U : Set A} {V : Set B} {Γ Γ' : Set (↑U ≃ ↑V)}\n  (h : Γ ⊆ Γ') (hne : Γ.Nonempty) {a : ↑U} {b : ↑V} (hn : Corpus.Matching.Necessary Γ' a b) :\n  Corpus.Matching.Necessary Γ a b",
+"signature": "Cascade.Matching.Necessary.anti {A B : Type} {U : Set A} {V : Set B} {Γ Γ' : Set (↑U ≃ ↑V)}\n  (h : Γ ⊆ Γ') (hne : Γ.Nonempty) {a : ↑U} {b : ↑V} (hn : Cascade.Matching.Necessary Γ' a b) :\n  Cascade.Matching.Necessary Γ a b",
 "srefs": [
-"Corpus.Matching.Necessary"
+"Cascade.Matching.Necessary"
 ]
 },
 {
@@ -234,17 +234,17 @@
 "endLine": 39,
 "kind": "theorem",
 "line": 38,
-"module": "CascadeMemory.Corpus.Matching.Pairs",
-"name": "Corpus.Matching.Necessary.possible",
+"module": "CascadeMemory.Matching.Pairs",
+"name": "Cascade.Matching.Necessary.possible",
 "origin": "subject",
 "refs": [
-"Corpus.Matching.Necessary",
-"Corpus.Matching.Possible"
+"Cascade.Matching.Necessary",
+"Cascade.Matching.Possible"
 ],
-"signature": "Corpus.Matching.Necessary.possible {A B : Type} {U : Set A} {V : Set B} {Γ : Set (↑U ≃ ↑V)} {a : ↑U}\n  {b : ↑V} (h : Corpus.Matching.Necessary Γ a b) : Corpus.Matching.Possible Γ a b",
+"signature": "Cascade.Matching.Necessary.possible {A B : Type} {U : Set A} {V : Set B} {Γ : Set (↑U ≃ ↑V)}\n  {a : ↑U} {b : ↑V} (h : Cascade.Matching.Necessary Γ a b) : Cascade.Matching.Possible Γ a b",
 "srefs": [
-"Corpus.Matching.Necessary",
-"Corpus.Matching.Possible"
+"Cascade.Matching.Necessary",
+"Cascade.Matching.Possible"
 ]
 },
 {
@@ -256,15 +256,15 @@
 "endLine": 56,
 "kind": "theorem",
 "line": 53,
-"module": "CascadeMemory.Corpus.Matching.Pairs",
-"name": "Corpus.Matching.Necessary.unique",
+"module": "CascadeMemory.Matching.Pairs",
+"name": "Cascade.Matching.Necessary.unique",
 "origin": "subject",
 "refs": [
-"Corpus.Matching.Necessary"
+"Cascade.Matching.Necessary"
 ],
-"signature": "Corpus.Matching.Necessary.unique {A B : Type} {U : Set A} {V : Set B} {Γ : Set (↑U ≃ ↑V)} {a : ↑U}\n  {b b' : ↑V} (h : Corpus.Matching.Necessary Γ a b) (h' : Corpus.Matching.Necessary Γ a b') : b = b'",
+"signature": "Cascade.Matching.Necessary.unique {A B : Type} {U : Set A} {V : Set B} {Γ : Set (↑U ≃ ↑V)} {a : ↑U}\n  {b b' : ↑V} (h : Cascade.Matching.Necessary Γ a b) (h' : Cascade.Matching.Necessary Γ a b') :\n  b = b'",
 "srefs": [
-"Corpus.Matching.Necessary"
+"Cascade.Matching.Necessary"
 ]
 },
 {
@@ -276,11 +276,11 @@
 "endLine": 32,
 "kind": "def",
 "line": 31,
-"module": "CascadeMemory.Corpus.Matching.Pairs",
-"name": "Corpus.Matching.Possible",
+"module": "CascadeMemory.Matching.Pairs",
+"name": "Cascade.Matching.Possible",
 "origin": "subject",
 "refs": [],
-"signature": "Corpus.Matching.Possible {A B : Type} {U : Set A} {V : Set B} (Γ : Set (↑U ≃ ↑V)) (a : ↑U)\n  (b : ↑V) : Prop",
+"signature": "Cascade.Matching.Possible {A B : Type} {U : Set A} {V : Set B} (Γ : Set (↑U ≃ ↑V)) (a : ↑U)\n  (b : ↑V) : Prop",
 "source": "def Possible (Γ : Set (U ≃ V)) (a : U) (b : V) : Prop := ∃ e ∈ Γ, e a = b",
 "srefs": []
 },
@@ -293,17 +293,17 @@
 "endLine": 51,
 "kind": "theorem",
 "line": 48,
-"module": "CascadeMemory.Corpus.Matching.Pairs",
-"name": "Corpus.Matching.Possible.allowed",
+"module": "CascadeMemory.Matching.Pairs",
+"name": "Cascade.Matching.Possible.allowed",
 "origin": "subject",
 "refs": [
-"Corpus.Matching.Allowed",
-"Corpus.Matching.Possible"
+"Cascade.Matching.Allowed",
+"Cascade.Matching.Possible"
 ],
-"signature": "Corpus.Matching.Possible.allowed {A B : Type} {R : A → B → Prop} {U : Set A} {V : Set B}\n  {Γ : Set (↑U ≃ ↑V)} (hΓ : Γ ⊆ Corpus.Matching.Allowed R U V) {a : ↑U} {b : ↑V}\n  (h : Corpus.Matching.Possible Γ a b) : R ↑a ↑b",
+"signature": "Cascade.Matching.Possible.allowed {A B : Type} {R : A → B → Prop} {U : Set A} {V : Set B}\n  {Γ : Set (↑U ≃ ↑V)} (hΓ : Γ ⊆ Cascade.Matching.Allowed R U V) {a : ↑U} {b : ↑V}\n  (h : Cascade.Matching.Possible Γ a b) : R ↑a ↑b",
 "srefs": [
-"Corpus.Matching.Allowed",
-"Corpus.Matching.Possible"
+"Cascade.Matching.Allowed",
+"Cascade.Matching.Possible"
 ]
 },
 {
@@ -315,15 +315,15 @@
 "endLine": 61,
 "kind": "theorem",
 "line": 58,
-"module": "CascadeMemory.Corpus.Matching.Pairs",
-"name": "Corpus.Matching.Possible.mono",
+"module": "CascadeMemory.Matching.Pairs",
+"name": "Cascade.Matching.Possible.mono",
 "origin": "subject",
 "refs": [
-"Corpus.Matching.Possible"
+"Cascade.Matching.Possible"
 ],
-"signature": "Corpus.Matching.Possible.mono {A B : Type} {U : Set A} {V : Set B} {Γ Γ' : Set (↑U ≃ ↑V)}\n  (h : Γ ⊆ Γ') {a : ↑U} {b : ↑V} (hp : Corpus.Matching.Possible Γ a b) :\n  Corpus.Matching.Possible Γ' a b",
+"signature": "Cascade.Matching.Possible.mono {A B : Type} {U : Set A} {V : Set B} {Γ Γ' : Set (↑U ≃ ↑V)}\n  (h : Γ ⊆ Γ') {a : ↑U} {b : ↑V} (hp : Cascade.Matching.Possible Γ a b) :\n  Cascade.Matching.Possible Γ' a b",
 "srefs": [
-"Corpus.Matching.Possible"
+"Cascade.Matching.Possible"
 ]
 },
 {
@@ -337,20 +337,20 @@
 "endLine": 165,
 "kind": "theorem",
 "line": 161,
-"module": "CascadeMemory.Corpus.Matching.Pairs",
-"name": "Corpus.Matching.Possible.remainder",
+"module": "CascadeMemory.Matching.Pairs",
+"name": "Cascade.Matching.Possible.remainder",
 "origin": "subject",
 "refs": [
-"Corpus.Matching.Allowed",
-"Corpus.Matching.Possible",
-"Corpus.Matching.Possible.mono",
-"Corpus.Matching.possible_iff_remainder",
+"Cascade.Matching.Allowed",
+"Cascade.Matching.Possible",
+"Cascade.Matching.Possible.mono",
+"Cascade.Matching.possible_iff_remainder",
 "Organization.Lift.Matching"
 ],
-"signature": "Corpus.Matching.Possible.remainder {A B : Type} {R : A → B → Prop} {U : Set A} {V : Set B}\n  {Γ : Set (↑U ≃ ↑V)} (hΓ : Γ ⊆ Corpus.Matching.Allowed R U V) {a : ↑U} {b : ↑V}\n  (h : Corpus.Matching.Possible Γ a b) :\n  R ↑a ↑b ∧ Organization.Lift.Matching R (U \\ {↑a}) (V \\ {↑b})",
+"signature": "Cascade.Matching.Possible.remainder {A B : Type} {R : A → B → Prop} {U : Set A} {V : Set B}\n  {Γ : Set (↑U ≃ ↑V)} (hΓ : Γ ⊆ Cascade.Matching.Allowed R U V) {a : ↑U} {b : ↑V}\n  (h : Cascade.Matching.Possible Γ a b) :\n  R ↑a ↑b ∧ Organization.Lift.Matching R (U \\ {↑a}) (V \\ {↑b})",
 "srefs": [
-"Corpus.Matching.Allowed",
-"Corpus.Matching.Possible",
+"Cascade.Matching.Allowed",
+"Cascade.Matching.Possible",
 "Organization.Lift.Matching"
 ]
 },
@@ -364,19 +364,19 @@
 "endLine": 263,
 "kind": "theorem",
 "line": 233,
-"module": "CascadeMemory.Corpus.Matching.Pairs",
-"name": "Corpus.Matching.allowed_not_possible",
+"module": "CascadeMemory.Matching.Pairs",
+"name": "Cascade.Matching.allowed_not_possible",
 "origin": "subject",
 "refs": [
-"Corpus.Matching.Allowed",
-"Corpus.Matching.Necessary",
-"Corpus.Matching.Possible"
+"Cascade.Matching.Allowed",
+"Cascade.Matching.Necessary",
+"Cascade.Matching.Possible"
 ],
-"signature": "Corpus.Matching.allowed_not_possible :\n  have R := fun a b => ¬(a = true ∧ b = true);\n  R false false ∧\n    ¬Corpus.Matching.Possible (Corpus.Matching.Allowed R Set.univ Set.univ) ⟨false, trivial⟩\n          ⟨false, trivial⟩ ∧\n      Corpus.Matching.Necessary (Corpus.Matching.Allowed R Set.univ Set.univ) ⟨false, trivial⟩\n        ⟨true, trivial⟩",
+"signature": "Cascade.Matching.allowed_not_possible :\n  have R := fun a b => ¬(a = true ∧ b = true);\n  R false false ∧\n    ¬Cascade.Matching.Possible (Cascade.Matching.Allowed R Set.univ Set.univ) ⟨false, trivial⟩\n          ⟨false, trivial⟩ ∧\n      Cascade.Matching.Necessary (Cascade.Matching.Allowed R Set.univ Set.univ) ⟨false, trivial⟩\n        ⟨true, trivial⟩",
 "srefs": [
-"Corpus.Matching.Allowed",
-"Corpus.Matching.Necessary",
-"Corpus.Matching.Possible"
+"Cascade.Matching.Allowed",
+"Cascade.Matching.Necessary",
+"Cascade.Matching.Possible"
 ]
 },
 {
@@ -389,17 +389,17 @@
 "endLine": 182,
 "kind": "theorem",
 "line": 172,
-"module": "CascadeMemory.Corpus.Matching.Pairs",
-"name": "Corpus.Matching.allowed_without",
+"module": "CascadeMemory.Matching.Pairs",
+"name": "Cascade.Matching.allowed_without",
 "origin": "subject",
 "refs": [
-"Corpus.Matching.Allowed",
-"Corpus.Matching.without"
+"Cascade.Matching.Allowed",
+"Cascade.Matching.without"
 ],
-"signature": "Corpus.Matching.allowed_without {A B : Type} {R : A → B → Prop} {U : Set A} {V : Set B} (a : ↑U)\n  (b : ↑V) :\n  Corpus.Matching.Allowed (Corpus.Matching.without R ↑a ↑b) U V =\n    {e | e ∈ Corpus.Matching.Allowed R U V ∧ e a ≠ b}",
+"signature": "Cascade.Matching.allowed_without {A B : Type} {R : A → B → Prop} {U : Set A} {V : Set B} (a : ↑U)\n  (b : ↑V) :\n  Cascade.Matching.Allowed (Cascade.Matching.without R ↑a ↑b) U V =\n    {e | e ∈ Cascade.Matching.Allowed R U V ∧ e a ≠ b}",
 "srefs": [
-"Corpus.Matching.Allowed",
-"Corpus.Matching.without"
+"Cascade.Matching.Allowed",
+"Cascade.Matching.without"
 ]
 },
 {
@@ -409,16 +409,16 @@
 "endLine": 22,
 "kind": "theorem",
 "line": 17,
-"module": "CascadeMemory.Corpus.Matching.Composition",
-"name": "Corpus.Matching.assignment_compVia",
+"module": "CascadeMemory.Matching.Composition",
+"name": "Cascade.Matching.assignment_compVia",
 "origin": "subject",
 "refs": [
-"Corpus.Matching.Assignment",
+"Cascade.Matching.Assignment",
 "Organization.Lift.compVia"
 ],
-"signature": "Corpus.Matching.assignment_compVia {A B C : Type} {R : A → B → Prop} {S : B → C → Prop} {U : Set A}\n  {V : Set B} {W : Set C} (h₁ : Corpus.Matching.Assignment R U V)\n  (h₂ : Corpus.Matching.Assignment S V W) :\n  Corpus.Matching.Assignment (Organization.Lift.compVia R S V) U W",
+"signature": "Cascade.Matching.assignment_compVia {A B C : Type} {R : A → B → Prop} {S : B → C → Prop} {U : Set A}\n  {V : Set B} {W : Set C} (h₁ : Cascade.Matching.Assignment R U V)\n  (h₂ : Cascade.Matching.Assignment S V W) :\n  Cascade.Matching.Assignment (Organization.Lift.compVia R S V) U W",
 "srefs": [
-"Corpus.Matching.Assignment",
+"Cascade.Matching.Assignment",
 "Organization.Lift.compVia"
 ]
 },
@@ -431,16 +431,16 @@
 "endLine": 113,
 "kind": "theorem",
 "line": 100,
-"module": "CascadeMemory.Corpus.Matching.Selected",
-"name": "Corpus.Matching.assignment_equal_size_not_matching",
+"module": "CascadeMemory.Matching.Assignment",
+"name": "Cascade.Matching.assignment_equal_size_not_matching",
 "origin": "subject",
 "refs": [
-"Corpus.Matching.Assignment",
+"Cascade.Matching.Assignment",
 "Organization.Lift.Matching"
 ],
-"signature": "Corpus.Matching.assignment_equal_size_not_matching :\n  Corpus.Matching.Assignment (fun n m => m = n + 1) Set.univ Set.univ ∧\n    Nonempty (↑Set.univ ≃ ↑Set.univ) ∧\n      ¬Organization.Lift.Matching (fun n m => m = n + 1) Set.univ Set.univ",
+"signature": "Cascade.Matching.assignment_equal_size_not_matching :\n  Cascade.Matching.Assignment (fun n m => m = n + 1) Set.univ Set.univ ∧\n    Nonempty (↑Set.univ ≃ ↑Set.univ) ∧\n      ¬Organization.Lift.Matching (fun n m => m = n + 1) Set.univ Set.univ",
 "srefs": [
-"Corpus.Matching.Assignment",
+"Cascade.Matching.Assignment",
 "Organization.Lift.Matching"
 ]
 },
@@ -455,19 +455,19 @@
 "endLine": 65,
 "kind": "theorem",
 "line": 59,
-"module": "CascadeMemory.Corpus.Matching.Selected",
-"name": "Corpus.Matching.assignment_iff_hall",
+"module": "CascadeMemory.Matching.Assignment",
+"name": "Cascade.Matching.assignment_iff_hall",
 "origin": "subject",
 "refs": [
-"Corpus.Matching.Assignment",
-"Corpus.Matching.restr",
+"Cascade.Matching.Assignment",
+"Cascade.Matching.restr",
 "Organization.Lift.matching_iff_hall",
 "Organization.Lift.nbhd"
 ],
-"signature": "Corpus.Matching.assignment_iff_hall {A B : Type} (R : A → B → Prop) (U : Set A) (V : Set B)\n  [Fintype ↑U] [Fintype ↑V] :\n  Corpus.Matching.Assignment R U V ↔\n    ∀ (s : Finset ↑U), s.card ≤ (Organization.Lift.nbhd (Corpus.Matching.restr R U V) s).card",
+"signature": "Cascade.Matching.assignment_iff_hall {A B : Type} (R : A → B → Prop) (U : Set A) (V : Set B)\n  [Fintype ↑U] [Fintype ↑V] :\n  Cascade.Matching.Assignment R U V ↔\n    ∀ (s : Finset ↑U), s.card ≤ (Organization.Lift.nbhd (Cascade.Matching.restr R U V) s).card",
 "srefs": [
-"Corpus.Matching.Assignment",
-"Corpus.Matching.restr",
+"Cascade.Matching.Assignment",
+"Cascade.Matching.restr",
 "Organization.Lift.nbhd"
 ]
 },
@@ -482,17 +482,17 @@
 "endLine": 98,
 "kind": "theorem",
 "line": 87,
-"module": "CascadeMemory.Corpus.Matching.Selected",
-"name": "Corpus.Matching.assignment_not_matching",
+"module": "CascadeMemory.Matching.Assignment",
+"name": "Cascade.Matching.assignment_not_matching",
 "origin": "subject",
 "refs": [
-"Corpus.Matching.Assignment",
-"Corpus.Matching.matching_iff_assignment_card",
+"Cascade.Matching.Assignment",
+"Cascade.Matching.matching_iff_assignment_card",
 "Organization.Lift.Matching"
 ],
-"signature": "Corpus.Matching.assignment_not_matching :\n  Corpus.Matching.Assignment (fun x x_1 => True) Set.univ Set.univ ∧\n    ¬Organization.Lift.Matching (fun x x_1 => True) Set.univ Set.univ",
+"signature": "Cascade.Matching.assignment_not_matching :\n  Cascade.Matching.Assignment (fun x x_1 => True) Set.univ Set.univ ∧\n    ¬Organization.Lift.Matching (fun x x_1 => True) Set.univ Set.univ",
 "srefs": [
-"Corpus.Matching.Assignment",
+"Cascade.Matching.Assignment",
 "Organization.Lift.Matching"
 ]
 },
@@ -503,16 +503,16 @@
 "endLine": 31,
 "kind": "theorem",
 "line": 29,
-"module": "CascadeMemory.Corpus.Matching.Selected",
-"name": "Corpus.Matching.assignment_of_matching",
+"module": "CascadeMemory.Matching.Assignment",
+"name": "Cascade.Matching.assignment_of_matching",
 "origin": "subject",
 "refs": [
-"Corpus.Matching.Assignment",
+"Cascade.Matching.Assignment",
 "Organization.Lift.Matching"
 ],
-"signature": "Corpus.Matching.assignment_of_matching {A B : Type} {R : A → B → Prop} {U : Set A} {V : Set B}\n  (h : Organization.Lift.Matching R U V) : Corpus.Matching.Assignment R U V",
+"signature": "Cascade.Matching.assignment_of_matching {A B : Type} {R : A → B → Prop} {U : Set A} {V : Set B}\n  (h : Organization.Lift.Matching R U V) : Cascade.Matching.Assignment R U V",
 "srefs": [
-"Corpus.Matching.Assignment",
+"Cascade.Matching.Assignment",
 "Organization.Lift.Matching"
 ]
 },
@@ -523,15 +523,15 @@
 "endLine": 54,
 "kind": "theorem",
 "line": 44,
-"module": "CascadeMemory.Corpus.Matching.Selected",
-"name": "Corpus.Matching.assignment_univ_iff",
+"module": "CascadeMemory.Matching.Assignment",
+"name": "Cascade.Matching.assignment_univ_iff",
 "origin": "subject",
 "refs": [
-"Corpus.Matching.Assignment"
+"Cascade.Matching.Assignment"
 ],
-"signature": "Corpus.Matching.assignment_univ_iff {A B : Type} {R : A → B → Prop} :\n  Corpus.Matching.Assignment R Set.univ Set.univ ↔ ∃ f, Function.Injective f ∧ ∀ (a : A), R a (f a)",
+"signature": "Cascade.Matching.assignment_univ_iff {A B : Type} {R : A → B → Prop} :\n  Cascade.Matching.Assignment R Set.univ Set.univ ↔ ∃ f, Function.Injective f ∧ ∀ (a : A), R a (f a)",
 "srefs": [
-"Corpus.Matching.Assignment"
+"Cascade.Matching.Assignment"
 ]
 },
 {
@@ -545,20 +545,20 @@
 "endLine": 84,
 "kind": "theorem",
 "line": 79,
-"module": "CascadeMemory.Corpus.Matching.Edges",
-"name": "Corpus.Matching.carrying_survives_iff",
+"module": "CascadeMemory.Matching.Edges",
+"name": "Cascade.Matching.carrying_survives_iff",
 "origin": "subject",
 "refs": [
-"Corpus.Matching.Carrying",
-"Corpus.Matching.graph",
-"Corpus.Matching.isAntichain_graphs",
-"Corpus.Withdrawal.Generated",
-"Corpus.Withdrawal.generated_survives_iff"
+"Cascade.Matching.Carrying",
+"Cascade.Matching.graph",
+"Cascade.Matching.isAntichain_graphs",
+"Cascade.Withdrawal.Generated",
+"Cascade.Withdrawal.generated_survives_iff"
 ],
-"signature": "Corpus.Matching.carrying_survives_iff {A B : Type} {U : Set A} {V : Set B} (Γ : Set (↑U ≃ ↑V))\n  (C Y : Set (A × B)) :\n  C \\ Y ∈ Corpus.Matching.Carrying Γ ↔\n    ∃ e ∈ Γ, Corpus.Matching.graph e ⊆ C ∧ Disjoint (Corpus.Matching.graph e) Y",
+"signature": "Cascade.Matching.carrying_survives_iff {A B : Type} {U : Set A} {V : Set B} (Γ : Set (↑U ≃ ↑V))\n  (C Y : Set (A × B)) :\n  C \\ Y ∈ Cascade.Matching.Carrying Γ ↔\n    ∃ e ∈ Γ, Cascade.Matching.graph e ⊆ C ∧ Disjoint (Cascade.Matching.graph e) Y",
 "srefs": [
-"Corpus.Matching.Carrying",
-"Corpus.Matching.graph"
+"Cascade.Matching.Carrying",
+"Cascade.Matching.graph"
 ]
 },
 {
@@ -570,16 +570,16 @@
 "endLine": 56,
 "kind": "theorem",
 "line": 38,
-"module": "CascadeMemory.Corpus.Matching.Composition",
-"name": "Corpus.Matching.composite_assignment_neither_factor",
+"module": "CascadeMemory.Matching.Composition",
+"name": "Cascade.Matching.composite_assignment_neither_factor",
 "origin": "subject",
 "refs": [
-"Corpus.Matching.Assignment",
+"Cascade.Matching.Assignment",
 "Organization.Lift.compVia"
 ],
-"signature": "Corpus.Matching.composite_assignment_neither_factor :\n  have R := fun x b => b = 0;\n  have S := fun b x => b = 0;\n  Corpus.Matching.Assignment (Organization.Lift.compVia R S Set.univ) Set.univ Set.univ ∧\n    ¬Corpus.Matching.Assignment R Set.univ Set.univ ∧\n      ¬Corpus.Matching.Assignment S Set.univ Set.univ",
+"signature": "Cascade.Matching.composite_assignment_neither_factor :\n  have R := fun x b => b = 0;\n  have S := fun b x => b = 0;\n  Cascade.Matching.Assignment (Organization.Lift.compVia R S Set.univ) Set.univ Set.univ ∧\n    ¬Cascade.Matching.Assignment R Set.univ Set.univ ∧\n      ¬Cascade.Matching.Assignment S Set.univ Set.univ",
 "srefs": [
-"Corpus.Matching.Assignment",
+"Cascade.Matching.Assignment",
 "Organization.Lift.compVia"
 ]
 },
@@ -590,15 +590,15 @@
 "endLine": 36,
 "kind": "theorem",
 "line": 24,
-"module": "CascadeMemory.Corpus.Matching.Composition",
-"name": "Corpus.Matching.composite_matching_neither_factor",
+"module": "CascadeMemory.Matching.Composition",
+"name": "Cascade.Matching.composite_matching_neither_factor",
 "origin": "subject",
 "refs": [
 "Organization.Lift.Matching",
 "Organization.Lift.MatchingComposition.composite_matching_no_factor",
 "Organization.Lift.compVia"
 ],
-"signature": "Corpus.Matching.composite_matching_neither_factor :\n  Organization.Lift.Matching\n      (Organization.Lift.compVia (fun x x_1 => True) (fun x x_1 => True) Set.univ) Set.univ\n      Set.univ ∧\n    ¬Organization.Lift.Matching (fun x x_1 => True) Set.univ Set.univ ∧\n      ¬Organization.Lift.Matching (fun x x_1 => True) Set.univ Set.univ",
+"signature": "Cascade.Matching.composite_matching_neither_factor :\n  Organization.Lift.Matching\n      (Organization.Lift.compVia (fun x x_1 => True) (fun x x_1 => True) Set.univ) Set.univ\n      Set.univ ∧\n    ¬Organization.Lift.Matching (fun x x_1 => True) Set.univ Set.univ ∧\n      ¬Organization.Lift.Matching (fun x x_1 => True) Set.univ Set.univ",
 "srefs": [
 "Organization.Lift.Matching",
 "Organization.Lift.compVia"
@@ -611,14 +611,14 @@
 "endLine": 42,
 "kind": "theorem",
 "line": 37,
-"module": "CascadeMemory.Corpus.Matching.Selected",
-"name": "Corpus.Matching.covR_of_matching",
+"module": "CascadeMemory.Matching.Assignment",
+"name": "Cascade.Matching.covR_of_matching",
 "origin": "subject",
 "refs": [
 "Organization.Lift.CovR",
 "Organization.Lift.Matching"
 ],
-"signature": "Corpus.Matching.covR_of_matching {A B : Type} {R : A → B → Prop} {U : Set A} {V : Set B}\n  (h : Organization.Lift.Matching R U V) : Organization.Lift.CovR R U V",
+"signature": "Cascade.Matching.covR_of_matching {A B : Type} {R : A → B → Prop} {U : Set A} {V : Set B}\n  (h : Organization.Lift.Matching R U V) : Organization.Lift.CovR R U V",
 "srefs": [
 "Organization.Lift.CovR",
 "Organization.Lift.Matching"
@@ -631,16 +631,16 @@
 "endLine": 35,
 "kind": "theorem",
 "line": 33,
-"module": "CascadeMemory.Corpus.Matching.Selected",
-"name": "Corpus.Matching.cov_of_assignment",
+"module": "CascadeMemory.Matching.Assignment",
+"name": "Cascade.Matching.cov_of_assignment",
 "origin": "subject",
 "refs": [
-"Corpus.Matching.Assignment",
+"Cascade.Matching.Assignment",
 "Organization.Lift.Cov"
 ],
-"signature": "Corpus.Matching.cov_of_assignment {A B : Type} {R : A → B → Prop} {U : Set A} {V : Set B}\n  (h : Corpus.Matching.Assignment R U V) : Organization.Lift.Cov R U V",
+"signature": "Cascade.Matching.cov_of_assignment {A B : Type} {R : A → B → Prop} {U : Set A} {V : Set B}\n  (h : Cascade.Matching.Assignment R U V) : Organization.Lift.Cov R U V",
 "srefs": [
-"Corpus.Matching.Assignment",
+"Cascade.Matching.Assignment",
 "Organization.Lift.Cov"
 ]
 },
@@ -651,11 +651,11 @@
 "endLine": 58,
 "kind": "def",
 "line": 57,
-"module": "CascadeMemory.Corpus.Matching.Edges",
-"name": "Corpus.Matching.edges",
+"module": "CascadeMemory.Matching.Edges",
+"name": "Cascade.Matching.edges",
 "origin": "subject",
 "refs": [],
-"signature": "Corpus.Matching.edges {A B : Type} (R : A → B → Prop) : Set (A × B)",
+"signature": "Cascade.Matching.edges {A B : Type} (R : A → B → Prop) : Set (A × B)",
 "source": "def edges (R : A → B → Prop) : Set (A × B) := {p | R p.1 p.2}",
 "srefs": []
 },
@@ -669,22 +669,22 @@
 "endLine": 128,
 "kind": "theorem",
 "line": 123,
-"module": "CascadeMemory.Corpus.Matching.Edges",
-"name": "Corpus.Matching.edges_carrying_iff",
+"module": "CascadeMemory.Matching.Edges",
+"name": "Cascade.Matching.edges_carrying_iff",
 "origin": "subject",
 "refs": [
-"Corpus.Matching.Allowed",
-"Corpus.Matching.Carrying",
-"Corpus.Matching.edges",
-"Corpus.Matching.graph",
-"Corpus.Matching.graph_subset_edges",
-"Corpus.Matching.mem_carrying_iff"
+"Cascade.Matching.Allowed",
+"Cascade.Matching.Carrying",
+"Cascade.Matching.edges",
+"Cascade.Matching.graph",
+"Cascade.Matching.graph_subset_edges",
+"Cascade.Matching.mem_carrying_iff"
 ],
-"signature": "Corpus.Matching.edges_carrying_iff {A B : Type} {R : A → B → Prop} {U : Set A} {V : Set B}\n  (Γ : Set (↑U ≃ ↑V)) :\n  Corpus.Matching.edges R ∈ Corpus.Matching.Carrying Γ ↔\n    (Γ ∩ Corpus.Matching.Allowed R U V).Nonempty",
+"signature": "Cascade.Matching.edges_carrying_iff {A B : Type} {R : A → B → Prop} {U : Set A} {V : Set B}\n  (Γ : Set (↑U ≃ ↑V)) :\n  Cascade.Matching.edges R ∈ Cascade.Matching.Carrying Γ ↔\n    (Γ ∩ Cascade.Matching.Allowed R U V).Nonempty",
 "srefs": [
-"Corpus.Matching.Allowed",
-"Corpus.Matching.Carrying",
-"Corpus.Matching.edges"
+"Cascade.Matching.Allowed",
+"Cascade.Matching.Carrying",
+"Cascade.Matching.edges"
 ]
 },
 {
@@ -697,17 +697,17 @@
 "endLine": 121,
 "kind": "theorem",
 "line": 117,
-"module": "CascadeMemory.Corpus.Matching.Edges",
-"name": "Corpus.Matching.edges_without",
+"module": "CascadeMemory.Matching.Edges",
+"name": "Cascade.Matching.edges_without",
 "origin": "subject",
 "refs": [
-"Corpus.Matching.edges",
-"Corpus.Matching.without"
+"Cascade.Matching.edges",
+"Cascade.Matching.without"
 ],
-"signature": "Corpus.Matching.edges_without {A B : Type} (R : A → B → Prop) (a : A) (b : B) :\n  Corpus.Matching.edges (Corpus.Matching.without R a b) = Corpus.Matching.edges R \\ {(a, b)}",
+"signature": "Cascade.Matching.edges_without {A B : Type} (R : A → B → Prop) (a : A) (b : B) :\n  Cascade.Matching.edges (Cascade.Matching.without R a b) = Cascade.Matching.edges R \\ {(a, b)}",
 "srefs": [
-"Corpus.Matching.edges",
-"Corpus.Matching.without"
+"Cascade.Matching.edges",
+"Cascade.Matching.without"
 ]
 },
 {
@@ -719,17 +719,17 @@
 "endLine": 46,
 "kind": "theorem",
 "line": 41,
-"module": "CascadeMemory.Corpus.Matching.Pairs",
-"name": "Corpus.Matching.empty_family",
+"module": "CascadeMemory.Matching.Pairs",
+"name": "Cascade.Matching.empty_family",
 "origin": "subject",
 "refs": [
-"Corpus.Matching.Necessary",
-"Corpus.Matching.Possible"
+"Cascade.Matching.Necessary",
+"Cascade.Matching.Possible"
 ],
-"signature": "Corpus.Matching.empty_family {A B : Type} {U : Set A} {V : Set B} (a : ↑U) (b : ↑V) :\n  ¬Corpus.Matching.Possible ∅ a b ∧ ¬Corpus.Matching.Necessary ∅ a b ∧ ∀ e ∈ ∅, e a = b",
+"signature": "Cascade.Matching.empty_family {A B : Type} {U : Set A} {V : Set B} (a : ↑U) (b : ↑V) :\n  ¬Cascade.Matching.Possible ∅ a b ∧ ¬Cascade.Matching.Necessary ∅ a b ∧ ∀ e ∈ ∅, e a = b",
 "srefs": [
-"Corpus.Matching.Necessary",
-"Corpus.Matching.Possible"
+"Cascade.Matching.Necessary",
+"Cascade.Matching.Possible"
 ]
 },
 {
@@ -741,16 +741,16 @@
 "endLine": 44,
 "kind": "theorem",
 "line": 39,
-"module": "CascadeMemory.Corpus.Matching.Edges",
-"name": "Corpus.Matching.eq_of_graph_subset",
+"module": "CascadeMemory.Matching.Edges",
+"name": "Cascade.Matching.eq_of_graph_subset",
 "origin": "subject",
 "refs": [
-"Corpus.Matching.graph",
-"Corpus.Matching.mem_graph"
+"Cascade.Matching.graph",
+"Cascade.Matching.mem_graph"
 ],
-"signature": "Corpus.Matching.eq_of_graph_subset {A B : Type} {U : Set A} {V : Set B} {e e' : ↑U ≃ ↑V}\n  (h : Corpus.Matching.graph e ⊆ Corpus.Matching.graph e') : e = e'",
+"signature": "Cascade.Matching.eq_of_graph_subset {A B : Type} {U : Set A} {V : Set B} {e e' : ↑U ≃ ↑V}\n  (h : Cascade.Matching.graph e ⊆ Cascade.Matching.graph e') : e = e'",
 "srefs": [
-"Corpus.Matching.graph"
+"Cascade.Matching.graph"
 ]
 },
 {
@@ -764,16 +764,16 @@
 "endLine": 144,
 "kind": "theorem",
 "line": 96,
-"module": "CascadeMemory.Corpus.Matching.Pairs",
-"name": "Corpus.Matching.exists_allowed_of_remainder",
+"module": "CascadeMemory.Matching.Pairs",
+"name": "Cascade.Matching.exists_allowed_of_remainder",
 "origin": "subject",
 "refs": [
-"Corpus.Matching.Allowed",
+"Cascade.Matching.Allowed",
 "Organization.Lift.Matching"
 ],
-"signature": "Corpus.Matching.exists_allowed_of_remainder {A B : Type} {R : A → B → Prop} {U : Set A} {V : Set B}\n  {a : ↑U} {b : ↑V} (hab : R ↑a ↑b) (h : Organization.Lift.Matching R (U \\ {↑a}) (V \\ {↑b})) :\n  ∃ e ∈ Corpus.Matching.Allowed R U V, e a = b",
+"signature": "Cascade.Matching.exists_allowed_of_remainder {A B : Type} {R : A → B → Prop} {U : Set A} {V : Set B}\n  {a : ↑U} {b : ↑V} (hab : R ↑a ↑b) (h : Organization.Lift.Matching R (U \\ {↑a}) (V \\ {↑b})) :\n  ∃ e ∈ Cascade.Matching.Allowed R U V, e a = b",
 "srefs": [
-"Corpus.Matching.Allowed",
+"Cascade.Matching.Allowed",
 "Organization.Lift.Matching"
 ]
 },
@@ -786,11 +786,11 @@
 "endLine": 27,
 "kind": "def",
 "line": 26,
-"module": "CascadeMemory.Corpus.Matching.Edges",
-"name": "Corpus.Matching.graph",
+"module": "CascadeMemory.Matching.Edges",
+"name": "Cascade.Matching.graph",
 "origin": "subject",
 "refs": [],
-"signature": "Corpus.Matching.graph {A B : Type} {U : Set A} {V : Set B} (e : ↑U ≃ ↑V) : Set (A × B)",
+"signature": "Cascade.Matching.graph {A B : Type} {U : Set A} {V : Set B} (e : ↑U ≃ ↑V) : Set (A × B)",
 "source": "def graph (e : U ≃ V) : Set (A × B) := {p | ∃ a : U, p = (a.1, (e a).1)}",
 "srefs": []
 },
@@ -803,19 +803,19 @@
 "endLine": 61,
 "kind": "theorem",
 "line": 60,
-"module": "CascadeMemory.Corpus.Matching.Edges",
-"name": "Corpus.Matching.graph_subset_edges",
+"module": "CascadeMemory.Matching.Edges",
+"name": "Cascade.Matching.graph_subset_edges",
 "origin": "subject",
 "refs": [
-"Corpus.Matching.Allowed",
-"Corpus.Matching.edges",
-"Corpus.Matching.graph"
+"Cascade.Matching.Allowed",
+"Cascade.Matching.edges",
+"Cascade.Matching.graph"
 ],
-"signature": "Corpus.Matching.graph_subset_edges {A B : Type} {R : A → B → Prop} {U : Set A} {V : Set B}\n  (e : ↑U ≃ ↑V) :\n  Corpus.Matching.graph e ⊆ Corpus.Matching.edges R ↔ e ∈ Corpus.Matching.Allowed R U V",
+"signature": "Cascade.Matching.graph_subset_edges {A B : Type} {R : A → B → Prop} {U : Set A} {V : Set B}\n  (e : ↑U ≃ ↑V) :\n  Cascade.Matching.graph e ⊆ Cascade.Matching.edges R ↔ e ∈ Cascade.Matching.Allowed R U V",
 "srefs": [
-"Corpus.Matching.Allowed",
-"Corpus.Matching.edges",
-"Corpus.Matching.graph"
+"Cascade.Matching.Allowed",
+"Cascade.Matching.edges",
+"Cascade.Matching.graph"
 ]
 },
 {
@@ -827,16 +827,16 @@
 "endLine": 48,
 "kind": "theorem",
 "line": 46,
-"module": "CascadeMemory.Corpus.Matching.Edges",
-"name": "Corpus.Matching.isAntichain_graphs",
+"module": "CascadeMemory.Matching.Edges",
+"name": "Cascade.Matching.isAntichain_graphs",
 "origin": "subject",
 "refs": [
-"Corpus.Matching.eq_of_graph_subset",
-"Corpus.Matching.graph"
+"Cascade.Matching.eq_of_graph_subset",
+"Cascade.Matching.graph"
 ],
-"signature": "Corpus.Matching.isAntichain_graphs {A B : Type} {U : Set A} {V : Set B} (Γ : Set (↑U ≃ ↑V)) :\n  IsAntichain (fun x1 x2 => x1 ⊆ x2) (Corpus.Matching.graph '' Γ)",
+"signature": "Cascade.Matching.isAntichain_graphs {A B : Type} {U : Set A} {V : Set B} (Γ : Set (↑U ≃ ↑V)) :\n  IsAntichain (fun x1 x2 => x1 ⊆ x2) (Cascade.Matching.graph '' Γ)",
 "srefs": [
-"Corpus.Matching.graph"
+"Cascade.Matching.graph"
 ]
 },
 {
@@ -850,21 +850,21 @@
 "endLine": 73,
 "kind": "theorem",
 "line": 70,
-"module": "CascadeMemory.Corpus.Matching.Edges",
-"name": "Corpus.Matching.isGround_carrying_iff",
+"module": "CascadeMemory.Matching.Edges",
+"name": "Cascade.Matching.isGround_carrying_iff",
 "origin": "subject",
 "refs": [
-"Corpus.Matching.Carrying",
-"Corpus.Matching.graph",
-"Corpus.Matching.isAntichain_graphs",
-"Corpus.Withdrawal.IsGround",
-"Corpus.Withdrawal.isGround_generated_iff"
+"Cascade.Matching.Carrying",
+"Cascade.Matching.graph",
+"Cascade.Matching.isAntichain_graphs",
+"Cascade.Withdrawal.IsGround",
+"Cascade.Withdrawal.isGround_generated_iff"
 ],
-"signature": "Corpus.Matching.isGround_carrying_iff {A B : Type} {U : Set A} {V : Set B} (Γ : Set (↑U ≃ ↑V))\n  (S : Set (A × B)) :\n  Corpus.Withdrawal.IsGround (Corpus.Matching.Carrying Γ) S ↔ ∃ e ∈ Γ, Corpus.Matching.graph e = S",
+"signature": "Cascade.Matching.isGround_carrying_iff {A B : Type} {U : Set A} {V : Set B} (Γ : Set (↑U ≃ ↑V))\n  (S : Set (A × B)) :\n  Cascade.Withdrawal.IsGround (Cascade.Matching.Carrying Γ) S ↔\n    ∃ e ∈ Γ, Cascade.Matching.graph e = S",
 "srefs": [
-"Corpus.Matching.Carrying",
-"Corpus.Matching.graph",
-"Corpus.Withdrawal.IsGround"
+"Cascade.Matching.Carrying",
+"Cascade.Matching.graph",
+"Cascade.Withdrawal.IsGround"
 ]
 },
 {
@@ -877,16 +877,16 @@
 "endLine": 29,
 "kind": "theorem",
 "line": 27,
-"module": "CascadeMemory.Corpus.Matching.Pairs",
-"name": "Corpus.Matching.matching_iff_allowed_nonempty",
+"module": "CascadeMemory.Matching.Pairs",
+"name": "Cascade.Matching.matching_iff_allowed_nonempty",
 "origin": "subject",
 "refs": [
-"Corpus.Matching.Allowed",
+"Cascade.Matching.Allowed",
 "Organization.Lift.Matching"
 ],
-"signature": "Corpus.Matching.matching_iff_allowed_nonempty {A B : Type} {R : A → B → Prop} {U : Set A}\n  {V : Set B} : Organization.Lift.Matching R U V ↔ (Corpus.Matching.Allowed R U V).Nonempty",
+"signature": "Cascade.Matching.matching_iff_allowed_nonempty {A B : Type} {R : A → B → Prop} {U : Set A}\n  {V : Set B} : Organization.Lift.Matching R U V ↔ (Cascade.Matching.Allowed R U V).Nonempty",
 "srefs": [
-"Corpus.Matching.Allowed",
+"Cascade.Matching.Allowed",
 "Organization.Lift.Matching"
 ]
 },
@@ -901,16 +901,16 @@
 "endLine": 76,
 "kind": "theorem",
 "line": 67,
-"module": "CascadeMemory.Corpus.Matching.Selected",
-"name": "Corpus.Matching.matching_iff_assignment_card",
+"module": "CascadeMemory.Matching.Assignment",
+"name": "Cascade.Matching.matching_iff_assignment_card",
 "origin": "subject",
 "refs": [
-"Corpus.Matching.Assignment",
+"Cascade.Matching.Assignment",
 "Organization.Lift.Matching"
 ],
-"signature": "Corpus.Matching.matching_iff_assignment_card {A B : Type} (R : A → B → Prop) (U : Set A) (V : Set B)\n  [Fintype ↑U] [Fintype ↑V] :\n  Organization.Lift.Matching R U V ↔\n    Corpus.Matching.Assignment R U V ∧ Fintype.card ↑U = Fintype.card ↑V",
+"signature": "Cascade.Matching.matching_iff_assignment_card {A B : Type} (R : A → B → Prop) (U : Set A)\n  (V : Set B) [Fintype ↑U] [Fintype ↑V] :\n  Organization.Lift.Matching R U V ↔\n    Cascade.Matching.Assignment R U V ∧ Fintype.card ↑U = Fintype.card ↑V",
 "srefs": [
-"Corpus.Matching.Assignment",
+"Cascade.Matching.Assignment",
 "Organization.Lift.Matching"
 ]
 },
@@ -925,23 +925,23 @@
 "endLine": 68,
 "kind": "theorem",
 "line": 63,
-"module": "CascadeMemory.Corpus.Matching.Edges",
-"name": "Corpus.Matching.matching_iff_edges_carrying",
+"module": "CascadeMemory.Matching.Edges",
+"name": "Cascade.Matching.matching_iff_edges_carrying",
 "origin": "subject",
 "refs": [
-"Corpus.Matching.Allowed",
-"Corpus.Matching.Carrying",
-"Corpus.Matching.edges",
-"Corpus.Matching.graph",
-"Corpus.Matching.graph_subset_edges",
-"Corpus.Matching.matching_iff_allowed_nonempty",
-"Corpus.Matching.mem_carrying_iff",
+"Cascade.Matching.Allowed",
+"Cascade.Matching.Carrying",
+"Cascade.Matching.edges",
+"Cascade.Matching.graph",
+"Cascade.Matching.graph_subset_edges",
+"Cascade.Matching.matching_iff_allowed_nonempty",
+"Cascade.Matching.mem_carrying_iff",
 "Organization.Lift.Matching"
 ],
-"signature": "Corpus.Matching.matching_iff_edges_carrying {A B : Type} {R : A → B → Prop} {U : Set A}\n  {V : Set B} :\n  Organization.Lift.Matching R U V ↔ Corpus.Matching.edges R ∈ Corpus.Matching.Carrying Set.univ",
+"signature": "Cascade.Matching.matching_iff_edges_carrying {A B : Type} {R : A → B → Prop} {U : Set A}\n  {V : Set B} :\n  Organization.Lift.Matching R U V ↔ Cascade.Matching.edges R ∈ Cascade.Matching.Carrying Set.univ",
 "srefs": [
-"Corpus.Matching.Carrying",
-"Corpus.Matching.edges",
+"Cascade.Matching.Carrying",
+"Cascade.Matching.edges",
 "Organization.Lift.Matching"
 ]
 },
@@ -956,20 +956,20 @@
 "endLine": 85,
 "kind": "theorem",
 "line": 78,
-"module": "CascadeMemory.Corpus.Matching.Selected",
-"name": "Corpus.Matching.matching_iff_hall_card",
+"module": "CascadeMemory.Matching.Assignment",
+"name": "Cascade.Matching.matching_iff_hall_card",
 "origin": "subject",
 "refs": [
-"Corpus.Matching.Assignment",
-"Corpus.Matching.assignment_iff_hall",
-"Corpus.Matching.matching_iff_assignment_card",
-"Corpus.Matching.restr",
+"Cascade.Matching.Assignment",
+"Cascade.Matching.assignment_iff_hall",
+"Cascade.Matching.matching_iff_assignment_card",
+"Cascade.Matching.restr",
 "Organization.Lift.Matching",
 "Organization.Lift.nbhd"
 ],
-"signature": "Corpus.Matching.matching_iff_hall_card {A B : Type} (R : A → B → Prop) (U : Set A) (V : Set B)\n  [Fintype ↑U] [Fintype ↑V] :\n  Organization.Lift.Matching R U V ↔\n    (∀ (s : Finset ↑U), s.card ≤ (Organization.Lift.nbhd (Corpus.Matching.restr R U V) s).card) ∧\n      Fintype.card ↑U = Fintype.card ↑V",
+"signature": "Cascade.Matching.matching_iff_hall_card {A B : Type} (R : A → B → Prop) (U : Set A) (V : Set B)\n  [Fintype ↑U] [Fintype ↑V] :\n  Organization.Lift.Matching R U V ↔\n    (∀ (s : Finset ↑U), s.card ≤ (Organization.Lift.nbhd (Cascade.Matching.restr R U V) s).card) ∧\n      Fintype.card ↑U = Fintype.card ↑V",
 "srefs": [
-"Corpus.Matching.restr",
+"Cascade.Matching.restr",
 "Organization.Lift.Matching",
 "Organization.Lift.nbhd"
 ]
@@ -984,16 +984,16 @@
 "endLine": 94,
 "kind": "theorem",
 "line": 70,
-"module": "CascadeMemory.Corpus.Matching.Pairs",
-"name": "Corpus.Matching.matching_remainder_of_mem",
+"module": "CascadeMemory.Matching.Pairs",
+"name": "Cascade.Matching.matching_remainder_of_mem",
 "origin": "subject",
 "refs": [
-"Corpus.Matching.Allowed",
+"Cascade.Matching.Allowed",
 "Organization.Lift.Matching"
 ],
-"signature": "Corpus.Matching.matching_remainder_of_mem {A B : Type} {R : A → B → Prop} {U : Set A} {V : Set B}\n  {e : ↑U ≃ ↑V} (he : e ∈ Corpus.Matching.Allowed R U V) {a : ↑U} {b : ↑V} (hab : e a = b) :\n  Organization.Lift.Matching R (U \\ {↑a}) (V \\ {↑b})",
+"signature": "Cascade.Matching.matching_remainder_of_mem {A B : Type} {R : A → B → Prop} {U : Set A} {V : Set B}\n  {e : ↑U ≃ ↑V} (he : e ∈ Cascade.Matching.Allowed R U V) {a : ↑U} {b : ↑V} (hab : e a = b) :\n  Organization.Lift.Matching R (U \\ {↑a}) (V \\ {↑b})",
 "srefs": [
-"Corpus.Matching.Allowed",
+"Cascade.Matching.Allowed",
 "Organization.Lift.Matching"
 ]
 },
@@ -1006,17 +1006,17 @@
 "endLine": 55,
 "kind": "theorem",
 "line": 53,
-"module": "CascadeMemory.Corpus.Matching.Edges",
-"name": "Corpus.Matching.mem_carrying_iff",
+"module": "CascadeMemory.Matching.Edges",
+"name": "Cascade.Matching.mem_carrying_iff",
 "origin": "subject",
 "refs": [
-"Corpus.Matching.Carrying",
-"Corpus.Matching.graph"
+"Cascade.Matching.Carrying",
+"Cascade.Matching.graph"
 ],
-"signature": "Corpus.Matching.mem_carrying_iff {A B : Type} {U : Set A} {V : Set B} (Γ : Set (↑U ≃ ↑V))\n  (T : Set (A × B)) : T ∈ Corpus.Matching.Carrying Γ ↔ ∃ e ∈ Γ, Corpus.Matching.graph e ⊆ T",
+"signature": "Cascade.Matching.mem_carrying_iff {A B : Type} {U : Set A} {V : Set B} (Γ : Set (↑U ≃ ↑V))\n  (T : Set (A × B)) : T ∈ Cascade.Matching.Carrying Γ ↔ ∃ e ∈ Γ, Cascade.Matching.graph e ⊆ T",
 "srefs": [
-"Corpus.Matching.Carrying",
-"Corpus.Matching.graph"
+"Cascade.Matching.Carrying",
+"Cascade.Matching.graph"
 ]
 },
 {
@@ -1028,15 +1028,15 @@
 "endLine": 37,
 "kind": "theorem",
 "line": 29,
-"module": "CascadeMemory.Corpus.Matching.Edges",
-"name": "Corpus.Matching.mem_graph",
+"module": "CascadeMemory.Matching.Edges",
+"name": "Cascade.Matching.mem_graph",
 "origin": "subject",
 "refs": [
-"Corpus.Matching.graph"
+"Cascade.Matching.graph"
 ],
-"signature": "Corpus.Matching.mem_graph {A B : Type} {U : Set A} {V : Set B} (e : ↑U ≃ ↑V) (a : ↑U) (b : ↑V) :\n  (↑a, ↑b) ∈ Corpus.Matching.graph e ↔ e a = b",
+"signature": "Cascade.Matching.mem_graph {A B : Type} {U : Set A} {V : Set B} (e : ↑U ≃ ↑V) (a : ↑U) (b : ↑V) :\n  (↑a, ↑b) ∈ Cascade.Matching.graph e ↔ e a = b",
 "srefs": [
-"Corpus.Matching.graph"
+"Cascade.Matching.graph"
 ]
 },
 {
@@ -1050,20 +1050,20 @@
 "endLine": 77,
 "kind": "theorem",
 "line": 75,
-"module": "CascadeMemory.Corpus.Matching.Edges",
-"name": "Corpus.Matching.minComplete_carrying",
+"module": "CascadeMemory.Matching.Edges",
+"name": "Cascade.Matching.minComplete_carrying",
 "origin": "subject",
 "refs": [
-"Corpus.Matching.Carrying",
-"Corpus.Matching.graph",
-"Corpus.Matching.isAntichain_graphs",
-"Corpus.Withdrawal.MinComplete",
-"Corpus.Withdrawal.minComplete_generated"
+"Cascade.Matching.Carrying",
+"Cascade.Matching.graph",
+"Cascade.Matching.isAntichain_graphs",
+"Cascade.Withdrawal.MinComplete",
+"Cascade.Withdrawal.minComplete_generated"
 ],
-"signature": "Corpus.Matching.minComplete_carrying {A B : Type} {U : Set A} {V : Set B} (Γ : Set (↑U ≃ ↑V))\n  (C : Set (A × B)) : Corpus.Withdrawal.MinComplete (Corpus.Matching.Carrying Γ) C",
+"signature": "Cascade.Matching.minComplete_carrying {A B : Type} {U : Set A} {V : Set B} (Γ : Set (↑U ≃ ↑V))\n  (C : Set (A × B)) : Cascade.Withdrawal.MinComplete (Cascade.Matching.Carrying Γ) C",
 "srefs": [
-"Corpus.Matching.Carrying",
-"Corpus.Withdrawal.MinComplete"
+"Cascade.Matching.Carrying",
+"Cascade.Withdrawal.MinComplete"
 ]
 },
 {
@@ -1077,22 +1077,22 @@
 "endLine": 193,
 "kind": "theorem",
 "line": 184,
-"module": "CascadeMemory.Corpus.Matching.Pairs",
-"name": "Corpus.Matching.necessary_iff_deletion",
+"module": "CascadeMemory.Matching.Pairs",
+"name": "Cascade.Matching.necessary_iff_deletion",
 "origin": "subject",
 "refs": [
-"Corpus.Matching.Allowed",
-"Corpus.Matching.Necessary",
-"Corpus.Matching.allowed_without",
-"Corpus.Matching.matching_iff_allowed_nonempty",
-"Corpus.Matching.without",
+"Cascade.Matching.Allowed",
+"Cascade.Matching.Necessary",
+"Cascade.Matching.allowed_without",
+"Cascade.Matching.matching_iff_allowed_nonempty",
+"Cascade.Matching.without",
 "Organization.Lift.Matching"
 ],
-"signature": "Corpus.Matching.necessary_iff_deletion {A B : Type} {R : A → B → Prop} {U : Set A} {V : Set B}\n  (a : ↑U) (b : ↑V) :\n  Corpus.Matching.Necessary (Corpus.Matching.Allowed R U V) a b ↔\n    Organization.Lift.Matching R U V ∧\n      ¬Organization.Lift.Matching (Corpus.Matching.without R ↑a ↑b) U V",
+"signature": "Cascade.Matching.necessary_iff_deletion {A B : Type} {R : A → B → Prop} {U : Set A} {V : Set B}\n  (a : ↑U) (b : ↑V) :\n  Cascade.Matching.Necessary (Cascade.Matching.Allowed R U V) a b ↔\n    Organization.Lift.Matching R U V ∧\n      ¬Organization.Lift.Matching (Cascade.Matching.without R ↑a ↑b) U V",
 "srefs": [
-"Corpus.Matching.Allowed",
-"Corpus.Matching.Necessary",
-"Corpus.Matching.without",
+"Cascade.Matching.Allowed",
+"Cascade.Matching.Necessary",
+"Cascade.Matching.without",
 "Organization.Lift.Matching"
 ]
 },
@@ -1107,29 +1107,29 @@
 "endLine": 151,
 "kind": "theorem",
 "line": 144,
-"module": "CascadeMemory.Corpus.Matching.Edges",
-"name": "Corpus.Matching.necessary_iff_in_every_allowed_ground",
+"module": "CascadeMemory.Matching.Edges",
+"name": "Cascade.Matching.necessary_iff_in_every_allowed_ground",
 "origin": "subject",
 "refs": [
-"Corpus.Matching.Allowed",
-"Corpus.Matching.Carrying",
-"Corpus.Matching.Necessary",
-"Corpus.Matching.edges",
-"Corpus.Matching.graph",
-"Corpus.Matching.minComplete_carrying",
-"Corpus.Matching.necessary_iff_withdrawn_from_edges",
-"Corpus.Withdrawal.Generated",
-"Corpus.Withdrawal.Grounds",
-"Corpus.Withdrawal.isUpperSet_generated",
-"Corpus.Withdrawal.single_dies_iff"
+"Cascade.Matching.Allowed",
+"Cascade.Matching.Carrying",
+"Cascade.Matching.Necessary",
+"Cascade.Matching.edges",
+"Cascade.Matching.graph",
+"Cascade.Matching.minComplete_carrying",
+"Cascade.Matching.necessary_iff_withdrawn_from_edges",
+"Cascade.Withdrawal.Generated",
+"Cascade.Withdrawal.Grounds",
+"Cascade.Withdrawal.isUpperSet_generated",
+"Cascade.Withdrawal.single_dies_iff"
 ],
-"signature": "Corpus.Matching.necessary_iff_in_every_allowed_ground {A B : Type} {R : A → B → Prop} {U : Set A}\n  {V : Set B} (Γ : Set (↑U ≃ ↑V)) (a : ↑U) (b : ↑V) :\n  Corpus.Matching.Necessary (Γ ∩ Corpus.Matching.Allowed R U V) a b ↔\n    Corpus.Matching.edges R ∈ Corpus.Matching.Carrying Γ ∧\n      ∀ S ∈ Corpus.Withdrawal.Grounds (Corpus.Matching.Carrying Γ) (Corpus.Matching.edges R),\n        (↑a, ↑b) ∈ S",
+"signature": "Cascade.Matching.necessary_iff_in_every_allowed_ground {A B : Type} {R : A → B → Prop} {U : Set A}\n  {V : Set B} (Γ : Set (↑U ≃ ↑V)) (a : ↑U) (b : ↑V) :\n  Cascade.Matching.Necessary (Γ ∩ Cascade.Matching.Allowed R U V) a b ↔\n    Cascade.Matching.edges R ∈ Cascade.Matching.Carrying Γ ∧\n      ∀ S ∈ Cascade.Withdrawal.Grounds (Cascade.Matching.Carrying Γ) (Cascade.Matching.edges R),\n        (↑a, ↑b) ∈ S",
 "srefs": [
-"Corpus.Matching.Allowed",
-"Corpus.Matching.Carrying",
-"Corpus.Matching.Necessary",
-"Corpus.Matching.edges",
-"Corpus.Withdrawal.Grounds"
+"Cascade.Matching.Allowed",
+"Cascade.Matching.Carrying",
+"Cascade.Matching.Necessary",
+"Cascade.Matching.edges",
+"Cascade.Withdrawal.Grounds"
 ]
 },
 {
@@ -1143,27 +1143,27 @@
 "endLine": 103,
 "kind": "theorem",
 "line": 86,
-"module": "CascadeMemory.Corpus.Matching.Edges",
-"name": "Corpus.Matching.necessary_iff_single_withdrawal",
+"module": "CascadeMemory.Matching.Edges",
+"name": "Cascade.Matching.necessary_iff_single_withdrawal",
 "origin": "subject",
 "refs": [
-"Corpus.Matching.Carrying",
-"Corpus.Matching.Necessary",
-"Corpus.Matching.graph",
-"Corpus.Matching.isGround_carrying_iff",
-"Corpus.Matching.mem_carrying_iff",
-"Corpus.Matching.mem_graph",
-"Corpus.Matching.minComplete_carrying",
-"Corpus.Withdrawal.Generated",
-"Corpus.Withdrawal.Grounds",
-"Corpus.Withdrawal.IsGround",
-"Corpus.Withdrawal.isUpperSet_generated",
-"Corpus.Withdrawal.single_dies_iff"
+"Cascade.Matching.Carrying",
+"Cascade.Matching.Necessary",
+"Cascade.Matching.graph",
+"Cascade.Matching.isGround_carrying_iff",
+"Cascade.Matching.mem_carrying_iff",
+"Cascade.Matching.mem_graph",
+"Cascade.Matching.minComplete_carrying",
+"Cascade.Withdrawal.Generated",
+"Cascade.Withdrawal.Grounds",
+"Cascade.Withdrawal.IsGround",
+"Cascade.Withdrawal.isUpperSet_generated",
+"Cascade.Withdrawal.single_dies_iff"
 ],
-"signature": "Corpus.Matching.necessary_iff_single_withdrawal {A B : Type} {U : Set A} {V : Set B}\n  (Γ : Set (↑U ≃ ↑V)) (a : ↑U) (b : ↑V) :\n  Corpus.Matching.Necessary Γ a b ↔\n    Set.univ ∈ Corpus.Matching.Carrying Γ ∧ Set.univ \\ {(↑a, ↑b)} ∉ Corpus.Matching.Carrying Γ",
+"signature": "Cascade.Matching.necessary_iff_single_withdrawal {A B : Type} {U : Set A} {V : Set B}\n  (Γ : Set (↑U ≃ ↑V)) (a : ↑U) (b : ↑V) :\n  Cascade.Matching.Necessary Γ a b ↔\n    Set.univ ∈ Cascade.Matching.Carrying Γ ∧ Set.univ \\ {(↑a, ↑b)} ∉ Cascade.Matching.Carrying Γ",
 "srefs": [
-"Corpus.Matching.Carrying",
-"Corpus.Matching.Necessary"
+"Cascade.Matching.Carrying",
+"Cascade.Matching.Necessary"
 ]
 },
 {
@@ -1177,25 +1177,25 @@
 "endLine": 142,
 "kind": "theorem",
 "line": 130,
-"module": "CascadeMemory.Corpus.Matching.Edges",
-"name": "Corpus.Matching.necessary_iff_withdrawn_from_edges",
+"module": "CascadeMemory.Matching.Edges",
+"name": "Cascade.Matching.necessary_iff_withdrawn_from_edges",
 "origin": "subject",
 "refs": [
-"Corpus.Matching.Allowed",
-"Corpus.Matching.Carrying",
-"Corpus.Matching.Necessary",
-"Corpus.Matching.allowed_without",
-"Corpus.Matching.edges",
-"Corpus.Matching.edges_carrying_iff",
-"Corpus.Matching.edges_without",
-"Corpus.Matching.without"
+"Cascade.Matching.Allowed",
+"Cascade.Matching.Carrying",
+"Cascade.Matching.Necessary",
+"Cascade.Matching.allowed_without",
+"Cascade.Matching.edges",
+"Cascade.Matching.edges_carrying_iff",
+"Cascade.Matching.edges_without",
+"Cascade.Matching.without"
 ],
-"signature": "Corpus.Matching.necessary_iff_withdrawn_from_edges {A B : Type} {R : A → B → Prop} {U : Set A}\n  {V : Set B} (Γ : Set (↑U ≃ ↑V)) (a : ↑U) (b : ↑V) :\n  Corpus.Matching.Necessary (Γ ∩ Corpus.Matching.Allowed R U V) a b ↔\n    Corpus.Matching.edges R ∈ Corpus.Matching.Carrying Γ ∧\n      Corpus.Matching.edges R \\ {(↑a, ↑b)} ∉ Corpus.Matching.Carrying Γ",
+"signature": "Cascade.Matching.necessary_iff_withdrawn_from_edges {A B : Type} {R : A → B → Prop} {U : Set A}\n  {V : Set B} (Γ : Set (↑U ≃ ↑V)) (a : ↑U) (b : ↑V) :\n  Cascade.Matching.Necessary (Γ ∩ Cascade.Matching.Allowed R U V) a b ↔\n    Cascade.Matching.edges R ∈ Cascade.Matching.Carrying Γ ∧\n      Cascade.Matching.edges R \\ {(↑a, ↑b)} ∉ Cascade.Matching.Carrying Γ",
 "srefs": [
-"Corpus.Matching.Allowed",
-"Corpus.Matching.Carrying",
-"Corpus.Matching.Necessary",
-"Corpus.Matching.edges"
+"Cascade.Matching.Allowed",
+"Cascade.Matching.Carrying",
+"Cascade.Matching.Necessary",
+"Cascade.Matching.edges"
 ]
 },
 {
@@ -1209,19 +1209,19 @@
 "endLine": 164,
 "kind": "theorem",
 "line": 153,
-"module": "CascadeMemory.Corpus.Matching.Edges",
-"name": "Corpus.Matching.not_compact_carrying",
+"module": "CascadeMemory.Matching.Edges",
+"name": "Cascade.Matching.not_compact_carrying",
 "origin": "subject",
 "refs": [
-"Corpus.Matching.Carrying",
-"Corpus.Matching.graph",
-"Corpus.Matching.mem_carrying_iff",
-"Corpus.Withdrawal.Compact"
+"Cascade.Matching.Carrying",
+"Cascade.Matching.graph",
+"Cascade.Matching.mem_carrying_iff",
+"Cascade.Withdrawal.Compact"
 ],
-"signature": "Corpus.Matching.not_compact_carrying :\n  ¬Corpus.Withdrawal.Compact (Corpus.Matching.Carrying Set.univ)",
+"signature": "Cascade.Matching.not_compact_carrying :\n  ¬Cascade.Withdrawal.Compact (Cascade.Matching.Carrying Set.univ)",
 "srefs": [
-"Corpus.Matching.Carrying",
-"Corpus.Withdrawal.Compact"
+"Cascade.Matching.Carrying",
+"Cascade.Withdrawal.Compact"
 ]
 },
 {
@@ -1235,23 +1235,23 @@
 "endLine": 159,
 "kind": "theorem",
 "line": 153,
-"module": "CascadeMemory.Corpus.Matching.Pairs",
-"name": "Corpus.Matching.possible_iff_hall_remainder",
+"module": "CascadeMemory.Matching.Pairs",
+"name": "Cascade.Matching.possible_iff_hall_remainder",
 "origin": "subject",
 "refs": [
-"Corpus.Matching.Allowed",
-"Corpus.Matching.Possible",
-"Corpus.Matching.matching_iff_hall_card",
-"Corpus.Matching.possible_iff_remainder",
-"Corpus.Matching.restr",
+"Cascade.Matching.Allowed",
+"Cascade.Matching.Possible",
+"Cascade.Matching.matching_iff_hall_card",
+"Cascade.Matching.possible_iff_remainder",
+"Cascade.Matching.restr",
 "Organization.Lift.Matching",
 "Organization.Lift.nbhd"
 ],
-"signature": "Corpus.Matching.possible_iff_hall_remainder {A B : Type} {R : A → B → Prop} {U : Set A} {V : Set B}\n  (a : ↑U) (b : ↑V) [Fintype ↑(U \\ {↑a})] [Fintype ↑(V \\ {↑b})] :\n  Corpus.Matching.Possible (Corpus.Matching.Allowed R U V) a b ↔\n    R ↑a ↑b ∧\n      (∀ (s : Finset ↑(U \\ {↑a})),\n          s.card ≤\n            (Organization.Lift.nbhd (Corpus.Matching.restr R (U \\ {↑a}) (V \\ {↑b})) s).card) ∧\n        Fintype.card ↑(U \\ {↑a}) = Fintype.card ↑(V \\ {↑b})",
+"signature": "Cascade.Matching.possible_iff_hall_remainder {A B : Type} {R : A → B → Prop} {U : Set A} {V : Set B}\n  (a : ↑U) (b : ↑V) [Fintype ↑(U \\ {↑a})] [Fintype ↑(V \\ {↑b})] :\n  Cascade.Matching.Possible (Cascade.Matching.Allowed R U V) a b ↔\n    R ↑a ↑b ∧\n      (∀ (s : Finset ↑(U \\ {↑a})),\n          s.card ≤\n            (Organization.Lift.nbhd (Cascade.Matching.restr R (U \\ {↑a}) (V \\ {↑b})) s).card) ∧\n        Fintype.card ↑(U \\ {↑a}) = Fintype.card ↑(V \\ {↑b})",
 "srefs": [
-"Corpus.Matching.Allowed",
-"Corpus.Matching.Possible",
-"Corpus.Matching.restr",
+"Cascade.Matching.Allowed",
+"Cascade.Matching.Possible",
+"Cascade.Matching.restr",
 "Organization.Lift.nbhd"
 ]
 },
@@ -1266,23 +1266,23 @@
 "endLine": 113,
 "kind": "theorem",
 "line": 105,
-"module": "CascadeMemory.Corpus.Matching.Edges",
-"name": "Corpus.Matching.possible_iff_mem_ground",
+"module": "CascadeMemory.Matching.Edges",
+"name": "Cascade.Matching.possible_iff_mem_ground",
 "origin": "subject",
 "refs": [
-"Corpus.Matching.Carrying",
-"Corpus.Matching.Possible",
-"Corpus.Matching.graph",
-"Corpus.Matching.isGround_carrying_iff",
-"Corpus.Matching.mem_graph",
-"Corpus.Withdrawal.Grounds",
-"Corpus.Withdrawal.IsGround"
+"Cascade.Matching.Carrying",
+"Cascade.Matching.Possible",
+"Cascade.Matching.graph",
+"Cascade.Matching.isGround_carrying_iff",
+"Cascade.Matching.mem_graph",
+"Cascade.Withdrawal.Grounds",
+"Cascade.Withdrawal.IsGround"
 ],
-"signature": "Corpus.Matching.possible_iff_mem_ground {A B : Type} {U : Set A} {V : Set B} (Γ : Set (↑U ≃ ↑V))\n  (a : ↑U) (b : ↑V) :\n  Corpus.Matching.Possible Γ a b ↔\n    ∃ S ∈ Corpus.Withdrawal.Grounds (Corpus.Matching.Carrying Γ) Set.univ, (↑a, ↑b) ∈ S",
+"signature": "Cascade.Matching.possible_iff_mem_ground {A B : Type} {U : Set A} {V : Set B} (Γ : Set (↑U ≃ ↑V))\n  (a : ↑U) (b : ↑V) :\n  Cascade.Matching.Possible Γ a b ↔\n    ∃ S ∈ Cascade.Withdrawal.Grounds (Cascade.Matching.Carrying Γ) Set.univ, (↑a, ↑b) ∈ S",
 "srefs": [
-"Corpus.Matching.Carrying",
-"Corpus.Matching.Possible",
-"Corpus.Withdrawal.Grounds"
+"Cascade.Matching.Carrying",
+"Cascade.Matching.Possible",
+"Cascade.Withdrawal.Grounds"
 ]
 },
 {
@@ -1296,20 +1296,20 @@
 "endLine": 151,
 "kind": "theorem",
 "line": 146,
-"module": "CascadeMemory.Corpus.Matching.Pairs",
-"name": "Corpus.Matching.possible_iff_remainder",
+"module": "CascadeMemory.Matching.Pairs",
+"name": "Cascade.Matching.possible_iff_remainder",
 "origin": "subject",
 "refs": [
-"Corpus.Matching.Allowed",
-"Corpus.Matching.Possible",
-"Corpus.Matching.exists_allowed_of_remainder",
-"Corpus.Matching.matching_remainder_of_mem",
+"Cascade.Matching.Allowed",
+"Cascade.Matching.Possible",
+"Cascade.Matching.exists_allowed_of_remainder",
+"Cascade.Matching.matching_remainder_of_mem",
 "Organization.Lift.Matching"
 ],
-"signature": "Corpus.Matching.possible_iff_remainder {A B : Type} {R : A → B → Prop} {U : Set A} {V : Set B}\n  (a : ↑U) (b : ↑V) :\n  Corpus.Matching.Possible (Corpus.Matching.Allowed R U V) a b ↔\n    R ↑a ↑b ∧ Organization.Lift.Matching R (U \\ {↑a}) (V \\ {↑b})",
+"signature": "Cascade.Matching.possible_iff_remainder {A B : Type} {R : A → B → Prop} {U : Set A} {V : Set B}\n  (a : ↑U) (b : ↑V) :\n  Cascade.Matching.Possible (Cascade.Matching.Allowed R U V) a b ↔\n    R ↑a ↑b ∧ Organization.Lift.Matching R (U \\ {↑a}) (V \\ {↑b})",
 "srefs": [
-"Corpus.Matching.Allowed",
-"Corpus.Matching.Possible",
+"Cascade.Matching.Allowed",
+"Cascade.Matching.Possible",
 "Organization.Lift.Matching"
 ]
 },
@@ -1324,21 +1324,21 @@
 "endLine": 231,
 "kind": "theorem",
 "line": 225,
-"module": "CascadeMemory.Corpus.Matching.Pairs",
-"name": "Corpus.Matching.possible_not_necessary",
+"module": "CascadeMemory.Matching.Pairs",
+"name": "Cascade.Matching.possible_not_necessary",
 "origin": "subject",
 "refs": [
-"Corpus.Matching.Allowed",
-"Corpus.Matching.Necessary",
-"Corpus.Matching.Possible",
-"Corpus.Matching.remainder_test_fails_under_a_law",
+"Cascade.Matching.Allowed",
+"Cascade.Matching.Necessary",
+"Cascade.Matching.Possible",
+"Cascade.Matching.remainder_test_fails_under_a_law",
 "Organization.Lift.Matching"
 ],
-"signature": "Corpus.Matching.possible_not_necessary :\n  have R := fun x x_1 => True;\n  Corpus.Matching.Possible (Corpus.Matching.Allowed R Set.univ Set.univ) ⟨true, trivial⟩\n      ⟨true, trivial⟩ ∧\n    ¬Corpus.Matching.Necessary (Corpus.Matching.Allowed R Set.univ Set.univ) ⟨true, trivial⟩\n        ⟨true, trivial⟩",
+"signature": "Cascade.Matching.possible_not_necessary :\n  have R := fun x x_1 => True;\n  Cascade.Matching.Possible (Cascade.Matching.Allowed R Set.univ Set.univ) ⟨true, trivial⟩\n      ⟨true, trivial⟩ ∧\n    ¬Cascade.Matching.Necessary (Cascade.Matching.Allowed R Set.univ Set.univ) ⟨true, trivial⟩\n        ⟨true, trivial⟩",
 "srefs": [
-"Corpus.Matching.Allowed",
-"Corpus.Matching.Necessary",
-"Corpus.Matching.Possible"
+"Cascade.Matching.Allowed",
+"Cascade.Matching.Necessary",
+"Cascade.Matching.Possible"
 ]
 },
 {
@@ -1352,21 +1352,21 @@
 "endLine": 223,
 "kind": "theorem",
 "line": 197,
-"module": "CascadeMemory.Corpus.Matching.Pairs",
-"name": "Corpus.Matching.remainder_test_fails_under_a_law",
+"module": "CascadeMemory.Matching.Pairs",
+"name": "Cascade.Matching.remainder_test_fails_under_a_law",
 "origin": "subject",
 "refs": [
-"Corpus.Matching.Allowed",
-"Corpus.Matching.Necessary",
-"Corpus.Matching.Possible",
-"Corpus.Matching.possible_iff_remainder",
+"Cascade.Matching.Allowed",
+"Cascade.Matching.Necessary",
+"Cascade.Matching.Possible",
+"Cascade.Matching.possible_iff_remainder",
 "Organization.Lift.Matching"
 ],
-"signature": "Corpus.Matching.remainder_test_fails_under_a_law :\n  have R := fun x x_1 => True;\n  have Γ := {Equiv.refl ↑Set.univ};\n  Γ ⊆ Corpus.Matching.Allowed R Set.univ Set.univ ∧\n    (R true false ∧ Organization.Lift.Matching R (Set.univ \\ {true}) (Set.univ \\ {false})) ∧\n      ¬Corpus.Matching.Possible Γ ⟨true, trivial⟩ ⟨false, trivial⟩ ∧\n        Corpus.Matching.Necessary Γ ⟨true, trivial⟩ ⟨true, trivial⟩ ∧\n          ¬Corpus.Matching.Necessary (Corpus.Matching.Allowed R Set.univ Set.univ) ⟨true, trivial⟩\n              ⟨true, trivial⟩",
+"signature": "Cascade.Matching.remainder_test_fails_under_a_law :\n  have R := fun x x_1 => True;\n  have Γ := {Equiv.refl ↑Set.univ};\n  Γ ⊆ Cascade.Matching.Allowed R Set.univ Set.univ ∧\n    (R true false ∧ Organization.Lift.Matching R (Set.univ \\ {true}) (Set.univ \\ {false})) ∧\n      ¬Cascade.Matching.Possible Γ ⟨true, trivial⟩ ⟨false, trivial⟩ ∧\n        Cascade.Matching.Necessary Γ ⟨true, trivial⟩ ⟨true, trivial⟩ ∧\n          ¬Cascade.Matching.Necessary (Cascade.Matching.Allowed R Set.univ Set.univ) ⟨true, trivial⟩\n              ⟨true, trivial⟩",
 "srefs": [
-"Corpus.Matching.Allowed",
-"Corpus.Matching.Necessary",
-"Corpus.Matching.Possible",
+"Cascade.Matching.Allowed",
+"Cascade.Matching.Necessary",
+"Cascade.Matching.Possible",
 "Organization.Lift.Matching"
 ]
 },
@@ -1377,11 +1377,11 @@
 "endLine": 21,
 "kind": "def",
 "line": 20,
-"module": "CascadeMemory.Corpus.Matching.Selected",
-"name": "Corpus.Matching.restr",
+"module": "CascadeMemory.Matching.Assignment",
+"name": "Cascade.Matching.restr",
 "origin": "subject",
 "refs": [],
-"signature": "Corpus.Matching.restr {A B : Type} (R : A → B → Prop) (U : Set A) (V : Set B) (a : ↑U) (b : ↑V) :\n  Prop",
+"signature": "Cascade.Matching.restr {A B : Type} (R : A → B → Prop) (U : Set A) (V : Set B) (a : ↑U) (b : ↑V) :\n  Prop",
 "source": "def restr (a : U) (b : V) : Prop := R a.1 b.1",
 "srefs": []
 },
@@ -1392,11 +1392,11 @@
 "endLine": 170,
 "kind": "def",
 "line": 169,
-"module": "CascadeMemory.Corpus.Matching.Pairs",
-"name": "Corpus.Matching.without",
+"module": "CascadeMemory.Matching.Pairs",
+"name": "Cascade.Matching.without",
 "origin": "subject",
 "refs": [],
-"signature": "Corpus.Matching.without {A B : Type} (R : A → B → Prop) (a : A) (b : B) : A → B → Prop",
+"signature": "Cascade.Matching.without {A B : Type} (R : A → B → Prop) (a : A) (b : B) : A → B → Prop",
 "source": "def without (R : A → B → Prop) (a : A) (b : B) : A → B → Prop := fun x y => R x y ∧ ¬ (x = a ∧ y = b)",
 "srefs": []
 },
@@ -1407,11 +1407,11 @@
 "endLine": 28,
 "kind": "def",
 "line": 27,
-"module": "CascadeMemory.Corpus.Withdrawal.Core",
-"name": "Corpus.Withdrawal.Compact",
+"module": "CascadeMemory.Withdrawal.Core",
+"name": "Cascade.Withdrawal.Compact",
 "origin": "outside",
 "refs": [],
-"signature": "Corpus.Withdrawal.Compact {α : Type} (U : Set (Set α)) : Prop",
+"signature": "Cascade.Withdrawal.Compact {α : Type} (U : Set (Set α)) : Prop",
 "srefs": []
 },
 {
@@ -1421,11 +1421,11 @@
 "endLine": 19,
 "kind": "def",
 "line": 16,
-"module": "CascadeMemory.Corpus.Withdrawal.Generated",
-"name": "Corpus.Withdrawal.Generated",
+"module": "CascadeMemory.Withdrawal.Generated",
+"name": "Cascade.Withdrawal.Generated",
 "origin": "outside",
 "refs": [],
-"signature": "Corpus.Withdrawal.Generated.{u_1} {α : Type u_1} (𝒜 : Set (Set α)) : Set (Set α)",
+"signature": "Cascade.Withdrawal.Generated.{u_1} {α : Type u_1} (𝒜 : Set (Set α)) : Set (Set α)",
 "srefs": []
 },
 {
@@ -1434,16 +1434,16 @@
 "Quot.sound",
 "propext"
 ],
-"body": 2186178031,
+"body": 2709294294,
 "doc": "The grounds of `U` that lie inside the stock `C`.",
 "endLine": 22,
 "kind": "def",
 "line": 21,
-"module": "CascadeMemory.Corpus.Withdrawal.Core",
-"name": "Corpus.Withdrawal.Grounds",
+"module": "CascadeMemory.Withdrawal.Core",
+"name": "Cascade.Withdrawal.Grounds",
 "origin": "outside",
 "refs": [],
-"signature": "Corpus.Withdrawal.Grounds {α : Type} (U : Set (Set α)) (C : Set α) : Set (Set α)",
+"signature": "Cascade.Withdrawal.Grounds {α : Type} (U : Set (Set α)) (C : Set α) : Set (Set α)",
 "srefs": []
 },
 {
@@ -1457,11 +1457,11 @@
 "endLine": 19,
 "kind": "def",
 "line": 18,
-"module": "CascadeMemory.Corpus.Withdrawal.Core",
-"name": "Corpus.Withdrawal.IsGround",
+"module": "CascadeMemory.Withdrawal.Core",
+"name": "Cascade.Withdrawal.IsGround",
 "origin": "outside",
 "refs": [],
-"signature": "Corpus.Withdrawal.IsGround {α : Type} (U : Set (Set α)) (S : Set α) : Prop",
+"signature": "Cascade.Withdrawal.IsGround {α : Type} (U : Set (Set α)) (S : Set α) : Prop",
 "srefs": []
 },
 {
@@ -1470,16 +1470,16 @@
 "Quot.sound",
 "propext"
 ],
-"body": 77776142,
+"body": 1605470878,
 "doc": "**Minimal-ground completeness** on `C`: every member of `U` inside `C` contains a ground.",
 "endLine": 25,
 "kind": "def",
 "line": 24,
-"module": "CascadeMemory.Corpus.Withdrawal.Core",
-"name": "Corpus.Withdrawal.MinComplete",
+"module": "CascadeMemory.Withdrawal.Core",
+"name": "Cascade.Withdrawal.MinComplete",
 "origin": "outside",
 "refs": [],
-"signature": "Corpus.Withdrawal.MinComplete {α : Type} (U : Set (Set α)) (C : Set α) : Prop",
+"signature": "Cascade.Withdrawal.MinComplete {α : Type} (U : Set (Set α)) (C : Set α) : Prop",
 "srefs": []
 },
 {
@@ -1493,11 +1493,11 @@
 "endLine": 57,
 "kind": "theorem",
 "line": 48,
-"module": "CascadeMemory.Corpus.Withdrawal.Generated",
-"name": "Corpus.Withdrawal.generated_survives_iff",
+"module": "CascadeMemory.Withdrawal.Generated",
+"name": "Cascade.Withdrawal.generated_survives_iff",
 "origin": "outside",
 "refs": [],
-"signature": "Corpus.Withdrawal.generated_survives_iff {α : Type} {𝒜 : Set (Set α)}\n  (h : IsAntichain (fun x1 x2 => x1 ⊆ x2) 𝒜) (C Y : Set α) :\n  C \\ Y ∈ Corpus.Withdrawal.Generated 𝒜 ↔ ∃ S ∈ 𝒜, S ⊆ C ∧ Disjoint S Y",
+"signature": "Cascade.Withdrawal.generated_survives_iff {α : Type} {𝒜 : Set (Set α)}\n  (h : IsAntichain (fun x1 x2 => x1 ⊆ x2) 𝒜) (C Y : Set α) :\n  C \\ Y ∈ Cascade.Withdrawal.Generated 𝒜 ↔ ∃ S ∈ 𝒜, S ⊆ C ∧ Disjoint S Y",
 "srefs": []
 },
 {
@@ -1511,11 +1511,11 @@
 "endLine": 41,
 "kind": "theorem",
 "line": 26,
-"module": "CascadeMemory.Corpus.Withdrawal.Generated",
-"name": "Corpus.Withdrawal.isGround_generated_iff",
+"module": "CascadeMemory.Withdrawal.Generated",
+"name": "Cascade.Withdrawal.isGround_generated_iff",
 "origin": "outside",
 "refs": [],
-"signature": "Corpus.Withdrawal.isGround_generated_iff {α : Type} {𝒜 : Set (Set α)}\n  (h : IsAntichain (fun x1 x2 => x1 ⊆ x2) 𝒜) (S : Set α) :\n  Corpus.Withdrawal.IsGround (Corpus.Withdrawal.Generated 𝒜) S ↔ S ∈ 𝒜",
+"signature": "Cascade.Withdrawal.isGround_generated_iff {α : Type} {𝒜 : Set (Set α)}\n  (h : IsAntichain (fun x1 x2 => x1 ⊆ x2) 𝒜) (S : Set α) :\n  Cascade.Withdrawal.IsGround (Cascade.Withdrawal.Generated 𝒜) S ↔ S ∈ 𝒜",
 "srefs": []
 },
 {
@@ -1529,11 +1529,11 @@
 "endLine": 22,
 "kind": "theorem",
 "line": 21,
-"module": "CascadeMemory.Corpus.Withdrawal.Generated",
-"name": "Corpus.Withdrawal.isUpperSet_generated",
+"module": "CascadeMemory.Withdrawal.Generated",
+"name": "Cascade.Withdrawal.isUpperSet_generated",
 "origin": "outside",
 "refs": [],
-"signature": "Corpus.Withdrawal.isUpperSet_generated.{u_1} {α : Type u_1} (𝒜 : Set (Set α)) :\n  IsUpperSet (Corpus.Withdrawal.Generated 𝒜)",
+"signature": "Cascade.Withdrawal.isUpperSet_generated.{u_1} {α : Type u_1} (𝒜 : Set (Set α)) :\n  IsUpperSet (Cascade.Withdrawal.Generated 𝒜)",
 "srefs": []
 },
 {
@@ -1547,11 +1547,11 @@
 "endLine": 46,
 "kind": "theorem",
 "line": 43,
-"module": "CascadeMemory.Corpus.Withdrawal.Generated",
-"name": "Corpus.Withdrawal.minComplete_generated",
+"module": "CascadeMemory.Withdrawal.Generated",
+"name": "Cascade.Withdrawal.minComplete_generated",
 "origin": "outside",
 "refs": [],
-"signature": "Corpus.Withdrawal.minComplete_generated {α : Type} {𝒜 : Set (Set α)}\n  (h : IsAntichain (fun x1 x2 => x1 ⊆ x2) 𝒜) (C : Set α) :\n  Corpus.Withdrawal.MinComplete (Corpus.Withdrawal.Generated 𝒜) C",
+"signature": "Cascade.Withdrawal.minComplete_generated {α : Type} {𝒜 : Set (Set α)}\n  (h : IsAntichain (fun x1 x2 => x1 ⊆ x2) 𝒜) (C : Set α) :\n  Cascade.Withdrawal.MinComplete (Cascade.Withdrawal.Generated 𝒜) C",
 "srefs": []
 },
 {
@@ -1565,11 +1565,11 @@
 "endLine": 95,
 "kind": "theorem",
 "line": 90,
-"module": "CascadeMemory.Corpus.Withdrawal.Core",
-"name": "Corpus.Withdrawal.single_dies_iff",
+"module": "CascadeMemory.Withdrawal.Core",
+"name": "Cascade.Withdrawal.single_dies_iff",
 "origin": "outside",
 "refs": [],
-"signature": "Corpus.Withdrawal.single_dies_iff {α : Type} {U : Set (Set α)} (hU : IsUpperSet U) {C : Set α}\n  (hc : Corpus.Withdrawal.MinComplete U C) (p : α) :\n  C \\ {p} ∉ U ↔ ∀ S ∈ Corpus.Withdrawal.Grounds U C, p ∈ S",
+"signature": "Cascade.Withdrawal.single_dies_iff {α : Type} {U : Set (Set α)} (hU : IsUpperSet U) {C : Set α}\n  (hc : Cascade.Withdrawal.MinComplete U C) (p : α) :\n  C \\ {p} ∉ U ↔ ∀ S ∈ Cascade.Withdrawal.Grounds U C, p ∈ S",
 "srefs": []
 },
 {
@@ -1985,21 +1985,21 @@
 "srefs": []
 }
 ],
-"digest": "245084896153c840",
+"digest": "004a5661704af263",
 "format": "MEMORY-FACTS-2",
 "lean": "Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)",
 "release": "1.0.1",
 "sources": {
-"CascadeMemory/Corpus/Matching/Composition.lean": "6dc89a3dda9e36ceaa0e117c6733ebef394e316c0139bef1a1d9bc73dac7554f",
-"CascadeMemory/Corpus/Matching/Edges.lean": "0b7c548d9fea33bd0bc58c06496093c418a7e53be0b68e615aafae4c92bfe560",
-"CascadeMemory/Corpus/Matching/Pairs.lean": "9c632178c902ad68116f07e837ddb8eacf5d21180db9985a0545ebfd30e52ae8",
-"CascadeMemory/Corpus/Matching/Recovers.lean": "b615c42d2646fa2b93f9ee21bde80a3c6320731bb31f03f6357d0d7154f94425",
-"CascadeMemory/Corpus/Matching/Selected.lean": "23a86424c992619d0e702a5dfeffcb74345e45dcec97d18149ab1302b8c0b0b0",
-"CascadeMemory/Corpus/Withdrawal/Core.lean": "d2c5df84a081e0667cdc21fcfe89b01bb6741da06f3f16f23f3e1aa011d1dffb",
-"CascadeMemory/Corpus/Withdrawal/Generated.lean": "57417e3dc71a0674dfabe83b375b5b2a56f1be0ada44b022f49b8b7f53335723",
-"CascadeMemory/Corpus/Withdrawal/Infinite.lean": "d237e771d93d80b74b2054aee23c73c061c6dfa1634d0ed11458090e7b63f7e2",
 "CascadeMemory/Inherited/A001/MatchingHall.lean": "cc096758fedcc601cb62075450fac7732a10a06ddaf6c1c3133acc3b7eda2a00",
-"CascadeMemory/Tooling/SameStatement.lean": "879f68620183f7116248d66ae6c20e720be613e0c2e3577619f3eb7be7a679cf"
+"CascadeMemory/Matching/Assignment.lean": "2a88b6756bcada570c70c0580b7ca01d92b62acae7095002ffceea12a1743641",
+"CascadeMemory/Matching/Composition.lean": "c20d49d4d9bb9af825eb1d7b40673b286bd57a24ffdc9159f94b5b3da6e98b2e",
+"CascadeMemory/Matching/Edges.lean": "92319427171fce2c2f06c42fb05ad3b2ed0d7607b5f0a71ea1a5e81cae8c71b5",
+"CascadeMemory/Matching/Pairs.lean": "f04ba6320dc4ee634f72b13bf498cefb441f6360f4e6961158aff3bf4180667c",
+"CascadeMemory/Matching/StatementChecks.lean": "df9f8cfd4c85ee6691b16264e2031e45be476542406e39aefe07a40df986f485",
+"CascadeMemory/Tooling/SameStatement.lean": "879f68620183f7116248d66ae6c20e720be613e0c2e3577619f3eb7be7a679cf",
+"CascadeMemory/Withdrawal/Core.lean": "f3516f085aa2569a9609b07110c2ab5af69626b04883af6ee58c7be8b4d4afaa",
+"CascadeMemory/Withdrawal/Generated.lean": "a453a501beeb5953129b5e01a9d4ffdf25406699535c54bc736966fee6e52327",
+"CascadeMemory/Withdrawal/Infinite.lean": "c041e08d1e51fec7ada1ca5c88ee250bcffdeaa85708567942406541eb2ace4c"
 },
 "subject": "matching"
 }

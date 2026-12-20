@@ -1,12 +1,12 @@
-import CascadeMemory.Successor.RECOVERIES.«gen9-coverage».lean.Gen9Coverage.ObservationCoverage
-import CascadeMemory.Successor.RECOVERIES.«gen9-coverage».lean.Gen9Coverage.TestContract
-import CascadeMemory.Successor.RECOVERIES.«gen9-coverage».lean.Gen9Coverage.KindsOfChange
-import CascadeMemory.Successor.RECOVERIES.«gen9-coverage».lean.Gen9Coverage.Withdrawal
-import CascadeMemory.Successor.RECOVERIES.«gen9-coverage».lean.Gen9Coverage.JointBearing
-import CascadeMemory.Successor.RECOVERIES.«gen9-coverage».lean.Gen9Coverage.RegisterExpansion
-import CascadeMemory.Successor.RECOVERIES.«gen9-coverage».lean.Gen9Coverage.Quantities
-import CascadeMemory.Successor.RECOVERIES.«gen9-coverage».lean.Gen9Coverage.ChangeDescent
-import CascadeMemory.Successor.RECOVERIES.«gen9-coverage».lean.Gen9Coverage.Concerns
+import CascadeMemory.Observation.Coverage.DetectionLimit
+import CascadeMemory.Support.Conflicts.PrescribedTest
+import CascadeMemory.Family.Restriction.CoordinateRestriction
+import CascadeMemory.Withdrawal.Reopening
+import CascadeMemory.Reference.Bearing.BearerLaws
+import CascadeMemory.Listed.Expansion.RegisterExpansion
+import CascadeMemory.Quantities.MeasuredQuantities
+import CascadeMemory.Sufficiency.Descent.ChangeDescent
+import CascadeMemory.Correspondence.Transfer.CarriedAnswers
 
 /-! Axiom audit of the Gen 9 coverage follow-up tree: every constant in namespace `Gen9Coverage` may depend only on
 `propext`, `Classical.choice`, `Quot.sound`.  A violation (including `sorryAx`) is an error. -/

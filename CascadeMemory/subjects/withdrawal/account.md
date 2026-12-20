@@ -494,13 +494,13 @@ A buyer asks whether a shower can be ruled out as the source of a ceiling stain.
 
 A situation records how the shower leaks, if it does, and three conditions the observations depend on. The leak is one of: none; immediate; only under load (it needs weight on the base); slow. The conditions are whether the area below was watched throughout, whether moisture there would be visible, and whether the meter is sensitive. All 32 situations are in the background.
 
-{{lean Stain.Leak Stain.Sit Stain.all}}
+{{lean ShowerStain.Leak ShowerStain.Sit ShowerStain.all}}
 
 Four derived quantities carry the detection laws. Fresh moisture appears during the test exactly for an immediate leak. It is seen exactly when it appears, the area was watched and moisture there is visible. The meter reads wet exactly when moisture appears and the meter is sensitive. The area is wet the next day exactly for an immediate or a slow leak.
 
-{{lean Stain.Sit.moist Stain.Sit.seen}}
+{{lean ShowerStain.Sit.moist ShowerStain.Sit.seen}}
 
-{{lean Stain.Sit.meterWet Stain.Sit.wetNextDay}}
+{{lean ShowerStain.Sit.meterWet ShowerStain.Sit.wetNextDay}}
 
 The catalogue has six premises.
 
@@ -513,11 +513,11 @@ The catalogue has six premises.
 | meterSensitive | the meter responds to any fresh moisture |
 | dryNextDay | the area was not wet the next day |
 
-{{lean Stain.Prem Stain.prem Stain.catalogue}}
+{{lean ShowerStain.Prem ShowerStain.prem ShowerStain.catalogue}}
 
 The question is the leak. `Stain.Ex` l S says that the premises S exclude the explanation l, and `Stain.Sup` l S that S is a support of that exclusion within the catalogue.
 
-{{lean Stain.isLeak Stain.Ex Stain.Sup}}
+{{lean ShowerStain.isLeak ShowerStain.Ex ShowerStain.Sup}}
 
 > [!premise] stain-detection-guaranteed
 > The model guarantees detection: the four detection laws are stipulations, not findings about any house.
@@ -540,11 +540,11 @@ The question is the leak. `Stain.Ex` l S says that the premises S exclude the ex
 
 The whole record excludes an immediate leak.
 
-{{lean Stain.immediate_excluded}}
+{{lean ShowerStain.immediate_excluded}}
 
 It does so three times over. Nothing was seen, by someone watching a place where moisture would show. The meter read dry, and it responds to any fresh moisture. The area was still dry the next day.
 
-{{lean Stain.support_seen Stain.support_meter Stain.support_nextDay}}
+{{lean ShowerStain.support_seen ShowerStain.support_meter ShowerStain.support_nextDay}}
 
 The three supports are pairwise disjoint. Each is obtained from the adopted deletion filter `Cascade.Support.shrink` run on one listing of the catalogue; `Cascade.Support.shrink_isSupport` certifies its output, and `Cascade.Support.excludesB_iff` ties the listed computation to `Cascade.Support.Excludes`. Which support the filter returns depends on the order of the listing, and one run does not show that others exist.
 
@@ -552,50 +552,50 @@ The three supports are pairwise disjoint. Each is obtained from the adopted dele
 
 There are no others. A set of premises excludes an immediate leak exactly when it contains one of the three, so a support, being minimal, is one of the three.
 
-{{lean Stain.excludes_immediate_iff Stain.supports_immediate_iff}}
+{{lean ShowerStain.excludes_immediate_iff ShowerStain.supports_immediate_iff}}
 
 ### Withdrawing a premise {#stain-withdrawals}
 
 **Withdraw visibility.** Suppose it turns out that moisture in the watched area would not have been visible. The exclusion stands, because the meter support avoids the withdrawal.
 
-{{lean Stain.withdraw_visible_survives}}
+{{lean ShowerStain.withdraw_visible_survives}}
 
 By `isSupport_sdiff_iff` the supports left are those that avoid the withdrawn premise: the meter and the next-day check remain supports, and seeing nothing does not. That first ground depended on visibility and is gone as a ground, though the report itself is still on record. The conclusion did not depend on it alone: the meter reading suffices, and so does the next-day check. No premise of the record is essential to this exclusion, since by `Cascade.Support.Essential.mem_support` an essential premise would lie in all three disjoint supports.
 
 **Withdraw one premise from each support.** Withdraw visibility, the meter's sensitivity and the next-day check together. Each alone is inessential. Together they leave no support standing, and the exclusion is lost: an immediate leak, watched, not visible, with an insensitive meter, satisfies what remains. The report of seeing nothing is still on record; what was lost is the conclusion, not the observation.
 
-{{lean Stain.withdraw_transversal_dies}}
+{{lean ShowerStain.withdraw_transversal_dies}}
 
 The withdrawn set meets each of the three supports, as the hitting form `exclusion_dies_iff` requires of any withdrawal that loses the exclusion; the Lean proves the loss directly, from the situation just described. This is the sense in which an inessential premise need not be dispensable: single withdrawals test membership in every support, and a set of premises can meet every support without any one of them doing so.
 
 **What the record never excluded.** A leak that needs weight on the base is compatible with all six premises.
 
-{{lean Stain.loadOnly_not_excluded}}
+{{lean ShowerStain.loadOnly_not_excluded}}
 
 > [!limit] stain-load-only-open
 > The whole record does not exclude a leak that appears only under load, so no withdrawal bears on it; only a further observation could.
 > Withdrawal only enlarges what is admitted. Discriminating between no leak and a leak under load needs a new premise, such as a comparable test with weight on the base, and adding premises is outside this treatment.
-> grounds: Stain.loadOnly_not_excluded
+> grounds: ShowerStain.loadOnly_not_excluded
 
 **Some answer, and this answer.** Let the buyer ask for one explanation that can be crossed off. Crossing off l is acceptable in a situation whose leak is not l, so a premise set warrants "cross off l" exactly when it excludes l.
 
-{{lean Stain.crossOff Stain.crossOff_iff}}
+{{lean ShowerStain.crossOff ShowerStain.crossOff_iff}}
 
 The whole record warrants crossing off an immediate leak and crossing off a slow one. Withdraw the next-day check. The slow leak is no longer excluded; the immediate leak still is, through the meter; the demand stays resolved.
 
-{{lean Stain.withdraw_nextDay}}
+{{lean ShowerStain.withdraw_nextDay}}
 
 The first two parts of `Stain.withdraw_nextDay` say that the next-day check is essential to the exclusion of a slow leak. It is in fact the whole of that exclusion: a set of premises excludes a slow leak exactly when it contains the next-day check, which is therefore its only support.
 
-{{lean Stain.excludes_slow_iff Stain.supports_slow_iff}}
+{{lean ShowerStain.excludes_slow_iff ShowerStain.supports_slow_iff}}
  A buyer who had been told "a slow leak is ruled out" has lost that answer; a buyer who wanted only something ruled out has not.
 
 > [!argued] stain-other-explanations
 > By hand: "no leak" is never excluded, nor is a load-only leak, and the slow leak's only support is {dryNextDay}, itself one of the three supports of the immediate exclusion. So the minimal resolving sets of the cross-off demand are those three supports, and they do not show that {dryNextDay} alone carried the second response. After the three-premise withdrawal above no explanation is excluded and the demand is no longer resolved.
 > The situation with no leak, watched, visible, with a sensitive meter satisfies all six premises, which also shows the catalogue consistent. Neither statement is in Lean.
-> grounds: Stain.excludes_immediate_iff Stain.excludes_slow_iff Stain.crossOff_iff Stain.withdraw_transversal_dies Stain.loadOnly_not_excluded
+> grounds: ShowerStain.excludes_immediate_iff ShowerStain.excludes_slow_iff ShowerStain.crossOff_iff ShowerStain.withdraw_transversal_dies ShowerStain.loadOnly_not_excluded
 > from: zbfs7jg6
-> partial: Stain.supports_slow_iff
+> partial: ShowerStain.supports_slow_iff
 
 > [!open] stain-variations-not-modelled
 > Three variations of the inquiry are not modelled: adding an observation, reinterpreting a reading, and admitting another source.

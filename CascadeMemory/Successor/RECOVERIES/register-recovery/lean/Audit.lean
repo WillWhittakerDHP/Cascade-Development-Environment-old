@@ -1,5 +1,5 @@
-import CascadeMemory.Successor.RECOVERIES.«register-recovery».lean.RegisterRecovery.Renaming
-import CascadeMemory.Successor.RECOVERIES.«register-recovery».lean.RegisterRecovery.RenamingOrg
+import CascadeMemory.Reference.BearerRenaming.Input
+import CascadeMemory.Reference.BearerRenaming.Organization
 
 /-! Axiom audit of the register-recovery tree: every constant in namespace `RegisterRecovery` may depend only on
 `propext`, `Classical.choice`, `Quot.sound`.  A violation (including `sorryAx`) is an error. -/

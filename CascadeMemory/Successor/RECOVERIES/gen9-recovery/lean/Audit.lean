@@ -1,17 +1,17 @@
-import CascadeMemory.Successor.RECOVERIES.«gen9-recovery».lean.Gen9Recovery.NecessaryObservations
-import CascadeMemory.Successor.RECOVERIES.«gen9-recovery».lean.Gen9Recovery.RepeatedChanges
-import CascadeMemory.Successor.RECOVERIES.«gen9-recovery».lean.Gen9Recovery.FiniteViews
-import CascadeMemory.Successor.RECOVERIES.«gen9-recovery».lean.Gen9Recovery.KnowledgeDeterioration
-import CascadeMemory.Successor.RECOVERIES.«gen9-recovery».lean.Gen9Recovery.Matchings
-import CascadeMemory.Successor.RECOVERIES.«gen9-recovery».lean.Gen9Recovery.Statuses
-import CascadeMemory.Successor.RECOVERIES.«gen9-recovery».lean.Gen9Recovery.Introduction
-import CascadeMemory.Successor.RECOVERIES.«gen9-recovery».lean.Gen9Recovery.Discrimination
-import CascadeMemory.Successor.RECOVERIES.«gen9-recovery».lean.Gen9Recovery.PortSummary
-import CascadeMemory.Successor.RECOVERIES.«gen9-recovery».lean.Gen9Recovery.EvidenceSupports
-import CascadeMemory.Successor.RECOVERIES.«gen9-recovery».lean.Gen9Recovery.FiniteSupport
-import CascadeMemory.Successor.RECOVERIES.«gen9-recovery».lean.Gen9Recovery.Transfer
-import CascadeMemory.Successor.RECOVERIES.«gen9-recovery».lean.Gen9Recovery.LaterBooks
-import CascadeMemory.Successor.RECOVERIES.«gen9-recovery».lean.Gen9Recovery.Correspondences
+import CascadeMemory.Observation.Necessity.NecessaryObservations
+import CascadeMemory.Sufficiency.Descent.RepeatedChanges
+import CascadeMemory.Agreement.Rejoining.RejoinedViews
+import CascadeMemory.Deterioration.UnobservedEvents
+import CascadeMemory.Matching.Pooling
+import CascadeMemory.Answer.Polar.Statuses
+import CascadeMemory.Family.Expansion.IntroducedDistinction
+import CascadeMemory.Observation.Constancy.AllOrNone
+import CascadeMemory.Assembly.Ports.PortSummary
+import CascadeMemory.Support.Resolution.ResolvingSupports
+import CascadeMemory.Support.Resolution.FiniteSupport
+import CascadeMemory.Correspondence.Transfer.FamilyTransfer
+import CascadeMemory.Answer.Coarse.CoarseRecordFields
+import CascadeMemory.Organization.Correspondence.Readability
 
 /-! Axiom audit of the Gen 9 recovery tree: every constant in namespace `Gen9Recovery` may depend only on
 `propext`, `Classical.choice`, `Quot.sound`.  A violation (including `sorryAx`) is an error. -/

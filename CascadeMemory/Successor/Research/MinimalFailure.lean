@@ -1,7 +1,7 @@
-import CascadeMemory.Successor.Research.MinimalFailure.Basic
-import CascadeMemory.Successor.Research.MinimalFailure.Offsets
-import CascadeMemory.Successor.Research.MinimalFailure.Occurrences
-import CascadeMemory.Successor.Research.MinimalFailure.Compactness
+import CascadeMemory.MinimalFailure.Fit.Basic
+import CascadeMemory.MinimalFailure.Fit.Offsets
+import CascadeMemory.MinimalFailure.Fit.Occurrences
+import CascadeMemory.MinimalFailure.Fit.Compactness
 
 /-!
 # Minimal failures of disjunction-over-hypotheses fits (B047)

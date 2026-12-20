@@ -1,4 +1,4 @@
-import CascadeMemory.Successor.COMMISSIONS.«B1-A02».SeparatorBridge
+import CascadeMemory.Assembly.FieldLocality.SeparatorBridge
 
 /-! Dependency audit for `B1A02.SeparatorBridge` (transitive, within Cascade/B1A02 names). -/
 
@@ -30,10 +30,10 @@ elab "#deps " id:ident : command => do
   let hits := watch.filter (s.contains ·)
   logInfo m!"{n} found={found} value={hasVal} reached={s.size}\nuses: {hits}"
 
-#deps B1A02.SeparatorBridge.iface_of_join
-#deps B1A02.SeparatorBridge.feasible_append_of_cut_image
-#deps B1A02.SeparatorBridge.feasible_single
-#deps B1A02.SeparatorBridge.separator_via_cut
+#deps Cascade.Assembly.FieldLocality.SeparatorBridge.iface_of_join
+#deps Cascade.Assembly.FieldLocality.SeparatorBridge.feasible_append_of_cut_image
+#deps Cascade.Assembly.FieldLocality.SeparatorBridge.feasible_single
+#deps Cascade.Assembly.FieldLocality.SeparatorBridge.separator_via_cut
 #deps Cascade.TreeFamily.Tree.separator
 #deps Cascade.TreeFamily.Tree.separator
 

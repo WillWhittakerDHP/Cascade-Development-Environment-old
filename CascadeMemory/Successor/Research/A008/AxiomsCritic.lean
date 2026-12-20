@@ -1,12 +1,12 @@
-import CascadeMemory.Successor.Research.A008.CriticPartner
-import CascadeMemory.Successor.Research.A008.PartnerTotal
+import CascadeMemory.Withdrawal.Partners.Limits
+import CascadeMemory.Withdrawal.Partners.TotalSides
 
-#print axioms Research.A008.Partner.Critic.profileEq_imp_iff_sat_functional
-#print axioms Research.A008.Partner.Critic.sat_of_mem_unionClosure
-#print axioms Research.A008.Partner.Critic.functional_needs_less
-#print axioms Research.A008.Partner.Critic.total_univ_free
-#print axioms Research.A008.Partner.Critic.functional_embedding_survives
-#print axioms Research.A008.Partner.Total.profileEq_imp_iff_total
-#print axioms Research.A008.Partner.Total.profileEq_imp_iff_total_subset
-#print axioms Research.A008.Partner.Total.mem_unionClosure_or_univ_of_forall_total
-#print axioms Research.A008.Partner.Total.total_needs_less
+#print axioms Cascade.Withdrawal.Partners.Limits.profileEq_imp_iff_sat_functional
+#print axioms Cascade.Withdrawal.Partners.Limits.sat_of_mem_unionClosure
+#print axioms Cascade.Withdrawal.Partners.Limits.functional_needs_less
+#print axioms Cascade.Withdrawal.Partners.Limits.total_univ_free
+#print axioms Cascade.Withdrawal.Partners.Limits.functional_embedding_survives
+#print axioms Cascade.Withdrawal.Partners.Total.profileEq_imp_iff_total
+#print axioms Cascade.Withdrawal.Partners.Total.profileEq_imp_iff_total_subset
+#print axioms Cascade.Withdrawal.Partners.Total.mem_unionClosure_or_univ_of_forall_total
+#print axioms Cascade.Withdrawal.Partners.Total.total_needs_less
