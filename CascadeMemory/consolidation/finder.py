@@ -34,6 +34,7 @@ DATA = tree.DATA
 DUMP = DATA / "dump"
 TOOL = DATA / "tool"
 MAINTAINED_BUILD = DATA / "maintained-build"
+VIEW = DATA / "view"             # the destination layout: one `CascadeMemory/` over both builds (search_dirs)
 FAMILIES = DATA / "families"
 MAINTAINED_DIRS = ["CascadeMemory/Corpus", "CascadeMemory/Inherited", "CascadeMemory/bridges"]
 SCHEMA = "CASCADE-CONSOLIDATION-DUMP-2"      # facts, version 2: own, attrs, axioms, comp, bind, externals.jsonl
@@ -48,6 +49,44 @@ def lean_setup(extra_paths=(), expect_build=None):
     env, paths, foundation, project = tree.lean_env(expect_build)
     env["LEAN_PATH"] = os.pathsep.join([*map(str, extra_paths), *paths])
     return env, paths, foundation, project
+
+
+# -- where Lean finds the tree's and the maintained files' modules
+
+def search_dirs(out=None):
+    """The directories, in order, ahead of the foundation's on LEAN_PATH.  Lean takes a module's root package
+    from the first entry that holds its directory and looks nowhere else, so in the destination layout, where the
+    tree's build and the maintained build both hold `CascadeMemory/`, neither may be listed first alone: a
+    research module would be sought only in the maintained build, or the reverse.  There `VIEW` is listed first:
+    one `CascadeMemory/` of links to both builds' files (the tree's build wins a clash), refreshed on each call."""
+    out = pathlib.Path(out or tree.OUT)
+    lay = tree.layout()
+    if lay.legacy:
+        return [MAINTAINED_BUILD, out]
+    refresh_view(out, lay.prefix[0])
+    return [VIEW, out, MAINTAINED_BUILD]
+
+
+def refresh_view(out, root):
+    want = {}
+    for base in (MAINTAINED_BUILD, out):            # later wins: the tree's own build
+        d = base / root
+        if d.is_dir():
+            for f in d.rglob("*"):
+                if f.is_file():
+                    want[f.relative_to(base)] = f.resolve()
+    top = VIEW / root
+    if top.is_dir():
+        for f in list(top.rglob("*")):
+            if f.is_symlink() or f.is_file():
+                rel = f.relative_to(VIEW)
+                if want.get(rel) is None or not f.is_symlink() or pathlib.Path(os.readlink(f)) != want[rel]:
+                    f.unlink()
+    for rel, target in want.items():
+        link = VIEW / rel
+        if not link.is_symlink():
+            link.parent.mkdir(parents=True, exist_ok=True)
+            link.symlink_to(target)
 
 
 # -- the reader, compiled once
@@ -102,7 +141,7 @@ def build_maintained(env_base, paths, foundation, build_rows, jobs=2):
     files = maintained_files()
     MAINTAINED_BUILD.mkdir(parents=True, exist_ok=True)
     env = dict(env_base)
-    env["LEAN_PATH"] = os.pathsep.join([str(MAINTAINED_BUILD), str(tree.OUT), *paths])
+    env["LEAN_PATH"] = os.pathsep.join([*map(str, search_dirs()), *paths])
     stamp_path = MAINTAINED_BUILD / "STATUS.json"
     old = tree.read_json(stamp_path)
     texts = {rel: (REPO / rel).read_text(encoding="utf-8") for rel in files}
@@ -191,6 +230,8 @@ def build_maintained(env_base, paths, foundation, build_rows, jobs=2):
                     if not row["ok"]:
                         keys[rel] = None
                     rows[rel] = row; finished.add(rel)
+                    if row["ok"] and not tree.layout().legacy:
+                        search_dirs()                   # a maintained file importing this one finds it
                     print(f"maintained {'ok  ' if row['ok'] else 'FAIL'} {rel} ({row['secs']}s)", flush=True)
             elif len(finished) < len(order):
                 # A local import cycle was never compilable. Do not spin until the workspace job expires.
@@ -466,7 +507,7 @@ def cmd_dump(a):
         maintained = tree.digest_obj(tree.source_hashes(REPO, maintained_files()))
         maintained_rows = build_maintained(env, paths, foundation, status, jobs=min(a.j, 2))
         us = units(project, maintained_rows, status)
-        env["LEAN_PATH"] = os.pathsep.join([str(MAINTAINED_BUILD), str(tree.OUT), *paths])
+        env["LEAN_PATH"] = os.pathsep.join([*map(str, search_dirs()), *paths])
         if (tree.checked_build(foundation=foundation, out=tree.OUT)[0] != build
                 or maintained != tree.digest_obj(tree.source_hashes(REPO, maintained_files()))):
             raise SystemExit("source inputs changed during the dump; refresh the build and retry")

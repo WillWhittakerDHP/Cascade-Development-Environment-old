@@ -640,7 +640,8 @@ def set_aside_controls(T, states, names, identity, build=True):
                 setup = ("none", str(exc)[:200])
             else:
                 env = dict(env)
-                env["LEAN_PATH"] = os.pathsep.join([str(finder_build()), str(tree.OUT), *map(str, paths)])
+                import finder
+                env["LEAN_PATH"] = os.pathsep.join([*map(str, finder.search_dirs()), *map(str, paths)])
                 setup = ("lean", env)
         if setup[0] == "none":
             out[name] = {"state": "no Lean environment here: " + setup[1]}

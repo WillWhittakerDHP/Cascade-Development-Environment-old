@@ -187,9 +187,19 @@ tools/Facts.lean.in            the extractor memory.py runs inside Lean
 tools/explorer.html            template for views/index.html
 tools/shell.html               template for subjects/index.html (every subject on one page)
 tools/selftest.py
-Corpus/<Subject>/*.lean        maintained research Lean, one coherent build against the adopted foundation
+<Area>/**/*.lean               the research Lean, one tree organized by mathematics (Answer/, Form/, Organization/,
+                               Withdrawal/, ...) that builds against the adopted foundation. A file's module is its
+                               path (`CascadeMemory.Form.LeafClaim.PortionFormulas`) and its declarations carry their
+                               final names (`Cascade.Form.LeafClaim.PortionFormulas.LF`): `CascadeMemory.` becomes
+                               `Cascade.` on adoption. `consolidation/existing.py organization` shows the areas
+History/**                     historical and reading material, kept as it was and identified for CE-40
+Controls/*.lean                negative controls: each must fail at its guard (consolidation/negative_controls.json)
+Tooling/*.lean                 the scan commands and other Lean tooling
+Pinned/<Name>/                 outside modules that tree files import, at a verified commit; PIN.json gives the
+                               repository, commit, original path and digests. History: never edited or merged onto
 Inherited/<commission>/*.lean  unchanged copies of inherited files, kept so recoveries can be checked against them
 bridges/*.lean                 checks against an inherited tree at its pin (memory.py bridge)
+consolidation/                 build, find, compare and relocate (its README); the ledger of every change
 subjects/<id>/subject.json     title, modules and their roles, bridges, material that could not be reached
 subjects/<id>/account.md       the treatment (edit this)
 subjects/<id>/legacy.json      what became of each inherited card and declaration (edit this)

@@ -217,6 +217,21 @@ class ModesTest(unittest.TestCase):
         self.assertEqual(set(lab["finding"]["lexicographer_leads"]), {"Critic", "Lexicographer"})
 
 
+    def test_historical_dirs_are_identified_not_refused(self):
+        hist = S + "History/RECOVERIES/RR-92/N.lean"
+        files = [S + "Order/Chains.lean", hist]
+        self.f = Fixture(files)
+        r = self.f.run(dump=self.facts_for(files, {}), enforce_all=True)
+        self.assertIn("labels", r["failed"])                        # control: without the setting it is refused
+        self.f.cfg["historical_dirs"] = [S + "History"]
+        r = self.f.run(dump=self.facts_for(files, {hist: ["RR92.N.x"]}), enforce_all=True)
+        lab = r["checks"]["labels"]
+        self.assertEqual(lab["finding"]["count"], 0)
+        self.assertEqual(lab["finding"]["historical"], {S + "History": 1})
+        self.assertNotIn("labels", r["failed"])
+        self.assertIn("historical material", integrity.human(r))
+
+
 class FactsTest(unittest.TestCase):
     """sorry, axioms and duplicate homes on a synthetic dump."""
 
