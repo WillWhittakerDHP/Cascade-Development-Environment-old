@@ -98,6 +98,18 @@ end {ns}
 """
 
 
+# a derived `Repr` prints its constructors' full names as strings; a tactic macro's quotation names its namespaces
+REPR = """
+namespace {ns}
+inductive T | a | b deriving Repr
+def step (n : Nat) : Nat := n + 1
+syntax "stp " term : tactic
+macro_rules | `(tactic| stp $x) => `(tactic| exact (step $x))
+def seven : Nat := by stp 6
+end {ns}
+"""
+
+
 FILES = {
     "Own/A.lean": namespace("A"),
     "Own/B.lean": namespace("B"),
@@ -119,6 +131,8 @@ attribute [ext] A.Slot.ext'
     # a syntax kind's name is a literal in its parser, macro and unexpander: under a rename it is a reference
     "Own/S1.lean": SYNTAX.format(ns="Mac"),
     "Own/S2.lean": SYNTAX.format(ns="Cascade.Mac"),
+    "Own/R1.lean": REPR.format(ns="Old.Ns"),
+    "Own/R2.lean": REPR.format(ns="New.Deeper.Ns"),
     "Own/M2.lean": """
 import Own.M
 namespace M2
@@ -383,6 +397,31 @@ class FactsTest(unittest.TestCase):
             if d["module"] in ("Own.S1", "Own.S2"):
                 digs.setdefault(d["module"], []).append(an.B.dig[d["i"]])
         self.assertEqual(sorted(digs["Own.S1"]), sorted(digs["Own.S2"]))
+
+    def test_printed_names_are_references(self):
+        # a derived `Repr` prints each constructor's full name: a string that is exactly a constant's name is a
+        # reference (`sl`), apart from the name literals
+        printed = [d for d in self.rows.values() if d["module"] == "Own.R1" and (d.get("value") or {}).get("sl")]
+        self.assertTrue(printed)
+        self.assertTrue(all(d["own"]["kind"] == "generated" for d in printed), [d["name"] for d in printed])
+        self.assertEqual(sorted({x for d in printed for x in d["value"]["sl"]}), ["Old.Ns.T.a", "Old.Ns.T.b"])
+        # a tactic macro's quotation names its namespace: a reference to the namespace (`ns`), and neither the
+        # namespace's nor the kind's literal leaves its builder (`Name.mkStr2`, `mkStr3`) among the constants
+        macro = [d for d in self.rows.values() if d["module"] == "Own.R1" and "macroRules" in d["name"]]
+        self.assertEqual(len(macro), 1)
+        self.assertEqual(macro[0]["value"]["ns"], ["Old.Ns"])
+        self.assertIn("Old.Ns.tacticStp_", macro[0]["value"]["nl"])
+        self.assertFalse({"Lean.Name.mkStr2", "Lean.Name.mkStr3"} & set(macro[0]["value"]["c"]), macro[0]["value"]["c"])
+        # the strings inside a literal that names nothing stay as they are; no row prints a constant it should not
+        self.assertNotIn("sl", self.rows["A.computed"]["value"])
+        # renamed into a deeper namespace: the same canonical digests, declaration for declaration
+        an = families.Analysis(self.dump)
+        for variant in (an.B, an.U):
+            digs = {}
+            for d in an.pop.decls:
+                if d["module"] in ("Own.R1", "Own.R2"):
+                    digs.setdefault(d["module"], []).append(variant.dig[d["i"]])
+            self.assertEqual(sorted(digs["Own.R1"]), sorted(digs["Own.R2"]))
 
     def test_reread_is_stable(self):
         before = (self.dump / "externals.jsonl").read_text()

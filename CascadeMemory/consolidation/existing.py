@@ -15,6 +15,13 @@ belongs to and where it stands, and the coverage of the search.  Read-only: noth
                                                the families the finder still reports, by class and standing
     existing.py coverage                       what the index covers and leaves out, its provenance, and the
                                                before/after compression
+    existing.py organization [PREFIX] [--depth N] [--name DECL] [--limit N]
+                                               the prospective organization of all of Cascade: every indexed
+                                               module and declaration under its planned final name (the corpus
+                                               under `Cascade.` from its module root `CascadeMemory`, the
+                                               foundation under its σ plan `foundation-plan.json`), as areas to
+                                               depth N, or the modules under PREFIX, or one declaration's planned
+                                               final name and module
 
 Run it with the Lab's `python_script` in any research workspace (script
 `CascadeMemory/consolidation/existing.py`, the words above as `args`).  `name`, `family`, `residuals` and
@@ -42,6 +49,7 @@ what `apply` would do.  README.md#the-consolidation-routine is its manual.  The 
 answer with a family nobody has settled, carry this pointer as `after_a_change`.
 """
 import argparse
+import collections
 import json
 import os
 import pathlib
@@ -465,6 +473,103 @@ def cmd_file(a, ix):
         shutil.rmtree(stage, ignore_errors=True)
 
 
+FOUNDATION_PLAN = HERE / "foundation-plan.json"
+CORPUS_ROOT, FINAL_ROOT = "CascadeMemory", "Cascade"
+
+
+def unit_module(unit):
+    """The module a unit names: the foundation's from its id, the corpus's from its file (module root `.`)."""
+    uid = unit["id"].split(":", 1)[1]
+    if unit["tier"] == "foundation":
+        return uid.replace("/", ".")
+    f = unit["file"]
+    return f[:-5].replace("/", ".") if f.endswith(".lean") else uid.replace("/", ".")
+
+
+def planned(ix, plan_path=FOUNDATION_PLAN):
+    """Every indexed declaration with its planned final name and module.  The foundation follows its σ plan through
+    relocate's own expansion (the one `plan-check` certifies); the corpus already carries final declaration names
+    and takes `Cascade` for its temporary module root."""
+    import relocate as RL
+    plan = json.loads(pathlib.Path(plan_path).read_text(encoding="utf-8"))
+    rows, corpus = [], []
+    for name, entries in ix.decls.items():
+        for row in entries:
+            unit = ix.units[row[0]]
+            r = {"name": name, "module": unit_module(unit), "kind": row[1], "own": "authored", "parent": None,
+                 "private": name.startswith("_private."), "td": None, "vd": None, "tc": [], "tier": unit["tier"],
+                 "unit": unit["id"], "file": unit["file"], "written": bool(row[6])}
+            (rows if unit["tier"] == "foundation" else corpus).append(r)
+    ex = RL.Expansion(rows, RL.plan_map(plan))
+    out = []
+    for r in rows:
+        out.append(dict(r, final=ex.new.get(r["name"], r["name"]), final_module=ex.module(r["module"]),
+                        planned=True))
+    for r in corpus:
+        m = r["module"]
+        fm = FINAL_ROOT + m[len(CORPUS_ROOT):] if m == CORPUS_ROOT or m.startswith(CORPUS_ROOT + ".") else m
+        out.append(dict(r, final=r["name"], final_module=fm, planned=False))
+    return plan, out
+
+
+def cmd_organization(a, ix):
+    plan, rows = planned(ix)
+    head = {"index": ix.header(), "plan": {"file": "CascadeMemory/consolidation/foundation-plan.json",
+                                           "schema": plan.get("schema"), "foundation": plan.get("foundation")},
+            "reading": "final names: the corpus's are its own (module root CascadeMemory -> Cascade); the "
+                       "foundation's are planned by foundation-plan.json and not yet enacted (a plan, checked "
+                       "against 1.0.1 by relocate.py plan-check, that changes nothing in the foundation)"}
+    PRIV = PRIVATE
+    if a.name:
+        want = a.name
+        hits = [r for r in rows if r["name"] == want or r["final"] == want or PRIV.sub("", r["name"]) == want]
+        print(json.dumps(dict(head, declaration=[
+            {"name": PRIV.sub("", r["name"]), "final": PRIV.sub("", r["final"]), "module": r["module"],
+             "final_module": r["final_module"], "tier": r["tier"], "kind": r["kind"],
+             "status": "planned (foundation σ plan)" if r["planned"] else "current (corpus)"} for r in hits]
+            or f"{want}: not in the index"), indent=1, ensure_ascii=False))
+        return 0 if hits else 1
+    written = [r for r in rows if r["written"]]
+    if a.prefix:
+        pre = a.prefix.rstrip(".")
+        mods = {}
+        for r in written:
+            fm = r["final_module"]
+            if fm == pre or fm.startswith(pre + "."):
+                m = mods.setdefault(fm, {"final_module": fm, "now": set(), "tier": set(), "declarations": 0,
+                                         "namespaces": collections.Counter()})
+                m["now"].add(r["module"]); m["tier"].add(r["tier"]); m["declarations"] += 1
+                m["namespaces"][".".join(PRIV.sub("", r["final"]).split(".")[:-1]) or "(root)"] += 1
+        listed = [{"final_module": m["final_module"], "now": sorted(m["now"]), "tier": sorted(m["tier"]),
+                   "declarations": m["declarations"],
+                   "namespaces": [f"{k} ({v})" for k, v in m["namespaces"].most_common(4)]}
+                  for m in sorted(mods.values(), key=lambda m: m["final_module"])]
+        more = len(listed) - a.limit
+        print(json.dumps(dict(head, prefix=pre, modules=listed[:a.limit],
+                              more=f"{more} more modules (--limit N)" if more > 0 else None,
+                              totals={"modules": len(listed), "declarations": sum(m["declarations"] for m in listed)}),
+                         indent=1, ensure_ascii=False))
+        return 0
+    areas = {}
+    for r in written:
+        parts = r["final_module"].split(".")
+        key = ".".join(parts[:a.depth])
+        ar = areas.setdefault(key, {"area": key, "modules": set(), "declarations": 0,
+                                    "by_tier": collections.Counter()})
+        ar["modules"].add(r["final_module"]); ar["declarations"] += 1; ar["by_tier"][r["tier"]] += 1
+    listed = [{"area": v["area"], "modules": len(v["modules"]), "declarations": v["declarations"],
+               "by_tier": dict(v["by_tier"])} for v in sorted(areas.values(), key=lambda v: v["area"])]
+    print(json.dumps(dict(head, depth=a.depth, areas=listed,
+                          totals={"areas": len(listed), "modules": len({r["final_module"] for r in written}),
+                                  "declarations": len(written),
+                                  "planned_renames": sum(1 for r in written if r["planned"] and r["final"] != r["name"]),
+                                  "planned_module_moves": len({r["module"] for r in written
+                                                               if r["planned"] and r["final_module"] != r["module"]})},
+                          next="existing.py organization PREFIX (the modules of one area) or --name DECL"),
+                     indent=1, ensure_ascii=False))
+    return 0
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--index", help="the index directory (default: the one in this checkout)")
@@ -482,10 +587,12 @@ def main(argv=None):
     p = sub.add_parser("residuals"); p.add_argument("--class", dest="cls"); p.add_argument("--standing")
     p.add_argument("--limit", type=int, default=20); p.add_argument("--offset", type=int, default=0)
     sub.add_parser("coverage")
+    p = sub.add_parser("organization"); p.add_argument("prefix", nargs="?")
+    p.add_argument("--depth", type=int, default=2); p.add_argument("--name"); p.add_argument("--limit", type=int, default=60)
     a = ap.parse_args(argv)
     ix = Index(a.index)
     return {"name": cmd_name, "file": cmd_file, "family": cmd_family, "residuals": cmd_residuals,
-            "coverage": cmd_coverage}[a.cmd](a, ix)
+            "coverage": cmd_coverage, "organization": cmd_organization}[a.cmd](a, ix)
 
 
 if __name__ == "__main__":

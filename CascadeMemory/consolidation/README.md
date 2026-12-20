@@ -23,6 +23,7 @@ checkout, passes the same words to this script and returns its answer unchanged.
 | Show one family in full: members, evidence, survivor, callers, standing with its reason | `["family", "E-021f805225de6b8f"]` (the start of an id is enough; ids come from `name`, `file` and `residuals`, and a family that was merged whole leaves the index) | about a second |
 | Which families remain, and why? | `["residuals"]`, narrowed with `"--class"`, `"--standing"`, `"--limit"`, `"--offset"` | about a second |
 | What does the search cover, from which revision and build, and what did consolidation remove? | `["coverage"]`; the same account is the generated [index/REPORT.md](index/REPORT.md) | about a second |
+| How is all of Cascade organized, and under which final name will a declaration or module stand? | `["organization"]` (areas; `"--depth", "3"` for finer), `["organization", "Cascade.Form"]` (the modules of an area, their current names and leading namespaces), `["organization", "--name", "Form.Joint.SF.inst"]` | about a second |
 
 Reading an answer:
 
@@ -52,6 +53,11 @@ Reading an answer:
   date of the index, and one line when units were left out of it.
 - The Lab returns the end of what a script prints. A long `file` answer therefore ends with a `totals` block that
   repeats its counts and the indexed revision, and `file --summary` is short enough to arrive whole.
+- `organization` shows the prospective organization of all of Cascade with planned final names (CE-38). The
+  corpus's names are its own: declarations are already under `Cascade.` and modules take `Cascade` for their
+  temporary root `CascadeMemory`. The foundation's are *planned*: [foundation-plan.json](foundation-plan.json) is a
+  σ plan over adopted 1.0.1, checked by `relocate.py plan-check` without editing the foundation, and applied here
+  through the same expansion. Each answer says which names are planned and which are current.
 - `after_a_change`, in a `file` answer and in a `name` answer whose family nobody has settled, is the call to make
   once the mathematics has changed: `consolidate.py plan <file>`, read-only,
   [the consolidation routine](#the-consolidation-routine).
@@ -94,13 +100,31 @@ finds neither list and was not told to include everything.
 The finder's reader, [Dump.lean](Dump.lean), writes one JSON line per constant of every compiled module
 (`<data>/dump/<tier>/<key>/<module>.jsonl`, listed by `INDEX.json`, schema `CASCADE-CONSOLIDATION-DUMP-2`). The
 finder, the routine and the comparison engine read the same rows. Besides the skeleton digests (`type`, `value`:
-`{d, d0, c, n, nl}`, with `c` the ordered list of constants named), `kind`, `module`, `range` and the statement
-fields, each row has the facts in the table below (version 2, CE-38). `nl`, present only when non-empty, is the ordered list of the
-constants a value names by a *name literal* (`` `Mac.termTwice!_ `` as a `Lean.Name.mkStr` chain: a syntax kind's
-own name in its parser, its `macro_rules` and its unexpander, or `` `foo `` in a meta program). A literal that names
-a constant of the environment is a reference like those in `c`, in its own index space; one that names no constant
-stays verbatim in the digest. The canonical digests of `families.py` name `nl` exactly as they name `c`, and the
-comparison engine maps `nl` under σ like `c` (`tn`, `vn` in its slim rows).
+`{d, d0, c, n, nl, sl, ns}`, with `c` the ordered list of constants named), `kind`, `module`, `range` and the
+statement fields, each row has the facts in the table below (version 2, CE-38). Three lists, each present only when
+non-empty and each in first-occurrence order, hold the literals that are references:
+
+- `nl`: the constants a value names by a *name literal* (`` `Mac.termTwice!_ `` as a `Lean.Name.mkStr` chain: a
+  syntax kind's own name in its parser, its `macro_rules` and its unexpander, a quotation's preresolved
+  declarations, or `` `foo `` in a meta program). The literal's builders (`Name.mkStr4`, `mkStr6`) are not
+  constants of the value: only the reference remains, so a name that grows by two components under σ is the same.
+- `sl`: the constants a value prints by a *string* whose text is exactly the constant's full name (a derived `Repr`
+  writes `"Old.Ns.T.a"` for each constructor). Kept apart from `nl` so that a reader can tell printed names from
+  name literals.
+- `ns`: the namespaces a quotation preresolves (`Syntax.Preresolved.namespace`: the current namespace and the
+  opened ones, which follow the source's `namespace` and `open`) when they name no constant. A name literal
+  written by hand that names a namespace (`` `Cascade `` in a list of library roots) stays verbatim: nothing
+  says it follows σ.
+
+A literal is a reference only to what the declaring module itself sees (its imports, transitively), never to what
+else was imported beside it, so a row does not depend on how modules are grouped for reading; a literal that names
+nothing the module sees stays verbatim in the digest. The canonical digests of `families.py` name `nl` and `sl`
+exactly as they name `c`, and count `ns` (a namespace has no content to be named by). The comparison engine maps
+all three under σ, position by position (`tn`, `ts`, `tns`, `vn`, `vs`, `vns` in its slim rows): a namespace goes
+where its declarations go, when they keep their names under one prefix, or by σ's namespace entry, and a namespace
+whose declarations σ sends under two prefixes is unresolved. A string that σ would rename but the source did not
+rewrite (relocation edits identifiers, not strings) is refused with the reason `a string naming X was not renamed
+to Y`; one that σ leaves in place is accepted.
 
 | Field | Meaning |
 |---|---|
@@ -148,7 +172,7 @@ endpoints), M3 (a demonstrated difference with no preservation evidence, a recor
 gap) or the status *unresolved*. Unresolved always carries its kind: `extraction_failed`, `build_failed`,
 `migration_evidence_missing`, `sigma_ambiguous`, `dependency_unavailable`, `recovery_chain_broken` or
 `observation_withheld`. It never counts as preservation or as loss. The engine decides sameness by name under σ:
-the skeleton digests must be equal and B's ordered constant list, and its list of name literals, must be σ of A's, position by position. A reference
+the skeleton digests must be equal and B's ordered constant list, and its lists of literals that are references, must be σ of A's, position by position. A reference
 retargeted to a different constant with the same structure is therefore a difference. Private names map with their
 module. Generated children (`own.kind == "generated"`) map with their parents. Lean writes the main module into
 a hygienic name (`SF.match_on_same_ctor._@.<Module>.<h>._hygCtx._hyg.81` from `deriving DecidableEq`), so the
@@ -534,12 +558,20 @@ path in the repository (`CascadeMemory/bridges/B007Bridge.lean`).
 - A **control** is meant to fail. One that fails with its recorded error is expected and is counted apart from
   the failures. One that fails otherwise is a failure. One that compiles is a failed check, and so is one that
   is recorded and not in the tree (renamed or removed), whatever the target: the check it makes is not made.
+  A control **set apart** outside the tree (`CascadeMemory/Controls/`, or a directory the layout excludes; named
+  by its path in the repository) is compiled on its own, outside the population, against the tree's build, the
+  maintained files' build and the foundation, for every plan, and judged the same way. Its result is kept in
+  `controls-build/STATUS.json`, keyed by its text, the oleans it imports and the foundation. One that cannot be
+  judged here (a tree file it imports is not built and current, `--no-build` with no kept result, no Lean) is
+  `not_read`, and the verdict is not clean.
 - **History** is a snapshot that is kept and not maintained. A listed file that fails, and every file blocked
   only behind listed files, is *excluded*: counted as `excluded`, named in every report, and said to be **not
   compared** in the report and in the verdict line (`... clean ...; 4 negative control(s) failing as expected; 38
   file(s) excluded as declared history (not compared)`). Excluded files are never counted as covered. A file
   blocked behind a listed file and behind an ordinary failure as well stays `blocked`, and the verdict
   `incomplete`. A listed file that compiles is a notice to remove the exclusion, and is compared like any file.
+  History set apart outside the tree (`CascadeMemory/History/`) is excluded as it is (`excluded_history.set_aside`):
+  named, not compiled, not compared, and not missing. Only a listed file that is nowhere is reported missing.
 
 Anything else that fails keeps the verdict `incomplete`.
 
