@@ -23,6 +23,7 @@ checkout, passes the same words to this script and returns its answer unchanged.
 | Show one family in full: members, evidence, survivor, callers, standing with its reason | `["family", "E-021f805225de6b8f"]` (the start of an id is enough; ids come from `name`, `file` and `residuals`, and a family that was merged whole leaves the index) | about a second |
 | Which families remain, and why? | `["residuals"]`, narrowed with `"--class"`, `"--standing"`, `"--limit"`, `"--offset"` | about a second |
 | What does the search cover, from which revision and build, and what did consolidation remove? | `["coverage"]`; the same account is the generated [index/REPORT.md](index/REPORT.md) | about a second |
+| How is all of Cascade organized, and under which final name will a declaration or module stand? | `["organization"]` (areas; `"--depth", "3"` for finer), `["organization", "Cascade.Form"]` (the modules of an area, their current names and leading namespaces), `["organization", "--name", "Form.Joint.SF.inst"]` | about a second |
 
 Reading an answer:
 
@@ -52,6 +53,11 @@ Reading an answer:
   date of the index, and one line when units were left out of it.
 - The Lab returns the end of what a script prints. A long `file` answer therefore ends with a `totals` block that
   repeats its counts and the indexed revision, and `file --summary` is short enough to arrive whole.
+- `organization` shows the prospective organization of all of Cascade with planned final names (CE-38). The
+  corpus's names are its own: declarations are already under `Cascade.` and modules take `Cascade` for their
+  temporary root `CascadeMemory`. The foundation's are *planned*: [foundation-plan.json](foundation-plan.json) is a
+  σ plan over adopted 1.0.1, checked by `relocate.py plan-check` without editing the foundation, and applied here
+  through the same expansion. Each answer says which names are planned and which are current.
 - `after_a_change`, in a `file` answer and in a `name` answer whose family nobody has settled, is the call to make
   once the mathematics has changed: `consolidate.py plan <file>`, read-only,
   [the consolidation routine](#the-consolidation-routine).
