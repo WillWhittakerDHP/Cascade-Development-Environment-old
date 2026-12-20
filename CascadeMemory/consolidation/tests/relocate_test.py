@@ -668,6 +668,86 @@ FOUNDATION = [row("Form.X", "Cascade.Form.Basic", kind="structure"), row("Form.X
 FPLAN = {"namespaces": {"Form": "Cascade.Form", "Organization": "Cascade.Organization"}}
 
 
+class SubjectReferencesTest(unittest.TestCase):
+    """An account's declaration references keep naming what they named when σ renames the namespace they were
+    written through (CE-38: `Stain.crossOff` under a subject namespace `Corpus.Withdrawal`, σ sending
+    `Corpus.Withdrawal.Stain` to `Cascade.Withdrawal.Examples.ShowerStain`)."""
+
+    ACCOUNT = "\n".join([
+        "# Demo", "", "## Stain {#stain}", "",
+        "The `Stain.crossOff` table, in prose, is not touched.", "",
+        "{{lean Stain.crossOff Stain.Sit.seen core}}", "",
+        "```", "{{lean Stain.inFence}}", "```", "",
+        "> [!argued] other", "> Text naming Stain.crossOff.", "> grounds: Stain.crossOff, B.kept",
+        "> partial: `Stain.Sit.seen`", "",
+        "grounds: Stain.crossOff", "",
+        "{{use Other.thing}}", ""])
+
+    def test_account_references_follow_sigma(self):
+        root = pathlib.Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, root)
+        def subject(sid, meta, decls, account=None):
+            d = root / relocate.SUBJECTS / sid
+            d.mkdir(parents=True)
+            (d / "subject.json").write_text(json.dumps(meta))
+            (d / "facts.json").write_text(json.dumps({"decls": [{"name": n, "module": m, "origin": o}
+                                                               for n, m, o in decls], "sources": {}}))
+            if account is not None:
+                (d / "account.md").write_text(account)
+        W = "CascadeMemory.Corpus.W"
+        subject("demo", {"modules": {W: "corpus"}, "namespaces": ["Corpus.W", "Corpus.W.Stain"],
+                         "display_strip": ["Corpus.W."]},
+                [("Corpus.W.Stain.crossOff", W, "subject"), ("Corpus.W.Stain.Sit.seen", W, "subject"),
+                 ("Corpus.W.Stain.inFence", W, "subject"), ("Corpus.W.core", W, "subject"),
+                 # an Inherited copy keeps its name although its original is renamed
+                 ("B.kept", "CascadeMemory.Inherited.B", "subject")],
+                self.ACCOUNT)
+        subject("other", {"modules": {"CascadeMemory.Corpus.O": "corpus"}, "namespaces": ["Corpus.O"]},
+                [("Corpus.O.Other.thing", "CascadeMemory.Corpus.O", "subject")], "# Other\n")
+        renamed = {("Corpus.W.Stain.crossOff", W): "Cascade.W.Examples.ShowerStain.crossOff",
+                   ("Corpus.W.Stain.Sit.seen", W): "Cascade.W.Examples.ShowerStain.Sit.seen",
+                   ("Corpus.W.Stain.inFence", W): "Cascade.W.Examples.ShowerStain.inFence",
+                   ("Corpus.W.core", W): "Cascade.W.core",
+                   ("B.kept", "CascadeMemory.Successor.B"): "Cascade.Bee.kept",
+                   ("Corpus.O.Other.thing", "CascadeMemory.Corpus.O"): "Cascade.O.Other.thing"}
+        rules = {"Corpus.W.Stain": "Cascade.W.Examples.ShowerStain", "Corpus.W": "Cascade.W",
+                 "Corpus.O": "Cascade.O"}
+
+        def ns_new(ns):
+            for a, b in sorted(rules.items(), key=lambda kv: -len(kv[0])):
+                if ns == a or ns.startswith(a + "."):
+                    return [b + ns[len(a):]]
+            return None
+        state = type("S", (), {"repo": root})()
+        texts, sids = relocate.subject_changes(state, {}, ns_new, set(), renamed=renamed)
+        self.assertEqual(sids, ["demo", "other"])
+        account = texts[root / relocate.SUBJECTS / "demo/account.md"]
+        lines = account.split("\n")
+        # written through the renamed namespace: the same number of components, now resolving to σ(N)
+        self.assertIn("{{lean ShowerStain.crossOff ShowerStain.Sit.seen core}}", lines)
+        self.assertIn("> grounds: ShowerStain.crossOff, B.kept", lines)
+        self.assertIn("> partial: `ShowerStain.Sit.seen`", lines)
+        # still resolving to what it named: untouched (`core` through Cascade.W, `Other.thing` through the
+        # other subject's namespace, the Inherited copy by its own name)
+        self.assertIn("{{use Other.thing}}", lines)
+        # prose, fenced text and a `grounds:` outside a block are not references
+        self.assertIn("The `Stain.crossOff` table, in prose, is not touched.", lines)
+        self.assertIn("{{lean Stain.inFence}}", lines)
+        self.assertIn("> Text naming Stain.crossOff.", lines)
+        self.assertIn("grounds: Stain.crossOff", lines)
+        self.assertNotIn(root / relocate.SUBJECTS / "other/account.md", texts)
+        # each rewritten name resolves under the new subject files to the declaration σ sent the old one to
+        meta = json.loads(texts[root / relocate.SUBJECTS / "demo/subject.json"])
+        self.assertEqual(meta["namespaces"], ["Cascade.W", "Cascade.W.Examples.ShowerStain"])
+        names = relocate._SubjectNames(["Cascade.W.Examples.ShowerStain.crossOff",
+                                        "Cascade.W.Examples.ShowerStain.Sit.seen", "Cascade.W.core", "B.kept"],
+                                       meta["namespaces"], [])
+        self.assertEqual(names.resolve("ShowerStain.Sit.seen"), "Cascade.W.Examples.ShowerStain.Sit.seen")
+        # without σ, nothing in an account changes
+        texts, _ = relocate.subject_changes(state, {}, lambda ns: None, set())
+        self.assertEqual(texts, {})
+
+
 class FinalNamesTest(unittest.TestCase):
     def check(self, corpus, plan=FPLAN, corpus_sigma=None):
         return relocate.final_name_check(corpus, FOUNDATION, plan, corpus_sigma)
