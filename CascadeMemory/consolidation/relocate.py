@@ -33,7 +33,9 @@ declarations take the longest matching rule (a file rule winning a tie with a gl
 list whose names go to several namespaces becomes one line per namespace; an `open F` of a namespace σ empties opens
 where its members went.  Files in compiled directories (Inherited, Pinned, Tooling) are compiled and read
 with the tree but never edited.  When a batch changes subjects' modules, namespaces or sources, subject.json is
-rewritten and `memory.py facts SUBJECT` and `memory.py check all` must pass, or the batch rolls back.
+rewritten, the account's declaration references (`{{lean …}}`, `{{use …}}`, `grounds:`, `partial:`) that σ would
+leave naming nothing or something else are rewritten to a form naming the same declaration (prose is not touched),
+and `memory.py facts SUBJECT` and `memory.py check all` must pass, or the batch rolls back.
 
 Runs from a Lab workspace through `python_script`: standard library only, no network, no git.  The tree, the build
 and the data directory come from `tree.py`'s settings.  Exit codes are `consolidate.py`'s.  `migrate.py rename` and
@@ -2212,13 +2214,103 @@ def follow_controls(state, moves, snap):
     return hit
 
 
-def subject_changes(state, module_map, ns_new, edited):
+class _SubjectNames:
+    """The names an account can write for a declaration, resolved as `memory.py`'s `Subject.resolve` does: the
+    full name; a subject namespace followed by the name; the one declaration of the subject whose name ends in
+    `.` + the written name; a declaration another subject maintains (origin `subject`), by its full name or
+    within that subject's namespaces."""
+
+    def __init__(self, decls, namespaces, others):
+        self.decls, self.namespaces, self.others = set(decls), list(namespaces), others
+        self.short = {}
+        for n in self.decls:
+            self.short.setdefault(n.split(".")[-1], []).append(n)
+
+    def resolve(self, name):
+        name = name.strip("`")
+        if name in self.decls:
+            return name
+        for ns in self.namespaces:
+            if f"{ns}.{name}" in self.decls:
+                return f"{ns}.{name}"
+        c = [x for x in self.short.get(name.split(".")[-1], []) if x.endswith("." + name)]
+        if c:
+            return c[0] if len(c) == 1 else None
+        for own, nss in self.others:
+            for full in [name] + [f"{ns}.{name}" for ns in nss]:
+                if full in own:
+                    return full
+        return None
+
+
+ACCOUNT_REF = re.compile(r"(\s*\{\{(?:lean|use)\s+)(.+?)(\}\}\s*)$")
+ACCOUNT_META = re.compile(r"(>\s*(?:grounds|partial):\s*)(.*)$")
+
+
+def account_references(text, old, new, renamed):
+    """account.md with every declaration reference (`{{lean …}}`, `{{use …}}`, a block's `grounds:` and
+    `partial:`) that σ would leave pointing elsewhere rewritten: a name that resolves under `old` to N and no
+    longer resolves to σ(N) under `new` is written as the shortest trailing part of σ(N), with at least as many
+    components as written, that resolves to σ(N), else σ(N) in full.  Prose and fenced text are not touched.
+    Returns (text, [(written, rewritten)])."""
+    changes = []
+
+    def fix(tok):
+        core = tok.strip("`")
+        if not core:
+            return tok
+        n = old.resolve(core)
+        if n is None:
+            return tok
+        target = renamed.get(n, n)
+        if new.resolve(core) == target:
+            return tok
+        ps = target.split(".")
+        k = min(len(core.split(".")), len(ps))
+        form = next((".".join(ps[-j:]) for j in range(k, len(ps) + 1) if new.resolve(".".join(ps[-j:])) == target),
+                    target)
+        changes.append((core, form))
+        return tok.replace(core, form)
+
+    def fix_list(s):
+        return re.sub(r"[^\s,]+", lambda m: fix(m.group(0)), s)
+
+    lines, fence, in_block = text.split("\n"), False, False
+    for i, line in enumerate(lines):
+        if line.startswith("```"):
+            fence = not fence
+            continue
+        if fence:
+            continue
+        if not line.startswith(">"):
+            in_block = False
+        if re.match(r">\s*\[!(\w+)\]\s*([\w-]*)\s*$", line):
+            in_block = True
+            continue
+        m = ACCOUNT_REF.match(line)
+        if m:
+            lines[i] = m.group(1) + fix_list(m.group(2)) + m.group(3)
+            continue
+        m = ACCOUNT_META.match(line) if in_block else None
+        if m:
+            lines[i] = m.group(1) + fix_list(m.group(2))
+    return "\n".join(lines), changes
+
+
+def subject_changes(state, module_map, ns_new, edited, renamed=None):
     """The subjects a batch touches: subject.json `modules`, `namespaces` and `display_strip` rewritten to where
-    they went (`module_map`; `ns_new(ns)` -> list of new namespaces or None), and every subject whose facts.json
-    was generated from a file the batch edits or moves (`edited`, repository paths).  Returns (texts, subject ids)."""
+    they went (`module_map`; `ns_new(ns)` -> list of new namespaces or None), account.md's declaration references
+    rewritten where σ (`renamed`: (old name, old module) -> new name) would leave them naming nothing or something
+    else, and every
+    subject whose facts.json was generated from a file the batch edits or moves (`edited`, repository paths).
+    Returns (texts, subject ids)."""
     out, sids = {}, []
+    renamed = renamed or {}
+    docs, facts, news = {}, {}, {}
     for sj in sorted((state.repo / SUBJECTS).glob("*/subject.json")):
-        doc = json.loads(sj.read_text(encoding="utf-8"))
+        docs[sj] = json.loads(sj.read_text(encoding="utf-8"))
+        facts[sj] = tree.read_json(sj.parent / "facts.json")
+    for sj, doc in docs.items():
         new = dict(doc)
         new["modules"] = {module_map.get(m, m): r for m, r in (doc.get("modules") or {}).items()}
         for field in ("namespaces", "display_strip"):
@@ -2232,11 +2324,38 @@ def subject_changes(state, module_map, ns_new, edited):
                     if v not in vals:
                         vals.append(v)
             new[field] = vals
-        facts = tree.read_json(sj.parent / "facts.json")
-        sources = set((facts.get("sources") or {}))
+        news[sj] = new
+
+    # a subject's facts name a declaration with its module, so an Inherited copy that keeps its name is not
+    # taken for the original σ renames
+    image = {}
+    for t in docs:
+        for d in facts[t].get("decls") or []:
+            if isinstance(d, dict) and "name" in d:
+                image.setdefault(d["name"], renamed.get((d["name"], d.get("module")), d["name"]))
+
+    def names(s, after):
+        """How subject `s`'s account resolves names before σ, or after it (`after`)."""
+        def decls(t, own=False):
+            ns = [d["name"] for d in facts[t].get("decls") or []
+                  if isinstance(d, dict) and "name" in d and (not own or d.get("origin") == "subject")]
+            return [image[n] for n in ns] if after else ns
+        meta = news if after else docs
+        return _SubjectNames(decls(s), meta[s].get("namespaces") or [],
+                             [(set(decls(t, True)), meta[t].get("namespaces") or []) for t in docs if t != s])
+
+    for sj, doc in docs.items():
+        new, touched = news[sj], False
+        account = sj.parent / "account.md"
+        if renamed and account.is_file():
+            text = account.read_text(encoding="utf-8")
+            fixed, _ = account_references(text, names(sj, False), names(sj, True), image)
+            if fixed != text:
+                out[account], touched = fixed, True
+        sources = set((facts[sj].get("sources") or {}))
         if new != doc:
             out[sj] = json.dumps(new, indent=1, ensure_ascii=False) + "\n"
-        if new != doc or sources & set(edited):
+        if new != doc or touched or sources & set(edited):
             sids.append(sj.parent.name)
     return out, sids
 
@@ -2373,7 +2492,9 @@ def apply_batch(state, spec, authority, store, to_layout=None, kind=None, jobs=2
             failure = ("scope", [f"{p}: changed although the plan does not edit it" for p in extra])
         if failure is None:
             texts, sids = subject_changes(state, planner.module_map, planner.subject_namespace,
-                                          {state.repo_rel(r) for r in planner.touched} | set(planner.file_moves.values()))
+                                          {state.repo_rel(r) for r in planner.touched} | set(planner.file_moves.values()),
+                                          renamed={(e["old"], e["old_module"]): e["new"]
+                                                   for e in planner.sigma_entry()["declarations"]})
             ok, res["subjects"] = subjects_step(state, texts, sids, snap)
             if not ok:
                 failure = ("memory check", [f"{' '.join(c['command'])}: exit {c['exit']}: {c['tail'][-400:]}"
