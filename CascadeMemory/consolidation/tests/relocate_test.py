@@ -403,10 +403,11 @@ class RelocationTest(unittest.TestCase):
     def test_sigma_keeps_what_opens_and_fields_mean(self):
         f = self.fixture(SCOPES2)
         S = "CascadeMemory/Successor/"
-        sigma = spec(declarations={"Wc.N4": "Cascade.Wc.Ex.Four"},
+        sigma = spec(declarations={"Wc.N4": "Cascade.Wc.Ex.Four", "Gone.g1": "Cascade.Here.h1"},
                      namespaces={"Q": "Cascade.Fm.Q", "W": "Cascade.W", "Pt": "Cascade.Pt", "Outer3": "Cascade.Outer3",
                                  "Outer3.Inner3": "Cascade.Away3.Inner3", "Wc": "Cascade.Wc",
-                                 "Wc.N4": "Cascade.Wc.Ex.Four", "Cap": "Cascade.Bracket.Cap"})
+                                 "Wc.N4": "Cascade.Wc.Ex.Four", "Cap": "Cascade.Bracket.Cap",
+                                 "Wd.T": "Cascade.Elsewhere.T"})
         res = f.apply(self.setup, sigma)
         self.kept(res)
         q, w, pt, nest, wc = (f.text(S + p) for p in ("F/Q.lean", "F/UseW.lean", "F/UsePt.lean", "F/Nest3.lean",
@@ -423,12 +424,19 @@ class RelocationTest(unittest.TestCase):
         self.assertIn("namespace Cascade.Away3.Inner3\nvariable (k : Nat)\n", nest)
         self.assertEqual(nest.count("/-- the third -/"), 1)
         self.assertIn("{x | Outer3.c3 k = x}", nest)          # set-builder notation: a reference, not an alternative
+        # a namespace whose every member is renamed out of it is gone: its opens go, the line too when alone
+        gone = f.text(S + "F/UseGone.lean")
+        self.assertNotIn("Gone\n", gone.replace("import F.Gone\n", ""))
+        self.assertIn("import F.Fm\ndef useG : Nat := Cascade.Here.h1\nopen Fm\ndef useG2", gone)
         # in `Cascade.Bracket.Cap` the foundation's `Cascade.Bracket.forall_iff` would capture the name written short
         self.assertIn("theorem t : True := Lo.forall_iff", f.text(S + "F/Cap.lean"))
         # a `deriving` instance goes where its type is declared (the expansion predicts it; the batch certified)
         decls = {(d["old"], d["new"]) for d in f.store.entries()[-1]["mapping"]["declarations"]}
         self.assertIn(("Wc.instDecidableEqN4", "Cascade.Wc.Ex.instDecidableEqFour"), decls)
         self.assertIn("Ex.Four", wc)
+        # … but beside the declaration when the type is declared by its full name from the root
+        self.assertIn("inductive _root_.Cascade.Elsewhere.T", wc)
+        self.assertFalse(any(o == "Wd.instDecidableEqT" for o, _ in decls), decls)
 
     # set-aside (lead's ruling 1): history, controls, pinned and tooling leave the population verbatim
     def test_set_aside_then_layout(self):
@@ -582,10 +590,15 @@ SCOPES2 = {
     "CascadeMemory/Successor/F/Nest3.lean": "import Mathlib.Data.Set.Defs\nnamespace Outer3\nvariable (k : Nat)\n/-- the third -/\n"
     "def c3 : Nat := k\nnamespace Inner3\ndef b3 : Nat := k\ndef s3 : Set Nat := {x | c3 k = x}\nend Inner3\n"
     "end Outer3\n",
+    "CascadeMemory/Successor/F/Gone.lean": "namespace Gone\ndef g1 : Nat := 1\nend Gone\n",
+    "CascadeMemory/Successor/F/UseGone.lean": "import F.Gone\nimport F.Fm\nopen Gone\ndef useG : Nat := g1\n"
+    "open Fm Gone\ndef useG2 : Comp := g1\n",
     "CascadeMemory/Successor/F/Cap.lean": "import Cascade.Bracket\nnamespace Lo\ntheorem forall_iff : True := trivial\n"
     "end Lo\nnamespace Cap\nopen Lo\ntheorem t : True := forall_iff\nend Cap\n",
     "CascadeMemory/Successor/F/Wc.lean": "namespace Wc\ninductive N4 | a | b\n  deriving DecidableEq\n"
-    "example : N4.a ≠ N4.b := by decide\nend Wc\n",
+    "example : N4.a ≠ N4.b := by decide\nend Wc\n"
+    "namespace Wd\ndef keep : Nat := 0\ninductive T | a | b\n  deriving DecidableEq\n"
+    "example : T.a ≠ T.b := by decide\nend Wd\n",
 }
 
 SET_ASIDE = dict(LEGACY)

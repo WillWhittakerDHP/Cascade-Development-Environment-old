@@ -1014,12 +1014,40 @@ class Planner:
         self.handled = {}
         self.edits = {}
         self.touched = set()
+        self.root_written = {}
         for rel in sorted(st.g):
             if rel not in st.fixed:
                 self._file(rel)
+        self._derived_beside_root_written()
         self._aliases()
         self._unread()
         self.elapsed = round(time.time() - t0, 2)
+
+    def _derived_beside_root_written(self):
+        """A type declared by its full name from the root (`inductive _root_.N.T … deriving Repr`, written so
+        because its new name is outside the namespace it is declared in): Lean declares the `deriving` instances in
+        the namespace of the declaration's context, not the type's.  The expansion predicted the type's; corrected
+        here, with everything generated under the instance."""
+        ex = self.ex
+        fixed = 0
+        for r in self.rows:
+            par = r.get("parent")
+            if r["own"] != "generated" or par not in self.root_written or r["kind"] != "instance" or \
+                    not ex.how.get(r["name"], "").startswith("auto-named instance") or unmangle(r["name"])[0]:
+                continue
+            was = ex.new[r["name"]]
+            ctx = self.root_written[par]
+            now = name_join((parts(ctx) if ctx else []) + parts(was)[-1:])
+            if now == was:
+                continue
+            for x in self.rows:
+                y = ex.new[x["name"]]
+                if y == was or y.startswith(was + "."):
+                    ex.new[x["name"]] = now + y[len(was):]
+            ex.how[r["name"]] += "; a deriving instance of a type declared from the root"
+            fixed += 1
+        if fixed:
+            self.changed = ex.changed()
 
     def _unread(self):
         """Modules of A that did not compile have no facts.  The engine may leave them out of the comparison
@@ -1217,11 +1245,19 @@ class Planner:
         nt = self.ex.namespace(t, module)
         if nt != t:
             return [nt]
-        if t in self.emptied:
-            # only where the file can see a member: Lean knows a namespace only by the declarations imported
+        if t in self.emptied or t in self.ns_image_by and not self._ns_visible(t, module):
+            # emptied, or emptied as far as this file can see (what is left of it is in modules it does not
+            # import): only where the file can see a member, since Lean knows a namespace only by the
+            # declarations imported
             seen = self._seen_modules(module)
             return sorted(x for x, mods in self.ns_image_by[t].items() if x and x != t and (seen is None or mods & seen))
         return []
+
+    def _vanished(self, t, module):
+        """The namespace `t` is gone after σ and nothing takes its place: no rule renames it, no declaration is left
+        under it, and its members' new names do not keep their place under any namespace (all renamed)."""
+        return self.ex.namespace(t, module) == t and t not in self.new_names.namespaces and \
+            t in self.ns_image_by and not self._open_new(t, module)
 
     def _ns_visible(self, ns, module):
         """Whether `module`'s file sees the namespace `ns` after σ: some declaration under it (by its new name) is in a
@@ -1313,8 +1349,34 @@ class Planner:
                 if got:
                     changed = True
                     continue
+            if o["kind"] == "open" and o["names"] is None and not o["hiding"] and not o["renaming"]:
+                gone = [(a, b) for a, b, tok in o["spans"]
+                        if (lambda ts: ts and all(self._vanished(t, module) for t in ts))(
+                            self.old_names.resolve_ns(tok, o["ns"], self._opened(src, o)))]
+                if gone:
+                    changed = True
+                    if len(gone) == len(o["spans"]) and o["inline"] and o.get("from") == o.get("last", o["line"]):
+                        self._undecided(rel, src, gone[0][0], gone[-1][1], "", "`open … in` a term on one line, "
+                                        "whose namespaces are all gone", blocking=True)
+                        continue
+                    if len(gone) == len(o["spans"]):
+                        # every namespace the line opens is gone (its members renamed, none left): the line goes
+                        a0 = src.starts[o["line"]]
+                        last = o.get("last", o["line"])
+                        b0 = src.starts[last + 1] if last + 1 < len(src.starts) else len(src.text)
+                        edits.append((a0, b0, "", "open (its namespaces are gone)"))
+                        self.handled.setdefault(rel, []).append((a0, b0))
+                        continue
+                    for a, b in gone:
+                        a1 = a
+                        while a1 > 0 and src.text[a1 - 1] in " \t":
+                            a1 -= 1
+                        edits.append((a1, b, "", "open (its namespace is gone)"))
             for a, b, tok in o["spans"]:
                 targets = self.old_names.resolve_ns(tok, o["ns"], self._opened(src, o))
+                if targets and all(self._vanished(t, module) for t in targets) and o["kind"] == "open" and \
+                        o["names"] is None and not o["hiding"] and not o["renaming"]:
+                    continue
                 new_for = {t: self._open_new(t, module) for t in targets}
                 if not any(new_for.values()):
                     if o["ns"] and ex.namespace(o["ns"], module) != o["ns"]:
@@ -1356,7 +1418,7 @@ class Planner:
         if tok.startswith("_root_."):
             return False
         was = self._open_effect(self.old_names, tok, o["ns"], self._opened(src, o))
-        if not was or was & self.emptied:
+        if not was or was & self.emptied or any(not self._ns_visible(t, module) for t in was):
             return False
         nctx = self.ex.namespace(o["ns"], module) if o["ns"] else ""
         opened_new = self._opened_new(src, o, module)
@@ -1495,13 +1557,15 @@ class Planner:
             if not got:
                 return None
             for t0 in got:
+                if self._vanished(t0, module):
+                    continue
                 nt = self._open_new(t0, module) or [t0]
                 if t0 in self.new_names.namespaces and t0 not in nt and self._ns_visible(t0, module):
                     nt = [t0] + nt
                 targets += [x for x in nt if x not in targets]
         kw = "open scoped " if o["scoped"] else "open "
         if o["names"] is None:
-            return [kw + " ".join(absn(x) for x in targets)]
+            return [kw + " ".join(absn(x) for x in targets)] if targets else []
         if len(o["spans"]) != 1:
             return None
         t = (self.old_names.resolve_ns(o["spans"][0][2], o["ns"], self._opened(src, o)) or [None])[0]
@@ -1786,6 +1850,8 @@ class Planner:
             nw = tb
         else:
             nw = "_root_." + tb
+        if nw.startswith("_root_."):
+            self.root_written[c] = new_ns      # Lean declares its `deriving` instances in `new_ns` itself
         if nw != w:
             edits.append((a, b, nw, "declaration"))
 
