@@ -1,14 +1,9 @@
 {
  "declarations": {
   "B050.Remedy.Parity.not_maxSettleableDisjoint": "Cascade.Settling.Remedies.Parity.not_maxSettleableDisjoint",
-  "B057.DivisionSelection.TwoPumps._aux_CascadeMemory_Successor_Research_DivisionSelection___macroRules_B057_DivisionSelection_TwoPumps_tacticAgree_tac_1": "Cascade.DutyAssignment.Services.Selection.Examples.TwoPumps._aux_CascadeMemory_Successor_Research_DivisionSelection___macroRules_B057_DivisionSelection_TwoPumps_tacticAgree_tac_1",
-  "B057.DivisionSelection.TwoPumps._aux_CascadeMemory_Successor_Research_DivisionSelection___macroRules_B057_DivisionSelection_TwoPumps_tacticHist_cases__1": "Cascade.DutyAssignment.Services.Selection.Examples.TwoPumps._aux_CascadeMemory_Successor_Research_DivisionSelection___macroRules_B057_DivisionSelection_TwoPumps_tacticHist_cases__1",
   "B3A13.Replacement.Pump.repaired_replaced_occ_ne": "Cascade.Organization.Occupancy.Replacement.Pump.repaired_replaced_occ_ne",
   "B3A13.Replacement.Pump.roleRepairs_never_distinguish": "Cascade.Organization.Occupancy.Replacement.Pump.roleRepairs_never_distinguish",
   "INF": "Cascade.Balance.WindowFeasibility.INF",
-  "Research.B030.NoEar._aux_CascadeMemory_Successor_Research_B030_ExampleNoEar___macroRules_Research_B030_NoEar_tacticJc_____1": "Cascade.Form.Glue.Examples.NoEar._aux_CascadeMemory_Successor_Research_B030_ExampleNoEar___macroRules_Research_B030_NoEar_tacticJc_____1",
-  "_private.CascadeMemory.Successor.Research.A003.RelaxedSection.0.Research.A003.RelaxedSection.RelSection._aux_CascadeMemory_Successor_Research_A003_RelaxedSection___macroRules__private_CascadeMemory_Successor_Research_A003_RelaxedSection_0_Research_A003_RelaxedSection_RelSection_termFresh_1": "_private.CascadeMemory.Organization.Redescription.RelaxedSection.0.Cascade.Organization.Redescription.RelaxedSection.RelSection._aux_CascadeMemory_Successor_Research_A003_RelaxedSection___macroRules__private_CascadeMemory_Successor_Research_A003_RelaxedSection_0_Research_A003_RelaxedSection_RelSection_termFresh_1",
-  "_private.CascadeMemory.Successor.Research.A003.RelaxedSection.0.Research.A003.RelaxedSection.RelSection._aux_CascadeMemory_Successor_Research_A003_RelaxedSection___unexpand_Organization_Redescription_fresh_1": "_private.CascadeMemory.Organization.Redescription.RelaxedSection.0.Cascade.Organization.Redescription.RelaxedSection.RelSection._aux_CascadeMemory_Successor_Research_A003_RelaxedSection___unexpand_Organization_Redescription_fresh_1",
   "check2": "Cascade.Balance.WindowFeasibility.check2",
   "check3": "Cascade.Balance.WindowFeasibility.check3",
   "checkInst": "Cascade.Balance.WindowFeasibility.checkInst",
@@ -27,11 +22,7 @@
   "totalH": "Cascade.Balance.WindowFeasibility.totalH",
   "two_needed": "Cascade.Balance.WindowFeasibility.two_needed",
   "windowOK": "Cascade.Balance.WindowFeasibility.windowOK",
-  "windowsOK": "Cascade.Balance.WindowFeasibility.windowsOK",
-  "«_aux_CascadeMemory_Successor_Research_B002_CriticProbe___elabRules_command#critic_scan___1»": "Cascade.Assembly.FieldLocality.«_aux_CascadeMemory_Successor_Research_B002_CriticProbe___elabRules_command#critic_scan___1»",
-  "«_aux_CascadeMemory_Successor_Research_B002_CutTree___elabRules_command#b002_scan___1»": "Cascade.Assembly.FieldLocality.«_aux_CascadeMemory_Successor_Research_B002_CutTree___elabRules_command#b002_scan___1»",
-  "«_aux_CascadeMemory_Successor_Research_B002_CutTree___elabRules_command#b002_scan_expect_hit___1»": "Cascade.Assembly.FieldLocality.«_aux_CascadeMemory_Successor_Research_B002_CutTree___elabRules_command#b002_scan_expect_hit___1»",
-  "«_aux_CascadeMemory_Successor_Research_B002_RerootTests___elabRules_command#reroot_scan___1»": "Cascade.Assembly.FieldLocality.«_aux_CascadeMemory_Successor_Research_B002_RerootTests___elabRules_command#reroot_scan___1»"
+  "windowsOK": "Cascade.Balance.WindowFeasibility.windowsOK"
  },
  "file_namespaces": {
   "CascadeMemory.Successor.B1B91.Lex1Probes": {

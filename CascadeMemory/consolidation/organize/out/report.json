@@ -1,18 +1,67 @@
 {
  "auto_named_instances_differ": [],
+ "auxiliary_names_predicted": [
+  {
+   "intended": "Cascade.DutyAssignment.Services.Selection.Examples.TwoPumps._aux_CascadeMemory_Successor_Research_DivisionSelection___macroRules_B057_DivisionSelection_TwoPumps_tacticAgree_tac_1",
+   "name": "B057.DivisionSelection.TwoPumps._aux_CascadeMemory_Successor_Research_DivisionSelection___macroRules_B057_DivisionSelection_TwoPumps_tacticAgree_tac_1",
+   "predicted": "Cascade.DutyAssignment.Services.Selection.Examples.TwoPumps._aux_CascadeMemory_DutyAssignment_Services_Selection___macroRules_Cascade_DutyAssignment_Services_Selection_Examples_TwoPumps_tacticAgree_tac_1"
+  },
+  {
+   "intended": "Cascade.DutyAssignment.Services.Selection.Examples.TwoPumps._aux_CascadeMemory_Successor_Research_DivisionSelection___macroRules_B057_DivisionSelection_TwoPumps_tacticHist_cases__1",
+   "name": "B057.DivisionSelection.TwoPumps._aux_CascadeMemory_Successor_Research_DivisionSelection___macroRules_B057_DivisionSelection_TwoPumps_tacticHist_cases__1",
+   "predicted": "Cascade.DutyAssignment.Services.Selection.Examples.TwoPumps._aux_CascadeMemory_DutyAssignment_Services_Selection___macroRules_Cascade_DutyAssignment_Services_Selection_Examples_TwoPumps_tacticHist_cases__1"
+  },
+  {
+   "intended": "Cascade.Form.Glue.Examples.NoEar._aux_CascadeMemory_Successor_Research_B030_ExampleNoEar___macroRules_Research_B030_NoEar_tacticJc_____1",
+   "name": "Research.B030.NoEar._aux_CascadeMemory_Successor_Research_B030_ExampleNoEar___macroRules_Research_B030_NoEar_tacticJc_____1",
+   "predicted": "Cascade.Form.Glue.Examples.NoEar._aux_CascadeMemory_Form_Glue_Examples_NoEar___macroRules_Cascade_Form_Glue_Examples_NoEar_tacticJc_____1"
+  },
+  {
+   "intended": "_private.CascadeMemory.Organization.Redescription.RelaxedSection.0.Cascade.Organization.Redescription.RelaxedSection.RelSection._aux_CascadeMemory_Successor_Research_A003_RelaxedSection___macroRules__private_CascadeMemory_Successor_Research_A003_RelaxedSection_0_Research_A003_RelaxedSection_RelSection_termFresh_1",
+   "name": "_private.CascadeMemory.Successor.Research.A003.RelaxedSection.0.Research.A003.RelaxedSection.RelSection._aux_CascadeMemory_Successor_Research_A003_RelaxedSection___macroRules__private_CascadeMemory_Successor_Research_A003_RelaxedSection_0_Research_A003_RelaxedSection_RelSection_termFresh_1",
+   "predicted": "_private.CascadeMemory.Organization.Redescription.RelaxedSection.0.Cascade.Organization.Redescription.RelaxedSection.RelSection._aux_CascadeMemory_Organization_Redescription_RelaxedSection___macroRules__private_CascadeMemory_Organization_Redescription_RelaxedSection_0_Cascade_Organization_Redescription_RelaxedSection_RelSection_termFresh_1"
+  },
+  {
+   "intended": "_private.CascadeMemory.Organization.Redescription.RelaxedSection.0.Cascade.Organization.Redescription.RelaxedSection.RelSection._aux_CascadeMemory_Successor_Research_A003_RelaxedSection___unexpand_Organization_Redescription_fresh_1",
+   "name": "_private.CascadeMemory.Successor.Research.A003.RelaxedSection.0.Research.A003.RelaxedSection.RelSection._aux_CascadeMemory_Successor_Research_A003_RelaxedSection___unexpand_Organization_Redescription_fresh_1",
+   "predicted": "_private.CascadeMemory.Organization.Redescription.RelaxedSection.0.Cascade.Organization.Redescription.RelaxedSection.RelSection._aux_CascadeMemory_Organization_Redescription_RelaxedSection___unexpand_Organization_Redescription_fresh_1"
+  },
+  {
+   "intended": "Cascade.Assembly.FieldLocality.«_aux_CascadeMemory_Successor_Research_B002_CriticProbe___elabRules_command#critic_scan___1»",
+   "name": "«_aux_CascadeMemory_Successor_Research_B002_CriticProbe___elabRules_command#critic_scan___1»",
+   "predicted": "«_aux_CascadeMemory_Assembly_FieldLocality_Limits_EdgeCut___elabRules_command#critic_scan___1»"
+  },
+  {
+   "intended": "Cascade.Assembly.FieldLocality.«_aux_CascadeMemory_Successor_Research_B002_CutTree___elabRules_command#b002_scan___1»",
+   "name": "«_aux_CascadeMemory_Successor_Research_B002_CutTree___elabRules_command#b002_scan___1»",
+   "predicted": "«_aux_CascadeMemory_Assembly_FieldLocality_TreeCut___elabRules_command#b002_scan___1»"
+  },
+  {
+   "intended": "Cascade.Assembly.FieldLocality.«_aux_CascadeMemory_Successor_Research_B002_CutTree___elabRules_command#b002_scan_expect_hit___1»",
+   "name": "«_aux_CascadeMemory_Successor_Research_B002_CutTree___elabRules_command#b002_scan_expect_hit___1»",
+   "predicted": "«_aux_CascadeMemory_Assembly_FieldLocality_TreeCut___elabRules_command#b002_scan_expect_hit___1»"
+  },
+  {
+   "intended": "Cascade.Assembly.FieldLocality.«_aux_CascadeMemory_Successor_Research_B002_RerootTests___elabRules_command#reroot_scan___1»",
+   "name": "«_aux_CascadeMemory_Successor_Research_B002_RerootTests___elabRules_command#reroot_scan___1»",
+   "predicted": "«_aux_CascadeMemory_Assembly_FieldLocality_Examples_RerootChecks___elabRules_command#reroot_scan___1»"
+  }
+ ],
  "collisions": [],
  "counts": {
-  "authored_in_population": 15948,
+  "authored_in_population": 15926,
   "authored_left_in_place": 62,
   "authored_mapped": 15917,
   "auto_named_instances_differ": 0,
+  "auxiliary_names_predicted": 9,
   "collisions": 0,
-  "expansion_changed": 30382,
+  "expansion_changed": 30386,
   "expansion_differs_from_intended": 0,
-  "explicit_entries": 32,
+  "explicit_entries": 23,
   "file_namespace_rules": 64,
   "file_rules_not_exact": 0,
-  "final_name_duplicates": 77,
+  "final_auxiliary_names_outside_Cascade": 4,
+  "final_name_duplicates": 50,
   "final_name_problems": 0,
   "final_names_outside_Cascade": 4,
   "kept_by_ruling": 6,
@@ -20,7 +69,7 @@
   "leave_their_type_namespace": 0,
   "module_moves": 731,
   "namespace_rules": 851,
-  "one_name_two_files": 52,
+  "one_name_two_files": 41,
   "one_name_two_files_of_the_population_two_targets": 0,
   "plan_files": 831,
   "set_aside_after_layout": 0,
@@ -41,18 +90,15 @@
  "expansion_differs_from_intended": [],
  "explicit_entries_why": {
   "a deeper namespace of the same prefix goes elsewhere": {
-   "count": 6,
+   "count": 3,
    "examples": [
     "B050.Remedy.Parity.not_maxSettleableDisjoint -> Cascade.Settling.Remedies.Parity.not_maxSettleableDisjoint",
-    "B057.DivisionSelection.TwoPumps._aux_CascadeMemory_Successor_Research_DivisionSelection___macroRules_B057_DivisionSelection_TwoPumps_tacticAgree_tac_1 -> Cascade.DutyAssignment.Services.Selection.Examples.TwoPumps._aux_CascadeMemory_Successor_Research_DivisionSelection___macroRules_B057_DivisionSelection_TwoPumps_tacticAgree_tac_1",
-    "B057.DivisionSelection.TwoPumps._aux_CascadeMemory_Successor_Research_DivisionSelection___macroRules_B057_DivisionSelection_TwoPumps_tacticHist_cases__1 -> Cascade.DutyAssignment.Services.Selection.Examples.TwoPumps._aux_CascadeMemory_Successor_Research_DivisionSelection___macroRules_B057_DivisionSelection_TwoPumps_tacticHist_cases__1",
     "B3A13.Replacement.Pump.repaired_replaced_occ_ne -> Cascade.Organization.Occupancy.Replacement.Pump.repaired_replaced_occ_ne",
-    "B3A13.Replacement.Pump.roleRepairs_never_distinguish -> Cascade.Organization.Occupancy.Replacement.Pump.roleRepairs_never_distinguish",
-    "Research.B030.NoEar._aux_CascadeMemory_Successor_Research_B030_ExampleNoEar___macroRules_Research_B030_NoEar_tacticJc_____1 -> Cascade.Form.Glue.Examples.NoEar._aux_CascadeMemory_Successor_Research_B030_ExampleNoEar___macroRules_Research_B030_NoEar_tacticJc_____1"
+    "B3A13.Replacement.Pump.roleRepairs_never_distinguish -> Cascade.Organization.Occupancy.Replacement.Pump.roleRepairs_never_distinguish"
    ]
   },
   "a root-level declaration to its file's topic namespace": {
-   "count": 24,
+   "count": 20,
    "examples": [
     "INF -> Cascade.Balance.WindowFeasibility.INF",
     "check2 -> Cascade.Balance.WindowFeasibility.check2",
@@ -61,16 +107,15 @@
     "descLen -> Cascade.FinHigraph.Descendants.descLen",
     "eq_of_eqvGen -> Cascade.Language.Identifications.eq_of_eqvGen"
    ]
-  },
-  "private name": {
-   "count": 2,
-   "examples": [
-    "_private.CascadeMemory.Successor.Research.A003.RelaxedSection.0.Research.A003.RelaxedSection.RelSection._aux_CascadeMemory_Successor_Research_A003_RelaxedSection___macroRules__private_CascadeMemory_Successor_Research_A003_RelaxedSection_0_Research_A003_RelaxedSection_RelSection_termFresh_1 -> _private.CascadeMemory.Organization.Redescription.RelaxedSection.0.Cascade.Organization.Redescription.RelaxedSection.RelSection._aux_CascadeMemory_Successor_Research_A003_RelaxedSection___macroRules__private_CascadeMemory_Successor_Research_A003_RelaxedSection_0_Research_A003_RelaxedSection_RelSection_termFresh_1",
-    "_private.CascadeMemory.Successor.Research.A003.RelaxedSection.0.Research.A003.RelaxedSection.RelSection._aux_CascadeMemory_Successor_Research_A003_RelaxedSection___unexpand_Organization_Redescription_fresh_1 -> _private.CascadeMemory.Organization.Redescription.RelaxedSection.0.Cascade.Organization.Redescription.RelaxedSection.RelSection._aux_CascadeMemory_Successor_Research_A003_RelaxedSection___unexpand_Organization_Redescription_fresh_1"
-   ]
   }
  },
  "file_rules_not_exact": [],
+ "final_auxiliary_names_outside_Cascade": [
+  "«_aux_CascadeMemory_Assembly_FieldLocality_Examples_RerootChecks___elabRules_command#reroot_scan___1»",
+  "«_aux_CascadeMemory_Assembly_FieldLocality_Limits_EdgeCut___elabRules_command#critic_scan___1»",
+  "«_aux_CascadeMemory_Assembly_FieldLocality_TreeCut___elabRules_command#b002_scan___1»",
+  "«_aux_CascadeMemory_Assembly_FieldLocality_TreeCut___elabRules_command#b002_scan_expect_hit___1»"
+ ],
  "final_names": {
   "by_kind": {},
   "duplicates": [
@@ -490,222 +535,6 @@
     "side": "corpus"
    },
    {
-    "final": "MemoryFacts.describe",
-    "modules": [
-     "CascadeMemory.build.Facts_matching",
-     "CascadeMemory.build.Facts_withdrawal"
-    ],
-    "side": "corpus"
-   },
-   {
-    "final": "MemoryFacts.describe._sparseCasesOn_3",
-    "modules": [
-     "CascadeMemory.build.Facts_matching",
-     "CascadeMemory.build.Facts_withdrawal"
-    ],
-    "side": "corpus"
-   },
-   {
-    "final": "MemoryFacts.describe._sparseCasesOn_6",
-    "modules": [
-     "CascadeMemory.build.Facts_matching",
-     "CascadeMemory.build.Facts_withdrawal"
-    ],
-    "side": "corpus"
-   },
-   {
-    "final": "MemoryFacts.describe.match_1",
-    "modules": [
-     "CascadeMemory.build.Facts_matching",
-     "CascadeMemory.build.Facts_withdrawal"
-    ],
-    "side": "corpus"
-   },
-   {
-    "final": "MemoryFacts.describe.match_3",
-    "modules": [
-     "CascadeMemory.build.Facts_matching",
-     "CascadeMemory.build.Facts_withdrawal"
-    ],
-    "side": "corpus"
-   },
-   {
-    "final": "MemoryFacts.describe.match_6",
-    "modules": [
-     "CascadeMemory.build.Facts_matching",
-     "CascadeMemory.build.Facts_withdrawal"
-    ],
-    "side": "corpus"
-   },
-   {
-    "final": "MemoryFacts.extra",
-    "modules": [
-     "CascadeMemory.build.Facts_matching",
-     "CascadeMemory.build.Facts_withdrawal"
-    ],
-    "side": "corpus"
-   },
-   {
-    "final": "MemoryFacts.isLibrary",
-    "modules": [
-     "CascadeMemory.build.Facts_matching",
-     "CascadeMemory.build.Facts_withdrawal"
-    ],
-    "side": "corpus"
-   },
-   {
-    "final": "MemoryFacts.kindOf",
-    "modules": [
-     "CascadeMemory.build.Facts_matching",
-     "CascadeMemory.build.Facts_withdrawal"
-    ],
-    "side": "corpus"
-   },
-   {
-    "final": "MemoryFacts.kindOf.match_1",
-    "modules": [
-     "CascadeMemory.build.Facts_matching",
-     "CascadeMemory.build.Facts_withdrawal"
-    ],
-    "side": "corpus"
-   },
-   {
-    "final": "MemoryFacts.libraryRoots",
-    "modules": [
-     "CascadeMemory.build.Facts_matching",
-     "CascadeMemory.build.Facts_withdrawal"
-    ],
-    "side": "corpus"
-   },
-   {
-    "final": "MemoryFacts.moduleOf",
-    "modules": [
-     "CascadeMemory.build.Facts_matching",
-     "CascadeMemory.build.Facts_withdrawal"
-    ],
-    "side": "corpus"
-   },
-   {
-    "final": "MemoryFacts.modules",
-    "modules": [
-     "CascadeMemory.build.Facts_matching",
-     "CascadeMemory.build.Facts_withdrawal"
-    ],
-    "side": "corpus"
-   },
-   {
-    "final": "MemoryFacts.presentable",
-    "modules": [
-     "CascadeMemory.build.Facts_matching",
-     "CascadeMemory.build.Facts_withdrawal"
-    ],
-    "side": "corpus"
-   },
-   {
-    "final": "MemoryFacts.presentable._sparseCasesOn_1",
-    "modules": [
-     "CascadeMemory.build.Facts_matching",
-     "CascadeMemory.build.Facts_withdrawal"
-    ],
-    "side": "corpus"
-   },
-   {
-    "final": "MemoryFacts.presentable._sparseCasesOn_4",
-    "modules": [
-     "CascadeMemory.build.Facts_matching",
-     "CascadeMemory.build.Facts_withdrawal"
-    ],
-    "side": "corpus"
-   },
-   {
-    "final": "MemoryFacts.presentable.match_1",
-    "modules": [
-     "CascadeMemory.build.Facts_matching",
-     "CascadeMemory.build.Facts_withdrawal"
-    ],
-    "side": "corpus"
-   },
-   {
-    "final": "MemoryFacts.presentable.match_4",
-    "modules": [
-     "CascadeMemory.build.Facts_matching",
-     "CascadeMemory.build.Facts_withdrawal"
-    ],
-    "side": "corpus"
-   },
-   {
-    "final": "MemoryFacts.refs",
-    "modules": [
-     "CascadeMemory.build.Facts_matching",
-     "CascadeMemory.build.Facts_withdrawal"
-    ],
-    "side": "corpus"
-   },
-   {
-    "final": "MemoryFacts.refs._unsafe_rec",
-    "modules": [
-     "CascadeMemory.build.Facts_matching",
-     "CascadeMemory.build.Facts_withdrawal"
-    ],
-    "side": "corpus"
-   },
-   {
-    "final": "MemoryFacts.refs.match_1",
-    "modules": [
-     "CascadeMemory.build.Facts_matching",
-     "CascadeMemory.build.Facts_withdrawal"
-    ],
-    "side": "corpus"
-   },
-   {
-    "final": "MemoryFacts.refs.match_3",
-    "modules": [
-     "CascadeMemory.build.Facts_matching",
-     "CascadeMemory.build.Facts_withdrawal"
-    ],
-    "side": "corpus"
-   },
-   {
-    "final": "MemoryFacts.refs.match_5",
-    "modules": [
-     "CascadeMemory.build.Facts_matching",
-     "CascadeMemory.build.Facts_withdrawal"
-    ],
-    "side": "corpus"
-   },
-   {
-    "final": "MemoryFacts.stmtRefs",
-    "modules": [
-     "CascadeMemory.build.Facts_matching",
-     "CascadeMemory.build.Facts_withdrawal"
-    ],
-    "side": "corpus"
-   },
-   {
-    "final": "MemoryFacts.valueOf?",
-    "modules": [
-     "CascadeMemory.build.Facts_matching",
-     "CascadeMemory.build.Facts_withdrawal"
-    ],
-    "side": "corpus"
-   },
-   {
-    "final": "MemoryFacts.valueOf?._sparseCasesOn_1",
-    "modules": [
-     "CascadeMemory.build.Facts_matching",
-     "CascadeMemory.build.Facts_withdrawal"
-    ],
-    "side": "corpus"
-   },
-   {
-    "final": "MemoryFacts.valueOf?.match_1",
-    "modules": [
-     "CascadeMemory.build.Facts_matching",
-     "CascadeMemory.build.Facts_withdrawal"
-    ],
-    "side": "corpus"
-   },
-   {
     "final": "Organization.Incidence.exImg.eq_1",
     "modules": [
      "CascadeMemory.Successor.Research.B004.OverlapResolution",
@@ -1113,116 +942,6 @@
     "CascadeMemory/Successor/Research/B005/WithdrawalSurvival.lean": "Cascade.Withdrawal.Survival.withdraw_irrelevant_supports"
    },
    "name": "B005.WithdrawalSurvival.withdraw_irrelevant_supports"
-  },
-  {
-   "case": "two files of the population",
-   "differ": false,
-   "digests_equal": true,
-   "files": {
-    "CascadeMemory/build/Facts_matching.lean": "MemoryFacts.describe",
-    "CascadeMemory/build/Facts_withdrawal.lean": "MemoryFacts.describe"
-   },
-   "name": "MemoryFacts.describe"
-  },
-  {
-   "case": "two files of the population",
-   "differ": false,
-   "digests_equal": false,
-   "files": {
-    "CascadeMemory/build/Facts_matching.lean": "MemoryFacts.extra",
-    "CascadeMemory/build/Facts_withdrawal.lean": "MemoryFacts.extra"
-   },
-   "name": "MemoryFacts.extra"
-  },
-  {
-   "case": "two files of the population",
-   "differ": false,
-   "digests_equal": true,
-   "files": {
-    "CascadeMemory/build/Facts_matching.lean": "MemoryFacts.isLibrary",
-    "CascadeMemory/build/Facts_withdrawal.lean": "MemoryFacts.isLibrary"
-   },
-   "name": "MemoryFacts.isLibrary"
-  },
-  {
-   "case": "two files of the population",
-   "differ": false,
-   "digests_equal": true,
-   "files": {
-    "CascadeMemory/build/Facts_matching.lean": "MemoryFacts.kindOf",
-    "CascadeMemory/build/Facts_withdrawal.lean": "MemoryFacts.kindOf"
-   },
-   "name": "MemoryFacts.kindOf"
-  },
-  {
-   "case": "two files of the population",
-   "differ": false,
-   "digests_equal": true,
-   "files": {
-    "CascadeMemory/build/Facts_matching.lean": "MemoryFacts.libraryRoots",
-    "CascadeMemory/build/Facts_withdrawal.lean": "MemoryFacts.libraryRoots"
-   },
-   "name": "MemoryFacts.libraryRoots"
-  },
-  {
-   "case": "two files of the population",
-   "differ": false,
-   "digests_equal": true,
-   "files": {
-    "CascadeMemory/build/Facts_matching.lean": "MemoryFacts.moduleOf",
-    "CascadeMemory/build/Facts_withdrawal.lean": "MemoryFacts.moduleOf"
-   },
-   "name": "MemoryFacts.moduleOf"
-  },
-  {
-   "case": "two files of the population",
-   "differ": false,
-   "digests_equal": false,
-   "files": {
-    "CascadeMemory/build/Facts_matching.lean": "MemoryFacts.modules",
-    "CascadeMemory/build/Facts_withdrawal.lean": "MemoryFacts.modules"
-   },
-   "name": "MemoryFacts.modules"
-  },
-  {
-   "case": "two files of the population",
-   "differ": false,
-   "digests_equal": true,
-   "files": {
-    "CascadeMemory/build/Facts_matching.lean": "MemoryFacts.presentable",
-    "CascadeMemory/build/Facts_withdrawal.lean": "MemoryFacts.presentable"
-   },
-   "name": "MemoryFacts.presentable"
-  },
-  {
-   "case": "two files of the population",
-   "differ": false,
-   "digests_equal": true,
-   "files": {
-    "CascadeMemory/build/Facts_matching.lean": "MemoryFacts.refs",
-    "CascadeMemory/build/Facts_withdrawal.lean": "MemoryFacts.refs"
-   },
-   "name": "MemoryFacts.refs"
-  },
-  {
-   "case": "two files of the population",
-   "differ": false,
-   "digests_equal": true,
-   "files": {
-    "CascadeMemory/build/Facts_matching.lean": "MemoryFacts.stmtRefs",
-    "CascadeMemory/build/Facts_withdrawal.lean": "MemoryFacts.stmtRefs"
-   },
-   "name": "MemoryFacts.stmtRefs"
-  },
-  {
-   "case": "two files of the population",
-   "differ": false,
-   "digests_equal": true,
-   "files": {
-    "CascadeMemory/build/Facts_matching.lean": "MemoryFacts.valueOf?",
-    "CascadeMemory/build/Facts_withdrawal.lean": "MemoryFacts.valueOf?"
-   },
-   "name": "MemoryFacts.valueOf?"
   },
   {
    "case": "an Inherited copy (stays, outside the population) and its moving original",
@@ -1706,7 +1425,19 @@
     "Run.nil_iff",
     "Run.cons_iff",
     "Run.single",
-    "Run.append"
+    "Run.append",
+    "run_append_iff",
+    "sync",
+    "run_sync_iff",
+    "joinable_iff",
+    "exists_merge_iff",
+    "proj",
+    "proj_append",
+    "proj_cons_neg",
+    "proj_cons_pos",
+    "proj_nil",
+    "proj_of_all",
+    "proj_proj"
    ],
    "namespace": "CascadeResearch.Histories",
    "stops_a_batch": false,
@@ -1925,7 +1656,9 @@
     "proj_append",
     "proj_cons_neg",
     "proj_cons_pos",
-    "proj_nil"
+    "proj_nil",
+    "proj_of_all",
+    "proj_proj"
    ],
    "namespace": "CascadeResearch.Histories",
    "stops_a_batch": false,
