@@ -1253,6 +1253,12 @@ class Planner:
             return sorted(x for x, mods in self.ns_image_by[t].items() if x and x != t and (seen is None or mods & seen))
         return []
 
+    def _vanished(self, t, module):
+        """The namespace `t` is gone after σ and nothing takes its place: no rule renames it, no declaration is left
+        under it, and its members' new names do not keep their place under any namespace (all renamed)."""
+        return self.ex.namespace(t, module) == t and t not in self.new_names.namespaces and \
+            t in self.ns_image_by and not self._open_new(t, module)
+
     def _ns_visible(self, ns, module):
         """Whether `module`'s file sees the namespace `ns` after σ: some declaration under it (by its new name) is in a
         module it imports, or in its own; a namespace no dumped module declares (Init, Mathlib, …) is taken as seen."""
@@ -1343,8 +1349,34 @@ class Planner:
                 if got:
                     changed = True
                     continue
+            if o["kind"] == "open" and o["names"] is None and not o["hiding"] and not o["renaming"]:
+                gone = [(a, b) for a, b, tok in o["spans"]
+                        if (lambda ts: ts and all(self._vanished(t, module) for t in ts))(
+                            self.old_names.resolve_ns(tok, o["ns"], self._opened(src, o)))]
+                if gone:
+                    changed = True
+                    if len(gone) == len(o["spans"]) and o["inline"] and o.get("from") == o.get("last", o["line"]):
+                        self._undecided(rel, src, gone[0][0], gone[-1][1], "", "`open … in` a term on one line, "
+                                        "whose namespaces are all gone", blocking=True)
+                        continue
+                    if len(gone) == len(o["spans"]):
+                        # every namespace the line opens is gone (its members renamed, none left): the line goes
+                        a0 = src.starts[o["line"]]
+                        last = o.get("last", o["line"])
+                        b0 = src.starts[last + 1] if last + 1 < len(src.starts) else len(src.text)
+                        edits.append((a0, b0, "", "open (its namespaces are gone)"))
+                        self.handled.setdefault(rel, []).append((a0, b0))
+                        continue
+                    for a, b in gone:
+                        a1 = a
+                        while a1 > 0 and src.text[a1 - 1] in " \t":
+                            a1 -= 1
+                        edits.append((a1, b, "", "open (its namespace is gone)"))
             for a, b, tok in o["spans"]:
                 targets = self.old_names.resolve_ns(tok, o["ns"], self._opened(src, o))
+                if targets and all(self._vanished(t, module) for t in targets) and o["kind"] == "open" and \
+                        o["names"] is None and not o["hiding"] and not o["renaming"]:
+                    continue
                 new_for = {t: self._open_new(t, module) for t in targets}
                 if not any(new_for.values()):
                     if o["ns"] and ex.namespace(o["ns"], module) != o["ns"]:
@@ -1525,13 +1557,15 @@ class Planner:
             if not got:
                 return None
             for t0 in got:
+                if self._vanished(t0, module):
+                    continue
                 nt = self._open_new(t0, module) or [t0]
                 if t0 in self.new_names.namespaces and t0 not in nt and self._ns_visible(t0, module):
                     nt = [t0] + nt
                 targets += [x for x in nt if x not in targets]
         kw = "open scoped " if o["scoped"] else "open "
         if o["names"] is None:
-            return [kw + " ".join(absn(x) for x in targets)]
+            return [kw + " ".join(absn(x) for x in targets)] if targets else []
         if len(o["spans"]) != 1:
             return None
         t = (self.old_names.resolve_ns(o["spans"][0][2], o["ns"], self._opened(src, o)) or [None])[0]
