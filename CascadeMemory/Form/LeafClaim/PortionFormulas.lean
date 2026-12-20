@@ -7,8 +7,8 @@ namespace Cascade.Form.LeafClaim.PortionFormulas
 abbrev LVal := Nat → Nat → Bool
 end Cascade.Form.LeafClaim.PortionFormulas
 
-namespace BookIIQ
-open Form Form.Pres Cascade.Form.LeafClaim.PortionFormulas
+namespace Cascade.Form.LeafClaim.PortionFormulas
+open _root_.Form _root_.Form.Pres Cascade.Form.LeafClaim.PortionFormulas
 
 /-- One-portion formulas. -/
 inductive _root_.Cascade.Form.LeafClaim.PortionFormulas.LF where
@@ -22,7 +22,7 @@ inductive _root_.Cascade.Form.LeafClaim.PortionFormulas.LF where
   | or (p q : LF)
   deriving DecidableEq, Repr
 
-end BookIIQ
+end Cascade.Form.LeafClaim.PortionFormulas
 namespace Cascade.Form.LeafClaim.PortionFormulas.LF
 open _root_.Form _root_.Form.Pres Cascade.Form.LeafClaim.PortionFormulas
 
@@ -55,8 +55,8 @@ def names : LF → List Nat
   | _ => []
 
 end Cascade.Form.LeafClaim.PortionFormulas.LF
-namespace BookIIQ
-open Form Form.Pres Cascade.Form.LeafClaim.PortionFormulas
+namespace Cascade.Form.LeafClaim.PortionFormulas
+open _root_.Form _root_.Form.Pres Cascade.Form.LeafClaim.PortionFormulas
 
 /-- Quantified organizational claims. -/
 inductive _root_.Cascade.Form.LeafClaim.PortionFormulas.QF where
@@ -71,7 +71,7 @@ inductive _root_.Cascade.Form.LeafClaim.PortionFormulas.QF where
   | or (p q : QF)
   deriving DecidableEq, Repr
 
-end BookIIQ
+end Cascade.Form.LeafClaim.PortionFormulas
 namespace Cascade.Form.LeafClaim.PortionFormulas.QF
 open _root_.Form _root_.Form.Pres Cascade.Form.LeafClaim.PortionFormulas
 
@@ -116,12 +116,12 @@ def names : QF → List Nat
   | _ => []
 
 end Cascade.Form.LeafClaim.PortionFormulas.QF
-namespace BookIIQ
-open Form Form.Pres Cascade.Form.LeafClaim.PortionFormulas
-end BookIIQ
+namespace Cascade.Form.LeafClaim.PortionFormulas
+open _root_.Form _root_.Form.Pres Cascade.Form.LeafClaim.PortionFormulas
+end Cascade.Form.LeafClaim.PortionFormulas
 
 namespace Cascade.Form.LeafClaim.PortionFormulas.OneHolder
-open _root_.Form _root_.Form.Pres PortionFormulas BookIIQ
+open _root_.Form _root_.Form.Pres PortionFormulas PortionFormulas
 
 -- The one-holder presentation (`2` an open, settled run) is the adopted `Form.Pres.OneHolder.P`.
 
@@ -242,7 +242,7 @@ theorem Gr2_completes : OneHolder.P.Completes (dupC Gr 100 101) := (OneHolder.P.
 
 end Cascade.Form.LeafClaim.PortionFormulas.OneHolder
 
-open Form Form.Pres BookIIQ Cascade.Form.LeafClaim.PortionFormulas.OneHolder
+open Form Form.Pres Cascade.Form.LeafClaim.PortionFormulas Cascade.Form.LeafClaim.PortionFormulas.OneHolder
 open Cascade.Form.LeafClaim.PortionFormulas (LVal)
 
 namespace Cascade.Form.LeafClaim.PortionFormulas.Counterexamples

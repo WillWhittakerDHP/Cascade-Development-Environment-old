@@ -1,0 +1,7 @@
+{
+ "schema": "CE-38 σ batch 6: the namespace the PortionFormulas types were wrapped in follows the types (coordinator ruling, as ruling 6)",
+ "declarations": {},
+ "namespaces": {"BookIIQ": "Cascade.Form.LeafClaim.PortionFormulas"},
+ "modules": {},
+ "module_prefixes": {}
+}

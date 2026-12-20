@@ -1,6 +1,6 @@
 import CascadeMemory.Form.LeafClaim.PortionFormulas
 
-open Form Form.Pres Cascade.Form.LeafClaim.PortionFormulas BookIIQ Cascade.Form.LeafClaim.PortionFormulas.OneHolder
+open Form Form.Pres Cascade.Form.LeafClaim.PortionFormulas Cascade.Form.LeafClaim.PortionFormulas Cascade.Form.LeafClaim.PortionFormulas.OneHolder
 namespace Cascade.Form.LeafClaim.CountingLimits
 
 def eraseLocal : LF → LF

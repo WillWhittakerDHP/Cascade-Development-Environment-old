@@ -15,7 +15,7 @@ heading and the native comparison are the retrospective contribution.
 This file uses the adopted Form structures on 1.0.1, not the original build. -/
 
 namespace Cascade.Organization.Redescription.LeafSplit
-open _root_.Form _root_.Form.Pres BookIIQ
+open _root_.Form _root_.Form.Pres Form.LeafClaim.PortionFormulas
 
 -- The LF/QF datatypes, their satisfaction and `names` are `BookIIQ`'s
 -- (`RECOVERIES/RelevancePilot/HistoricalCounting.lean`, the same historical modules).
