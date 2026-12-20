@@ -406,7 +406,8 @@ class RelocationTest(unittest.TestCase):
         sigma = spec(declarations={"Wc.N4": "Cascade.Wc.Ex.Four"},
                      namespaces={"Q": "Cascade.Fm.Q", "W": "Cascade.W", "Pt": "Cascade.Pt", "Outer3": "Cascade.Outer3",
                                  "Outer3.Inner3": "Cascade.Away3.Inner3", "Wc": "Cascade.Wc",
-                                 "Wc.N4": "Cascade.Wc.Ex.Four", "Cap": "Cascade.Bracket.Cap"})
+                                 "Wc.N4": "Cascade.Wc.Ex.Four", "Cap": "Cascade.Bracket.Cap",
+                                 "Wd.T": "Cascade.Elsewhere.T"})
         res = f.apply(self.setup, sigma)
         self.kept(res)
         q, w, pt, nest, wc = (f.text(S + p) for p in ("F/Q.lean", "F/UseW.lean", "F/UsePt.lean", "F/Nest3.lean",
@@ -429,6 +430,9 @@ class RelocationTest(unittest.TestCase):
         decls = {(d["old"], d["new"]) for d in f.store.entries()[-1]["mapping"]["declarations"]}
         self.assertIn(("Wc.instDecidableEqN4", "Cascade.Wc.Ex.instDecidableEqFour"), decls)
         self.assertIn("Ex.Four", wc)
+        # … but beside the declaration when the type is declared by its full name from the root
+        self.assertIn("inductive _root_.Cascade.Elsewhere.T", wc)
+        self.assertFalse(any(o == "Wd.instDecidableEqT" for o, _ in decls), decls)
 
     # set-aside (lead's ruling 1): history, controls, pinned and tooling leave the population verbatim
     def test_set_aside_then_layout(self):
@@ -585,7 +589,9 @@ SCOPES2 = {
     "CascadeMemory/Successor/F/Cap.lean": "import Cascade.Bracket\nnamespace Lo\ntheorem forall_iff : True := trivial\n"
     "end Lo\nnamespace Cap\nopen Lo\ntheorem t : True := forall_iff\nend Cap\n",
     "CascadeMemory/Successor/F/Wc.lean": "namespace Wc\ninductive N4 | a | b\n  deriving DecidableEq\n"
-    "example : N4.a ≠ N4.b := by decide\nend Wc\n",
+    "example : N4.a ≠ N4.b := by decide\nend Wc\n"
+    "namespace Wd\ndef keep : Nat := 0\ninductive T | a | b\n  deriving DecidableEq\n"
+    "example : T.a ≠ T.b := by decide\nend Wd\n",
 }
 
 SET_ASIDE = dict(LEGACY)
