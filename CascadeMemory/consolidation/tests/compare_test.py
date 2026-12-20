@@ -1232,5 +1232,124 @@ class NameLiteralLeanTest(unittest.TestCase):
         self.assertFalse(res["certified"])
 
 
+REPR = """namespace {ns}
+inductive T | a | b deriving Repr
+def step (n : Nat) : Nat := n + 1
+syntax "stp " term : tactic
+macro_rules | `(tactic| stp $x) => `(tactic| exact (step $x))
+def seven : Nat := by stp 6
+{extra}
+end {ns}
+"""
+
+
+@unittest.skipUnless(LEAN, "Lean and the foundation are not available here (CI has none)")
+class PrintedNameLeanTest(unittest.TestCase):
+    """A derived `Repr` prints its constructors' full names as strings (Dump.lean `sl`), and a tactic macro's
+    quotation names its current namespace (`ns`): both follow σ.  A string σ would rename but the source did not
+    rewrite is refused with its reason."""
+
+    SIDES = {"a": ("Old.Ns", ""), "b": ("New.Ns", ""),
+             "as": ("Old.Ns", 'def s : String := "Old.Ns.T.a"'),
+             "bs": ("New.Ns", 'def s : String := "Old.Ns.T.a"'),       # relocate edits identifiers, not strings
+             "bs_ok": ("New.Ns", 'def s : String := "New.Ns.T.a"'),
+             "a4": ("Old.Ns.Mac", ""), "b6": ("Cascade.Form.Glue.Examples.Mac", "")}
+
+    @classmethod
+    def setUpClass(cls):
+        import finder
+        cls.tmp = tempfile.TemporaryDirectory(prefix="printed-name-test-")
+        root = pathlib.Path(cls.tmp.name)
+        env, paths, foundation, project = finder.lean_setup()
+        exe, key = finder.build_tool(env, foundation)
+        cls.facts = {}
+        for side, (ns, extra) in cls.SIDES.items():
+            rel, mod = "M/Rep.lean", "M.Rep"
+            src, out = root / side / "src", root / side / "olean"
+            e = dict(env, LEAN_PATH=os.pathsep.join([str(out), paths[-1]]))
+            (src / rel).parent.mkdir(parents=True, exist_ok=True)
+            (src / rel).write_text(REPR.format(ns=ns, extra=extra), encoding="utf-8")
+            olean = out / (rel[:-5] + ".olean")
+            olean.parent.mkdir(parents=True, exist_ok=True)
+            p = subprocess.run(["lean", f"--root={src}", "-o", str(olean), str(src / rel)], env=e,
+                               capture_output=True, text=True)
+            assert p.returncode == 0 and ": error" not in p.stdout, p.stdout + p.stderr
+            units = [{"id": "research:" + rel[:-5], "tier": "research", "modpath": rel[:-5], "module": mod,
+                      "olean": str(olean), "file": rel, "state": "ok"}]
+            dump = root / side / "dump"
+            finder.read_units(units, e, exe, key, {"lean": foundation["lean"], "foundation": "test"},
+                              dump=dump, jobs=1, say=lambda m: None)
+            cls.facts[side] = C.load_facts(dump)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    @staticmethod
+    def pairs(a, b, old, new):
+        """relocate's explicit entries, one per declaration: the namespace prefix replaced, and the names Lean
+        derives from the namespace (`_aux_M_Rep___macroRules_<kind>_1`) paired by what they are for."""
+        names = {d["name"] for d in b.decls}
+        out = {}
+        for d in a.decls:
+            n = d["name"]
+            m = new + n[len(old):] if n.startswith(old + ".") else n
+            if m not in names:
+                [m] = [x for x in names if "_aux_" in x and "macroRules" in x and "_aux_" in n and "macroRules" in n]
+            out[n] = m
+        return out
+
+    def test_repr_rename_certifies(self):
+        a, b = self.facts["a"], self.facts["b"]
+        printed = [d["name"] for d in a.decls if d.get("vs")]
+        self.assertTrue(printed, [d["name"] for d in a.decls])
+        self.assertIn("Old.Ns.T.a", a.decls[a.by_name[printed[0]][0]]["vs"])
+        for sigma in ({"kind": "rename", "mapping": {"namespaces": {"Old.Ns": "New.Ns"},
+                                                     "declarations": {k: v for k, v in self.pairs(a, b, "Old.Ns", "New.Ns").items()
+                                                                      if "_aux_" in k}}},
+                      {"kind": "move", "mapping": {"declarations": self.pairs(a, b, "Old.Ns", "New.Ns")}}):
+            res = C.verify_relocation(a, b, sigma)
+            self.assertTrue(res["certified"], res.get("refusals"))
+            for n in printed:
+                self.assertEqual(cls(res, n), "M1", n)
+
+    def test_unrewritten_string_is_refused(self):
+        a, b = self.facts["as"], self.facts["bs"]
+        sigma = {"kind": "move", "mapping": {"declarations": self.pairs(a, b, "Old.Ns", "New.Ns")}}
+        res = C.verify_relocation(a, b, sigma)
+        self.assertFalse(res["certified"])
+        self.assertNotEqual(cls(res, "Old.Ns.s"), "M1")
+        self.assertIn("a string naming Old.Ns.T.a was not renamed to New.Ns.T.a", json.dumps(res))
+        # rewritten, it certifies; and a string σ leaves in place is accepted
+        ok = C.verify_relocation(a, self.facts["bs_ok"], sigma)
+        self.assertTrue(ok["certified"], ok.get("refusals"))
+        same = C.verify_relocation(a, self.facts["as"], {"kind": "move", "mapping": {"modules": {}}})
+        self.assertTrue(same["certified"], same.get("refusals"))
+
+    def test_kind_grows_from_four_to_six_components(self):
+        a, b = self.facts["a4"], self.facts["b6"]
+        kind = "Old.Ns.Mac.tacticStp_"
+        macro = [d for d in a.decls if "macroRules" in d["name"]]
+        self.assertEqual(len(macro), 1)
+        self.assertIn(kind, macro[0]["vn"])
+        self.assertEqual(macro[0]["vns"], ("Old.Ns.Mac",))
+        # the builders of the kind's literal (mkStr4) and of the namespace's (mkStr3) are not constants of the value;
+        # mkStr4 remains only for `Lean.Parser.Term.paren` and the like, which name nothing without `import Lean`
+        self.assertNotIn("Lean.Name.mkStr3", macro[0]["vc"])
+        self.assertNotIn("Lean.Name.mkStr6", self.facts["b6"].decls[[d["i"] for d in b.decls if "macroRules" in d["name"]][0]]["vc"])
+        # the real trial's σ: explicit declarations only, so the namespace's image is derived from them
+        sigma = {"kind": "move", "mapping": {"declarations": self.pairs(a, b, "Old.Ns.Mac", "Cascade.Form.Glue.Examples.Mac")}}
+        res = C.verify_relocation(a, b, sigma)
+        self.assertTrue(res["certified"], res.get("refusals"))
+        self.assertEqual(cls(res, macro[0]["name"]), "M1")
+        self.assertEqual(cls(res, kind), "M1")
+        # a namespace literal that does not follow σ is a difference
+        broken = copy.deepcopy(b)
+        for d in broken.decls:
+            if d.get("vns"):
+                d["vns"] = ("Old.Ns.Mac",)
+        self.assertFalse(C.verify_relocation(a, broken, sigma)["certified"])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

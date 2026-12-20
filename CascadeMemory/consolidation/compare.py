@@ -153,6 +153,9 @@ def _own(row):
     return "authored", None, ()
 
 
+LITERALS = (("nl", "n"), ("sl", "s"), ("ns", "ns"))     # a skeleton's literal lists and their slim suffixes
+
+
 def slim(row, intern=sys.intern):
     """The fields of a dumped row that the comparison reads, with names interned."""
     name = intern(row["name"])
@@ -163,13 +166,17 @@ def slim(row, intern=sys.intern):
         return d
     t = row.get("type") or {}
     d["td"], d["tc"] = t.get("d"), tuple(intern(c) for c in t.get("c", ()))
-    if t.get("nl"):                                 # name literals that name constants: references, like `c`
-        d["tn"] = tuple(intern(c) for c in t["nl"])
+    # literals that are references (Dump.lean): name literals naming constants (`nl`), strings printing a
+    # constant's full name (`sl`, a derived `Repr`), name literals naming namespaces (`ns`)
+    for key, short in LITERALS:
+        if t.get(key):
+            d["t" + short] = tuple(intern(c) for c in t[key])
     v = row.get("value")
     if v:
         d["vd"], d["vc"] = v.get("d"), tuple(intern(c) for c in v.get("c", ()))
-        if v.get("nl"):
-            d["vn"] = tuple(intern(c) for c in v["nl"])
+        for key, short in LITERALS:
+            if v.get(key):
+                d["v" + short] = tuple(intern(c) for c in v[key])
     kind, parent, by = _own(row)
     d["own"], d["parent"], d["by"] = kind, intern(parent) if parent else None, by
     d["private"] = bool(row.get("private")) or name.startswith("_private.")
@@ -225,7 +232,7 @@ class Facts:
     def _digest(self):
         sha = hashlib.sha256()
         for d in sorted(self.decls, key=lambda d: (d["module"], d["name"])):
-            sha.update(json.dumps([d.get(k) for k in ("module", "name", "kind", "td", "tc", "tn", "vd", "vc", "vn", "attrs", "axioms",
+            sha.update(json.dumps([d.get(k) for k in ("module", "name", "kind", "td", "tc", "tn", "ts", "tns", "vd", "vc", "vn", "vs", "vns", "attrs", "axioms",
                                                       "comp", "own", "parent", "ctors", "fields", "ctor", "shape", "failed")],
                                   sort_keys=True, default=list).encode("utf-8"))
         sha.update(json.dumps([sorted((self.externals or {}).items()), sorted(self.observations.items()),
@@ -785,6 +792,7 @@ class _Engine:
         self.ext_map = {}
         self.notes = []
         self.cmap_by_name = {}                     # constant name -> its keys in cmap (forgotten after a proposal)
+        self.ns_index, self.ns_cache = None, {}    # namespaces of A: their declarations; where σ sends them
         self.children = {}                         # name -> generated declarations of A named below it
         for d in a.decls:
             if d["own"] == "generated" and d["parent"] and d["name"].startswith(d["parent"] + "."):
@@ -982,8 +990,25 @@ class _Engine:
 
     def skel(self, i, da, j, db, d_key, c_key, what, diffs):
         st = self._skel(i, da, j, db, d_key, c_key, what, diffs)
-        n_key = {"tc": "tn", "vc": "vn"}.get(c_key)
-        if st == SAME and n_key and (da.get(n_key) or db.get(n_key)):
+        side = {"tc": "t", "vc": "v"}.get(c_key)
+        if side is None:
+            return st
+        s_key, ns_key = side + "s", side + "ns"
+        if st == DIFF and da.get(s_key):
+            # a string printing a constant's name that the source did not rewrite: relocation edits identifiers,
+            # not strings, so B's text still names the old constant (or nothing).  Fails closed, with its reason.
+            for x in da[s_key]:
+                st2, t = self.map_const(x, i)
+                y = None if st2 != SAME else t if isinstance(t, str) else self.B.decls[t]["name"]
+                if y is not None and y != x and y not in db.get(s_key, ()):
+                    diffs.append({"part": what, "at": x, "why": f"a string naming {x} was not renamed to {y}"})
+                    break
+        if st == SAME and (da.get(s_key) or db.get(s_key)):
+            st = self._literals(i, da.get(s_key, ()), j, db.get(s_key, ()), what, diffs, "string")
+        if st == SAME and (da.get(ns_key) or db.get(ns_key)):
+            st = self._namespaces(i, da.get(ns_key, ()), db.get(ns_key, ()), what, diffs)
+        n_key = side + "n"
+        if st == SAME and (da.get(n_key) or db.get(n_key)):
             # the name literals that name constants (a syntax kind in its parser, macro and unexpander), under σ
             st, x = self.same_consts(i, da.get(n_key, ()), j, db.get(n_key, ()))
             if st == DIFF:
@@ -998,6 +1023,79 @@ class _Engine:
                 diffs.append({"part": what, "state": "not_comparable",
                               "why": "σ identifies two names written as literals; digests cannot decide"})
         return st
+
+    def _literals(self, i, la, j, lb, what, diffs, label):
+        """B's strings that print a constant's name must be σ of A's, position by position.  A string σ leaves in
+        place is accepted only when σ maps its constant to itself (else the text was not rewritten)."""
+        st, x = self.same_consts(i, la, j, lb)
+        if st == DIFF:
+            k = list(la).index(x) if x in la else None
+            st2, t = self.map_const(x, i) if x is not None else (None, None)
+            y = None if st2 != SAME else t if isinstance(t, str) else self.B.decls[t]["name"]
+            if x is not None and y is not None and y != x and k is not None and k < len(lb) and lb[k] == x:
+                why = f"a {label} naming {x} was not renamed to {y}"
+            else:
+                why = f"a {label} naming a constant does not name its counterpart under σ"
+            diffs.append({"part": what, "why": why, "at": x})
+        elif st == UNKNOWN:
+            diffs.append({"part": what, "state": "unknown", "why": f"a {label} names an unresolved declaration",
+                          "at": x})
+        elif st == REPL:
+            diffs.append({"part": what, "state": "replaced", "at": x,
+                          "why": f"{x} was replaced by an expression; a {label} cannot follow it"})
+        elif st == NONINJ:
+            diffs.append({"part": what, "state": "not_comparable",
+                          "why": f"σ identifies two constants a {label} names; digests cannot decide"})
+        return st
+
+    def _namespaces(self, i, la, lb, what, diffs):
+        """B's name literals that name a namespace (a quotation's current and opened namespaces) must be A's
+        under σ, position by position."""
+        if len(la) != len(lb):
+            diffs.append({"part": what, "why": "the namespaces a quotation names differ in number"})
+            return DIFF
+        for x, y in zip(la, lb):
+            st, img = self.map_namespace(x, i)
+            if st == UNKNOWN:
+                diffs.append({"part": what, "state": "unknown", "at": x,
+                              "why": f"the namespace {x} has no single image under σ: its declarations go to "
+                                     + ", ".join(img)})
+                return UNKNOWN
+            if img != y:
+                diffs.append({"part": what, "at": x,
+                              "why": f"a quotation names the namespace {y} where σ sends {x} to {img}"})
+                return DIFF
+        return SAME
+
+    def map_namespace(self, ns, i):
+        """Where σ sends a namespace of A: the one prefix its declarations keep their names under ((SAME, name)),
+        σ's own namespace entry when none of A's declarations is in it, or (UNKNOWN, prefixes) when its
+        declarations go to more than one.  A declaration σ renames within the namespace says nothing."""
+        got = self.ns_cache.get(ns)
+        if got is not None:
+            return got
+        if self.ns_index is None:
+            idx = {}
+            for k, d in enumerate(self.A.decls):
+                parts = d["name"].split(".")
+                for m in range(1, len(parts)):
+                    idx.setdefault(".".join(parts[:m]), []).append(k)
+            self.ns_index = idx
+        images = set()
+        for k in self.ns_index.get(ns, ()):
+            t = self.target(k)
+            if t is None or t < 0:
+                continue
+            x, y = self.A.decls[k]["name"], self.B.decls[t]["name"]
+            suffix = x[len(ns):]
+            if y.endswith(suffix) and len(y) > len(suffix):
+                images.add(y[:-len(suffix)])
+        explicit = self.sigma.map(ns, self.A.decls[i]["module"])
+        if explicit["how"] == "namespace" and explicit["name"]:
+            images.add(explicit["name"])
+        got = (SAME, images.pop()) if len(images) == 1 else (SAME, ns) if not images else (UNKNOWN, sorted(images))
+        self.ns_cache[ns] = got
+        return got
 
     def _skel(self, i, da, j, db, d_key, c_key, what, diffs):
         if da.get(d_key) is None and db.get(d_key) is None:
@@ -1121,6 +1219,7 @@ class _Engine:
                 st, _ = self.local(i, j)
                 if st == SAME:
                     ok.append(j)
+                self.ns_cache.clear()
                 for kind, key in self.journal:
                     if kind == "t":
                         self.tgt[key], self.info[key] = UNSET, None
@@ -1143,6 +1242,7 @@ class _Engine:
         """Drop what was concluded about references to `i` and its children before its target was set."""
         name = self.A.decls[i]["name"]
         kids = self.children.get(name, ())
+        self.ns_cache.clear()
         for x in [name] + [self.A.decls[k]["name"] for k in kids]:
             for key in self.cmap_by_name.pop(x, ()):
                 self.cmap.pop(key, None)
@@ -1154,10 +1254,11 @@ class _Engine:
 def _context_refs(d):
     """The constants a declaration's meaning is stated with: its type, and its body or constructors."""
     k = d["kind"]
-    out = list(d.get("tc", ())) + list(d.get("tn", ()))
+    out = list(d.get("tc", ())) + list(d.get("tn", ())) + list(d.get("ts", ()))
     if k in DEF_KINDS:
         out += d.get("vc", ())
         out += d.get("vn", ())
+        out += d.get("vs", ())
     elif k in ("structure", "inductive"):
         for c in d.get("ctors", ()):
             out += c[2]
@@ -1788,8 +1889,9 @@ def _run(A, B, sigma, cfg, result):
 
 def _literal_same(d, db):
     """Equal without σ: the same constants by name, not only under the mapping (else the source must migrate)."""
-    return all(d.get(k) == db.get(k) for k in ("tc", "tn", "vc", "vn", "ctors", "fields", "ctor", "all")
-               if not (k in ("vc", "vn") and d["kind"] == "theorem"))
+    return all(d.get(k) == db.get(k) for k in ("tc", "tn", "ts", "tns", "vc", "vn", "vs", "vns", "ctors", "fields",
+                                               "ctor", "all")
+               if not (k in ("vc", "vn", "vs", "vns") and d["kind"] == "theorem"))
 
 
 def _attr_diff(d, db, miss):
@@ -1945,7 +2047,8 @@ class _Witnesses:
         t = end.get("type") or {}
         if t.get("d") != d.get("td"):
             return False
-        if tuple(t.get("c", ())) != tuple(d.get("tc") or ()) or tuple(t.get("nl", ())) != tuple(d.get("tn") or ()):
+        if tuple(t.get("c", ())) != tuple(d.get("tc") or ()) or any(tuple(t.get(key, ())) != tuple(d.get("t" + short) or ())
+                                                                  for key, short in LITERALS):
             return False                         # a witness is pinned: its endpoint names are the endpoint's own
         if "value_d" in end and end["value_d"] is not None and d.get("vd") is not None and end["value_d"] != d["vd"]:
             return False

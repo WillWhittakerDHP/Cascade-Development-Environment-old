@@ -58,8 +58,9 @@ class Population:
                     for part in ("type", "value"):
                         if part in d:
                             d[part]["c"] = [intern(c) for c in d[part]["c"]]
-                            if "nl" in d[part]:
-                                d[part]["nl"] = [intern(c) for c in d[part]["nl"]]
+                            for key in ("nl", "sl", "ns"):
+                                if key in d[part]:
+                                    d[part][key] = [intern(c) for c in d[part][key]]
                     self.decls.append(d)
                     self.by_name.setdefault(d["name"], []).append(d["i"])
         self.closure = {}
@@ -105,14 +106,14 @@ class Population:
 
 def content_consts(d):
     """The constant lists a declaration's canonical digest depends on."""
-    lists = [d["type"]["c"], d["type"].get("nl", ())]
+    lists = [d["type"]["c"], d["type"].get("nl", ()), d["type"].get("sl", ())]
     k = d["kind"]
     if k in ("definition", "abbrev", "instance") and "value" in d:
-        lists += [d["value"]["c"], d["value"].get("nl", ())]
+        lists += [d["value"]["c"], d["value"].get("nl", ()), d["value"].get("sl", ())]
     elif k in ("structure", "inductive"):
         own = set(d.get("all", [d["name"]]))
         for c in d.get("ctors", []):
-            lists.append([x for x in c.get("c", []) + c.get("nl", []) if x not in own])
+            lists.append([x for x in c.get("c", []) + c.get("nl", []) + c.get("sl", []) if x not in own])
     elif k == "constructor":
         lists.append([d["induct"]])
     return lists
@@ -198,11 +199,17 @@ class Canon:
         return ",".join(self.const(c, unit, place) for c in names)
 
     def refs(self, sk, unit, place=None):
-        """A skeleton's references: its constants, and the name literals that name constants (Dump.lean `nl`),
-        each by what it is.  Without name literals this is `consts` of the constants alone."""
+        """A skeleton's references: its constants, the name literals that name constants (Dump.lean `nl`) and the
+        strings that print a constant's full name (`sl`), each by what it is; and the name literals that name a
+        namespace (`ns`), by their number only, since a namespace has no content to name it by (the skeleton keeps
+        their positions; the comparison engine maps them under σ).  Without literals this is `consts` alone."""
         out = self.consts(sk["c"], unit, place)
         if sk.get("nl"):
             out += "|nl:" + self.consts(sk["nl"], unit, place)
+        if sk.get("sl"):
+            out += "|sl:" + self.consts(sk["sl"], unit, place)
+        if sk.get("ns"):
+            out += f"|ns:{len(sk['ns'])}"
         return out
 
     def _one(self, d, place):
@@ -221,8 +228,12 @@ class Canon:
             for c in d.get("ctors", []):
                 parts.append(c.get("d", "?"))
                 parts.append(",".join(own[x] if x in own else self.const(x, unit, place) for x in c.get("c", [])))
-                if c.get("nl"):
-                    parts.append("nl:" + ",".join(own[x] if x in own else self.const(x, unit, place) for x in c["nl"]))
+                for key in ("nl", "sl"):
+                    if c.get(key):
+                        parts.append(key + ":" + ",".join(own[x] if x in own else self.const(x, unit, place)
+                                                         for x in c[key]))
+                if c.get("ns"):
+                    parts.append(f"ns:{len(c['ns'])}")
                 if self.labels:
                     parts.append("label:" + c.get("label", ""))
             if self.labels and d.get("struct_fields"):
@@ -384,10 +395,11 @@ class Analysis:
         uses = [set() for _ in D]
         for d in D:
             me = root[d["i"]]
-            names = set(d["type"]["c"]) | set(d["type"].get("nl", ()))
+            names = set(d["type"]["c"]) | set(d["type"].get("nl", ())) | set(d["type"].get("sl", ()))
             if "value" in d:
                 names.update(d["value"]["c"])
                 names.update(d["value"].get("nl", ()))
+                names.update(d["value"].get("sl", ()))
             for c in d.get("ctors", []):
                 names.update(c.get("c", []))
             for c in names:

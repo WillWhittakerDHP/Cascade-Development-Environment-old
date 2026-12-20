@@ -108,6 +108,48 @@ partial def lvlHash (lps : Array Name) : Level → UInt64 × UInt64
     (mixHash 41 i, mixB 43 i)
   | .mvar _ => (47, 53)
 
+/-- Which literals are references: names of constants (`isK`), names of namespaces (`isNs`); none by default. -/
+structure Recog where
+  isK : Name → Bool := fun _ => false
+  isNs : Name → Bool := fun _ => false
+
+/-- The modules a module sees: itself and its imports, transitively, by index. -/
+partial def closureOf (env : Environment) (i : Nat) : ByteArray := Id.run do
+  let n := env.header.moduleData.size
+  let mut seen := ByteArray.mk (Array.replicate n 0)
+  let mut todo := #[i]
+  while !todo.isEmpty do
+    let k := todo.back!
+    todo := todo.pop
+    if k < n && seen.get! k == 0 then
+      seen := seen.set! k 1
+      for imp in env.header.moduleData[k]!.imports do
+        if let some j := env.getModuleIdx? imp.module then todo := todo.push j.toNat
+  return seen
+
+/-- For each namespace, the modules whose declarations register it (Lean registers every prefix of a declared
+name as a namespace): what makes a namespace visible to a module. -/
+def namespaceModules (env : Environment) : Std.HashMap Name (Array Nat) := Id.run do
+  let mut m : Std.HashMap Name (Array Nat) := {}
+  for i in [0:env.header.moduleData.size] do
+    for c in env.header.moduleData[i]!.constNames do
+      let mut p := (privateToUserName c).getPrefix
+      while !p.isAnonymous do
+        let a := m.getD p #[]
+        if a.back? != some i then m := m.insert p (a.push i)
+        p := p.getPrefix
+  return m
+
+/-- What a module's literals may refer to: the constants and namespaces it sees, never what else was imported
+beside it (a row must not depend on how modules are grouped for reading). -/
+def Recog.ofModule (env : Environment) (nsMods : Thunk (Std.HashMap Name (Array Nat))) (i : Nat) : Recog :=
+  let vis := closureOf env i
+  let sees (k : Nat) : Bool := k < vis.size && vis.get! k != 0
+  { isK := fun n => match env.getModuleIdxFor? n with
+      | some k => sees k.toNat
+      | none => false
+    isNs := fun n => env.isNamespace n && (nsMods.get.getD n #[]).any sees }
+
 structure Key where
   e : Expr
   d : Nat
@@ -126,11 +168,41 @@ structure St where
   /-- Name literals that name a constant (`isK`), in first-occurrence order, kept apart from `consts`. -/
   lits : Array Name := #[]
   lmap : Std.HashMap Name Nat := {}
-  isK : Name → Bool := fun _ => false
+  /-- String literals whose text is exactly a constant's full name (a derived `Repr` prints its constructors so). -/
+  strs : Array Name := #[]
+  smap : Std.HashMap Name Nat := {}
+  /-- Name literals that name a namespace and no constant, as a quotation's `Syntax.Preresolved.namespace` (the
+  current and the opened namespaces); a name literal written by hand that names a namespace stays verbatim. -/
+  nss : Array Name := #[]
+  nsmap : Std.HashMap Name Nat := {}
+  rc : Recog := {}
   /-- Inside a name literal that names no constant: its parts are hashed as they are. -/
   plain : Nat := 0
 
 abbrev SkM := StateM St
+
+def pushIdx (sel : St → Array Name × Std.HashMap Name Nat) (put : St → Array Name → Std.HashMap Name Nat → St)
+    (n : Name) : SkM UInt64 := do
+  let s ← get
+  let (arr, m) := sel s
+  match m[n]? with
+  | some i => return i.toUInt64
+  | none =>
+    let i := arr.size
+    set (put s (arr.push n) (m.insert n i))
+    return i.toUInt64
+
+def strIdx (n : Name) : SkM UInt64 :=
+  pushIdx (fun s => (s.strs, s.smap)) (fun s a m => { s with strs := a, smap := m }) n
+
+def nsIdx (n : Name) : SkM UInt64 :=
+  pushIdx (fun s => (s.nss, s.nsmap)) (fun s a m => { s with nss := a, nsmap := m }) n
+
+/-- The constant a string literal names, when its text is exactly that constant's full name. -/
+def strConst? (rc : Recog) (s : String) : Option Name :=
+  if s.isEmpty then none else
+  let n := s.toName
+  if !n.isAnonymous && rc.isK n && (n.toString (escape := false) == s || n.toString == s) then some n else none
 
 def litIdx (n : Name) : SkM UInt64 := do
   let s ← get
@@ -224,15 +296,31 @@ partial def go (lps : Array Name) (e : Expr) (depth : Nat) : SkM H4 := do
       b := mixB b y
     return H4.leaf2 7 a b i i
   | .lit (.natVal n) => let (a, b) := natHash n; return H4.leaf 11 a b
-  | .lit (.strVal s) => let (a, b) := strHash s; return H4.leaf 13 a b
+  | .lit (.strVal s) =>
+    let st0 ← get
+    if st0.plain == 0 then
+      if let some n := strConst? st0.rc s then
+        -- a printed name of a constant (derived `Repr`): a reference, by its index among such strings
+        let i ← strIdx n
+        return H4.leaf 21 i i
+    let (a, b) := strHash s; return H4.leaf 13 a b
   | .fvar id => let h := hash id.name; return H4.leaf 17 h h
   | .mvar id => let h := hash id.name; return H4.leaf 19 h h
   | _ =>
     let st0 ← get
+    if st0.plain == 0 && e.isAppOfArity ``Lean.Syntax.Preresolved.namespace 1 then
+      -- a quotation's preresolved namespace (the current and the opened ones, written by `namespace` and `open`):
+      -- a reference to the namespace, when it names no constant (else `nl`) and the module sees the namespace
+      if let some nm := nameLit? e.appArg! then
+        if !st0.rc.isK nm && st0.rc.isNs nm then
+          let i ← nsIdx nm
+          let hf ← go lps e.appFn! depth
+          return H4.tag 101 (hf.mix (H4.leaf 23 i i))
     if st0.plain == 0 then
       if let some nm := nameLit? e then
-        if st0.isK nm then
+        if st0.rc.isK nm then
           -- a reference written as a name: by its index among such references, as a constant is by its index
+          -- (the literal's builders, `Name.mkStr4` or `mkStr6`, are not visited: only the reference remains)
           let i ← litIdx nm
           return H4.leaf 15 i i
         else
@@ -275,11 +363,16 @@ structure Skel where
   vars : Array Nat
   size : Nat
   lits : Array Name := #[]
+  strs : Array Name := #[]
+  nss : Array Name := #[]
 
-/-- `isK`: which name literals are references (the names of constants); none by default. -/
-def skel (lps : Array Name) (e : Expr) (isK : Name → Bool := fun _ => false) : Skel :=
-  let (h, st) := (go lps e 0).run { isK }
-  ⟨h, st.consts, st.vars, st.size, st.lits⟩
+/-- `rc`: which literals are references (`Recog.ofModule`); none by default. -/
+def skel (lps : Array Name) (e : Expr) (rc : Recog := {}) : Skel :=
+  let (h, st) := (go lps e 0).run { rc }
+  ⟨h, st.consts, st.vars, st.size, st.lits, st.strs, st.nss⟩
+
+/-- Every constant a skeleton names: its constants, name literals and printed names. -/
+def Skel.refs (s : Skel) : Array Name := s.consts ++ s.lits ++ s.strs
 
 /-! ## JSON -/
 
@@ -288,7 +381,9 @@ def nameJ (n : Name) : Json := Json.str (n.toString (escape := true))
 def Skel.json (s : Skel) (extra : List (String × Json) := []) : Json :=
   Json.mkObj ([("d", Json.str s.h.kept), ("d0", Json.str s.h.erased),
                ("c", Json.arr (s.consts.map nameJ)), ("n", toJson s.size)] ++
-              (if s.lits.isEmpty then [] else [("nl", Json.arr (s.lits.map nameJ))]) ++ extra)
+              (if s.lits.isEmpty then [] else [("nl", Json.arr (s.lits.map nameJ))]) ++
+              (if s.strs.isEmpty then [] else [("sl", Json.arr (s.strs.map nameJ))]) ++
+              (if s.nss.isEmpty then [] else [("ns", Json.arr (s.nss.map nameJ))]) ++ extra)
 
 /-- An argument of an application, in a context of `n` peeled binders (positions outermost first). -/
 def argDesc (n : Nat) (a : Expr) : String :=
@@ -760,15 +855,16 @@ structure Ctx where
   env : Environment
   attrs : ModAttrs
   encl : Std.HashMap Name Name
+  rc : Recog := {}
 
 /-- One declaration's row, and every constant its skeletons name. -/
 def constJson (cx : Ctx) (modName : Name) (ci : ConstantInfo) : IO (Json × Array Name) := do
   let env := cx.env
   let n := ci.name
   let lps := ci.levelParams.toArray
-  let isK := env.contains
-  let tsk := skel lps ci.type isK
-  let mut used : Array Name := tsk.consts ++ tsk.lits
+  let rc := cx.rc
+  let tsk := skel lps ci.type rc
+  let mut used : Array Name := tsk.refs
   let value? : Option Expr := match ci with
     | .defnInfo v => some v.value
     | .thmInfo v => some v.value
@@ -793,8 +889,8 @@ def constJson (cx : Ctx) (modName : Name) (ci : ConstantInfo) : IO (Json × Arra
     ("unsafe", toJson ci.isUnsafe), ("partial", toJson ci.isPartial),
     ("type", tsk.json), ("bind", bind)]
   if let some v := value? then
-    let vsk := skel lps v isK
-    used := used ++ vsk.consts ++ vsk.lits
+    let vsk := skel lps v rc
+    used := used ++ vsk.refs
     fields := fields ++ [("value", vsk.json),
       ("sorry", toJson (tsk.consts.contains ``sorryAx || vsk.consts.contains ``sorryAx))]
   else
@@ -825,8 +921,8 @@ def constJson (cx : Ctx) (modName : Name) (ci : ConstantInfo) : IO (Json × Arra
     for c in v.ctors do
       match env.find? c with
       | some cc =>
-        let s := skel lps cc.type isK
-        used := used ++ s.consts ++ s.lits
+        let s := skel lps cc.type rc
+        used := used ++ s.refs
         let nf := match cc with | .ctorInfo x => x.numFields | _ => 0
         let label := match c with | .str _ l => l | _ => ""
         ctors := ctors.push (s.json [("name", nameJ c), ("label", Json.str label), ("fields", toJson nf)])
@@ -851,24 +947,26 @@ def writeLines (out : System.FilePath) (lines : Array String) : IO Unit := do
 
 /-- The row of a constant outside the population: where the defining context stops (design §14).  `value_d`
 digests a definition's body with the names it mentions, or an inductive type's constructors; a proof has none. -/
-def externalJson (env : Environment) (n : Name) (isInst : Bool) : Option Json := do
+def externalJson (env : Environment) (rcOf : Nat → Recog) (n : Name) (isInst : Bool) : Option Json := do
   let ci ← env.find? n
   let lps := ci.levelParams.toArray
-  let isK := env.contains
-  let tsk := skel lps ci.type isK
+  let rc := match env.getModuleIdxFor? n with | some k => rcOf k.toNat | none => {}
+  let tsk := skel lps ci.type rc
   let modName := (env.getModuleIdxFor? n).bind fun i => env.header.moduleNames[i.toNat]?
   let named (s : Skel) : H4 :=
     let h := s.consts.foldl (fun h c => let (a, b) := strHash (c.toString (escape := true)); h.mix (H4.leaf 211 a b)) s.h
-    s.lits.foldl (fun h c => let (a, b) := strHash (c.toString (escape := true)); h.mix (H4.leaf 229 a b)) h
+    let h := s.lits.foldl (fun h c => let (a, b) := strHash (c.toString (escape := true)); h.mix (H4.leaf 229 a b)) h
+    let h := s.strs.foldl (fun h c => let (a, b) := strHash (c.toString (escape := true)); h.mix (H4.leaf 233 a b)) h
+    s.nss.foldl (fun h c => let (a, b) := strHash (c.toString (escape := true)); h.mix (H4.leaf 239 a b)) h
   let valueD : Json := match ci with
-    | .defnInfo v => Json.str (named (skel lps v.value isK)).kept
-    | .opaqueInfo v => Json.str (named (skel lps v.value isK)).kept
+    | .defnInfo v => Json.str (named (skel lps v.value rc)).kept
+    | .opaqueInfo v => Json.str (named (skel lps v.value rc)).kept
     | .inductInfo v =>
       let h := v.ctors.foldl (fun h c =>
         match env.find? c with
         | some cc =>
           let (a, b) := strHash (c.toString (escape := true))
-          (h.mix (H4.leaf 223 a b)).mix (named (skel cc.levelParams.toArray cc.type isK))
+          (h.mix (H4.leaf 223 a b)).mix (named (skel cc.levelParams.toArray cc.type rc))
         | none => h) (H4.leaf 227 0 0)
       Json.str h.kept
     | _ => Json.null
@@ -877,16 +975,18 @@ def externalJson (env : Environment) (n : Name) (isInst : Bool) : Option Json :=
     ("module", match modName with | some m => nameJ m | none => Json.null),
     ("kind", Json.str (kindOf env ci isInst)),
     ("type", Json.mkObj ([("d", Json.str tsk.h.kept), ("c", Json.arr (tsk.consts.map nameJ))] ++
-      (if tsk.lits.isEmpty then [] else [("nl", Json.arr (tsk.lits.map nameJ))]))),
+      (if tsk.lits.isEmpty then [] else [("nl", Json.arr (tsk.lits.map nameJ))]) ++
+      (if tsk.strs.isEmpty then [] else [("sl", Json.arr (tsk.strs.map nameJ))]) ++
+      (if tsk.nss.isEmpty then [] else [("ns", Json.arr (tsk.nss.map nameJ))]))),
     ("value_d", valueD)]
 
 /-- Writes one module's rows; returns their number and the constants of other modules they name. -/
-def writeModule (env : Environment) (modName : Name)
+def writeModule (env : Environment) (nsMods : Thunk (Std.HashMap Name (Array Nat))) (modName : Name)
     (out : System.FilePath) : IO (Nat × Array Name) := do
   let some idx := env.getModuleIdx? modName | throw <| IO.userError s!"module {modName} is not in the environment"
   let md := env.header.moduleData[idx.toNat]!
   let attrs := ModAttrs.read env idx
-  let cx : Ctx := { env, attrs, encl := enclosers env md.constNames }
+  let cx : Ctx := { env, attrs, encl := enclosers env md.constNames, rc := Recog.ofModule env nsMods idx.toNat }
   -- what this module attaches to declarations of other modules: its own addition, kept apart from their rows
   let added := attrs.elsewhere.map fun (d, a, ns, prio) =>
     let j := Json.mkObj [("name", nameJ d), ("attr", Json.str a), ("module", nameJ modName),
@@ -929,8 +1029,10 @@ unsafe def runList (list : System.FilePath) (population? : Option System.FilePat
       return 3
   let mut cache : Std.HashMap Name String := {}
   let mut attrCache : AttrCache := {}
+  let nsMods : Thunk (Std.HashMap Name (Array Nat)) := Thunk.mk fun _ => namespaceModules env
+  let mut rcs : Std.HashMap Nat Recog := {}
   for (m, o) in items do
-    let (k, outside) ← writeModule env m o
+    let (k, outside) ← writeModule env nsMods m o
     -- beside the rows: the row of every constant of another module they name (a function of this
     -- module's imports alone, so it is reused with the rows)
     let mut ext : Array (String × String) := #[]
@@ -938,7 +1040,13 @@ unsafe def runList (list : System.FilePath) (population? : Option System.FilePat
       if !cache.contains c then
         let (oa, ac) := ownAttrs env attrCache c
         attrCache := ac
-        if let some j := externalJson env c (oa.inst.isSome && oa.instNs.isNone) then cache := cache.insert c j.compress
+        -- an external row is read as its own module sees it, whichever module names it
+        let k := ((env.getModuleIdxFor? c).map (·.toNat)).getD 0
+        let rc ← match rcs[k]? with
+          | some r => pure r
+          | none => do let r := Recog.ofModule env nsMods k; rcs := rcs.insert k r; pure r
+        if let some j := externalJson env (fun _ => rc) c (oa.inst.isSome && oa.instNs.isNone) then
+          cache := cache.insert c j.compress
       if let some l := cache[c]? then ext := ext.push (c.toString (escape := true), l)
     writeLines (o.withExtension "ext") ((ext.qsort (fun a b => a.1 < b.1)).map (·.2))
     IO.println s!"{m}\t{k}"

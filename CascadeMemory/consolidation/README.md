@@ -100,13 +100,31 @@ finds neither list and was not told to include everything.
 The finder's reader, [Dump.lean](Dump.lean), writes one JSON line per constant of every compiled module
 (`<data>/dump/<tier>/<key>/<module>.jsonl`, listed by `INDEX.json`, schema `CASCADE-CONSOLIDATION-DUMP-2`). The
 finder, the routine and the comparison engine read the same rows. Besides the skeleton digests (`type`, `value`:
-`{d, d0, c, n, nl}`, with `c` the ordered list of constants named), `kind`, `module`, `range` and the statement
-fields, each row has the facts in the table below (version 2, CE-38). `nl`, present only when non-empty, is the ordered list of the
-constants a value names by a *name literal* (`` `Mac.termTwice!_ `` as a `Lean.Name.mkStr` chain: a syntax kind's
-own name in its parser, its `macro_rules` and its unexpander, or `` `foo `` in a meta program). A literal that names
-a constant of the environment is a reference like those in `c`, in its own index space; one that names no constant
-stays verbatim in the digest. The canonical digests of `families.py` name `nl` exactly as they name `c`, and the
-comparison engine maps `nl` under σ like `c` (`tn`, `vn` in its slim rows).
+`{d, d0, c, n, nl, sl, ns}`, with `c` the ordered list of constants named), `kind`, `module`, `range` and the
+statement fields, each row has the facts in the table below (version 2, CE-38). Three lists, each present only when
+non-empty and each in first-occurrence order, hold the literals that are references:
+
+- `nl`: the constants a value names by a *name literal* (`` `Mac.termTwice!_ `` as a `Lean.Name.mkStr` chain: a
+  syntax kind's own name in its parser, its `macro_rules` and its unexpander, a quotation's preresolved
+  declarations, or `` `foo `` in a meta program). The literal's builders (`Name.mkStr4`, `mkStr6`) are not
+  constants of the value: only the reference remains, so a name that grows by two components under σ is the same.
+- `sl`: the constants a value prints by a *string* whose text is exactly the constant's full name (a derived `Repr`
+  writes `"Old.Ns.T.a"` for each constructor). Kept apart from `nl` so that a reader can tell printed names from
+  name literals.
+- `ns`: the namespaces a quotation preresolves (`Syntax.Preresolved.namespace`: the current namespace and the
+  opened ones, which follow the source's `namespace` and `open`) when they name no constant. A name literal
+  written by hand that names a namespace (`` `Cascade `` in a list of library roots) stays verbatim: nothing
+  says it follows σ.
+
+A literal is a reference only to what the declaring module itself sees (its imports, transitively), never to what
+else was imported beside it, so a row does not depend on how modules are grouped for reading; a literal that names
+nothing the module sees stays verbatim in the digest. The canonical digests of `families.py` name `nl` and `sl`
+exactly as they name `c`, and count `ns` (a namespace has no content to be named by). The comparison engine maps
+all three under σ, position by position (`tn`, `ts`, `tns`, `vn`, `vs`, `vns` in its slim rows): a namespace goes
+where its declarations go, when they keep their names under one prefix, or by σ's namespace entry, and a namespace
+whose declarations σ sends under two prefixes is unresolved. A string that σ would rename but the source did not
+rewrite (relocation edits identifiers, not strings) is refused with the reason `a string naming X was not renamed
+to Y`; one that σ leaves in place is accepted.
 
 | Field | Meaning |
 |---|---|
@@ -154,7 +172,7 @@ endpoints), M3 (a demonstrated difference with no preservation evidence, a recor
 gap) or the status *unresolved*. Unresolved always carries its kind: `extraction_failed`, `build_failed`,
 `migration_evidence_missing`, `sigma_ambiguous`, `dependency_unavailable`, `recovery_chain_broken` or
 `observation_withheld`. It never counts as preservation or as loss. The engine decides sameness by name under σ:
-the skeleton digests must be equal and B's ordered constant list, and its list of name literals, must be σ of A's, position by position. A reference
+the skeleton digests must be equal and B's ordered constant list, and its lists of literals that are references, must be σ of A's, position by position. A reference
 retargeted to a different constant with the same structure is therefore a difference. Private names map with their
 module. Generated children (`own.kind == "generated"`) map with their parents. Lean writes the main module into
 a hygienic name (`SF.match_on_same_ctor._@.<Module>.<h>._hygCtx._hyg.81` from `deriving DecidableEq`), so the
