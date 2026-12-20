@@ -448,7 +448,7 @@ def build(plan_path, dump, repo, overrides_path=None):
              "file_namespaces": {m: dict(sorted(v.items())) for m, v in sorted(file_ns.items())},
              "modules": dict(sorted(dest_map.items())), "module_prefixes": {}}
     ex0 = relocate.Expansion(post, sigma, anonymous)
-    explicit, anon_differs = {}, []
+    explicit, anon_differs, aux_differs = {}, [], []
     for n in sorted(intended):
         d, want = to_dest(n), final(n)
         if ex0.new.get(d) == want:
@@ -456,18 +456,27 @@ def build(plan_path, dump, repo, overrides_path=None):
         if d in anonymous:
             anon_differs.append({"name": n, "intended": want, "predicted": ex0.new.get(d)})
             continue
+        if relocate.AUX_NAME.match(parts(unmangle(d)[1])[-1]):
+            # an auxiliary macro/elaborator/unexpander declaration: Lean names it from the namespace it is declared
+            # in, its module and the syntax kind it implements; σ cannot place it, the expansion predicts it
+            aux_differs.append({"name": n, "intended": want, "predicted": ex0.new.get(d)})
+            continue
         explicit[d] = want
     sigma["declarations"] = explicit
     ex = relocate.Expansion(post, sigma, anonymous)
+    aux = {a["name"] for a in aux_differs}
     differs = [{"name": n, "intended": final(n), "relocate": ex.new.get(to_dest(n))} for n in sorted(intended)
-               if ex.new.get(to_dest(n)) != final(n)]
+               if ex.new.get(to_dest(n)) != final(n) and n not in aux]
     moved_unmapped = sorted(to_dest(n) for ns in unmapped.values() for n in ns
                             if unmangle(ex.new.get(to_dest(n), n))[1] != unmangle(n)[1])
     left = sorted(r["name"] for r in post if r["own"] != "generated" and
                   unmangle(ex.new[r["name"]])[1] == unmangle(r["name"])[1] and
                   kind_of.get(r["file"]) in CORPUS_KINDS)
-    not_cascade = sorted(n for n in (unmangle(ex.new[r["name"]])[1] for r in post if r["own"] != "generated" and
-                                     kind_of.get(r["file"]) in CORPUS_KINDS) if not under(n, "Cascade"))
+    outside_cascade = sorted(n for n in (unmangle(ex.new[r["name"]])[1] for r in post if r["own"] != "generated" and
+                                         kind_of.get(r["file"]) in CORPUS_KINDS) if not under(n, "Cascade"))
+    # auxiliary declarations of syntax declared at the root: Lean's names, beside the root-level kind they implement
+    aux_outside = [n for n in outside_cascade if relocate.AUX_NAME.match(parts(n)[-1])]
+    not_cascade = [n for n in outside_cascade if n not in set(aux_outside)]
     coll = ex.collisions()
     tops = {parts(unmangle(r["name"])[1])[0] for r in outside}
     fplan = {"namespaces": {t: "Cascade." + t for t in tops if t not in ("Cascade", "_private")},
@@ -589,8 +598,10 @@ def build(plan_path, dump, repo, overrides_path=None):
               "file_namespace_rules": sum(len(v) for v in file_ns.values()), "file_rules_not_exact": len(file_ns_not),
               "explicit_entries": len(sigma["declarations"]), "expansion_changed": len(ex.changed()),
               "expansion_differs_from_intended": len(differs), "auto_named_instances_differ": len(anon_differs),
+              "auxiliary_names_predicted": len(aux_differs),
               "unmapped_but_moved": len(moved_unmapped), "authored_left_in_place": len(left),
-              "final_names_outside_Cascade": len(not_cascade), "split_namespaces": len(splits),
+              "final_names_outside_Cascade": len(not_cascade),
+              "final_auxiliary_names_outside_Cascade": len(aux_outside), "split_namespaces": len(splits),
               "split_opens": len(split_opens), "split_opens_that_stop": sum(o["stops_a_batch"] for o in split_opens),
               "leave_their_type_namespace": len(leaves_type), "one_name_two_files": len(same_name),
               "one_name_two_files_of_the_population_two_targets": len(cannot), "collisions": len(coll),
@@ -602,12 +613,14 @@ def build(plan_path, dump, repo, overrides_path=None):
                         "problems": fn["problems"], "duplicates": fn["duplicates"], "foundation_plan": fplan},
         "splits": splits, "file_rules_not_exact": file_ns_not, "split_opens": split_opens,
         "leave_their_type_namespace": leaves_type, "auto_named_instances_differ": anon_differs,
+        "auxiliary_names_predicted": aux_differs,
         "one_name_two_files": same_name,
         "explicit_entries_why": {k: {"count": v, "examples": why_examples[k]} for k, v in why.most_common()},
         "rules_blocked_by_unmapped": {F: ns[:5] for F, ns in sorted(blocked.items())},
         "unmapped": dict(sorted(unmapped.items())), "unmapped_but_moved": moved_unmapped,
         "kept_by_ruling": sorted(kept),
         "expansion_differs_from_intended": differs, "final_names_outside_Cascade": not_cascade,
+        "final_auxiliary_names_outside_Cascade": aux_outside,
         "subject_references": subjects,
         "plan": {k: v for k, v in sorted(rep.items())}}
     moves = {"schema": "CE38-ORGANIZATION-MOVES-1",
