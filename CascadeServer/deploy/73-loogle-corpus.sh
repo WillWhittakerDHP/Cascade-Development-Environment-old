@@ -78,8 +78,9 @@ trap cleanup EXIT
 trap 'exit 130' INT TERM HUP
 log "building the Cascade corpus index $key (MemoryMax=$mem, -j $jobs, MemAvailable ${avail} GiB)"
 t0=$(date +%s)
-# In the background with `wait`, as in step 47, so a signal stops the unit at once; not --quiet, so systemd-run's
-# closing summary records the memory peak.
+# In the background with `wait`, as in step 47, so a signal stops the unit at once. The memory peak is measured by
+# loogle_corpus.py on the indexing process itself (index.json memory_peak): systemd-run's closing summary counts only
+# what was charged to the unit and read 1.5M for a build of over 10 GiB (#518).
 ( systemd-run --wait --pipe --collect --unit="$unit" --uid=cascade-lean --gid=cascade-lean \
   --property=MemoryMax="$mem" --property=MemorySwapMax=0 --property=CPUWeight=25 --property=Nice=10 \
   --property=RuntimeMaxSec="$runmax" --working-directory="$work/src" \
@@ -99,15 +100,17 @@ if [ ! -s "$work/out/CascadeLoogle.loogle-index" ] || [ ! -f "$work/out/index.js
   exit 0
 fi
 rm -f "$C/last-failure.json"
-peak=$(grep -o 'Memory peak: [^,]*' /tmp/cascade-loogle-corpus.log | tail -1 | cut -d' ' -f3- || true)
-python3 -I - "$work/out/index.json" "$key" "$COMMIT" "$secs" "${peak:-unrecorded}" <<'PY'
+peak=$(python3 -I - "$work/out/index.json" "$key" "$COMMIT" "$secs" <<'PY'
 import json, sys
-p, key, commit, secs, peak = sys.argv[1:6]
+p, key, commit, secs = sys.argv[1:5]
 m = json.load(open(p))
-m.update(key=key, loogle_commit=commit, total_secs=int(secs), memory_peak=peak)
+m.update(key=key, loogle_commit=commit, total_secs=int(secs))
 json.dump(m, open(p, "w"), indent=1, sort_keys=True)
+b = (m.get("memory_peak") or {}).get("bytes")
+print(f"{b / 2**30:.1f} GiB" if b else "unmeasured")
 PY
+)
 chown -R cascade-lean:cascade-lean "$work/out"; chmod -R a+rX,go-w "$work/out"
 rm -rf "$dir"; mv "$work/out" "$dir"
 point "$key"
-log "Cascade corpus index $key: ${secs}s, memory peak ${peak:-unrecorded}, $(du -sh "$dir" | cut -f1)"
+log "Cascade corpus index $key: ${secs}s, indexing process peak ${peak}, $(du -sh "$dir" | cut -f1)"
