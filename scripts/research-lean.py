@@ -432,7 +432,7 @@ def replay(module, env, project, kernels):
     return out
 
 
-def compile_target(repo, target, available, project, env, report_dir, rows=None, replay_kernels=()):
+def compile_target(repo, target, available, project, env, report_dir, rows=None, replay_kernels=(), compiled=None):
     # Each entry point has an isolated module namespace: two different commissions may both
     # contain CriticProbe.lean. Imported local files get their actual requested module names.
     with tempfile.TemporaryDirectory(prefix="research-lean-") as tmp:
@@ -498,6 +498,8 @@ def compile_target(repo, target, available, project, env, report_dir, rows=None,
             modules[module] = path
 
         compile_one(target, Path(target).stem)
+        if compiled:                # the caller reads the accepted modules before they are removed
+            compiled(stage, modules)
         return rows[first_row:]
 
 

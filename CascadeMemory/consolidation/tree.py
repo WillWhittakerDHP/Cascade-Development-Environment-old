@@ -584,10 +584,7 @@ def lean_env(expect_build=None, candidate=FROM_ENV):
     env["PATH"] = str(compiler.parent) + os.pathsep + env["PATH"]
     if kind == "portable":
         # Portable builds have no server receipt. Identify the compiled inputs by content.
-        artifacts = [p for base in [*paths, pathlib.Path(prefix) / "lib" / "lean"]
-                     for p in base.rglob("*") if p.is_file() and ".olean" in p.name]
-        entries = [(str(p.relative_to(project)) if p.is_relative_to(project)
-                    else "toolchain/" + str(p.relative_to(prefix)), file_sha(p)) for p in artifacts]
+        entries = compiled_entries([*paths, pathlib.Path(prefix) / "lib" / "lean"], project, prefix)
         build_id = "portable-" + digest_obj([pins, lean, sorted(entries)])
     if kind == "server-candidate":
         build_id, described = verified_candidate(cand, base_project, base_build, lean)
@@ -598,6 +595,37 @@ def lean_env(expect_build=None, candidate=FROM_ENV):
         identity["candidate"] = described
         refuse_shared_results(DATA, INDEX, OUT)
     return env, list(map(str, paths)), identity, project
+
+
+def compiled_entries(bases, project, prefix):
+    """(path, SHA-256) of every compiled module under `bases`.  A file whose size, times and inode are those of the
+    last reading is not read again: hashing Mathlib takes a minute, and every stage identifies its foundation."""
+    kept = DATA / "portable-files.json"
+    try:
+        known = read_json(kept)
+    except (OSError, ValueError):
+        known = {}
+    entries, now, project, prefix = [], {}, str(project) + os.sep, str(prefix) + os.sep
+    for base in bases:
+        for folder, _, names in os.walk(base):
+            for name in names:
+                path = os.path.join(folder, name)
+                if ".olean" not in name or not os.path.isfile(path):
+                    continue
+                st = os.stat(path)
+                mark = [st.st_size, st.st_mtime_ns, st.st_ctime_ns, st.st_ino, st.st_dev]
+                had = known.get(path)
+                sha = had[1] if isinstance(had, list) and len(had) == 2 and had[0] == mark else file_sha(path)
+                now[path] = [mark, sha]
+                entries.append((path[len(project):] if path.startswith(project) else
+                                "toolchain/" + path[len(prefix):], sha))
+    if now != known:
+        try:
+            DATA.mkdir(parents=True, exist_ok=True)
+            write_json(kept, now)
+        except OSError:
+            pass                            # a read-only data directory: hashed again next time
+    return entries
 
 
 def digest(text):

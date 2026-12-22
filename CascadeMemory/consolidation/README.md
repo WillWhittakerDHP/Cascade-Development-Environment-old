@@ -189,6 +189,16 @@ composes CE-36's ledgers, `mapping.json` and `ledger/relocations.jsonl` with the
 - `unresolved`, with the reason and any candidates. An ambiguous name, a reused name, a removal and a pattern in an
   old ledger all end here. A caller that protects independence treats it as a possible match.
 
+### Opening leads (`leads.py`)
+
+`leads.py build` lists what an Architect or a Lexicographer might look at first, computed from the index, the facts, the
+resolver and the dump: families nobody has consolidated or explained, files that do not compile, imports none of a
+module's terms refer to, theorems stated without any of Cascade's notions, names that carry a label or call themselves
+old, retired names still written in a comment, departures from the naming conventions. The file's opening text defines
+each kind. The server adds the sweep's candidates and gives a specialist the few that touch its scope
+([OPERATIONS.md](../../CascadeServer/OPERATIONS.md), Notices). They are leads: an import can be there for something no
+term shows, and a statement in Mathlib's terms may still be new.
+
 ### Generated views (`views.py`)
 
 `views.py build` writes readable accounts of the corpus from those rows and nothing else: a landscape of every
@@ -393,6 +403,7 @@ tree build and one dump, in this order.
 | facts | `facts.py build` | `facts/` |
 | resolver | `resolver.py build` | `resolver/` |
 | views | `views.py build` | `views/` |
+| leads | `leads.py build` | `leads/` |
 
 `EDITION.json` is written last. It names the revision and foundation build and, for every stage, the digests of the code
 and settings that made it, of what it read and of what it wrote. The scratch directory is kept between runs: the tree
@@ -557,6 +568,7 @@ checkout without them has the tools and the read-only part above.
 | `account.py`, `ACCOUNT.md`, `RESIDUALS.md`, `mapping.json`, `residuals.json` | The before/after account; every family the finder still reports with where it stands; every deleted declaration with its survivor. |
 | `facts.py`, `Status.lean`, `views.py` | [Facts](#status-over-the-whole-corpus-factspy) about every written declaration, and the [views](#generated-views-viewspy) made from them. |
 | `resolver.py` | [The shared resolver](#the-shared-resolver-resolverpy): what a declaration cited earlier is now. The bank, the Library, the research service and the gateway read its table. |
+| `leads.py` | [Opening leads](#opening-leads-leadspy) for the Architect and the Lexicographer. |
 | `refresh.py` | [One coherent edition](#refresh) of the index, population, facts, resolver and views from one build; what the server serves. |
 | `index.py`, `index/` | The stored index an ordinary question reads, generated from the dump, families and account, with its provenance. |
 | `existing.py` | The reader: by name, by file being written, by family; residuals and coverage. Read-only. |

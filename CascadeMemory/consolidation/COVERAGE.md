@@ -9,7 +9,7 @@ Foundation: portable-b5e28f7f3d028ad4170cb4c30a786ea757ae7ad1a79f95a4065c2f164db
 | foundation | ok | 284 |
 | maintained | failed | 1 |
 | maintained | ok | 17 |
-| research | ok | 731 |
+| research | ok | 732 |
 
 The research population pins 767 paths; 43 alternate versions of 37 of them are not in the tree and are not read.
 
@@ -33,15 +33,15 @@ Groups excluded from the tree (the maintained subjects among them are read in pl
 |---|---:|---:|---:|
 | foundation | 31964 | 10276 | 21688 |
 | maintained | 1080 | 428 | 652 |
-| research | 30900 | 15781 | 15119 |
+| research | 30916 | 15782 | 15134 |
 
-Written declarations by kind: foundation: abbrev 172, definition 3816, inductive 161, instance 28, opaque 2, structure 163, theorem 5934; maintained: abbrev 10, definition 108, inductive 8, instance 3, structure 10, theorem 289; research: abbrev 225, definition 4693, inductive 181, instance 133, opaque 3, structure 89, theorem 10457
+Written declarations by kind: foundation: abbrev 172, definition 3816, inductive 161, instance 28, opaque 2, structure 163, theorem 5934; maintained: abbrev 10, definition 108, inductive 8, instance 3, structure 10, theorem 289; research: abbrev 225, definition 4693, inductive 181, instance 133, opaque 3, structure 90, theorem 10457
 
 Units with a direct `sorry`: 0.
 
 ## Units not read
 
-- `CascadeMemory/bridges/B007Bridge.lean` — failed, line 1: object file '/home/user/wt/base/.work/consolidation/build/Research/B007/CriticGroundsReview.olean' of module Research.B007.CriticGroundsReview does not exist
+- `CascadeMemory/bridges/B007Bridge.lean` — failed, line 1: unknown module prefix 'Research' No directory 'Research' or file 'Research.olean' in the search path entries: view build maintained-build /root/.cascade/lab-wor
 
 ## Reconciliation against the server's structural sweep
 

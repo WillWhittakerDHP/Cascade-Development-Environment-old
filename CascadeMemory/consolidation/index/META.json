@@ -3,14 +3,14 @@
   "base": "0c710500",
   "build": {
    "after": {
-    "ok": 731
+    "ok": 732
    },
-   "after_files": 731,
+   "after_files": 732,
    "before_files": 831,
    "before_ok": 753
   },
   "declarations": {
-   "after": 15781,
+   "after": 15782,
    "before": 16958,
    "by_kind_after": {
     "abbrev": 225,
@@ -18,7 +18,7 @@
     "inductive": 181,
     "instance": 133,
     "opaque": 3,
-    "structure": 89,
+    "structure": 90,
     "theorem": 10457
    },
    "by_kind_before": {
@@ -42,7 +42,7 @@
     "before": 16936
    },
    "in_files_that_compile_only_now": {
-    "declarations": 824,
+    "declarations": 825,
     "files": [
      "Assembly/Ports/PortSummary.lean",
      "Assembly/Surgery/Examples/ProductOfBits.lean",
@@ -66,6 +66,7 @@
      "Histories/Records/Consequences.lean",
      "Inquiry/Revision/Justification.lean",
      "Inquiry/Schema/OutcomeCells.lean",
+     "Inquiry/Wanted.lean",
      "Language/Identifications/GeneratedEquivalence.lean",
      "Matching/Assignment.lean",
      "Matching/Composition.lean",
@@ -97,7 +98,7 @@
    "before": 1215
   },
   "files": {
-   "after": 731,
+   "after": 732,
    "before": 831,
    "removed_that_held_declarations": [
     "A009/Characterize.lean",
@@ -317,17 +318,17 @@
    }
   },
   "lines": {
-   "after": 155395,
+   "after": 155410,
    "before": 250229
   },
   "names": {
    "declared_before_and_nowhere_now": 1613,
    "declared_in_fewer_files_now": 494,
-   "new": 989
+   "new": 990
   }
  },
  "counts": {
-  "declarations": 48173,
+  "declarations": 48174,
   "deleted_names_with_survivor": 2580,
   "deleted_names_with_their_last_digest": 0,
   "families": 444,
@@ -386,14 +387,16 @@
     "merged on the foundation candidate": 4
    }
   },
+  "merges_withdrawn": 745,
+  "merges_withdrawn_both_stand": 197,
   "units": {
    "foundation:ok": 284,
    "maintained:failed": 1,
    "maintained:ok": 17,
-   "research:ok": 731
+   "research:ok": 732
   },
-  "units_indexed": 1032,
-  "written_declarations": 26485
+  "units_indexed": 1033,
+  "written_declarations": 26486
  },
  "coverage": {
   "declarations": {
@@ -431,41 +434,41 @@
      "inductive": 181,
      "instance": 133,
      "opaque": 3,
-     "structure": 89,
+     "structure": 90,
      "theorem": 10457
     },
-    "declarations": 30900,
-    "generated": 15119,
-    "written": 15781
+    "declarations": 30916,
+    "generated": 15134,
+    "written": 15782
    }
   },
   "units": {
    "foundation:ok": 284,
    "maintained:failed": 1,
    "maintained:ok": 17,
-   "research:ok": 731
+   "research:ok": 732
   }
  },
  "files": {
   "REPORT.md": {
-   "bytes": 2720,
-   "sha256": "d5d73be71967c6479a2a37ec216431de8496d08bf55dac2ebf4ba4c2a1d42370"
+   "bytes": 3173,
+   "sha256": "549d4d74c48f3a64a39f5a627dc685be10b991a53b49a313136ca932da2f71c1"
   },
   "declarations.000.json": {
    "bytes": 1499952,
-   "sha256": "ca4ecc556eb2d9f904a7e8c62e86e60daa64548432033ae6987f4a65251d951a"
+   "sha256": "8417f38cfb415e84e074debec88ae534e51fd50ab6c71f242d9d71c1992e6b9c"
   },
   "declarations.001.json": {
    "bytes": 1499941,
-   "sha256": "8a69bd00a617860753bb04a730805a83b21076fa82bd27bfc8ee01dd3c4b3a08"
+   "sha256": "d165a8dd90b8d3920604bbbcc02c0c849a5dbb842254de234b83f561d27e39de"
   },
   "declarations.002.json": {
-   "bytes": 1499967,
-   "sha256": "8600b8693d0e8c845ae95c1ada6f87700657aa35098877b99baa4c89a5b248e5"
+   "bytes": 1499990,
+   "sha256": "ea08d8ec81ba781e3b97b12bf058c6848bd2b5c08a55fcbd4874efa7db5c1744"
   },
   "declarations.003.json": {
-   "bytes": 1217807,
-   "sha256": "80801f28d932b8cdc5cdb845b2f04d61f10b1211e0ca7f202930a4e5666df67d"
+   "bytes": 1217914,
+   "sha256": "30b7bf2cf4357aecd5878606bd54fbd08b84743da9eef2b7301078165b7432a1"
   },
   "families.000.json": {
    "bytes": 1496911,
@@ -480,23 +483,38 @@
    "sha256": "c9ca01d55d4b9be68527b987d1d1d88f668fc93e985f83cc309cd21a4c79592e"
   },
   "units.json": {
-   "bytes": 144244,
-   "sha256": "0680edad068750d3734c0e65a708be703a99451b69732a5c3622ccd794f818ba"
+   "bytes": 144352,
+   "sha256": "cd1ef089347bcef239c7096eb3ddd4e4029598fa7f544206bf68e6e60541b7e3"
+  },
+  "withdrawals.json": {
+   "bytes": 465868,
+   "sha256": "85522d0648d0ecb6758d7274624a7c4e0ff184c47dbbabb864cc88d514fe18ee"
   }
  },
- "generated_at": "2026-12-22T01:10:22Z",
+ "generated_at": "2026-12-22T15:32:07Z",
  "left_out": {
-  "applied": false,
+  "applied": true,
   "declarations": 0,
   "families_dropped": 0,
   "families_reduced": 0,
   "listed_units_in_the_dump": 0,
-  "lists": [],
-  "paths_listed": 0,
+  "lists": [
+   {
+    "list": "population.workspaces.json",
+    "paths": 57,
+    "sha256": "e5e166b0a316a58f1138878a0806bc283dbc97adc6af8def29fed385c6f327d7"
+   },
+   {
+    "list": "alternates.json",
+    "paths": 0,
+    "sha256": "c42b22baf3a54817d17a9ffe380b9aefe06b3ecb187626c430a9f8fb4e65aa69"
+   }
+  ],
+  "paths_listed": 57,
   "survivor_records_dropped": 0,
   "to_include": "index.py build --include-unpublished (same inputs)",
   "units": 0,
-  "why": null,
+  "why": "files that reached the tree only from unpublished Lab workspaces; whether they are published is the Owner's decision, so nothing whose only source is one of them is written here",
   "written_declarations": 0
  },
  "limits": [
@@ -504,27 +522,30 @@
   "A unit that did not compile is not indexed. Lean outside the pinned population (a workspace's own files, later commissions) is not indexed until a refresh.",
   "A lead class (loose copy, relabelled type, converse, half of an iff, reordered or swapped statement, special case) is something to read, never a finding."
  ],
+ "not_compiled": [
+  "CascadeMemory/bridges/B007Bridge.lean"
+ ],
  "routine": null,
  "schema": "CASCADE-CONSOLIDATION-INDEX-1",
  "source": {
-  "account_sha256": "e8bd7463b1e925b3153d62b0a4ba293bddcd0ea1170842d544ee362e0f4e4a56",
-  "dump_digest": "89fab9b362e4f2856ee3708c6efaa7ff",
-  "families_sha256": "b62872bab2df5260b77bfd4a6748fe011260db89643867f826a00e5dc5c7aa1f",
+  "account_sha256": "79f3ca3368a9654ec2bb41cefb06ff89018f5bdd6f9b813bb32b5212dca55381",
+  "dump_digest": "b2352aee95f6f5d7b0538fb56bb7625b",
+  "families_sha256": "b16ea86587a9ec10adebf52e18f86f66e4ae274e6e9c5cd66f66f32bceb9092d",
   "foundation": "portable-b5e28f7f3d028ad4170cb4c30a786ea757ae7ad1a79f95a4065c2f164db3c020",
   "foundation_kind": "portable",
   "lean": "Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)",
   "maintained_sources": "34ea1b7fd9db2fb1066f8800ded0b28a8d19787600575f8550f3d0b567e75a4d",
   "reader": "142427cc4f72be45591611d021d45e8a118d98c3aabe09edcb9aa6873b725632",
   "residuals_sha256": "f37ffbf8197a7bdfc6fc3c6932f2562fc74bfad160651325e3f7df178f8c210a",
-  "revision": "28abf0007382a080eb997e0c76397bf825a3cf55",
-  "revision_note": "CE-38 organized corpus: the tree at e6ad8ddf (batches 1-6 of the reorganization); later commits change tooling, tests, views and ledger decisions only",
+  "revision": "c39f2f2105496804f28a2bff46237c7b39141b16",
+  "revision_note": "given by whoever built the index; the tree is identified by content below",
   "survivors_sha256": "2bae48beaf6819f3b0eb14abdf47b495d062b435a7735a5ab8da47fdd53b40c2",
   "tree_build": {
    "artifacts": [
     ".olean",
     ".ilean"
    ],
-   "checkout": "29443e9636becd05cbeacab003c579e848cda744",
+   "checkout": "f8c45ea756a914912d302a4707eabf9b7027186f",
    "dependents": false,
    "foundation": {
     "build_id": "portable-b5e28f7f3d028ad4170cb4c30a786ea757ae7ad1a79f95a4065c2f164db3c020",
@@ -538,13 +559,14 @@
    },
    "layout": {
     "compiled": {
-     "/home/user/wt/base/CascadeMemory/Inherited": "/home/user/wt/base",
-     "/home/user/wt/base/CascadeMemory/Pinned": "/home/user/wt/base/CascadeMemory",
-     "/home/user/wt/base/CascadeMemory/Tooling": "/home/user/wt/base"
+     "/home/user/Cascade-Development-Environment/CascadeMemory/Inherited": "/home/user/Cascade-Development-Environment",
+     "/home/user/Cascade-Development-Environment/CascadeMemory/Pinned": "/home/user/Cascade-Development-Environment/CascadeMemory",
+     "/home/user/Cascade-Development-Environment/CascadeMemory/Tooling": "/home/user/Cascade-Development-Environment"
     },
     "exclude": [
      "Controls/",
      "History/",
+     "Incoming/",
      "Inherited/",
      "Pinned/",
      "Tooling/",
@@ -555,12 +577,12 @@
      "subjects/",
      "tools/"
     ],
-    "module_root": "/home/user/wt/base",
+    "module_root": "/home/user/Cascade-Development-Environment",
     "prefix": "CascadeMemory",
-    "tree_root": "/home/user/wt/base/CascadeMemory"
+    "tree_root": "/home/user/Cascade-Development-Environment/CascadeMemory"
    },
    "only": [],
-   "rows": "20cbeb53466f58d29e041d334407aa3f4b3e2580039992cca490d687de798bfd",
+   "rows": "830f2a8e7f4b0b79b5937676c3bcf38f94e2d15aacae63700b4c05e9f5f12968",
    "selected": [
     "Abstraction/Bridges/Examples/FiniteControls.lean",
     "Abstraction/Bridges/LabelledQuotient.lean",
@@ -922,6 +944,7 @@
     "Inquiry/Schema/OutcomeCells.lean",
     "Inquiry/Schema/Residual.lean",
     "Inquiry/Schema/Resolves.lean",
+    "Inquiry/Wanted.lean",
     "Inquiry/WarrantedDates/Examples/MoistureIndex.lean",
     "Inquiry/WarrantedDates/Forgetting.lean",
     "Inquiry/WarrantedDates/Limits.lean",
@@ -1308,15 +1331,15 @@
     "Withdrawal/Windows/Limits.lean",
     "Withdrawal/Windows/Relaxation.lean"
    ],
-   "sources": "1181741e3602f72c61b39af6f884f42a6e255aa1f3a897ac791819b51a36532f",
+   "sources": "08540bce672fa83d3232cdd6c48edc959c91c5687a9f73b3fccd4a7e5d2aede4",
    "state": "complete",
-   "tool": "8becf24eeb9f8bf418c6c7e25163fbcf8b27f5b5f1541bd2a1a5db655e27f1d0"
+   "tool": "36791b9aaa014d60468ade4a25b48d861068d64d8314eadebc243b8aa20ec6c9"
   },
-  "tree_build_receipt_sha256": "dd3ac4147c8719dc49385d37ed76e3a400b4d9893faddc14b873bd38ce8e91e9",
+  "tree_build_receipt_sha256": "dc271dacfd745859c38d6f90246f1ed3ff82fbf3b94af61c15905e50db9b515c",
   "tree_root": "CascadeMemory",
   "tree_sources": {
-   "files": 1004,
-   "sha256": "0e8c0464ed812cc5de49c6e8d8ea1ce512c92cb57670d536c9baeca848a16eb6"
+   "files": 1006,
+   "sha256": "eb602f506e40ba4c536208d16d1b1f6e99c6b235e7cb4ee086c08fbb7fccbd35"
   },
   "workspace": null
  },

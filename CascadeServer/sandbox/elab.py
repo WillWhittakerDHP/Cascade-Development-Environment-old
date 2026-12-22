@@ -28,7 +28,7 @@ Elaboration semantics are the research runner's own (scripts/research-lean.py: c
 compiler_control), loaded from the copy deployed with the server, so a server check means what a CI research
 check means: fresh elaboration of exactly the listed modules against a cached foundation build.
 """
-import hashlib, importlib.util, json, os, sys, tempfile, time
+import hashlib, importlib.util, json, os, re, shutil, subprocess, sys, tempfile, time
 from pathlib import Path
 
 WORK = Path(os.environ.get("CASCADE_WORK", "/work"))
@@ -151,25 +151,65 @@ def write_receipts(report, kernels):
     return written
 
 
-def elaborate(targets, files, replay_kernels=()):
+CORPUS = Path(os.environ.get("CASCADE_CORPUS", "/lab/corpus"))            # the corpus editions, read-only (cascade-job)
+LEADS_SECS = 60                          # for all the entry points of one check together
+
+
+def leads(edition, stage, modules, target, deadline):
+    """What the served corpus already holds of the modules just accepted, read from their compiled form. A courtesy
+    beside the check: it changes no verdict, and when it cannot answer it says why."""
+    d = CORPUS / "editions" / edition
+    try:
+        tool = CORPUS / "tool" / (d / "reader/TOOL").read_text().strip() / "dump"
+    except OSError:
+        return {"unavailable": "the served corpus edition has no reader"}
+    left = deadline - time.time()
+    if left < 5:
+        return {"unavailable": "not looked up: this check had many files"}
+    tmp = tempfile.mkdtemp(prefix="leads-", dir="/tmp")
+    try:
+        p = subprocess.run([sys.executable, "-I", "-B", str(d / "reader/CascadeMemory/consolidation/existing.py"),
+                            "--index", str(d / "index"), "compiled", str(stage), "--tool", str(tool), "--entry", Path(target).stem,
+                            *[x for m, path in modules.items() for x in ("--module", f"{m}={path}")]],
+                           env={**os.environ, "CASCADE_CONSOLIDATION_DATA": tmp}, capture_output=True, text=True, timeout=left)
+        return json.loads(p.stdout)
+    except subprocess.TimeoutExpired:
+        return {"unavailable": "the lookup took too long"}
+    except ValueError:
+        return {"unavailable": "the lookup failed: " + (p.stderr.strip().splitlines() or ["no output"])[-1][:300]}
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def elaborate(targets, files, replay_kernels=(), edition=None):
     env, logs = lean_env(), Path(tempfile.mkdtemp(prefix="elab-logs-", dir="/tmp"))
     report = {"ok": True, "foundation_build": os.environ.get("CASCADE_BUILD_ID"),
               "verification": "fresh elaboration of the listed entry points and their local imports; the foundation "
                               "and Mathlib are a cached build (not re-checked here)", "targets": targets, "modules": []}
+    spent, found = [0.0], {}
     for t in targets:
         rows = []
         t0 = time.time()
+
+        def compiled(stage, modules, t=t):
+            t1 = time.time()
+            found[t] = leads(edition, stage, modules, t, t1 + LEADS_SECS - spent[0])
+            spent[0] += time.time() - t1
+            found[t]["secs"] = round(time.time() - t1, 1)
         try:
             if Path(t).stem.endswith("_INVERTED"):      # liveness control: must fail at its inverted #guard
                 rows.append(rl.inverted_control(WORK, t, files, FOUNDATION, env, logs))
             else:
-                rl.compile_target(WORK, t, files, FOUNDATION, env, logs, rows, replay_kernels=replay_kernels)
+                rl.compile_target(WORK, t, files, FOUNDATION, env, logs, rows, replay_kernels=replay_kernels,
+                                  compiled=compiled if edition else None)
         except rl.Refused as e:
             report["ok"] = False
             rows.append({"entry_point": t, "refused": str(e)[-4000:]})
         for r in rows:
             r.pop("log", None)
         report["modules"].append({"entry_point": t, "secs": round(time.time() - t0, 1), "rows": rows})
+    if found:
+        report["corpus"] = {"edition": edition, "entry_points": found}
     return report
 
 
@@ -459,12 +499,17 @@ def main(argv):
             out = {"ok": True, "build_id": os.environ.get("CASCADE_BUILD_ID"), "foundation": str(FOUNDATION),
                    "lean": rl.run(["lean", "--version"], cwd=FOUNDATION, env=dict(os.environ)).stdout.strip()}
         elif cmd in ("check", "build"):
+            edition = None
+            if args[:1] == ["--corpus"]:            # the edition to look the accepted declarations up in
+                edition, args = args[1], args[2:]
+                if not re.fullmatch(r"corpus--[A-Za-z0-9._+-]{1,120}", edition):
+                    raise rl.Refused("--corpus takes an edition key")
             files = available()
             targets = norm(args)
             if cmd == "build":
                 graph = rl.graph(WORK, files, lambda p: (WORK / p).read_text())
                 targets = sorted(rl.affected([graph], set(targets)))
-            out = elaborate(targets, files | set(targets))
+            out = elaborate(targets, files | set(targets), edition=edition)
         elif cmd == "verify":
             kernels = ("leanchecker", "leanchecker-paranoid") if args[:1] == ["--paranoid"] else ("leanchecker",)
             targets = norm(args[1:] if args[:1] == ["--paranoid"] else args)

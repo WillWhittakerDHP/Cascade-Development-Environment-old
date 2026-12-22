@@ -300,7 +300,7 @@ def load_withdrawals():
                             "ledger": p.stem, "family": fam.get("digest"), "kind": why.get("kind") or "unattributed",
                             "declaration": why.get("declaration"), "predecessor": why.get("predecessor"),
                             "error": (why.get("error") or "")[:500] or None, "trial": why.get("trial"),
-                            "basis": (d.get("basis") or {}).get("digest")})
+                            "basis": d.get("basis")})
     return out
 
 

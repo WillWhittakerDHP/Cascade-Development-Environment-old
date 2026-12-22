@@ -2,14 +2,14 @@
  "base": "0c710500",
  "build": {
   "after": {
-   "ok": 731
+   "ok": 732
   },
-  "after_files": 731,
+  "after_files": 732,
   "before_files": 831,
   "before_ok": 753
  },
  "declarations": {
-  "after": 15781,
+  "after": 15782,
   "before": 16958,
   "by_kind_after": {
    "abbrev": 225,
@@ -17,7 +17,7 @@
    "inductive": 181,
    "instance": 133,
    "opaque": 3,
-   "structure": 89,
+   "structure": 90,
    "theorem": 10457
   },
   "by_kind_before": {
@@ -41,7 +41,7 @@
    "before": 16936
   },
   "in_files_that_compile_only_now": {
-   "declarations": 824,
+   "declarations": 825,
    "files": [
     "Assembly/Ports/PortSummary.lean",
     "Assembly/Surgery/Examples/ProductOfBits.lean",
@@ -65,6 +65,7 @@
     "Histories/Records/Consequences.lean",
     "Inquiry/Revision/Justification.lean",
     "Inquiry/Schema/OutcomeCells.lean",
+    "Inquiry/Wanted.lean",
     "Language/Identifications/GeneratedEquivalence.lean",
     "Matching/Assignment.lean",
     "Matching/Composition.lean",
@@ -100,7 +101,7 @@
   "before": 1215
  },
  "files": {
-  "after": 731,
+  "after": 732,
   "before": 831,
   "removed_that_held_declarations": [
    "A009/Characterize.lean",
@@ -150,7 +151,7 @@
      ".olean",
      ".ilean"
     ],
-    "checkout": "29443e9636becd05cbeacab003c579e848cda744",
+    "checkout": "f8c45ea756a914912d302a4707eabf9b7027186f",
     "dependents": false,
     "foundation": {
      "build_id": "portable-b5e28f7f3d028ad4170cb4c30a786ea757ae7ad1a79f95a4065c2f164db3c020",
@@ -164,13 +165,14 @@
     },
     "layout": {
      "compiled": {
-      "/home/user/wt/base/CascadeMemory/Inherited": "/home/user/wt/base",
-      "/home/user/wt/base/CascadeMemory/Pinned": "/home/user/wt/base/CascadeMemory",
-      "/home/user/wt/base/CascadeMemory/Tooling": "/home/user/wt/base"
+      "/home/user/Cascade-Development-Environment/CascadeMemory/Inherited": "/home/user/Cascade-Development-Environment",
+      "/home/user/Cascade-Development-Environment/CascadeMemory/Pinned": "/home/user/Cascade-Development-Environment/CascadeMemory",
+      "/home/user/Cascade-Development-Environment/CascadeMemory/Tooling": "/home/user/Cascade-Development-Environment"
      },
      "exclude": [
       "Controls/",
       "History/",
+      "Incoming/",
       "Inherited/",
       "Pinned/",
       "Tooling/",
@@ -181,12 +183,12 @@
       "subjects/",
       "tools/"
      ],
-     "module_root": "/home/user/wt/base",
+     "module_root": "/home/user/Cascade-Development-Environment",
      "prefix": "CascadeMemory",
-     "tree_root": "/home/user/wt/base/CascadeMemory"
+     "tree_root": "/home/user/Cascade-Development-Environment/CascadeMemory"
     },
     "only": [],
-    "rows": "20cbeb53466f58d29e041d334407aa3f4b3e2580039992cca490d687de798bfd",
+    "rows": "830f2a8e7f4b0b79b5937676c3bcf38f94e2d15aacae63700b4c05e9f5f12968",
     "selected": [
      "Abstraction/Bridges/Examples/FiniteControls.lean",
      "Abstraction/Bridges/LabelledQuotient.lean",
@@ -548,6 +550,7 @@
      "Inquiry/Schema/OutcomeCells.lean",
      "Inquiry/Schema/Residual.lean",
      "Inquiry/Schema/Resolves.lean",
+     "Inquiry/Wanted.lean",
      "Inquiry/WarrantedDates/Examples/MoistureIndex.lean",
      "Inquiry/WarrantedDates/Forgetting.lean",
      "Inquiry/WarrantedDates/Limits.lean",
@@ -934,9 +937,9 @@
      "Withdrawal/Windows/Limits.lean",
      "Withdrawal/Windows/Relaxation.lean"
     ],
-    "sources": "1181741e3602f72c61b39af6f884f42a6e255aa1f3a897ac791819b51a36532f",
+    "sources": "08540bce672fa83d3232cdd6c48edc959c91c5687a9f73b3fccd4a7e5d2aede4",
     "state": "complete",
-    "tool": "8becf24eeb9f8bf418c6c7e25163fbcf8b27f5b5f1541bd2a1a5db655e27f1d0"
+    "tool": "36791b9aaa014d60468ade4a25b48d861068d64d8314eadebc243b8aa20ec6c9"
    },
    "foundation": "portable-b5e28f7f3d028ad4170cb4c30a786ea757ae7ad1a79f95a4065c2f164db3c020",
    "foundation_kind": "portable",
@@ -1121,13 +1124,13 @@
   }
  },
  "lines": {
-  "after": 155395,
+  "after": 155410,
   "before": 250229
  },
  "names": {
   "declared_before_and_nowhere_now": 1613,
   "declared_in_fewer_files_now": 494,
-  "new": 989
+  "new": 990
  },
  "schema": "CASCADE-CONSOLIDATION-ACCOUNT-1"
 }

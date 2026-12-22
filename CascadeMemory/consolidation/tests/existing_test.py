@@ -257,6 +257,18 @@ class IndexAndInquiryTest(unittest.TestCase):
               "family": "x", "ledger": "test", "bridge": False},
              {"old": "Gone.other", "survivor": "B2.quad", "survivor_file": tree.TREE_PREFIX + "T/B2.lean",
               "file": tree.TREE_PREFIX + "T/B2.lean", "family": "y", "ledger": "test", "bridge": False}]))
+        import migrate
+        A, F = tree.TREE_PREFIX + "T/A.lean", tree.TREE_PREFIX + "T/B.lean"
+        names, build = [(A, "A.double"), (F, "B.double")], foundation["build_id"]
+        tools = {n: tree.file_sha(HERE.parent / n) for n in migrate.BASIS_TOOLS}
+        basis = {"names": names, "tools": tools, "build": build,
+                 "digest": migrate.basis_digest(migrate.facts(cls.data / "dump"), names, tools, build)}
+        row = {"old": "A.double", "file": A, "survivor": "B.double", "ledger": "test", "family": "x",
+               "kind": "suspected", "error": "type mismatch"}
+        (cls.data / "account" / "withdrawals.json").write_text(json.dumps([
+            dict(row, basis=basis), dict(row, basis=dict(basis, digest="0" * 64)),
+            dict(row, basis=dict(basis, build="another", digest="0" * 64)), dict(row, basis=None),
+            dict(row, survivor="B2.quad", basis=None), dict(row, survivor="Gone.double", basis=None)]))
         (root / "held.json").write_text(json.dumps(["T/B2.lean"]))
         cls.index = root / "index"
         cls.build_args = ["build", "--source-revision", "0" * 40, "--data", str(cls.data), "--out", str(cls.index),
@@ -306,6 +318,23 @@ class IndexAndInquiryTest(unittest.TestCase):
             self.assertIn("rerun index.py build", " ".join(brief["problems"]))
         finally:
             fam.write_text(saved)
+
+    def test_a_withdrawn_merge_is_shown_with_its_reason_and_currency(self):
+        code, got = self.ask("name", "A.double")
+        rows = got["declarations"][0]["merges_withdrawn"]
+        self.assertEqual([r["inputs_unchanged"] for r in rows], [True, False, False, None, None])   # the held one is out
+        self.assertEqual({r["reason"] for r in rows}, {"type mismatch"})
+        self.assertIn("a declaration it rested on", rows[1]["inputs_note"])
+        self.assertIn("the foundation build", rows[2]["inputs_note"])
+        self.assertTrue(rows[0]["both_stand"] and rows[0]["same_digest"])
+        self.assertFalse(rows[4]["both_stand"])                     # its survivor no longer stands
+        code, got = self.ask("name", "B.double")                    # asked from the other side
+        self.assertEqual(len(got["declarations"][0]["merges_withdrawn"]), 4)
+
+    def test_an_absent_name_is_not_called_new(self):
+        code, got = self.ask("name", "Nothing.here")
+        self.assertEqual(got["not_searched"]["unpublished_units_left_out"], 1)
+        self.assertIn("says nothing about whether the mathematics", got["not_searched"]["meaning"])
 
     def test_name_gives_copies_families_and_the_note(self):
         code, got = self.ask("name", "A.double")

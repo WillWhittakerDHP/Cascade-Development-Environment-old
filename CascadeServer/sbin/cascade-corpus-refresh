@@ -173,8 +173,20 @@ def install(src, dest):
         subprocess.run(["chown", "-R", "root:root", str(src)], check=True)
     subprocess.run(["chmod", "-R", "a+rX,go-w", str(src)], check=True)
     dest.parent.mkdir(parents=True, exist_ok=True)
+    for t in (src / "tool").glob("*") if (src / "reader").is_dir() else ():     # 240 MB, the same for most editions
+        if (CORPUS / "tool" / t.name).is_dir():
+            shutil.rmtree(t)
+        else:
+            (CORPUS / "tool").mkdir(exist_ok=True)
+            os.replace(t, CORPUS / "tool" / t.name)
     shutil.rmtree(dest, ignore_errors=True)
     os.replace(src, dest)
+
+
+def prune_tools():
+    used = {f.read_text().strip() for f in (CORPUS / "editions").glob("*/reader/TOOL")}
+    if (CORPUS / "tool").is_dir():
+        prune(CORPUS / "tool", "*", used)
 
 
 def prune(parent, pattern, keep):
@@ -203,6 +215,7 @@ def serve_edition(key, keep):
     pinned = {r.get("edition") for r in (read(CORPUS / "pinned.json") or {}).values()}
     others = [d for d in others if d.name not in pinned]
     prune(CORPUS / "editions", "corpus--*", {key, *pinned, *(d.name for d in others[:max(0, keep - 1)])})
+    prune_tools()
 
 
 def serve_loogle(key):

@@ -18,10 +18,10 @@ from starlette.routing import Mount, Route
 from mcp.server.mcpserver import MCPServer
 from mcp.server.transport_security import TransportSecuritySettings
 
-from mcp.types import ToolAnnotations
+from mcp.types import TextContent, ToolAnnotations
 
 from . import atlas as AT, checks, core as C, inspect as I, lessons as LS, library as L, oauth as O, ops as OPS, release as RL, research as R
-from . import candidates as CA, consolidation as CO, edition as ED, expindex as EX, maintained as MT, orientation as OR, reviews as RV, trials as TR, usage as U, words as W
+from . import candidates as CA, consolidation as CO, edition as ED, expindex as EX, leads as LE, maintained as MT, orientation as OR, pointofuse as PU, reviews as RV, trials as TR, usage as U, words as W
 
 RO = ToolAnnotations(read_only_hint=True, destructive_hint=False, open_world_hint=False)
 
@@ -53,7 +53,7 @@ def tool_scope(name: str) -> str:
                           ("job_cancel", "lean"), ("search_history", "memory"), ("search", "inspect"), ("inspect_definition", "inspect"),
                           ("trace_", "inspect"), ("compare_", "inspect"), ("find_related", "inspect"),
                           ("get_active", "inspect"), ("landscape", "inspect"), ("development", "inspect"),
-                          ("existing", "inspect"),
+                          ("existing", "inspect"), ("opening_leads", "inspect"),
                           ("first_reading", "memory"), ("review_declaration", "memory"),
                           ("sweep_candidates", "inspect"), ("sweep_mark", "memory")):
         if name.startswith(prefix):
@@ -225,7 +225,11 @@ async def op_publish(workspace: str, message: str, commission: str, participant_
     b = await bound(commission, participant_id, "workspace_publish")
     res = C.publish(me(), workspace, message, push, bound=b)
     EX.kick()          # the experimental structural index picks up the published Lean on its next pass, now
-    return res
+    try:
+        notice = await asyncio.to_thread(PU.after_publish, me(), workspace, res.get("files") or [])
+    except Exception:  # noqa: BLE001 — the publication is done; a notice never makes it look otherwise
+        notice = None
+    return {**res, **({"corpus": notice} if notice else {})}
 
 
 async def op_sync(workspace: str, commission: str | None = None, participant_id: str | None = None):
@@ -239,9 +243,18 @@ async def op_lean_check(workspace: str, files: list[str], connected: bool = Fals
     if not isinstance(files, list) or not 1 <= len(files) <= 64 or not all(isinstance(f, str) for f in files):
         raise C.GatewayError("give 1-64 workspace .lean paths")
 
+    release = (C.get_ws(workspace).get("kind") or "research") == "release"
+    look = None if release else PU.edition()
+
     async def elaborate(ticket=None):
-        rec, out, err = await C.run_job(workspace, "elab", ["build" if connected else "check", *files], ticket=ticket)
-        return C.stamp_currency(workspace, {"job": rec, "report": C.parse_json_tail(out) or {"raw_stdout": out[-4000:]},
+        rec, out, err = await C.run_job(workspace, "elab", ["build" if connected else "check",
+                                                            *(["--corpus", look] if look else []), *files], ticket=ticket)
+        report = C.parse_json_tail(out) or {"raw_stdout": out[-4000:]}
+        try:
+            notice = PU.after_check(me(), workspace, files, report)
+        except Exception as e:  # noqa: BLE001 — a notice never costs anyone their check
+            notice = {"not_looked_up": f"{type(e).__name__}: {e}"[:300]}
+        return C.stamp_currency(workspace, {"job": rec, "report": report, **({"corpus": notice} if notice else {}),
                                             "stderr_tail": err[-2000:]})
 
     if poll or check_id is not None:
@@ -608,6 +621,20 @@ def _set_call(name, args):
     C.CALL_PARTICIPANT.set(a.get("participant_id") if isinstance(a.get("participant_id"), str) else None)
 
 
+async def _with_leads(name, args, res):
+    """A specialist's opening leads, put beside the answer of the first call it makes (leads.py)."""
+    a = args if isinstance(args, dict) else {}
+    if name in ("opening_leads", "participant_issue", "return_file", "first_reading"):
+        return
+    if name in RV.DURING_READING and isinstance(a.get("participant_id"), str) and await RV.reading_open(a):
+        return
+    got = await asyncio.to_thread(LE.with_first_call, a.get("commission"), a.get("participant_id"))
+    if got and isinstance(getattr(res, "content", None), list):
+        res.content.append(TextContent(type="text", text=json.dumps({"opening_leads": got}, ensure_ascii=False)))
+        if isinstance(res.structured_content, dict):
+            res.structured_content["opening_leads"] = got
+
+
 class RecordedMCP(MCPServer):
     """MCPServer that records every tool call (usage.py) where it enters: one place for every tool."""
 
@@ -623,6 +650,8 @@ class RecordedMCP(MCPServer):
             res = await super().call_tool(name, arguments, context)
             if getattr(res, "is_error", False):
                 outcome = "error"
+            else:
+                await _with_leads(name, arguments, res)
             return res
         except asyncio.CancelledError:
             outcome = "cancelled"
@@ -668,7 +697,7 @@ mcp = RecordedMCP("cascade-lab", instructions=(
 
 
 @mcp.tool(annotations=RO)
-def lab_status(my_tools: list[str] | None = None) -> dict:
+def lab_status(my_tools: list[str] | None = None, commission: str | None = None, participant_id: str | None = None) -> dict:
     """Server health, the active Cascade release and its builds, your token's scopes, and `capabilities`: the deployed
     commit, the server's tool count and digest, and the tools your permissions don't cover. Clients cache tool lists,
     so pass `my_tools` (the Cascade tool names your client lists) to learn whether your copy is current and which
@@ -765,7 +794,8 @@ async def lean_check(workspace: str, files: list[str], connected: bool = False,
                      poll: bool | None = None, check_id: str | None = None, commission: str | None = None, participant_id: str | None = None) -> dict:
     """Freshly elaborate research Lean files (and their local imports) against the workspace's foundation, with the
     research admission audit (no sorryAx). connected=true also checks every workspace module importing them.
-    Returns per-module diagnostics, axioms and timings. If the workspace's build is no longer the ordinary one, the
+    Returns per-module diagnostics, axioms and timings, and, when something new to you is found, `corpus`: which of the
+    declarations you wrote or changed the corpus already has under another name (matches to read, never findings). If the workspace's build is no longer the ordinary one, the
     result carries `build_currency`. A check is never refused because the server is busy: it is accepted with a
     check_id and waits its turn. Each call waits up to 40 s for the result, so short checks complete in one call. If
     the reply's state is `queued` (with its position) or `running`, call again with the same inputs and the check_id
@@ -2129,7 +2159,8 @@ async def commission_covers(commission: str, returns: list[str] | None = None, h
 @mcp.tool()
 async def participant_issue(commission: str, role: str, purpose: str = "", request_id: str | None = None,
                             assigned_principal: str | None = None, issuer_participant: str | None = None,
-                            requested_by: str | None = None) -> dict:
+                            requested_by: str | None = None, scope: list[str] | None = None,
+                            independent: bool | None = None) -> dict:
     """LEAD TOOL. Issue a participant id before dispatching a specialist: role plus its creation order in this
     commission (critic-1, critic-2, banker-1, ...). Give the id to the specialist with the commission number; it uses
     them as participant_id and commission on every bank, research and library call, and files its return under them.
@@ -2139,12 +2170,33 @@ async def participant_issue(commission: str, role: str, purpose: str = "", reque
     any other specialist, and issuing one never removes what an earlier participant was exposed to.
     issuer_participant: the issuing participant, recorded; it must be `lead` (or the Owner). requested_by: the
     specialist that saw the need for this one, recorded for attribution only; it confers nothing. A residual question
-    kept as `purpose` identifies the fresh participant's work."""
-    return await R.call(me(), "/commission/participant", {"commission": commission, "role": role, "purpose": purpose,
-                                                           "assigned_principal": assigned_principal,
-                                                           "issuer_participant": issuer_participant,
-                                                           "requested_by": requested_by,
-                                                           "request_id": request_id}, write=True)
+    kept as `purpose` identifies the fresh participant's work.
+    An architect or lexicographer finds opening leads beside the answer to its first call: what the generated indexes
+    show for `scope` (declarations, namespaces, modules, files or developments; default: what `purpose` names, else
+    the whole corpus). independent=true for a juror or a blind reading, which gets none (default: whether `purpose`
+    says so)."""
+    LE.check_scope(scope)
+    res = await R.call(me(), "/commission/participant", {"commission": commission, "role": role, "purpose": purpose,
+                                                          "assigned_principal": assigned_principal,
+                                                          "issuer_participant": issuer_participant,
+                                                          "requested_by": requested_by,
+                                                          "request_id": request_id}, write=True)
+    if isinstance(res, dict):
+        await asyncio.to_thread(LE.assign, R.canonical(commission), res.get("participant_id"), purpose, scope, independent)
+    return res
+
+
+@mcp.tool(annotations=RO)
+async def opening_leads(commission: str, participant_id: str, scope: list[str] | None = None, kind: str | None = None,
+                        offset: int = 0) -> dict:
+    """An architect's or lexicographer's leads, generated from the current indexes: families not consolidated, special
+    cases, unused hypotheses, imports nothing refers to, statements Mathlib may have; or names that differ, carry a
+    label or are retired. They arrive by themselves with your first call. Ask here for a new `scope` (declarations,
+    namespaces, modules, files or developments), or again for the same one: you get only what you have not been given.
+    kind lists one kind in full. A lead is something to read, never a finding, and nothing is owed on it."""
+    p = me(); C.require(p, "inspect")
+    LE.check_scope(scope)
+    return await asyncio.to_thread(LE.give, R.canonical(commission), participant_id, scope, kind, max(0, offset))
 
 
 @mcp.tool()
@@ -2294,7 +2346,7 @@ REST = {
     "bank_draw": (op_bank_draw, True), "bank_status": (op_bank_status, True), "bank_close": (op_bank_close, True),
     "search_theorems": (search_theorems, True), "search_history": (search_history, True),
     "existing": (existing, True),
-    "landscape": (landscape, True), "development": (development, True),
+    "opening_leads": (opening_leads, True), "landscape": (landscape, True), "development": (development, True),
     "first_reading": (first_reading, True), "review_declaration": (review_declaration, True),
     "sweep_candidates": (sweep_candidates, False), "sweep_mark": (sweep_mark, False),
     "inspect_experimental": (inspect_experimental, True),

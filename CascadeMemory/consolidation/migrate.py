@@ -868,11 +868,11 @@ def digests(dump):
     return out
 
 
-def facts(dump):
+def facts(dump, an=None):
     """(file, name) -> the facts a withdrawal rests on, for every research declaration: canonical digest, statement
     and value digests (a changed proof changes the value), attributes, and instance status."""
     import families
-    an = families.Analysis(dump)
+    an = an or families.Analysis(dump)
     out = {}
     for d in an.pop.decls:
         if an.pop.tier[d["unit"]] != "research":
@@ -892,6 +892,22 @@ def basis_digest(fx, names, tools, build_id):
     body = json.dumps({"facts": [[f, n, fx.get((f, n))] for f, n in names], "shadows": shadows,
                        "tools": tools, "build": build_id}, sort_keys=True)
     return hashlib.sha256(body.encode()).hexdigest()
+
+
+BASIS_TOOLS = ("migrate.py", "tree.py", "families.py", "finder.py")
+
+
+def basis_now(basis, fx, build_id):
+    """Whether what a withdrawal rests on is as it was: (True, None), (False, what changed), or (None, why it cannot
+    be told)."""
+    if not (basis or {}).get("digest"):
+        return None, "recorded without the inputs it rested on"
+    tools = {n: tree.file_sha(HERE / n) for n in BASIS_TOOLS}
+    if basis["digest"] == basis_digest(fx(), [tuple(x) for x in basis.get("names", [])], tools, build_id):
+        return True, None
+    why = [w for w, same in (("the foundation build", basis.get("build") == build_id),
+                             ("the engine", basis.get("tools") == tools)) if not same]
+    return False, " and ".join(why) + " changed" if why else "a declaration it rested on changed"
 
 
 def all_messages(rel, setup, out, timeout=900):

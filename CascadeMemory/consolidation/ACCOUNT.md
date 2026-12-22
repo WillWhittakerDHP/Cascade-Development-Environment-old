@@ -7,12 +7,12 @@ declarations are not counted. Regenerate with `finder.py dump && account.py repo
 
 | | before | now | change |
 |---|---:|---:|---:|
-| Lean files in the tree | 831 | 731 | -100 |
-| lines | 250229 | 155395 | -94834 |
+| Lean files in the tree | 831 | 732 | -99 |
+| lines | 250229 | 155410 | -94819 |
 | written declarations, in the files that compiled before (kept or removed) | 16936 | 14957 | -1979 |
-| written declarations, in 45 files that compile only now | — | 824 | |
+| written declarations, in 46 files that compile only now | — | 825 | |
 | digests carried by several declarations (a duplicate still to settle or a recorded coincidence) | 1215 | 120 | -1095 |
-| files that compile | 753 of 831 | 731 of 731 | |
+| files that compile | 753 of 831 | 732 of 732 | |
 
 Declarations by kind:
 
@@ -23,7 +23,7 @@ Declarations by kind:
 | inductive | 217 | 181 | -36 |
 | instance | 176 | 133 | -43 |
 | opaque | 6 | 3 | -3 |
-| structure | 118 | 89 | -29 |
+| structure | 118 | 90 | -28 |
 | theorem | 10833 | 10457 | -376 |
 
 Files that compiled before and do not now: 5 (History/Research/B1B90/CriticProbe.lean, History/W/scratch/Closeout265.lean, Tooling/Deps.lean, Tooling/ReceiptDemo.lean, Tooling/Sweep.lean).
@@ -34,7 +34,7 @@ kept but not counted in the tree now. Files and names are compared through the r
 (`ledger/relocations.jsonl`): a moved file or a renamed declaration is the same file or name, not a removal.
 
 Names: 1613 names declared before are declared nowhere now; 494 more are declared in fewer
-files than before (copies under one name merged); 989 names are new (a characterization restated
+files than before (copies under one name merged); 990 names are new (a characterization restated
 against a survivor, or a renamed declaration). A deleted name is still written in 18
 places in compiling files and 0 only in files that do not compile
 (`account.names.json`, `still_written`).

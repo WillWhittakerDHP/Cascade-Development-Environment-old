@@ -183,6 +183,16 @@ try:
         except Exception as e:  # noqa: BLE001
             return f"{type(e).__name__}: {e}"
     ok(asyncio.run(tool("landscape", commission="CT-10")) == REV, "a corpus tool reads the pinned revision")
+    from cascade_gateway import consolidation as CO
+
+    async def ask():
+        await TR.gate("existing", {"commission": "CT-10"})
+        try:
+            return CO.for_name("Cascade.Relational.comp") or await CO.ask("name", ["--", "Cascade.Relational.comp"])
+        except Exception as e:  # noqa: BLE001
+            return str(e)
+    r = asyncio.run(ask())
+    ok("not read in its place" in r, "without its edition, not the committed index either", r)
     ok(asyncio.run(tool("landscape", commission="CE-90")) is None and asyncio.run(tool("landscape", commission="CT-01")) is None,
        "other commissions are not pinned")
     for name, more in (("sweep_candidates", {}), ("research_on", {}), ("library_register", {}), ("bank_draw", {}),

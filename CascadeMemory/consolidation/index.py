@@ -270,6 +270,33 @@ def build(a):
                 continue
         mapping.append(r)
 
+    # merges tried and withdrawn: what happened, whether both declarations still stand (under their present names),
+    # and whether what the failure rested on is as it was
+    import migrate
+    tried_all, tried, fx = read_json(data / "account" / "withdrawals.json", []), [], []
+    forward = migrate.forward({n for r in tried_all for n in (r["old"], r.get("survivor")) if n})
+
+    def facts_now():
+        if not fx:
+            fx.append(migrate.facts(dump, an))
+        return fx[0]
+    for r in tried_all:
+        old, surv = forward[r["old"]], forward.get(r.get("survivor"))
+        same, why = migrate.basis_now(r.get("basis"), facts_now, pop.index["foundation"])
+        a_rows, b_rows = table.get(old, []), table.get(surv, [])
+        row = {"name": old, "into": surv, "recorded_as": [r["old"], r.get("survivor")], "file": r.get("file"),
+               "ledger": r["ledger"], "family": r.get("family"), "reason": r.get("error"),
+               "attribution": r.get("kind"), "declaration": r.get("declaration"), "predecessor": r.get("predecessor"),
+               "both_stand": bool(a_rows and b_rows),
+               "same_digest": bool({x[4] for x in a_rows} & {x[4] for x in b_rows}),
+               "inputs_unchanged": same, "inputs_note": why}
+        if row["recorded_as"] == [old, surv]:
+            del row["recorded_as"]
+        row = {k: v for k, v in row.items() if v is not None or k == "inputs_unchanged"}
+        if row.get("file") in held_files or not clean(dumps(row)):
+            continue
+        tried.append(row)
+
     # what each deleted declaration last was: carried from the index this build replaces, so that a file which
     # writes a consolidated declaration out again is answered with its survivor
     earlier = earlier_digests(tree.INDEX, {"foundation": pop.index["foundation"], "lean": pop.index["lean"],
@@ -294,6 +321,8 @@ def build(a):
     files += shard([(f["id"], f) for f in fams], "families", out, lambda c: "{" + ",\n".join(c) + "}")
     (out / "survivors.json").write_text("[" + ",\n".join(dumps(r) for r in mapping) + "]\n", encoding="utf-8")
     files.append("survivors.json")
+    (out / "withdrawals.json").write_text("[" + ",\n".join(dumps(r) for r in tried) + "]\n", encoding="utf-8")
+    files.append("withdrawals.json")
 
     account = read_json(data / "account" / "account.json") or {}
     coverage = read_json(data / "families" / "coverage.json") or {}
@@ -327,11 +356,14 @@ def build(a):
             "account_sha256": sha_file(data / "account" / "account.json") if account else None,
         },
         "tools": tool_hashes(),
+        "not_compiled": sorted(r["file"] for r in pop.index["units"].values()
+                               if r["state"] != "ok" and r.get("file") and r["file"] not in held_files),
         "counts": {
             "units": unit_states, "units_indexed": sum(1 for u in units if u),
             "declarations": counts["declarations"], "written_declarations": counts["written"],
             "families": len(fams), "families_by_class_and_standing": by_status,
             "deleted_names_with_survivor": len(mapping), "deleted_names_with_their_last_digest": carried,
+            "merges_withdrawn": len(tried), "merges_withdrawn_both_stand": sum(r["both_stand"] for r in tried),
         },
         "left_out": {
             "applied": not a.include_unpublished,
@@ -407,7 +439,11 @@ def report(meta, fams):
          f"- Units read: " + ", ".join(f"{k} {v}" for k, v in sorted(c["units"].items())) + ".",
          f"- Declarations indexed: {c['declarations']} ({c['written_declarations']} written by someone; the rest are "
          "generated constants of the foundation, kept so that a new file's digests can be computed).",
-         f"- Families: {c['families']}. Deleted names with a named survivor: {c['deleted_names_with_survivor']}."]
+         f"- Families: {c['families']}. Deleted names with a named survivor: {c['deleted_names_with_survivor']}.",
+         f"- Merges tried and withdrawn, with the reason recorded: {c['merges_withdrawn']}; both declarations still "
+         f"stand in {c['merges_withdrawn_both_stand']} (`existing.py name`).",
+         f"- Files that do not compile, so nothing they declare is indexed: "
+         + (", ".join(f"`{f}`" for f in meta["not_compiled"]) or "none") + "."]
     if lo["applied"]:
         L.append(f"- Left out: {lo['units']} units ({lo['declarations']} declarations, {lo['written_declarations']} "
                  f"written) that reached the tree only from unpublished Lab workspaces; {lo['families_dropped']} "

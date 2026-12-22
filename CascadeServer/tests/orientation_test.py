@@ -46,7 +46,15 @@ def row(name, kind="theorem", refs=(), proof=(), closure="a", gloss="b", **kw):
             "digests": {"statement": hashlib.md5(name.encode()).hexdigest(), "closure": closure * 32, "gloss": gloss * 32}, **kw}
 
 
-def serve(key, rows, wanted=None):
+def lead(kind, text, names, key, score=1.0, area="Pan"):
+    return {"kind": kind, "names": names, "files": [f"CascadeMemory/{area}/Basic.lean"], "text": text, "score": score, "key": key}
+
+
+LEADS = [lead("import", "Pan imports Stove", [], "i1"), lead("family", "pot = kettle", ["Cascade.Pan.Pot"], "f1"),
+         lead("names", "pot, kettle", ["Cascade.Pan.Pot"], "n1"), lead("family", "heats = warms", ["Cascade.Stove.heats"], "f2", area="Stove")]
+
+
+def serve(key, rows, wanted=None, leads=LEADS):
     """Publish an edition of these rows and point `current` at it, as the refresh does."""
     d = T / "corpus/editions" / key
     (d / "facts").mkdir(parents=True)
@@ -56,6 +64,8 @@ def serve(key, rows, wanted=None):
     (d / "facts/FACTS.json").write_text(json.dumps(
         {"schema": F.SCHEMA, "files": {n: hashlib.sha256(t.encode()).hexdigest() for n, t in raw.items()}}))
     views.build(d / "facts", d / "views", log=lambda *_: None)
+    (d / "leads").mkdir()
+    (d / "leads/leads.json").write_text(json.dumps({"leads": leads}))
     (d / "EDITION.json").write_text(json.dumps({"schema": ED.SCHEMA, "revision": f"rev-{key}", "foundation_build": "B",
                                                 "built_at": "2026-12-22T00:00:00Z"}))
     (T / "corpus/wanted.json").write_text(json.dumps({"key": key}))
@@ -80,11 +90,13 @@ async def call(tool, **args):
         return f"REFUSED {e}"
     out = getattr(res, "structured_content", None)
     if out is None:                     # a tool without an output schema answers with its JSON as text
-        text = "".join(getattr(c, "text", "") for c in res.content)
+        texts = [getattr(c, "text", "") for c in res.content]
         try:
-            out = json.loads(text)
+            out = json.loads(texts[0])
+            for t in texts[1:]:             # opening leads come as a block of their own
+                out.update(json.loads(t))
         except ValueError:
-            out = text
+            out = "".join(texts)
     return f"REFUSED {out}" if getattr(res, "is_error", False) else out
 
 
@@ -191,6 +203,37 @@ async def main():
     ok("REFUSED" in str(await call("review_declaration", declarations=[dig], **rev)), "the older version is not judged unawares")
     r = await call("review_declaration", declarations=[dig], older_scope=True, **rev)
     ok("review_id" in r, "but can be, when the reviewer says so", r)
+
+    # opening leads: beside a specialist's first answer, whatever it calls, and afterwards only what is new
+    async def issue(role, **kw):
+        return (await call("participant_issue", role=role, **{**who, **kw}))["participant_id"]
+    arch = await issue("architect", purpose="how Cascade.Pan.Basic is built")
+    r = await call("lab_status", participant_id=arch, **who)
+    g = r.get("opening_leads") or {}
+    ok(g.get("leads") == ["pot = kettle", "Pan imports Stove"] and g["from"]["revision"] == "rev-four" and g["scope"] == ["Cascade.Pan.Basic"],
+       "an architect starts with its leads, in the scope its purpose names, stamped", r)
+    ok("opening_leads" not in await call("landscape", participant_id=arch, **who), "once")
+    ok("unchanged" in await call("opening_leads", participant_id=arch, **who), "asked again, the same scope has nothing new")
+    r = await call("opening_leads", participant_id=arch, scope=["Pan", "Stove", "Cascade.Nowhere"], **who)
+    ok(r["leads"] == ["heats = warms"] and r["not_in_the_corpus"] == ["Cascade.Nowhere"], "a wider scope gives what it adds", r)
+    serve("five", changed, leads=LEADS + [lead("not_compiled", "Pan does not compile", [], "c1")])
+    r = await call("opening_leads", participant_id=arch, **who)
+    ok(r["leads"] == ["Pan does not compile"], "a new revision, what changed", r)
+    r = await call("opening_leads", participant_id=arch, kind="family", scope=[], **who)
+    ok(r["family"] == ["heats = warms", "pot = kettle"], "one kind in full, told or not", r)
+    lex = await issue("lexicographer")
+    r = await call("search_theorems", query="pot", match="words", participant_id=lex, **who)
+    ok(r["opening_leads"]["leads"] == ["pot, kettle"] and r["opening_leads"]["scope"] == "the whole corpus" and r["results"],
+       "a lexicographer gets its own kinds, with any call", r)
+    for kw in ({"purpose": "JUDGE the proposed replacement"}, {"purpose": "look at Pan", "independent": True}):
+        j = await issue("architect", **kw)
+        r = [await call("landscape", participant_id=j, **who), await call("opening_leads", participant_id=j, **who)]
+        ok("opening_leads" not in r[0] and list(r[1]) == ["withheld"], "a juror gets none, nor how many there are", r)
+    ok("opening_leads" not in await call("landscape", participant_id=critic, **who), "other specialists get none")
+    j = await issue("architect", purpose="reads a statement")
+    await call("first_reading", declaration="Cascade.Pan.holds", participant_id=j, **who)
+    ok("opening_leads" not in await call("lab_status", participant_id=j, **who), "nor does anyone during a first reading")
+    ok("REFUSED" in str(await call("opening_leads", participant_id="architect-99", **who)), "an id nobody issued is refused")
 
 
 asyncio.run(main())

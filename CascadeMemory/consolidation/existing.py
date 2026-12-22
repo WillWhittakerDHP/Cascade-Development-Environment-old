@@ -32,6 +32,10 @@ by `index.py build` and pinned to a tree revision and a foundation build: every 
 The Lab shows the END of what a script prints.  A long `file` answer therefore repeats its totals, the indexed
 revision and the pointer below in a last block, `totals`; `file --summary` is short enough to arrive whole.
 
+Withdrawn merges.  `merges_withdrawn` gives each merge of the declaration that the engine tried and took back:
+the reason recorded, whether both declarations still stand, and whether what the failure rested on is unchanged
+(`inputs_unchanged`: false reopens it, null means the record kept no inputs to compare).
+
 What an answer means.  `copies` are declarations with the same canonical digest: the same construction or
 statement once Cascade constants are named by what they are rather than by what they are called.  A family adds
 what a compiled theorem relates (a proved equivalence, an alias) and lower-ranked leads (a loose copy, a
@@ -73,6 +77,7 @@ def after_a_change(target):
     return f"consolidate.py plan {target} — read-only: what stands, what would merge, what `apply` would do; {ROUTINE}"
 
 
+WITHDRAWN_SHOWN = 8
 LEAD_CLASSES = ("definitional_copy_loose", "relabelled_type", "converse_implications", "half_of_iff",
                 "duplicate_statement_swapped", "duplicate_statement_loose", "duplicate_statement_reordered",
                 "special_case")
@@ -85,6 +90,7 @@ class Index:
         self.path = pathlib.Path(path).resolve() if path else tree.INDEX
         self.meta = IX.load_meta(self.path)
         self._decls = self._fams = self._by_digest = self._by_loose = self._fam_of = self._survivors = self._gone = None
+        self._withdrawn = None
         self.units = IX.read_json(self.path / "units.json")["units"]
 
     def _files(self, prefix):
@@ -121,6 +127,15 @@ class Index:
             for r in IX.read_json(self.path / "survivors.json", []):
                 self._survivors.setdefault(r["old"], []).append(r)
         return self._survivors
+
+    def withdrawn(self, name):
+        """Merges of this declaration, or into it, that were tried and withdrawn."""
+        if self._withdrawn is None:
+            self._withdrawn = {}
+            for r in IX.read_json(self.path / "withdrawals.json", []):
+                for n in {r["name"], r.get("into")} - {None}:
+                    self._withdrawn.setdefault(n, []).append(r)
+        return self._withdrawn.get(name, [])
 
     def by_digest(self, digest, loose=False):
         if self._by_digest is None:
@@ -159,6 +174,8 @@ class Index:
             h["not_indexed"] = (f"{lo['units']} units ({lo['written_declarations']} written declarations) that reached "
                                 "the tree only from unpublished Lab workspaces are left out: a copy held only there "
                                 "is not reported")
+        if self.meta.get("not_compiled"):
+            h["not_compiled"] = self.meta["not_compiled"]
         if not (tree.REPO / s["tree_root"]).is_dir():
             h["tree_not_in_this_checkout"] = ("the indexed tree is a candidate this checkout does not hold: read its "
                                               "files in a workspace made from the revision above "
@@ -199,6 +216,11 @@ def answer_for(ix, name, row, callers=False):
     out = dict(here, copies=copies, families=fams)
     if loose:
         out["loose_copies"] = loose
+    tried = ix.withdrawn(PRIVATE.sub("", name)) or ix.withdrawn(name)
+    if tried:
+        out["merges_withdrawn"] = tried[:WITHDRAWN_SHOWN]
+        if len(tried) > WITHDRAWN_SHOWN:
+            out["merges_withdrawn_more"] = len(tried) - WITHDRAWN_SHOWN
     return out
 
 
@@ -232,6 +254,12 @@ def cmd_name(a, ix):
     if not rows and not gone:
         out["note"] = ("not in the index: a name of Mathlib or Lean, a declaration of a unit that did not compile, or "
                        "Lean written after the indexed revision. `existing.py file PATH` reads a file directly.")
+        out["not_searched"] = {
+            "files_that_do_not_compile": ix.meta.get("not_compiled", []),
+            "unpublished_units_left_out": ix.meta["left_out"].get("units", 0),
+            "later_than": ix.meta["source"]["revision"],
+            "meaning": "this name was not found in what is indexed; that says nothing about whether the mathematics "
+                       "exists under another name or in what is listed here"}
     print(json.dumps(out, indent=1, ensure_ascii=False))
     return 0
 
@@ -473,6 +501,44 @@ def cmd_file(a, ix):
         shutil.rmtree(stage, ignore_errors=True)
 
 
+def cmd_compiled(a, ix):
+    """What a finished check asks (CascadeServer/sandbox/elab.py): the same lookup over modules that are compiled
+    already, reduced to the declarations that are new or changed and that the index knows in another form.  The dump
+    tool comes with the edition, so nothing is compiled here."""
+    import finder
+    bad = ix.stale()
+    if bad:
+        print(json.dumps({"refused": "; ".join(bad)}))
+        return 3
+    env, paths, foundation, _ = finder.lean_setup(expect_build=os.environ.get("CASCADE_BUILD_ID"))
+    exe = pathlib.Path(a.tool)
+    stage = pathlib.Path(a.stage).resolve()
+    env["LEAN_PATH"] = os.pathsep.join([str(stage), *paths])
+    units = []
+    for m in a.module:
+        name, _, file = m.partition("=")
+        mod = pathlib.PurePosixPath(*tree.name_parts(name)).as_posix()
+        units.append({"id": "inquiry:" + mod, "tier": "research", "modpath": mod, "module": name, "file": file,
+                      "olean": str(stage / (mod + ".olean")), "state": "ok", "entry": name in a.entry})
+    with tempfile.TemporaryDirectory(prefix="leads-") as tmp:
+        found, read, _ = look_up(ix, units, env, exe, exe.parent.name, foundation, pathlib.Path(tmp) / "dump", True)
+    rows, changed = [], []
+    for r in found:
+        if any(c["name"] == r["name"] for c in r["already_exists_as"]):
+            continue                                        # it stands in the corpus exactly like this
+        changed.append(r["name"])
+        copies = r["already_exists_as"]
+        loose = [c for c in r.get("loose_copies") or [] if c["name"] != r["name"]]
+        gone = [g for g in r.get("was_consolidated_into") or [] if g.get("survivor") != r["name"]]
+        if copies or loose or gone:
+            rows.append({"name": r["name"], "kind": r["kind"], "file": r["file"], "line": (r["lines"] or [None])[0],
+                         "digest": r["digest"], "same": [[c["name"], c["file"]] for c in copies],
+                         "nearly": [[c["name"], c["file"]] for c in loose],
+                         "consolidated": [[g.get("old"), g.get("survivor")] for g in gone]})
+    print(json.dumps({"revision": ix.header()["revision"], "read": read, "changed": changed, "rows": rows}, ensure_ascii=False))
+    return 0
+
+
 FOUNDATION_PLAN = HERE / "foundation-plan.json"
 CORPUS_ROOT, FINAL_ROOT = "CascadeMemory", "Cascade"
 
@@ -583,6 +649,8 @@ def main(argv=None):
     p.add_argument("--expect-build"); p.add_argument("--allow-mismatch", action="store_true",
                                                      help="compare even though the index was built on another "
                                                           "foundation build or by other tool versions")
+    p = sub.add_parser("compiled"); p.add_argument("stage"); p.add_argument("--module", action="append", default=[])
+    p.add_argument("--entry", action="append", default=[]); p.add_argument("--tool", required=True)
     p = sub.add_parser("family"); p.add_argument("id")
     p = sub.add_parser("residuals"); p.add_argument("--class", dest="cls"); p.add_argument("--standing")
     p.add_argument("--limit", type=int, default=20); p.add_argument("--offset", type=int, default=0)
@@ -591,7 +659,7 @@ def main(argv=None):
     p.add_argument("--depth", type=int, default=2); p.add_argument("--name"); p.add_argument("--limit", type=int, default=60)
     a = ap.parse_args(argv)
     ix = Index(a.index)
-    return {"name": cmd_name, "file": cmd_file, "family": cmd_family, "residuals": cmd_residuals,
+    return {"name": cmd_name, "file": cmd_file, "compiled": cmd_compiled, "family": cmd_family, "residuals": cmd_residuals,
             "coverage": cmd_coverage, "organization": cmd_organization}[a.cmd](a, ix)
 
 
