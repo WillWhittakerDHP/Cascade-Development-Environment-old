@@ -6,8 +6,10 @@ import CascadeMemory.Histories.JointReturns.OrderedCuts
 
 Finitely many observers `i`, each recording in order every occurrence of the kinds in `A i` and nothing
 else.  `exists_merge_iff` settles two records.  For any number, `hasCommonHistory_iff`: a common history
-exists exactly when observers of a kind recorded it equally often, finitely many kinds occur, and the orders
-of the records, taken together, have no cycle.
+exists exactly when each record contains only kinds its observer watches, observers of a kind recorded it
+equally often, finitely many kinds occur, and the orders of the records, taken together, have no cycle.
+For finitely many observers this is close to a known fact about traces (Duboc 1986, as restated in
+arXiv:2607.08841, Proposition 15).
 
 **When is agreement in small groups enough?**  Join two kinds when some observer watches both
 (`Together`).  Agreement in pairs always gives a common history exactly when this graph has no induced cycle
@@ -284,9 +286,9 @@ private theorem agree_of_count (hu : RecordsWithin A u)
     rw [before_proj (hu i _ m2.1) (hu i _ m1.1)] at h2
     exact hc p ((Relation.TransGen.single ⟨i, h1⟩).tail ⟨j, h2⟩)
 
-/-- **When records have a common history.**  Each contains only kinds its observer watches, finitely many
-kinds occur, observers of a kind recorded it equally often, and the orders of the records, taken together,
-have no cycle.  There may be infinitely many observers. -/
+/-- **When records have a common history.**  Exactly when each contains only kinds its observer watches,
+finitely many kinds occur, observers of a kind recorded it equally often, and the orders of the records,
+taken together, have no cycle.  There may be infinitely many observers. -/
 theorem hasCommonHistory_iff : HasCommonHistory A u Set.univ ↔
     RecordsWithin A u ∧ {x | ∃ i, x ∈ u i}.Finite ∧
     (∀ i j x, A i x → A j x → (u i).count x = (u j).count x) ∧

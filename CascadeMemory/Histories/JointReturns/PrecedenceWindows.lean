@@ -13,7 +13,9 @@ tables:
   satisfies the join dependency;
 * `possiblePairsSuffice_iff_glue`: possible records that agree in pairs always combine exactly when it glues.
 
-So the shape of the windows decides both: `jd_orders_iff` and `glue_orders_iff`.  For the windows of
+For finitely many observers the shape of the windows therefore decides both for this class: `jd_orders_iff`
+and `glue_orders_iff`.  That running intersection is needed for gluing is special to it: the class
+`Form.Glue.Windows.JoinDependency.Triangle.diag` glues without it (`diag_glue`, `not_running`).  For the windows of
 `PossibleRecords.Examples.FourRecords` the join dependency holds and gluing fails (`jd_not_glue`).
 -/
 
@@ -172,10 +174,23 @@ theorem jd_orders_iff [Finite ι] : JD (orders L) (window A) ↔
       ∃ i, A i x ∧ A i y ∧ A i z :=
   pairs_suffice_iff_jd.symm.trans pairwise_suffices_iff
 
-/-- The orders of histories glue exactly when the observers can be ordered with running intersection. -/
+omit [DecidableEq L] [∀ i, DecidablePred (A i)] in
+/-- The windows have running intersection exactly when the sets of watched kinds do. -/
+theorem runningIntersection_window_iff {n : ℕ} (σ : Fin n → ι) :
+    RunningIntersection (fun k => window A (σ k)) ↔ RunningIntersection fun k => watched A (σ k) := by
+  constructor
+  · intro h k hk
+    obtain ⟨m, hm, H⟩ := h k hk
+    exact ⟨m, hm, fun x hx ⟨j, hj, hjx⟩ => (H ((x, 0), (x, 0)) ⟨hx, hx⟩ ⟨j, hj, hjx, hjx⟩).1⟩
+  · intro h k hk
+    obtain ⟨m, hm, H⟩ := h k hk
+    exact ⟨m, hm, fun p hp ⟨j, hj, hjp⟩ => ⟨H _ hp.1 ⟨j, hj, hjp.1⟩, H _ hp.2 ⟨j, hj, hjp.2⟩⟩⟩
+
+/-- The orders of histories glue exactly when the windows can be ordered with running intersection. -/
 theorem glue_orders_iff [Finite ι] : Glue (orders L) (window A) ↔
-    ∃ (n : ℕ) (σ : Fin n ≃ ι), RunningIntersection fun k => watched A (σ k) :=
-  possiblePairsSuffice_iff_glue.symm.trans possiblePairsSuffice_iff_exists_order
+    ∃ (n : ℕ) (σ : Fin n ≃ ι), RunningIntersection fun k => window A (σ k) := by
+  simp only [runningIntersection_window_iff]
+  exact possiblePairsSuffice_iff_glue.symm.trans possiblePairsSuffice_iff_exists_order
 
 end
 

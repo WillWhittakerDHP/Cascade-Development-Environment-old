@@ -24,8 +24,8 @@ each shares with the earlier ones only kinds watched by a single earlier one: ru
 Necessity is proved with infinite sets of possible records; whether the condition is still needed when every
 `R i` is finite is not proved here.
 
-This asks more of the observers than `pairwise_suffices_iff`, where each record is known:
-`Examples.FourRecords` satisfies that criterion and fails this one, with two possible records each.  With
+This asks more of the observers than `pairwise_suffices_iff`, where each record is known
+(`PossiblePairsSuffice.known`): `Examples.FourRecords` satisfies that criterion and fails this one, with two possible records each.  With
 three observers the two agree (`Examples.possiblePairsSuffice_three`).
 -/
 
@@ -469,6 +469,17 @@ theorem possiblePairsSuffice_of_hub [Finite ι] (k : ι)
   have := hk _ _ (fun e => hj.ne' (congrArg Fin.val (Equiv.injective _ e))) x hx hjx
   simpa using this
 
+/-- If possible records that agree in pairs always combine, then known records that agree in pairs always
+have a common history. -/
+theorem PossiblePairsSuffice.known (h : PossiblePairsSuffice A) :
+    ∀ u, RecordsWithin A u → PairwiseAgree A u → HasCommonHistory A u Set.univ := by
+  intro u hu ha
+  rcases isEmpty_or_nonempty ι with _ | ⟨⟨i⟩⟩
+  · exact ⟨[], fun j => isEmptyElim j⟩
+  · obtain ⟨w, -, hw⟩ := h (fun i => {u i}) (by rintro i _ rfl; exact hu i)
+      (by rintro i j _ rfl; exact ⟨_, rfl, ha i j⟩) i _ rfl
+    exact ⟨w, fun j _ => hw j⟩
+
 end Characterization
 
 /-! ## Small arrangements -/
@@ -516,11 +527,12 @@ theorem possiblePairsSuffice_triangle_with_witness :
     PossiblePairsSuffice (fun (i : Option (Fin 3)) (x : Fin 3) => ∀ j ∈ i, x ≠ j) :=
   possiblePairsSuffice_of_hub none fun _ _ _ _ _ _ => by simp
 
-/-- With three observers, possible records combine whenever records that agree in pairs have a common history:
+/-- With three observers, possible records that agree in pairs always combine exactly when known ones do:
 some observer watches everything the other two share. -/
-theorem possiblePairsSuffice_three {A : Fin 3 → L → Prop} [∀ i, DecidablePred (A i)]
-    (h : ∀ u, RecordsWithin A u → PairwiseAgree A u → HasCommonHistory A u Set.univ) :
-    PossiblePairsSuffice A := by
+theorem possiblePairsSuffice_three {A : Fin 3 → L → Prop} [∀ i, DecidablePred (A i)] :
+    PossiblePairsSuffice A ↔
+      ∀ u, RecordsWithin A u → PairwiseAgree A u → HasCommonHistory A u Set.univ := by
+  refine ⟨PossiblePairsSuffice.known, fun h => ?_⟩
   have hm : ∃ m a b : Fin 3, (∀ i, i = m ∨ i = a ∨ i = b) ∧ ∀ x, A a x → A b x → A m x := by
     by_contra hcon
     push Not at hcon
