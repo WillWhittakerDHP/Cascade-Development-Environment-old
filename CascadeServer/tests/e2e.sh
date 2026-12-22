@@ -204,8 +204,11 @@ deps)
   ok $? "shape search over the served index, labelled"
   # Structural search (CASCADE-STRUCT-1): a Loogle-style pattern over the build's own statements, and a declaration's
   # structural relations (1.0.1: zoom_exact_via_exchange restates Abstraction.zoom_exact with binders reordered)
-  api search_theorems '{"query":"Relation.ReflTransGen ?E ?a ?b","match":"pattern","limit":50}' | jqok 'd["ok"] and d["result"]["match"] == "pattern" and d["result"]["count"] > 0 and any(r["corpus"].startswith("adopted:") for r in d["result"]["results"]) and all(r["corpus"].startswith(("adopted:", "experimental:")) and (r["corpus"].startswith("adopted:") or "self-reported" in r["provenance"]) for r in d["result"]["results"]) and "never a finding" in d["result"]["note"] and "experimental_index" in d["result"]'
-  ok $? "structural pattern search over Cascade's own statements (experimental rows labelled)"
+  # The whole corpus is searched unless the adopted build is named, which adds the experimental index
+  api search_theorems '{"query":"Relation.ReflTransGen ?E ?a ?b","match":"pattern","limit":50}' | jqok 'd["ok"] and d["result"]["match"] == "pattern" and d["result"]["population"]["name"] == "current" and {r["corpus"].split(":")[0] for r in d["result"]["results"]} >= {"adopted", "research"} and all(r["corpus"].startswith(("adopted:", "research:", "maintained:")) for r in d["result"]["results"]) and "never a finding" in d["result"]["note"]'
+  ok $? "structural pattern search over the whole corpus, each row labelled"
+  api search_theorems '{"query":"Relation.ReflTransGen ?E ?a ?b","match":"pattern","limit":50,"population":"adopted"}' | jqok 'd["ok"] and d["result"]["match"] == "pattern" and d["result"]["count"] > 0 and any(r["corpus"].startswith("adopted:") for r in d["result"]["results"]) and all(r["corpus"].startswith(("adopted:", "experimental:")) and (r["corpus"].startswith("adopted:") or "self-reported" in r["provenance"]) for r in d["result"]["results"]) and "never a finding" in d["result"]["note"] and "experimental_index" in d["result"]'
+  ok $? "structural pattern search over the adopted build (experimental rows labelled)"
   api search_theorems '{"query":"Cascade.Abstraction.zoom_exact","match":"related","limit":50}' | jqok 'd["ok"] and set(d["result"]["counts"]) == {"same_statement","equivalent","generalizations","specializations"} and "unused_binders" in d["result"]'
   ok $? "structural relations of a declaration"
   # The sweep store (CASCADE-SWEEP-1): state="all" lists without marking anything presented
