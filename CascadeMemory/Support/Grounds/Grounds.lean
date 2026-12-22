@@ -25,7 +25,9 @@ is the release's `Cascade.Support.fam base prem S`.
 
 * T1: `T_sdiff`, `T_pieces_disjoint`, `T_pieces_subset`, `T_ssubset_iff`, `T_sdiff_needs_nonempty`,
   `compl_exImg`, `T_sdiff_of_up_empty`, `newly_settled_negative`.
-* T2: `Dset`, `D`; (a) `mem_up_fam_iff`, `mem_up_fam_iff_excludes`, `Dset_eq_excludes`,
+* T2: `Dset`, `D`, which are the withdrawal development's `Warranting` and `Resolving` cut down to a
+  catalogue (`Dset_eq_cut_warranting`, `D_eq_cut_resolving`; `grounds_cut` and `minComplete_cut` say
+  the cut loses nothing); (a) `mem_up_fam_iff`, `mem_up_fam_iff_excludes`, `Dset_eq_excludes`,
   `mem_min_Dset_iff_isSupport`; (b) `Dset_upward`, `D_upward`; (c) `Min_D_subset`;
   (d) `Min_D_subset_Min_union`, `Min_D_eq_of_minComplete`, `Min_D_eq_of_minComplete_each`,
   with `Min_D_eq_needs_hyp`, `each_not_D`, `D_not_each` (the two hypotheses are independent and one
@@ -183,6 +185,38 @@ theorem mem_D_iff_nonempty {S : Set P'} :
     S ∈ D R base prem C ↔ S ⊆ C ∧ (up R (fam base prem S)).Nonempty :=
   ⟨fun h => let ⟨a, hS, ha⟩ := mem_D.1 h; ⟨hS, a, ha⟩,
    fun ⟨hS, a, ha⟩ => mem_D.2 ⟨a, hS, ha⟩⟩
+
+/-- `Dset a` is the warranting family of `a` cut down to the catalogue. -/
+theorem Dset_eq_cut_warranting (a : A) :
+    Dset R base prem C a = {S | S ⊆ C ∧ S ∈ Cascade.Withdrawal.Warranting R base prem a} := rfl
+
+/-- `D` is the resolving family cut down to the catalogue. -/
+theorem D_eq_cut_resolving :
+    D R base prem C = {S | S ⊆ C ∧ S ∈ Cascade.Withdrawal.Resolving R base prem} := by
+  ext S
+  rw [mem_D_iff_nonempty]
+  exact Iff.rfl
+
+/-- Cutting a family down to a catalogue does not change its grounds inside the catalogue. -/
+theorem grounds_cut (U : Set (Set P')) (C : Set P') :
+    Grounds {S | S ⊆ C ∧ S ∈ U} C = Grounds U C := by
+  ext S
+  constructor
+  · rintro ⟨hSC, ⟨-, hS⟩, hmin⟩
+    exact ⟨hSC, hS, fun T hT hTU => hmin T hT ⟨hT.subset.trans hSC, hTU⟩⟩
+  · rintro ⟨hSC, hS, hmin⟩
+    exact ⟨hSC, ⟨hSC, hS⟩, fun T hT hTU => hmin T hT hTU.2⟩
+
+/-- Nor does it change minimal-ground completeness on the catalogue. -/
+theorem minComplete_cut (U : Set (Set P')) (C : Set P') :
+    MinComplete {S | S ⊆ C ∧ S ∈ U} C ↔ MinComplete U C := by
+  constructor
+  · intro h T hT hTU
+    obtain ⟨S, hST, ⟨-, hS⟩, hmin⟩ := h T hT ⟨hT, hTU⟩
+    exact ⟨S, hST, hS, fun V hV hVU => hmin V hV ⟨(hV.subset.trans hST).trans hT, hVU⟩⟩
+  · intro h T hT hTU
+    obtain ⟨S, hST, hS, hmin⟩ := h T hT hTU.2
+    exact ⟨S, hST, ⟨hST.trans hT, hS⟩, fun V hV hVU => hmin V hV hVU.2⟩
 
 variable (R base prem) in
 /-- **T2(a).** Exclusion equivalence. -/

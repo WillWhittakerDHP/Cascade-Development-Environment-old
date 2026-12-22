@@ -244,7 +244,7 @@
     "any-answer",
     "infinite"
    ],
-   "note": "Its criterion is `resolution_survives_iff` (statement identity checked in bridges/B007Bridge.lean, outside the corpus build) with finite case `resolution_survives_iff_finite`; its failure beyond completeness is shown on the same family of infinite sets (`survives_fails_infinite`) and for a demand by `responses_complete_resolution_not` instead of the inherited Uinf demand. Its `minDset_eq_needs_minComplete` is described, without Lean here, in labelled-grounds-need-response-completeness."
+   "note": "Its criterion is `resolution_survives_iff` (statement identity checked in bridges/B007Bridge.lean at 60086f4f, outside the corpus build; the demand-level form stands as `Cascade.Support.Grounds.Limits.Withdrawal.withdraw_resolves_iff_of_minComplete`) with finite case `resolution_survives_iff_finite`; its failure beyond completeness is shown on the same family of infinite sets (`survives_fails_infinite`) and for a demand by `responses_complete_resolution_not` instead of the inherited Uinf demand. Its `minDset_eq_needs_minComplete` is described, without Lean here, in labelled-grounds-need-response-completeness."
   },
   "w8fn3cey": {
    "disposition": "partly",
@@ -473,7 +473,7 @@
    "by": [
     "resolution_survives_iff"
    ],
-   "note": "Inherited (exp:a3d42b5b, Research/B007/CriticGroundsReview.lean:33). bridges/B007Bridge.lean proves the inherited statement from `resolution_survives_iff` and carries a SameStatement check; that file is checked in a bridge tree, not in the corpus build."
+   "note": "Inherited (exp:a3d42b5b, Research/B007/CriticGroundsReview.lean:33). bridges/B007Bridge.lean at 60086f4f proved the inherited statement from `resolution_survives_iff` with a SameStatement check, in a bridge tree outside the corpus build; the statement now stands in the corpus as `Cascade.Support.Grounds.Limits.Withdrawal.withdraw_resolves_iff_of_minComplete`."
   },
   "CascadeResearch.Revision.exclusion_survives_iff": {
    "how": "generalized, compared by reading",

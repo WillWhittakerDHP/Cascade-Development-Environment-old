@@ -28,24 +28,6 @@
   "Cascade.Support.Infinite.relevant_fails",
   "Cascade.Support.Infinite.no_support"
  ],
- "bridges": [
-  {
-   "name": "b007",
-   "file": "CascadeMemory/bridges/B007Bridge.lean",
-   "base": "exp:a3d42b5b430077971d14888c7a4cb1d9cbea367a",
-   "inherited": [
-    "Research/B007/CriticGroundsReview.lean",
-    "Research/B006/CriticGrounds.lean",
-    "Research/B006/Grounds.lean",
-    "Research/B005/MeetFutures.lean",
-    "Research/B005/WithdrawalSurvival.lean",
-    "Research/B005/RestrictionFutures.lean",
-    "Research/B004/OverlapResolution.lean"
-   ],
-   "shows": "The B005 to B007 vocabulary (IsMinU, Min, MinComplete, Compact) is the corpus vocabulary by definition; B006's D is the corpus Resolving cut down to a catalogue; B007's demand-level criterion follows, with its own statement, from survives_iff.",
-   "checked": "passed on the research server, build 1.0.1+lean4.36.0-1657eb89fad5eb75, job eng-ce28-bridge-a121c6213d4a, 16 December 2026, on the corpus text of e84a00d8"
-  }
- ],
  "missing_material": [
   "Overall: no inherited card cites an archive-only (`archive:sha256…`) source and none depends on archive-only material; all 34 release declarations cited without a pin resolve in the active foundation, all 26 pins of the seed's Lean entries resolve with every path they give, and the two inherited copies in the corpus (`Inherited/B005/WithdrawalSurvival.lean`, `Inherited/RR13/Ch9Relations.lean`) are byte-identical to their pins.",
   "`ce22/SupportArchitecture.lean` at exp:8ad4a06e, the only Lean of card a27vemxb (`compactIn_of_finite_bad`, `relevant_suffice_of_compact`), is on GitHub at that pin but refused by the source index, which does not serve the `ce22/` tree.",

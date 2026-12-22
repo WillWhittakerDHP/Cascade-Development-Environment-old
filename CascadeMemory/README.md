@@ -154,11 +154,11 @@ python3 CascadeMemory/tools/selftest.py matching      what does not depend on on
 
 Run `facts` and `verify` on the workspace’s mounted ordinary build. The tool refuses a mismatched pin and records the server build ID. Compare the registry build, release, sources and facts digest across installations. The cache follows both the build and transitive local imports. Use a separate candidate check for a proposed foundation change. CI uses its verified portable installation. For deliberate independent verification only, `--portable` checks the registered source, lock and compiled build before selecting the toolchain.
 
-**Git and Lean.** For a change-limited check, run `verify all --changed REF --plan` in the Git checkout and send the named subjects to the matching workspace for verification. Check all if the workspace differs from that checkout. For an inherited bridge:
+**Git and Lean.** For a change-limited check, run `verify all --changed REF --plan` in the Git checkout and send the named subjects to the matching workspace for verification. Check all if the workspace differs from that checkout. For a bridge a subject declares in `subject.json` (none does at present):
 
-1. In the matching Git checkout run `python3 -I -B CascadeMemory/memory.py bridge withdrawal b007 --prepare-bridge /tmp/b007.json`. The command reads the full commit in the subject and prints its pin and the export digest. It needs no Lean.
-2. Transfer the exact text with `file_write` to `CascadeMemory/build/b007.json` in the workspace. Keep private evidence out of publishable paths.
-3. Use `python_script` to run `bridge withdrawal b007 --bridge-input CascadeMemory/build/b007.json --bridge-sha256 HASH` with the digest from step 1. The workspace checks bytes, pin and paths before compilation. Retain the Git pin, export digest and result together.
+1. In the matching Git checkout run `python3 -I -B CascadeMemory/memory.py bridge SUBJECT NAME --prepare-bridge /tmp/NAME.json`. The command reads the full commit in the subject and prints its pin and the export digest. It needs no Lean.
+2. Transfer the exact text with `file_write` to `CascadeMemory/build/NAME.json` in the workspace. Keep private evidence out of publishable paths.
+3. Use `python_script` to run `bridge SUBJECT NAME --bridge-input CascadeMemory/build/NAME.json --bridge-sha256 HASH` with the digest from step 1. The workspace checks bytes, pin and paths before compilation. Retain the Git pin, export digest and result together.
 
 A review records the version of the passage it examined; a review of a section covers its subsections. If the words change, or a definition changes under a statement in it, the review is reported as outrun; it is never deleted and never silently carried forward.
 
@@ -192,13 +192,12 @@ tools/selftest.py
                                path (`CascadeMemory.Form.LeafClaim.PortionFormulas`) and its declarations carry their
                                final names (`Cascade.Form.LeafClaim.PortionFormulas.LF`): `CascadeMemory.` becomes
                                `Cascade.` on adoption. `consolidation/existing.py organization` shows the areas
-History/**                     historical and reading material, kept as it was and identified for CE-40
+History/**                     the Gen 9 snapshot, kept as it was: it does not compile and nothing reads it
 Controls/*.lean                negative controls: each must fail at its guard (consolidation/negative_controls.json)
 Tooling/*.lean                 the scan commands and other Lean tooling
 Pinned/<Name>/                 outside modules that tree files import, at a verified commit; PIN.json gives the
                                repository, commit, original path and digests. History: never edited or merged onto
-Inherited/<commission>/*.lean  unchanged copies of inherited files, kept so recoveries can be checked against them
-bridges/*.lean                 checks against an inherited tree at its pin (memory.py bridge)
+Inherited/<commission>/*.lean  unchanged copies of the inherited files the subjects' statement checks import
 consolidation/                 build, find, compare and relocate (its README); the ledger of every change
 subjects/<id>/subject.json     title, modules and their roles, bridges, material that could not be reached
 subjects/<id>/account.md       the treatment (edit this)
