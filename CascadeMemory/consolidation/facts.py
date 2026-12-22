@@ -316,7 +316,7 @@ def roles(row, d, said, an, owner):
         def theorem(n):
             j = an.pop.resolve(n, unit)
             return j is not None and an.pop.decls[j]["kind"] == "theorem"
-        if i is not None and an.pop.decls[i]["kind"] == "theorem" and not any(theorem(n) for n in others):
+        if i is not None and an.pop.decls[i]["name"] != row["name"] and an.pop.decls[i]["kind"] == "theorem" and not any(theorem(n) for n in others):
             out.append("specialization")
             row["specializes"] = o
     if out:

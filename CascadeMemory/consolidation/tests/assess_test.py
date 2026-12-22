@@ -110,6 +110,18 @@ class Assess(unittest.TestCase):
         d, _ = A.judge(side(ROWS), side(ROWS), [{"bound_to": {"a": {"facts_digest": "other"}}, "kind": "rename"}])
         self.assertEqual(d["verdict"], "could not run")
 
+    def test_a_declaration_moved_by_hand_is_recorded(self):
+        b = [dict(r, name="A.h2") if r["name"] == "h" else r for r in ROWS]
+        with tempfile.TemporaryDirectory() as t:
+            path = pathlib.Path(t, "relocations.jsonl")
+            A.moved(["h=A.h2"], "it belongs upstream", "CE-39", path)
+            recorded = A.evidence_between(None, t)
+            self.assertEqual(judged(ROWS, b, recorded, cites={"h": ["x"]})["verdict"], "may be integrated")
+            other = [dict(r, value={"d": "V10", "c": ["Nat"]}) if r["name"] == "A.h2" else r for r in b]
+            self.assertIn("(M3)", json.dumps(judged(ROWS, other, recorded, cites={"h": ["x"]})))      # the entry vouches for nothing
+            with self.assertRaises(SystemExit):
+                A.moved(["h"], "no new name", None, path)
+
     def test_the_ledger_between_two_revisions(self):
         with tempfile.TemporaryDirectory() as t:
             a, b = pathlib.Path(t, "a"), pathlib.Path(t, "b")

@@ -138,6 +138,10 @@ async def main():
     r = await call("search_theorems", query="is every pot holding heat", match="words")
     ok([x["name"] for x in r["results"]][0] in ("Cascade.Pan.holds", "Cascade.Stove.heats") and r["population"]["current"],
        "word search finds declarations by the words of a question", r)
+    names, A.I.search_theorems = A.I.search_theorems, lambda *a, **k: {"results": []}      # the fixture has no build to read
+    r = await call("search_theorems", query="two zeppelins")
+    A.I.search_theorems = names
+    ok(r["results"] == [] and 'match="words"' in r.get("next", ""), "a phrase asked of names only is sent to the word search", r)
     r = await call("search_theorems", query="zeppelins", match="words")
     ok(r["results"] == [] and r["words_nothing_has"] == ["zeppelins"], "and names the words nothing has", r)
     ok("REFUSED" in str(await call("search_theorems", query="pot", match="words", population="adopted")), "it reads one population")
@@ -176,6 +180,7 @@ async def main():
        and r["from"]["current"], "who uses a research declaration", r)
     r = await call("trace_dependencies", name="Cascade.Stove.heats", transitive=True)
     ok({x["name"]: x["distance"] for x in r["uses"]} == {"Cascade.Pan.Pot": 1, "Cascade.Pan.holds": 1, "Cascade.Pan.full": 2}, "what it rests on, all the way", r)
+    ok((await A.REST["trace_dependencies"][0](name="Cascade.Pan.Pot", direction="used_by"))["answered_from"] == "corpus", "the same over REST")
     ok("Did you mean" in str(await call("trace_dependencies", name="Pan.holds")), "an unknown name is refused with its likely meaning")
 
     async def release_only(name, direction="uses", *a):

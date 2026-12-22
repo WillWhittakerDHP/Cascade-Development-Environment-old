@@ -49,6 +49,9 @@ Reading an answer:
   needs-foundation, left by the engine, pinned history, untouched, not examined.
 - For statements of the adopted build, the server's `search_theorems(match="related")` gives generalizations and
   specializations by instantiation, and `trace_dependencies` gives users; both complement this index.
+- An abbreviation is not unfolded, so two definitions that differ only in writing `Issue W` or `Set (Set W)` are not
+  paired: `RestrictionFutures.RFut` and `MeetFutures.MeetFut` are equal by `rfl` and share no family. When `file` is
+  silent on a draft that uses an abbreviation, ask again with it written out.
 - An empty answer says only what the index holds. Every answer carries the tree revision, foundation build and
   date of the index, and one line when units were left out of it.
 - The Lab returns the end of what a script prints. A long `file` answer therefore ends with a `totals` block that
@@ -352,7 +355,9 @@ It refuses a change when:
 
 Everything else is shown: other changes in meaning, uncited removals, attributes, computability, reused names. Make a rename with `relocate.py` and it records itself. Record a removal with `assess.py remove NAME --reason TEXT`.
 
-`assess.py pair --base COMMIT` runs the same check here. `judge` compares two dumps, or two files made by `compare.py pack`. What the comparison could not settle becomes a question with a key and the expertise it asks for. The key stays the same while the evidence does.
+`relocate.py` renames declarations where they stand and moves whole modules. To move one declaration into another existing module, move it by hand, build, and record it: `assess.py moved OLD=NEW --reason TEXT`. The entry only says which is which; the comparison decides whether the statement is the same, and shows a changed proof. Anything that cites the old name is then led to the new one.
+
+`assess.py pair --base COMMIT [-j N]` runs the same check here. `judge` compares two dumps, or two files made by `compare.py pack`. What the comparison could not settle becomes a question with a key and the expertise it asks for. The key stays the same while the evidence does.
 
 The server answers one thing for this check, without a token: `POST /status/cited {"names": […]}` returns those names that a record cites, and nothing about which record. Memory cards are not counted.
 

@@ -220,6 +220,8 @@ def namespaces_of(names):
 def load_rows(dump, tiers=None):
     """The dumped declarations: name, module, kind, ownership, digests, tier, file.  Reads facts version 1 and 2."""
     dump = pathlib.Path(dump)
+    if not (dump / "INDEX.json").is_file():
+        raise SystemExit(f"no reading of the corpus at {dump}: run `relocate.py dump` first (a few minutes once `tree.py build` is done)")
     index = json.loads((dump / "INDEX.json").read_text(encoding="utf-8"))
     rows, units = [], {}
     for uid, u in sorted(index.get("units", {}).items()):

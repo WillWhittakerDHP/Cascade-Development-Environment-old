@@ -4,11 +4,12 @@
     tree.py normalize              move the case-colliding top directories, then rewrite every local import to the
                                    one module name its file has in the tree (run once on the verbatim baseline)
     tree.py graph [--json FILE]    modules, local imports, unresolved names, cycles
-    tree.py build [-j N] [--only PREFIX ...] [--keep-going]
+    tree.py build [-j N] [--only PREFIX ...] [--keep-going] [--quiet]
                                    compile every module (or those under the prefixes, with what they import) into
                                    $CASCADE_CONSOLIDATION_BUILD (default .work/consolidation/build); a module is
                                    recompiled only when its text or anything it imports changed
-    tree.py status [--json FILE]   the last build: ok, failed with its first error, blocked by a failed import
+    tree.py status [--json FILE]   the last build: how many ok, failed or blocked by a failed import; each failure's first
+                                   error is in the JSON
 
 A module's name is its path under the tree root (`Research/B005/Core.lean` is `Research.B005.Core`; a directory
 that is not a Lean identifier is quoted, `COMMISSIONS.«B3-A10».histories.Justification`). One file, one name: the
