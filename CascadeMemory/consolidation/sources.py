@@ -576,7 +576,8 @@ def homes(recorded, root=ROOT, ledger=None):
 def holding(root=ROOT):
     """The holding directory, relative to `root`. It must be one the tree leaves out, or held files would be built
     and checked as organized mathematics."""
-    d = T.SETTINGS["holding"].strip("/")
+    stored = read_json(HERE / "settings.json") if (HERE / "settings.json").is_file() else {}
+    d = (stored.get("holding") or "Incoming").strip("/")
     if d + "/" not in T.layout(root).exclude:
         raise SystemExit(f"the holding directory {d}/ is not excluded from the tree at {root} (settings.json exclude)")
     return d
