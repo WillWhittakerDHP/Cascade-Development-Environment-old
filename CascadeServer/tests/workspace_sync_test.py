@@ -46,6 +46,9 @@ A, B, MINE = "CascadeMemory/Pan/A.lean", "CascadeMemory/Pan/B.lean", "CascadeMem
 pin = commit({A: "def lid := 1\n", B: "def b := 1\n", SY.SCRIPT: "# tool\n"})
 later = commit({"notes.md": "no Lean changed\n"})
 C.WS_ROOT, C.MIRROR = T / "ws", T / "mirror.git"
+# as on the server, where a deploy makes the mirror as root: git refuses another user's repository unless told to trust it
+real_git = C.git
+C.git = lambda *a, **k: real_git(*a, **{**k, "env_extra": {**(k.get("env_extra") or {}), "GIT_TEST_ASSUME_DIFFERENT_OWNER": "1"}})
 subprocess.run(["git", "clone", "-q", "--mirror", str(up), str(C.MIRROR)], check=True)
 ws, repo = "w1", T / "ws/w1/repo"
 repo.parent.mkdir(parents=True)

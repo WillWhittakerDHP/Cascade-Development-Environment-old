@@ -54,7 +54,9 @@ def _where(ws):
     target = doc.get("revision") if d else None
     if not target or not (_readings() / target / "READING.json").is_file():
         raise C.GatewayError("the served corpus has no reading to compare with yet; lab_status shows its refresh")
-    C.git(ws, "-c", "protocol.file.allow=always", "fetch", "-q", C.MIRROR.as_uri(), "+refs/heads/main:refs/remotes/origin/main")
+    # the mirror belongs to root, and git passes no `-c` of ours to the process that reads it: that one is told itself
+    C.git(ws, "-c", "protocol.file.allow=always", "fetch", "-q", f"--upload-pack=git -c safe.directory='{C.MIRROR}' upload-pack",
+          C.MIRROR.as_uri(), "+refs/heads/main:refs/remotes/origin/main")
     head = C.git(ws, "rev-parse", "HEAD").strip()
     pin = C.git(ws, "merge-base", head, target, check=False).strip()
     if not re.fullmatch(r"[0-9a-f]{40}", pin):
