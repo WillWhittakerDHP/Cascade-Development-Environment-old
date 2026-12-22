@@ -1,5 +1,19 @@
 # CascadeLab changes
 
+## 1.20.1 — An everyday bank command never guesses between two banks (2026-12-22)
+
+The index's bank examples make a synthetic bank and point `CASCADELAB_BANK_WD` at it, but the server variables were
+read first. Where `CASCADE_LAB_URL` and `CASCADE_LAB_TOKEN` were set, the self-test sent the examples, a made-up case
+and a seal among them, to the server's bank. It refused them and its ledger was unchanged.
+
+- **Both configured is refused** (`bank/everyday.py`), before any request or local write; exit 3, with how to choose.
+  The server stays the ordinary bank. Preferring the directory instead would let a leftover `CASCADELAB_BANK_WD` put
+  real draws, cases or seals into a local copy that reports success. An empty `CASCADELAB_BANK_WD` counts as given.
+- **The examples** of `bank-living`, `bank-shelf` and `bank-sealed` unset the server variables in a subshell, so they
+  run as written in any environment. The self-test also removes both variables before running any example.
+- **Tests** (`BankTarget`): a loopback listener stands in for the server and gets no request from the examples or from
+  a command given both; it does get one when only the server is configured.
+
 ## 1.20.0 — The bank follows a claim through the Lean (2026-12-22; CE-39.6 and .9; #309)
 
 The mathematics is becoming its own record, so a case-bank claim can now be about a Lean declaration, and stays about

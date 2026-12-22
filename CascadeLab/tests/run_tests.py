@@ -54,6 +54,9 @@ N_BOUND = (INAPPLICABLE + "N-bound fixture (pins original N's bytes); applies on
            "(`cascadelab --foundation N selftest --lean`)")
 
 
+SERVER_VARS = ("CASCADE_LAB_URL", "CASCADE_LAB_TOKEN")      # both set: the everyday bank commands use the server's bank
+
+
 def example_cwd(scratch):
     """The repository root, where the `lab` tool runs; a standalone Lab gets a stand-in root linking CascadeLab here."""
     if (ROOT.parent / "CascadeLab").resolve() == ROOT:
@@ -300,6 +303,90 @@ class Bank(unittest.TestCase):
             wd = Path(td) / "wd"
             bank.init_synthetic(wd)
             self.assertEqual(bank.selftest(wd)["exit"], 0)
+
+
+class BankTarget(unittest.TestCase):
+    """CascadeLab 1.20.1: which bank an everyday command acts on. The "server" is a loopback listener that counts the
+    requests it gets and refuses them; no test here contacts the real one."""
+
+    def setUp(self):
+        import http.server
+        import threading
+        self.requests = requests = []
+
+        class Refuse(http.server.BaseHTTPRequestHandler):
+            def do_POST(self):
+                requests.append(self.path)
+                self.rfile.read(int(self.headers.get("Content-Length", 0)))
+                body = b'{"ok": false, "error": "dummy server"}'
+                self.send_response(403)
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, *a):
+                pass
+
+        self.srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Refuse)
+        self.addCleanup(self.srv.server_close)
+        self.addCleanup(self.srv.shutdown)
+        threading.Thread(target=self.srv.serve_forever, daemon=True).start()
+        td = tempfile.TemporaryDirectory()
+        self.addCleanup(td.cleanup)
+        self.td = Path(td.name)
+        self.wd = self.td / "wd"
+        bank.init_synthetic(self.wd, n_cases=30)
+        self.e = env.tool_env()
+        self.e.pop("CASCADELAB_BANK_WD", None)
+        self.e.update(CASCADE_LAB_URL=f"http://127.0.0.1:{self.srv.server_port}", CASCADE_LAB_TOKEN="dummy",
+                      no_proxy="*", NO_PROXY="*")               # straight to the listener, never through a proxy
+
+    def cli(self, *args, **extra):
+        return subprocess.run([sys.executable, "-I", "-B", str(ROOT / "bin" / "cascadelab"), "bank", *args],
+                              capture_output=True, text=True, env={**self.e, **extra}, input="")
+
+    def test_server_variables_alone_use_the_server(self):
+        p = self.cli("status")                                  # also shows that the listener sees a request
+        self.assertEqual((p.returncode, self.requests), (3, ["/api/v1/bank_status"]), p.stderr)
+        self.assertIn("dummy server", p.stderr)
+
+    def test_both_configured_is_refused_before_any_request(self):
+        ledger = (self.wd / "LEDGER.json").read_bytes()
+        case = self.td / "case.json"
+        case.write_text('{"original": "A made-up situation. A question? Observed: x."}')
+        for wd in (str(self.wd), ""):                           # empty: `CASCADELAB_BANK_WD=$UNSET cascadelab …`
+            for args in (["add", str(case)], ["seal", "--commission", "DEMO", "--claim", "c"],
+                         ["find", "synthetic", "--commission", "DEMO", "--purpose", "p"], ["draw", "families", "1"],
+                         ["exposure"], ["status"]):
+                with self.subTest(wd=bool(wd), command=args[0]):
+                    p = self.cli(*args, CASCADELAB_BANK_WD=wd)
+                    self.assertEqual((p.returncode, p.stdout), (3, ""), p.stderr)
+                    self.assertIn("two banks configured", p.stderr)
+        self.assertEqual(self.requests, [])
+        self.assertEqual((self.wd / "LEDGER.json").read_bytes(), ledger)
+
+    def test_local_directory_alone_is_used(self):
+        for k in SERVER_VARS:
+            self.e.pop(k)
+        p = self.cli("status", CASCADELAB_BANK_WD=str(self.wd))
+        self.assertEqual((p.returncode, self.requests), (0, []), p.stderr)
+
+    def test_documented_examples_stay_local_with_the_server_configured(self):
+        """The index's bank examples, verbatim, as someone would paste them where the server variables are set."""
+        from cascadelab.registry import CAPABILITIES
+        shim = self.td / "bin"
+        shim.mkdir()
+        (shim / "cascadelab").write_text(f"#!/bin/sh\nexec {sys.executable} -I -B {ROOT / 'bin' / 'cascadelab'} \"$@\"\n")
+        (shim / "cascadelab").chmod(0o755)
+        self.e["PATH"] = str(shim) + os.pathsep + self.e.get("PATH", "")
+        examples = {c["id"]: c for c in CAPABILITIES if "cascadelab bank " in (c.get("example") or "")}
+        self.assertLessEqual({"bank-living", "bank-shelf", "bank-sealed"}, set(examples))
+        for i, c in examples.items():
+            with self.subTest(example=i):
+                p = subprocess.run(c["example"], shell=True, cwd=self.td, capture_output=True, text=True, env=self.e)
+                self.assertEqual(p.returncode, 0, p.stderr[-500:])
+                self.assertIn(c["expect"], p.stdout)
+        self.assertEqual(self.requests, [])
 
 
 class LivingBank(unittest.TestCase):
@@ -1580,6 +1667,8 @@ class LabSource(unittest.TestCase):
             (shim / "cascadelab").write_text(f"#!/bin/sh\nexec {sys.executable} -I -B {ROOT / 'bin' / 'cascadelab'} \"$@\"\n")
             (shim / "cascadelab").chmod(0o755)
             e = env.tool_env()
+            for k in SERVER_VARS:                             # 1.20.1: no example can reach the server's bank
+                e.pop(k, None)
             e["PATH"] = str(shim) + os.pathsep + e.get("PATH", "")
             for c in CAPABILITIES:
                 if ONLY is not None and c["id"] not in ONLY:
