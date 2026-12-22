@@ -1,22 +1,17 @@
+import CascadeMemory.Assembly.Surgery.DifunctionalReplacement
 import Mathlib.Combinatorics.Hall.Basic
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Logic.Embedding.Basic
 
 /-!
-# Assignments with capacities, and coarse relations realized by agreement of parts
+# Assignments with capacities, and relations realized by agreement of parts
 
-`Cascade.Matching.Assignment` gives different sources different targets.  Here a target may serve several
-sources, up to its capacity, or an end of a relation may show several labels, up to the number of its parts.
+`capacity_iff_hall` follows from Mathlib's `Finset.all_card_le_biUnion_card_iff_exists_injective`, applied to as many
+copies of each target as it has capacity.  `Cascade.Matching.Assignment` treats capacity one.
 
-* `capacity_iff_hall`: sources, any number of them and each with finitely many allowed targets, can be
-  assigned so that target `b` serves at most `cap b`, iff the targets allowed to each finite set of sources
-  have together capacity for it.  Hall's theorem is the case `cap = 1`.
-* `realized_iff_cover`: a relation `T` between coarse ends is exactly "some part of `a` and some part of `c`
-  carry the same label", for some labelling of the parts, iff `T` is covered by rectangles inside `T` such
-  that no end lies in more rectangles than it has parts.  When every end has one part,
-  only difunctional relations qualify (`Cascade.Assembly.eqRep_iff_difunctional`).  With more parts others
-  do (`Examples.Corner`).
+In `realized_iff_cover` the ends `A`, `C` have parts `X`, `Y`, attached by maps, and parts carry labels.  When every
+end has one part this is agreement of two readouts (`Cascade.Assembly.eqRep_iff_difunctional`).
 -/
 
 namespace Cascade.Matching.Capacities
@@ -24,8 +19,6 @@ namespace Cascade.Matching.Capacities
 section Hall
 variable {A B : Type*} [DecidableEq B]
 
-/-- **Hall's theorem with capacities.**  No finiteness of `A` or `B` is assumed; the capacity bound is
-stated on finite sets of sources. -/
 theorem capacity_iff_hall (N : A → Finset B) (cap : B → ℕ) :
     (∃ f : A → B, (∀ a, f a ∈ N a) ∧ ∀ (s : Finset A) (b : B), (s.filter (f · = b)).card ≤ cap b) ↔
       ∀ s : Finset A, s.card ≤ ∑ b ∈ s.biUnion N, cap b := by
@@ -59,15 +52,13 @@ theorem capacity_iff_hall (N : A → Finset B) (cap : B → ℕ) :
 end Hall
 
 section Labels
-universe u
-variable {A C X Y : Type u}
+universe a c x y
+variable {A : Type a} {C : Type c} {X : Type x} {Y : Type y}
 
-/-- **A coarse relation is realized by labels on parts iff it has a cover by rectangles that respects the
-number of parts of every end.**  `p x` is the end that part `x` belongs to, and `q y` likewise. -/
 theorem realized_iff_cover (p : X → A) (q : Y → C) (T : A → C → Prop) :
-    (∃ (U : Type u) (l : X → U) (r : Y → U),
+    (∃ (U : Type (max x y)) (l : X → U) (r : Y → U),
         ∀ a c, T a c ↔ ∃ x y, p x = a ∧ q y = c ∧ l x = r y) ↔
-      ∃ (I : Type u) (L : I → Set A) (K : I → Set C),
+      ∃ (I : Type (max x y)) (L : I → Set A) (K : I → Set C),
         (∀ a c, T a c ↔ ∃ i, a ∈ L i ∧ c ∈ K i) ∧
         (∀ a, Nonempty ({i // a ∈ L i} ↪ {x // p x = a})) ∧
         ∀ c, Nonempty ({i // c ∈ K i} ↪ {y // q y = c}) := by
@@ -125,14 +116,33 @@ theorem realized_iff_cover (p : X → A) (q : Y → C) (T : A → C → Prop) :
         · simp only [l, r, dite_eq_right h1, dite_eq_left h2, reduceCtorEq] at e
         · simp only [l, r, dite_eq_right h1, dite_eq_right h2, Sum.inr.injEq, reduceCtorEq] at e
 
+open Cascade.Assembly Cascade.Assembly.Surgery.DifunctionalReplacement in
+theorem replaceable_iff_cover {A C X Y : Type} (p : X → A) (q : Y → C) (K : X → Y → Prop) :
+    (∃ D, Difunctional D ∧ ∀ a c, Seen (fun a x => p x = a) D (fun y c => q y = c) a c ↔
+        Seen (fun a x => p x = a) K (fun y c => q y = c) a c) ↔
+      ∃ (I : Type) (L : I → Set A) (M : I → Set C),
+        (∀ a c, Seen (fun a x => p x = a) K (fun y c => q y = c) a c ↔ ∃ i, a ∈ L i ∧ c ∈ M i) ∧
+        (∀ a, Nonempty ({i // a ∈ L i} ↪ {x // p x = a})) ∧
+        ∀ c, Nonempty ({i // c ∈ M i} ↪ {y // q y = c}) := by
+  rw [← realized_iff_cover p q]
+  constructor
+  · rintro ⟨D, hD, h⟩
+    obtain ⟨U, l, r, e⟩ := (eqRep_iff_difunctional D).2 hD
+    refine ⟨U, l, r, fun a c => (h a c).symm.trans ?_⟩
+    simp only [Seen, e]
+    exact ⟨fun ⟨x, y, a, b, c⟩ => ⟨x, y, a, c, b⟩, fun ⟨x, y, a, b, c⟩ => ⟨x, y, a, c, b⟩⟩
+  · rintro ⟨U, l, r, h⟩
+    refine ⟨fun x y => l x = r y, (eqRep_iff_difunctional _).1 ⟨U, l, r, fun _ _ => Iff.rfl⟩,
+      fun a c => ((h a c).trans ?_).symm⟩
+    exact ⟨fun ⟨x, y, a, b, c⟩ => ⟨x, y, a, c, b⟩, fun ⟨x, y, a, b, c⟩ => ⟨x, y, a, c, b⟩⟩
+
 end Labels
 
 namespace Examples.Corner
 
-/-- Two ends on each side; all pairs are related but `(false, false)`.  It is not difunctional. -/
+/-- All pairs of ends but `(false, false)`. -/
 def T (a c : Bool) : Prop := a = true ∨ c = true
 
-/-- With one part to each end no labelling realizes it. -/
 theorem not_one_part : ¬ ∃ (U : Type) (l r : Bool → U), ∀ a c, T a c ↔ l a = r c := by
   rintro ⟨U, l, r, h⟩
   have h1 := (h false true).1 (.inr rfl)
@@ -140,8 +150,7 @@ theorem not_one_part : ¬ ∃ (U : Type) (l r : Bool → U), ∀ a c, T a c ↔ 
   have h3 := (h true false).1 (.inl rfl)
   simpa [T] using (h false false).2 (h1.trans (h2.symm.trans h3))
 
-/-- With two parts to the end `true` on each side, and one to `false`, a labelling does.  Part `none` belongs
-to `false`; the parts `some _` belong to `true`. -/
+/-- Part `none` belongs to the end `false`, the parts `some _` to `true`. -/
 theorem two_parts : ∃ (l r : Option Bool → Fin 3),
     ∀ a c, T a c ↔ ∃ x y : Option Bool, x.isSome = a ∧ y.isSome = c ∧ l x = r y := by
   refine ⟨fun | none => 0 | some false => 1 | some true => 2,

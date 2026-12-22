@@ -4,22 +4,13 @@ import Mathlib.Data.Fin.Basic
 import Mathlib.Data.List.Chain
 
 /-!
-# When reach through pooled steps is reach through one member
+# Reach through the pooled steps of a family, and through one member
 
-`R c` is the step relation of member `c` of a family: a context, a condition, a possible organization.
-Pooling forgets which member each step came from.  A pooled route may then use steps of several members,
-though no single member has the route.
+`R c` is the step relation of member `c` of a family.  `PooledStep R` forgets which member a step came from;
+`ReachInOne R` is reach within a single member.
 
-* `pooled_exact_iff`: pooled reach is reach in some single member **iff** the relation "reachable in some
-  member" is transitive.  A nonempty family is assumed; `pooled_exact_iff'` gives the general case, in
-  which reflexivity is the extra condition.
-* `pooled_exact_of_closure_directed`: it suffices that any two members' reach relations lie in that of a
-  third.  `Examples.Splice.not_exact` has two members and one step each; `Examples.reach_exact_not_directed`
-  shows that directedness is not necessary.
-* `chain_in_one_of_directed`: if the steps themselves are directed, every finite pooled route is a route of
-  one member, step for step.  `Cascade.Excursion.union_exact_of_top` is the case of a greatest member,
-  stated for excursions with lengths.
-* `Examples.Splice.exactness_not_monotone`: exactness can be lost and regained as members are added.
+For excursions with lengths, `Cascade.Excursion.union_exact_of_top` is the case of a greatest member and
+`Cascade.Representatives.Instances.ExcursionPooling.pool_exact_of_directed` the directed case, at every budget.
 -/
 
 namespace Cascade.Excursion.Pooling
@@ -40,7 +31,6 @@ variable {R}
 theorem ReachInOne.pooled {x y : X} (h : ReachInOne R x y) : ReflTransGen (PooledStep R) x y :=
   let ⟨c, h⟩ := h; ReflTransGen.mono (fun _ _ h => ⟨c, h⟩) _ _ h
 
-/-- **Pooled reach is reach in one member iff reach in one member is reflexive and transitive.** -/
 theorem pooled_exact_iff' :
     (∀ x y, ReflTransGen (PooledStep R) x y ↔ ReachInOne R x y) ↔
       (∀ x, ReachInOne R x x) ∧ ∀ x y z, ReachInOne R x y → ReachInOne R y z → ReachInOne R x z := by
@@ -53,20 +43,17 @@ theorem pooled_exact_iff' :
     | refl => exact hr x
     | tail _ hs ih => exact let ⟨c, hs⟩ := hs; ht _ _ _ ih ⟨c, .single hs⟩
 
-/-- **For a nonempty family transitivity alone decides.** -/
 theorem pooled_exact_iff [Nonempty C] :
     (∀ x y, ReflTransGen (PooledStep R) x y ↔ ReachInOne R x y) ↔
       ∀ x y z, ReachInOne R x y → ReachInOne R y z → ReachInOne R x z :=
   pooled_exact_iff'.trans ⟨And.right, fun h => ⟨fun _ => ⟨Classical.arbitrary C, .refl⟩, h⟩⟩
 
-/-- It suffices that any two members' reach relations are contained in that of a third. -/
 theorem pooled_exact_of_closure_directed [Nonempty C]
     (h : Directed (· ≤ ·) fun c => ReflTransGen (R c)) (x y : X) :
     ReflTransGen (PooledStep R) x y ↔ ReachInOne R x y :=
   pooled_exact_iff.2 (fun x y z ⟨c, h1⟩ ⟨d, h2⟩ =>
     let ⟨e, hc, hd⟩ := h c d; ⟨e, (hc x y h1).trans (hd y z h2)⟩) x y
 
-/-- **If the members' steps are directed, every finite pooled route is a route of one member.** -/
 theorem chain_in_one_of_directed [Nonempty C] (h : Directed (· ≤ ·) R) :
     ∀ l : List X, l.IsChain (PooledStep R) → ∃ c, l.IsChain (R c)
   | [], _ => ⟨Classical.arbitrary C, .nil⟩
@@ -111,7 +98,6 @@ def three : Option Bool → Fin 3 → Fin 3 → Prop
   | some b => two b
   | none => PooledStep two
 
-/-- The pooled route `0 → 1 → 2` belongs to neither member. -/
 theorem not_exact : ¬ ∀ x y, ReflTransGen (PooledStep two) x y ↔ ReachInOne two x y := by
   intro h
   obtain ⟨c, hc⟩ := (h 0 2).1
@@ -120,8 +106,6 @@ theorem not_exact : ¬ ∀ x y, ReflTransGen (PooledStep two) x y ↔ ReachInOne
   · exact absurd ((reach_step (by decide)).1 hc) (by decide)
   · exact absurd ((reach_step (by decide)).1 hc) (by decide)
 
-/-- **Exactness is not monotone in the family**: one member is exact, a second destroys it, a third
-restores it. -/
 theorem exactness_not_monotone :
     (∀ x y, ReflTransGen (PooledStep fun _ : Unit => two false) x y ↔
         ReachInOne (fun _ : Unit => two false) x y) ∧
@@ -137,12 +121,11 @@ theorem exactness_not_monotone :
 
 end Splice
 
-/-- Two members with steps that never meet: exact, though neither lies in the other. -/
+/-- One member has only the step `0 → 1`, the other only `0 → 2`: the two never follow one another. -/
 def apart : Bool → Fin 3 → Fin 3 → Prop
   | false => step 0 1
   | true => step 0 2
 
-/-- **Directedness of the reach relations is not necessary.** -/
 theorem reach_exact_not_directed :
     (∀ x y, ReflTransGen (PooledStep apart) x y ↔ ReachInOne apart x y) ∧
       ¬ Directed (· ≤ ·) fun c => ReflTransGen (apart c) := by

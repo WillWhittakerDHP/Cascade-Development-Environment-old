@@ -7,22 +7,12 @@ import Mathlib.Data.ZMod.Basic
 import Mathlib.Tactic.Ring
 
 /-!
-# How far a difference spreads, when the law is deterministic and when it leaves a choice
+# Where a difference can have spread, for laws with one successor and with several
 
-A state assigns a value to every coordinate; `D x y` says that the next value at `y` may read the present
-value at `x`.  Coordinate `y` is **unaffected** by exchanging `c` for `c'` when they agree on all that `y`
-reads.
-
-* `differ_subset_spread`: under maps that read only along `D`, the differences after `n` stages lie in the
-  set reached from the first differences by `n` steps of `D`, stage by stage.
-* A law that admits several successors has no such bound by itself.  `Coherent D R` asks that for every
-  successor of `c` **one** successor of `c'` agree with it at all unaffected coordinates at once;
-  `coherent_iff_bounded` says this is exactly the one-stage bound, and `coherent_runs` carries it along runs.
-* Agreement at each unaffected coordinate separately, or at each `k` of them, is weaker for every `k`
-  (`Examples.Parity.not_coherent`), and so is agreement on all finite sets of them
-  (`Examples.EventuallyFalse.not_coherent`).
-* `coherent_of_finite`: agreement on all finite sets does suffice when there are finitely many values and the
-  successors of each state form a closed set.
+A state gives every coordinate a value; `D x y` says that the next value at `y` may read the present value at `x`.
+`Coherent D R` and `MatchUpTo D R k` are two ways for a law `R` with several successors to respect `D`: one successor
+for all unaffected coordinates, or a successor for each set of at most `k` of them.  The examples `Parity`,
+`SomewhereTrue` and `UnboundedValues` concern the hypotheses of `coherent_of_finite`.
 -/
 
 namespace Cascade.Dynamics.Courses.AffectedRegion
@@ -30,10 +20,12 @@ namespace Cascade.Dynamics.Courses.AffectedRegion
 section General
 variable {S V : Type*}
 
-/-- The coordinates that read nothing on which the two states differ. -/
+/-- The coordinates that read nothing on which the two states differ.  A coordinate that reads nothing is always
+unaffected, also where the states themselves differ at it. -/
 def Unaffected (D : S → S → Prop) (c c' : S → V) : Set S := {y | ∀ x, D x y → c x = c' x}
 
-/-- What a set of coordinates can affect in `n` stages, stage `k` reading along `D k`. -/
+/-- What a set of coordinates can affect after exactly `n` stages, stage `k` reading along `D k`.  The set itself is
+not kept. -/
 def spread (D : ℕ → S → S → Prop) (A : Set S) : ℕ → Set S
   | 0 => A
   | n + 1 => {y | ∃ x ∈ spread D A n, D n x y}
@@ -44,8 +36,6 @@ theorem mem_spread_of_not_unaffected {D : ℕ → S → S → Prop} {A : Set S} 
   obtain ⟨x, hx, hne⟩ := hy
   exact ⟨x, h hne, hx⟩
 
-/-- **Deterministic spread.**  If each map leaves unaffected coordinates equal, two runs differ after `n`
-stages only where the first differences can have spread. -/
 theorem differ_subset_spread (D : ℕ → S → S → Prop) (F : ℕ → (S → V) → S → V)
     (hF : ∀ n c c', ∀ y ∈ Unaffected (D n) c c', F n c y = F n c' y) (r r' : ℕ → S → V)
     (hr : ∀ n, r (n + 1) = F n (r n)) (hr' : ∀ n, r' (n + 1) = F n (r' n)) (n : ℕ) :
@@ -57,7 +47,7 @@ theorem differ_subset_spread (D : ℕ → S → S → Prop) (F : ℕ → (S → 
     refine mem_spread_of_not_unaffected ih fun h => hy ?_
     rw [hr, hr', hF n _ _ y h]
 
-/-- **Coherent matching**: one successor of `c'` agrees with the given successor of `c` at every unaffected
+/-- One successor of `c'` agrees with the given successor of `c` at every unaffected
 coordinate. -/
 def Coherent (D : S → S → Prop) (R : (S → V) → (S → V) → Prop) : Prop :=
   ∀ c c' d, R c d → ∃ d', R c' d' ∧ ∀ y ∈ Unaffected D c c', d' y = d y
@@ -69,8 +59,6 @@ def MatchUpTo (D : S → S → Prop) (R : (S → V) → (S → V) → Prop) (k :
 
 variable {D : S → S → Prop} {R : (S → V) → (S → V) → Prop}
 
-/-- **Coherent matching is the bound for one stage**: some successor differs only at coordinates that read a
-difference. -/
 theorem coherent_iff_bounded :
     Coherent D R ↔ ∀ c c' d, R c d → ∃ d', R c' d' ∧ ∀ y, d y ≠ d' y → ∃ x, c x ≠ c' x ∧ D x y := by
   refine forall₄_congr fun c c' d _ => exists_congr fun d' => and_congr_right fun _ =>
@@ -87,8 +75,6 @@ theorem coherent_iff_bounded :
 theorem Coherent.matchUpTo (h : Coherent D R) (k : ℕ) : MatchUpTo D R k :=
   fun c c' d hd _ _ hL => let ⟨d', h1, h2⟩ := h c c' d hd; ⟨d', h1, fun y hy => h2 y (hL hy)⟩
 
-/-- **Coherent matching carries the bound along runs.**  From any other start there is a run that differs
-only where the first differences can have spread. -/
 theorem coherent_runs (D : ℕ → S → S → Prop) (R : ℕ → (S → V) → (S → V) → Prop)
     (h : ∀ n, Coherent (D n) (R n)) (r : ℕ → S → V) (hr : ∀ n, R n (r n) (r (n + 1))) (c' : S → V) :
     ∃ r' : ℕ → S → V, r' 0 = c' ∧ (∀ n, R n (r' n) (r' (n + 1))) ∧
@@ -101,9 +87,7 @@ theorem coherent_runs (D : ℕ → S → S → Prop) (R : ℕ → (S → V) → 
   | succ n ih =>
     exact fun y hy => mem_spread_of_not_unaffected ih fun hu => hy (hgy n (r' n) y hu).symm
 
-/-- **Compactness.**  With finitely many values and a closed set of successors of every state, matching on
-all finite sets of unaffected coordinates gives coherent matching.  Closed is meant for agreement at finitely
-many coordinates: a state all of whose finite parts are those of successors is a successor. -/
+/-- `hcl`: a state all of whose finite parts are those of successors is a successor. -/
 theorem coherent_of_finite [Finite V]
     (hcl : ∀ c e, (∀ L : Finset S, ∃ d, R c d ∧ ∀ y ∈ L, d y = e y) → R c e)
     (h : ∀ k, MatchUpTo D R k) : Coherent D R := by
@@ -143,7 +127,6 @@ namespace Parity
 /-- No coordinate reads anything.  The successors of a state have the parity of its first value. -/
 def R (k : ℕ) (c d : Fin (k + 1) → ZMod 2) : Prop := ∑ i, d i = c 0
 
-/-- One coordinate is always free to correct the parity, so any `k` of the `k + 1` can be matched. -/
 theorem matchUpTo (k : ℕ) : MatchUpTo (fun _ _ => False) (R k) k := by
   intro c c' d _ L hL _
   obtain ⟨j, hj⟩ : ∃ j, j ∉ L := by
@@ -158,7 +141,6 @@ theorem matchUpTo (k : ℕ) : MatchUpTo (fun _ _ => False) (R k) k := by
     ring
   · exact Function.update_of_ne (fun e : y = j => hj (e ▸ hy)) _ _
 
-/-- **No bound on the number of coordinates matched together suffices.** -/
 theorem not_coherent (k : ℕ) : ¬ Coherent (fun _ _ => False) (R k) := by
   intro h
   obtain ⟨d', h1, h2⟩ := h (fun _ => 0) (fun _ => 1) (fun _ => 0) (by simp [R])
@@ -167,13 +149,12 @@ theorem not_coherent (k : ℕ) : ¬ Coherent (fun _ _ => False) (R k) := by
 
 end Parity
 
-namespace EventuallyFalse
+namespace SomewhereTrue
 
 /-- No coordinate reads anything.  Any state may follow one whose first value is `true`; after one whose
 first value is `false`, only states that are `true` somewhere. -/
 def R (c d : ℕ → Bool) : Prop := c 0 = false → ∃ n, d n = true
 
-/-- Every finite set of coordinates can be matched. -/
 theorem matchUpTo (k : ℕ) : MatchUpTo (fun _ _ => False) R k := by
   classical
   intro c c' d _ L _ _
@@ -181,14 +162,55 @@ theorem matchUpTo (k : ℕ) : MatchUpTo (fun _ _ => False) R k := by
   exact ⟨Function.update d n true, fun _ => ⟨n, by simp⟩,
     fun y hy => Function.update_of_ne (fun e : y = n => hn (e ▸ hy)) _ _⟩
 
-/-- **Matching every finite set does not suffice without closed successor sets.** -/
 theorem not_coherent : ¬ Coherent (fun _ _ => False) R := by
   intro h
   obtain ⟨d', h1, h2⟩ := h (fun _ => true) (fun _ => false) (fun _ => false) (by simp [R])
   obtain ⟨n, hn⟩ := h1 rfl
   exact Bool.noConfusion ((h2 n fun _ h => h.elim).symm.trans hn)
 
-end EventuallyFalse
+end SomewhereTrue
+
+namespace UnboundedValues
+
+/-- Only the coordinate `none` reads, and it reads itself. -/
+def D (x y : Option ℕ) : Prop := x = none ∧ y = none
+
+/-- After a state that is not `0` at `none`, the value at `none` names a coordinate with value `1`. -/
+def R (c d : Option ℕ → ℕ) : Prop := c none = 0 ∨ d (some (d none)) = 1
+
+theorem closed (c e : Option ℕ → ℕ) (h : ∀ L : Finset (Option ℕ), ∃ d, R c d ∧ ∀ y ∈ L, d y = e y) :
+    R c e := by
+  obtain ⟨d, hd, hL⟩ := h {none, some (e none)}
+  have a := hL none (by simp)
+  have b := hL (some (e none)) (by simp)
+  rcases hd with hd | hd
+  · exact .inl hd
+  · right
+    rw [a, b] at hd
+    exact hd
+
+theorem matchUpTo (k : ℕ) : MatchUpTo D R k := by
+  classical
+  intro c c' d hd L _ hL
+  by_cases hc : none ∈ L
+  · have := hL hc none ⟨rfl, rfl⟩
+    exact ⟨d, hd.imp_left fun h => this ▸ h, fun _ _ => rfl⟩
+  · obtain ⟨n, hn⟩ := Infinite.exists_notMem_finset (L.preimage some (Option.some_injective _).injOn)
+    have hn : some n ∉ L := by simpa using hn
+    refine ⟨Function.update (Function.update d none n) (some n) 1, .inr ?_, fun y hy => ?_⟩
+    · simp [Function.update]
+    · rw [Function.update_of_ne (fun e : y = some n => hn (e ▸ hy)),
+        Function.update_of_ne (fun e : y = none => hc (e ▸ hy))]
+
+theorem not_coherent : ¬ Coherent D R := by
+  intro h
+  obtain ⟨d', h1, h2⟩ := h (fun _ => 0) (fun _ => 1) (fun _ => 0) (.inl rfl)
+  rcases h1 with h1 | h1
+  · simp at h1
+  · rw [h2 (some (d' none)) (fun x hx => by simp [D] at hx)] at h1
+    simp at h1
+
+end UnboundedValues
 
 end Examples
 

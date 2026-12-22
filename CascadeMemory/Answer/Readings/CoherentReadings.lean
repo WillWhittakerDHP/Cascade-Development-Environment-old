@@ -4,20 +4,9 @@ import Cascade.Answer.Field
 /-!
 # Two records read under one convention
 
-A record may admit several readings, and reading `r` leaves the situations `ι r`.  When two records are read
-by one convention, only certain pairs of readings go together: `C ⊆ ρ₁ × ρ₂`.  Reading them **jointly** keeps
-that; reading them **separately** keeps for each record only the situations left by some reading it can have.
-
-* `joint_subset_separate`: separate reading never excludes too much.
-* `joint_eq_separate_iff`: it loses nothing, whatever the readings leave, **iff** the coherent pairs are a
-  product (`Cascade.Assembly.Rect`).  For given readings the two may agree without this.
-* `Examples.SharedLabel.answers_differ`: exchanging which pairs are coherent leaves each record's separate
-  content as it was and reverses a settled answer.  What a record contributes separately does not say what it
-  contributes jointly.
-* `Examples.SharedLabel.separate_hides_inconsistency`: separate reading can leave situations when joint
-  reading leaves none.
-
-Which pairs of readings are coherent is supplied; nothing here says what warrants it.
+Reading `r` of a record leaves the situations `ι r`, and `C` is the set of pairs of readings that go together.
+`joint` reads the two records by one pair of `C`; `separate` lets each record use a reading from a different pair.
+A product `C` is `Cascade.Assembly.Rect`.  Which pairs belong to `C` is supplied.
 -/
 
 namespace Cascade.Answer.Readings.CoherentReadings
@@ -41,7 +30,6 @@ theorem joint_subset_separate (C : Set (ρ₁ × ρ₂)) (ι₁ : ρ₁ → Set 
 
 end General
 
-/-- **Separate reading loses nothing, whatever the readings leave, iff the coherent pairs are a product.** -/
 theorem joint_eq_separate_iff {ρ₁ ρ₂ : Type} (C : Set (ρ₁ × ρ₂)) :
     (∀ (M : Type) (ι₁ : ρ₁ → Set M) (ι₂ : ρ₂ → Set M), joint C ι₁ ι₂ = separate C ι₁ ι₂) ↔ Rect C := by
   constructor
@@ -84,13 +72,18 @@ def opposite : Set (Bool × Bool) := {r | r.1 = !r.2}
 /-- Do the two values agree? -/
 def agree (m : Bool × Bool) : Bool := m.1 == m.2
 
-/-- **The same separate content, opposite settled answers.** -/
 theorem answers_differ :
-    separate same ι₁ ι₂ = separate opposite ι₁ ι₂ ∧
+    {m | ∃ r ∈ same, m ∈ ι₁ r.1} = {m | ∃ r ∈ opposite, m ∈ ι₁ r.1} ∧
+      {m | ∃ r ∈ same, m ∈ ι₂ r.2} = {m | ∃ r ∈ opposite, m ∈ ι₂ r.2} ∧
+      separate same ι₁ ι₂ = separate opposite ι₁ ι₂ ∧
       Field.Determined (joint same ι₁ ι₂) agree true ∧
       Field.Determined (joint opposite ι₁ ι₂) agree false := by
-  refine ⟨?_, ⟨⟨(true, true), (true, true), rfl, rfl, rfl⟩, ?_⟩,
+  refine ⟨?_, ?_, ?_, ⟨⟨(true, true), (true, true), rfl, rfl, rfl⟩, ?_⟩,
     ⟨⟨(true, false), (true, false), rfl, rfl, rfl⟩, ?_⟩⟩
+  · ext ⟨a, b⟩
+    exact ⟨fun _ => ⟨(a, !a), (Bool.not_not a).symm, rfl⟩, fun _ => ⟨(a, a), rfl, rfl⟩⟩
+  · ext ⟨a, b⟩
+    exact ⟨fun _ => ⟨(!b, b), rfl, rfl⟩, fun _ => ⟨(b, b), rfl, rfl⟩⟩
   · ext ⟨a, b⟩
     exact ⟨fun _ => ⟨⟨(a, !a), (Bool.not_not a).symm, rfl⟩, (!b, b), rfl, rfl⟩,
       fun _ => ⟨⟨(a, a), rfl, rfl⟩, (b, b), rfl, rfl⟩⟩
@@ -105,8 +98,6 @@ theorem answers_differ :
     obtain rfl : b = r' := h2
     cases b <;> rfl
 
-/-- **Separate reading can hide an inconsistency**: one value, reported by both records under opposite
-conventions, with one reading each time that fits. -/
 theorem separate_hides_inconsistency :
     joint opposite (fun r => {m : Bool | m = r}) (fun r => {m | m = r}) = ∅ ∧
       (separate opposite (fun r => {m : Bool | m = r}) (fun r => {m | m = r})).Nonempty := by
