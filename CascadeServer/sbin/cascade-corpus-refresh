@@ -12,7 +12,12 @@ come with it, the ordinary foundation build and the staged Loogle.
     shared/corpus/refresh.json      the last run: state running | ok | failed | deferred, stage, times, first error
     shared/corpus/editions/<key>/   index/, population/, EDITION.json (CascadeMemory/consolidation/refresh.py)
     shared/corpus/current           -> the served edition; switched only to a complete one
+    shared/corpus/pinned.json       the editions made for Phase C commissions that work on one revision, and their state
     shared/loogle/corpus/...        the Loogle index of the same corpus, as search_theorems(match="loogle") reads it
+
+After the corpus head is served, a revision some Phase C commission works on (the gateway's corpus-pins.json) gets an
+edition of its own, one a run. It is built from its own copy of the work directory, never becomes `current`, and is
+kept while it is among the `keep_pinned` latest.
 
 Both builds run as cascade-lean in a systemd unit with a memory ceiling, no network and one writable directory, the
 work directory (kept: the tree build and the dump redo only what changed). A run that fails or is deferred leaves the
@@ -35,6 +40,7 @@ ENV = os.environ
 ROOT = pathlib.Path(ENV.get("CASCADE_ROOT", "/srv/cascade"))
 SRC = pathlib.Path(ENV.get("CASCADE_REPO_SNAPSHOT", "/opt/cascade/src"))
 MIRROR = pathlib.Path(ENV.get("CASCADE_MIRROR", ROOT / "shared/mirror/repo.git"))
+PINS = pathlib.Path(ENV.get("CASCADE_GW_STATE", ROOT / "state/gateway")) / "editions/corpus-pins.json"
 LOCK = pathlib.Path(ENV.get("CASCADE_CORPUS_LOCK", "/run/cascade-corpus-refresh.lock"))
 LOGS = pathlib.Path(ENV.get("CASCADE_CORPUS_LOGS", "/var/log/cascade"))
 CORPUS = ROOT / "shared/corpus"
@@ -194,7 +200,9 @@ def serve_edition(key, keep):
         os.replace(tmp, CORPUS / "current")
     others = sorted((d for d in (CORPUS / "editions").iterdir() if d.name != key),
                     key=lambda d: d.stat().st_mtime, reverse=True)
-    prune(CORPUS / "editions", "corpus--*", {key, *(d.name for d in others[:max(0, keep - 1)])})
+    pinned = {r.get("edition") for r in (read(CORPUS / "pinned.json") or {}).values()}
+    others = [d for d in others if d.name not in pinned]
+    prune(CORPUS / "editions", "corpus--*", {key, *pinned, *(d.name for d in others[:max(0, keep - 1)])})
 
 
 def serve_loogle(key):
@@ -341,10 +349,75 @@ def refresh(force=False):
     return end("ok")
 
 
+def pinned(cfg):
+    """An edition for each revision a Phase C commission works on, at most one built a run. Lean code of such a
+    revision runs while it is elaborated, so it is given its own copy of the work directory: nothing it writes can
+    reach what the production editions are made from."""
+    asked = {r: v for r, v in (read(PINS) or {}).items() if re.fullmatch(r"[0-9a-f]{40}", str(r)) and isinstance(v, dict)}
+    asked = dict(sorted(asked.items(), key=lambda x: str(x[1].get("at")), reverse=True)[:cfg["keep_pinned"]])
+    had = read(CORPUS / "pinned.json") or {}
+    if not asked and not had:
+        return None
+    _, build, toolchain, project = foundation()
+    rows = {r: {**had.get(r, {}), "commissions": v.get("commissions")} for r, v in asked.items()}
+
+    def save(rev=None, **kw):
+        if rev:
+            rows[rev] = {"commissions": rows[rev]["commissions"], "at": now(), "foundation_build": build, **kw}
+            log(f"pinned {rev[:12]}:", kw.get("error") or kw["state"])
+        write(CORPUS / "pinned.json", rows)
+    save()
+    for rev, row in rows.items():
+        kept = row.get("edition") and (CORPUS / "editions" / row["edition"] / "EDITION.json").is_file()
+        if row.get("foundation_build") == build and (row.get("state") == "ok" and kept or row.get("state") == "failed"
+                                                     and time.time() - row.get("failed_at", 0) < cfg["retry_failed_after_secs"]):
+            continue
+        try:
+            git("fetch", "-q", "origin", rev)
+            key = keys(rev, build, None)["edition"]
+        except subprocess.CalledProcessError as e:
+            save(rev, state="failed", failed_at=time.time(),
+                 error=f"{rev} cannot be read from the repository: " + (e.stderr or "").strip()[-300:])
+            continue
+        if (CORPUS / "editions" / key / "EDITION.json").is_file():          # the same corpus and tools as one kept
+            save(rev, state="ok", edition=key)
+            continue
+        if available_gib() < cfg["min_available_gib"]:
+            save(rev, state="deferred", why="too little memory now; tried again at the next run")
+            return rows
+        work = LCORPUS / "build-pinned"
+        if not work.is_dir():
+            (work / "tree").mkdir(parents=True)
+            if (LCORPUS / "build/tree").is_dir():
+                subprocess.run(["cp", "-a", "--reflink=auto", str(LCORPUS / "build/tree/."), str(work / "tree")], check=True)
+        out = work / "edition"
+        shutil.rmtree(out, ignore_errors=True)
+        try:
+            export(rev, work)
+            own(work)
+            save(rev, state="running")
+            test = ENV.get("CASCADE_CORPUS_TEST_LOCAL")
+            command, unit = unit_command(work, cfg, project, toolchain, [
+                sys.executable if test else "/usr/bin/python3", "-I", "-B", work / "src/CascadeMemory/consolidation/refresh.py",
+                "build", "--out", out, "--source-revision", rev, "--foundation-build", build, "-j",
+                min(cfg["jobs_max"], max(1, (os.cpu_count() or 4) // 4))])
+            code, tail = execute(command, unit, LOGS / "corpus-pinned.log", lambda line: None)
+            if code or not (out / "EDITION.json").is_file():
+                save(rev, state="failed", failed_at=time.time(), error=f"exit {code}: " + "\n".join(tail)[-1500:])
+            else:
+                install(out, CORPUS / "editions" / key)
+                save(rev, state="ok", edition=key)
+        finally:
+            for d in (out, work / "src"):
+                shutil.rmtree(d, ignore_errors=True)
+        return rows
+    return rows
+
+
 def status():
     edition = read(CORPUS / "current/EDITION.json") or {}
     return {"wanted": read(CORPUS / "wanted.json"), "served": served_edition(),
-            "served_revision": edition.get("revision"), "last_run": read(CORPUS / "refresh.json"),
+            "served_revision": edition.get("revision"), "pinned": read(CORPUS / "pinned.json"), "last_run": read(CORPUS / "refresh.json"),
             "loogle_served": (read(LCORPUS / "current.json") or {}).get("key"),
             "loogle_wanted": (read(LCORPUS / "wanted.json") or {}).get("key")}
 
@@ -365,6 +438,8 @@ def main():
             return 0
         try:
             res = refresh(a.force)
+            if res["state"] == "ok":
+                pinned(read(SRC / "CascadeServer/config/corpus.json"))
         except (RuntimeError, subprocess.CalledProcessError, OSError, KeyError, TypeError) as e:
             detail = (getattr(e, "stderr", None) or str(e))[-600:]
             write(CORPUS / "refresh.json", {"state": "failed", "ended_at": now(), "stage": "setup",

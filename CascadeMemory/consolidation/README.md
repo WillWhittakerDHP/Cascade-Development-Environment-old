@@ -195,7 +195,8 @@ composes CE-36's ledgers, `mapping.json` and `ledger/relocations.jsonl` with the
 development (compact and extended), one page per development (within a size budget, in full, and by construction) and the
 open statements. A development is a first-level area of the module tree, foundation and research together. Its
 constructions are ordered by how much is stated with them, with worked examples last. What a page has no room for is
-named or counted. The settings are in [views.json](views.json); the texts are never edited, and `views.py check DIR`
+named or counted. `atlas.json` is the same corpus as a map: its modules in their developments, what each rests on, and
+a fixed place for each, drawn by the Atlas page at `/atlas/lean/`. The settings are in [views.json](views.json); the texts are never edited, and `views.py check DIR`
 reports any that differ from what the facts give.
 
 Measured on 26,484 written declarations in 83 developments: the compact landscape is 26,000 characters (about 8,000

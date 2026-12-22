@@ -175,6 +175,10 @@ async def op_rebuild(p, record: str, workspace: str, commission: str, participan
     rec = got["records"][0]
     if rec["type"] not in ("bridge", "formalization"):
         raise C.GatewayError("rebuild applies to bridges and formalizations")
+    if not rec.get("lean"):
+        raise C.GatewayError(f"{record} has no Lean of its own to compile: " + (
+            "it cites declarations of the corpus, which is built and checked on its own" if rec.get("declarations")
+            else "it is a proposal"))
     path = rec["lean"]["path"]
     meta = C.get_ws(workspace, p)
     commit = C.git(workspace, "rev-parse", "HEAD").strip()
@@ -326,6 +330,10 @@ def register(mcp, me, RO):
     }
 
 
+DECLARATIONS = ("cite declarations the corpus already has: `declarations` [Name, or Name@statement digest], kept at the "
+                "digest they had; `existing` finds them. Give `lean` only for mathematics no declaration states. The "
+                "record is never rewritten when a name moves: derived.now shows what each is now")
+
 GUIDE = {
     "design": "RESEARCH/library/CascadeLibrary_Registry_Design.md (draft 0.2)",
     "records": {
@@ -346,12 +354,12 @@ GUIDE = {
                            "a 12-word verbatim run from a held text is refused unless declared as a quotation "
                            "with its justification", "keep the author's framing, our reading and the Cascade "
                            "relevance in their separate fields"]},
-        "formalization": {"required": ["renders [CARD…]", "lean.path", "lean.revision (commit)",
+        "formalization": {"required": ["renders [CARD…]", "declarations, or lean.path and lean.revision (commit)",
                                        "fidelity.deviations"],
                           "optional": ["lean.branch", "lean.namespace", "lean.main_theorems", "build",
                                        "fidelity.headline_results", "fidelity.examples_reproduced",
                                        "fidelity.counterexamples_reproduced", "status (draft|kernel-checked)"],
-                          "rules": ["companion code never imports canonical Cascade",
+                          "rules": [DECLARATIONS, "companion code never imports canonical Cascade",
                                     "reviews are registered separately (record_type=review)"]},
         "review": {"required": ["formalization", "revision", "scope [CARD… rendered by it]", "verdict",
                                 "declarations_compared [Lean names]", "method", "findings"],
@@ -361,11 +369,16 @@ GUIDE = {
                              "compare each cited definition and hypothesis with the Lean declaration directly; the "
                              "author's deviations list is input, not the object of review",
                              "a review covers only its scope at its revision; it is void once the revision moves"]},
-        "bridge": {"required": ["kind", "endpoints [{ref, revision} ×2]", "statement", "lean.path"],
-                   "optional": ["lean.revision", "lean.branch", "lean.main_theorems", "build", "status"],
+        "bridge": {"required": ["kind", "endpoints [{ref, revision} ×2]", "statement"],
+                   "optional": ["declarations", "lean.path", "lean.revision", "lean.branch", "lean.main_theorems", "build", "status"],
                    "enums": {"kind": ["representation", "correspondence", "common-generalization", "obstruction"],
                              "status": ["conjectured", "kernel-checked", "reviewed (owner sets)"]},
-                   "rules": ["a CASCADE endpoint's revision is {math_version, commit}; other endpoints a commit",
+                   "rules": [DECLARATIONS, "a proposal needs no Lean: status conjectured, with neither declarations "
+                             "nor lean; derived.stage says which kind a record is, and derived.assessment whether its "
+                             "verdict is of the present mathematics",
+                             "when `existing` shows that a bridge's own Lean restates a corpus declaration, cite that "
+                             "declaration and drop the Lean the next time the record is edited",
+                             "a CASCADE endpoint's revision is {math_version, commit}; other endpoints a commit",
                              "an obstruction must give obstruction.translation_class (S) and obstruction.property (P)",
                              "build events come only from library_rebuild and carry no judgment", "mode=lakefile builds the record's own Lake package offline (design 6.2); prefer it for companions and bridges"]},
         "assessment": {"required": ["bridge", "endpoint_revisions [2]",
@@ -377,7 +390,7 @@ GUIDE = {
                        "rules": ["an investigator's judgment: refused from a librarian",
                                  "a verdict belongs to the claim and code you examined: claim_revision identifies the "
                                  "bridge's kind, statement, obstruction (translation class, property) and Lean path, "
-                                 "revision and main theorems; editing any of them leaves the bridge awaiting a new "
+                                 "revision and main theorems, or the declarations cited; editing any of them leaves the bridge awaiting a new "
                                  "assessment, while status, build, branch or namespace edits don't",
                                  "a rebuild records compilation only; a fresh judgment establishes the verdict on a "
                                  "revised claim"]},

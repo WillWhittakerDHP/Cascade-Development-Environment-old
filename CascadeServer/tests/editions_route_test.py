@@ -154,6 +154,54 @@ try:
     ok("never writes the real bank" in asyncio.run(bind("library_register:card")).get("error", ""), "a trial's library write is refused")
     ok(asyncio.run(bind("bank_open")).get("commission") == "CT-01", "a trial may open a case for reference")
 
+    # A trial on a corpus revision (CE-39.5): no card edition, its record in the registry, and never production's mathematics
+    REV = "ab" * 20
+    from cascade_gateway import edition as ED, trials as TR
+    r = call("/commission/open", {"commission": "CE-92", "text": "# x", "store": "corpus:" + REV}, write=True)
+    ok("only Phase C" in r.get("error", ""), "an ordinary commission does not open on a corpus revision", r)
+    r = call("/commission/open", {"commission": "CT-10", "text": "# Trial", "store": "corpus:abc"}, write=True)
+    ok("error" in r, "a revision is a full commit", r)
+    r = call("/commission/open", {"commission": "CT-10", "text": "# Trial on Lean", "store": "corpus:" + REV}, write=True)
+    ok(r.get("store") == "corpus:" + REV and r.get("phase") == "C", "CT-10 opens on a corpus revision", r)
+    ok(json.loads(TR.PINS.read_text())[REV]["commissions"] == ["CT-10"], "and the refresh job is asked for its edition")
+    r = call("/commission/open", {"commission": "CT-10", "text": "# x", "store": "edition:c-trial-1"}, write=True)
+    ok("error" in r, "it cannot be opened again in a card edition", r)
+    st = call("/commission/status", {"commission": "CT-10"})
+    ok(st.get("store") == "corpus:" + REV and st["commission"]["corpus_revision"] == REV, "its record says which revision", st)
+    r = call("/on", {"concept": "editionprobe"}, attributed="CT-10")
+    ok("cards are not part of it" in r.get("error", ""), "its card reads are refused, not answered from production", r)
+    r = call("/create", dict(card, commission="CT-10"), write=True)
+    ok("cards are not part of it" in r.get("error", ""), "and its card writes", r)
+    r = asyncio.run(R._request("POST", "/create", dict(card, commission="CT-10", principal="t", request_id="direct-0002"),
+                               sock=prod_sock))[1]
+    ok(not r.get("ok") and "writes no cards" in r.get("error", ""), "production's memory itself refuses them", r)
+
+    async def tool(name, **a):
+        try:
+            await TR.gate(name, a)
+            return ED.PIN.get()
+        except Exception as e:  # noqa: BLE001
+            return f"{type(e).__name__}: {e}"
+    ok(asyncio.run(tool("landscape", commission="CT-10")) == REV, "a corpus tool reads the pinned revision")
+    ok(asyncio.run(tool("landscape", commission="CE-90")) is None and asyncio.run(tool("landscape", commission="CT-01")) is None,
+       "other commissions are not pinned")
+    for name, more in (("sweep_candidates", {}), ("research_on", {}), ("library_register", {}), ("bank_draw", {}),
+                       ("search_theorems", {"match": "loogle"}), ("search_theorems", {"population": "adopted"}), ("a_new_tool", {})):
+        ok("Unrouted" in str(asyncio.run(tool(name, commission="CT-10", **more))), f"{name} {more or ''} is refused under it")
+    dg = {"name": "X.t", "statement": "a" * 32, "closure": "b" * 32, "gloss": None}
+    rv = lambda com, text: call("/decl/review", {"declarations": [dg], "verdict": "stands", "text": text, "commission": com,  # noqa: E731
+                                                 "participant_id": "lead"}, write=True)
+    seen = lambda com: [x["commission"] for x in call("/decl/reviews", {"names": ["X.t"], "viewer": com})["reviews"]]  # noqa: E731
+    r = rv("CT-10", "read under the trial")
+    ok(r.get("review_id"), "a trial files a review", r)
+    time.sleep(1.1)
+    r2 = rv("CE-90", "read in production")
+    ok(seen("CE-90") == ["CE-90"] and seen(None) == ["CE-90"], "production never sees a trial's review", seen(None))
+    ok(seen("CT-10") == ["CT-10"], "the trial sees its own, and nothing filed in production after it opened", seen("CT-10"))
+    r = call("/decl/review", {"declarations": [dg], "verdict": "stands", "text": "x", "answers": [r["review_id"]],
+                              "commission": "CE-90", "participant_id": "lead"}, write=True)
+    ok("not one this commission can see" in r.get("error", ""), "nor answers it", r)
+
     # The sweep ledger: a Phase C call lists and marks its edition's copy; production's ledger never changes.
     CA.RUNS.mkdir(parents=True, exist_ok=True)
     cands = [{"kind": "duplicate", "fingerprint": f"fp{i}", "score": 1.0, "detail": {},

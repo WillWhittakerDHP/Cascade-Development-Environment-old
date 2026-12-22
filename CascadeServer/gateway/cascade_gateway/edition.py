@@ -12,6 +12,7 @@ it is not, why. A failed or deferred refresh leaves the served edition in place;
 """
 from __future__ import annotations
 
+import contextvars
 import json
 import os
 from pathlib import Path
@@ -20,6 +21,7 @@ from . import core as C
 
 SCHEMA = "CASCADE-CORPUS-EDITION-1"
 _CACHE: dict = {}
+PIN: contextvars.ContextVar = contextvars.ContextVar("cascade_corpus_pin", default=None)     # trials.py: a commit, per call
 
 
 def home() -> Path:
@@ -48,7 +50,13 @@ def _read(path):
 
 def served():
     """(directory, EDITION.json) of the served edition, or (None, None). The directory is the edition's own, not the
-    `current` link, so what is read from it stays one edition while the link moves."""
+    `current` link, so what is read from it stays one edition while the link moves. In a call that belongs to a
+    commission working on one corpus revision, it is that revision's edition or nothing."""
+    if PIN.get():
+        row = (_read(home() / "pinned.json") or {}).get(PIN.get()) or {}
+        d = home() / "editions" / str(row.get("edition") or "none")
+        doc = _read(d / "EDITION.json") if row.get("state") == "ok" else None
+        return (d, doc) if isinstance(doc, dict) and doc.get("schema") == SCHEMA else (None, None)
     try:
         d = (home() / "current").resolve(strict=True)
     except (OSError, RuntimeError):
@@ -87,6 +95,19 @@ def refresh_state():
 def stamp(build_id=None):
     """Revision, build, generation time and currency of the served edition. `build_id`: the active foundation build."""
     d, doc = served()
+    if PIN.get():
+        row = (_read(home() / "pinned.json") or {}).get(PIN.get()) or {}
+        if d is None:
+            return {"state": "absent", "current": False, "revision": PIN.get(), "pinned": True,
+                    "why": f"this commission works on corpus revision {PIN.get()[:12]}, and its edition "
+                           + (f"could not be made: {str(row.get('error'))[:400]}" if row.get("state") == "failed" else
+                              "is not on the server yet; the refresh job makes it")
+                           + ". The production corpus is not read in its place"}
+        why = [] if not build_id or doc.get("foundation_build") == build_id else \
+            [f"it was made on foundation build {doc.get('foundation_build')}, not the active {build_id}"]
+        return {"state": "served", "edition": d.name, "revision": PIN.get(), "pinned": True,
+                "foundation_build": doc.get("foundation_build"), "generated_at": doc.get("built_at"), "current": not why,
+                **({"why": why[0]} if why else {})}
     wanted, run = _read(home() / "wanted.json"), _read(home() / "refresh.json")
     if d is None:
         return {"state": "absent", "current": False,

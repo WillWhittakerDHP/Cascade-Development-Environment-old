@@ -87,6 +87,7 @@ def load(directory=None):
     except (OSError, ValueError, KeyError) as e:
         return None, f"the edition's facts cannot be read: {e}"
     f = Facts(d, meta, rows, wanted)
-    _CACHE.clear()                              # one edition in memory at a time
+    while len(_CACHE) > 1:                      # the served edition, and a pinned revision's while a trial reads it
+        _CACHE.pop(next(iter(_CACHE)))
     _CACHE[str(d)] = f
     return f, None

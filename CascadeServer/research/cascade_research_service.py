@@ -3515,6 +3515,25 @@ def reading_record(b):
     return idempotent("reading_record", b, do)
 
 
+def _isolated(cid):
+    """Is this a Phase C commission's own evidence, to be kept from production? A trial's always; a live one's until
+    it is stopped, when its judgments are ordinary evidence about the statements they name."""
+    if not isinstance(cid, str) or not re.fullmatch(r"C\d{3}|CT-\d{2,3}", cid):
+        return False
+    return cid.startswith("CT-") or _cload(cid).get("state") == "open"
+
+
+def _evidence_for(viewer, rows, when):
+    """The reviews or readings one reader may see. A Phase C commission works on a revision: it sees what production
+    held when it opened, and its own line's. Everyone else sees production's, never an isolated one's."""
+    cid = viewer if isinstance(viewer, str) and re.fullmatch(r"C\d{3}|CT-\d{2,3}", viewer) else None
+    if cid is None or not (_cdir(cid) / "commission.yaml").exists():
+        return [r for r in rows if not _isolated(r["commission"])]
+    line, since = chain(cid), str(_cload(cid)["opened_at"])
+    return [r for r in rows if r["commission"] in line
+            or not _isolated(r["commission"]) and str(r.get(when) or "") <= since]
+
+
 def decl_review(b):
     """File a judgment of one or more declarations at the digests given. The gateway has just compared those digests
     with the current facts; they are what the review speaks of for good."""
@@ -3538,7 +3557,10 @@ def decl_review(b):
     def do():
         _paused()
         have = {r["id"]: r for r in _store(DECL_REVIEWS)}
+        seen = {r["id"] for r in _evidence_for(bound["commission"], have.values(), "filed_at")}
         for x in answers:
+            if x in have and x not in seen:
+                raise Bad(f"answers: review {x} is not one this commission can see")
             if x not in have:
                 raise Bad(f"answers: there is no review {x}")
             if have[x]["commission"] == bound["commission"] and have[x]["participant_id"] == bound["participant_id"]:
@@ -3565,7 +3587,7 @@ def decl_reviews(b):
     """Every review that names one of `names`, or judged one of the statements with a closure in `closures` under
     another name; with who answered it. Recorded first readings of them too."""
     names, closures = set(b.get("names") or ()), set(b.get("closures") or ())
-    rows = _store(DECL_REVIEWS)
+    rows = _evidence_for(b.get("viewer"), _store(DECL_REVIEWS), "filed_at")
     answered = {}
     for r in rows:
         for x in r.get("answers") or ():
@@ -3573,7 +3595,7 @@ def decl_reviews(b):
     hit = lambda d: d["name"] in names or d["closure"] in closures
     out = [dict(r, answered_by=answered.get(r["id"], [])) for r in rows
            if b.get("all") or any(hit(d) for d in r["declarations"])]
-    seen = [r for r in _store(READINGS) if r.get("recorded_at") and (b.get("all") or hit(r["digests"]))]
+    seen = [r for r in _evidence_for(b.get("viewer"), _store(READINGS), "recorded_at") if r.get("recorded_at") and (b.get("all") or hit(r["digests"]))]
     return {"reviews": out, "first_readings": seen}
 
 
@@ -3889,9 +3911,12 @@ def commission_open(b):
         _cload(cont)
 
     phase_c = bool(re.fullmatch(r"C\d{3}|CT-\d{2,3}", cid))
-    if phase_c and not EDITION:
+    revision = b.get("corpus_revision")            # Phase C on one revision of the Lean corpus: only its record is here
+    if revision is not None and not (phase_c and not EDITION and re.fullmatch(r"[0-9a-f]{40}", str(revision))):
+        raise Bad("corpus_revision: a full commit, for a Phase C commission")
+    if phase_c and not EDITION and not revision:
         raise Bad(f"commission {cid} is Phase C: it opens only in a working edition (commission_open with "
-                  "store=\"edition:<name>\"), never in production")
+                  "store=\"edition:<name>\") or on a corpus revision (store=\"corpus:<commit>\"), never in production")
     if EDITION and not phase_c:
         raise Bad(f"this is working edition {EDITION}: only Phase C commissions (C001, CT-01) open here")
 
@@ -3911,6 +3936,8 @@ def commission_open(b):
             c["kind"] = "trial"
         if EDITION:
             c["edition"] = EDITION
+        if revision:
+            c["corpus_revision"] = revision
         if cid.startswith("RR-"):
             c["kind"] = "retrospective-recovery"
             c["participants"][0]["principal"] = who
@@ -6629,6 +6656,9 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Content-Length", str(len(raw)))
             self.end_headers()
             return self.wfile.write(raw)
+        named = b.get("commission")
+        if self.path in CARD_WRITES and not EDITION and isinstance(named, str) and re.fullmatch(r"C\d{3}|CT-\d{2,3}", named):
+            return self.reply(400, {"ok": False, "error": f"{named} works on a corpus revision: it writes no cards here"})
         former = None
         if self.path in ("/get", "/history", "/grounds") and isinstance(b.get("id"), str) and b["id"] in key_map():
             former, b["id"] = b["id"], key_map()[b["id"]]       # a former name reads its card, and says so
@@ -6674,6 +6704,9 @@ class Handler(BaseHTTPRequestHandler):
                 fn = (lambda f, s: lambda: _with_predecessor_notice(f(), s))(fn, succ)
             return self.handle_one(fn)
         self.reply(404, {"ok": False, "error": "not found"})
+
+
+CARD_WRITES = {"/create", "/batch", "/relate", "/maintain", "/rekey", "/settle", "/review", "/revise"}
 
 
 class Server(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):

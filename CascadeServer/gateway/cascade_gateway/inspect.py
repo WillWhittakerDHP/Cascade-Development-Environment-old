@@ -1003,7 +1003,7 @@ def search_structure(query, bname, ident, limit, match, experimental=True, popul
         res = search_structure(q, bname, ident, limit, match, experimental, "adopted")
         res["population"] = {**label, **res["population"]}
         return res
-    si = idx.struct_with_experimental() if experimental else idx.struct
+    si = idx.struct_with_experimental() if experimental and not ED.PIN.get() else idx.struct
     if si is None:
         raise C.GatewayError(f"the reference index of {bname} predates structural trees (CASCADE-STREE-1); it is "
                              "rebuilt by deploy step 55")

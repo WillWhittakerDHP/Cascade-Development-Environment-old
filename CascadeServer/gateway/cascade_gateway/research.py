@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import asyncio, inspect, json, os, re, uuid
 
-from . import core as C
+from . import core as C, trials as TR
 
 SOCK = os.environ.get("CASCADE_RESEARCH_SOCKET", "/run/cascade-research/research.sock")
 # The isolated digestion treatment: a second instance of the same service over branch pilot/digest-1. Reads reach it
@@ -161,7 +161,8 @@ async def commission_sock(v):
     if not is_commission_number(v):
         return SOCK
     if is_phase_c(v):
-        return edition_sock(await edition_for(v))
+        name = await edition_for(v)
+        return SOCK if TR.store_of(name) else edition_sock(name)      # one on a corpus revision has its record here
     return PILOT_SOCK if canonical(v) in await pilot_commissions() else SOCK
 
 
@@ -179,7 +180,8 @@ async def route(body: dict, write: bool = False, path: str = ""):
     anything else is refused, and so is a call naming commissions in two different stores. Otherwise
     store="edition:<name>" or "pilot" choose; then the commission named; then production."""
     store = body.pop("store", None)
-    if store not in (None, "", "production", "pilot") and not (isinstance(store, str) and store.startswith("edition:")):
+    if store not in (None, "", "production", "pilot") and not (isinstance(store, str) and store.startswith("edition:")) \
+            and not TR.store_of(store):
         raise C.GatewayError('store is "production" (default), "edition:<name>" (a working edition) or "pilot"')
     if isinstance(store, str) and store.startswith("edition:") and not EDITION_RE.match(store[len("edition:"):]):
         raise C.GatewayError('store="edition:<name>": a working edition\'s name (lowercase letters, digits, hyphens)')
@@ -191,11 +193,20 @@ async def route(body: dict, write: bool = False, path: str = ""):
             raise Unrouted("this call names commissions in different stores (" + ", ".join(sorted(set(named))) +
                            "): a Phase C commission's calls stay in its edition")
         name = next(iter(homes.values()))
+        if TR.store_of(name):
+            if store not in (None, "", name):
+                raise Unrouted(f"commission {phase_c[0]} works on {name}; store={store!r} is refused for its calls")
+            if not path.startswith(("/commission/", "/decl/")):
+                raise Unrouted(f"commission {phase_c[0]} works on {name}: the cards are not part of it, so nothing was "
+                               "read from or written to production's memory")
+            return SOCK
         if store not in (None, "", f"edition:{name}"):
             raise Unrouted(f"commission {phase_c[0]} works in edition {name}; store={store!r} is refused for its calls")
         return edition_sock(name)
-    if path == "/commission/open" and isinstance(store, str) and store.startswith("edition:"):
-        raise C.GatewayError("only Phase C commissions (C001, CT-01) open in a working edition")
+    if path == "/commission/open" and isinstance(store, str) and store.startswith(("edition:", "corpus:")):
+        raise C.GatewayError("only Phase C commissions (C001, CT-01) open in a working edition or on a corpus revision")
+    if TR.store_of(store):
+        raise Unrouted("a corpus revision is read by the Phase C commission that works on it; name that commission")
     if store == "pilot":
         return PILOT_SOCK
     if isinstance(store, str) and store.startswith("edition:"):
@@ -209,15 +220,38 @@ async def route(body: dict, write: bool = False, path: str = ""):
     return SOCK
 
 
+async def _open_on_corpus(principal, body, rev):
+    """Open a Phase C commission on one corpus revision: its record in the registry, everything it reads from there."""
+    cid, name = canonical(body["commission"]), f"corpus:{rev}"
+    _EDITION_COMS["at"] = 0.0
+    have = _registry().get(cid) or next(iter((await edition_commissions()).get(cid) or []), None)
+    if have not in (None, name):
+        raise Unrouted(f"commission {cid} is already registered in {have}")
+    body = {**body, "principal": principal.name, "owner": principal.is_owner, "corpus_revision": rev,
+            "request_id": body.get("request_id") or f"commission.open-{uuid.uuid4().hex[:20]}"}
+    code, res = await _request("POST", "/commission/open", body)
+    if code != 200:
+        raise C.GatewayError(f"research memory refused ({code}): {res.get('error')}")
+    _register(cid, name)
+    TR.pin(rev, cid)
+    res.pop("ok", None)
+    return {**res, "store": name, "request_id": body["request_id"],
+            "reads": f"the corpus edition made from {rev[:12]}; lab_status under this commission says when it is ready"}
+
+
 async def call(principal: C.Principal, path: str, body: dict | None = None, write=False, method="POST"):
     C.require(principal, SCOPE)
     body = {k: v for k, v in (body or {}).items() if v is not None}
     opening = path == "/commission/open" and is_phase_c(body.get("commission"))
     if opening:
         store = body.get("store") or ""
+        if (rev := TR.store_of(store)) is not None:
+            body.pop("store")
+            return await _open_on_corpus(principal, body, rev)
         if not (isinstance(store, str) and store.startswith("edition:") and EDITION_RE.match(store[8:])):
             raise Unrouted("a Phase C commission (C001, CT-01) opens only in a working edition: "
-                           'commission_open(..., store="edition:<name>"); nothing was sent to production')
+                           'commission_open(..., store="edition:<name>"), or on a corpus revision, store="corpus:<full '
+                           'commit>"; nothing was sent to production')
         reg = _registry().get(canonical(body["commission"]))
         _EDITION_COMS["at"] = 0.0
         elsewhere = [n for n in (await edition_commissions()).get(canonical(body["commission"])) or [] if n != store[8:]]
@@ -241,6 +275,9 @@ async def call(principal: C.Principal, path: str, body: dict | None = None, writ
         where = "pilot " if sock == PILOT_SOCK else f"edition {edition_of(sock)} " if edition_of(sock) else ""
         raise err(f"{where}research memory refused ({code}): {res.get('error')}")
     res.pop("ok", None)
+    home = next((n for v in _named(body) if PHASE_C_RE.match(v) and TR.store_of(n := _registry().get(v))), None)
+    if home:
+        res["store"] = home
     if sock == PILOT_SOCK:
         res["store"] = "pilot"
         if path == "/commission/open":

@@ -226,6 +226,11 @@ with tempfile.TemporaryDirectory() as tmp:
                       "COMMISSIONS/CE-01/Gone.lean", [], body="BODY", ext="e1"))
     EX.bump_generation()
     EX._STATUS_CACHE.clear()
+    EX.WORK = EX.ROOT / "worklist.json"
+    first = EX.work_list([("exp:" + "a" * 40, "A.lean", ["old-card"])], [("exp:" + "b" * 40, "B.lean", ["published:ws"])])
+    later = EX.work_list([], [("exp:" + "c" * 40, "C.lean", ["published:ws2"])])
+    check(len(first) == 2 and [u[1] for u in later] == ["C.lean", "A.lean", "B.lean"] and later[1][2] == ["old-card"],
+          "expindex: its work list is its own, and outlives the citations that filled it")
     check("failures" not in EX.status(BID), "expindex: the list of failures is only given to a caller that asks for it")
     st = EX.status(BID, failures=True)
     check(st["units_indexed"] == 2 and st["units_not_compiled"] == 2 and st["units_to_retry"] == 1,

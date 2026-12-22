@@ -1,8 +1,21 @@
 # Local test of the CascadeLibrary service (no root needed): python3 library_service_test.py ../library/cascade_library_service.py
 import json, os, socket, subprocess, sys, time, tempfile
+import shutil
 root = tempfile.mkdtemp(); sock = root + "/l.sock"
-env = dict(os.environ, CASCADE_LIBRARY_ROOT=root, CASCADE_LIBRARY_SOCKET=sock)
-svc = subprocess.Popen([sys.executable, "-I", "-B", sys.argv[1]], env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+table = root + "/resolver.json"
+code = root + "/code"; os.makedirs(code)          # as deploy step 66 installs it: the resolver's reader beside the service
+here = os.path.dirname(os.path.abspath(__file__))
+shutil.copy(sys.argv[1], code + "/cascade_library_service.py")
+shutil.copy(os.path.join(here, "../../CascadeMemory/consolidation/resolver.py"), code + "/cascade_resolver.py")
+def serve_table(digest="d" * 32, name="Cascade.New.fact"):
+    row = ["CascadeMemory.New", "CascadeMemory/New.lean", digest, "c" * 32, None]
+    json.dump({"schema": "CASCADE-RESOLVER-1", "source": {}, "reused": [], "present": {name: [row]},
+               "old": {n: [["Old", name, "CascadeMemory.New", "identity", ["r1"]]]
+                       for n in ("Old.fact", "Cascade.New.fact") if n != name}}, open(table + ".t", "w"))
+    os.replace(table + ".t", table)
+serve_table()
+env = dict(os.environ, CASCADE_LIBRARY_ROOT=root, CASCADE_LIBRARY_SOCKET=sock, CASCADE_RESOLVER_TABLE=table)
+svc = subprocess.Popen([sys.executable, "-I", "-B", code + "/cascade_library_service.py"], env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
 for _ in range(50):
     if os.path.exists(sock): break
     time.sleep(0.1)
@@ -240,5 +253,35 @@ check(r3["view"] == "full" and "events" in r3["records"][0], "naming ids returns
 c, r4 = call("/query", {"record_type": "source"})
 check(all("passages" in x and "held" in x for x in r4["records"]), "source briefs keep the delivery restriction")
 c, r5 = call("/query", {"record_type": "bridge", "view": "summary"}); check(c == 400, "view is brief or full")
+# CE-39.5–6: a proposal needs no Lean; a bridge cites existing declarations; an assessment stands for the mathematics it judged
+eps = [{"ref": "FRM-0001", "revision": "bbb222"}, {"ref": "FRM-0001", "revision": "ccc"}]
+P0 = {"kind": "correspondence", "endpoints": eps, "statement": "Attributions correspond to observation maps."}
+der = lambda i: call("/query", {"ids": [i]})[1]["records"][0]["derived"]
+c, r = reg("bridge", P0); pid = r.get("id")
+check(c == 200 and der(pid)["stage"] == "proposal" and der(pid)["assessment"] == "none", "a proposal is kept with no Lean path", r)
+c, r = reg("bridge", dict(P0, status="kernel-checked")); check(c == 400 and "status" in r["error"], "a checked bridge names its Lean", r)
+c, r = call("/record_build", {"record": pid, "result": "compiled", "environment": {"commit": "c", "build_id": "b"}})
+check(c == 400 and "proposal" in r["error"], "a proposal has nothing to build", r)
+c, r = reg("bridge", dict(P0, declarations=["Nobody.knows"])); check(c == 400 and "declarations" in r["error"], "an unknown name is refused", r)
+c, r = reg("bridge", dict(P0, declarations=["Old.fact"], status="kernel-checked"), id=pid)
+check(c == 200 and r["record"]["declarations"] == ["Cascade.New.fact@" + "d" * 32], "a cited name is kept at its digest", r)
+check(der(pid)["stage"] == "cites existing declarations" and "now" not in der(pid), "it cites, and builds nothing")
+ev = {"bridge": pid, "endpoint_revisions": [e["revision"] for e in eps], "claim_revision": cr(pid), "judgment": "survived",
+      "evidence": "by the cited theorem", "evidence_lean": ["CascadeMemory/New.lean:Old.fact"]}
+c, r = reg("assessment", ev, part="lead"); check(c == 200, "assessed", r)
+check(der(pid)["assessment"] == "current" and der(pid)["now"][0]["now"] == "Cascade.New.fact", "current; an earlier name in the evidence shows its present one", der(pid))
+serve_table(name="Cascade.Moved.fact")
+d = der(pid); check(d["assessment"] == "current" and d["now"][0]["now"] == "Cascade.Moved.fact", "a move changes no judgment, and the new name is shown", d)
+serve_table(digest="e" * 32)
+d = der(pid); check(d["assessment"].startswith("earlier mathematics") and d["declarations_changed"], "a changed statement outruns the assessment", d)
+c, r = call("/query", {"record_type": "bridge"}); b = [x for x in r["records"] if x["id"] == pid][0]
+check(b["stage"] == "cites existing declarations" and b["assessment"].startswith("earlier"), "listings say so", b)
+c, r = reg("formalization", {"renders": ["CARD-0002"], "declarations": ["Cascade.New.fact"], "fidelity": {"deviations": "none"}}, part="formalizer-2"); f2 = r.get("id")
+c, r = call("/query", {"ids": [f2]}); rv2 = r["records"][0]["derived"]["current_revision"]
+c, r = reg("review", {"formalization": f2, "revision": rv2, "scope": ["CARD-0002"], "verdict": "faithful",
+                      "declarations_compared": ["Cascade.New.fact"], "method": "m", "findings": "none"}, part="critic-2")
+check(c == 200 and der(f2)["valid_reviews"] == 1, "a formalization that cites declarations is reviewed at their digests", r)
+serve_table(); check(der(f2)["valid_reviews"] == 0 and der(f2)["void_reviews"] == 1, "and its review is void when they change", der(f2))
+os.remove(table); check(der(pid)["assessment"] == "current" and c == 200, "without a table nothing is claimed to have changed")
 print(f"\n{P} passed, {F} failed")
 svc.terminate(); sys.exit(1 if F else 0)

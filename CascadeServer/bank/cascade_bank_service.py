@@ -55,9 +55,10 @@ except ImportError:
 # The served corpus edition's resolver table, and this service's own copy of its reader (installed by step 60).
 TABLE = Path(os.environ.get("CASCADE_RESOLVER_TABLE", "/srv/cascade/shared/corpus/current/resolver/resolver.json"))
 try:
-    from cascade_resolver import Resolver  # noqa: E402
+    from cascade_resolver import Served  # noqa: E402
+    SERVED = Served(TABLE, lambda m: print(f"bank: {m}", file=sys.stderr))
 except ImportError:
-    Resolver = None
+    SERVED = None
 CASEBOOK_RE = re.compile(r"^[a-z][a-z0-9-]{1,47}$")
 
 LOCK = threading.Lock()
@@ -68,7 +69,6 @@ LOCK = threading.Lock()
 CLAIM_RECORD_RE = re.compile(r"[a-hjkmnp-tv-z][2-9a-hjkmnp-tv-z]{7}|\d{4}-\d{2}-\d{2}-[a-z0-9-]{1,79}")
 
 DECLARATION_RE = re.compile(r"[^\s@{},*]{1,300}(@[0-9a-f]{32})?")
-_TABLE = {"stamp": None}
 
 
 def card_ids(b):
@@ -92,18 +92,9 @@ def resolver():
     of two declarations is unsettled, which leaves families out rather than letting them in."""
     if CL is None:
         return None
-    try:
-        st = TABLE.stat()
-        stamp = (st.st_ino, st.st_mtime_ns, st.st_size)
-        if stamp != _TABLE["stamp"]:
-            CL.use(None)
-            _TABLE.update(stamp=stamp, resolver=Resolver(TABLE) if Resolver else None)
-    except (OSError, ValueError, KeyError) as e:
-        if _TABLE.get("error") != str(e):
-            print(f"bank: no resolver table ({type(e).__name__}): declarations compare as unsettled", file=sys.stderr)
-        _TABLE.update(stamp=None, resolver=None, error=str(e))
-    CL.use(_TABLE.get("resolver"))
-    return _TABLE.get("resolver")
+    r = SERVED.get() if SERVED else None
+    CL.use(r)
+    return r
 
 
 def claim_ref(v, field="claim_record", declaration=False):
@@ -119,12 +110,13 @@ def claim_ref(v, field="claim_record", declaration=False):
     if CL.parse(v):
         return v
     r = resolver()
-    got = r.resolve(v) if r else {"why": "the bank has no resolver table"}
-    d = ((got.get("now") or {}).get("digests") or {}).get("statement")
-    if got.get("status") != "identity" or not d:
-        raise Bad(f"{field}: {v} does not name one declaration of the served corpus "
-                  f"({got.get('why') or 'a recorded merge is not the same statement'}); give Name@statement digest")
-    return f"{got['now']['name']}@{d}"
+    try:
+        if r is None:
+            raise ValueError("the bank has no resolver table")
+        return r.cite(v)
+    except ValueError as e:
+        raise Bad(f"{field}: {v} does not name one declaration of the served corpus ({e}); give "
+                  "Name@statement digest") from None
 
 
 def now():

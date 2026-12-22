@@ -53,7 +53,7 @@ subprocess.run([sys.executable, "-I", "-c", seed], env=renv, check=True)
 research = subprocess.Popen([sys.executable, "-I", "-B", str(REPO / "CascadeServer/research/cascade_research_service.py")],
                             env=renv, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 lessons = subprocess.Popen([sys.executable, "-I", "-B", str(REPO / "CascadeServer/lessons/cascade_lessons_service.py")],
-                           env=dict(os.environ, CASCADE_LESSONS_ROOT=str(T / "lessons")),
+                           env=dict(os.environ, CASCADE_LESSONS_STATE=str(T / "lessons")),
                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 for _ in range(100):
     if (T / "research.sock").exists() and (T / "lessons.sock").exists():
@@ -253,6 +253,42 @@ m.git("commit", "-qam", "link the isolated card")
     check(client.get(f"/atlas/preview/{other}/").status_code == 400, "a workspace not made from atlas has no preview")
     info = run(AT.info())
     check(info["source"]["page"] == "Atlas/app/index.html" and "atlas_accept" in info["source"]["edit"], "atlas_info", info)
+    # --- the Lean corpus on the same page (CE-39.5): its data is the served corpus edition, never a card -------------
+    check(client.get("/atlas/lean/data/latest").status_code == 400, "no corpus edition: the map says so")
+    sys.path.insert(0, str(REPO / "CascadeMemory/consolidation"))
+    import views as V
+    REVN = "c" * 40
+    ed = T / "root/shared/corpus/editions/corpus--one"
+    (ed / "facts").mkdir(parents=True)
+    row = lambda n, m, tier, uses=(), **kw: {
+        "name": n, "kind": "theorem", "module": m, "file": m.replace(".", "/") + ".lean", "line": 1, "end": 2, "tier": tier,
+        "refs": {"statement": list(uses), "proof": []}, "size": [1, 1], "established": "proved", "sig": n + " : True",
+        "digests": {"statement": "s" + n, "closure": "c" + n, "gloss": None}, **kw}
+    rows = [row("Cascade.Pan.holds", "Cascade.Pan", "foundation", doc="It holds."),
+            row("Cascade.Stove.heats", "CascadeMemory.Stove.Heat", "maintained", ["Cascade.Pan.holds"])]
+    (ed / "facts/facts.jsonl").write_text("".join(json.dumps(x) + "\n" for x in rows))
+    (ed / "facts/wanted.json").write_text("{}")
+    import hashlib
+    (ed / "facts/FACTS.json").write_text(json.dumps({"schema": "CASCADE-FACTS-1", "files": {
+        n: hashlib.sha256((ed / "facts" / n).read_bytes()).hexdigest() for n in ("facts.jsonl", "wanted.json")}}))
+    V.build(ed / "facts", ed / "views", log=lambda m: None)
+    (ed / "EDITION.json").write_text(json.dumps({"schema": "CASCADE-CORPUS-EDITION-1", "revision": REVN,
+                                                 "foundation_build": "1.0.1+x", "built_at": "2026-12-22T00:00:00Z"}))
+    (T / "root/shared/corpus/current").symlink_to("editions/corpus--one")
+    cfg = json.loads(client.get("/atlas/lean/").text.split('type="application/json">')[1].split("</script>")[0])
+    check(cfg["base"] == "/atlas/lean/" and cfg["mode"] == "latest", "the page is told to read the corpus", cfg)
+    d = client.get("/atlas/lean/data/latest").json()
+    check(d["commit"] == REVN and [x["id"] for x in d["cards"]] == ["Cascade.Pan", "CascadeMemory.Stove.Heat"]
+          and d["arcs"][0][:3] == [1, 0, "rests on"], "an edition is a corpus revision, a card a module", d)
+    check(client.get(f"/atlas/lean/data/{REVN}.json").json() == d and client.get("/atlas/lean/e/ccccccc/").status_code == 200
+          and client.get("/atlas/lean/e/ddddddd/").status_code == 404, "permalinks by revision; one not kept is refused")
+    r = client.get("/atlas/lean/api/card", params={"id": "Cascade.Pan", "at": REVN}).json()
+    check("It holds." in r["body"] and "Cascade.Pan.holds : True" in r["body"] and r["lean"] == ["Cascade.Pan.holds"],
+          "a module opens to its statements", r)
+    r = client.get(f"/atlas/lean/data/{REVN}/citations.json").json()
+    check(r["cards"]["CascadeMemory.Stove.Heat"] == {"Cascade.Stove.heats": 2}, "adopted and research are told apart", r)
+    r = client.get("/atlas/lean/api/editions").json()
+    check(r["head"] == REVN and len(r["editions"]) == 1, "the kept editions are listed", r)
 finally:
     research.terminate(); lessons.terminate()
 print(f"{P} passed, {F} failed")

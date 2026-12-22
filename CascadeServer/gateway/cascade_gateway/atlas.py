@@ -1,4 +1,9 @@
-"""The card atlas: one page over the whole research memory, served privately at https://<lessons host>/atlas/.
+"""The Atlas: one page over the mathematics, at https://<lessons host>/atlas/.
+
+At /atlas/lean/ the page draws the Lean corpus: every module of the adopted foundation and the research corpus, what
+each rests on, and its statements. Its data is the served corpus edition's `views/atlas.json` and facts, so an edition
+is a corpus revision, and nothing in it comes from a card. At /atlas/ it still draws the card atlas described below,
+which goes with the cards (CE-39.5).
 
 Two things, kept apart so each can change without the other:
 
@@ -24,7 +29,7 @@ from starlette.requests import Request
 from starlette.responses import HTMLResponse, JSONResponse, Response
 from starlette.routing import Route
 
-from . import core as C, lessons as LS, research as R
+from . import core as C, edition as ED, facts as F, lessons as LS, research as R
 
 BRANCH = "atlas"
 PAGE = "Atlas/app/index.html"
@@ -285,11 +290,132 @@ async def page_preview(r: Request):
                               "accept": f"atlas_accept(workspace=\"{ws}\", message=…)"}, None)
 
 
+# ------------------------------------------------------------------------------------------- the Lean corpus
+
+LEAN = "/atlas/lean/"
+
+
+def _corpus_editions():
+    """The corpus editions kept on the server, as the page lists them: named by corpus revision, newest last."""
+    out = {}
+    for f in (ED.home() / "editions").glob("*/EDITION.json"):
+        doc = ED._read(f)
+        if doc and doc.get("schema") == ED.SCHEMA and (f.parent / "views/atlas.json").is_file() and doc.get("revision"):
+            have = out.get(doc["revision"])
+            if not have or str(doc.get("built_at")) > have["built_at"]:
+                out[doc["revision"]] = {"commit": doc["revision"], "commit_time": doc.get("built_at"), "dir": f.parent,
+                                        "built_at": str(doc.get("built_at")), "build": doc.get("foundation_build")}
+    return sorted(out.values(), key=lambda e: (e["built_at"], e["commit"]))
+
+
+def _corpus_edition(at=None):
+    d, doc = ED.served()
+    if at is None:
+        if d is None or not (d / "views/atlas.json").is_file():
+            raise C.GatewayError("the served corpus edition has no map: " + (ED.stamp().get("why") or "it predates one"))
+        return {"commit": doc["revision"], "commit_time": doc.get("built_at"), "dir": d, "build": doc.get("foundation_build")}
+    hits = [e for e in _corpus_editions() if HEX.fullmatch(at) and e["commit"].startswith(at)]
+    if len(hits) != 1:
+        raise C.NotFound(f"no corpus edition {at[:40]} is kept here; an earlier one is regenerated from its revision with "
+                         "CascadeMemory/consolidation/refresh.py")
+    return hits[0]
+
+
+def _corpus_data(at=None):
+    e = _corpus_edition(at)
+    doc = json.loads((e["dir"] / "views/atlas.json").read_text(encoding="utf-8"))
+    return e["commit"], {**doc, "commit": e["commit"], "commit_time": e["commit_time"],
+                         "release": str(e["build"] or "").split("+")[0], "foundation_build": e["build"]}
+
+
+def _module(at, name):
+    """A module as the reader pane shows it: its statements as Lean prints them, in the order they are written."""
+    e = _corpus_edition(at)
+    f, why = F.load()
+    if f is None or ED.key() != e["dir"].name:
+        raise C.NotFound("statements are read from the served edition; this earlier one keeps only its map" if f else
+                         f"the corpus facts are not served: {why}")
+    rows = sorted((r for r in f.rows.values() if r["module"] == name), key=lambda r: (r["line"] or 0, r["name"]))
+    if not rows:
+        raise C.NotFound(f"no module {name[:200]!r} in this edition")
+    out = []
+    for r in rows:
+        if r.get("private"):
+            continue
+        if r["kind"] == "wanted":
+            what = f"open statement ({f.wanted[r['name']]['state']})"
+        elif r["kind"] == "theorem":
+            what = "theorem" + ("" if r["established"] == "proved" else f" ({r['established']})")
+        else:
+            what = r["kind"]
+        text = (r.get("sig") or r["name"]) + (" :=\n  " + r["value"].replace("\n", "\n  ") if r.get("value") else "")
+        text += "".join("\n  | " + p.replace("\n", "\n    ") for p in r.get("parts") or ())
+        out.append(f"**{r['name']}** · {what}\n\n" + (r["doc"].strip() + "\n\n" if r.get("doc") else "") + f"```lean\n{text}\n```\n")
+    tier = rows[0]["tier"]
+    return {"commit": e["commit"], "id": name, "title": name, "body": "\n".join(out) or "Only private declarations.",
+            "frontmatter": {"kind": tier, "file": rows[0]["file"]}, "version_flag": None,
+            "lean": [r["name"] for r in rows if not r.get("private")][:60], "retired": False, "heads": []}
+
+
+async def lean_page(r: Request):
+    commit, page = await source()
+    at = r.path_params.get("commit")
+    if at is not None:
+        await asyncio.to_thread(_corpus_edition, at.lower())
+    config = {"mode": "edition" if at else "latest", "edition": at and at.lower(), "corpus": True}
+    return HTMLResponse(_inject(page, dict(config, base=LEAN, url=public_url("lean/"), source=source_info(commit))),
+                        headers={"Cache-Control": "no-store", "Content-Security-Policy": "frame-ancestors 'none'"})
+
+
+async def lean_data(r: Request):
+    at = r.path_params.get("commit")
+    commit, doc = await asyncio.to_thread(_corpus_data, at and at.lower())
+    raw = json.dumps(doc, ensure_ascii=False, separators=(",", ":")).encode()
+    extra = {"X-Atlas-Head": commit} if at is None else {"X-Atlas-Resolved": commit}
+    return _data_response(commit, raw, extra)
+
+
+async def lean_citations(r: Request):
+    """Which declarations each module holds, in the page's citation form (1: adopted, 2: research)."""
+    e = await asyncio.to_thread(_corpus_edition, r.path_params["commit"].lower())
+    cards = {}
+    f, _ = F.load()
+    for x in f.rows.values() if f and ED.key() == e["dir"].name else ():
+        if not x.get("private"):
+            cards.setdefault(x["module"], {})[x["name"]] = 1 if x["tier"] == "foundation" else 2
+    return _data_response(e["commit"], json.dumps({"schema": "cascade.atlas-citations/1", "commit": e["commit"], "cards": cards},
+                                                  ensure_ascii=False, separators=(",", ":")).encode(), {"X-Atlas-Resolved": e["commit"]})
+
+
+async def lean_card(r: Request):
+    q = r.query_params
+    at = (q.get("at") or "").lower() or None
+    return JSONResponse(await asyncio.to_thread(_module, at, q.get("id") or ""), headers={"Cache-Control": "private, max-age=300"})
+
+
+async def lean_editions(r: Request):
+    eds = await asyncio.to_thread(_corpus_editions)
+    return JSONResponse({"editions": [{"commit": e["commit"], "commit_time": e["commit_time"]} for e in eds],
+                         "head": _corpus_edition()["commit"]}, headers={"Cache-Control": "no-store"})
+
+
+async def lean_changes(r: Request):
+    return JSONResponse({"events": [], "cards": {}, "history_limits": [{"where": "This map", "reading": (
+        "a module's history is the repository's: its commits, and the comparison between two editions")}]},
+        headers={"Cache-Control": "no-store"})
+
+
 async def to_slash(r: Request):
     return Response(status_code=308, headers={"Location": r.url.path + "/"})
 
 
 ROUTES = [Route("/atlas", to_slash), Route("/atlas/", gated(page_latest)),
+          Route("/atlas/lean", to_slash), Route("/atlas/lean/", gated(lean_page)),
+          Route("/atlas/lean/e/{commit}", to_slash), Route("/atlas/lean/e/{commit}/", gated(lean_page)),
+          Route("/atlas/lean/data/latest", gated(lean_data)), Route("/atlas/lean/data/{commit}.json", gated(lean_data)),
+          Route("/atlas/lean/data/{commit}/citations.json", gated(lean_citations)),
+          Route("/atlas/lean/api/card", gated(lean_card)), Route("/atlas/lean/api/editions", gated(lean_editions)),
+          Route("/atlas/lean/api/changes", gated(lean_changes)), Route("/atlas/lean/api/source", gated(api_source)),
           Route("/atlas/e/{commit}", to_slash), Route("/atlas/e/{commit}/", gated(page_edition)),
           Route("/atlas/preview/{ws}", to_slash), Route("/atlas/preview/{ws}/", gated(page_preview)),
           Route("/atlas/data/latest", gated(data_latest)), Route("/atlas/data/{commit}.json", gated(data_at)),
@@ -368,7 +494,10 @@ async def info():
         commit = await asyncio.to_thread(_fetch_source)
     except C.GatewayError:
         pass
-    return {"url": public_url(), "edition_permalink": public_url("e/<memory commit>/#card=<card id>"),
+    return {"url": public_url(), "lean_corpus": {
+                "url": public_url("lean/"), "edition_permalink": public_url("lean/e/<corpus revision>/#card=<module>"),
+                "what": "the same page over the Lean corpus: every module, what it rests on, and its statements"},
+            "edition_permalink": public_url("e/<memory commit>/#card=<card id>"),
             "preview": public_url("preview/<workspace>/"), "source": source_info(commit),
             "access": "open: anyone can read it"}
 
@@ -376,7 +505,7 @@ async def info():
 def register(mcp, me, RO):
     @mcp.tool(annotations=RO)
     async def atlas_info() -> dict:
-        """The card atlas: its private URL, where its page source lives, and how to edit and preview it. Every
+        """The Atlas: the Lean corpus on one map (lean_corpus.url), and the card atlas: its URL, where its page source lives, and how to edit and preview it. Every
         current card in the research memory on one map, with neighbourhoods, a card reader, relations and editions
         over time. To change how it looks: workspace_create(ws, base="atlas"), edit Atlas/app/index.html with
         file_read/file_write, open the preview link (preview/<ws>/), then atlas_accept. Link into it with

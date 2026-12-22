@@ -21,7 +21,7 @@ from mcp.server.transport_security import TransportSecuritySettings
 from mcp.types import ToolAnnotations
 
 from . import atlas as AT, checks, core as C, inspect as I, lessons as LS, library as L, oauth as O, ops as OPS, release as RL, research as R
-from . import candidates as CA, consolidation as CO, edition as ED, expindex as EX, maintained as MT, orientation as OR, reviews as RV, usage as U, words as W
+from . import candidates as CA, consolidation as CO, edition as ED, expindex as EX, maintained as MT, orientation as OR, reviews as RV, trials as TR, usage as U, words as W
 
 RO = ToolAnnotations(read_only_hint=True, destructive_hint=False, open_world_hint=False)
 
@@ -615,6 +615,7 @@ class RecordedMCP(MCPServer):
         t0, outcome, err = time.time(), "ok", None
         _set_call(name, arguments)
         try:
+            await TR.gate(name, arguments)
             await RV.gate(name, arguments)
             # Validate the original keys before SDK argument conversion can discard extra fields.
             if name in CARD_WRITES:
@@ -2059,7 +2060,8 @@ async def commission_open(commission: str, text: str, title: str | None = None, 
     """Register a commission in the lab when its work begins. commission: its number, A001, B001 or C001 (a phase
     letter and an index; historical B3-A14 and the like still work); the letter is the phase and decides the lead's skill (A: phase-a-investigator, B: phase-b-synthesizer,
     C: phase-c-consolidator), returned as phase_skill. CT-01 etc. is a trial of Phase C, numbered apart from live C. RR-01 etc. opens a retrospective investigation without a development phase.
-    store="edition:<name>" opens it in a working edition of the memory (Phase C): every later call naming it reaches the edition, never production. text: the commission as written (up to 60000 characters). continues: the commission this
+    Phase C opens in a place of its own, and every later call naming it stays there, never reaching production:
+    store="corpus:<full commit>" on one revision of the Lean corpus, or store="edition:<name>" in a working edition of the memory. text: the commission as written (up to 60000 characters). continues: the commission this
     one continues, so its brief and its specialists' unread returns appear in commission_status (outside Phase A and B, its
     handoff too). The lead is participant `lead`."""
     res = await R.call(me(), "/commission/open", {"commission": commission, "text": text, "title": title,
@@ -2096,7 +2098,7 @@ async def commission_status(commission: str, include_text: bool = False, include
         return res
     res = await R.call(me(), "/commission/status", {"commission": commission, "include_text": include_text,
                                                      "include_openings": include_openings})
-    is_open = isinstance(res, dict) and "store" not in res and (res.get("commission") or {}).get("state") == "open"
+    is_open = isinstance(res, dict) and not str(res.get("store") or "").startswith("edition:") and (res.get("commission") or {}).get("state") == "open"
     if participant_id == "lead" and is_open and (o := await asyncio.to_thread(OR.delivery, R.canonical(commission), "lead")):
         res["orientation"] = o
     return res
@@ -2350,6 +2352,7 @@ async def rest(request: Request):
             raise C.GatewayError("body must be a JSON object")
         call = dict(args)
         _set_call(name, args)
+        await TR.gate(name, args)
         await RV.gate(name, args)
         if name in CARD_WRITES:
             R.check_card_fields(fn, args)

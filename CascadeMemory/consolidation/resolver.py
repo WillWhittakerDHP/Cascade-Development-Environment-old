@@ -120,6 +120,16 @@ class Resolver:
                 "why": "no declaration of this name is in the served corpus and no migration records one: it may be "
                        "Mathlib's, unpublished, uncompiled, or newer than this edition"}
 
+    def cite(self, name):
+        """`Name@statement digest`: how a store keeps a citation so that it stays readable through later changes.
+        ValueError where the name is not one declaration of the served corpus."""
+        got = self.resolve(name)
+        digest = ((got.get("now") or {}).get("digests") or {}).get("statement")
+        if got["status"] != "identity" or not digest:
+            raise ValueError(got.get("why") or f"{name} was merged into {got['now']['name']}, which is not the same "
+                                               "statement")
+        return f"{got['now']['name']}@{digest}"
+
     def same(self, a, b):
         """Do two citations name one piece of mathematics, for provenance and exposure? Each is a name or a dict of
         `resolve` arguments. None when that is not settled."""
@@ -129,6 +139,31 @@ class Resolver:
         if "now" in ra and "now" in rb:
             return ra["now"]["name"] == rb["now"]["name"]
         return True if a == b else None
+
+
+class Served:
+    """The table a service reads, reopened when a new edition replaces it. `get()` is None while there is none, and
+    the caller then treats every comparison as unsettled."""
+
+    def __init__(self, path, log=None):
+        self.path, self.log, self.stamp, self.table, self.error = pathlib.Path(path), log or (lambda m: None), None, None, None
+
+    def get(self):
+        try:
+            st = self.path.stat()
+            stamp = (st.st_dev, st.st_ino, st.st_mtime_ns, st.st_size)
+            if stamp != self.stamp:
+                self.table = None
+                self.table, self.stamp, self.error = Resolver(self.path), stamp, None
+        except (OSError, ValueError, KeyError) as e:
+            self.table = self.stamp = None
+            if str(e) != self.error:
+                self.error = str(e)
+                self.log(f"no resolver table ({type(e).__name__}): citations are unsettled")
+        return self.table
+
+
+CITED = re.compile(r"^(?P<name>[^\s@{},*]{1,300})(@(?P<digest>[0-9a-f]{32}))?$")
 
 
 # -- the generated table
