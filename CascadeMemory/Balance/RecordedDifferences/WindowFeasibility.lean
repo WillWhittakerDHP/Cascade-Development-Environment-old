@@ -20,7 +20,7 @@ Main results:
   total omission `∑ h` is `max 0 (max_{a<b≤m} (R a b + L a - U b))`, and it is attained.
 * `Cascade.Balance.RecordedDifferences.card_inf_ge`, `Cascade.Balance.RecordedDifferences.exists_sharp_intersection` : contributor intersection bound
   and its sharpness.
-* Concrete instance in `B054Window.Example`.
+* Concrete instance in `Examples.FourIntervals`.
 -/
 
 namespace Cascade.Balance.RecordedDifferences

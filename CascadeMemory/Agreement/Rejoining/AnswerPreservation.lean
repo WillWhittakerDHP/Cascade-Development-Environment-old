@@ -109,14 +109,9 @@ theorem joint_profile_lost :
   simp [h0, h1] at this
 
 end Cascade.Agreement.Rejoining.Examples.Rectangle
-namespace Cascade.Agreement.Rejoining.AnswerPreservation
-open Cascade.Agreement.Rejoining.Reconstruction (E R le_R_E)
-variable {X ι Ω : Type} {L : ι → Type}
-variable {Q : Type} {Ans : Q → Type}
 
 /-! ## The local-hull example as a lost answer -/
 
-end Cascade.Agreement.Rejoining.AnswerPreservation
 namespace Cascade.Agreement.Rejoining.Examples.Diagonal
 open Cascade.Agreement.Rejoining.Reconstruction (E R le_R_E)
 variable {X ι Ω : Type} {L : ι → Type}
@@ -151,9 +146,3 @@ theorem not_locallySettled : ¬ AnswerPreservation.LocallySettled (L := fun _ =>
     (Set.subset_univ _))
 
 end Cascade.Agreement.Rejoining.Examples.Diagonal
-namespace Cascade.Agreement.Rejoining.AnswerPreservation
-open Cascade.Agreement.Rejoining.Reconstruction (E R le_R_E)
-variable {X ι Ω : Type} {L : ι → Type}
-variable {Q : Type} {Ans : Q → Type}
-
-end Cascade.Agreement.Rejoining.AnswerPreservation

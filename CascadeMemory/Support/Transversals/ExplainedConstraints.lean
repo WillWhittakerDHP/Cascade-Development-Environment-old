@@ -4,11 +4,11 @@ import CascadeMemory.Bracket.Converse.Limits
 /-!
 # B1-B90: what a listed explanation's constraint set is, as a hitting set
 
-Corollaries of the transversal characterization (Transversal.lean) and critic-1's
-`explain_isSupport` (section C8 of RECOVERIES/B1-A04/Critic1.lean, imported): in each of the three cases, the
-constraint set `Listed.explain` returns meets, minimally, the set of constraints violated by each
-listed table whose answer is unwanted. (B1-B90 critic-1 independently proved the two non-determined
-cases in workspace critic-b1b90-c1.)
+Corollaries of the transversal characterization (Support/Transversals/ViolationFamily.lean) and
+critic-1's `explain_isSupport` (section C8 of Bracket/Converse/Limits.lean, imported): in each of
+the three cases, the constraint set `Listed.explain` returns meets, minimally, the set of
+constraints violated by each listed table whose answer is unwanted. (B1-B90 critic-1 independently
+proved the two non-determined cases in workspace critic-b1b90-c1.)
 -/
 
 namespace Cascade.Support.Transversals

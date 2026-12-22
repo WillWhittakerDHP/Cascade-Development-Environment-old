@@ -6,8 +6,9 @@ import Cascade.Answer.Readings
 
 Retrospective adjudication.  Nothing here is adopted or published.
 
-B3-A07's `Critic.Ex Γ Ms = expand Γ (fun _ => Ms)` and `Critic.Q p = p.2.eval p.1` are stated over
-the commission's `Pres`/`IQ` types (commit `889866c9…`, not importable here).  Only `IQ.eval` enters
+B3-A07's `Reference.Presentations.Counterexamples.Ex Γ Ms = expand Γ (fun _ => Ms)` and
+`Reference.Presentations.Counterexamples.Q p = p.2.eval p.1` are stated over the commission's
+`Pres`/`IQ` types (commit `889866c9…`, not importable here).  Only `IQ.eval` enters
 `supply_as_restriction`, so we restate it with meanings as plain functions `M → B`; A07's theorem is
 the same proof with `μ.eval` in place of `μ`.
 

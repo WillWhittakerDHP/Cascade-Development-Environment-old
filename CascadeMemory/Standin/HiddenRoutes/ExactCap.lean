@@ -4,7 +4,7 @@ import CascadeMemory.Standin.HiddenRoutes.HiddenCount
 
 Over the released slot stand-in `Cascade.Standin` (1.0.1) and the hidden-member count
 `Cascade.Standin.HiddenRoutes.hiddenCount` / capped family `Cascade.Standin.HiddenRoutes.capped` of
-`Research/RepresentativesAfterRestriction.lean`:
+`Standin/HiddenRoutes/HiddenCount.lean`:
 
 * `forced p` — the slots present in every completion: `presentLo` together with every slot of
   `upSlots` that is an endpoint of a known edge (`forced_mem`, `forced_completion`);

@@ -9,13 +9,8 @@ Not adopted.  Release 1.0.1 (build 1.0.1+lean4.36.0).
 set_option autoImplicit false
 set_option linter.unusedSimpArgs false
 
-namespace B007.Critic5
-
-open Cascade.Histories.Edits Cascade.Histories.Edits.CorrectionReach Classical
-
 /-! ## W1. Locality is needed for `determined` -/
 
-end B007.Critic5
 namespace Cascade.Histories.Edits.Limits.Examples.NonLocal
 open Cascade.Histories.Edits Cascade.Histories.Edits.CorrectionReach Classical
 
@@ -53,12 +48,9 @@ theorem no_consistent : ¬ ∃ κ, Consistent (fun _ => true) flipRule (fun _ =>
   cases hk : κ 0 <;> rw [hk] at h0 <;> simp at h0
 
 end Cascade.Histories.Edits.Limits.Examples.NonLocal
-namespace B007.Critic5
-open Cascade.Histories.Edits Cascade.Histories.Edits.CorrectionReach Classical
 
 /-! ## W2. Acyclicity (well-foundedness) is needed, for `determined` and for the reach bound -/
 
-end B007.Critic5
 namespace Cascade.Histories.Edits.Limits.Examples.Cycle
 open Cascade.Histories.Edits Cascade.Histories.Edits.CorrectionReach Classical
 
@@ -112,12 +104,9 @@ theorem bound_fails :
   refine ⟨?_, ?_, by simp, not_reach 1 (by decide)⟩ <;> intro d <;> fin_cases d <;> rfl
 
 end Cascade.Histories.Edits.Limits.Examples.Cycle
-namespace B007.Critic5
-open Cascade.Histories.Edits Cascade.Histories.Edits.CorrectionReach Classical
 
 /-! ## W3. Locality is needed for the reach bound (acyclic, uniqueness holds) -/
 
-end B007.Critic5
 namespace Cascade.Histories.Edits.Limits.Examples.Hidden
 open Cascade.Histories.Edits Cascade.Histories.Edits.CorrectionReach Classical
 
@@ -148,12 +137,9 @@ theorem bound_fails :
     | step _ hdep _ => exact not_dep _ _ hdep
 
 end Cascade.Histories.Edits.Limits.Examples.Hidden
-namespace B007.Critic5
-open Cascade.Histories.Edits Cascade.Histories.Edits.CorrectionReach Classical
 
 /-! ## W4. `withdraw_fresh_eq_iff` is an iff on standing sets; at the family level only `if` holds -/
 
-end B007.Critic5
 namespace Cascade.Histories.Edits.Limits.Examples.FamilyConverse
 open Cascade.Histories.Edits Cascade.Histories.Edits.CorrectionReach Classical
 
@@ -193,12 +179,9 @@ theorem criterion_fails_families_agree :
     simp
 
 end Cascade.Histories.Edits.Limits.Examples.FamilyConverse
-namespace B007.Critic5
-open Cascade.Histories.Edits Cascade.Histories.Edits.CorrectionReach Classical
 
 /-! ## W5. "No derivation avoiding the withdrawn set" must mean avoiding it as assertions -/
 
-end B007.Critic5
 namespace Cascade.Histories.Edits.Limits.Examples.NodeAvoidance
 open Cascade.Histories.Edits Cascade.Histories.Edits.CorrectionReach Classical
 
@@ -217,13 +200,10 @@ theorem survives_through_withdrawn_node :
   · intro B hB; simp [S] at hB; subst hB; exact le_rfl
 
 end Cascade.Histories.Edits.Limits.Examples.NodeAvoidance
-namespace B007.Critic5
-open Cascade.Histories.Edits Cascade.Histories.Edits.CorrectionReach Classical
 
 /-! ## W6. Scope of `MissingExact.edit_unchanged_iff`: an edit of one entry's content can change the
 family while that entry's own condition is unchanged everywhere, because a dependent is rewritten -/
 
-end B007.Critic5
 namespace Cascade.Histories.Edits.Limits.Examples.DependencyEdit
 open Cascade.Histories.Edits Cascade.Histories.Edits.CorrectionReach Classical
 
@@ -267,9 +247,5 @@ theorem own_cond_unchanged_family_changes :
     simp [s', step, s, hdep, pol]
 
 end Cascade.Histories.Edits.Limits.Examples.DependencyEdit
-namespace B007.Critic5
-open Cascade.Histories.Edits Cascade.Histories.Edits.CorrectionReach Classical
 
 /-! ## W7. (A) The non-determination needs no withdrawal: a single family suffices -/
-
-end B007.Critic5

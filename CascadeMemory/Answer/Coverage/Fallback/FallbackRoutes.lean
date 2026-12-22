@@ -3,7 +3,7 @@ import Cascade.Answer.Which
 import Cascade.Answer.Request
 
 /-!
-# B1A06.FallbackCoverage — why a reference fallback is never counted as coverage
+# Cascade.Answer.Coverage.Fallback — why a reference fallback is never counted as coverage
 
 Book I §15.4.  A claim of an account (`Setting.Claim`) is proved **for every policy**.  So if some policy
 registers no route flagged as a reference fallback (`RouteInfo.fallback`), then the covering route of every

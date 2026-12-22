@@ -28,7 +28,7 @@ open Cascade Cascade.Answer Organization.CellGen
 namespace Cascade.Organization.CellScope.SplitLimits
 
 /- Records, and the signed per-class encoding (`perClass`: class 2j is "in C j", class 2j+1 is "not in C j",
-one perspective per class), are those of r6_split_condition.lean. -/
+one perspective per class), are those of Organization/CellScope/SplitCondition.lean. -/
 open SplitCondition (Record perClass)
 
 /-- the encoding of N's guidance: a class contains a bearer exactly when the record decides that it is in -/

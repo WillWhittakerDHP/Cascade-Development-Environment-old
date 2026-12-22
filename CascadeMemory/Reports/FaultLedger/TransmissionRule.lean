@@ -4,8 +4,9 @@ import CascadeMemory.Reports.FaultLedger.Examples.WallWetnessLedger
 /-!
 # B067 — the transmission rule is the per-source cost of run-labelled reports (all logs)
 
-`Wall.transmission` is unchanged (runs are `List.splitBy sameRun`, run cost is the cost of the
-run's first report's source). Each report is labelled by `(run index, source)` (`WallLedger.labelled`).
+`Examples.WallWetness.transmission` is unchanged (runs are `List.splitBy sameRun`, run cost is the
+cost of the run's first report's source). Each report is labelled by `(run index, source)`
+(`Examples.WallWetnessLedger.labelled`).
 
 * `runs_homogeneous`: every report of a run has the source of the run's first report.
 * `transmission_eq_pcost_labelled`: for every `d`, every log and every history,

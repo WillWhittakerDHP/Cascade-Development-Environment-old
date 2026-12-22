@@ -365,6 +365,10 @@ The server answers one thing for this check, without a token: `POST /status/cite
 
 `assess.py published` makes the comparisons an edition carries: against the edition before it, and of the whole corpus against the adopted release.
 
+### The release against the prospective whole body (`accounting.py`)
+
+`accounting.py run` compares the adopted release's mathematics with the body the unifying edition would have: the foundation under `foundation-plan.json` and the corpus under one root, projected from today's facts until there is a compiled one to give it (`--unified`). It counts the population a second way, sets aside the merges made only on a foundation candidate, and plants two defects to see them caught. `accounting.py recoveries` tries those merges as checked recoveries. The result, and what it leaves for CE-41, is in [evidence/ce40-accounting](evidence/ce40-accounting/README.md).
+
 ### Bringing a workspace up to date (`sync.py`)
 
 `sync.py plan --pin REVISION --target REVISION` reads a workspace's changed files over the kept reading of the revision it began from, composes the ledger between the two, and says which names it can rewrite at the sites Lean itself resolved, and what is left: a declaration both sides changed, a name `main` has since taken, a use of a name now given to something else. `apply --plan ID` makes those edits and has the engine compare the workspace's own declarations before and after; any class but M0 or M1 refuses, except where the plan had already said it could not rewrite. `assess` is the check before a merge, for a workspace. On the server these are `workspace_sync(main=…)`.
@@ -565,7 +569,7 @@ and its auto-named instances are predicted from it. An `open F (a b)` whose name
 one `open` per target namespace; an `open F` of a namespace σ empties opens every namespace its members went to.
 When a batch changes modules, namespaces or sources a subject names, `subjects/*/subject.json` (`modules`,
 `namespaces`, `display_strip`) is rewritten in the same batch, and `memory.py facts SUBJECT --portable` and
-`memory.py check all` must pass or the batch rolls back. `negative_controls.json` follows file moves.
+`memory.py check all` must pass or the batch rolls back. Frozen subjects (`subjects/FROZEN.json`) are left as they are. `negative_controls.json` follows file moves.
 
 **Set-aside.** History, scratch, negative controls, pinned sources and tooling leave the population verbatim, each
 with its reason (`history`, `scratch`, `negative control`, `pinned`, `tooling`) and destination: an excluded
@@ -677,7 +681,7 @@ file that do not compile on purpose:
 `{"schema": "CASCADE-CONSOLIDATION-NEGATIVE-CONTROLS-1", "controls": [{"file", "reason", "expected_error"}],
 "history": [{"file", "reason"}]}`; `history` is optional. A tree file is named by its path under the tree root
 (the tree's prefix may be written); a maintained file outside the tree, such as a bridge kept as it came, by its
-path in the repository (`CascadeMemory/bridges/B007Bridge.lean`).
+path in the repository (`CascadeMemory/bridges/NAME.lean`).
 
 - A **control** is meant to fail. One that fails with its recorded error is expected and is counted apart from
   the failures. One that fails otherwise is a failure. One that compiles is a failed check, and so is one that
@@ -1050,7 +1054,7 @@ compiled inputs by content and are labeled `portable`.
 Every equivalence proof found or made is an invitation to consolidate: unify, move all dependencies, delete
 the duplicate.
 
-1. **One survivor.** An adopted foundation declaration survives a research copy. The pinned copies under `../Inherited/` and `../bridges/` are
+1. **One survivor.** An adopted foundation declaration survives a research copy. The pinned copies under `../Inherited/` are
    historical sources, like the branches the tree was assembled from: nothing is moved onto them and they are
    not edited. Among research files the
    survivor is the original the copies were taken from: the file earlier in the import order, least like a copy,

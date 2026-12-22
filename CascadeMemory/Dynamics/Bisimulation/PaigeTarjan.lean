@@ -50,7 +50,7 @@ theorem le_bisimilar_top {S L : Type*} (T : LTS S L) {R : S → S → Prop} (hR 
     ∀ x y, R x y → Bisimilar T ⊤ x y :=
   fun x y h => ⟨R, ⟨hR, fun _ _ _ => trivial⟩, h⟩
 
-/-! ### CARD-0009: the language automaton as a `Det`; its states "do as they are". -/
+/-! ### CARD-0009: the language automaton as a `Deterministic`; its states "do as they are". -/
 
 def langDet (L O : Type*) : Deterministic (List L → O) L O where
   out φ := φ []

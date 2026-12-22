@@ -13,7 +13,8 @@ transports `R` to the coarse carrier.  This file proves
 
 1. **The closure law for correspondences** (`transR_tc_exact_iff`): over a covering correspondence,
    closure exactness `TransGen (transR C R) ⊆ transR C (TransGen R)` is
-   `Cascade.Relational.ExchangeVia (coT C (TransGen R)) (ShareW C) (Tco C R) (transR C (TransGen R))`.
+   `Cascade.Relational.ExchangeVia (LeftF C (TransGen R)) (ShareW C) (RightF C R) (transR C (TransGen R))`,
+   with `LeftF`, `RightF` from `Cascade.Organization.Correspondence.CoParticipation`.
    Only the forward direction (exactness ⇒ exchange) uses covering (`tc_exact_of_exchange` needs no
    hypothesis), and covering can be weakened to "`R`-targets participate" (`transR_tc_exact_iff_of_tgt`).
    Without it the forward direction fails (`NoCover`).  For an arbitrary `R` the exact law is stated
@@ -21,8 +22,9 @@ transports `R` to the coarse carrier.  This file proves
 2. **Zoom along a correspondence** (`zoom_corr_iff`, no covering) and its `TransGen` form
    (`zoom_corr_tc_iff`, with an exact local condition; `tc_lift_not_conn` separates it from
    co-participation connectivity).
-3. **Instances**: the graph of a map (`push_tc_exact_iff'`, `push_tc_eq_of_back'`,
-   `zoom_exact_iff'`) and region membership (`all_of_rtc_lift_iff'`, `all_transGen_of_tc_lift'`).
+3. **Instances**: the graph of a map (`Cascade.Relational.push_tc_exact_iff`,
+   `push_tc_eq_of_back`, `zoom_exact_iff`) and region membership
+   (`Cascade.Organization.Lift.RegionRoutes.all_of_rtc_lift_iff`, `all_transGen_of_tc_lift`).
 4. **Zoom by absorption** (`exchange_of_conn`, `all_tc_of_conn`): connectivity of co-participants is
    absorbed on the left by fine reachability, which gives the exchange of (1); the backward
    (hypothesis-free) half of (1) then lifts every coarse route.
@@ -161,7 +163,8 @@ theorem via_of_leftSat {α μ γ : Type} {R : α → μ → Prop} {K : μ → μ
   rintro a c ⟨m', ⟨m, hR, hK⟩, hS⟩; exact ⟨m', hr a m m' hR hK, hS⟩
 
 /-- **Connectivity of co-participants gives the exchange of the closure law, by absorption**:
-`A003.CoParticipation.LeftF C (TransGen E) ; ShareW C ⊆ A003.CoParticipation.LeftF C (TransGen E)` and `A003.CoParticipation.LeftF C (TransGen E) ; A003.CoParticipation.RightF C E` lies in
+`CoParticipation.LeftF C (TransGen E) ; ShareW C ⊆ CoParticipation.LeftF C (TransGen E)` and
+`CoParticipation.LeftF C (TransGen E) ; CoParticipation.RightF C E` lies in
 `transR C (TransGen E)`. -/
 theorem exchange_of_conn {E : A → A → Prop}
     (hconn : ∀ u v, ShareW C u v → Relation.ReflTransGen E u v) :

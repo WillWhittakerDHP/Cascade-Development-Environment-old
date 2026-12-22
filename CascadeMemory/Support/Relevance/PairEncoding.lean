@@ -19,7 +19,7 @@ situations are ordered pairs of members with different answers; premise `i` says
 
 * `J` excludes iff `J` determines `f` on `D` (`Cascade.Support.Relevance.pExcludes_iff`; the pair catalogue
   `pairBase`, `pairPrem`, `Determines` and the `Diag` family `DD`, `ff` are imported from
-  `Research/B1B90/Relevance.lean`, which consolidates this file's records);
+  `Support/Relevance/QuestionRelevance.lean`, which consolidates this file's records);
 * `isSupport_iff_minimal`: supports are exactly the minimal determining sets;
 * `essential_iff_flip`: §9.4 **essential** (removal from the full catalogue alone) is exactly a single
   flip *inside `D`* that changes the answer;

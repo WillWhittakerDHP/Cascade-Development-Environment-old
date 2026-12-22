@@ -5,13 +5,14 @@ import CascadeMemory.Support.Relevance.SingleFlip
 
 1. `infinite_relevant_fails`: the finiteness hypothesis of `Cascade.Support.Relevance.flip_least_of_finite`
    does real work.
-2. `Or2.gate0_sound`, `Or2.gate0_accepts_departure`, `Or2.no_relK`, `Or2.empty_gate_unsound`: for the box
-   of `B1A05.Or2`, a per-coordinate gate *can* soundly remove one conservative refusal (gate `{0}`
-   accepts `(true,false)`, which the relevant gate refuses); the contract-relative per-instance gate is
+2. `OrBox.gate0_sound`, `OrBox.gate0_accepts_departure`, `OrBox.no_relK`,
+   `OrBox.empty_gate_unsound`: for the box of `Cascade.Support.Relevance.SingleFlip.Examples.OrBox`,
+   a per-coordinate gate *can* soundly remove one conservative refusal (gate `{0}` accepts
+   `(true,false)`, which the relevant gate refuses); the contract-relative per-instance gate is
    empty (with the other slot held in its contract neither slot matters) and is unsound.
 3. `departure_set_insufficient`: exactness is not a function of the departure set alone.
-4. `Alt.flip_not_essential`: in Book I §9.4's own alternatives example each premise is single-flip
-   sensitive (§14.3 shape) and not essential.
+4. `Alternatives.flip_not_essential`: in Book I §9.4's own alternatives example each premise is
+   single-flip sensitive (§14.3 shape) and not essential.
 -/
 
 namespace Cascade.Support.Relevance.Limits

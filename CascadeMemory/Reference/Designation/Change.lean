@@ -27,9 +27,10 @@ claims were made.  Three different operations can change an answer.
    (`field_formed_eq_iff`).  A deadlocked admissible condition can carry an answer that no formed present has
    (`deadlock_answer_lost`), and one condition family yields different formed carriers at different inputs
    (`formed_depends_on_input`).  *Revised after criticism:* `Formed` is definitionally Book I §4.4's expansion
-   (`Critic.formed_eq_expand`), and `formed_fst` is `fst_image_expand`; these results transfer the replay's
-   `formed_iff_hasSucc` to Book I's expansion rather than introduce a new carrier.  They clarify, but do not by
-   themselves decide, the dependency order PA-B04/G01 asks about.
+   (`Presentations.Counterexamples.formed_eq_expand`), and `formed_fst` is `fst_image_expand`; these
+   results transfer the replay's `formed_iff_hasSucc` to Book I's expansion rather than introduce a
+   new carrier.  They clarify, but do not by themselves decide, the dependency order PA-B04/G01 asks
+   about.
 -/
 
 set_option autoImplicit false

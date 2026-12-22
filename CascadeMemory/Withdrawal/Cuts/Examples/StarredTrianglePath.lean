@@ -6,7 +6,8 @@ import CascadeMemory.Withdrawal.Windows.Examples.StarredTriangle
 
 The triangle with `e13` withdrawn is the path `x1 – x2 – x3` with `E12 = E23 = {01, 10, ★★}`.
 The field on `(x1, x3)` is derived from `Cascade.Withdrawal.Cuts.TwoNode.path_field_all`, not by
-enumerating triples; the result agrees with the enumerated `Triangle.field_e13_J_e13`.
+enumerating triples; the result agrees with the enumerated
+`Windows.Examples.StarredTriangle.field_e13_J_e13`.
 -/
 
 namespace Cascade.Withdrawal.Cuts.TwoNode.Examples.StarredTriangle
@@ -58,14 +59,16 @@ theorem chain_odd_odd : chain 2 (fun _ => odd) = {(z, z), (o, o), (s, s)} := by
     · exact ⟨s, by simp, s, by simp, rfl⟩
 
 /-- **Item 4.** The triangle's field on `e13` after withdrawing `e13`, derived by the path theorem:
-`{00, 11, ★★}`.  This is the statement of `Triangle.field_e13_J_e13`, which is proved there by
-enumerating triples; the derivation is kept here as a second proof of that one statement. -/
+`{00, 11, ★★}`.  This is the statement of `Windows.Examples.StarredTriangle.field_e13_J_e13`, which
+is proved there by enumerating triples; the derivation is kept here as a second proof of that one
+statement. -/
 example :
     proj e13 '' J Set.univ proj win {e13} = {(z, z), (o, o), (s, s)} := by
   rw [triangle_e13_eq_path, path_field_all, chain_odd_odd]
 
-/-- The derived field agrees with the enumerated one (`Triangle.field_e13_J_e13`): the composition
-`E12 ; E23` is the enumerated field. -/
+/-- The derived field agrees with the enumerated one
+(`Windows.Examples.StarredTriangle.field_e13_J_e13`): the composition `E12 ; E23` is the enumerated
+field. -/
 theorem chain_eq_enumerated :
     chain 2 (fun _ => odd) = proj e13 '' J Set.univ proj win {e13} := by
   rw [chain_odd_odd, field_e13_J_e13]

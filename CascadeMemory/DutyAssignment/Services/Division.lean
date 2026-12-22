@@ -15,7 +15,7 @@ it is *window-local* when each `D j` reads only `u j` (`Cascade.Form.Splits.Loca
 Main results: `division` (a sound clearing window-local assignment exists iff
 `Γ ∩ H G ⊆ W`), `exact_division` / `exact_division_iff_relLocal` (sound and faithful iff
 `Γ ∩ W` is hull-closed in `Γ`).  The hull `H` and `relLocal_iff` are those of
-`RR18.LocalHull` (card am6vc59s), imported unchanged.
+`Cascade.Form.Splits.LocalHull` (card am6vc59s), imported unchanged.
 -/
 
 set_option autoImplicit false
@@ -157,8 +157,8 @@ theorem breach_without_loss {Γ W : Set (∀ i, X i)} {x : ∀ i, X i}
 /-! ### Location (zm8cn8yf), for duties given as sets of histories -/
 
 /-- Located to `K`: every case of the evidence `J` breaches some duty of a component in `K`.
-This generalizes the coordinatewise `CoordLocatedTo` of `Research/CoordinateLocation.lean` (B008's critic notion, whose duties
-are `D i = {v | v i ∈ P i}`); see `locatedTo_coord`. -/
+This generalizes the coordinatewise `CoordLocatedTo` of `DutyAssignment/Services/Location.lean`
+(B008's critic notion, whose duties are `D i = {v | v i ∈ P i}`); see `locatedTo_coord`. -/
 def LocatedTo (E : Set (∀ i, X i)) (D : J → Set (∀ i, X i)) (K : Set J) : Prop :=
   ∀ v ∈ E, ∃ j ∈ K, v ∉ D j
 

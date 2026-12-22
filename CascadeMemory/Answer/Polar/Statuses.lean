@@ -2,7 +2,7 @@ import Cascade.Answer.Field
 import Cascade.Observation
 
 /-!
-# Gen9Recovery.Statuses — the Gen 9 four statuses are Version N's answer field of a yes/no question
+# Cascade.Answer.Polar.Statuses — the Gen 9 four statuses are Version N's answer field of a yes/no question
 
 Gen 9 (and the pinned Cascade 3.0.0 it inherited) stated every result about a family `F : σ → Prop` and a
 question `φ : σ → Prop` through four statuses: *inconsistent*, *entailed*, *excluded*, *mixed answers*.

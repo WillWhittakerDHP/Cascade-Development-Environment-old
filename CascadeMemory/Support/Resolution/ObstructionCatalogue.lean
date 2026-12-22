@@ -286,7 +286,7 @@ theorem graph_obsComplete [Nonempty B] (q : M → B) (base : Set M) :
     partIssue_pair_obstruction q hxy⟩
 
 /-! The abstract (ordered) pair catalogue — pairs in `base` with different answers — is B005's
-`B005.RestrictionFutures.Delta q base`. -/
+`Cascade.Inquiry.RestrictionFutures.Delta q base`. -/
 
 /-- The premise `p` of the pair catalogue `Delta q base` at a pair: `p` holds at both members. -/
 def pairPrem (prem : P → M → Prop) (p : P) (xy : M × M) : Prop := prem p xy.1 ∧ prem p xy.2
@@ -347,9 +347,9 @@ end Graph
 
 /-! ### Relation to B1B90's coordinate pair catalogue
 
-B1B90's `pairBase D f`, `pairPrem`, `Determines` (`Research/B1B90/Relevance.lean`) are used here
-directly.  Its premise `i` at `(x, y)` is *agreement* `x i = y i`, not "holds at both"; the faithful link is a
-quantification over a reference reading `c`, whose premise is `x i = c i`. -/
+B1B90's `pairBase D f`, `pairPrem`, `Determines` (`Support/Relevance/QuestionRelevance.lean`) are
+used here directly.  Its premise `i` at `(x, y)` is *agreement* `x i = y i`, not "holds at both";
+the faithful link is a quantification over a reference reading `c`, whose premise is `x i = c i`. -/
 
 end Cascade.Support.Resolution.ObstructionCatalogue
 namespace Cascade.Support.Resolution.Examples.PairObstructions
@@ -502,7 +502,3 @@ theorem resolves_iff_nonempty (S : Set (Fin 3)) :
     exact ⟨p, trivial, p, hp, fun h => h rfl⟩
 
 end Cascade.Support.Resolution.Examples.TriangleObstructions
-namespace Cascade.Support.Resolution.ObstructionCatalogue
-open _root_.Inquiry.Resolution Cascade.Support Cascade.Inquiry.Issues.MentionSome Cascade.Inquiry.RestrictionFutures
-
-end Cascade.Support.Resolution.ObstructionCatalogue

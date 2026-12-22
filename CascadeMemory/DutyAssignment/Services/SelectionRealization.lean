@@ -137,10 +137,7 @@ theorem fallback_keeps_both :
     ⟨by simp [TwoPumps.Γ], Set.mem_iInter.2 fun j => by cases j <;> simp [fallback]⟩⟩
 
 end Cascade.DutyAssignment.Services.Selection.Examples.Pumps
-namespace Cascade.DutyAssignment.Services.Selection.Realization
-open Cascade.Form.Splits.LocalHull Cascade.DutyAssignment.Services.Selection
 
-end Cascade.DutyAssignment.Services.Selection.Realization
 namespace Cascade.DutyAssignment.Services.Selection.Examples.SharedLaw
 open Cascade.Form.Splits.LocalHull Cascade.DutyAssignment.Services.Selection
 
@@ -166,10 +163,6 @@ theorem noLaw_not_both_sound :
   simp [SharedChoice.Exactly] at this
 
 end Cascade.DutyAssignment.Services.Selection.Examples.SharedLaw
-namespace Cascade.DutyAssignment.Services.Selection.Realization
-open Cascade.Form.Splits.LocalHull Cascade.DutyAssignment.Services.Selection
-
-end Cascade.DutyAssignment.Services.Selection.Realization
 
 #print axioms Cascade.DutyAssignment.Services.Selection.Realization.realize
 #print axioms Cascade.DutyAssignment.Services.Selection.Examples.Pumps.exactly_full_not_both_sound

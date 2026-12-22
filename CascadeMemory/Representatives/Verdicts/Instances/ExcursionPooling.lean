@@ -5,9 +5,9 @@ import CascadeMemory.Excursion.Pooling.OneExcursion
 # Instance: pooling excursion relations as a constructed representative
 
 Members are excursion relations `σ : ℕ → V → V → Prop` (for a fixed inside step relation `Ein`),
-the family is `Fm`, the representative is the pool `RR14.pool Fm` (the union of the relations).
+the family is `Fm`, the representative is the pool `pool Fm` (the union of the relations).
 For a fixed excursion budget `m`, a question is a triple `(S, T, ℓ)` answered by
-`RR14.RouteC Ein σ S T ℓ m`.  Requirements are single excursion edges `(j, x, y)`, read in a member
+`RouteC Ein σ S T ℓ m`.  Requirements are single excursion edges `(j, x, y)`, read in a member
 as `σ j x y` (`edgeSat`).  A walk with `n` excursions is certified by its `n` excursion edges
 (`edges_of_csteps`).
 
@@ -140,7 +140,7 @@ theorem mPools_jointUpTo (m : ℕ) : JointUpTo (mPools Fm m) edgeSat m := by
 
 /-- **RR14's `union_exact_le`, recovered from (b)**: the pool of the family is a sound,
 `m`-edge-certified representative for the family of pools of at most `m` members, which is jointly
-satisfiable up to `m` edges.  (Same statement as `RR14.union_exact_le`.) -/
+satisfiable up to `m` edges.  (Same statement as `union_exact_le`.) -/
 example {Ein : V → V → Prop} {S T : V → Prop} {ℓ m : ℕ} :
     RouteC Ein (pool Fm) S T ℓ m ↔
       ∃ L : List (ℕ → V → V → Prop), L.length ≤ m ∧ (∀ σ ∈ L, σ ∈ Fm) ∧

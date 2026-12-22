@@ -4,7 +4,7 @@ open Inquiry (separated_of_sepCheck)
 
 
 /-!
-# critic-3 (A005): probes of `A005.SepSupport`
+# critic-3 (A005): probes of `Cascade.Support.Separation`
 
 1. The coverage hypothesis `hcov` of `gluable_fix` / `fix_not_relevant` cannot be dropped.
 2. In `Examples.uncertified_relevant` every other hypothesis of `fix_not_relevant` does hold.

@@ -88,8 +88,8 @@ theorem decider_meet_closed {Q : Set (M → Prop)}
 /-! **For a finite nonempty family, meet-closed possibility suffices, with a member as decider.**
 If `Q` is closed under conjunction and any two questions each possible over the listed family are
 jointly possible, some member satisfies every possible question of `Q`, hence decides possibility
-for all of `Q`: `Cascade.Bracket.Converse.Limits.member_decider_of_meet_closed` (`RECOVERIES/B1-A04/Critic1.lean`), which
-does not use `True ∈ Q`. -/
+for all of `Q`: `Cascade.Bracket.Converse.Limits.member_decider_of_meet_closed`
+(`Bracket/Converse/Limits.lean`), which does not use `True ∈ Q`. -/
 
 end Abstract
 

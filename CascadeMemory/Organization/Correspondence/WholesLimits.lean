@@ -2,11 +2,11 @@ import CascadeMemory.Organization.Correspondence.Wholes
 import Cascade.Observation
 
 /-!
-# Critic witnesses for B022 `CascadeResearch.Wholes`
+# Critic witnesses for B022 `Cascade.Organization.Correspondence.Wholes`
 
 1. Stability of a readout was the release's `Cascade.Observation.Resolves` (definitionally), and its
-   sufficiency form was `Cascade.Observation.resolves_iff_factor`; `Research/B022/Wholes.lean` now uses
-   both directly.
+   sufficiency form was `Cascade.Observation.resolves_iff_factor`;
+   `Organization/Correspondence/Wholes.lean` now uses both directly.
    `every_readout_varying`: every readout has the varying-grain form, so a varying grain adds nothing.
 2. `retained_from_release`: `retained_supports_iff` is `resolves_iff_factor` at the curried payload
    `O → Q → A`; `profile_supports` / `supports_refines_profile`: the later-answer profile is the

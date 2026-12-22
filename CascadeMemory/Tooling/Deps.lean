@@ -1,10 +1,11 @@
 import CascadeMemory.Assembly.FieldLocality.SeparatorBridge
 
-/-! Dependency audit for `B1A02.SeparatorBridge` (transitive, within Cascade/B1A02 names). -/
+/-! Dependency audit for `Cascade.Assembly.FieldLocality.SeparatorBridge` (transitive, within
+`Cascade` names). -/
 
 open Lean Elab Command Cascade.TreeFamily
 
-namespace B1A02.Critic1Deps
+namespace Cascade.Tooling.Deps
 
 partial def collect (env : Environment) (n : Name) (seen : NameSet) : NameSet := Id.run do
   if seen.contains n then return seen
@@ -14,7 +15,7 @@ partial def collect (env : Environment) (n : Name) (seen : NameSet) : NameSet :=
     ((ci.value? (allowOpaque := true)).map (·.getUsedConstants) |>.getD #[])
   let mut s := seen
   for r in refs do
-    if (`Cascade).isPrefixOf r || (`B1A02).isPrefixOf r then s := collect env r s
+    if (`Cascade).isPrefixOf r then s := collect env r s
   return s
 
 elab "#deps " id:ident : command => do
@@ -35,6 +36,5 @@ elab "#deps " id:ident : command => do
 #deps Cascade.Assembly.FieldLocality.SeparatorBridge.feasible_single
 #deps Cascade.Assembly.FieldLocality.SeparatorBridge.separator_via_cut
 #deps Cascade.TreeFamily.Tree.separator
-#deps Cascade.TreeFamily.Tree.separator
 
-end B1A02.Critic1Deps
+end Cascade.Tooling.Deps

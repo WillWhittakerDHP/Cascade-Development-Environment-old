@@ -3,8 +3,8 @@ import CascadeMemory.Reorganization.Refinement.Directional
 /-!
 # A003 — each extra premise does work; composition
 
-Separating examples for (E2)–(E5) of `Research/A003/DirectionalRefinement.lean`, and composition of
-`ConstituencyCorrespondence` and `Refines`.
+Separating examples for (E2)–(E5) of `Reorganization/Refinement/Directional.lean`, and composition
+of `ConstituencyCorrespondence` and `Refines`.
 -/
 
 namespace Cascade.Reorganization.Refinement

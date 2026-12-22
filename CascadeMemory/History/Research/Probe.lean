@@ -1,1 +1,0 @@
--- intentionally empty (brute-force probe superseded by DestructiveTestSettling.lean)

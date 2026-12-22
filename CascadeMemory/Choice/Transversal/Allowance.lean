@@ -10,9 +10,9 @@ open Cascade.Form.Splits.RelativeSplit.Bool3 (fin3_cases)
 /-!
 # B011 — choosing tests: sufficiency as hitting obstructions, and where that reading stops
 
-Built on A009's settling strategies (`A009.Settle`). A test `i` *breaks* a set `S` of cases when it
-is non-constant on `S`. An *obstruction* (relative to access already held) is a nonempty `Δ ⊆ Γ`,
-inseparable by the held tests, with no common acceptable response (`Δ ∉ mentionSome R`).
+Built on A009's settling strategies (`Cascade.Settling`). A test `i` *breaks* a set `S` of cases
+when it is non-constant on `S`. An *obstruction* (relative to access already held) is a nonempty
+`Δ ⊆ Γ`, inseparable by the held tests, with no common acceptable response (`Δ ∉ mentionSome R`).
 
 1. **Resumption as hitting** (`settleable_union_iff_hits`): with finite tests, adding a menu `B'`
    to held tests `A` makes `Γ` settleable at *some* allowance iff every obstruction relative to `A`

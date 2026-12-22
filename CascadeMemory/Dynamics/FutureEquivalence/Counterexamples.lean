@@ -76,7 +76,7 @@ theorem repeat_without_law_match :
 /-! ## kwf2dx49: a non-degenerate witness that elapsed time warrants persistence.
 A valve that needs at least three ticks for any excursion (`0` closed, `1`, `2` open): closed (0)
 may stay closed or begin to open (1); 1 goes to 2; 2 closes (0).  Unlike
-`Courses.Valve.one_tick_persists`, which holds for any law because one tick has no interior
+`Courses.Examples.Valve.one_tick_persists`, which holds for any law because one tick has no interior
 occasion, here the law does the work. -/
 
 namespace SlowValve

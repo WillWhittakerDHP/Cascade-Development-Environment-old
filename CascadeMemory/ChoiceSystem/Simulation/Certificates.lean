@@ -12,9 +12,9 @@ import CascadeMemory.ChoiceSystem.Simulation.Examples.DescendingChains
 * `not_mem_V_iff_wf`: `s ∉ V` iff some `W ∋ s` is certified by a well-founded relation.
 * `not_mem_V_iff_ranking`: `s ∉ V` iff some `W ∋ s` is certified by `ρ w' < ρ w` for an ordinal
   rank `ρ : S → Ordinal.{0}`.
-* `MachineB.omega_le_rank`, `MachineB.no_nat_ranking`: in machine B every ordinal ranking that
-  certifies the start gives it rank at least `ω`, so no `ℕ`-valued ranking certifies it, though an
-  ordinal one does (`MachineB.start_has_ranking`).
+* `Examples.DescendingChains.omega_le_rank`, `Examples.DescendingChains.no_nat_ranking`: in machine
+  B every ordinal ranking that certifies the start gives it rank at least `ω`, so no `ℕ`-valued
+  ranking certifies it, though an ordinal one does (`Examples.DescendingChains.start_has_ranking`).
 -/
 
 set_option autoImplicit false

@@ -15,7 +15,7 @@ systems `S` (alphabet `A`) and `T` (alphabet `B`); shared labels are those in bo
 **Provenance.**  The base (`LTS`, `Run`, `Run.nil_iff`, `Run.cons_iff`, `Run.single`,
 `Run.append`, `run_append_iff`, `sync`, `proj`, `proj_nil`, `proj_cons_pos`, `proj_cons_neg`,
 `run_sync_iff`, `proj_proj`, `proj_of_all`, `exists_merge_iff`, `joinable_iff`) is that of
-`COMMISSIONS/B3-A10/histories/Runs.lean` and `COMMISSIONS/B3-A10/histories/Joint.lean`, imported
+`Dynamics/Runs/Returns.lean` and `Histories/JointReturns/SharedOccurrences.lean`, imported
 here.  (This file first carried a copy of them, taken with statements and proofs unchanged from
 Cascade-Development-Environment commit `166b6d6fe010d55a2608a99d45c5cd3b2bdd877b` under the
 namespace `Research.A010.Joint`.)
@@ -23,11 +23,13 @@ namespace `Research.A010.Joint`.)
 **New results.**
 1. `consistent_cut_iff`, `joint_occasion_iff`: a pair of local occasions (cut `a` of `u`, cut `b`
    of `v`) is a joint occasion iff the shared-event prefixes agree.
-   `Witness1.each_returns_whole_never`: each component returns, the whole never does.
+   `Examples.ComponentsReturnWholeNever.each_returns_whole_never`: each component returns, the whole
+   never does.
 2. `joint_loop_iff`: local loops `p`, `q` give a joint loop projecting to `p^m`, `q^n` iff
    `(proj B p)^m = (proj A q)^n`.  `joint_loop_of_common_root`; witnesses
-   `Witness2.once_no_twice_yes`, `Witness2.no_powers_distinct_letters`,
-   `Witness2.no_powers_swapped`.
+   `Examples.CommonRootPowers.once_no_twice_yes`,
+   `Examples.CommonRootPowers.no_powers_distinct_letters`,
+   `Examples.CommonRootPowers.no_powers_swapped`.
 3. `pow_eq_pow_iff_comm`: for nonempty words, `(∃ m n ≥ 1, x^m = y^n) ↔ x ++ y = y ++ x`
    (both directions proved); `exists_joint_loop_iff_comm` combines it with 2.
 4. `joint_loop_repeat`: a joint loop can be repeated any number of times (permitted repetition).
@@ -395,7 +397,8 @@ projecting to `p^m` and `q^n`, then `w^k` is a joint loop projecting to `p^(m*k)
 
 This is *permission*, not compulsion: nothing forces the composite to take `w` again.  Forced
 repetition (every continuation from `(x, y)` repeats `w`) needs determinism of the joint step
-relation; it is not developed here (compare `periodic_of_return` in the source `Runs.lean`). -/
+relation; it is not developed here (compare `periodic_of_return` in the source
+`Dynamics/Runs/Returns.lean`). -/
 theorem joint_loop_repeat (S : LTS X L) (T : LTS Y L) (A B : L → Prop) [DecidablePred A]
     [DecidablePred B] {x : X} {y : Y} {w p q : List L} {m n : ℕ}
     (hw : Run (sync S T A B) (x, y) w (x, y)) (hA : proj A w = lpow p m)

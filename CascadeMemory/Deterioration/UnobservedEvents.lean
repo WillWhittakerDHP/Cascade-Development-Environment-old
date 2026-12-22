@@ -2,7 +2,7 @@ import Cascade.Answer.Field
 import Mathlib.Analysis.SpecialFunctions.BinaryEntropy
 
 /-!
-# Gen9Recovery.KnowledgeDeterioration — a dated record, unseen events, and what remains known
+# Cascade.Deterioration.UnobservedEvents — a dated record, unseen events, and what remains known
 
 Recovered hypothesis (Gen 9 common research queue, item 25, "Deterioration in knowledge of condition", book
 placement open): *use Shannon entropy to describe deterioration in our information about a specified

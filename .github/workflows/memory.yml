@@ -1,5 +1,5 @@
 name: Mathematical memory (maintained subjects)
-# Three jobs.  `memory` is cheap and runs on every change under CascadeMemory: no revision in progress is in the tree,
+# Four jobs.  `memory` is cheap and runs on every change under CascadeMemory: no revision in progress is in the tree,
 # every reference resolves against the committed facts, one home per statement across all subjects, every inherited
 # card has a disposition, the committed views are current, and the tool's own behaviours hold.  `lean` runs only when a subject's Lean (or
 # what its facts are generated from) differs from the base: it elaborates those subjects afresh on the adopted
@@ -43,12 +43,17 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
+          fetch-depth: 2                       # a pull request's base is HEAD^1
           persist-credentials: false
       - name: No revision in progress reaches main
         # A revision (CascadeMemory/revisions/) is provisional work.  This workflow runs only on pull requests to main,
         # so a lab/* branch carries one freely; enact and close it before the branch is proposed for main.
         if: github.event_name == 'pull_request'
         run: python3 -I -B CascadeMemory/memory.py revision status --require-none
+      - name: Frozen subject accounts are unchanged (nothing to check until subjects/FROZEN.json exists)
+        run: |
+          python3 -I -B CascadeMemory/subjects_frozen.py check ${{ github.event_name == 'pull_request' && '--base HEAD^1' || '' }}
+          python3 -I -B CascadeMemory/tools/subjects_frozen_test.py
       - name: Check every subject
         run: python3 -I -B CascadeMemory/memory.py check all
       - name: Corpus integrity (sorry, axioms, duplicate homes, final names, commission labels)
@@ -61,9 +66,21 @@ jobs:
         # The Lean-dependent tests of these tools run on the research server (they skip here); see the tools' README.
         run: |
           python3 -I -B CascadeMemory/consolidation/index.py check --index-only
-          for test in assess existing leads runtime sources candidate consolidate integrity population compare relocate refresh resolver sync views; do
+          for test in accounting assess existing leads runtime sources candidate consolidate integrity population compare relocate refresh resolver sync views; do
             python3 -I -B "CascadeMemory/consolidation/tests/${test}_test.py"
           done
+  frozen:
+    name: The memory job on frozen accounts
+    # Every command of `memory` on a copy whose accounts are frozen, and again after Lean they cite is edited.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -I -c "import yaml" 2>/dev/null || sudo apt-get -y -qq install python3-yaml
+          python3 -I -B CascadeMemory/tools/frozen_job_test.py
   lean:
     name: Lean and facts (affected subjects)
     runs-on: ubuntu-24.04

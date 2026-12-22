@@ -22,7 +22,7 @@ theorem roleState_install [DecidableEq R] (r : R) (k : K) (σ : Config R K V) (r
 /-! **The argued Nerode state under {install} alone** (bz88ehfn, "argued, not in Lean"): with at
 least one role, future equivalence under installation words is equality of conditions and of
 role state.  No hypothesis on `V` or `K`.  This is `installs_future_equiv_iff`
-(`ChangeReplacementBoundaries.lean`). -/
+(`Inquiry/ChangeVersusRevision/Boundaries.lean`). -/
 
 /-- Without a role the condition component is invisible: `r₀` does real work. -/
 theorem install_no_role_trivial (σ σ' : Config Empty K V) (w : List (Empty × K)) :

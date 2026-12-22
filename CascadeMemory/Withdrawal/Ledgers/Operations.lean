@@ -8,8 +8,8 @@ import Mathlib.Data.Finset.Insert
 The one small vocabulary shared by the lines of work that edit a finite set of named items one at a
 time: an operation admits (accepts) an item or withdraws it, and a list of operations is run from
 left to right.  B027 uses it for the admitted grounds of a history record
-(`Research/B027/HistoryRecords.lean`, item 10) and B020 for the active reports of a boundary
-(`Research/B020/BoundaryEdits.lean`, 2d); both first declared it for themselves.
+(`Histories/Records/Retention.lean`, item 10) and B020 for the active reports of a boundary
+(`Withdrawal/Partners/BoundaryEdits.lean`, 2d); both first declared it for themselves.
 
 Nothing here is adopted.
 -/

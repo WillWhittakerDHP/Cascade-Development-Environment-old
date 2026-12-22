@@ -1,7 +1,7 @@
 import CascadeMemory.Histories.Edits.MissingInformation
 
 /-!
-# B007 critic-3 · witnesses against the stated scope of `B007.Missing`
+# B007 critic-3 · witnesses against the stated scope of `Cascade.Histories.Edits`
 
 Nothing here is adopted.  Each block names the claim it narrows.
 -/
@@ -16,7 +16,8 @@ open Cascade.Answer Cascade.Family Cascade.Supply Cascade.Observation
 
 /-- For ANY fixed object `x` (not only the not-performed record), an act sending `x` to the
 performed family of the actual outcome exists iff `out` is constant on `Γ`.  So
-`A1.notPerformed_uniform_iff` says only that the (i) record does not vary with the situation. -/
+`Examples.MissingA1.notPerformed_uniform_iff` says only that the (i) record does not vary with the
+situation. -/
 theorem fixed_input_uniform_iff {M O X : Type} (Γ : Set M) (out : M → O) (x : X) :
     (∃ act : X → Set M, ∀ m ∈ Γ, act x = restrict Γ (fun m' => out m' = out m)) ↔
       ∀ m ∈ Γ, ∀ m' ∈ Γ, out m = out m' := by
@@ -32,7 +33,8 @@ theorem fixed_input_uniform_iff {M O X : Type} (Γ : Set M) (out : M → O) (x :
 
 /-- A1 single-status encoding: re-admission forgets that a withdrawal happened, so
 "was it ever withdrawn?" is not a function of the post-readmission status.  The joint-carrier
-equality `A1.readmit_withdrawn` (readmitted = never-withdrawn) rests on this forgetting. -/
+equality `Examples.MissingA1.readmit_withdrawn` (readmitted = never-withdrawn) rests on this
+forgetting. -/
 theorem readmit_forgets {O : Type} (o : O) :
     Examples.MissingA1.Status.readmit (Examples.MissingA1.Status.withdrawn o) = Examples.MissingA1.Status.readmit (Examples.MissingA1.Status.standing o) ∧
       Examples.MissingA1.Status.withdrawn o ≠ Examples.MissingA1.Status.standing o :=
@@ -56,7 +58,7 @@ theorem corr_silent : corrPrior ∩ Examples.MissingA2.silentExact ({true} : Set
   · rintro rfl; exact ⟨Or.inl rfl, Set.empty_inter _⟩
 
 /-- **Under a prior, silence settles "nothing in `S`" without `S ⊆ Cov`** (necessity in
-`A2.silence_settles_iff` fails off `Γ = univ`). -/
+`Examples.MissingA2.silence_settles_iff` fails off `Γ = univ`). -/
 theorem settles_without_cover :
     (∀ h ∈ corrPrior ∩ Examples.MissingA2.silentExact ({true} : Set Bool), ∀ t ∈ ({false} : Set Bool), t ∉ h) ∧
       ¬ ({false} : Set Bool) ⊆ {true} := by
@@ -66,7 +68,7 @@ theorem settles_without_cover :
   exact ht
 
 /-- **Under a prior, `S ∩ Cov = ∅` does not leave `S` as if untested** (sufficiency in
-`A2.silent_eq_unperformed_on_iff` fails off `Γ = univ`). -/
+`Examples.MissingA2.silent_eq_unperformed_on_iff` fails off `Γ = univ`). -/
 theorem disjoint_not_untested :
     ({false} : Set Bool) ∩ {true} = ∅ ∧
       (· ∩ ({false} : Set Bool)) '' (corrPrior ∩ Examples.MissingA2.silentExact ({true} : Set Bool)) ≠
@@ -105,7 +107,7 @@ def lawOpt : Bool → Bool → Option Bool
   | true, m => if m then some true else none
 
 /-- **Correcting a supplied law can be conservative** (the laws differ, the supplied families
-coincide): `A3.law_correction_reopens` is a witness, not a general law. -/
+coincide): `Examples.MissingA3.law_correction_reopens` is a witness, not a general law. -/
 theorem law_correction_conservative :
     lawOpt false ≠ lawOpt true ∧
       Conservative (Examples.MissingA3.supplied (Set.univ : Set Bool) lawOpt (some true) false)

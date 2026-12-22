@@ -15,52 +15,53 @@ preparation's report selection that it needs.
 **Part A.**  A test with readout `out : M → O` on situations.
 * (i) not performed and (iii) performed-then-withdrawn have the same situation trace (both
   `Cascade.Supply.Conservative`), hence the same field for every question about situations
-  (`A1.same_fields`, `A1.same_determined`); the history question "what did the test say?"
-  separates them (`A1.history_separates`, needs a nonempty family: `A1.history_needs_nonempty`).
-  Re-admission is a function of the (iii) record (`A1.readmit_withdrawn`, `A1.readmit_uniform`);
-  from the (i) record such an act exists iff the test is uninformative on the family
-  (`A1.notPerformed_uniform_iff`).
+  (`Examples.MissingA1.same_fields`, `Examples.MissingA1.same_determined`); the history question
+  "what did the test say?" separates them (`Examples.MissingA1.history_separates`, needs a nonempty
+  family: `Examples.MissingA1.history_needs_nonempty`). Re-admission is a function of the (iii)
+  record (`Examples.MissingA1.readmit_withdrawn`, `Examples.MissingA1.readmit_uniform`); from the
+  (i) record such an act exists iff the test is uninformative on the family
+  (`Examples.MissingA1.notPerformed_uniform_iff`).
 * (ii) a silent exact detector of coverage `Cov` agrees with (i) on the region `S` iff
-  `S ∩ Cov = ∅` (`A2.silent_eq_unperformed_on_iff`, `A2.silent_fields_on_iff`) and settles
-  "nothing in `S`" iff `S ⊆ Cov` (`A2.silence_settles_iff`, `A2.silence_determines_iff`).
+  `S ∩ Cov = ∅` (`Examples.MissingA2.silent_eq_unperformed_on_iff`,
+  `Examples.MissingA2.silent_fields_on_iff`) and settles "nothing in `S`" iff `S ⊆ Cov`
+  (`Examples.MissingA2.silence_settles_iff`, `Examples.MissingA2.silence_determines_iff`).
 * (iv) the pooled family over candidate reading laws has the union of the supplied fields
-  (`A3.pooled_field`); when every law determines an answer, the pooled family is open exactly when
-  two laws' answers differ (`A3.pooled_underdetermined_iff`); the release's
-  `Cascade.Supply.missing_not_union` is an instance (`A3.missing_not_union_as_pooled`).
-  **On the joint carrier, supplying a law IS a restriction** (`A3.supply_is_restriction`,
-  `A3.supply_trace_restricting`); what is not a restriction is *correcting* a supplied law
-  (`A3.law_correction_reopens`).
+  (`Examples.MissingA3.pooled_field`); when every law determines an answer, the pooled family is
+  open exactly when two laws' answers differ (`Examples.MissingA3.pooled_underdetermined_iff`); the
+  release's `Cascade.Supply.missing_not_union` is an instance
+  (`Examples.MissingA3.missing_not_union_as_pooled`).
+  **On the joint carrier, supplying a law IS a restriction**
+  (`Examples.MissingA3.supply_is_restriction`, `Examples.MissingA3.supply_trace_restricting`); what
+  is not a restriction is *correcting* a supplied law (`Examples.MissingA3.law_correction_reopens`).
 * Demands: on the same silent family a mention-some demand is resolved iff `Cov` is nonempty, while
   the mention-all and polar demands are resolved iff `Cov` is everything (`A4.*`).  The reverse
   (mention-all settled, mention-some open) happens exactly when the settled complete answer is
-  empty (`A4.mentionSome_of_mentionAll`, `A4.reverse_witness`).  Under a known selection rule,
-  learning which report was given restricts at least as much as learning that a report is compatible,
-  with equality iff the selection is the whole compatibility relation (`A4.selected_eq_compatible_iff`),
-  strict on a witness (`A4.selection_strict`).
+  empty (`Examples.MissingA4.mentionSome_of_mentionAll`, `Examples.MissingA4.reverse_witness`).
+  Under a known selection rule, learning which report was given restricts at least as much as
+  learning that a report is compatible, with equality iff the selection is the whole compatibility
+  relation (`Examples.MissingA4.selected_eq_compatible_iff`), strict on a witness
+  (`Examples.MissingA4.selection_strict`).
 
 **Part B.**  A reply selects which test is run.
 * Correcting or withdrawing the reply leaves the outcome's restriction untouched
-  (`B1.withdrawReply_correct`, `B1.correct_outcome_invariant`, `B1.correct_restricting`); the
-  corrected occasion is not the occasion the corrected reply would have produced
-  (`B1.correction_not_replanning`).  If the reply supplied the reading law, a correction reaches the
-  result (`B1.interpretive_correction_reaches`); with a reply-independent law it does not
-  (`B1.famOccI_of_const`).
+  (`Examples.MissingB1.withdrawReply_correct`, `Examples.MissingB1.correct_outcome_invariant`,
+  `Examples.MissingB1.correct_restricting`); the corrected occasion is not the occasion the
+  corrected reply would have produced (`Examples.MissingB1.correction_not_replanning`).  If the
+  reply supplied the reading law, a correction reaches the result
+  (`Examples.MissingB1.interpretive_correction_reaches`); with a reply-independent law it does not
+  (`Examples.MissingB1.famOccI_of_const`).
 * In A09's destructive triple, after test 1 the alternative test 2 reads `false` whatever `c` was
-  (`B2.alt_after_constant`, `B2.alt_after_not_original`), and **no** strategy run afterwards settles
-  the target on the corrected cell (`B2.no_repair_after_selected`); with non-destructive tests
-  readings commute and re-running repairs (`B2.rerun_repairs_of_commute`, `B2.nd_repair`,
-  `B2.nd_order_irrelevant`, versus `B2.destructive_order_matters`).
+  (`Examples.MissingB2.alt_after_constant`, `Examples.MissingB2.alt_after_not_original`), and **no**
+  strategy run afterwards settles the target on the corrected cell
+  (`Examples.MissingB2.no_repair_after_selected`); with non-destructive tests readings commute and
+  re-running repairs (`Examples.MissingB2.rerun_repairs_of_commute`, `Examples.MissingB2.nd_repair`,
+  `Examples.MissingB2.nd_order_irrelevant`, versus `Examples.MissingB2.destructive_order_matters`).
 -/
 
 set_option autoImplicit false
 
-namespace B007.Missing
-
-open Cascade.Answer Cascade.Family Cascade.Supply Cascade.Observation
-
 /-! ## A1 · Not performed versus performed-then-withdrawn -/
 
-end B007.Missing
 namespace Cascade.Histories.Edits.Examples.MissingA1
 open Cascade.Answer Cascade.Family Cascade.Supply Cascade.Observation
 
@@ -216,12 +217,9 @@ theorem notPerformed_needs_performance :
   exact absurd (h true trivial false trivial) (by decide)
 
 end Cascade.Histories.Edits.Examples.MissingA1
-namespace B007.Missing
-open Cascade.Answer Cascade.Family Cascade.Supply Cascade.Observation
 
 /-! ## A2 · A silent detector (restating B3-A10 on the current build) -/
 
-end B007.Missing
 namespace Cascade.Histories.Edits.Examples.MissingA2
 open Cascade.Answer Cascade.Family Cascade.Supply Cascade.Observation
 
@@ -308,12 +306,9 @@ theorem silentLossy_eq_univ (Cov : Set T) : silentLossy Cov = Set.univ :=
   Set.eq_univ_of_forall fun _ => ⟨∅, Set.empty_subset _, rfl⟩
 
 end Cascade.Histories.Edits.Examples.MissingA2
-namespace B007.Missing
-open Cascade.Answer Cascade.Family Cascade.Supply Cascade.Observation
 
 /-! ## A3 · Result present, reading law missing -/
 
-end B007.Missing
 namespace Cascade.Histories.Edits.Examples.MissingA3
 open Cascade.Answer Cascade.Family Cascade.Supply Cascade.Observation
 
@@ -405,12 +400,9 @@ theorem law_correction_reopens :
     simp at h'
 
 end Cascade.Histories.Edits.Examples.MissingA3
-namespace B007.Missing
-open Cascade.Answer Cascade.Family Cascade.Supply Cascade.Observation
 
 /-! ## A4 · Demands: mention-some, mention-all, polar; selected reports -/
 
-end B007.Missing
 namespace Cascade.Histories.Edits.Examples.MissingA4
 open Cascade.Answer Cascade.Family Cascade.Supply Cascade.Observation
 
@@ -549,12 +541,9 @@ theorem selection_strict :
     ⟨true, ⟨trivial, Or.inl rfl⟩, false, ⟨trivial, Or.inl rfl⟩, by decide⟩⟩
 
 end Cascade.Histories.Edits.Examples.MissingA4
-namespace B007.Missing
-open Cascade.Answer Cascade.Family Cascade.Supply Cascade.Observation
 
 /-! ## B1 · An answer selects which test is run -/
 
-end B007.Missing
 namespace Cascade.Histories.Edits.Examples.MissingB1
 open Cascade.Answer Cascade.Family Cascade.Supply Cascade.Observation
 
@@ -660,12 +649,9 @@ theorem interpretive_correction_reaches :
     simp at h'
 
 end Cascade.Histories.Edits.Examples.MissingB1
-namespace B007.Missing
-open Cascade.Answer Cascade.Family Cascade.Supply Cascade.Observation
 
 /-! ## B2 · The alternative test's evidence is counterfactual (A09's destructive triple) -/
 
-end B007.Missing
 namespace Cascade.Histories.Edits.Examples.MissingB2
 open Cascade.Answer Cascade.Family Cascade.Supply Cascade.Observation
 
@@ -751,7 +737,3 @@ theorem nd_repair :
   simp [dQ, h.2]
 
 end Cascade.Histories.Edits.Examples.MissingB2
-namespace B007.Missing
-open Cascade.Answer Cascade.Family Cascade.Supply Cascade.Observation
-
-end B007.Missing

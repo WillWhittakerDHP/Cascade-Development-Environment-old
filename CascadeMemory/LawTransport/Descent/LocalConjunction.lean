@@ -8,9 +8,10 @@ open Cascade.Form.Glue.Windows.JoinDependency (res)
 /-!
 # Critic notes on `LawTransport` (B025, critic-1)
 
-* `localConj_iff_local`: the window-local conjunctions of `RR18.LocalHull` (complete assignments,
-  coordinate windows `u j`) are exactly `Cascade.LawTransport.Local` for the restriction views
-  `res (u j)` (`Cascade.Form.Glue.Windows.JoinDependency.res`; RR18's own definitions are used).
+* `localConj_iff_local`: the window-local conjunctions of `Cascade.Form.Splits.LocalHull` (complete
+  assignments, coordinate windows `u j`) are exactly `Cascade.LawTransport.Local` for the
+  restriction views `res (u j)` (`Cascade.Form.Glue.Windows.JoinDependency.res`; RR18's own
+  definitions are used).
 * `lawImage_inter_iff`: images commute with a conjunction iff every coarse case reached by an
   `L`-case and by an `M`-case of `Γ` is reached by an `L ∩ M`-case (per-fibre common witness).
 * `descends_iff_forall_inter`: descent of `L` is exactly "images commute with every conjunction

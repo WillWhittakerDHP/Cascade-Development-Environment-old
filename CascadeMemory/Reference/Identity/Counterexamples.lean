@@ -6,10 +6,11 @@ import CascadeMemory.Reference.Identity.AnchorFlags
 # B3-A03 critic probe
 
 Independent counter-constructions against the draft at `b7ced9f`.  The definitions are those of
-`Identity.lean` and `Hybrid.lean` themselves (the verbatim copies this probe first carried were merged
-into them); nothing here is adopted.  The draft's designation case had subject-level kinds only: in
-the present `Identity.Case` that is the reading `sub k = true` (for the worked kinds, `deRe`), and the
-critic's selectively coupled anchor is `Coupled planLevel`.
+`Reference/Identity/SameCandidate.lean` and `Reference/Identity/AnchorFlags.lean` themselves (the
+verbatim copies this probe first carried were merged into them); nothing here is adopted.  The
+draft's designation case had subject-level kinds only: in the present `Identity.Case` that is the
+reading `sub k = true` (for the worked kinds, `deRe`), and the critic's selectively coupled anchor
+is `Coupled planLevel`.
 
 1. **Designation forces congruence on every kind** (`designation_congruent`), so a handle-relative
    (de dicto) attribute cannot be stated; an anchor that exempts one kind from congruence admits an
@@ -150,7 +151,8 @@ theorem transitive_when_present {A : Atoms} {rs ps} {W : World}
 
 /-! ## 3. The draft hybrid: native attributes of the referent are not linked to anchor flags -/
 
-/-! The input is `Hybrid.lean`'s own `hybIn`, with its `couplings`, `cands`, `eA`, `sA`, `idF`. -/
+/-! The input is `Reference/Identity/AnchorFlags.lean`'s own `hybIn`, with its `couplings`, `cands`,
+`eA`, `sA`, `idF`. -/
 
 /-- **Attribute disconnect.**  With the plan's report accepted, an admitted world has α present and
 called for on the anchor, while α's native referent is not called for: native `attrIs` on the

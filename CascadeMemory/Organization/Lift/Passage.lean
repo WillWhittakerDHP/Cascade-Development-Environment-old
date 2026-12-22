@@ -16,11 +16,10 @@ The some-pair lift is the release's `Organization.Lift.Ex`.
 * B2 `uniform_iff` (needs `Nonempty A`, `Nonempty C`; `uniform_of_isEmpty_left` shows why),
   `uniform_rtg_iff` (reflexive-transitive closure of `P` restricted to `Y`).
 * B3 `through_eq_iff_meet`, `through_eq_iff_ex_compVia`, `arr_inter_dep_eq`,
-  the release's `Organization.Lift.ex_compVia_iff` rederived from B1 (an `example`),
-  `through_eq_iff_meet_of_release` (B3 derived from the release theorem).
+  the release's `Organization.Lift.ex_compVia_iff` rederived from B1 (an `example`).
 * B4 `through_state_iff` (B1 at middle type `M × St`, passage `P ×ˢ K`),
   `through_forget_state` (trivial state compatibility = member-level composition),
-  `StateExample.member_level_composes`, `StateExample.state_level_fails`.
+  `Examples.StateLevel.member_level_composes`, `Examples.StateLevel.state_level_fails`.
 * B5 `agree_all_iff` (equal verdicts for every partner iff `P = P'` on `Y × Y`),
   `agree_class_iff` (on a partner class: equal hits on the rectangles it realizes),
   `agree_class_iff_pequiv`, `agree_class_iff_profileEq_A008` (instances of
@@ -284,7 +283,7 @@ theorem agree_class_iff (Q : Set (Partner A M C)) (Y : Set M) (P P' : M → M �
     rw [through_iff, through_iff]
     exact h _ ⟨q, hq, rfl⟩
 
-/-! #### Correspondence with `Research.A008.Partner` -/
+/-! #### Correspondence with `CascadeMemory.Withdrawal.Partners.Equivalence` -/
 
 /-- The passage as an A008 left side: one reading, separator values `M × M`. -/
 def leftSide (P : M → M → Prop) : Unit → M × M → Prop := fun _ p => P p.1 p.2

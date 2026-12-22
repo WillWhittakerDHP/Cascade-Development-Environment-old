@@ -6,6 +6,11 @@ case, which premises each one requires, what in the case or elsewhere supplies e
 
   record(…)    one application; the text is kept in the protected store, the ledger keeps identities and digests
   read(…)      the applications of a declaration, or on a case, that this reader may see
+  cited(…)     what one application cites, for a reviewer who has read it
+
+A `conclusion` states its `scope` and may name the draws it rests on (`evidence`, 1.21.0). The bank keeps what was
+said and never says that it is established: for each draw it reports whether the draw holds the applied case's own
+family, and whoever serves the application computes its standing from the ledger and the reviews.
 
 Recording is exposure: from then on the case's family is no independent evidence for those declarations, in any
 commission and under any later name (`workflow.authored_for`). Reading is exposure as a `bank_find` reading is.
@@ -13,6 +18,7 @@ What is held in an open draw, reserved or retired is withheld by the shelf's own
 under a seal still unopened is withheld from that reader.
 """
 import json
+import re
 from pathlib import Path
 
 from . import claims as C, shelf as SH, workflow as W
@@ -28,6 +34,24 @@ def _text(k, v, n, required=True):
     if not isinstance(v, str) or not v.strip() or len(v) > n:
         raise SystemExit(f"{k}: text of 1-{n} characters")
     return v
+
+
+def _draws(s, ids, family):
+    """For each named draw, whether it holds the applied case's family, split families included. A name that is no
+    draw here is given back as it came: whether it is a completed draw is read from the ledger, not from here."""
+    kin = W.split_descendants(s, {family})
+    return [{"request_id": x, "holds_applied_family": bool(kin & s["draws"].get(x, {}).get("families", set()))}
+            for x in ids or []]
+
+
+def _visible(wd, L, s, participant_id, commission):
+    """Applications this reader may see: not on a case held in an open draw, reserved, retired or examined blind, and
+    not corrected by a later one."""
+    fams, d = SH.eligible_families(wd, L)
+    fams -= _blind(s, participant_id, commission)
+    use = {c["id"] for c in d["cases"] if c.get("use", "research") == "research" and c.get("family") in fams}
+    replaced = {e["replaces"] for _, e in s["applications"] if e.get("replaces")}
+    return [e for _, e in s["applications"] if e["case_id"] in use and e["application_id"] not in replaced]
 
 
 def _blind(s, participant_id, commission):
@@ -52,7 +76,7 @@ def _known(s, participant_id, commission):
 
 
 def record(wd, case_id, declarations, participant_id, commission, relation="application", outstanding=None,
-           conclusion=None, replaces=None, digests=None, request_id=None):
+           conclusion=None, replaces=None, digests=None, request_id=None, scope=None, evidence=None):
     """`declarations`: [{"declaration": "Name@digest", "premises": [{"premise": …, "evidence": …}]}], the first being
     the claim the application is about. A premise without `evidence` is outstanding. `digests`: per reference, the
     statement, definition-closure and gloss digests read now, against which `read` reports what has changed."""
@@ -79,9 +103,18 @@ def record(wd, case_id, declarations, participant_id, commission, relation="appl
         raise SystemExit("declarations: name each once")
     if outstanding is not None and not isinstance(outstanding, list):
         raise SystemExit("outstanding: a list of conditions still open")
+    if conclusion is None and (scope is not None or evidence is not None):
+        raise SystemExit("scope, evidence: these belong to a conclusion; give it, or leave them out")
+    if conclusion is not None and scope is None:
+        raise SystemExit("scope: a conclusion states the scope it is claimed at")
+    if evidence is not None and not (isinstance(evidence, list) and len(evidence) <= 20 and all(
+            isinstance(x, str) and re.fullmatch(r"[A-Za-z][A-Za-z0-9._-]{5,63}", x) for x in evidence)):
+        raise SystemExit("evidence: up to 20 request ids of draws")
+    evidence = list(dict.fromkeys(evidence or []))
     body = {"case_id": case_id, "relation": relation, "declarations": decls,
             "outstanding": [_text("outstanding", x, 1000) for x in outstanding or []],
-            **({"conclusion": _text("conclusion", conclusion, 4000)} if conclusion is not None else {}),
+            **({"conclusion": _text("conclusion", conclusion, 4000), "scope": _text("scope", scope, 2000),
+                "evidence": evidence} if conclusion is not None else {}),
             "commission": commission, "participant_id": participant_id}
     refs = [d["declaration"] for d in decls]
     aid = "app-" + W.sha_bytes(("application:" + (request_id or json.dumps(body, sort_keys=True))).encode())[:16]
@@ -93,7 +126,8 @@ def record(wd, case_id, declarations, participant_id, commission, relation="appl
             raise SystemExit(f"no case {case_id}")
         mine = {e["application_id"]: e for _, e in s["applications"]}
         if aid in mine:
-            return {"application_id": aid, "seq": mine[aid]["seq"], "replayed": True}
+            return {"application_id": aid, "seq": mine[aid]["seq"], "replayed": True,
+                    **({"evidence": _draws(s, evidence, c["family"])} if conclusion is not None else {})}
         if c["family"] not in _known(s, participant_id, commission):
             raise SystemExit(f"case_id: {participant_id} has not read {case_id} under {commission}; open it first")
         if any(c["family"] in d["families"] and not d["closed"] for d in s["draws"].values()) \
@@ -118,6 +152,7 @@ def record(wd, case_id, declarations, participant_id, commission, relation="appl
             "supplied": sum(p["status"] == "supplied" for d in decls for p in d["premises"]),
             "outstanding": sum(p["status"] == "outstanding" for d in decls for p in d["premises"])
             + len(body["outstanding"]),
+            **({"evidence": _draws(s, evidence, c["family"])} if conclusion is not None else {}),
             "excluded_from": "evaluation draws for any of these declarations, in every commission and under any later "
                              "name: a case used with a result is not independent evidence for it"}
 
@@ -151,13 +186,8 @@ def read(wd, commission, participant_id, purpose=None, declaration=None, case_id
             _text(k, v, n)
     with W._session(wd) as (wd, L):
         s = W.state(L)
-        fams, d = SH.eligible_families(wd, L)
-        fams -= _blind(s, participant_id, commission)
-        use = {c["id"] for c in d["cases"] if c.get("use", "research") == "research" and c.get("family") in fams}
-        replaced = {e["replaces"] for _, e in s["applications"] if e.get("replaces")}
-        hits = [e for _, e in s["applications"] if e["case_id"] in use and e["application_id"] not in replaced
-                and (e["case_id"] == case_id if case_id else
-                     any(C.may_be_same(declaration, r) for r in e["declarations"]))]
+        hits = [e for e in _visible(wd, L, s, participant_id, commission)
+                if (e["case_id"] == case_id if case_id else any(C.may_be_same(declaration, r) for r in e["declarations"]))]
         if count_only:
             return {"applications": len(hits), "withheld": WITHHELD}
         shown = []
@@ -169,6 +199,8 @@ def read(wd, commission, participant_id, purpose=None, declaration=None, case_id
             then = a.pop("digests", {})
             for x in a["declarations"]:
                 x.update(standing(x["declaration"], then.get(x["declaration"])))
+            if a.get("conclusion"):
+                a["evidence"] = _draws(s, a.get("evidence"), e["family"])
             shown.append(dict(a, family=e["family"]))
         view = {"declaration": declaration, "case_id": case_id, "applications": shown}
         raw = json.dumps(view, ensure_ascii=False, indent=1).encode()
@@ -182,3 +214,17 @@ def read(wd, commission, participant_id, purpose=None, declaration=None, case_id
                       shown_file=str(rel), shown_sha256=W.sha_bytes(raw), exclusion=W.SCOPED)
     return dict(view, seq=e["seq"], more=max(0, len(hits) - len(shown)), withheld=WITHHELD,
                 excluded_from=f"evaluation draws by {participant_id} under {commission}: every family listed here")
+
+
+def cited(wd, application_id, commission, participant_id):
+    """The declarations one application cites, and what each is now, for a reviewer who has read it under this
+    commission. One that is withheld, unread, replaced or absent is refused in the same words."""
+    with W._session(wd) as (wd, L):
+        s = W.state(L)
+        known = _known(s, participant_id, commission)
+        e = next((e for e in _visible(wd, L, s, participant_id, commission)
+                  if e["application_id"] == application_id and e["family"] in known), None)
+    if e is None:
+        raise SystemExit(f"application: {participant_id} has read no present application of that id under {commission} "
+                         "(bank_applications shows them; one that was replaced is reviewed under its later id)")
+    return {"application_id": application_id, "declarations": [{"declaration": r, "now": C.now(r)} for r in e["declarations"]]}

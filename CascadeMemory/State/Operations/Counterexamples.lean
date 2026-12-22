@@ -15,7 +15,8 @@ open Cascade Cascade.Reference
 namespace Cascade.State.Operations.Counterexamples
 
 -- (P1) law reading is evidence reading under a restricted transition relation: the "kind" is absorbable into step.
--- This is `Cascade.State.Operations.law_is_evidence_under_restricted_step` of `StateOperations.lean` (stated
+-- This is `Cascade.State.Operations.law_is_evidence_under_restricted_step` of
+-- `State/Operations/FormationQualificationSuccession.lean` (stated
 -- there with `lawNext step L Γ`, which is `post step Γ ∩ L`), where it is declared once.
 
 -- (P2) Organization varies within ONE admissible family of situations (Varying semantics),
@@ -51,7 +52,7 @@ theorem coupled : ¬ AdmissibleA A1 I (W false) := by
 
 -- (P3) The coref separation at the verdict level for an actual input.
 -- This is `Cascade.Reference.Identity.BearerAccounts.coref_open` (with `twinInput`, `corefQ`, `twin_admitted`) of
--- `Attribution.lean`, where it is declared once.
+-- `Reference/Identity/BearerAccounts.lean`, where it is declared once.
 
 -- (P4) the law reading is not vacuously "determined yes": nonempty.
 theorem law_nonempty : (true, true) ∈ post (fun (_ : Bool × Bool) => Set.univ) (Set.univ ∩ mirrors) ∩ mirrors :=

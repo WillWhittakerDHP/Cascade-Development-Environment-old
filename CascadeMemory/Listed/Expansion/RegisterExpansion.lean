@@ -1,7 +1,7 @@
 import Cascade.Answer.Field
 
 /-!
-# Gen9Coverage.RegisterExpansion — when listing more bearers leaves a "none" answer alone
+# Cascade.Listed.Expansion — when listing more bearers leaves a "none" answer alone
 
 Recovered from the Governor's dependency crosswalk for Gen 9 Book II (row "register growth") and the Gen 9
 declarations `CascadeGen9.BookII.Relations.Extends`, `Examples.register_expansion_control`,
@@ -17,8 +17,8 @@ The missing positive statement, for a relation read on listed bearers:
   family every successor of `e x` in the larger listing is the image of a listed bearer (**no unlisted
   successor**), then "x has no successor" has the same truth value in both listings, situation by situation.
 * `field_eq` — hence the same answer field over the family (Version N's `Field.congr`).
-* `Control.reopens` — without the premise the answer can go from determined to underdetermined (the Gen 9
-  control, over N's field).
+* `Examples.UnlistedSuccessor.reopens` — without the premise the answer can go from determined to
+  underdetermined (the Gen 9 control, over N's field).
 * `closed_necessary` — and the premise is exactly what is needed: if the two readings agree in a situation
   where the small listing shows no successor, there is no unlisted successor there.
 

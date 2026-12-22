@@ -2,7 +2,7 @@ import Cascade.Answer.Scope
 import Cascade.Support
 
 /-!
-# B1A06.ScopeConverse — the scope label is exactly the location of supports
+# Cascade.Answer.Scope.Converse — the scope label is exactly the location of supports
 
 Book I §15.5.  A *premise-family catalogue* (`FamCat`) is a catalogue whose kept questions are the same
 underlying question over the family the kept premises admit (`Cascade.Support.fam`), and whose

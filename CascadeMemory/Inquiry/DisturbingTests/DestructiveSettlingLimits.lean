@@ -6,9 +6,9 @@ import CascadeMemory.Histories.Records.Retention
 /-!
 # Critique checks for B039 (critic-1)
 
-1. Axiom audit of the cited declarations of `DestructiveTestSettling`.
-2. `FinestPlan`: the general "finest fixed plan ⇒ no adaptive gain" theorem of w8wn9fcm,
-   for arbitrary carrier, tests and reading type.
+1. Axiom audit of the cited declarations of `Cascade.Inquiry.DisturbingTests.DestructiveSettling`.
+2. `DestructiveSettling.FinestPlan`: the general "finest fixed plan ⇒ no adaptive gain" theorem of
+   w8wn9fcm, for arbitrary carrier, tests and reading type.
 3. Counterfactual readings (tcfe7q6n 3(e)): with a correlated original family, the actual
    record determines what an action never performed would have read.
 4. Withdrawal (tcfe7q6n 3(b)): the unfiltered relation plus remaining grounds suffices.

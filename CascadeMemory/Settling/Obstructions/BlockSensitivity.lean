@@ -17,8 +17,9 @@ imported unchanged from this workspace's base commit).
   on accessible tests and sharing no acceptable response with `x`) shows `Γ` is not settleable
   within `n` readings.
 * `not_settleable_of_sensitivity`: the singleton-block corollary.
-* `Gap.no_blockCert_one`: on A009's `Gap`, no certificate exists at `n = 1`, although
-  `Gap.not_uniform` holds: the certificate is sound but incomplete.
+* `BlockSensitivity.Examples.CertificateGap.no_blockCert_one`: on A009's `Gap`, no certificate
+  exists at `n = 1`, although `Examples.PointVersusUniform.not_uniform` holds: the certificate is
+  sound but incomplete.
 -/
 
 namespace Cascade.Settling.BlockSensitivity
@@ -152,8 +153,8 @@ theorem mem_block {x z : Fin 3} {S : Set (Fin 3)}
 
 /-- **Incompleteness.** On `Gap` (three cases, identity answers, tests "is it `i`?", all tests
 accessible, `Γ = univ`), there is no block-sensitivity certificate at allowance `1`: every block
-with a partner contains `x`'s own test, so no two such blocks are disjoint. Yet `Gap.not_uniform`
-says `Γ` is not settleable within one reading. -/
+with a partner contains `x`'s own test, so no two such blocks are disjoint. Yet
+`Examples.PointVersusUniform.not_uniform` says `Γ` is not settleable within one reading. -/
 theorem no_blockCert_one :
     ¬ ∃ (x : Fin 3) (B : Fin 2 → Set (Fin 3)) (xs : Fin 2 → Fin 3),
       BlockCert Settling.Examples.PointVersusUniform.R Settling.Examples.PointVersusUniform.t Set.univ 1 Set.univ x B xs := by

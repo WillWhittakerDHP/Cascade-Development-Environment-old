@@ -2,7 +2,7 @@ import CascadeMemory.Choice.Transversal.Basic
 import CascadeMemory.Choice.Transversal.Allowance
 
 /-!
-# Choice.Describability — which upper families of menus are hitting families of breaker sets
+# Cascade.Choice.Describability — which upper families of menus are hitting families of breaker sets
 
 Research Lean (not adopted), commission B014, participant formalizer-1, against Cascade 1.0.1.
 Built on `Research/Choice/Transversal.lean` (B011, @ 531c21fcdd8aa8888cc8c03298d3c6e26c5e95a3,
@@ -258,7 +258,7 @@ theorem unresolved_cell_breakers {I : Issue X} (hI : DownClosed I) {M : Set ι}
 
 end Sufficient
 
-/-! ## 4. The one-reading witness of `Choice.Allowance.Example`
+/-! ## 4. The one-reading witness of `Cascade.Choice.Transversal.Allowance.Examples.SettleabilityBoundary`
 
 `Research/Choice/Allowance.lean` (@ 88b2b567, namespace `Choice.Allowance.Example`) proves
 `settleable_one_iff : Settleable R t J 1 univ ↔ 2 ∈ J` for its test function `t`, which this file

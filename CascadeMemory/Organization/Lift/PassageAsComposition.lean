@@ -7,7 +7,7 @@ Research Lean, commission B023 (critic-1). Not part of any release.
 
 * `through_iff_ex_compVia_compVia`: `Through R P S X Y Z` is the release's
   `Ex (compVia R (compVia P S Y) Y) X Z` (passage, then departure, composed through `Y` twice).
-* `through_iff_of_release`: B1 (`through_iff`) derived from the release theorem
+* B1 (`through_iff`) follows from the release theorem
   `Organization.Lift.ex_compVia_iff` applied with right relation `compVia P S Y`.
 * `member_of_state`: state-respecting composition always implies member-level composition of the
   shadows through the projected middle whole (so the StateExample shows strictness of a genuine

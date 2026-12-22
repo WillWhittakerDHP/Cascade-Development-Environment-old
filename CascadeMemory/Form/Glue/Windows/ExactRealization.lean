@@ -4,17 +4,17 @@ import CascadeMemory.Form.Glue.Windows.Cofinality
 # B065 — exact realization of compatible window families
 
 Nothing here is adopted.  Plain product setting, reusing
-`Research.WindowGluing.{res, resSub, PairwiseCompatible}`,
+`Cascade.Form.Glue.Windows.JoinDependency.{res, resSub, PairwiseCompatible}`,
 `Cascade.Form.Glue.Windows.FiniteLocalSets.exists_agree` and
-`Research.WindowCofinality.{CountablyCofinal, labels, extend, cofinal_of_labels}`.
+`Cascade.Form.Glue.Windows.Cofinality.{CountablyCofinal, labels, extend, cofinal_of_labels}`.
 
 Constituents `P`, value types `V p`, windows `U : ι → Set P`, local sets
 `e i : Set (∀ p : U i, V p)`.
 
-* Compatibility is `Research.WindowGluing.PairwiseCompatible U e` (agreement of images on every
-  pairwise overlap).  `pairwise_iff_subCompatible`: on a directed family it is the commission's
-  compatibility along inclusions — whenever `U i ⊆ U j`, restricting `e j` to `U i` gives exactly
-  `e i`; every family here is directed, so there is one notion.
+* Compatibility is `Cascade.Form.Glue.Windows.JoinDependency.PairwiseCompatible U e` (agreement of
+  images on every pairwise overlap).  `pairwise_iff_subCompatible`: on a directed family it is the
+  commission's compatibility along inclusions — whenever `U i ⊆ U j`, restricting `e j` to `U i`
+  gives exactly `e i`; every family here is directed, so there is one notion.
 * `ExactlyRealized U e`: every `z ∈ e i` is the restriction of a whole `g`
   (`∀ j, res (U j) g ∈ e j`).
 * `exact_iff_cofinal`: for a nonempty directed cover, exact realization of every nonempty

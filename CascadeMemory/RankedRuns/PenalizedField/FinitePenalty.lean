@@ -4,7 +4,7 @@ import CascadeMemory.RankedRuns.PenalizedField.LeastRecord
 /-!
 # Penalized fields under finite penalties (B049, follow-up)
 
-Same setting as `Research/PenalizedField/LeastRecord.lean`, but penalties take finite values only:
+Same setting as `RankedRuns/PenalizedField/LeastRecord.lean`, but penalties take finite values only:
 `ρ : B → ℕ`, used as `finPen ρ : B → ℕ∞`. Without `⊤` the point penalty is unavailable, and the
 exact record coarsens: feasibility of each value is only visible when the argmin sets vary.
 -/

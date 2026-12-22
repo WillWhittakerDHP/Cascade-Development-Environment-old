@@ -9,10 +9,10 @@ open Cascade.Organization.Occupancy.Replacement (Config install repair repairRol
 
 Nothing here is adopted.
 
-The model is B3-A13's (`B3A13.Replacement`, `COMMISSIONS/B3-A13/state/Replacement.lean`):
-`Config`, `repair`, `install` and `repairRole` are imported from there (an earlier
-version of this file restated them verbatim, from exp:a4324b86c147cb559f9076437a83f88f0e0fa8c8, so
-as to be self-contained).
+The model is B3-A13's (`Cascade.Organization.Occupancy.Replacement`,
+`Organization/Occupancy/Replacement/RepairVersusReplacement.lean`): `Config`, `repair`, `install`
+and `repairRole` are imported from there (an earlier version of this file restated them verbatim,
+from exp:a4324b86c147cb559f9076437a83f88f0e0fa8c8, so as to be self-contained).
 
 * `Letter`: the three letters `rep k v` (constituent repair), `ins r k` (install), `role r v`
   (role repair, which repairs `σ.occ r` at the time it runs).
@@ -470,7 +470,7 @@ theorem final_cond_all_eq_iff [Nontrivial V] (w : List (Letter R K V)) (o o' : R
     simp only [h]
 
 /-- With a fixed common initial condition, last-write equality gives final-condition equality
-(the converse fails: `Witness.final_cond_not_lastWrite`). -/
+(the converse fails: `Examples.Witnesses.final_cond_not_lastWrite`). -/
 theorem lastWrite_eq_final_cond (w : List (Letter R K V)) (o o' : R → K) (c : K → V)
     (h : lastWrite w o = lastWrite w o') : (run w ⟨o, c⟩).cond = (run w ⟨o', c⟩).cond := by
   funext k; rw [run_cond_eq, run_cond_eq]; simp only [h]

@@ -1,0 +1,855 @@
+{
+ "schema": "CASCADE-ACCOUNTING-1",
+ "release": "1.0.1",
+ "b": "projected",
+ "inputs": {
+  "a": "c261dec822ba35d282a080a746172f13ed7d24d70ca9f47cc389d013df470e71",
+  "dump": "68d646c8f64d832b87729be7198a244b272bc5313fe9bb3a7736044b04c2393b",
+  "foundation": "portable-b5e28f7f3d028ad4170cb4c30a786ea757ae7ad1a79f95a4065c2f164db3c020",
+  "lean": "Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)",
+  "corpus": "69962bec17a1d86cda1a2ec0dd960bf97c79417f",
+  "plan": "b89170dbd12951c4fc44d357923b96175452dfde6b29ee63b540b0466e976a03",
+  "sigma": "cbd126a8eef72826d823482eef185619d98c3a81f5da2833ceaca5dfe04b7858",
+  "tools": {
+   "compare": "b64c4743c7d08cf26ed5451c555453484fcfadc591d071dcf14f77c44f377023",
+   "recover": "70e93f7d7192258d9710cd423f7b26bf21cbfca24f40f6ff0ae90b61f9d32a0a",
+   "accounting": "62f61cfa66f47ccd7302f24814787a11da3f65da2726017928dab091beb3c073",
+   "relocate": "680595c324268d65a6fc0962f8c75d60ee97b6aa7feb4bdb47ca2de3b61b194b"
+  }
+ },
+ "population": {
+  "declarations": 31855,
+  "modules": 281,
+  "modules_without_declarations": 17,
+  "by_area": {
+   "Cascade": 14365,
+   "Combined": 2144,
+   "Form": 8060,
+   "Inquiry": 1007,
+   "Ops": 1951,
+   "Organization": 2628,
+   "Prep": 1017,
+   "Reduce": 683
+  },
+  "by_ownership": {
+   "ambiguous": 148,
+   "authored": 10221,
+   "generated": 21486
+  },
+  "by_kind_authored": {
+   "abbrev": 172,
+   "definition": 3764,
+   "inductive": 161,
+   "instance": 28,
+   "opaque": 1,
+   "structure": 163,
+   "theorem": 5932
+  },
+  "excluded_compiled": {
+   "Audit": 51,
+   "Docs": 31,
+   "Main": 27
+  },
+  "excluded_not_compiled_here": [
+   "tests",
+   "controls",
+   "bench",
+   "clients"
+  ],
+  "unread_modules": [],
+  "engine_exclusions": []
+ },
+ "sigma": {
+  "ledger_entries": 44,
+  "composed": {
+   "entries": 45,
+   "kinds": {
+    "merge": 33,
+    "move": 8,
+    "remove": 3,
+    "rename": 1
+   },
+   "declarations": 63453,
+   "namespaces": 7,
+   "modules": 2343,
+   "externals": 0,
+   "removals": 49,
+   "witnesses": 0,
+   "digest": "cbd126a8eef72826d823482eef185619d98c3a81f5da2833ceaca5dfe04b7858"
+  },
+  "plan": {
+   "namespaces": {
+    "Form": "Cascade.Form",
+    "Organization": "Cascade.Organization",
+    "Combined": "Cascade.Combined",
+    "Inquiry": "Cascade.Inquiry",
+    "Ops": "Cascade.Ops",
+    "Prep": "Cascade.Prep",
+    "Reduce": "Cascade.Reduce"
+   }
+  },
+  "modules_moved": 141,
+  "declarations_moved_or_renamed": 17577,
+  "declarations_renamed": 17447,
+  "corpus_modules_moved": 743,
+  "set_aside_as_made_on_a_foundation_candidate": {
+   "foundation.json": {
+    "count": 103,
+    "declarations": [
+     "Cascade.Abstraction.fAir",
+     "Cascade.Abstraction.zoomRel",
+     "Cascade.Alternatives.LawsOrgFree",
+     "Cascade.Alternatives.OrgFree",
+     "Cascade.Alternatives.admissible_withOrg",
+     "Cascade.Alternatives.answerOf_withOrg",
+     "Cascade.Alternatives.fsem_orgIndep",
+     "Cascade.Alternatives.has_join",
+     "Cascade.Alternatives.semanticAnswer_orgIndep",
+     "Cascade.Alternatives.toPoss",
+     "Cascade.Alternatives.toPoss_ofPoss",
+     "Cascade.Alternatives.withOrg",
+     "Cascade.Answer.Examples.Pd",
+     "Cascade.Answer.Examples.fanOrg",
+     "Cascade.Answer.Examples.gValve",
+     "Cascade.Answer.Examples.linkReq",
+     "Cascade.Answer.Examples.pMaybe",
+     "Cascade.Answer.Examples.qCoref01",
+     "Cascade.Answer.Examples.qEx0",
+     "Cascade.Answer.Examples.wSplice",
+     "Cascade.Answer.Readings.Space.field_eq_of_verdict_eq",
+     "Cascade.Answer.Readings.Space.verdict_congr",
+     "Cascade.Answer.relationalImplication_noAdmissible",
+     "Cascade.Approximation.settled_all_iff",
+     "Cascade.Approximation.settled_language_iff",
+     "Cascade.Assembly.EqRep",
+     "Cascade.Assembly.NonDifunctional.not_eqRep",
+     "Cascade.Assembly.eqRep_empty",
+     "Cascade.Assembly.eqRep_full",
+     "Cascade.Correspondence.Harel.cycleFree_of_check",
+     "Cascade.Examples.Alternatives.d0",
+     "Cascade.Examples.Inference.O0",
+     "Cascade.Examples.Inference.wBoth",
+     "Cascade.Examples.Inference.wN",
+     "Cascade.Examples.Standin.Presence.ed",
+     "Cascade.Examples.Supplied.admitted",
+     "Cascade.Examples.Supplied.admittedF",
+     "Cascade.Examples.SuppliedLanding.polarReply",
+     "Cascade.Examples.SuppliedLanding.verdictOver_of",
+     "Cascade.Examples.SuppliedLanding.verdict_of",
+     "Cascade.FinHigraph.Separations.μedge",
+     "Cascade.FinHigraph.Separations.μgap",
+     "Cascade.Language.Boundary.R",
+     "Cascade.Language.Boundary.S",
+     "Cascade.Language.Examples.Implication.Crossing.V",
+     "Cascade.Language.Examples.Implication.sig",
+     "Cascade.Language.Ghost.sig",
+     "Cascade.Language.Ray.sig",
+     "Cascade.Standin.HandoffExec.bottom_mem",
+     "Cascade.Standin.HandoffExec.top_mem",
+     "Cascade.Sufficiency.imgAdmit",
+     "Cascade.Supply.introduce_field",
+     "Cascade.Verdict.poss",
+     "Cascade.corefIn",
+     "Cascade.corefIn_refl_iff",
+     "Cascade.corefIn_symm",
+     "Cascade.corefIn_trans",
+     "Cascade.ifDenotes_not_strict",
+     "Cascade.strict_imp_ifDenotes",
+     "Cascade.wSome",
+     "Combined.Public.atomB",
+     "Combined.Public.foldP",
+     "Combined.Public.foldr_max_ge'",
+     "Combined.W0",
+     "Combined.gG'",
+     "Combined.gOn",
+     "Combined.gSize",
+     "Combined.raw_view_any_context",
+     "Form.Joint.JInput.jholdsS_local",
+     "Form.Joint.Ptriv",
+     "Form.JointDemo.EA",
+     "Form.JointDemo.qT",
+     "Form.JointSlotsDemo.qLabel",
+     "Form.JointSlotsDemo.qTT",
+     "Form.LeafClaim.compFamily",
+     "Form.Pres.Open.LocalCases.Incompatible.σ",
+     "Form.Pres.Open.LocalCases.Remote.σ",
+     "Form.Pres.Open.LocalCases.Straddle.σ",
+     "Form.Pres.TwoLoops.G₁",
+     "Form.Pres.TwoLoops.P",
+     "Form.Pres.countObs",
+     "Form.TypedDemo.O",
+     "Inquiry.Examples.Ileak",
+     "Inquiry.lawsBelow",
+     "Inquiry.poss_ofPoss",
+     "Ops.report_exact",
+     "Ops.sizeSel",
+     "Organization.Grain.comp",
+     "Organization.Integrated.alt_eqRep",
+     "Organization.Integrated.sOf",
+     "Organization.Integrated.zone_not_eqRep",
+     "Organization.Language.IncRel",
+     "Organization.Language.IncSort",
+     "Organization.Language.incSig",
+     "Organization.Lift.comp",
+     "Organization.Lift.conv",
+     "Organization.Redescription.Gen.Licensed.cmap2",
+     "Organization.Redescription.Gen.Licensed.sec2",
+     "Organization.Redescription.Gen.PartScope.cmap3",
+     "Organization.Redescription.WithoutSection.Pc",
+     "Reduce.linkRBound_le_compile_gated",
+     "Reduce.linkRBound_le_compile_ungated",
+     "Reduce.litsOfReport_sound"
+    ]
+   },
+   "p2-foundation.json": {
+    "count": 45,
+    "declarations": [
+     "Cascade.Answer.tmDesc",
+     "Cascade.Examples.Standin.ed",
+     "Cascade.FinHigraph.acyclic_of_check",
+     "Cascade.FinHigraph.check_of_acyclic",
+     "Cascade.Language.Completions.ans_of_ans_bot",
+     "Cascade.Language.Completions.ans_of_ans_bot_struct",
+     "Cascade.Language.Completions.ans_top_of_hom",
+     "Cascade.Language.Implication.lower",
+     "Cascade.Language.Implication.upper",
+     "Cascade.Language.OddCycle.sentence_of_forall",
+     "Cascade.Language.Table.sat_canon_self",
+     "Cascade.Reversal.gwalk_rev",
+     "Cascade.Standin.answerAtCandidates",
+     "Cascade.Standin.answerAtCandidates_cases",
+     "Cascade.Standin.answerAtCandidates_inap",
+     "Cascade.Standin.answerAtCandidates_no",
+     "Cascade.Standin.answerAtCandidates_yes",
+     "Cascade.ker_le_of_factor",
+     "Combined.ge",
+     "Combined.uwalk_rev",
+     "Form.Joint.JInput.AdmUnder",
+     "Form.Joint.JInput.CRAdequate",
+     "Form.Joint.JInput.CRInvariant",
+     "Form.Joint.JInput.ListedAdequate",
+     "Form.Joint.JInput.ListedInvariant",
+     "Form.Joint.JInput.ListedSuppliedRelative",
+     "Form.Joint.JInput.SuppliedRelative",
+     "Form.Joint.JInput.WithinAll",
+     "Form.Joint.JInput.WithinEss",
+     "Form.Joint.JInput.jAnsS",
+     "Form.Joint.JInput.jVerdictM",
+     "Form.Pres.Open.Split.askWith",
+     "Form.Pres.SHolds",
+     "Form.Pres.eqvGen_invariant",
+     "Form.Pres.eqvGen_le",
+     "Form.Pres.len_le_foldr_max",
+     "Form.length_flatMap_le",
+     "Organization.CellGen.le_foldr_max",
+     "Organization.Correspondence.push_comp_eq_of_back_via_graph",
+     "Organization.Integrated.ZΓ'",
+     "Organization.Integrated.ZΓe",
+     "Organization.Integrated.ZΓe'",
+     "Organization.Occurrence.walk_swap",
+     "Prep.length_flatMap_le",
+     "Reduce.worldAny"
+    ]
+   },
+   "s2-f-syntax.json": {
+    "count": 11,
+    "declarations": [
+     "Cascade.XFml",
+     "Cascade.XQuestion",
+     "Cascade.XQuestion.toQ",
+     "Cascade.elabX",
+     "Cascade.xAnswerOf",
+     "Cascade.xAnswerOf_eq",
+     "Cascade.xSemanticAnswer",
+     "Cascade.xsem",
+     "Ops.elabQRS",
+     "Prep.elabQ",
+     "Reduce.elabQR"
+    ]
+   },
+   "s2-f-verdict.json": {
+    "count": 37,
+    "declarations": [
+     "Cascade.Answer.Readings.Space.AgreeOn.verdict_eq",
+     "Cascade.Answer.Readings.Space.possibleVerdict",
+     "Cascade.Answer.Readings.Space.verdict",
+     "Cascade.Answer.Readings.Space.verdict_determined_iff",
+     "Cascade.Answer.standinCandidatesVerdict",
+     "Cascade.Answer.standinVerdict",
+     "Cascade.Correspondence.Incomplete.ofField",
+     "Cascade.Examples.Supplied.verdictOver_of",
+     "Cascade.Examples.Supplied.verdict_of",
+     "Cascade.Language.Completions.TwoLoops.struct_P",
+     "Cascade.Language.length_subsets",
+     "Cascade.Language.mem_subsets",
+     "Cascade.Language.sublist_of_mem_subsets",
+     "Cascade.Language.subsets",
+     "Cascade.Reference.possSemA",
+     "Cascade.Reference.possSemA_has",
+     "Cascade.Reference.possSemOver",
+     "Cascade.Reference.possSemOver_has",
+     "Cascade.Reference.semanticAnswerA",
+     "Cascade.Reference.semanticAnswerOver",
+     "Cascade.Reference.semanticAnswerOver_congr",
+     "Cascade.xSemanticAnswer",
+     "Form.Joint.JInput.jVerdict",
+     "Form.Joint.JInput.jVerdict_yes_iff",
+     "Form.LeafClaim.JLeafClaim.jpVerdict",
+     "Form.LeafClaim.PQ.verdict",
+     "Form.LeafClaim.PQ.verdict_determined_iff",
+     "Form.LeafClaim.PQ.verdict_eq_ofPoss",
+     "Form.LeafClaim.PQ.verdict_underdetermined",
+     "Form.LeafClaim.lVerdict",
+     "Form.LeafClaim.ofPoss_underdetermined_eq",
+     "Form.Pres.qPoss_has",
+     "Form.Pres.qVerdict",
+     "Organization.Redescription.Gen.Section.lt_fresh",
+     "Organization.Redescription.Joint.Section.jointConservative",
+     "Prep.Examples.rSemanticAnswer_determined",
+     "Prep.rSemanticAnswer"
+    ]
+   },
+   "s2-f-walks.json": {
+    "count": 21,
+    "declarations": [
+     "Cascade.Reversal.gwalk_rev_iff",
+     "Cascade.Reversal.gwalk_snoc",
+     "Cascade.Standin.Summary.ulinkQ_mono_bound",
+     "Cascade.Standin.ULinkQ",
+     "Cascade.Standin.linkQ_mono",
+     "Cascade.Standin.ulinkQ_congr",
+     "Cascade.Standin.ulinkQ_mono",
+     "Combined.UWalk.append",
+     "Combined.UWalk.mono",
+     "Combined.gwalk_tcone_aux",
+     "Combined.uwalk_retain",
+     "Combined.uwalk_rev_iff",
+     "Prep.GWalk",
+     "Prep.back",
+     "Prep.mem_back",
+     "Reduce.UWalk",
+     "Reduce.UWalk.snoc",
+     "Reduce.UWalk.unsnoc",
+     "Reduce.backSet",
+     "Reduce.gwalk_mono",
+     "Reduce.mem_backSet"
+    ]
+   }
+  }
+ },
+ "classes": {
+  "M0": 12971,
+  "M1": 18050,
+  "M2": 0,
+  "M3": 0
+ },
+ "classes_authored": {
+  "M0": 3740,
+  "M1": 6119
+ },
+ "M0_stated_with_something_migrated": 628,
+ "classes_by_area": {
+  "Cascade": {
+   "M0": 12819,
+   "M1": 976,
+   "unresolved": 570
+  },
+  "Combined": {
+   "M0": 4,
+   "M1": 1900,
+   "unresolved": 240
+  },
+  "Form": {
+   "M0": 3,
+   "M1": 8033,
+   "unresolved": 24
+  },
+  "Inquiry": {
+   "M0": 43,
+   "M1": 964
+  },
+  "Ops": {
+   "M0": 1,
+   "M1": 1950
+  },
+  "Organization": {
+   "M0": 101,
+   "M1": 2527
+  },
+  "Prep": {
+   "M1": 1017
+  },
+  "Reduce": {
+   "M1": 683
+  }
+ },
+ "as_main_stands": {
+  "classes": {
+   "M0": 31855,
+   "M1": 0,
+   "M2": 0,
+   "M3": 0
+  },
+  "says": "nothing: main reads the pinned release itself"
+ },
+ "unresolved": {
+  "count": 834,
+  "by_reason": {
+   "migration_evidence_missing": 834
+  },
+  "authored": 362,
+  "roots": [
+   {
+    "name": "Combined.Public.instAddNE_combined",
+    "plan_sends_to": "Cascade.Combined.Public.instAddNE_combined",
+    "lean_will_call_it": "Cascade.Combined.Public.instAddNE"
+   },
+   {
+    "name": "Combined.Public.instMulNE_combined",
+    "plan_sends_to": "Cascade.Combined.Public.instMulNE_combined",
+    "lean_will_call_it": "Cascade.Combined.Public.instMulNE"
+   },
+   {
+    "name": "Combined.Public.instOfNatNE_combined",
+    "plan_sends_to": "Cascade.Combined.Public.instOfNatNE_combined",
+    "lean_will_call_it": "Cascade.Combined.Public.instOfNatNE"
+   },
+   {
+    "name": "Combined.instDecidableEqGEdge_combined",
+    "plan_sends_to": "Cascade.Combined.instDecidableEqGEdge_combined",
+    "lean_will_call_it": "Cascade.Combined.instDecidableEqGEdge"
+   }
+  ],
+  "with_the_roots_named_in_the_plan": {
+   "M0": 13268,
+   "M1": 18587,
+   "M2": 0,
+   "M3": 0,
+   "unresolved": 0
+  }
+ },
+ "locally_identical_upstream_changed": [],
+ "attribute_changes": 0,
+ "new_axioms": 0,
+ "computability_lost": 0,
+ "reused_names": 0,
+ "merged_into": 0,
+ "additions": {
+  "corpus: ambiguous": 142,
+  "corpus: authored": 15868,
+  "corpus: generated": 4747,
+  "history (Inherited, Pinned): ambiguous": 7,
+  "history (Inherited, Pinned): authored": 427,
+  "history (Inherited, Pinned): generated": 327
+ },
+ "not_decided_by_a_class": {
+  "derived_repr_prints_a_moved_name": [
+   "Combined.Public.instReprGenOut.repr",
+   "Combined.Public.instReprOutKind.repr",
+   "Combined.Public.instReprPubOut.repr",
+   "Combined.Public.instReprTOut.repr",
+   "Combined.instReprAOut.repr",
+   "Form.Joint.JInput.instReprAdqOut.repr",
+   "Form.Joint.JInput.instReprJNeed.repr",
+   "Form.Joint.JInput.instReprJOut.repr",
+   "Form.Joint.JInput.instReprMemOut.repr",
+   "Form.Joint.JInput.instReprMemStatus.repr",
+   "Form.Joint.JInput.instReprProgOut.repr",
+   "Form.Joint.JInput.instReprSlotAdqKind.repr",
+   "Form.Joint.JInput.instReprSlotAdqOut.repr",
+   "Form.Joint.JInput.instReprXRow.repr",
+   "Form.Joint.JInput.instReprXStat.repr",
+   "Form.Joint.instReprArg.repr",
+   "Form.Joint.instReprClaim.repr",
+   "Form.Joint.instReprSAtom.repr",
+   "Form.Joint.instReprTreat.repr",
+   "Form.Joint.instReprVarClause.repr",
+   "Form.LeafClaim.instReprBodyClass.repr",
+   "Form.LeafClaim.instReprEnd.repr",
+   "Form.Pres.Open.instReprSide.repr",
+   "Form.Pres.instReprOut.repr",
+   "Form.Pres.instReprPubAns.repr",
+   "Form.instReprAssess.repr",
+   "Form.instReprAtom.repr",
+   "Form.instReprCStatus.repr",
+   "Form.instReprClsBasis.repr",
+   "Form.instReprEv.repr",
+   "Form.instReprExpl.repr",
+   "Form.instReprTStatus.repr",
+   "Form.instReprTerm.repr",
+   "Form.instReprViab.repr",
+   "Inquiry.instReprNeed.repr",
+   "Ops.instReprDPlan.repr",
+   "Ops.instReprRunResult.repr",
+   "Organization.CellGen.instReprCellScope.repr",
+   "Organization.Integrated.instReprAClass.repr",
+   "Organization.Language.instReprIncRel.repr",
+   "Organization.Language.instReprIncSort.repr",
+   "Organization.Language.instReprOccRel.repr",
+   "Organization.Language.instReprOccSort.repr",
+   "Prep.instReprDescent.repr",
+   "Prep.instReprKind.repr",
+   "Prep.instReprOp.repr",
+   "Prep.instReprPNeed.repr",
+   "Prep.instReprResult.repr",
+   "Prep.instReprSupply.repr",
+   "Reduce.instReprPlan.repr",
+   "Reduce.instReprRResult.repr"
+  ],
+  "source_string_writes_a_moved_name": [
+   "Cascade.Answer.JointRoute.info",
+   "Cascade.Answer.LeafClaimRoute.info",
+   "Cascade.Answer.PolarRoute.info",
+   "Cascade.Answer.PresentationRoute.info",
+   "Cascade.Answer.RequestRoute.info",
+   "Cascade.Answer.SplitRoute.info",
+   "Cascade.Answer.WhichRoute.info",
+   "Cascade.Answer.preparedClosureExec",
+   "Cascade.Answer.requestDirectExec",
+   "Cascade.Answer.requestPreparedExec",
+   "Cascade.Answer.separatedExec",
+   "Combined.Public.generalName",
+   "Form.msgNotReq"
+  ],
+  "corpus_attributes_on_the_foundation": [],
+  "corpus_instances_lean_renames": {
+   "Cascade.Inquiry.Issues.MentionSome.instDecidableRelFinOfNatNatPms_cascadeMemory": "Cascade.Inquiry.Issues.MentionSome.instDecidableRelFinOfNatNatPms",
+   "Cascade.Inspection.HiddenConditions.Drain.instDecidableMemSetRestrictOfDecidablePred_cascadeMemory": "Cascade.Inspection.HiddenConditions.Drain.instDecidableMemSetRestrictOfDecidablePred"
+  }
+ },
+ "families": {
+  "by_status": {
+   "already-done": {
+    "inside the foundation": {
+     "count": 3,
+     "ids": [
+      "A-b9c9759ed8694d5c",
+      "D-9922cad1048b873f",
+      "D-9f66a9b75779190c"
+     ]
+    }
+   },
+   "foundation": {
+    "inside the foundation": {
+     "count": 1,
+     "ids": [
+      "D-1b125513999a1c02"
+     ]
+    }
+   },
+   "justified-difference": {
+    "inside the foundation": {
+     "count": 55,
+     "ids": [
+      "D-08a81b4a435c30f3",
+      "D-0a840b1b3d48724f",
+      "D-36c30453d0ec1645",
+      "D-41ade4a3f968477b",
+      "D-5bd3babeea9b2257",
+      "D-715bf27024ddabcc",
+      "D-7232377f0c47f538",
+      "D-72772db10aa0e1c0",
+      "D-7490f2c425a6cb2f",
+      "D-bb9ee14a3c9813f9",
+      "D-dc639c2b20b87557",
+      "E-063f87765129817c",
+      "E-123b564524c9dab7",
+      "E-2a0c9240954703f0",
+      "E-30611e1d02bf4d54",
+      "E-37a6a526f524a17d",
+      "E-41bcfc0d2122e78d",
+      "E-434d6bd0b0dccb5d",
+      "E-43c931cdb4c20c2d",
+      "E-4ed0f4c11c6c0e12",
+      "E-5a1d0dc79f816794",
+      "E-5f2228646fc84908",
+      "E-5faa0f8620bc9942",
+      "E-62e45b8f0abce7ab",
+      "E-79f37b4999724a22",
+      "E-849f19e37e56ef65",
+      "E-86267c543c1a1236",
+      "E-8d94429932b2d204",
+      "E-90a4020c745f6001",
+      "E-a8a3f2de928d3d86",
+      "E-c1e6eba1a6c7e7cf",
+      "E-c38c6c5496febb4b",
+      "E-c5f82fa6e2a58c38",
+      "E-ddfd47d478107bfe",
+      "E-ec63c0ce93c57cbe",
+      "E-f9542be68ce5479d",
+      "G-3d5215298e69781f",
+      "G-481cb79b0980a17a",
+      "G-55a5482fa39a8263",
+      "G-9ce440241eeef1f7",
+      "G-b0bd38a07a43655a",
+      "G-ccdfed6fbca5dbdd",
+      "H-79e873c881832e1c",
+      "O-0f623ca6521ae805",
+      "O-42f793845ce67111",
+      "O-936499862769ff16",
+      "S-9b9848c0303e6ae7",
+      "S-c5a3b6b79122be40",
+      "S-fcaaa3b466ca6bb1",
+      "U-2a0229e7a7c769ea",
+      "U-2c228e9930db9d36",
+      "U-4d2074a2d5385864",
+      "U-adb93d289f61114b",
+      "U-cf20ea3ee30ec014",
+      "U-e44c13451a273269"
+     ]
+    },
+    "with the corpus": {
+     "count": 49,
+     "ids": [
+      "D-04a9c67b00cb2d1b",
+      "D-098b5ff356773069",
+      "D-1703a7208a2c3093",
+      "D-1cd283f63fba1bae",
+      "D-21059c4f43582fe1",
+      "D-2e4f34ce3a30b859",
+      "D-30f2e1e230ebcbf5",
+      "D-362b02081af55d7f",
+      "D-3b34fd5f84e279dc",
+      "D-44468a046ee9795b",
+      "D-48603da0960ef947",
+      "D-5dc1ea92bc9eef27",
+      "D-649345effdc68553",
+      "D-740f350a9e5c61b8",
+      "D-7597d55a149c7d37",
+      "D-795330e05f48f427",
+      "D-7b957dabec69b474",
+      "D-7dd057a09a91d870",
+      "D-8ca5cdddf73de11d",
+      "D-917f99814031863a",
+      "D-a08b7f9edd791717",
+      "D-a20b7bca865a5b0e",
+      "D-b21853ac30ef5272",
+      "D-bba6551648a4631a",
+      "D-c29c9645e2d3e07e",
+      "D-c4c8b52c1c35b36f",
+      "D-c9f5a83c01c91c6a",
+      "D-cc7b01f508831a78",
+      "D-d88a3a7b456c39f4",
+      "D-e49fd25457ffbdc4",
+      "D-e60792e3b59bbb42",
+      "D-e9a87935597bc19e",
+      "D-f55c17cd1c80a6f1",
+      "D-f65d94bdabacf4fc",
+      "D-f6c7b955e361a0da",
+      "D-fb7e278dc1275ed6",
+      "D-fdeb7c085e828e34",
+      "E-7bd25181103ee457",
+      "O-8a02d989de67c2a7",
+      "O-cee7132283445d54",
+      "S-6f31c519c2ebf723",
+      "S-b5ba72147d47afae",
+      "S-c8606c7a1bede2cc",
+      "U-3741db148110bdd1",
+      "U-54b2b9375a1ddeae",
+      "U-9f2be5c5c04b4ffb",
+      "U-b798aef11416cee3",
+      "U-bc2266e94df0a834",
+      "U-c658d11a6e3e0f8c"
+     ]
+    }
+   },
+   "merged on the foundation candidate": {
+    "inside the foundation": {
+     "count": 107,
+     "ids": [
+      "A-3e229f110920d934",
+      "A-54d2998e7f4551db",
+      "A-60b7411a8202b358",
+      "A-8778e176d595d686",
+      "A-9308c7deb43a861d",
+      "A-982412f7dffb589c",
+      "A-b349b4216545bf2c",
+      "A-ce1f2ea507122fde",
+      "B-19c6ab552ed2610c",
+      "B-699a692ce97e4091",
+      "B-b29b0f9820cb9846",
+      "B-d8f32b55a746e916",
+      "C-4320524484632d36",
+      "C-79691348909a1612",
+      "C-ab9d6659d7c47b6a",
+      "D-05d4dea506a1071e",
+      "D-0d3520cb5adc72b3",
+      "D-20fb089f93ad0f9d",
+      "D-20ff62a4f091eba0",
+      "D-2bfe7968120eefe7",
+      "D-3e82a18bef5c536d",
+      "D-3fae52abb00a0c44",
+      "D-40753ef5fe238a6a",
+      "D-46166f9f78c510c4",
+      "D-47d760c2c1fa0d51",
+      "D-4e7cf5c1a47f8b4a",
+      "D-5142261867d4f4dd",
+      "D-51a4928db6bde990",
+      "D-5465b5297464f576",
+      "D-5e176b2b8a7f45e4",
+      "D-5ed8689c53f820b9",
+      "D-6eae1197c1b6d59c",
+      "D-6ff4ee9d55bf86b6",
+      "D-75e34ca9937cce2b",
+      "D-767a68cec758a3f9",
+      "D-7cc596d32fdd237b",
+      "D-847e2d8c75a08786",
+      "D-a6e45e23963c4318",
+      "D-af393ae86c9bd45b",
+      "D-b5d62226069b7312",
+      "D-bd9cdcc2e384e759",
+      "D-c416b546e32aa0d1",
+      "D-c6fab7c0aaabe511",
+      "D-cef5e0d1670456c0",
+      "D-d2958cc03b4ddc84",
+      "D-da920da7336baaa2",
+      "D-e52d7c1c40001804",
+      "D-ea864cbb3c8231bb",
+      "D-fc4e78a3ee163fb8",
+      "D-fc9e8ec72f01f5be",
+      "E-0cd7a2895d5308e0",
+      "E-11e2485ed7dc8012",
+      "E-1598e115147b8c64",
+      "E-2afe8830dd8a8689",
+      "E-2bc2e4a8a508ad3d",
+      "E-522d66f1644ced1f",
+      "E-5c8a05f5f20ad638",
+      "E-5fce42ecd00e0f70",
+      "E-650d5c9340d64c36",
+      "E-81c28e303c26e90a",
+      "E-84f3a01ac39c1716",
+      "E-8bab88ee1ea1b02d",
+      "E-9c6c3be39ada9d58",
+      "E-ad5fe461ea8834ad",
+      "E-b51d7d5eda0c13dd",
+      "E-bf69778233e273d7",
+      "E-cce5e8d8418108e1",
+      "E-d65300c366d47417",
+      "E-dba6ed97fa05c11d",
+      "E-f27f38752402ceb2",
+      "E-fb58f57b3b6674f7",
+      "F-dd708a03f9312226",
+      "G-3e7351dc06a027c9",
+      "G-45cec86541cbb31f",
+      "G-bdc56f365ba43f62",
+      "H-026d49d8e02fe312",
+      "H-2de26b73f3db64f9",
+      "H-332332bec8c50a64",
+      "H-514573f1f368e39f",
+      "H-5b7c8e332f5520a0",
+      "H-7f92c2544b827c6e",
+      "H-87b9f2716693ebc5",
+      "H-973361defac9548e",
+      "H-b8d400478b083d24",
+      "H-be9c23a9eb87ebec",
+      "H-eadcdcca6eb241b1",
+      "H-f1ea85079ac12c34",
+      "O-8974c357d0074371",
+      "O-8caec052f18b37b9",
+      "S-05ce87d36e8fcdcb",
+      "S-0ad8ff57a4c2c921",
+      "S-1565f25609b0b867",
+      "S-26abfe9970ba82e7",
+      "S-4bf649fde32b7767",
+      "S-5608afdabbc199c1",
+      "S-5875efc1ad84fb0a",
+      "S-5d0c6d84ebe209ba",
+      "S-78d8a43433edfa8c",
+      "S-8d5f07343ff965f0",
+      "S-9eb1709e0532094b",
+      "S-a5cdc97aed455a8d",
+      "S-b51f22545c0b5cc8",
+      "S-c29b6fba7ea4ecef",
+      "S-d236a47cbe8adf51",
+      "S-d53b53dc431d7492",
+      "U-437b4d8f930d4bf7",
+      "U-509b685679b635a5"
+     ]
+    },
+    "with the corpus": {
+     "count": 5,
+     "ids": [
+      "D-397fb97be9918b2b",
+      "D-c00edb89da598108",
+      "E-021f805225de6b8f",
+      "G-29ec2f9c6b27830f",
+      "O-40c952ca6ca14a35"
+     ]
+    }
+   },
+   "needs-foundation": {
+    "with the corpus": {
+     "count": 2,
+     "ids": [
+      "B-a1c44db7fa3d32bb",
+      "M-e60bd276ccdf69a8"
+     ]
+    }
+   },
+   "pinned history": {
+    "with the corpus": {
+     "count": 2,
+     "ids": [
+      "S-20a2973f914757b7",
+      "S-8847ec0725393133"
+     ]
+    }
+   }
+  },
+  "no_longer_found": [],
+  "found_and_not_recorded": []
+ },
+ "version": {
+  "status": "lower_bound",
+  "level": "minor",
+  "at_least": "1.1.0",
+  "no_number_because": [
+   "834 declarations are unresolved",
+   "the foundation's side of B is projected from the plan, not read from compiled source"
+  ]
+ },
+ "checks": {
+  "population counted from the compiled files": {
+   "engine": 31855,
+   "compiled_files": 31855,
+   "only_engine": [],
+   "only_compiled_files": [],
+   "agrees": true
+  },
+  "compiled sources are the release's": {
+   "commit": "d5e0bc5c51937a254a700db50cb90aa27c42a3db",
+   "files": 325,
+   "differ": [],
+   "agrees": true
+  },
+  "no ledger entry composed into σ moves a declaration of A": {
+   "agrees": true,
+   "names": []
+  },
+  "every record has one class or one reason": {
+   "agrees": true
+  },
+  "no planned final name is taken today": {
+   "agrees": true,
+   "names": []
+  }
+ },
+ "controls": [
+  {
+   "control": "a dropped declaration",
+   "at": "Cascade.Answer.Examples.Pd_either_verdict",
+   "seen_as": "M3",
+   "accounting": "gap",
+   "caught": true
+  },
+  {
+   "control": "a retargeted reference",
+   "at": "Cascade.Abstraction.eval_view",
+   "from": "Cascade.Listed.Verdict",
+   "to": "Cascade.Answer.Refusal",
+   "seen_as": "M3",
+   "why": "a reference does not reach its counterpart under σ",
+   "caught": true
+  }
+ ]
+}

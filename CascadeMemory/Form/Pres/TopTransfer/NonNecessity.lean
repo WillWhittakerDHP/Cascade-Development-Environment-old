@@ -10,10 +10,6 @@ the top: the map sending the whole's leaf to the part's top leaf is a homomorphi
 `NonHolderW`: a connection on a leaf owned by a closed whole (not a holder) that still transfers.
 -/
 
-namespace Research.CT03Critic
-open Form
-
-end Research.CT03Critic
 namespace Cascade.Form.Pres.TopTransfer.NonNecessity.Examples.UnlicensedConnection
 open _root_.Form
 def P : Pres := ⟨[1, 2, 3], [(2, 1)], [1], [1], [], [], [(2, 3)], []⟩
@@ -68,10 +64,7 @@ theorem transfer (S T : List Nat) (ℓ : Nat) (h : P.Ans UnlicensedConnection.G 
   · rintro a ⟨⟨x, hx, hd⟩, ha⟩; exact ⟨x, hx, hden a ha x hd⟩
   · rintro c ⟨⟨y, hy, hd⟩, hc⟩; exact ⟨y, hy, hden c hc y hd⟩
 end Cascade.Form.Pres.TopTransfer.NonNecessity.Examples.UnlicensedConnection
-namespace Research.CT03Critic
-open Form
 
-end Research.CT03Critic
 namespace Cascade.Form.Pres.TopTransfer.NonNecessity.Examples.NonHolderOwner
 open _root_.Form
 /-- Closed whole 1 with point parts 2, 3; nothing closed or excluded. -/
@@ -100,7 +93,3 @@ theorem transfer (S T : List Nat) (ℓ : Nat) (h : P.Ans NonHolderOwner.G S T �
   · rintro a ⟨⟨x, hx, hd⟩, ha⟩; exact ⟨x, hx, hden a ha x hd⟩
   · rintro c ⟨⟨y, hy, hd⟩, hc⟩; exact ⟨y, hy, hden c hc y hd⟩
 end Cascade.Form.Pres.TopTransfer.NonNecessity.Examples.NonHolderOwner
-namespace Research.CT03Critic
-open Form
-
-end Research.CT03Critic

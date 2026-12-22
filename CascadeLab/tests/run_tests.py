@@ -1530,6 +1530,31 @@ class ClaimsFollowTheLean(unittest.TestCase):
         got = self.A.read(self.wd, "C-5", "reader", "again", case_id=cid)
         self.assertIn("changed since: its gloss", got["applications"][0]["declarations"][0]["standing"])
 
+    def test_a_conclusion_states_its_scope_and_names_its_draws(self):
+        fams, _ = self.drawn("claim-0011")
+        clean, _ = self.drawn("claim-0012")
+        cid = self.case(sorted(fams)[0])
+        decls = [{"declaration": self.OLD, "premises": []}]
+        rec = lambda **k: self.A.record(self.wd, cid, decls, "lead", "C-1", **k)
+        for k, why in (({"conclusion": "c"}, "states the scope"), ({"scope": "s"}, "belong to a conclusion"),
+                       ({"evidence": ["claim-0011"]}, "belong to a conclusion"),
+                       ({"conclusion": "c", "scope": "s", "evidence": "claim-0011"}, "request ids")):
+            with self.assertRaisesRegex(SystemExit, why):
+                rec(**k)
+        said = [{"request_id": "claim-0011", "holds_applied_family": True}, {"request_id": "claim-0012", "holds_applied_family": False}]
+        k = dict(conclusion="They have one source.", scope="gauges", evidence=["claim-0011", "claim-0012"], request_id="app-2")
+        r = rec(**k)
+        self.assertEqual((r["evidence"], rec(**k)["evidence"]), (said, said))
+        self.assertNotIn("They have one source.", json.dumps(bank._ledger(self.wd)["events"]))
+        with self.assertRaisesRegex(SystemExit, "has read no present application"):
+            self.A.cited(self.wd, r["application_id"], "C-5", "critic")
+        a = self.A.read(self.wd, "C-5", "critic", "to review", case_id=cid)["applications"][0]
+        self.assertEqual((a["scope"], a["evidence"]), ("gauges", said))
+        self.assertEqual(self.A.cited(self.wd, r["application_id"], "C-5", "critic")["declarations"][0]["declaration"], self.OLD)
+        rec(replaces=r["application_id"])
+        with self.assertRaisesRegex(SystemExit, "has read no present application"):
+            self.A.cited(self.wd, r["application_id"], "C-5", "critic")
+
     def test_applications_are_withheld_from_a_blind_reader_and_while_a_draw_is_open(self):
         r = self.S.seal(self.wd, "C-2", "claim", "lead", claim_record=self.OTHER)
         mine, _ = self.drawn("claim-0009", "C-2", "banker-1", close=False, seal_id=r["seal_id"])

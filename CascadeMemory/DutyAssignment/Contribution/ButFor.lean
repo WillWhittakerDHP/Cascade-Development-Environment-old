@@ -28,14 +28,16 @@ Fix coordinates `x : ∀ i, X i`, an admitted family `Γ`, and a whole criterion
 
 Results:
 
-* `Over.neither_pivotal`, `Over.both_equipped`, `Over.both_canMatter`, `Over.pair_minimal`: for a
-  redundant pair (the A05 trap/valve shape), when both interrupt, the whole criterion holds,
+* `Examples.OverlappingDisjuncts.neither_pivotal`, `Examples.OverlappingDisjuncts.both_equipped`,
+  `Examples.OverlappingDisjuncts.both_canMatter`, `Examples.OverlappingDisjuncts.pair_minimal`: for
+  a redundant pair (the A05 trap/valve shape), when both interrupt, the whole criterion holds,
   **neither member is a but-for contributor**, both are equipped, both can matter at their actual
   value, and the *pair* is the minimal joint but-for cause (each member is "part of a cause").  Which
   of these one calls "contribution" is an interpretive choice; even the HP versions disagree on
   overdetermination.
 * `pivotal_imp_canMatter`, `canMatter_imp_equipped`: but-for ⇒ can-matter-at-value ⇒ equipped.
-* `Over.duty_free`: two different duty designations are compatible with the same family and criterion.
+* `Examples.OverlappingDisjuncts.duty_free`: two different duty designations are compatible with the
+  same family and criterion.
 
 Configuration sets carry no structural equations; on a correlated `Γ`, "change only `i`" can leave the
 family.  An account of contribution for later role needs a causal (structural or historical) layer.

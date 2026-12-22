@@ -302,8 +302,24 @@ research)
   api source_read "{\"source\":\"$arch\",\"path\":\"NATIVE/LEAN/BookI.lean\",\"start_line\":1,\"end_line\":1}" | jqok 'd["ok"] and d["result"]["from_line"] == 1 and len(d["result"]["sha256"]) == 64'; ok $? "original N archive member resolved by ZIP digest"
   api source_list '{"source":"exp:5014b89873ac318c8bf742b2ca197a08e144002b","path":"COMMISSIONS/RR-13"}' | jqok 'd["ok"] and any(f.endswith(".lean") for f in d["result"]["files"])'; ok $? "recovery commission Lean readable at its cited commit (#261)"
   api source_list '{"source":"exp:f6da3dd323dff2b504491dcc5e48600a1552594c","path":"Research"}' | jqok 'd["ok"] and any(f.startswith("Research/RR13/") for f in d["result"]["files"])'; ok $? "formalizer Research/ Lean readable at its cited commit (#261)"
-  m research_record_batch '{"records":[{"kind":"note","title":"Archive fixture","claim":"Under the original definitions only, a synthetic preview.","version":"'"$arch"'","version_source":{"locator":"VERSIONS.json/foundations/N","member":"NATIVE/LEAN/BookI.lean"}}]}' | jqok 'd["ok"] and d["result"]["dry_run"] and "nearby_records" in d["result"] and d["result"]["items"][0]["outcome"] != "refused"'; ok $? "archive version with its version_source, and overlap preview, reach the live memory"
-  m research_record_batch '{"records":[{"kind":"note","title":"Provenance probe","claim":"never stored","origin":"e2e"}]}' | jqok 'd["ok"] and d["result"]["items"][0]["outcome"] == "refused" and "unknown fields" in d["result"]["items"][0]["reason"] and "origin" in d["result"]["items"][0]["reason"]'; ok $? "a card with provenance is refused (Git keeps who wrote what)"
+  # The cards may be frozen (step 74, CE-40.3): then every card write is refused, previews included, and says where
+  # mathematics goes now. The previews are checked only while writes are open.
+  FZ=$(m research_status | show '(d["result"].get("cards_frozen") or {}).get("head")')
+  if [ "$FZ" = null ]; then
+    m research_record_batch '{"records":[{"kind":"note","title":"Archive fixture","claim":"Under the original definitions only, a synthetic preview.","version":"'"$arch"'","version_source":{"locator":"VERSIONS.json/foundations/N","member":"NATIVE/LEAN/BookI.lean"}}]}' | jqok 'd["ok"] and d["result"]["dry_run"] and "nearby_records" in d["result"] and d["result"]["items"][0]["outcome"] != "refused"'; ok $? "archive version with its version_source, and overlap preview, reach the live memory"
+    m research_record_batch '{"records":[{"kind":"note","title":"Provenance probe","claim":"never stored","origin":"e2e"}]}' | jqok 'd["ok"] and d["result"]["items"][0]["outcome"] == "refused" and "unknown fields" in d["result"]["items"][0]["reason"] and "origin" in d["result"]["items"][0]["reason"]'; ok $? "a card with provenance is refused (Git keeps who wrote what)"
+  else
+    [ "$FZ" = "$before" ]; ok $? "the cards are frozen at the memory's head ($FZ)"
+    fr() { m "$1" "$2" | jqok '(not d["ok"]) and "the cards are frozen" in d["error"] and "workspace_publish" in d["error"]'; ok $? "frozen: $1 refused, naming the corpus"; }
+    fr research_record '{"kind":"note","title":"e2e refusal probe","claim":"never stored"}'
+    fr research_record_batch '{"records":[{"kind":"note","title":"e2e refusal probe","claim":"never stored"}]}'
+    fr research_relate '{"id":"sh79jsfg","relation":"relates","target":"t28hjgfy"}'
+    fr research_maintain '{"id":"sh79jsfg","reason":"e2e refusal probe"}'
+    fr research_revise '{"id":"sh79jsfg","reason":"e2e refusal probe",'"$BIND"'}'
+    fr research_review '{"id":"sh79jsfg","verdict":"stands","text":"e2e refusal probe",'"$BIND"'}'
+    fr research_settle '{"id":"sh79jsfg","state":"settled","reason":"e2e refusal probe",'"$BIND"'}'
+    fr research_rekey '{'"$BIND"'}'
+  fi
   m research_status | jqok 'd["result"]["service_matches_deployment"]'; ok $? "research service runs the deployed code"
   m research_search '{"source_commission":"B99-A999","limit":1}' | jqok 'd["result"]["count"] == 0'; ok $? "commission provenance filter reaches research service"
   m research_search '{"decl":"Cascade.Support.shrink_isSupport","limit":3}' | jqok 'd["ok"] and "counts" in d["result"] and all(x["match"] in ("exact","same_short_name","mention") for x in d["result"]["results"])'; ok $? "declaration lookup separates exact citations from short names and mentions"
@@ -336,17 +352,19 @@ research)
     curl -fsS -m 90 -H "Host: $LH" "$U/atlas/data/$AC/citations.json" | AC="$AC" python3 -I -c 'import json,os,sys; d=json.load(sys.stdin); sys.exit(0 if d["schema"]=="cascade.atlas-citations/1" and d["commit"]==os.environ["AC"] and d["cards"] else 1)'; ok $? "atlas: one complete citation index at the saved edition"
     c=$(curl -s -o /dev/null -w '%{http_code}' -H "Host: $LH" "$U/_lesson/state?lesson=books-i-ii&version=x"); [ "$c" = 200 ]; ok $? "lessons: a visitor without an invitation reads ($c)"
   fi
-  m research_record_batch '{"dry_run":true,"records":[{"kind":"note","title":"Read-back","claim":"A.\n\n## Open\nB."}]}' | jqok 'd["result"]["items"][0]["preview"]["sections"] == ["claim","Open"]'; ok $? "preview includes all body sections"
   m research_record_batch '{"dry_run":true,"records":[],"body":"misplaced"}' | jqok 'not d["ok"] and "unknown fields" in d["error"]'; ok $? "extra card fields refused before dispatch"
-  m research_record_batch '{"dry_run":true,"records":[{"kind":"note","title":"Batch preview","claim":"Synthetic preview"}]}' | jqok 'd["result"]["dry_run"] and not d["result"]["committed"] and len(d["result"]["ids"]) == 1'; ok $? "batch preview through the gateway"
-  m research_record_batch '{"dry_run":true,"records":[{"kind":"note","title":"Key preview","claim":"Synthetic preview","request_id":"e2e-key-preview"}]}' | jqok '__import__("re").fullmatch(r"[a-hjkmnp-tv-z][2-9a-hjkmnp-tv-z]{7}", d["result"]["ids"][0]) and sum(c.isdigit() for c in d["result"]["ids"][0]) >= 2'; ok $? "a new card gets a key issued by the service (CE-09)"
-  m research_record_batch '{"dry_run":true,"records":[{"kind":"note","title":"Dated","claim":"x","date":"2026-12-09"}]}' | jqok 'd["result"]["items"][0]["outcome"] == "refused"'; ok $? "a card naming its own date is refused"
-  m research_rekey '{'"$BIND"'}' | jqok 'd["ok"] and d["result"]["dry_run"] and not d["result"]["exceptions"]'; ok $? "the rekey migration's dry run reaches the live memory, without exceptions"
+  if [ "$FZ" = null ]; then
+    m research_record_batch '{"dry_run":true,"records":[{"kind":"note","title":"Read-back","claim":"A.\n\n## Open\nB."}]}' | jqok 'd["result"]["items"][0]["preview"]["sections"] == ["claim","Open"]'; ok $? "preview includes all body sections"
+    m research_record_batch '{"dry_run":true,"records":[{"kind":"note","title":"Batch preview","claim":"Synthetic preview"}]}' | jqok 'd["result"]["dry_run"] and not d["result"]["committed"] and len(d["result"]["ids"]) == 1'; ok $? "batch preview through the gateway"
+    m research_record_batch '{"dry_run":true,"records":[{"kind":"note","title":"Key preview","claim":"Synthetic preview","request_id":"e2e-key-preview"}]}' | jqok '__import__("re").fullmatch(r"[a-hjkmnp-tv-z][2-9a-hjkmnp-tv-z]{7}", d["result"]["ids"][0]) and sum(c.isdigit() for c in d["result"]["ids"][0]) >= 2'; ok $? "a new card gets a key issued by the service (CE-09)"
+    m research_record_batch '{"dry_run":true,"records":[{"kind":"note","title":"Dated","claim":"x","date":"2026-12-09"}]}' | jqok 'd["result"]["items"][0]["outcome"] == "refused"'; ok $? "a card naming its own date is refused"
+    m research_rekey '{'"$BIND"'}' | jqok 'd["ok"] and d["result"]["dry_run"] and not d["result"]["exceptions"]'; ok $? "the rekey migration's dry run reaches the live memory, without exceptions"
+  fi
   m research_validate | jqok 'd["ok"] and d["result"]["valid"]'; ok $? "research_validate: the live record set is valid"
   # Recording is informal since #117 (Owner, 4 Dec); a review still belongs to a commission. The gateway refuses it
   # first: commission and participant_id are required parameters ("bad arguments: ... missing ... 'commission'").
   m research_review '{"id":"e2e-no-such-record","verdict":"stands","text":"e2e refusal probe"}' | jqok '(not d["ok"]) and "commission" in d["error"]'; ok $? "review without a commission refused"
-  m research_record '{"kind":"finding","grade":"formal","title":"e2e refusal probe","claim":"never stored",'"$BIND"'}' | jqok '(not d["ok"]) and "formal requires lean" in d["error"]'; ok $? "invalid record refused (formal without Lean)"
+  [ "$FZ" != null ] || { m research_record '{"kind":"finding","grade":"formal","title":"e2e refusal probe","claim":"never stored",'"$BIND"'}' | jqok '(not d["ok"]) and "formal requires lean" in d["error"]'; ok $? "invalid record refused (formal without Lean)"; }
   # Live research writes during the run move the head (10 Dec: research_settle/revise mid-run), so the head check
   # alone races real writers: pass if the head is unchanged, or if no record of the refused probe exists.
   after=$(m research_status | show 'd["result"]["head"]')

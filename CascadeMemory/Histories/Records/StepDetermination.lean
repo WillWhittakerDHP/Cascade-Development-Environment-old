@@ -14,12 +14,13 @@ Nothing here is adopted.
   families it is monotonicity of successor readings in the type (`stepDet_finite_iff_monotone`);
   so monotonicity is the same determinism asked of fewer families (`StepDet.mono`), and when every
   type is finite the two classes agree (`stepDet_univ_iff_finite`).  A type-indexed `T` alone is
-  not enough (`ExA.typeT_not_enough`), and for infinite types the finite families are not enough
-  (`ExChain.monotone_not_enough`).
+  not enough (`Examples.TypeIndexedRefutation.typeT_not_enough`), and for infinite types the finite
+  families are not enough (`Examples.InfiniteTypeChain.monotone_not_enough`).
 * **B. Admit/withdraw minimality.**  `(H, A) ~ (H', A')` (equal answers after every op sequence)
   iff `D H = D H'` and the symmetric difference of `A, A'` is inert for `D H`
   (`opEquiv_iff`); a finite set is inert iff each of its grounds is (`inert_iff_forall`).  So
-  `(D H, A)` is not minimal (`ExB.not_minimal`); `(D H, A modulo inert grounds)` is.
+  `(D H, A)` is not minimal (`Examples.EquivalentAdmissions.not_minimal`);
+  `(D H, A modulo inert grounds)` is.
 -/
 
 set_option autoImplicit false

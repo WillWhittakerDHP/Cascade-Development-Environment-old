@@ -9,7 +9,8 @@ open Cascade.Inquiry.Issues.ObstructionBreaking (KWitnessed)
 Research Lean (not adopted), commission B005, participant critic-1.
 
 * `pairwiseWitnessed_iff` holds without downward closure: now its own statement in
-  `B004.OverlapResolution`; the proof through the k-witnessed hierarchy is kept as an `example`.
+  `Cascade.Inquiry.Issues.MentionSome`; the proof through the k-witnessed hierarchy is kept as an
+  `example`.
 * `breaksSomeIn_partIssue_iff_exact_of_isEmpty`: when there are no answers, the obstruction-breaking
   correspondence holds iff `Nonempty O ∨ IsEmpty B` (so `Nonempty A ∨ Nonempty O ∨ IsEmpty B` is the
   exact condition).

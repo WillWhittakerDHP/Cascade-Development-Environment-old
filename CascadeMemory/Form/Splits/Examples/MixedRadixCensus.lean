@@ -5,7 +5,7 @@ open Cascade.Form.Splits.CrossedCuts.Census (popcount)
 # Mixed-radix census for vtv682xs §5 (B061 critic-1)
 
 Coordinates with radices `rad`; cut P = P1|P2 given by `inP1`, cut Q = Q1|Q2 by `inQ1`.
-Same conventions as CrossedCutsCensus: a rival is (Y, N) with N ∩ H_P(Y) = ∅,
+Same conventions as Cascade.Form.Splits.CrossedCuts.Census: a rival is (Y, N) with N ∩ H_P(Y) = ∅,
 Y ∩ H_Q(N) = ∅ and a verdict-changing admitted flip at every coordinate.
 Indispensable holes are computed directly (both verdicts destroy the two-hull test)
 and classified as type I (x ∈ H_P(Y) ∩ H_Q(N)) or otherwise.

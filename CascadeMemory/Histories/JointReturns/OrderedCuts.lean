@@ -16,10 +16,11 @@ Nothing here is adopted.  Two components with alphabets `A` and `B` (predicates 
   `(u.take c.1, v.take c.2)`.
 
 **Provenance.**  `proj`, `proj_append`, `proj_cons_pos`, `proj_cons_neg`, `proj_proj`, `proj_of_all` and
-`exists_merge_iff` are imported from `COMMISSIONS/B3-A10/histories/Joint.lean` (`proj_append` was first
-stated in `Research/A010/JointReturn.lean`; an earlier version of this file copied them, statement and
-proof, from `JointReturn.lean` at Dev-Env commit `ef7d540796e81b32cbfbb6d77912fda7bbbb328f`, which
-had copied them from `Joint.lean` at `166b6d6f`).  Everything else is new.
+`exists_merge_iff` are imported from `Histories/JointReturns/SharedOccurrences.lean` (`proj_append`
+was first stated in `Research/A010/JointReturn.lean`; an earlier version of this file copied them,
+statement and proof, from `JointReturn.lean` at Dev-Env commit
+`ef7d540796e81b32cbfbb6d77912fda7bbbb328f`, which had copied them from `Joint.lean` at `166b6d6f`).
+Everything else is new.
 
 **Results.**
 1. `realize_two_cuts`: two componentwise-ordered consistent cuts of a joinable pair are passed
@@ -45,7 +46,8 @@ variable {L : Type}
 /-! ## Projections
 
 `proj`, `proj_nil`, `proj_append`, `proj_cons_pos`, `proj_cons_neg`, `proj_proj`, `proj_of_all` and the
-merge theorem `exists_merge_iff` are B3-A10's (`CascadeResearch.Histories`, `Joint.lean`). -/
+merge theorem `exists_merge_iff` are B3-A10's (`Cascade.Dynamics.Runs`,
+`Histories/JointReturns/SharedOccurrences.lean`). -/
 
 theorem mem_proj (A : L → Prop) [DecidablePred A] {a : L} {w : List L} :
     a ∈ proj A w ↔ a ∈ w ∧ A a := by simp [proj]
@@ -435,8 +437,9 @@ theorem incomparable :
     rcases comparable_of_passes A B c1.1 c2.1 p1 p2 with h | h
     exacts [n1 h, n2 h]
 
-/-! All letters shared: the alphabet `all` of `Research.A010.Joint.Witness1` (with its
-decidability instance), used for both systems. -/
+/-! All letters shared: the alphabet `all` of
+`Cascade.Dynamics.Composition.Examples.ComponentsReturnWholeNever` (with its decidability instance),
+used for both systems. -/
 open Dynamics.Composition.Examples.ComponentsReturnWholeNever (all) in
 /-- **Inconsistent cut.**  With every letter shared and `u = v = [true]`, the cut `(1,0)` is not
 consistent, and no word (realizing or not) passes through it. -/

@@ -11,8 +11,8 @@ open Cascade.Supply.RetainedImage (fixed_image_exact_iff forced_iff forced_lower
 Retrospective adjudication. Nothing here is adopted or published.
 
 * RR-06's definitions and the three theorems used (`outputs`, `forced_iff`, `fixed_image_exact_iff`,
-  `forced_lower_unattained`) are imported from `RECOVERIES/RR-06/Fields.lean`.  (When this file was
-  written that file was not importable from its workspace, and a section `RR06` restated them
+  `forced_lower_unattained`) are imported from `Supply/RetainedImage/Fields.lean`.  (When this file
+  was written that file was not importable from its workspace, and a section `RR06` restated them
   verbatim, re-elaborated against Cascade 1.0.1.)
 * `T1` is the translation of a Chapter 8 reading space into an RR-06 instance:
   sources = (member, reading) pairs within the contract, view = `Prod.fst`, retained image = the
@@ -25,10 +25,8 @@ Retrospective adjudication. Nothing here is adopted or published.
 
 set_option autoImplicit false
 
-namespace RR91
-
 /-! ## T1: a reading space as an RR-06 instance -/
-end RR91
+
 namespace Cascade.Supply.RetainedImage.ForcedFields
 open Cascade.Answer.Readings
 variable {X Sig A : Type}
@@ -101,7 +99,7 @@ theorem outputs_graph (S : Space X Sig A) (M : X → Sig) :
 open Classical in
 /-- **A full-image subfamily is covered by the graphs of its sections**: if every relative reading
 whose graph lies in `G` has field `F`, then `G`'s output is `F`.  This is where RR-06's subsets and
-Chapter 8's one-meaning-per-member choices meet: B1B91.ext are unions, and a union of equal fields
+Chapter 8's one-meaning-per-member choices meet: outputs are unions, and a union of equal fields
 is that field. -/
 theorem outputs_eq_of_sections {S : Space X Sig A} (hne : Nonempty Sig) {G : Set (X × Sig)}
     (hG : G ⊆ D S) (img : Prod.fst '' G = St S) {F : Set A}
@@ -257,5 +255,3 @@ theorem lower_unattained :
     exact hm
 
 end Cascade.Supply.RetainedImage.ForcedFields
-namespace RR91
-end RR91
