@@ -7,7 +7,8 @@
 set -uo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd); SRC=$HERE/../sbin/cascade-backup
 T=$(mktemp -d /tmp/drill-test-XXXX); P=0; F=0
-check() { if eval "$2"; then P=$((P+1)); echo "PASS $1"; else F=$((F+1)); echo "FAIL $1"; fi; }
+# Without pipefail: `… | grep -q` closes the pipe at its match, and whatever still wrote then fails with SIGPIPE.
+check() { if (set +o pipefail; eval "$2"); then P=$((P+1)); echo "PASS $1"; else F=$((F+1)); echo "FAIL $1"; fi; }
 for b in age age-keygen zstd sqlite3 git python3; do command -v $b >/dev/null || { echo "FAIL: $b is not installed (needed: age zstd sqlite3 git python3)"; exit 2; }; done   # sqlite3: the Owner's script
 
 sed -e "s#/srv/#$T/srv/#g" -e "s#/etc/cascade#$T/etc/cascade#g" -e "s#/var/lib/cascade-backup#$T/var/lib/cascade-backup#g" \
