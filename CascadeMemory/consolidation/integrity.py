@@ -23,7 +23,9 @@ settings, so the check follows the reorganization) and the maintained subjects' 
                the foundation plan named in `integrity.json`
   labels       a module path component or namespace component equal to a registered commission label in any
                spelling (hyphens or underscores dropped, any letter case), or beginning with one and continuing with
-               something other than a digit (`ci/commission-labels.json` plus COMMISSIONS and RECOVERIES)
+               something other than a digit (`ci/commission-labels.json` plus COMMISSIONS and RECOVERIES).
+               Files under `historical_dirs` (history, inherited copies, bridges and pins: kept as they were,
+               identified for CE-40, never renamed) are not refused; the finding counts them apart
 
 Each check is enforced or reported, per `enforce` in `integrity.json` (`--enforce` enforces all of them).  A
 reported check never fails the run; an enforced check fails it when it finds something or could not run.  A check
@@ -62,13 +64,14 @@ STANDARD = frozenset({"propext", "Classical.choice", "Quot.sound"})
 CHECKS = ("sorry", "axioms", "duplicates", "final_names", "labels")
 SETTINGS_FILE = HERE / "integrity.json"
 DEFAULTS = {
-    "maintained_dirs": ["CascadeMemory/Corpus", "CascadeMemory/Inherited", "CascadeMemory/bridges"],
+    "maintained_dirs": ["CascadeMemory/Inherited", "CascadeMemory/bridges"],
     "labels": "ci/commission-labels.json",
     "labels_tool": "CascadeServer/research/commission_labels.py",
     "foundation_plan": "CascadeMemory/consolidation/foundation-plan.json",
     "record": "CascadeMemory/consolidation/integrity.record.json",
     "negative_controls": "CascadeMemory/consolidation/negative_controls.json",
     "role_words": [],
+    "historical_dirs": [],
     "enforce": {c: False for c in CHECKS},
 }
 RECORD_TOOLS = ("Dump.lean", "tree.py")     # what a record's content depends on, beside RECORD_FORMAT
@@ -97,14 +100,18 @@ def sha_bytes(b):
 
 
 def corpus_files(repo, cfg):
-    """Every corpus Lean file by repository path -> (sha256, Lean module name)."""
+    """Every corpus Lean file by repository path -> (sha256, Lean module name): the tree's files (the directories
+    its layout excludes left out) and the maintained directories'."""
     out = {}
     root = (repo / cfg["tree_root"])
     if root.is_dir():
+        skip = tree.layout(root).exclude             # the layout's own exclusions: tools, fixtures, history
         for p in sorted(root.rglob("*.lean")):
             if ".lake" in p.parts:
                 continue
             rel = p.relative_to(root).as_posix()
+            if any(rel.startswith(e) for e in skip):
+                continue
             out[p.relative_to(repo).as_posix()] = (sha_bytes(p.read_bytes()), tree.module_of(rel))
     for d in cfg["maintained_dirs"]:
         base = repo / d
@@ -115,6 +122,16 @@ def corpus_files(repo, cfg):
     return out
 
 
+def historical_files(repo, cfg):
+    """Lean files under `historical_dirs` (inside or outside the corpus), by repository path."""
+    out = set()
+    for d in cfg.get("historical_dirs", []):
+        base = pathlib.Path(repo) / d
+        if base.is_dir():
+            out |= {p.relative_to(repo).as_posix() for p in base.rglob("*.lean") if ".lake" not in p.parts}
+    return sorted(out)
+
+
 def excluded_files(repo, cfg):
     """Files the build leaves out on documented grounds (negative controls and history), by repository path."""
     p = repo / cfg["negative_controls"]
@@ -122,9 +139,11 @@ def excluded_files(repo, cfg):
         return {}
     d = json.loads(p.read_text())
     out = {}
+    prefix = cfg["tree_root"].rstrip("/") + "/"
     for key in ("controls", "history"):
-        for row in d.get(key, []):
-            out[f"{cfg['tree_root'].rstrip('/')}/{row['file']}"] = f"{key} in {cfg['negative_controls']}"
+        for row in d.get(key, []):              # a path under the tree, or with the tree's prefix written
+            f = row["file"] if row["file"].startswith(prefix) else prefix + row["file"]
+            out[f] = f"{key} in {cfg['negative_controls']}"
     return out
 
 
@@ -569,10 +588,19 @@ def check_final_names(repo, cfg, files, facts, enforced, fn=None, plan=None):
     return res
 
 
+def historical(f, cfg):
+    """The `historical_dirs` entry holding repository path f, or None (identified material, never renamed)."""
+    return next((d for d in cfg.get("historical_dirs", []) if f.startswith(d.rstrip("/") + "/")), None)
+
+
 def label_findings(labels, files, facts, cfg):
-    """(module-path findings, namespace findings, role-word leads)."""
+    """(module-path findings, namespace findings, role-word leads).  Files under `historical_dirs` are left out:
+    `historical_labels` lists them."""
     mods, spaces, leads = [], [], collections.defaultdict(set)
     roles = {w.casefold() for w in cfg.get("role_words", [])}
+    files = [f for f in files if not historical(f, cfg)]
+    if facts:
+        facts = {**facts, "corpus": {f: e for f, e in facts.get("corpus", {}).items() if not historical(f, cfg)}}
     for f in sorted(files):
         for comp in pathlib.PurePosixPath(f).with_suffix("").parts:
             lab = labels.match(comp)
@@ -597,14 +625,25 @@ def label_findings(labels, files, facts, cfg):
     return mods, spaces, {k: sorted(v) for k, v in sorted(leads.items())}
 
 
-def check_labels(labels, why, files, facts, have_facts, cfg, enforced):
+def historical_labels(labels, files, cfg):
+    """Labelled module paths inside `historical_dirs`, per directory: identified, reported, never refused."""
+    out = collections.defaultdict(int)
+    for f in files:
+        d = historical(f, cfg)
+        if d and any(labels.match(c) for c in pathlib.PurePosixPath(f).with_suffix("").parts):
+            out[d] += 1
+    return dict(sorted(out.items()))
+
+
+def check_labels(labels, why, files, facts, have_facts, cfg, enforced, historical=None):
     res = result("labels", enforced)
     if labels is None:
         return could_not_run(res, why)
     mods, spaces, leads = label_findings(labels, files, facts if have_facts else None, cfg)
     res["finding"] = {"count": len(mods) + len(spaces), "items": mods + spaces,
                       "module_paths": len(mods), "namespaces": len(spaces),
-                      "lexicographer_leads": {k: len(v) for k, v in leads.items()}}
+                      "lexicographer_leads": {k: len(v) for k, v in leads.items()},
+                      "historical": historical_labels(labels, historical or files, cfg)}
     res["coverage"] = {"files": len(files), "namespaces_examined": have_facts}
     if not have_facts:
         res["execution"] = {"state": "incomplete", "reason": "module paths checked; namespaces need the facts"}
@@ -674,7 +713,8 @@ def run(repo=REPO, cfg=None, dump=None, record=None, enforce_all=False, final_fn
                                           f"homes need the facts ({why_facts})"}
     out["final_names"] = (check_final_names(repo, cfg, files, facts, enforced["final_names"], final_fn, plan)
                           if have else could_not_run(result("final_names", enforced["final_names"]), why_facts))
-    out["labels"] = check_labels(labels, why_labels, files, facts, have, cfg, enforced["labels"])
+    out["labels"] = check_labels(labels, why_labels, files, facts, have, cfg, enforced["labels"],
+                                 historical_files(repo, cfg))
     failed = []
     for c, res in out.items():
         ran = res["execution"]["state"] == "completed"
@@ -707,6 +747,9 @@ def human(r, limit=5):
                 lines.append("  " + json.dumps(it, ensure_ascii=False)[:300])
         if fd["count"] > limit:
             lines.append(f"  ... and {fd['count'] - limit} more")
+        if c == "labels" and fd.get("historical"):
+            lines.append("  historical material, identified and not refused: "
+                         + ", ".join(f"{d} {n}" for d, n in fd["historical"].items()))
     if r["failed"]:
         lines.append("VERDICT: FAIL (" + ", ".join(r["failed"]) + ")")
     else:

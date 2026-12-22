@@ -42,7 +42,7 @@ def fam (S : Set P) : Set M := {m | m ∈ base ∧ ∀ p ∈ S, prem p m}
 
 <sub>`Cascade.Support.fam` · adopted · Cascade 1.0.1 · `Cascade.Support`</sub>
 
-<sub>used by: `B005.WithdrawalSurvival.Realize.excludes_iff`, `LabelLoss.warrants_a`, `LabelLoss.warrants_b`, `Recovers.rr13_determined_sub_iff_support`, `Stain.crossOff_iff`, `Warrants`, `determined_sub_eq`, `determined_sub_iff`, `determined_survives_iff`, `exact_resolution_iff`, `isUpperSet_warranting`, `realize_warranting`, `warrants_iff_excludes`, `RR13.determined_sub_eq`, `RR13.determined_sub_iff_support`, `RR13.essential_iff_indispensable_top`</sub>
+<sub>used by: `B005.WithdrawalSurvival.Realize.excludes_iff`, `Examples.ShowerStain.crossOff_iff`, `LabelLoss.warrants_a`, `LabelLoss.warrants_b`, `Recovers.rr13_determined_sub_iff_support`, `Warrants`, `determined_sub_eq`, `determined_sub_iff`, `determined_survives_iff`, `exact_resolution_iff`, `isUpperSet_warranting`, `realize_warranting`, `warrants_iff_excludes`, `RR13.determined_sub_eq`, `RR13.determined_sub_iff_support`, `RR13.essential_iff_indispensable_top`</sub>
 
 ```lean
 theorem fam_anti {M P : Type} {base : Set M} {prem : P → M → Prop} {S T : Set P}
@@ -61,7 +61,7 @@ def Excludes (X : Set A) (S : Set P) : Prop := ∀ m ∈ fam base prem S, q m �
 
 <sub>`Cascade.Support.Excludes` · adopted · Cascade 1.0.1 · `Cascade.Support`</sub>
 
-<sub>used by: `B005.WithdrawalSurvival.FutureEquiv`, `B005.WithdrawalSurvival.FutureEquiv.supports`, `B005.WithdrawalSurvival.Realize.Ex₁`, `B005.WithdrawalSurvival.Realize.Ex₂`, `B005.WithdrawalSurvival.Realize.excludes_iff`, `B005.WithdrawalSurvival.Realize.hull_forgets`, `B005.WithdrawalSurvival.Realize.isSupport_iff`, `B005.WithdrawalSurvival.Realize.single₁`, `B005.WithdrawalSurvival.Realize.single₂`, `B005.WithdrawalSurvival.Realize.withdraw01_keeps₁`, `B005.WithdrawalSurvival.Realize.withdraw01_kills₂`, `B005.WithdrawalSurvival.essential_iff_mem_sInter`, `B005.WithdrawalSurvival.excludes_iff_exists_support`, `B005.WithdrawalSurvival.futureEquiv_iff_supports`, `B005.WithdrawalSurvival.future_needs_finite`, `B005.WithdrawalSurvival.isSupport_sub_iff`, `B005.WithdrawalSurvival.isSupport_withdraw_iff`, `B005.WithdrawalSurvival.single_withdraw_iff`, `B005.WithdrawalSurvival.single_withdraw_iff_not_essential`, `B005.WithdrawalSurvival.supports_coarsest`, `B005.WithdrawalSurvival.survival`, `B005.WithdrawalSurvival.withdraw_irrelevant_essential`, `B005.WithdrawalSurvival.withdraw_irrelevant_excludes`, `B005.WithdrawalSurvival.withdraw_kills_iff`, `B005.WithdrawalSurvival.withdraw_survives_iff`, `Excluding`, `Recovers.b005_survival`, `Recovers.b005_withdraw_kills_iff`, `Recovers.b005_withdraw_survives_iff`, `Recovers.rr13_delete_keeps_iff`, `Recovers.rr13_delete_loses_iff`, `Stain.Ex`, `Stain.excludes_immediate_iff`, `Stain.excludes_slow_iff`, `Stain.immediate_excluded`, `Stain.loadOnly_not_excluded`, `Stain.sup_eq_of_subset`, `Stain.supports_immediate_iff`, `Stain.supports_slow_iff`, `Stain.withdraw_nextDay`, `Stain.withdraw_visible_survives`, `determined_sub_iff`, `determined_survives_iff`, `essential_iff_forall_support'`, `excludes_sub_iff`, `excluding_infinite_not_minComplete`, `excluding_minComplete_iff`, `exclusion_dies_iff`, `exclusion_survives_iff`, `exclusion_survives_iff_finite`, `warrants_iff_excludes`, `RR13.delete_keeps_iff`, `RR13.delete_loses_iff`, `RR13.determined_sub_iff_support`, `RR13.essential_iff_indispensable_top`</sub>
+<sub>used by: `B005.WithdrawalSurvival.FutureEquiv`, `B005.WithdrawalSurvival.FutureEquiv.supports`, `B005.WithdrawalSurvival.Realize.Ex₁`, `B005.WithdrawalSurvival.Realize.Ex₂`, `B005.WithdrawalSurvival.Realize.excludes_iff`, `B005.WithdrawalSurvival.Realize.hull_forgets`, `B005.WithdrawalSurvival.Realize.isSupport_iff`, `B005.WithdrawalSurvival.Realize.single₁`, `B005.WithdrawalSurvival.Realize.single₂`, `B005.WithdrawalSurvival.Realize.withdraw01_keeps₁`, `B005.WithdrawalSurvival.Realize.withdraw01_kills₂`, `B005.WithdrawalSurvival.essential_iff_mem_sInter`, `B005.WithdrawalSurvival.excludes_iff_exists_support`, `B005.WithdrawalSurvival.futureEquiv_iff_supports`, `B005.WithdrawalSurvival.future_needs_finite`, `B005.WithdrawalSurvival.isSupport_sub_iff`, `B005.WithdrawalSurvival.isSupport_withdraw_iff`, `B005.WithdrawalSurvival.single_withdraw_iff`, `B005.WithdrawalSurvival.single_withdraw_iff_not_essential`, `B005.WithdrawalSurvival.supports_coarsest`, `B005.WithdrawalSurvival.survival`, `B005.WithdrawalSurvival.withdraw_irrelevant_essential`, `B005.WithdrawalSurvival.withdraw_irrelevant_excludes`, `B005.WithdrawalSurvival.withdraw_kills_iff`, `B005.WithdrawalSurvival.withdraw_survives_iff`, `Examples.ShowerStain.Ex`, `Examples.ShowerStain.excludes_immediate_iff`, `Examples.ShowerStain.excludes_slow_iff`, `Examples.ShowerStain.immediate_excluded`, `Examples.ShowerStain.loadOnly_not_excluded`, `Examples.ShowerStain.sup_eq_of_subset`, `Examples.ShowerStain.supports_immediate_iff`, `Examples.ShowerStain.supports_slow_iff`, `Examples.ShowerStain.withdraw_nextDay`, `Examples.ShowerStain.withdraw_visible_survives`, `Excluding`, `Recovers.b005_survival`, `Recovers.b005_withdraw_kills_iff`, `Recovers.b005_withdraw_survives_iff`, `Recovers.rr13_delete_keeps_iff`, `Recovers.rr13_delete_loses_iff`, `determined_sub_iff`, `determined_survives_iff`, `essential_iff_forall_support'`, `excludes_sub_iff`, `excluding_infinite_not_minComplete`, `excluding_minComplete_iff`, `exclusion_dies_iff`, `exclusion_survives_iff`, `exclusion_survives_iff_finite`, `warrants_iff_excludes`, `RR13.delete_keeps_iff`, `RR13.delete_loses_iff`, `RR13.determined_sub_iff_support`, `RR13.essential_iff_indispensable_top`</sub>
 
 ```lean
 theorem Excludes.mono {M A P : Type} {base : Set M} {prem : P → M → Prop} {q : M → A}
@@ -71,7 +71,7 @@ theorem Excludes.mono {M A P : Type} {base : Set M} {prem : P → M → Prop} {q
 
 <sub>`Cascade.Support.Excludes.mono` · adopted · Cascade 1.0.1 · `Cascade.Support`</sub>
 
-<sub>used by: `B005.WithdrawalSurvival.FutureEquiv.supports`, `B005.WithdrawalSurvival.Realize.hull_forgets`, `B005.WithdrawalSurvival.withdraw_irrelevant_excludes`, `Stain.excludes_immediate_iff`, `Stain.excludes_slow_iff`, `isUpperSet_excluding`</sub>
+<sub>used by: `B005.WithdrawalSurvival.FutureEquiv.supports`, `B005.WithdrawalSurvival.Realize.hull_forgets`, `B005.WithdrawalSurvival.withdraw_irrelevant_excludes`, `Examples.ShowerStain.excludes_immediate_iff`, `Examples.ShowerStain.excludes_slow_iff`, `isUpperSet_excluding`</sub>
 
 A catalogue C is the stock of premises on record. A support of the exclusion within C is a subset of C that excludes X and has no proper subset that does. A premise p of C is essential when C excludes X and C ∖ {p} does not.
 
@@ -82,7 +82,7 @@ def IsSupport (C S : Set P) : Prop :=
 
 <sub>`Cascade.Support.IsSupport` · adopted · Cascade 1.0.1 · `Cascade.Support`</sub>
 
-<sub>used by: `B005.WithdrawalSurvival.FutureEquiv.supports`, `B005.WithdrawalSurvival.Realize.isSupport_iff`, `B005.WithdrawalSurvival.Realize.relevant₁`, `B005.WithdrawalSurvival.Realize.relevant₂`, `B005.WithdrawalSurvival.Realize.supports₁`, `B005.WithdrawalSurvival.Realize.supports₂`, `B005.WithdrawalSurvival.essential_iff_mem_sInter`, `B005.WithdrawalSurvival.excludes_iff_exists_support`, `B005.WithdrawalSurvival.futureEquiv_iff_restricted_supports`, `B005.WithdrawalSurvival.futureEquiv_iff_supports`, `B005.WithdrawalSurvival.future_needs_finite`, `B005.WithdrawalSurvival.isSupport_sub_iff`, `B005.WithdrawalSurvival.isSupport_withdraw_iff`, `B005.WithdrawalSurvival.single_withdraw_iff`, `B005.WithdrawalSurvival.supports_coarsest`, `B005.WithdrawalSurvival.survival`, `B005.WithdrawalSurvival.withdraw_irrelevant_essential`, `B005.WithdrawalSurvival.withdraw_irrelevant_excludes`, `B005.WithdrawalSurvival.withdraw_irrelevant_relevant`, `B005.WithdrawalSurvival.withdraw_irrelevant_supports`, `B005.WithdrawalSurvival.withdraw_kills_iff`, `B005.WithdrawalSurvival.withdraw_survives_iff`, `Recovers.b005_survival`, `Recovers.b005_withdraw_kills_iff`, `Recovers.b005_withdraw_survives_iff`, `Recovers.rr13_delete_keeps_iff`, `Recovers.rr13_delete_loses_iff`, `Recovers.rr13_determined_sub_iff_support`, `Stain.Sup`, `Stain.support_meter`, `Stain.support_nextDay`, `Stain.support_seen`, `Stain.withdraw_nextDay`, `Stain.withdraw_visible_survives`, `determined_sub_iff`, `determined_survives_iff`, `essential_iff_forall_support'`, `excludes_sub_iff`, `excluding_minComplete_iff`, `exclusion_dies_iff`, `exclusion_survives_iff`, `exclusion_survives_iff_finite`, `grounds_excluding_iff`, `isSupport_sdiff_iff`, `RR13.delete_keeps_iff`, `RR13.delete_loses_iff`, `RR13.determined_sub_iff_support`</sub>
+<sub>used by: `B005.WithdrawalSurvival.FutureEquiv.supports`, `B005.WithdrawalSurvival.Realize.isSupport_iff`, `B005.WithdrawalSurvival.Realize.relevant₁`, `B005.WithdrawalSurvival.Realize.relevant₂`, `B005.WithdrawalSurvival.Realize.supports₁`, `B005.WithdrawalSurvival.Realize.supports₂`, `B005.WithdrawalSurvival.essential_iff_mem_sInter`, `B005.WithdrawalSurvival.excludes_iff_exists_support`, `B005.WithdrawalSurvival.futureEquiv_iff_restricted_supports`, `B005.WithdrawalSurvival.futureEquiv_iff_supports`, `B005.WithdrawalSurvival.future_needs_finite`, `B005.WithdrawalSurvival.isSupport_sub_iff`, `B005.WithdrawalSurvival.isSupport_withdraw_iff`, `B005.WithdrawalSurvival.single_withdraw_iff`, `B005.WithdrawalSurvival.supports_coarsest`, `B005.WithdrawalSurvival.survival`, `B005.WithdrawalSurvival.withdraw_irrelevant_essential`, `B005.WithdrawalSurvival.withdraw_irrelevant_excludes`, `B005.WithdrawalSurvival.withdraw_irrelevant_relevant`, `B005.WithdrawalSurvival.withdraw_irrelevant_supports`, `B005.WithdrawalSurvival.withdraw_kills_iff`, `B005.WithdrawalSurvival.withdraw_survives_iff`, `Examples.ShowerStain.Sup`, `Examples.ShowerStain.support_meter`, `Examples.ShowerStain.support_nextDay`, `Examples.ShowerStain.support_seen`, `Examples.ShowerStain.withdraw_nextDay`, `Examples.ShowerStain.withdraw_visible_survives`, `Recovers.b005_survival`, `Recovers.b005_withdraw_kills_iff`, `Recovers.b005_withdraw_survives_iff`, `Recovers.rr13_delete_keeps_iff`, `Recovers.rr13_delete_loses_iff`, `Recovers.rr13_determined_sub_iff_support`, `determined_sub_iff`, `determined_survives_iff`, `essential_iff_forall_support'`, `excludes_sub_iff`, `excluding_minComplete_iff`, `exclusion_dies_iff`, `exclusion_survives_iff`, `exclusion_survives_iff_finite`, `grounds_excluding_iff`, `isSupport_sdiff_iff`, `RR13.delete_keeps_iff`, `RR13.delete_loses_iff`, `RR13.determined_sub_iff_support`</sub>
 
 ```lean
 def Essential (C : Set P) (p : P) : Prop :=
@@ -119,7 +119,7 @@ The survival criterion uses no more of an exclusion than that it is kept when pr
 def IsGround (U : Set (Set α)) (S : Set α) : Prop := S ∈ U ∧ ∀ T, T ⊂ S → T ∉ U
 ```
 
-<sub>`Corpus.Withdrawal.IsGround` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Core.lean:18`</sub>
+<sub>`Cascade.Withdrawal.IsGround` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Core.lean:18`</sub>
 
 <sub>used by: `isGround_carrying_iff`, `necessary_iff_single_withdrawal`, `possible_iff_mem_ground`, `Grounds`, `LabelLoss.ground_b`, `LabelLoss.grounds_resolving_withdraw_q`, `MinComplete`, `excluding_infinite_not_minComplete`, `exists_ground_of_finite`, `exists_ground_of_finset`, `generated_survives_iff`, `ground_resolving_ground_response`, `grounds_infSets`, `grounds_sdiff`, `grounds_sub`, `isAntichain_grounds`, `isGround_generated_iff`, `isGround_generated_of_minimal`, `isGround_tails`, `mem_iff_ground_sub`, `minComplete_generated`, `minComplete_generated_of_finite`, `minComplete_generated_of_minimal`, `minComplete_generated_univ_iff`, `minComplete_iff_survives`, `minComplete_of_compact`, `minComplete_univ_iff_generated`, `not_isGround_infSets`, `parts_complete_union_not`, `survives_fails_infinite`, `survives_iff`, `survives_of_ground`, `union_complete_part_not`</sub>
 
@@ -127,7 +127,7 @@ def IsGround (U : Set (Set α)) (S : Set α) : Prop := S ∈ U ∧ ∀ T, T ⊂ 
 def Grounds (U : Set (Set α)) (C : Set α) : Set (Set α) := {S | S ⊆ C ∧ IsGround U S}
 ```
 
-<sub>`Corpus.Withdrawal.Grounds` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Core.lean:21`</sub>
+<sub>`Cascade.Withdrawal.Grounds` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Core.lean:21`</sub>
 
 <sub>rests on: `IsGround`</sub>
 
@@ -139,7 +139,7 @@ Two conditions on U are named because the results turn on them. A stock C is min
 def MinComplete (U : Set (Set α)) (C : Set α) : Prop := ∀ T ⊆ C, T ∈ U → ∃ S ⊆ T, IsGround U S
 ```
 
-<sub>`Corpus.Withdrawal.MinComplete` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Core.lean:24`</sub>
+<sub>`Cascade.Withdrawal.MinComplete` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Core.lean:24`</sub>
 
 <sub>rests on: `IsGround`</sub>
 
@@ -149,7 +149,7 @@ def MinComplete (U : Set (Set α)) (C : Set α) : Prop := ∀ T ⊆ C, T ∈ U �
 def Compact (U : Set (Set α)) : Prop := ∀ T ∈ U, ∃ T₀ ⊆ T, T₀.Finite ∧ T₀ ∈ U
 ```
 
-<sub>`Corpus.Withdrawal.Compact` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Corpus/Withdrawal/Core.lean:27`</sub>
+<sub>`Cascade.Withdrawal.Compact` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Withdrawal/Core.lean:27`</sub>
 
 <sub>used by: `not_compact_carrying`, `minComplete_of_compact`, `not_compact_tails`</sub>
 
@@ -170,7 +170,7 @@ The premise sets that exclude X form an upward-closed family, and its grounds in
 def Excluding : Set (Set P) := {S | Excludes base prem q X S}
 ```
 
-<sub>`Corpus.Withdrawal.Excluding` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Corpus/Withdrawal/Exclusion.lean:19`</sub>
+<sub>`Cascade.Withdrawal.Excluding` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Withdrawal/Exclusion.lean:19`</sub>
 
 <sub>rests on: `Excludes`</sub>
 
@@ -181,7 +181,7 @@ theorem isUpperSet_excluding {M A P : Type} {base : Set M} {prem : P → M → P
   {q : M → A} {X : Set A} : IsUpperSet (Excluding base prem q X)
 ```
 
-<sub>`Corpus.Withdrawal.isUpperSet_excluding` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Corpus/Withdrawal/Exclusion.lean:24`</sub>
+<sub>`Cascade.Withdrawal.isUpperSet_excluding` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Withdrawal/Exclusion.lean:24`</sub>
 
 <sub>rests on: `Excludes.mono`, `Excluding`</sub>
 
@@ -194,7 +194,7 @@ theorem grounds_excluding_iff {M A P : Type} {base : Set M} {prem : P → M → 
     IsSupport base prem q X C S
 ```
 
-<sub>`Corpus.Withdrawal.grounds_excluding_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Exclusion.lean:27`</sub>
+<sub>`Cascade.Withdrawal.grounds_excluding_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Exclusion.lean:27`</sub>
 
 <sub>rests on: `IsSupport`, `Excluding`, `Grounds`</sub>
 
@@ -211,7 +211,7 @@ theorem grounds_sdiff {α : Type} (U : Set (Set α)) (C Y : Set α) :
   Grounds U (C \ Y) = {S | S ∈ Grounds U C ∧ Disjoint S Y}
 ```
 
-<sub>`Corpus.Withdrawal.grounds_sdiff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Core.lean:32`</sub>
+<sub>`Cascade.Withdrawal.grounds_sdiff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Core.lean:32`</sub>
 
 <sub>rests on: `Grounds`, `IsGround`</sub>
 
@@ -222,7 +222,7 @@ theorem grounds_sub {α : Type} (U : Set (Set α)) {C C' : Set α} (h : C' ⊆ C
   Grounds U C' = {S | S ∈ Grounds U C ∧ S ⊆ C'}
 ```
 
-<sub>`Corpus.Withdrawal.grounds_sub` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Core.lean:39`</sub>
+<sub>`Cascade.Withdrawal.grounds_sub` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Core.lean:39`</sub>
 
 <sub>rests on: `Grounds`, `IsGround`</sub>
 
@@ -233,7 +233,7 @@ theorem survives_of_ground {α : Type} {U : Set (Set α)} (hU : IsUpperSet U)
   {C Y S : Set α} (hS : S ∈ Grounds U C) (hY : Disjoint S Y) : C \ Y ∈ U
 ```
 
-<sub>`Corpus.Withdrawal.survives_of_ground` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Core.lean:46`</sub>
+<sub>`Cascade.Withdrawal.survives_of_ground` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Core.lean:46`</sub>
 
 <sub>rests on: `Grounds`, `IsGround`</sub>
 
@@ -268,7 +268,7 @@ theorem mem_iff_ground_sub {α : Type} {U : Set (Set α)} (hU : IsUpperSet U) {C
   T ∈ U ↔ ∃ S ∈ Grounds U C, S ⊆ T
 ```
 
-<sub>`Corpus.Withdrawal.mem_iff_ground_sub` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Core.lean:53`</sub>
+<sub>`Cascade.Withdrawal.mem_iff_ground_sub` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Core.lean:53`</sub>
 
 <sub>rests on: `Grounds`, `IsGround`, `MinComplete`</sub>
 
@@ -282,7 +282,7 @@ theorem survives_iff {α : Type} {U : Set (Set α)} (hU : IsUpperSet U) {C : Set
   C \ Y ∈ U ↔ ∃ S ∈ Grounds U C, Disjoint S Y
 ```
 
-<sub>`Corpus.Withdrawal.survives_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Core.lean:63`</sub>
+<sub>`Cascade.Withdrawal.survives_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Core.lean:63`</sub>
 
 <sub>rests on: `Grounds`, `IsGround`, `MinComplete`, `mem_iff_ground_sub`</sub>
 
@@ -294,7 +294,7 @@ theorem dies_iff {α : Type} {U : Set (Set α)} (hU : IsUpperSet U) {C : Set α}
   C \ Y ∉ U ↔ ∀ S ∈ Grounds U C, (S ∩ Y).Nonempty
 ```
 
-<sub>`Corpus.Withdrawal.dies_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Core.lean:71`</sub>
+<sub>`Cascade.Withdrawal.dies_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Core.lean:71`</sub>
 
 <sub>rests on: `Grounds`, `MinComplete`, `survives_iff`</sub>
 
@@ -308,7 +308,7 @@ theorem single_dies_iff {α : Type} {U : Set (Set α)} (hU : IsUpperSet U) {C : 
   C \ {p} ∉ U ↔ ∀ S ∈ Grounds U C, p ∈ S
 ```
 
-<sub>`Corpus.Withdrawal.single_dies_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Core.lean:90`</sub>
+<sub>`Cascade.Withdrawal.single_dies_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Core.lean:90`</sub>
 
 <sub>rests on: `Grounds`, `MinComplete`, `dies_iff`</sub>
 
@@ -355,7 +355,7 @@ theorem minComplete_iff_survives {α : Type} {U : Set (Set α)} (hU : IsUpperSet
     ∀ (Y : Set α), C \ Y ∈ U → ∃ S ∈ Grounds U C, Disjoint S Y
 ```
 
-<sub>`Corpus.Withdrawal.minComplete_iff_survives` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Core.lean:77`</sub>
+<sub>`Cascade.Withdrawal.minComplete_iff_survives` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Core.lean:77`</sub>
 
 <sub>rests on: `Grounds`, `IsGround`, `MinComplete`, `survives_iff`</sub>
 
@@ -372,11 +372,11 @@ The statement quantifies over all withdrawals from one stock. It does not say th
 A finite member of any family contains a ground: descend through proper subsets that are still members; in a finite set the descent stops. Hence every finite stock is complete for every family.
 
 ```lean
-theorem exists_ground_of_finite {α : Type} (U : Set (Set α)) {T : Set α} (hfin : T.Finite)
-  (hT : T ∈ U) : ∃ S ⊆ T, IsGround U S
+theorem exists_ground_of_finite {α : Type} (U : Set (Set α)) {T : Set α}
+  (hfin : T.Finite) (hT : T ∈ U) : ∃ S ⊆ T, IsGround U S
 ```
 
-<sub>`Corpus.Withdrawal.exists_ground_of_finite` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Core.lean:117`</sub>
+<sub>`Cascade.Withdrawal.exists_ground_of_finite` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Core.lean:117`</sub>
 
 <sub>rests on: `IsGround`, `exists_ground_of_finset`</sub>
 
@@ -387,7 +387,7 @@ theorem minComplete_of_finite {α : Type} (U : Set (Set α)) {C : Set α} (hC : 
   MinComplete U C
 ```
 
-<sub>`Corpus.Withdrawal.minComplete_of_finite` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Core.lean:124`</sub>
+<sub>`Cascade.Withdrawal.minComplete_of_finite` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Core.lean:124`</sub>
 
 <sub>rests on: `MinComplete`, `exists_ground_of_finite`</sub>
 
@@ -400,7 +400,7 @@ theorem minComplete_of_compact {α : Type} {U : Set (Set α)}
   (hU : Compact U) (C : Set α) : MinComplete U C
 ```
 
-<sub>`Corpus.Withdrawal.minComplete_of_compact` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Core.lean:128`</sub>
+<sub>`Cascade.Withdrawal.minComplete_of_compact` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Core.lean:128`</sub>
 
 <sub>rests on: `Compact`, `IsGround`, `MinComplete`, `exists_ground_of_finite`</sub>
 
@@ -409,7 +409,7 @@ theorem MinComplete.mono {α : Type} {U : Set (Set α)} {C C' : Set α}
   (hc : MinComplete U C) (h : C' ⊆ C) : MinComplete U C'
 ```
 
-<sub>`Corpus.Withdrawal.MinComplete.mono` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Core.lean:97`</sub>
+<sub>`Cascade.Withdrawal.MinComplete.mono` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Core.lean:97`</sub>
 
 <sub>rests on: `MinComplete`</sub>
 
@@ -421,7 +421,7 @@ A third source needs nothing finite. Often the sufficient sets are given by witn
 def Generated {α : Type*} (𝒜 : Set (Set α)) : Set (Set α) := {T | ∃ S ∈ 𝒜, S ⊆ T}
 ```
 
-<sub>`Corpus.Withdrawal.Generated` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Corpus/Withdrawal/Generated.lean:16`</sub>
+<sub>`Cascade.Withdrawal.Generated` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Withdrawal/Generated.lean:16`</sub>
 
 <sub>used by: `Carrying`, `carrying_survives_iff`, `necessary_iff_in_every_allowed_ground`, `necessary_iff_single_withdrawal`, `generated_survives_iff`, `isGround_generated_iff`, `isGround_generated_of_minimal`, `isUpperSet_generated`, `minComplete_generated`, `minComplete_generated_of_finite`, `minComplete_generated_of_minimal`, `minComplete_generated_univ_iff`, `minComplete_univ_iff_generated`, `tails_eq_generated`</sub>
 
@@ -430,7 +430,7 @@ theorem isUpperSet_generated.{u_1} {α : Type u_1} (𝒜 : Set (Set α)) :
   IsUpperSet (Generated 𝒜)
 ```
 
-<sub>`Corpus.Withdrawal.isUpperSet_generated` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Generated.lean:21`</sub>
+<sub>`Cascade.Withdrawal.isUpperSet_generated` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Generated.lean:21`</sub>
 
 <sub>rests on: `Generated`</sub>
 
@@ -442,7 +442,7 @@ theorem isGround_generated_iff {α : Type} {𝒜 : Set (Set α)}
   IsGround (Generated 𝒜) S ↔ S ∈ 𝒜
 ```
 
-<sub>`Corpus.Withdrawal.isGround_generated_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Generated.lean:26`</sub>
+<sub>`Cascade.Withdrawal.isGround_generated_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Generated.lean:26`</sub>
 
 <sub>rests on: `Generated`, `IsGround`</sub>
 
@@ -454,7 +454,7 @@ theorem minComplete_generated {α : Type} {𝒜 : Set (Set α)}
   MinComplete (Generated 𝒜) C
 ```
 
-<sub>`Corpus.Withdrawal.minComplete_generated` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Generated.lean:43`</sub>
+<sub>`Cascade.Withdrawal.minComplete_generated` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Generated.lean:43`</sub>
 
 <sub>rests on: `Generated`, `IsGround`, `MinComplete`, `isGround_generated_iff`</sub>
 
@@ -466,7 +466,7 @@ theorem generated_survives_iff {α : Type} {𝒜 : Set (Set α)}
   C \ Y ∈ Generated 𝒜 ↔ ∃ S ∈ 𝒜, S ⊆ C ∧ Disjoint S Y
 ```
 
-<sub>`Corpus.Withdrawal.generated_survives_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Generated.lean:48`</sub>
+<sub>`Cascade.Withdrawal.generated_survives_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Generated.lean:48`</sub>
 
 <sub>rests on: `Generated`, `Grounds`, `IsGround`, `isGround_generated_iff`, `isUpperSet_generated`, `minComplete_generated`, `survives_iff`</sub>
 
@@ -479,7 +479,7 @@ theorem isAntichain_grounds {α : Type} (U : Set (Set α)) :
   IsAntichain (fun x1 x2 => x1 ⊆ x2) {S | IsGround U S}
 ```
 
-<sub>`Corpus.Withdrawal.isAntichain_grounds` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Generated.lean:59`</sub>
+<sub>`Cascade.Withdrawal.isAntichain_grounds` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Generated.lean:59`</sub>
 
 <sub>rests on: `IsGround`</sub>
 
@@ -489,7 +489,7 @@ theorem minComplete_univ_iff_generated {α : Type} {U : Set (Set α)} (hU : IsUp
     U = Generated {S | IsGround U S}
 ```
 
-<sub>`Corpus.Withdrawal.minComplete_univ_iff_generated` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Generated.lean:63`</sub>
+<sub>`Cascade.Withdrawal.minComplete_univ_iff_generated` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Generated.lean:63`</sub>
 
 <sub>rests on: `Generated`, `IsGround`, `MinComplete`</sub>
 
@@ -501,7 +501,7 @@ theorem isGround_generated_of_minimal {α : Type} {𝒜 : Set (Set α)} {S₀ : 
   IsGround (Generated 𝒜) S₀
 ```
 
-<sub>`Corpus.Withdrawal.isGround_generated_of_minimal` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Generated.lean:83`</sub>
+<sub>`Cascade.Withdrawal.isGround_generated_of_minimal` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Generated.lean:83`</sub>
 
 <sub>rests on: `Generated`, `IsGround`</sub>
 
@@ -513,7 +513,7 @@ theorem minComplete_generated_of_minimal {α : Type} {𝒜 : Set (Set α)}
   MinComplete (Generated 𝒜) C
 ```
 
-<sub>`Corpus.Withdrawal.minComplete_generated_of_minimal` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Generated.lean:91`</sub>
+<sub>`Cascade.Withdrawal.minComplete_generated_of_minimal` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Generated.lean:91`</sub>
 
 <sub>rests on: `Generated`, `IsGround`, `MinComplete`, `isGround_generated_of_minimal`</sub>
 
@@ -525,7 +525,7 @@ theorem minComplete_generated_univ_iff {α : Type} (𝒜 : Set (Set α)) :
     ∀ S ∈ 𝒜, ∃ S₀ ∈ 𝒜, S₀ ⊆ S ∧ ∀ T ∈ 𝒜, T ⊆ S₀ → T = S₀
 ```
 
-<sub>`Corpus.Withdrawal.minComplete_generated_univ_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Generated.lean:100`</sub>
+<sub>`Cascade.Withdrawal.minComplete_generated_univ_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Generated.lean:100`</sub>
 
 <sub>rests on: `Generated`, `IsGround`, `MinComplete`, `minComplete_generated_of_minimal`</sub>
 
@@ -535,7 +535,7 @@ theorem minComplete_generated_of_finite {α : Type} {𝒜 : Set (Set α)}
   MinComplete (Generated 𝒜) C
 ```
 
-<sub>`Corpus.Withdrawal.minComplete_generated_of_finite` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Generated.lean:111`</sub>
+<sub>`Cascade.Withdrawal.minComplete_generated_of_finite` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Generated.lean:111`</sub>
 
 <sub>rests on: `Generated`, `IsGround`, `MinComplete`, `exists_ground_of_finite`, `minComplete_generated_of_minimal`</sub>
 
@@ -546,7 +546,7 @@ theorem tails_eq_generated (n : ℕ) :
   tails n = Generated {Set.Ici n}
 ```
 
-<sub>`Corpus.Withdrawal.tails_eq_generated` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Generated.lean:120`</sub>
+<sub>`Cascade.Withdrawal.tails_eq_generated` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Generated.lean:120`</sub>
 
 <sub>rests on: `Generated`, `tails`</sub>
 
@@ -606,21 +606,21 @@ theorem exclusion_survives_iff {M A P : Type} {base : Set M} {prem : P → M →
     ∃ S, IsSupport base prem q X C S ∧ Disjoint S Y
 ```
 
-<sub>`Corpus.Withdrawal.exclusion_survives_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Exclusion.lean:32`</sub>
+<sub>`Cascade.Withdrawal.exclusion_survives_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Exclusion.lean:32`</sub>
 
 <sub>rests on: `Excludes`, `IsSupport`, `Excluding`, `MinComplete`, `isUpperSet_excluding`, `survives_iff`</sub>
 
 <sub>used by: `determined_survives_iff`, `exclusion_survives_iff_finite`</sub>
 
 ```lean
-theorem exclusion_dies_iff {M A P : Type} {base : Set M} {prem : P → M → Prop} {q : M → A}
-  {X : Set A} {C : Set P}
+theorem exclusion_dies_iff {M A P : Type} {base : Set M} {prem : P → M → Prop}
+  {q : M → A} {X : Set A} {C : Set P}
   (hc : MinComplete (Excluding base prem q X) C) (Y : Set P) :
   ¬Excludes base prem q X (C \ Y) ↔
     ∀ (S : Set P), IsSupport base prem q X C S → (S ∩ Y).Nonempty
 ```
 
-<sub>`Corpus.Withdrawal.exclusion_dies_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Exclusion.lean:43`</sub>
+<sub>`Cascade.Withdrawal.exclusion_dies_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Exclusion.lean:43`</sub>
 
 <sub>rests on: `Excludes`, `IsSupport`, `Excluding`, `MinComplete`, `dies_iff`, `isUpperSet_excluding`</sub>
 
@@ -637,7 +637,7 @@ theorem excluding_minComplete_iff {M A P : Type} {base : Set M} {prem : P → M 
         ∃ S, IsSupport base prem q X C S ∧ Disjoint S Y
 ```
 
-<sub>`Corpus.Withdrawal.excluding_minComplete_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Exclusion.lean:62`</sub>
+<sub>`Cascade.Withdrawal.excluding_minComplete_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Exclusion.lean:62`</sub>
 
 <sub>rests on: `Excludes`, `IsSupport`, `Excluding`, `MinComplete`, `isUpperSet_excluding`, `minComplete_iff_survives`</sub>
 
@@ -650,7 +650,7 @@ theorem isSupport_sdiff_iff {M A P : Type} {base : Set M} {prem : P → M → Pr
     IsSupport base prem q X C S ∧ Disjoint S Y
 ```
 
-<sub>`Corpus.Withdrawal.isSupport_sdiff_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Exclusion.lean:54` · recovers `B005.WithdrawalSurvival.isSupport_withdraw_iff` @ `exp:d8c33d4a4223`</sub>
+<sub>`Cascade.Withdrawal.isSupport_sdiff_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Exclusion.lean:54` · recovers `B005.WithdrawalSurvival.isSupport_withdraw_iff` @ `exp:d8c33d4a4223`</sub>
 
 <sub>rests on: `IsSupport`, `Excluding`, `Grounds`, `grounds_sdiff`</sub>
 
@@ -663,7 +663,7 @@ theorem excludes_sub_iff {M A P : Type} {base : Set M} {prem : P → M → Prop}
     ∃ S, IsSupport base prem q X C S ∧ S ⊆ T
 ```
 
-<sub>`Corpus.Withdrawal.excludes_sub_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Exclusion.lean:48`</sub>
+<sub>`Cascade.Withdrawal.excludes_sub_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Exclusion.lean:48`</sub>
 
 <sub>rests on: `Excludes`, `IsSupport`, `Excluding`, `MinComplete`, `isUpperSet_excluding`, `mem_iff_ground_sub`</sub>
 
@@ -678,11 +678,11 @@ theorem exclusion_survives_iff_finite {M A P : Type} {base : Set M} {prem : P �
     ∃ S, IsSupport base prem q X C S ∧ Disjoint S Y
 ```
 
-<sub>`Corpus.Withdrawal.exclusion_survives_iff_finite` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Exclusion.lean:38`</sub>
+<sub>`Cascade.Withdrawal.exclusion_survives_iff_finite` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Exclusion.lean:38`</sub>
 
 <sub>rests on: `Excludes`, `IsSupport`, `Excluding`, `exclusion_survives_iff`, `minComplete_of_finite`</sub>
 
-<sub>used by: `Recovers.b005_withdraw_survives_iff`, `Recovers.rr13_delete_keeps_iff`, `Stain.withdraw_nextDay`, `Stain.withdraw_visible_survives`</sub>
+<sub>used by: `Examples.ShowerStain.withdraw_nextDay`, `Examples.ShowerStain.withdraw_visible_survives`, `Recovers.b005_withdraw_survives_iff`, `Recovers.rr13_delete_keeps_iff`</sub>
 
 ```lean
 theorem exists_support {M A P : Type} {base : Set M} {prem : P → M → Prop} {q : M → A}
@@ -765,7 +765,7 @@ theorem essential_iff_forall_support' {M A P : Type} {base : Set M} {prem : P �
     p ∈ C ∧ ∀ (S : Set P), IsSupport base prem q X C S → p ∈ S
 ```
 
-<sub>`Corpus.Withdrawal.essential_iff_forall_support'` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Exclusion.lean:69`</sub>
+<sub>`Cascade.Withdrawal.essential_iff_forall_support'` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Exclusion.lean:69`</sub>
 
 <sub>rests on: `Essential`, `Essential.mem_support`, `Excludes`, `IsSupport`, `Excluding`, `Grounds`, `MinComplete`, `isUpperSet_excluding`, `single_dies_iff`</sub>
 
@@ -826,7 +826,7 @@ theorem determined_sub_eq {M A P : Type} {base : Set M} {prem : P → M → Prop
   (hb : Cascade.Answer.Field.Determined (fam base prem T) q b) : b = a
 ```
 
-<sub>`Corpus.Withdrawal.determined_sub_eq` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Corpus/Withdrawal/Exclusion.lean:92` · recovers `RR13.determined_sub_eq` @ `exp:5014b89873ac`</sub>
+<sub>`Cascade.Withdrawal.determined_sub_eq` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Withdrawal/Exclusion.lean:92` · recovers `RR13.determined_sub_eq` @ `exp:5014b89873ac`</sub>
 
 <sub>rests on: `Cascade.Answer.Field.Determined`, `fam`, `fam_anti`</sub>
 
@@ -835,8 +835,8 @@ theorem determined_sub_eq {M A P : Type} {base : Set M} {prem : P → M → Prop
 Second, the criterion applies with X the set of answers other than a. If C determines a and is complete for that exclusion, a subset of C still determines a exactly when it contains one of its supports, and what is left after withdrawing Y still determines a exactly when one of those supports avoids Y.
 
 ```lean
-theorem determined_sub_iff {M A P : Type} {base : Set M} {prem : P → M → Prop} {q : M → A}
-  {C : Set P} {a : A}
+theorem determined_sub_iff {M A P : Type} {base : Set M} {prem : P → M → Prop}
+  {q : M → A} {C : Set P} {a : A}
   (hc : MinComplete (Excluding base prem q {b | b ≠ a}) C)
   (hd : Cascade.Answer.Field.Determined (fam base prem C) q a) {T : Set P}
   (hT : T ⊆ C) :
@@ -844,7 +844,7 @@ theorem determined_sub_iff {M A P : Type} {base : Set M} {prem : P → M → Pro
     ∃ S, IsSupport base prem q {b | b ≠ a} C S ∧ S ⊆ T
 ```
 
-<sub>`Corpus.Withdrawal.determined_sub_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Exclusion.lean:102`</sub>
+<sub>`Cascade.Withdrawal.determined_sub_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Exclusion.lean:102`</sub>
 
 <sub>rests on: `Cascade.Answer.Field.Determined`, `Excludes`, `IsSupport`, `determined_iff_excludes`, `fam`, `fam_anti`, `Excluding`, `MinComplete`, `excludes_sub_iff`</sub>
 
@@ -859,7 +859,7 @@ theorem determined_survives_iff {M A P : Type} {base : Set M} {prem : P → M �
     ∃ S, IsSupport base prem q {b | b ≠ a} C S ∧ Disjoint S Y
 ```
 
-<sub>`Corpus.Withdrawal.determined_survives_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Exclusion.lean:111`</sub>
+<sub>`Cascade.Withdrawal.determined_survives_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Exclusion.lean:111`</sub>
 
 <sub>rests on: `Cascade.Answer.Field.Determined`, `Excludes`, `IsSupport`, `determined_iff_excludes`, `fam`, `fam_anti`, `Excluding`, `MinComplete`, `exclusion_survives_iff`</sub>
 
@@ -915,17 +915,17 @@ A demand is given by a relation R, with `R m a` saying that the response a is ac
 def Warrants (a : A) (S : Set P) : Prop := ∀ m ∈ fam base prem S, R m a
 ```
 
-<sub>`Corpus.Withdrawal.Warrants` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Corpus/Withdrawal/Resolution.lean:24`</sub>
+<sub>`Cascade.Withdrawal.Warrants` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Withdrawal/Resolution.lean:24`</sub>
 
 <sub>rests on: `fam`</sub>
 
-<sub>used by: `LabelLoss.ground_b`, `LabelLoss.label_loss`, `LabelLoss.resolving_eq`, `LabelLoss.resolving_iff`, `LabelLoss.warrants'_a`, `LabelLoss.warrants'_b`, `LabelLoss.warrants_a`, `LabelLoss.warrants_b`, `Resolving`, `Stain.crossOff_iff`, `Stain.withdraw_nextDay`, `Warranting`, `exact_resolution_iff`, `ground_resolving_ground_response`, `isUpperSet_resolving`, `resolution_survives_iff_exists_response`, `resolving_eq_iUnion`, `resolving_of_warrants`, `response_survives_iff`, `warrants_iff_excludes`</sub>
+<sub>used by: `Examples.ShowerStain.crossOff_iff`, `Examples.ShowerStain.withdraw_nextDay`, `LabelLoss.ground_b`, `LabelLoss.label_loss`, `LabelLoss.resolving_eq`, `LabelLoss.resolving_iff`, `LabelLoss.warrants'_a`, `LabelLoss.warrants'_b`, `LabelLoss.warrants_a`, `LabelLoss.warrants_b`, `Resolving`, `Warranting`, `exact_resolution_iff`, `ground_resolving_ground_response`, `isUpperSet_resolving`, `resolution_survives_iff_exists_response`, `resolving_eq_iUnion`, `resolving_of_warrants`, `response_survives_iff`, `warrants_iff_excludes`</sub>
 
 ```lean
 def Warranting (a : A) : Set (Set P) := {S | Warrants R base prem a S}
 ```
 
-<sub>`Corpus.Withdrawal.Warranting` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Corpus/Withdrawal/Resolution.lean:27`</sub>
+<sub>`Cascade.Withdrawal.Warranting` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Withdrawal/Resolution.lean:27`</sub>
 
 <sub>rests on: `Warrants`</sub>
 
@@ -935,11 +935,11 @@ def Warranting (a : A) : Set (Set P) := {S | Warrants R base prem a S}
 def Resolving : Set (Set P) := {S | ∃ a, Warrants R base prem a S}
 ```
 
-<sub>`Corpus.Withdrawal.Resolving` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Corpus/Withdrawal/Resolution.lean:30`</sub>
+<sub>`Cascade.Withdrawal.Resolving` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Withdrawal/Resolution.lean:30`</sub>
 
 <sub>rests on: `Warrants`</sub>
 
-<sub>used by: `LabelLoss.ground_b`, `LabelLoss.grounds_resolving_withdraw_q`, `LabelLoss.label_loss`, `LabelLoss.resolving_eq`, `LabelLoss.resolving_iff`, `Stain.withdraw_nextDay`, `exact_resolution_iff`, `ground_resolving_ground_response`, `isUpperSet_resolving`, `realize_resolving`, `resolution_complete_response_not`, `resolution_survives_iff`, `resolution_survives_iff_exists_response`, `resolution_survives_iff_finite`, `resolving_eq_iUnion`, `resolving_of_warrants`, `responses_complete_resolution_not`</sub>
+<sub>used by: `Examples.ShowerStain.withdraw_nextDay`, `LabelLoss.ground_b`, `LabelLoss.grounds_resolving_withdraw_q`, `LabelLoss.label_loss`, `LabelLoss.resolving_eq`, `LabelLoss.resolving_iff`, `exact_resolution_iff`, `ground_resolving_ground_response`, `isUpperSet_resolving`, `realize_resolving`, `resolution_complete_response_not`, `resolution_survives_iff`, `resolution_survives_iff_exists_response`, `resolution_survives_iff_finite`, `resolving_eq_iUnion`, `resolving_of_warrants`, `responses_complete_resolution_not`</sub>
 
 Resolving asks for one response that is acceptable throughout the admitted situations. It is stronger than asking that each admitted situation have an acceptable response.
 
@@ -952,7 +952,7 @@ theorem warrants_iff_excludes {M A P : Type} {R : M → A → Prop} {base : Set 
     Excludes base prem (fun m => R m a) {False} S
 ```
 
-<sub>`Corpus.Withdrawal.warrants_iff_excludes` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Resolution.lean:35`</sub>
+<sub>`Cascade.Withdrawal.warrants_iff_excludes` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Resolution.lean:35`</sub>
 
 <sub>rests on: `Excludes`, `fam`, `Warrants`</sub>
 
@@ -965,7 +965,7 @@ theorem warranting_eq_excluding {M A P : Type} {R : M → A → Prop} {base : Se
     Excluding base prem (fun m => R m a) {False}
 ```
 
-<sub>`Corpus.Withdrawal.warranting_eq_excluding` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Resolution.lean:42`</sub>
+<sub>`Cascade.Withdrawal.warranting_eq_excluding` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Resolution.lean:42`</sub>
 
 <sub>rests on: `Excluding`, `Warranting`, `warrants_iff_excludes`</sub>
 
@@ -977,7 +977,7 @@ theorem resolving_eq_iUnion {M A P : Type} {R : M → A → Prop} {base : Set M}
   Resolving R base prem = ⋃ a, Warranting R base prem a
 ```
 
-<sub>`Corpus.Withdrawal.resolving_eq_iUnion` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Resolution.lean:46`</sub>
+<sub>`Cascade.Withdrawal.resolving_eq_iUnion` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Resolution.lean:46`</sub>
 
 <sub>rests on: `Resolving`, `Warranting`, `Warrants`</sub>
 
@@ -988,7 +988,7 @@ theorem isUpperSet_warranting {M A P : Type} {R : M → A → Prop} {base : Set 
   {prem : P → M → Prop} (a : A) : IsUpperSet (Warranting R base prem a)
 ```
 
-<sub>`Corpus.Withdrawal.isUpperSet_warranting` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Corpus/Withdrawal/Resolution.lean:49`</sub>
+<sub>`Cascade.Withdrawal.isUpperSet_warranting` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Withdrawal/Resolution.lean:49`</sub>
 
 <sub>rests on: `fam`, `fam_anti`, `Warranting`</sub>
 
@@ -999,7 +999,7 @@ theorem isUpperSet_resolving {M A P : Type} {R : M → A → Prop} {base : Set M
   {prem : P → M → Prop} : IsUpperSet (Resolving R base prem)
 ```
 
-<sub>`Corpus.Withdrawal.isUpperSet_resolving` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Corpus/Withdrawal/Resolution.lean:52`</sub>
+<sub>`Cascade.Withdrawal.isUpperSet_resolving` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Withdrawal/Resolution.lean:52`</sub>
 
 <sub>rests on: `Resolving`, `Warrants`, `isUpperSet_warranting`</sub>
 
@@ -1021,12 +1021,13 @@ The response a survives a withdrawal exactly when a ground of a avoids it. The d
 ```lean
 theorem response_survives_iff {M A P : Type} {R : M → A → Prop} {base : Set M}
   {prem : P → M → Prop} {C : Set P} (a : A)
-  (hc : MinComplete (Warranting R base prem a) C) (Y : Set P) :
+  (hc : MinComplete (Warranting R base prem a) C)
+  (Y : Set P) :
   Warrants R base prem a (C \ Y) ↔
     ∃ S ∈ Grounds (Warranting R base prem a) C, Disjoint S Y
 ```
 
-<sub>`Corpus.Withdrawal.response_survives_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Resolution.lean:57`</sub>
+<sub>`Cascade.Withdrawal.response_survives_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Resolution.lean:57`</sub>
 
 <sub>rests on: `Grounds`, `MinComplete`, `Warranting`, `Warrants`, `isUpperSet_warranting`, `survives_iff`</sub>
 
@@ -1038,7 +1039,7 @@ theorem resolution_survives_iff {M A P : Type} {R : M → A → Prop} {base : Se
     ∃ S ∈ Grounds (Resolving R base prem) C, Disjoint S Y
 ```
 
-<sub>`Corpus.Withdrawal.resolution_survives_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Resolution.lean:63`</sub>
+<sub>`Cascade.Withdrawal.resolution_survives_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Resolution.lean:63`</sub>
 
 <sub>rests on: `Grounds`, `MinComplete`, `Resolving`, `isUpperSet_resolving`, `survives_iff`</sub>
 
@@ -1051,7 +1052,7 @@ theorem resolution_survives_iff_finite {M A P : Type} {R : M → A → Prop} {ba
     ∃ S ∈ Grounds (Resolving R base prem) C, Disjoint S Y
 ```
 
-<sub>`Corpus.Withdrawal.resolution_survives_iff_finite` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Resolution.lean:69`</sub>
+<sub>`Cascade.Withdrawal.resolution_survives_iff_finite` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Resolution.lean:69`</sub>
 
 <sub>rests on: `Grounds`, `Resolving`, `minComplete_of_finite`, `resolution_survives_iff`</sub>
 
@@ -1083,7 +1084,7 @@ theorem resolving_of_warrants {M A P : Type} {R : M → A → Prop} {base : Set 
   S ∈ Resolving R base prem
 ```
 
-<sub>`Corpus.Withdrawal.resolving_of_warrants` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Corpus/Withdrawal/Resolution.lean:75`</sub>
+<sub>`Cascade.Withdrawal.resolving_of_warrants` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Withdrawal/Resolution.lean:75`</sub>
 
 <sub>rests on: `Resolving`, `Warrants`</sub>
 
@@ -1094,7 +1095,7 @@ theorem resolution_survives_iff_exists_response {M A P : Type} {R : M → A → 
     ∃ a, Warrants R base prem a (C \ Y)
 ```
 
-<sub>`Corpus.Withdrawal.resolution_survives_iff_exists_response` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Corpus/Withdrawal/Resolution.lean:79`</sub>
+<sub>`Cascade.Withdrawal.resolution_survives_iff_exists_response` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Withdrawal/Resolution.lean:79`</sub>
 
 <sub>rests on: `Resolving`, `Warrants`</sub>
 
@@ -1107,7 +1108,7 @@ theorem ground_resolving_ground_response {M A P : Type} {R : M → A → Prop} {
   ∃ a, S ∈ Grounds (Warranting R base prem a) C
 ```
 
-<sub>`Corpus.Withdrawal.ground_resolving_ground_response` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Resolution.lean:83`</sub>
+<sub>`Cascade.Withdrawal.ground_resolving_ground_response` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Resolution.lean:83`</sub>
 
 <sub>rests on: `Grounds`, `IsGround`, `Resolving`, `Warranting`, `Warrants`</sub>
 
@@ -1166,7 +1167,7 @@ def prem : Prem → Bool × Bool → Prop
   | .q, m => m.2 = true
 ```
 
-<sub>`Corpus.Withdrawal.LabelLoss.prem` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Corpus/Withdrawal/Resolution.lean:164`</sub>
+<sub>`Cascade.Withdrawal.LabelLoss.prem` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Withdrawal/Resolution.lean:164`</sub>
 
 <sub>rests on: `LabelLoss.Prem`</sub>
 
@@ -1178,7 +1179,7 @@ def R : Bool × Bool → Resp → Prop
   | m, .b => m.1 = true ∧ m.2 = true
 ```
 
-<sub>`Corpus.Withdrawal.LabelLoss.R` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Corpus/Withdrawal/Resolution.lean:169`</sub>
+<sub>`Cascade.Withdrawal.LabelLoss.R` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Withdrawal/Resolution.lean:169`</sub>
 
 <sub>rests on: `LabelLoss.Resp`</sub>
 
@@ -1190,7 +1191,7 @@ def R' : Bool × Bool → Resp → Prop
   | m, .b => m.1 = true
 ```
 
-<sub>`Corpus.Withdrawal.LabelLoss.R'` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Corpus/Withdrawal/Resolution.lean:174`</sub>
+<sub>`Cascade.Withdrawal.LabelLoss.R'` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Withdrawal/Resolution.lean:174`</sub>
 
 <sub>rests on: `LabelLoss.Resp`</sub>
 
@@ -1200,12 +1201,12 @@ A premise set warrants a exactly when it contains p, warrants b exactly when it 
 
 ```lean
 theorem LabelLoss.warrants_a (S : Set LabelLoss.Prem) :
-  Warrants LabelLoss.R Set.univ LabelLoss.prem
-      LabelLoss.Resp.a S ↔
+  Warrants LabelLoss.R Set.univ
+      LabelLoss.prem LabelLoss.Resp.a S ↔
     LabelLoss.Prem.p ∈ S
 ```
 
-<sub>`Corpus.Withdrawal.LabelLoss.warrants_a` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Resolution.lean:179`</sub>
+<sub>`Cascade.Withdrawal.LabelLoss.warrants_a` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Resolution.lean:179`</sub>
 
 <sub>rests on: `fam`, `LabelLoss.Prem`, `LabelLoss.R`, `LabelLoss.Resp`, `LabelLoss.prem`, `Warrants`</sub>
 
@@ -1213,12 +1214,12 @@ theorem LabelLoss.warrants_a (S : Set LabelLoss.Prem) :
 
 ```lean
 theorem LabelLoss.warrants_b (S : Set LabelLoss.Prem) :
-  Warrants LabelLoss.R Set.univ LabelLoss.prem
-      LabelLoss.Resp.b S ↔
+  Warrants LabelLoss.R Set.univ
+      LabelLoss.prem LabelLoss.Resp.b S ↔
     LabelLoss.Prem.p ∈ S ∧ LabelLoss.Prem.q ∈ S
 ```
 
-<sub>`Corpus.Withdrawal.LabelLoss.warrants_b` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Resolution.lean:187`</sub>
+<sub>`Cascade.Withdrawal.LabelLoss.warrants_b` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Resolution.lean:187`</sub>
 
 <sub>rests on: `fam`, `LabelLoss.Prem`, `LabelLoss.R`, `LabelLoss.Resp`, `LabelLoss.prem`, `Warrants`</sub>
 
@@ -1232,7 +1233,7 @@ theorem LabelLoss.resolving_iff (S : Set LabelLoss.Prem) :
     LabelLoss.Prem.p ∈ S
 ```
 
-<sub>`Corpus.Withdrawal.LabelLoss.resolving_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Resolution.lean:202`</sub>
+<sub>`Cascade.Withdrawal.LabelLoss.resolving_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Resolution.lean:202`</sub>
 
 <sub>rests on: `LabelLoss.Prem`, `LabelLoss.R`, `LabelLoss.Resp`, `LabelLoss.prem`, `LabelLoss.warrants_a`, `LabelLoss.warrants_b`, `Resolving`, `Warrants`</sub>
 
@@ -1254,7 +1255,7 @@ theorem LabelLoss.ground_b :
         Set.univ
 ```
 
-<sub>`Corpus.Withdrawal.LabelLoss.ground_b` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Resolution.lean:221`</sub>
+<sub>`Cascade.Withdrawal.LabelLoss.ground_b` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Resolution.lean:221`</sub>
 
 <sub>rests on: `Grounds`, `IsGround`, `LabelLoss.Prem`, `LabelLoss.R`, `LabelLoss.Resp`, `LabelLoss.prem`, `LabelLoss.resolving_iff`, `LabelLoss.warrants_b`, `Resolving`, `Warranting`, `Warrants`</sub>
 
@@ -1262,8 +1263,8 @@ Now start from the catalogue {p, q}, which warrants b, and withdraw q. The deman
 
 ```lean
 theorem LabelLoss.label_loss :
-  Warrants LabelLoss.R Set.univ LabelLoss.prem
-      LabelLoss.Resp.b Set.univ ∧
+  Warrants LabelLoss.R Set.univ
+      LabelLoss.prem LabelLoss.Resp.b Set.univ ∧
     Set.univ \ {LabelLoss.Prem.q} ∈
         Resolving LabelLoss.R Set.univ
           LabelLoss.prem ∧
@@ -1282,7 +1283,7 @@ theorem LabelLoss.label_loss :
                 (Set.univ \ {LabelLoss.Prem.q})
 ```
 
-<sub>`Corpus.Withdrawal.LabelLoss.label_loss` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Resolution.lean:242`</sub>
+<sub>`Cascade.Withdrawal.LabelLoss.label_loss` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Resolution.lean:242`</sub>
 
 <sub>rests on: `LabelLoss.Prem`, `LabelLoss.R`, `LabelLoss.R'`, `LabelLoss.Resp`, `LabelLoss.prem`, `LabelLoss.resolving_eq`, `LabelLoss.resolving_iff`, `LabelLoss.warrants_a`, `LabelLoss.warrants_b`, `Resolving`, `Warrants`</sub>
 
@@ -1294,7 +1295,7 @@ theorem LabelLoss.resolving_eq :
       LabelLoss.prem
 ```
 
-<sub>`Corpus.Withdrawal.LabelLoss.resolving_eq` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Resolution.lean:210`</sub>
+<sub>`Cascade.Withdrawal.LabelLoss.resolving_eq` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Resolution.lean:210`</sub>
 
 <sub>rests on: `LabelLoss.Prem`, `LabelLoss.R`, `LabelLoss.R'`, `LabelLoss.Resp`, `LabelLoss.prem`, `Resolving`, `Warrants`</sub>
 
@@ -1314,7 +1315,7 @@ theorem LabelLoss.grounds_resolving_withdraw_q :
       Set.univ
 ```
 
-<sub>`Corpus.Withdrawal.LabelLoss.grounds_resolving_withdraw_q` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Resolution.lean:232`</sub>
+<sub>`Cascade.Withdrawal.LabelLoss.grounds_resolving_withdraw_q` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Resolution.lean:232`</sub>
 
 <sub>rests on: `Grounds`, `IsGround`, `LabelLoss.Prem`, `LabelLoss.R`, `LabelLoss.Resp`, `LabelLoss.prem`, `LabelLoss.resolving_iff`, `Resolving`, `grounds_sdiff`</sub>
 
@@ -1367,7 +1368,7 @@ theorem exact_resolution_iff {M A P : Type} {base : Set M} {prem : P → M → P
     Cascade.Answer.Field.Determined (fam base prem (C \ Y)) q a
 ```
 
-<sub>`Corpus.Withdrawal.exact_resolution_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Resolution.lean:89`</sub>
+<sub>`Cascade.Withdrawal.exact_resolution_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Resolution.lean:89`</sub>
 
 <sub>rests on: `Cascade.Answer.Field.Determined`, `fam`, `fam_anti`, `Resolving`, `Warrants`, `determined_sub_eq`</sub>
 
@@ -1409,7 +1410,7 @@ The infinite sets of naturals form an upward-closed family. An infinite set stay
 def infSets : Set (Set ℕ) := {S | S.Infinite}
 ```
 
-<sub>`Corpus.Withdrawal.infSets` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Corpus/Withdrawal/Infinite.lean:14`</sub>
+<sub>`Cascade.Withdrawal.infSets` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Withdrawal/Infinite.lean:14`</sub>
 
 <sub>used by: `grounds_infSets`, `isUpperSet_infSets`, `nonemptyOrInf`, `not_isGround_infSets`, `not_minComplete_infSets`, `survives_fails_infinite`</sub>
 
@@ -1418,7 +1419,7 @@ theorem not_isGround_infSets (S : Set ℕ) :
   ¬IsGround infSets S
 ```
 
-<sub>`Corpus.Withdrawal.not_isGround_infSets` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Infinite.lean:19`</sub>
+<sub>`Cascade.Withdrawal.not_isGround_infSets` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Infinite.lean:19`</sub>
 
 <sub>rests on: `IsGround`, `infSets`</sub>
 
@@ -1429,7 +1430,7 @@ theorem grounds_infSets (C : Set ℕ) :
   Grounds infSets C = ∅
 ```
 
-<sub>`Corpus.Withdrawal.grounds_infSets` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Infinite.lean:25`</sub>
+<sub>`Cascade.Withdrawal.grounds_infSets` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Infinite.lean:25`</sub>
 
 <sub>rests on: `Grounds`, `IsGround`, `infSets`, `not_isGround_infSets`</sub>
 
@@ -1442,7 +1443,7 @@ theorem survives_fails_infinite :
       ¬∃ S ∈ Grounds infSets Set.univ, Disjoint S ∅
 ```
 
-<sub>`Corpus.Withdrawal.survives_fails_infinite` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Infinite.lean:28`</sub>
+<sub>`Cascade.Withdrawal.survives_fails_infinite` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Infinite.lean:28`</sub>
 
 <sub>rests on: `Grounds`, `IsGround`, `infSets`, `isUpperSet_infSets`, `not_isGround_infSets`</sub>
 
@@ -1453,7 +1454,7 @@ theorem not_minComplete_infSets :
   ¬MinComplete infSets Set.univ
 ```
 
-<sub>`Corpus.Withdrawal.not_minComplete_infSets` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Infinite.lean:37`</sub>
+<sub>`Cascade.Withdrawal.not_minComplete_infSets` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Infinite.lean:37`</sub>
 
 <sub>rests on: `Grounds`, `MinComplete`, `infSets`, `isUpperSet_infSets`, `survives_fails_infinite`, `survives_iff`</sub>
 
@@ -1517,12 +1518,12 @@ Hence this catalogue is not complete for its exclusion, and `exclusion_survives_
 ```lean
 theorem excluding_infinite_not_minComplete :
   ¬MinComplete
-      (Excluding Set.univ Infinite.prem Infinite.q
-        Set.univ)
+      (Excluding Set.univ Infinite.prem
+        Infinite.q Set.univ)
       Set.univ
 ```
 
-<sub>`Corpus.Withdrawal.excluding_infinite_not_minComplete` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Exclusion.lean:81`</sub>
+<sub>`Cascade.Withdrawal.excluding_infinite_not_minComplete` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Exclusion.lean:81`</sub>
 
 <sub>rests on: `Excludes`, `Infinite.catalogue_excludes`, `Infinite.no_support`, `Infinite.prem`, `Infinite.q`, `Excluding`, `IsGround`, `MinComplete`</sub>
 
@@ -1545,7 +1546,7 @@ Examples of families of sets of naturals become examples of demands by a uniform
 def rBase : Set (A × Set P) := {x | x.2 ∉ U x.1}
 ```
 
-<sub>`Corpus.Withdrawal.rBase` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Corpus/Withdrawal/Resolution.lean:107`</sub>
+<sub>`Cascade.Withdrawal.rBase` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Withdrawal/Resolution.lean:107`</sub>
 
 <sub>used by: `realize_resolving`, `realize_warranting`, `resolution_complete_response_not`, `responses_complete_resolution_not`</sub>
 
@@ -1553,7 +1554,7 @@ def rBase : Set (A × Set P) := {x | x.2 ∉ U x.1}
 def rPrem : P → A × Set P → Prop := fun p x => p ∈ x.2
 ```
 
-<sub>`Corpus.Withdrawal.rPrem` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Corpus/Withdrawal/Resolution.lean:109`</sub>
+<sub>`Cascade.Withdrawal.rPrem` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Withdrawal/Resolution.lean:109`</sub>
 
 <sub>used by: `realize_resolving`, `realize_warranting`, `resolution_complete_response_not`, `responses_complete_resolution_not`</sub>
 
@@ -1561,7 +1562,7 @@ def rPrem : P → A × Set P → Prop := fun p x => p ∈ x.2
 def rR : A × Set P → A → Prop := fun x a => x.1 ≠ a
 ```
 
-<sub>`Corpus.Withdrawal.rR` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Corpus/Withdrawal/Resolution.lean:111`</sub>
+<sub>`Cascade.Withdrawal.rR` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Withdrawal/Resolution.lean:111`</sub>
 
 <sub>used by: `realize_resolving`, `realize_warranting`, `resolution_complete_response_not`, `responses_complete_resolution_not`</sub>
 
@@ -1575,7 +1576,7 @@ theorem realize_warranting {A P : Type} (U : A → Set (Set P))
     U a
 ```
 
-<sub>`Corpus.Withdrawal.realize_warranting` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Resolution.lean:114`</sub>
+<sub>`Cascade.Withdrawal.realize_warranting` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Resolution.lean:114`</sub>
 
 <sub>rests on: `fam`, `Warranting`, `rBase`, `rPrem`, `rR`</sub>
 
@@ -1589,7 +1590,7 @@ theorem realize_resolving {A P : Type} (U : A → Set (Set P))
     ⋃ a, U a
 ```
 
-<sub>`Corpus.Withdrawal.realize_resolving` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Resolution.lean:126`</sub>
+<sub>`Cascade.Withdrawal.realize_resolving` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Resolution.lean:126`</sub>
 
 <sub>rests on: `Resolving`, `Warranting`, `rBase`, `rPrem`, `rR`, `realize_warranting`, `resolving_eq_iUnion`</sub>
 
@@ -1616,7 +1617,7 @@ Let `tails n` be the sets of naturals that contain every natural from n on. Each
 def tails (n : ℕ) : Set (Set ℕ) := {S | Set.Ici n ⊆ S}
 ```
 
-<sub>`Corpus.Withdrawal.tails` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Corpus/Withdrawal/Infinite.lean:42`</sub>
+<sub>`Cascade.Withdrawal.tails` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Withdrawal/Infinite.lean:42`</sub>
 
 <sub>used by: `infinite_of_mem_tails`, `isGround_tails`, `isUpperSet_tails`, `not_compact_tails`, `parts_complete_union_not`, `responses_complete_resolution_not`, `tails_eq_generated`</sub>
 
@@ -1625,7 +1626,7 @@ theorem isGround_tails (n : ℕ) :
   IsGround (tails n) (Set.Ici n)
 ```
 
-<sub>`Corpus.Withdrawal.isGround_tails` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Infinite.lean:47`</sub>
+<sub>`Cascade.Withdrawal.isGround_tails` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Infinite.lean:47`</sub>
 
 <sub>rests on: `IsGround`, `tails`</sub>
 
@@ -1637,7 +1638,7 @@ theorem parts_complete_union_not :
     ¬MinComplete (⋃ n, tails n) Set.univ
 ```
 
-<sub>`Corpus.Withdrawal.parts_complete_union_not` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Infinite.lean:60`</sub>
+<sub>`Cascade.Withdrawal.parts_complete_union_not` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Infinite.lean:60`</sub>
 
 <sub>rests on: `IsGround`, `MinComplete`, `isGround_tails`, `tails`</sub>
 
@@ -1649,7 +1650,7 @@ In the other direction take two families, the nonempty sets and the infinite set
 def nonemptyOrInf (b : Bool) : Set (Set ℕ) := if b then {S | S.Nonempty} else infSets
 ```
 
-<sub>`Corpus.Withdrawal.nonemptyOrInf` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Corpus/Withdrawal/Infinite.lean:72`</sub>
+<sub>`Cascade.Withdrawal.nonemptyOrInf` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Withdrawal/Infinite.lean:72`</sub>
 
 <sub>rests on: `infSets`</sub>
 
@@ -1661,7 +1662,7 @@ theorem union_complete_part_not :
     ¬MinComplete (nonemptyOrInf false) Set.univ
 ```
 
-<sub>`Corpus.Withdrawal.union_complete_part_not` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Infinite.lean:75`</sub>
+<sub>`Cascade.Withdrawal.union_complete_part_not` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Infinite.lean:75`</sub>
 
 <sub>rests on: `IsGround`, `MinComplete`, `nonemptyOrInf`, `not_minComplete_infSets`</sub>
 
@@ -1682,7 +1683,7 @@ theorem responses_complete_resolution_not :
         Set.univ
 ```
 
-<sub>`Corpus.Withdrawal.responses_complete_resolution_not` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Resolution.lean:134`</sub>
+<sub>`Cascade.Withdrawal.responses_complete_resolution_not` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Resolution.lean:134`</sub>
 
 <sub>rests on: `MinComplete`, `Resolving`, `Warranting`, `isUpperSet_tails`, `parts_complete_union_not`, `rBase`, `rPrem`, `rR`, `realize_resolving`, `realize_warranting`, `tails`</sub>
 
@@ -1694,11 +1695,12 @@ theorem resolution_complete_response_not :
       Set.univ ∧
     ¬MinComplete
         (Warranting rR
-          (rBase nonemptyOrInf) rPrem false)
+          (rBase nonemptyOrInf) rPrem
+          false)
         Set.univ
 ```
 
-<sub>`Corpus.Withdrawal.resolution_complete_response_not` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Resolution.lean:144`</sub>
+<sub>`Cascade.Withdrawal.resolution_complete_response_not` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Resolution.lean:144`</sub>
 
 <sub>rests on: `MinComplete`, `Resolving`, `Warranting`, `isUpperSet_infSets`, `nonemptyOrInf`, `rBase`, `rPrem`, `rR`, `realize_resolving`, `realize_warranting`, `union_complete_part_not`</sub>
 
@@ -1718,10 +1720,11 @@ theorem resolution_complete_response_not :
 Completeness does not require finite witnesses. The stock of all naturals is complete for `tails n`, by the first part of `parts_complete_union_not`, and every member of `tails n` contains [n, ∞) and so is infinite (`infinite_of_mem_tails`). A family can therefore be complete on a stock without being compact.
 
 ```lean
-theorem not_compact_tails (n : ℕ) : ¬Compact (tails n)
+theorem not_compact_tails (n : ℕ) :
+  ¬Compact (tails n)
 ```
 
-<sub>`Corpus.Withdrawal.not_compact_tails` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Infinite.lean:55`</sub>
+<sub>`Cascade.Withdrawal.not_compact_tails` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Infinite.lean:55`</sub>
 
 <sub>rests on: `Compact`, `infinite_of_mem_tails`, `isGround_tails`, `tails`</sub>
 
@@ -1771,9 +1774,9 @@ inductive Leak | none | immediate | loadOnly | slow
   deriving DecidableEq, Repr
 ```
 
-<sub>`Corpus.Withdrawal.Stain.Leak` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Corpus/Withdrawal/Stain.lean:21`</sub>
+<sub>`Cascade.Withdrawal.Examples.ShowerStain.Leak` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Withdrawal/Examples/ShowerStain.lean:21`</sub>
 
-<sub>used by: `Stain.Ex`, `Stain.Sit.leak`, `Stain.Sit.moist`, `Stain.Sit.wetNextDay`, `Stain.Sup`, `Stain.all`, `Stain.crossOff`, `Stain.crossOff_iff`, `Stain.excludes_immediate_iff`, `Stain.excludes_slow_iff`, `Stain.immediate_excluded`, `Stain.isLeak`, `Stain.loadOnly_not_excluded`, `Stain.sup_eq_of_subset`, `Stain.support_meter`, `Stain.support_nextDay`, `Stain.support_seen`, `Stain.supports_immediate_iff`, `Stain.supports_slow_iff`, `Stain.withdraw_nextDay`, `Stain.withdraw_transversal_dies`, `Stain.withdraw_visible_survives`</sub>
+<sub>used by: `Examples.ShowerStain.Ex`, `Examples.ShowerStain.Sit.leak`, `Examples.ShowerStain.Sit.moist`, `Examples.ShowerStain.Sit.wetNextDay`, `Examples.ShowerStain.Sup`, `Examples.ShowerStain.all`, `Examples.ShowerStain.crossOff`, `Examples.ShowerStain.crossOff_iff`, `Examples.ShowerStain.excludes_immediate_iff`, `Examples.ShowerStain.excludes_slow_iff`, `Examples.ShowerStain.immediate_excluded`, `Examples.ShowerStain.isLeak`, `Examples.ShowerStain.loadOnly_not_excluded`, `Examples.ShowerStain.sup_eq_of_subset`, `Examples.ShowerStain.support_meter`, `Examples.ShowerStain.support_nextDay`, `Examples.ShowerStain.support_seen`, `Examples.ShowerStain.supports_immediate_iff`, `Examples.ShowerStain.supports_slow_iff`, `Examples.ShowerStain.withdraw_nextDay`, `Examples.ShowerStain.withdraw_transversal_dies`, `Examples.ShowerStain.withdraw_visible_survives`</sub>
 
 ```lean
 structure Sit where
@@ -1784,9 +1787,9 @@ structure Sit where
   deriving DecidableEq, Repr
 ```
 
-<sub>`Corpus.Withdrawal.Stain.Sit` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Corpus/Withdrawal/Stain.lean:25`</sub>
+<sub>`Cascade.Withdrawal.Examples.ShowerStain.Sit` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Withdrawal/Examples/ShowerStain.lean:25`</sub>
 
-<sub>used by: `Stain.Ex`, `Stain.Sit.leak`, `Stain.Sit.meterWet`, `Stain.Sit.moist`, `Stain.Sit.seen`, `Stain.Sit.sensitive`, `Stain.Sit.visible`, `Stain.Sit.watched`, `Stain.Sit.wetNextDay`, `Stain.Sup`, `Stain.all`, `Stain.crossOff`, `Stain.crossOff_iff`, `Stain.excludes_immediate_iff`, `Stain.excludes_slow_iff`, `Stain.immediate_excluded`, `Stain.loadOnly_not_excluded`, `Stain.prem`, `Stain.sup_eq_of_subset`, `Stain.support_meter`, `Stain.support_nextDay`, `Stain.support_seen`, `Stain.supports_immediate_iff`, `Stain.supports_slow_iff`, `Stain.withdraw_nextDay`, `Stain.withdraw_transversal_dies`, `Stain.withdraw_visible_survives`</sub>
+<sub>used by: `Examples.ShowerStain.Ex`, `Examples.ShowerStain.Sit.leak`, `Examples.ShowerStain.Sit.meterWet`, `Examples.ShowerStain.Sit.moist`, `Examples.ShowerStain.Sit.seen`, `Examples.ShowerStain.Sit.sensitive`, `Examples.ShowerStain.Sit.visible`, `Examples.ShowerStain.Sit.watched`, `Examples.ShowerStain.Sit.wetNextDay`, `Examples.ShowerStain.Sup`, `Examples.ShowerStain.all`, `Examples.ShowerStain.crossOff`, `Examples.ShowerStain.crossOff_iff`, `Examples.ShowerStain.excludes_immediate_iff`, `Examples.ShowerStain.excludes_slow_iff`, `Examples.ShowerStain.immediate_excluded`, `Examples.ShowerStain.loadOnly_not_excluded`, `Examples.ShowerStain.prem`, `Examples.ShowerStain.sup_eq_of_subset`, `Examples.ShowerStain.support_meter`, `Examples.ShowerStain.support_nextDay`, `Examples.ShowerStain.support_seen`, `Examples.ShowerStain.supports_immediate_iff`, `Examples.ShowerStain.supports_slow_iff`, `Examples.ShowerStain.withdraw_nextDay`, `Examples.ShowerStain.withdraw_transversal_dies`, `Examples.ShowerStain.withdraw_visible_survives`</sub>
 
 ```lean
 def all : List Sit :=
@@ -1794,11 +1797,11 @@ def all : List Sit :=
     [true, false].flatMap fun w => [true, false].flatMap fun v => [true, false].map fun s => ⟨l, w, v, s⟩
 ```
 
-<sub>`Corpus.Withdrawal.Stain.all` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Corpus/Withdrawal/Stain.lean:42`</sub>
+<sub>`Cascade.Withdrawal.Examples.ShowerStain.all` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Withdrawal/Examples/ShowerStain.lean:42`</sub>
 
-<sub>rests on: `Stain.Leak`, `Stain.Sit`</sub>
+<sub>rests on: `Examples.ShowerStain.Leak`, `Examples.ShowerStain.Sit`</sub>
 
-<sub>used by: `Stain.Ex`, `Stain.Sup`, `Stain.crossOff_iff`, `Stain.excludes_immediate_iff`, `Stain.excludes_slow_iff`, `Stain.immediate_excluded`, `Stain.loadOnly_not_excluded`, `Stain.sup_eq_of_subset`, `Stain.support_meter`, `Stain.support_nextDay`, `Stain.support_seen`, `Stain.supports_immediate_iff`, `Stain.supports_slow_iff`, `Stain.withdraw_nextDay`, `Stain.withdraw_transversal_dies`, `Stain.withdraw_visible_survives`</sub>
+<sub>used by: `Examples.ShowerStain.Ex`, `Examples.ShowerStain.Sup`, `Examples.ShowerStain.crossOff_iff`, `Examples.ShowerStain.excludes_immediate_iff`, `Examples.ShowerStain.excludes_slow_iff`, `Examples.ShowerStain.immediate_excluded`, `Examples.ShowerStain.loadOnly_not_excluded`, `Examples.ShowerStain.sup_eq_of_subset`, `Examples.ShowerStain.support_meter`, `Examples.ShowerStain.support_nextDay`, `Examples.ShowerStain.support_seen`, `Examples.ShowerStain.supports_immediate_iff`, `Examples.ShowerStain.supports_slow_iff`, `Examples.ShowerStain.withdraw_nextDay`, `Examples.ShowerStain.withdraw_transversal_dies`, `Examples.ShowerStain.withdraw_visible_survives`</sub>
 
 Four derived quantities carry the detection laws. Fresh moisture appears during the test exactly for an immediate leak. It is seen exactly when it appears, the area was watched and moisture there is visible. The meter reads wet exactly when moisture appears and the meter is sensitive. The area is wet the next day exactly for an immediate or a slow leak.
 
@@ -1806,41 +1809,41 @@ Four derived quantities carry the detection laws. Fresh moisture appears during 
 def Sit.moist (m : Sit) : Bool := m.leak == .immediate
 ```
 
-<sub>`Corpus.Withdrawal.Stain.Sit.moist` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Corpus/Withdrawal/Stain.lean:33`</sub>
+<sub>`Cascade.Withdrawal.Examples.ShowerStain.Sit.moist` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Withdrawal/Examples/ShowerStain.lean:33`</sub>
 
-<sub>rests on: `Stain.Leak`, `Stain.Sit`, `Stain.Sit.leak`</sub>
+<sub>rests on: `Examples.ShowerStain.Leak`, `Examples.ShowerStain.Sit`, `Examples.ShowerStain.Sit.leak`</sub>
 
-<sub>used by: `Stain.Sit.meterWet`, `Stain.Sit.seen`</sub>
+<sub>used by: `Examples.ShowerStain.Sit.meterWet`, `Examples.ShowerStain.Sit.seen`</sub>
 
 ```lean
 def Sit.seen (m : Sit) : Bool := m.moist && m.watched && m.visible
 ```
 
-<sub>`Corpus.Withdrawal.Stain.Sit.seen` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Corpus/Withdrawal/Stain.lean:35`</sub>
+<sub>`Cascade.Withdrawal.Examples.ShowerStain.Sit.seen` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Withdrawal/Examples/ShowerStain.lean:35`</sub>
 
-<sub>rests on: `Stain.Sit`, `Stain.Sit.moist`, `Stain.Sit.visible`, `Stain.Sit.watched`</sub>
+<sub>rests on: `Examples.ShowerStain.Sit`, `Examples.ShowerStain.Sit.moist`, `Examples.ShowerStain.Sit.visible`, `Examples.ShowerStain.Sit.watched`</sub>
 
-<sub>used by: `Stain.prem`</sub>
+<sub>used by: `Examples.ShowerStain.prem`</sub>
 
 ```lean
 def Sit.meterWet (m : Sit) : Bool := m.moist && m.sensitive
 ```
 
-<sub>`Corpus.Withdrawal.Stain.Sit.meterWet` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Corpus/Withdrawal/Stain.lean:37`</sub>
+<sub>`Cascade.Withdrawal.Examples.ShowerStain.Sit.meterWet` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Withdrawal/Examples/ShowerStain.lean:37`</sub>
 
-<sub>rests on: `Stain.Sit`, `Stain.Sit.moist`, `Stain.Sit.sensitive`</sub>
+<sub>rests on: `Examples.ShowerStain.Sit`, `Examples.ShowerStain.Sit.moist`, `Examples.ShowerStain.Sit.sensitive`</sub>
 
-<sub>used by: `Stain.prem`</sub>
+<sub>used by: `Examples.ShowerStain.prem`</sub>
 
 ```lean
 def Sit.wetNextDay (m : Sit) : Bool := m.leak == .immediate || m.leak == .slow
 ```
 
-<sub>`Corpus.Withdrawal.Stain.Sit.wetNextDay` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Corpus/Withdrawal/Stain.lean:39`</sub>
+<sub>`Cascade.Withdrawal.Examples.ShowerStain.Sit.wetNextDay` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Withdrawal/Examples/ShowerStain.lean:39`</sub>
 
-<sub>rests on: `Stain.Leak`, `Stain.Sit`, `Stain.Sit.leak`</sub>
+<sub>rests on: `Examples.ShowerStain.Leak`, `Examples.ShowerStain.Sit`, `Examples.ShowerStain.Sit.leak`</sub>
 
-<sub>used by: `Stain.prem`</sub>
+<sub>used by: `Examples.ShowerStain.prem`</sub>
 
 The catalogue has six premises.
 
@@ -1858,9 +1861,9 @@ inductive Prem | report | watched | visible | meterDry | meterSensitive | dryNex
   deriving DecidableEq, Repr
 ```
 
-<sub>`Corpus.Withdrawal.Stain.Prem` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Corpus/Withdrawal/Stain.lean:47`</sub>
+<sub>`Cascade.Withdrawal.Examples.ShowerStain.Prem` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Withdrawal/Examples/ShowerStain.lean:47`</sub>
 
-<sub>used by: `Stain.Ex`, `Stain.Sup`, `Stain.catalogue`, `Stain.catalogue_eq`, `Stain.catalogue_finite`, `Stain.crossOff_iff`, `Stain.excludes_immediate_iff`, `Stain.excludes_slow_iff`, `Stain.immediate_excluded`, `Stain.loadOnly_not_excluded`, `Stain.prem`, `Stain.sup_eq_of_subset`, `Stain.support_meter`, `Stain.support_nextDay`, `Stain.support_seen`, `Stain.supports_immediate_iff`, `Stain.supports_slow_iff`, `Stain.withdraw_nextDay`, `Stain.withdraw_transversal_dies`, `Stain.withdraw_visible_survives`</sub>
+<sub>used by: `Examples.ShowerStain.Ex`, `Examples.ShowerStain.Sup`, `Examples.ShowerStain.catalogue`, `Examples.ShowerStain.catalogue_eq`, `Examples.ShowerStain.catalogue_finite`, `Examples.ShowerStain.crossOff_iff`, `Examples.ShowerStain.excludes_immediate_iff`, `Examples.ShowerStain.excludes_slow_iff`, `Examples.ShowerStain.immediate_excluded`, `Examples.ShowerStain.loadOnly_not_excluded`, `Examples.ShowerStain.prem`, `Examples.ShowerStain.sup_eq_of_subset`, `Examples.ShowerStain.support_meter`, `Examples.ShowerStain.support_nextDay`, `Examples.ShowerStain.support_seen`, `Examples.ShowerStain.supports_immediate_iff`, `Examples.ShowerStain.supports_slow_iff`, `Examples.ShowerStain.withdraw_nextDay`, `Examples.ShowerStain.withdraw_transversal_dies`, `Examples.ShowerStain.withdraw_visible_survives`</sub>
 
 ```lean
 def prem : Prem → Sit → Bool
@@ -1872,21 +1875,21 @@ def prem : Prem → Sit → Bool
   | .dryNextDay, m => !m.wetNextDay
 ```
 
-<sub>`Corpus.Withdrawal.Stain.prem` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Corpus/Withdrawal/Stain.lean:51`</sub>
+<sub>`Cascade.Withdrawal.Examples.ShowerStain.prem` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Withdrawal/Examples/ShowerStain.lean:51`</sub>
 
-<sub>rests on: `Stain.Prem`, `Stain.Sit`, `Stain.Sit.meterWet`, `Stain.Sit.seen`, `Stain.Sit.sensitive`, `Stain.Sit.visible`, `Stain.Sit.watched`, `Stain.Sit.wetNextDay`</sub>
+<sub>rests on: `Examples.ShowerStain.Prem`, `Examples.ShowerStain.Sit`, `Examples.ShowerStain.Sit.meterWet`, `Examples.ShowerStain.Sit.seen`, `Examples.ShowerStain.Sit.sensitive`, `Examples.ShowerStain.Sit.visible`, `Examples.ShowerStain.Sit.watched`, `Examples.ShowerStain.Sit.wetNextDay`</sub>
 
-<sub>used by: `Stain.Ex`, `Stain.Sup`, `Stain.crossOff_iff`, `Stain.excludes_immediate_iff`, `Stain.excludes_slow_iff`, `Stain.immediate_excluded`, `Stain.loadOnly_not_excluded`, `Stain.sup_eq_of_subset`, `Stain.support_meter`, `Stain.support_nextDay`, `Stain.support_seen`, `Stain.supports_immediate_iff`, `Stain.supports_slow_iff`, `Stain.withdraw_nextDay`, `Stain.withdraw_transversal_dies`, `Stain.withdraw_visible_survives`</sub>
+<sub>used by: `Examples.ShowerStain.Ex`, `Examples.ShowerStain.Sup`, `Examples.ShowerStain.crossOff_iff`, `Examples.ShowerStain.excludes_immediate_iff`, `Examples.ShowerStain.excludes_slow_iff`, `Examples.ShowerStain.immediate_excluded`, `Examples.ShowerStain.loadOnly_not_excluded`, `Examples.ShowerStain.sup_eq_of_subset`, `Examples.ShowerStain.support_meter`, `Examples.ShowerStain.support_nextDay`, `Examples.ShowerStain.support_seen`, `Examples.ShowerStain.supports_immediate_iff`, `Examples.ShowerStain.supports_slow_iff`, `Examples.ShowerStain.withdraw_nextDay`, `Examples.ShowerStain.withdraw_transversal_dies`, `Examples.ShowerStain.withdraw_visible_survives`</sub>
 
 ```lean
 def catalogue : List Prem := [.report, .watched, .visible, .meterDry, .meterSensitive, .dryNextDay]
 ```
 
-<sub>`Corpus.Withdrawal.Stain.catalogue` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Corpus/Withdrawal/Stain.lean:59`</sub>
+<sub>`Cascade.Withdrawal.Examples.ShowerStain.catalogue` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Withdrawal/Examples/ShowerStain.lean:59`</sub>
 
-<sub>rests on: `Stain.Prem`</sub>
+<sub>rests on: `Examples.ShowerStain.Prem`</sub>
 
-<sub>used by: `Stain.Sup`, `Stain.catalogue_eq`, `Stain.catalogue_finite`, `Stain.excludes_immediate_iff`, `Stain.immediate_excluded`, `Stain.loadOnly_not_excluded`, `Stain.sup_eq_of_subset`, `Stain.support_meter`, `Stain.support_nextDay`, `Stain.support_seen`, `Stain.supports_immediate_iff`, `Stain.supports_slow_iff`, `Stain.withdraw_nextDay`, `Stain.withdraw_transversal_dies`, `Stain.withdraw_visible_survives`</sub>
+<sub>used by: `Examples.ShowerStain.Sup`, `Examples.ShowerStain.catalogue_eq`, `Examples.ShowerStain.catalogue_finite`, `Examples.ShowerStain.excludes_immediate_iff`, `Examples.ShowerStain.immediate_excluded`, `Examples.ShowerStain.loadOnly_not_excluded`, `Examples.ShowerStain.sup_eq_of_subset`, `Examples.ShowerStain.support_meter`, `Examples.ShowerStain.support_nextDay`, `Examples.ShowerStain.support_seen`, `Examples.ShowerStain.supports_immediate_iff`, `Examples.ShowerStain.supports_slow_iff`, `Examples.ShowerStain.withdraw_nextDay`, `Examples.ShowerStain.withdraw_transversal_dies`, `Examples.ShowerStain.withdraw_visible_survives`</sub>
 
 The question is the leak. `Stain.Ex` l S says that the premises S exclude the explanation l, and `Stain.Sup` l S that S is a support of that exclusion within the catalogue.
 
@@ -1894,33 +1897,33 @@ The question is the leak. `Stain.Ex` l S says that the premises S exclude the ex
 def isLeak (l : Leak) : Leak → Bool := fun a => a == l
 ```
 
-<sub>`Corpus.Withdrawal.Stain.isLeak` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Corpus/Withdrawal/Stain.lean:61`</sub>
+<sub>`Cascade.Withdrawal.Examples.ShowerStain.isLeak` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Withdrawal/Examples/ShowerStain.lean:61`</sub>
 
-<sub>rests on: `Stain.Leak`</sub>
+<sub>rests on: `Examples.ShowerStain.Leak`</sub>
 
-<sub>used by: `Stain.Ex`, `Stain.Sup`, `Stain.crossOff_iff`, `Stain.excludes_immediate_iff`, `Stain.excludes_slow_iff`, `Stain.immediate_excluded`, `Stain.loadOnly_not_excluded`, `Stain.sup_eq_of_subset`, `Stain.support_meter`, `Stain.support_nextDay`, `Stain.support_seen`, `Stain.supports_immediate_iff`, `Stain.supports_slow_iff`, `Stain.withdraw_nextDay`, `Stain.withdraw_transversal_dies`, `Stain.withdraw_visible_survives`</sub>
+<sub>used by: `Examples.ShowerStain.Ex`, `Examples.ShowerStain.Sup`, `Examples.ShowerStain.crossOff_iff`, `Examples.ShowerStain.excludes_immediate_iff`, `Examples.ShowerStain.excludes_slow_iff`, `Examples.ShowerStain.immediate_excluded`, `Examples.ShowerStain.loadOnly_not_excluded`, `Examples.ShowerStain.sup_eq_of_subset`, `Examples.ShowerStain.support_meter`, `Examples.ShowerStain.support_nextDay`, `Examples.ShowerStain.support_seen`, `Examples.ShowerStain.supports_immediate_iff`, `Examples.ShowerStain.supports_slow_iff`, `Examples.ShowerStain.withdraw_nextDay`, `Examples.ShowerStain.withdraw_transversal_dies`, `Examples.ShowerStain.withdraw_visible_survives`</sub>
 
 ```lean
 abbrev Ex (l : Leak) (S : Set Prem) : Prop :=
   Excludes {m | m ∈ all} (fun p m => prem p m = true) Sit.leak {a | isLeak l a = true} S
 ```
 
-<sub>`Corpus.Withdrawal.Stain.Ex` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Corpus/Withdrawal/Stain.lean:64`</sub>
+<sub>`Cascade.Withdrawal.Examples.ShowerStain.Ex` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Withdrawal/Examples/ShowerStain.lean:64`</sub>
 
-<sub>rests on: `Excludes`, `Stain.Leak`, `Stain.Prem`, `Stain.Sit`, `Stain.Sit.leak`, `Stain.all`, `Stain.isLeak`, `Stain.prem`</sub>
+<sub>rests on: `Excludes`, `Examples.ShowerStain.Leak`, `Examples.ShowerStain.Prem`, `Examples.ShowerStain.Sit`, `Examples.ShowerStain.Sit.leak`, `Examples.ShowerStain.all`, `Examples.ShowerStain.isLeak`, `Examples.ShowerStain.prem`</sub>
 
-<sub>used by: `Stain.crossOff_iff`, `Stain.excludes_immediate_iff`, `Stain.excludes_slow_iff`, `Stain.immediate_excluded`, `Stain.loadOnly_not_excluded`, `Stain.sup_eq_of_subset`, `Stain.supports_immediate_iff`, `Stain.supports_slow_iff`, `Stain.withdraw_nextDay`, `Stain.withdraw_transversal_dies`, `Stain.withdraw_visible_survives`</sub>
+<sub>used by: `Examples.ShowerStain.crossOff_iff`, `Examples.ShowerStain.excludes_immediate_iff`, `Examples.ShowerStain.excludes_slow_iff`, `Examples.ShowerStain.immediate_excluded`, `Examples.ShowerStain.loadOnly_not_excluded`, `Examples.ShowerStain.sup_eq_of_subset`, `Examples.ShowerStain.supports_immediate_iff`, `Examples.ShowerStain.supports_slow_iff`, `Examples.ShowerStain.withdraw_nextDay`, `Examples.ShowerStain.withdraw_transversal_dies`, `Examples.ShowerStain.withdraw_visible_survives`</sub>
 
 ```lean
 abbrev Sup (l : Leak) (S : Set Prem) : Prop :=
   IsSupport {m | m ∈ all} (fun p m => prem p m = true) Sit.leak {a | isLeak l a = true} {p | p ∈ catalogue} S
 ```
 
-<sub>`Corpus.Withdrawal.Stain.Sup` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Stain.lean:68`</sub>
+<sub>`Cascade.Withdrawal.Examples.ShowerStain.Sup` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Examples/ShowerStain.lean:68`</sub>
 
-<sub>rests on: `IsSupport`, `Stain.Leak`, `Stain.Prem`, `Stain.Sit`, `Stain.Sit.leak`, `Stain.all`, `Stain.catalogue`, `Stain.isLeak`, `Stain.prem`</sub>
+<sub>rests on: `IsSupport`, `Examples.ShowerStain.Leak`, `Examples.ShowerStain.Prem`, `Examples.ShowerStain.Sit`, `Examples.ShowerStain.Sit.leak`, `Examples.ShowerStain.all`, `Examples.ShowerStain.catalogue`, `Examples.ShowerStain.isLeak`, `Examples.ShowerStain.prem`</sub>
 
-<sub>used by: `Stain.sup_eq_of_subset`, `Stain.support_meter`, `Stain.support_nextDay`, `Stain.support_seen`, `Stain.supports_immediate_iff`, `Stain.supports_slow_iff`</sub>
+<sub>used by: `Examples.ShowerStain.sup_eq_of_subset`, `Examples.ShowerStain.support_meter`, `Examples.ShowerStain.support_nextDay`, `Examples.ShowerStain.support_seen`, `Examples.ShowerStain.supports_immediate_iff`, `Examples.ShowerStain.supports_slow_iff`</sub>
 
 > **Interpretive premise** (`stain-detection-guaranteed`)
 >
@@ -1952,55 +1955,59 @@ abbrev Sup (l : Leak) (S : Set Prem) : Prop :=
 The whole record excludes an immediate leak.
 
 ```lean
-theorem Stain.immediate_excluded :
-  Stain.Ex Stain.Leak.immediate
-    {p | p ∈ Stain.catalogue}
+theorem Examples.ShowerStain.immediate_excluded :
+  Examples.ShowerStain.Ex Examples.ShowerStain.Leak.immediate
+    {p | p ∈ Examples.ShowerStain.catalogue}
 ```
 
-<sub>`Corpus.Withdrawal.Stain.immediate_excluded` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Stain.lean:79`</sub>
+<sub>`Cascade.Withdrawal.Examples.ShowerStain.immediate_excluded` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Examples/ShowerStain.lean:79`</sub>
 
-<sub>rests on: `Excludes`, `excludesB`, `excludesB_iff`, `Stain.Ex`, `Stain.Leak`, `Stain.Prem`, `Stain.Sit`, `Stain.Sit.leak`, `Stain.all`, `Stain.catalogue`, `Stain.isLeak`, `Stain.prem`</sub>
+<sub>rests on: `Excludes`, `excludesB`, `excludesB_iff`, `Examples.ShowerStain.Ex`, `Examples.ShowerStain.Leak`, `Examples.ShowerStain.Prem`, `Examples.ShowerStain.Sit`, `Examples.ShowerStain.Sit.leak`, `Examples.ShowerStain.all`, `Examples.ShowerStain.catalogue`, `Examples.ShowerStain.isLeak`, `Examples.ShowerStain.prem`</sub>
 
 It does so three times over. Nothing was seen, by someone watching a place where moisture would show. The meter read dry, and it responds to any fresh moisture. The area was still dry the next day.
 
 ```lean
-theorem Stain.support_seen :
-  Stain.Sup Stain.Leak.immediate
+theorem Examples.ShowerStain.support_seen :
+  Examples.ShowerStain.Sup Examples.ShowerStain.Leak.immediate
     {p |
       p ∈
-        [Stain.Prem.report, Stain.Prem.watched,
-          Stain.Prem.visible]}
+        [Examples.ShowerStain.Prem.report,
+          Examples.ShowerStain.Prem.watched,
+          Examples.ShowerStain.Prem.visible]}
 ```
 
-<sub>`Corpus.Withdrawal.Stain.support_seen` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Stain.lean:83`</sub>
+<sub>`Cascade.Withdrawal.Examples.ShowerStain.support_seen` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Examples/ShowerStain.lean:83`</sub>
 
-<sub>rests on: `IsSupport`, `excludesB`, `shrink`, `shrink_isSupport`, `Stain.Leak`, `Stain.Prem`, `Stain.Sit`, `Stain.Sit.leak`, `Stain.Sup`, `Stain.all`, `Stain.catalogue`, `Stain.catalogue_eq`, `Stain.isLeak`, `Stain.prem`</sub>
+<sub>rests on: `IsSupport`, `excludesB`, `shrink`, `shrink_isSupport`, `Examples.ShowerStain.Leak`, `Examples.ShowerStain.Prem`, `Examples.ShowerStain.Sit`, `Examples.ShowerStain.Sit.leak`, `Examples.ShowerStain.Sup`, `Examples.ShowerStain.all`, `Examples.ShowerStain.catalogue`, `Examples.ShowerStain.catalogue_eq`, `Examples.ShowerStain.isLeak`, `Examples.ShowerStain.prem`</sub>
 
-<sub>used by: `Stain.excludes_immediate_iff`, `Stain.supports_immediate_iff`</sub>
+<sub>used by: `Examples.ShowerStain.excludes_immediate_iff`, `Examples.ShowerStain.supports_immediate_iff`</sub>
 
 ```lean
-theorem Stain.support_meter :
-  Stain.Sup Stain.Leak.immediate
-    {p | p ∈ [Stain.Prem.meterDry, Stain.Prem.meterSensitive]}
+theorem Examples.ShowerStain.support_meter :
+  Examples.ShowerStain.Sup Examples.ShowerStain.Leak.immediate
+    {p |
+      p ∈
+        [Examples.ShowerStain.Prem.meterDry,
+          Examples.ShowerStain.Prem.meterSensitive]}
 ```
 
-<sub>`Corpus.Withdrawal.Stain.support_meter` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Stain.lean:91`</sub>
+<sub>`Cascade.Withdrawal.Examples.ShowerStain.support_meter` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Examples/ShowerStain.lean:91`</sub>
 
-<sub>rests on: `IsSupport`, `excludesB`, `shrink`, `shrink_isSupport`, `Stain.Leak`, `Stain.Prem`, `Stain.Sit`, `Stain.Sit.leak`, `Stain.Sup`, `Stain.all`, `Stain.catalogue`, `Stain.catalogue_eq`, `Stain.isLeak`, `Stain.prem`</sub>
+<sub>rests on: `IsSupport`, `excludesB`, `shrink`, `shrink_isSupport`, `Examples.ShowerStain.Leak`, `Examples.ShowerStain.Prem`, `Examples.ShowerStain.Sit`, `Examples.ShowerStain.Sit.leak`, `Examples.ShowerStain.Sup`, `Examples.ShowerStain.all`, `Examples.ShowerStain.catalogue`, `Examples.ShowerStain.catalogue_eq`, `Examples.ShowerStain.isLeak`, `Examples.ShowerStain.prem`</sub>
 
-<sub>used by: `Stain.excludes_immediate_iff`, `Stain.supports_immediate_iff`, `Stain.withdraw_nextDay`, `Stain.withdraw_visible_survives`</sub>
+<sub>used by: `Examples.ShowerStain.excludes_immediate_iff`, `Examples.ShowerStain.supports_immediate_iff`, `Examples.ShowerStain.withdraw_nextDay`, `Examples.ShowerStain.withdraw_visible_survives`</sub>
 
 ```lean
-theorem Stain.support_nextDay :
-  Stain.Sup Stain.Leak.immediate
-    {p | p ∈ [Stain.Prem.dryNextDay]}
+theorem Examples.ShowerStain.support_nextDay :
+  Examples.ShowerStain.Sup Examples.ShowerStain.Leak.immediate
+    {p | p ∈ [Examples.ShowerStain.Prem.dryNextDay]}
 ```
 
-<sub>`Corpus.Withdrawal.Stain.support_nextDay` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Stain.lean:99`</sub>
+<sub>`Cascade.Withdrawal.Examples.ShowerStain.support_nextDay` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Examples/ShowerStain.lean:99`</sub>
 
-<sub>rests on: `IsSupport`, `excludesB`, `shrink`, `shrink_isSupport`, `Stain.Leak`, `Stain.Prem`, `Stain.Sit`, `Stain.Sit.leak`, `Stain.Sup`, `Stain.all`, `Stain.catalogue`, `Stain.isLeak`, `Stain.prem`</sub>
+<sub>rests on: `IsSupport`, `excludesB`, `shrink`, `shrink_isSupport`, `Examples.ShowerStain.Leak`, `Examples.ShowerStain.Prem`, `Examples.ShowerStain.Sit`, `Examples.ShowerStain.Sit.leak`, `Examples.ShowerStain.Sup`, `Examples.ShowerStain.all`, `Examples.ShowerStain.catalogue`, `Examples.ShowerStain.isLeak`, `Examples.ShowerStain.prem`</sub>
 
-<sub>used by: `Stain.excludes_immediate_iff`, `Stain.supports_immediate_iff`</sub>
+<sub>used by: `Examples.ShowerStain.excludes_immediate_iff`, `Examples.ShowerStain.supports_immediate_iff`</sub>
 
 The three supports are pairwise disjoint. Each is obtained from the adopted deletion filter `Cascade.Support.shrink` run on one listing of the catalogue; `Cascade.Support.shrink_isSupport` certifies its output, and `Cascade.Support.excludesB_iff` ties the listed computation to `Cascade.Support.Excludes`. Which support the filter returns depends on the order of the listing, and one run does not show that others exist.
 
@@ -2014,7 +2021,7 @@ theorem excludesB_iff {M A P : Type} (bs : List M) (prem : P → M → Bool) (q 
 
 <sub>`Cascade.Support.excludesB_iff` · adopted · Cascade 1.0.1 · `Cascade.Support`</sub>
 
-<sub>used by: `Stain.excludes_slow_iff`, `Stain.immediate_excluded`, `Stain.loadOnly_not_excluded`, `Stain.withdraw_nextDay`</sub>
+<sub>used by: `Examples.ShowerStain.excludes_slow_iff`, `Examples.ShowerStain.immediate_excluded`, `Examples.ShowerStain.loadOnly_not_excluded`, `Examples.ShowerStain.withdraw_nextDay`</sub>
 
 ```lean
 theorem shrink_isSupport {M A P : Type} [DecidableEq P] (bs : List M) (prem : P → M → Bool)
@@ -2025,51 +2032,57 @@ theorem shrink_isSupport {M A P : Type} [DecidableEq P] (bs : List M) (prem : P 
 
 <sub>`Cascade.Support.shrink_isSupport` · adopted · Cascade 1.0.1 · `Cascade.Support`</sub>
 
-<sub>used by: `Stain.support_meter`, `Stain.support_nextDay`, `Stain.support_seen`</sub>
+<sub>used by: `Examples.ShowerStain.support_meter`, `Examples.ShowerStain.support_nextDay`, `Examples.ShowerStain.support_seen`</sub>
 
 There are no others. A set of premises excludes an immediate leak exactly when it contains one of the three, so a support, being minimal, is one of the three.
 
 ```lean
-theorem Stain.excludes_immediate_iff (S : Set Stain.Prem) :
-  Stain.Ex Stain.Leak.immediate S ↔
+theorem Examples.ShowerStain.excludes_immediate_iff
+  (S : Set Examples.ShowerStain.Prem) :
+  Examples.ShowerStain.Ex Examples.ShowerStain.Leak.immediate
+      S ↔
     {p |
           p ∈
-            [Stain.Prem.report, Stain.Prem.watched,
-              Stain.Prem.visible]} ⊆
+            [Examples.ShowerStain.Prem.report,
+              Examples.ShowerStain.Prem.watched,
+              Examples.ShowerStain.Prem.visible]} ⊆
         S ∨
       {p |
             p ∈
-              [Stain.Prem.meterDry,
-                Stain.Prem.meterSensitive]} ⊆
+              [Examples.ShowerStain.Prem.meterDry,
+                Examples.ShowerStain.Prem.meterSensitive]} ⊆
           S ∨
-        {p | p ∈ [Stain.Prem.dryNextDay]} ⊆ S
+        {p | p ∈ [Examples.ShowerStain.Prem.dryNextDay]} ⊆ S
 ```
 
-<sub>`Corpus.Withdrawal.Stain.excludes_immediate_iff` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Stain.lean:105`</sub>
+<sub>`Cascade.Withdrawal.Examples.ShowerStain.excludes_immediate_iff` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Examples/ShowerStain.lean:105`</sub>
 
-<sub>rests on: `Excludes`, `Excludes.mono`, `Stain.Ex`, `Stain.Leak`, `Stain.Prem`, `Stain.Sit`, `Stain.Sit.leak`, `Stain.all`, `Stain.catalogue`, `Stain.isLeak`, `Stain.prem`, `Stain.support_meter`, `Stain.support_nextDay`, `Stain.support_seen`</sub>
+<sub>rests on: `Excludes`, `Excludes.mono`, `Examples.ShowerStain.Ex`, `Examples.ShowerStain.Leak`, `Examples.ShowerStain.Prem`, `Examples.ShowerStain.Sit`, `Examples.ShowerStain.Sit.leak`, `Examples.ShowerStain.all`, `Examples.ShowerStain.catalogue`, `Examples.ShowerStain.isLeak`, `Examples.ShowerStain.prem`, `Examples.ShowerStain.support_meter`, `Examples.ShowerStain.support_nextDay`, `Examples.ShowerStain.support_seen`</sub>
 
-<sub>used by: `Stain.supports_immediate_iff`</sub>
+<sub>used by: `Examples.ShowerStain.supports_immediate_iff`</sub>
 
 ```lean
-theorem Stain.supports_immediate_iff (S : Set Stain.Prem) :
-  Stain.Sup Stain.Leak.immediate S ↔
+theorem Examples.ShowerStain.supports_immediate_iff
+  (S : Set Examples.ShowerStain.Prem) :
+  Examples.ShowerStain.Sup Examples.ShowerStain.Leak.immediate
+      S ↔
     S =
         {p |
           p ∈
-            [Stain.Prem.report, Stain.Prem.watched,
-              Stain.Prem.visible]} ∨
+            [Examples.ShowerStain.Prem.report,
+              Examples.ShowerStain.Prem.watched,
+              Examples.ShowerStain.Prem.visible]} ∨
       S =
           {p |
             p ∈
-              [Stain.Prem.meterDry,
-                Stain.Prem.meterSensitive]} ∨
-        S = {p | p ∈ [Stain.Prem.dryNextDay]}
+              [Examples.ShowerStain.Prem.meterDry,
+                Examples.ShowerStain.Prem.meterSensitive]} ∨
+        S = {p | p ∈ [Examples.ShowerStain.Prem.dryNextDay]}
 ```
 
-<sub>`Corpus.Withdrawal.Stain.supports_immediate_iff` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Stain.lean:155`</sub>
+<sub>`Cascade.Withdrawal.Examples.ShowerStain.supports_immediate_iff` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Examples/ShowerStain.lean:155`</sub>
 
-<sub>rests on: `Excludes`, `Stain.Ex`, `Stain.Leak`, `Stain.Prem`, `Stain.Sit`, `Stain.Sit.leak`, `Stain.Sup`, `Stain.all`, `Stain.catalogue`, `Stain.excludes_immediate_iff`, `Stain.isLeak`, `Stain.prem`, `Stain.sup_eq_of_subset`, `Stain.support_meter`, `Stain.support_nextDay`, `Stain.support_seen`</sub>
+<sub>rests on: `Excludes`, `Examples.ShowerStain.Ex`, `Examples.ShowerStain.Leak`, `Examples.ShowerStain.Prem`, `Examples.ShowerStain.Sit`, `Examples.ShowerStain.Sit.leak`, `Examples.ShowerStain.Sup`, `Examples.ShowerStain.all`, `Examples.ShowerStain.catalogue`, `Examples.ShowerStain.excludes_immediate_iff`, `Examples.ShowerStain.isLeak`, `Examples.ShowerStain.prem`, `Examples.ShowerStain.sup_eq_of_subset`, `Examples.ShowerStain.support_meter`, `Examples.ShowerStain.support_nextDay`, `Examples.ShowerStain.support_seen`</sub>
 
 <a id="stain-withdrawals"></a>
 
@@ -2078,55 +2091,58 @@ theorem Stain.supports_immediate_iff (S : Set Stain.Prem) :
 **Withdraw visibility.** Suppose it turns out that moisture in the watched area would not have been visible. The exclusion stands, because the meter support avoids the withdrawal.
 
 ```lean
-theorem Stain.withdraw_visible_survives :
-  Stain.Ex Stain.Leak.immediate
-    ({p | p ∈ Stain.catalogue} \ {Stain.Prem.visible})
+theorem Examples.ShowerStain.withdraw_visible_survives :
+  Examples.ShowerStain.Ex Examples.ShowerStain.Leak.immediate
+    ({p | p ∈ Examples.ShowerStain.catalogue} \
+      {Examples.ShowerStain.Prem.visible})
 ```
 
-<sub>`Corpus.Withdrawal.Stain.withdraw_visible_survives` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Stain.lean:195`</sub>
+<sub>`Cascade.Withdrawal.Examples.ShowerStain.withdraw_visible_survives` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Examples/ShowerStain.lean:195`</sub>
 
-<sub>rests on: `Excludes`, `IsSupport`, `Stain.Ex`, `Stain.Leak`, `Stain.Prem`, `Stain.Sit`, `Stain.Sit.leak`, `Stain.all`, `Stain.catalogue`, `Stain.catalogue_finite`, `Stain.isLeak`, `Stain.prem`, `Stain.support_meter`, `exclusion_survives_iff_finite`</sub>
+<sub>rests on: `Excludes`, `IsSupport`, `Examples.ShowerStain.Ex`, `Examples.ShowerStain.Leak`, `Examples.ShowerStain.Prem`, `Examples.ShowerStain.Sit`, `Examples.ShowerStain.Sit.leak`, `Examples.ShowerStain.all`, `Examples.ShowerStain.catalogue`, `Examples.ShowerStain.catalogue_finite`, `Examples.ShowerStain.isLeak`, `Examples.ShowerStain.prem`, `Examples.ShowerStain.support_meter`, `exclusion_survives_iff_finite`</sub>
 
 By `isSupport_sdiff_iff` the supports left are those that avoid the withdrawn premise: the meter and the next-day check remain supports, and seeing nothing does not. That first ground depended on visibility and is gone as a ground, though the report itself is still on record. The conclusion did not depend on it alone: the meter reading suffices, and so does the next-day check. No premise of the record is essential to this exclusion, since by `Cascade.Support.Essential.mem_support` an essential premise would lie in all three disjoint supports.
 
 **Withdraw one premise from each support.** Withdraw visibility, the meter's sensitivity and the next-day check together. Each alone is inessential. Together they leave no support standing, and the exclusion is lost: an immediate leak, watched, not visible, with an insensitive meter, satisfies what remains. The report of seeing nothing is still on record; what was lost is the conclusion, not the observation.
 
 ```lean
-theorem Stain.withdraw_transversal_dies :
-  ¬Stain.Ex Stain.Leak.immediate
-        ({p | p ∈ Stain.catalogue} \
-          {Stain.Prem.visible, Stain.Prem.meterSensitive,
-            Stain.Prem.dryNextDay}) ∧
-    Stain.Prem.report ∈
-      {p | p ∈ Stain.catalogue} \
-        {Stain.Prem.visible, Stain.Prem.meterSensitive,
-          Stain.Prem.dryNextDay}
+theorem Examples.ShowerStain.withdraw_transversal_dies :
+  ¬Examples.ShowerStain.Ex Examples.ShowerStain.Leak.immediate
+        ({p | p ∈ Examples.ShowerStain.catalogue} \
+          {Examples.ShowerStain.Prem.visible,
+            Examples.ShowerStain.Prem.meterSensitive,
+            Examples.ShowerStain.Prem.dryNextDay}) ∧
+    Examples.ShowerStain.Prem.report ∈
+      {p | p ∈ Examples.ShowerStain.catalogue} \
+        {Examples.ShowerStain.Prem.visible,
+          Examples.ShowerStain.Prem.meterSensitive,
+          Examples.ShowerStain.Prem.dryNextDay}
 ```
 
-<sub>`Corpus.Withdrawal.Stain.withdraw_transversal_dies` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Stain.lean:200`</sub>
+<sub>`Cascade.Withdrawal.Examples.ShowerStain.withdraw_transversal_dies` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Examples/ShowerStain.lean:200`</sub>
 
-<sub>rests on: `Stain.Ex`, `Stain.Leak`, `Stain.Prem`, `Stain.Sit`, `Stain.Sit.leak`, `Stain.all`, `Stain.catalogue`, `Stain.isLeak`, `Stain.prem`</sub>
+<sub>rests on: `Examples.ShowerStain.Ex`, `Examples.ShowerStain.Leak`, `Examples.ShowerStain.Prem`, `Examples.ShowerStain.Sit`, `Examples.ShowerStain.Sit.leak`, `Examples.ShowerStain.all`, `Examples.ShowerStain.catalogue`, `Examples.ShowerStain.isLeak`, `Examples.ShowerStain.prem`</sub>
 
 The withdrawn set meets each of the three supports, as the hitting form `exclusion_dies_iff` requires of any withdrawal that loses the exclusion; the Lean proves the loss directly, from the situation just described. This is the sense in which an inessential premise need not be dispensable: single withdrawals test membership in every support, and a set of premises can meet every support without any one of them doing so.
 
 **What the record never excluded.** A leak that needs weight on the base is compatible with all six premises.
 
 ```lean
-theorem Stain.loadOnly_not_excluded :
-  ¬Stain.Ex Stain.Leak.loadOnly
-      {p | p ∈ Stain.catalogue}
+theorem Examples.ShowerStain.loadOnly_not_excluded :
+  ¬Examples.ShowerStain.Ex Examples.ShowerStain.Leak.loadOnly
+      {p | p ∈ Examples.ShowerStain.catalogue}
 ```
 
-<sub>`Corpus.Withdrawal.Stain.loadOnly_not_excluded` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Stain.lean:209`</sub>
+<sub>`Cascade.Withdrawal.Examples.ShowerStain.loadOnly_not_excluded` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Examples/ShowerStain.lean:209`</sub>
 
-<sub>rests on: `Excludes`, `excludesB`, `excludesB_iff`, `Stain.Ex`, `Stain.Leak`, `Stain.Prem`, `Stain.Sit`, `Stain.Sit.leak`, `Stain.all`, `Stain.catalogue`, `Stain.isLeak`, `Stain.prem`</sub>
+<sub>rests on: `Excludes`, `excludesB`, `excludesB_iff`, `Examples.ShowerStain.Ex`, `Examples.ShowerStain.Leak`, `Examples.ShowerStain.Prem`, `Examples.ShowerStain.Sit`, `Examples.ShowerStain.Sit.leak`, `Examples.ShowerStain.all`, `Examples.ShowerStain.catalogue`, `Examples.ShowerStain.isLeak`, `Examples.ShowerStain.prem`</sub>
 
 > **Limit** (`stain-load-only-open`)
 >
 > The whole record does not exclude a leak that appears only under load, so no withdrawal bears on it; only a further observation could.
 > Withdrawal only enlarges what is admitted. Discriminating between no leak and a leak under load needs a new premise, such as a comparable test with weight on the base, and adding premises is outside this treatment.
 >
-> Shown by: `Stain.loadOnly_not_excluded`
+> Shown by: `Examples.ShowerStain.loadOnly_not_excluded`
 
 **Some answer, and this answer.** Let the buyer ask for one explanation that can be crossed off. Crossing off l is acceptable in a situation whose leak is not l, so a premise set warrants "cross off l" exactly when it excludes l.
 
@@ -2134,70 +2150,77 @@ theorem Stain.loadOnly_not_excluded :
 def crossOff : Sit → Leak → Prop := fun m l => m.leak ≠ l
 ```
 
-<sub>`Corpus.Withdrawal.Stain.crossOff` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Corpus/Withdrawal/Stain.lean:218`</sub>
+<sub>`Cascade.Withdrawal.Examples.ShowerStain.crossOff` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Withdrawal/Examples/ShowerStain.lean:218`</sub>
 
-<sub>rests on: `Stain.Leak`, `Stain.Sit`, `Stain.Sit.leak`</sub>
+<sub>rests on: `Examples.ShowerStain.Leak`, `Examples.ShowerStain.Sit`, `Examples.ShowerStain.Sit.leak`</sub>
 
-<sub>used by: `Stain.crossOff_iff`, `Stain.withdraw_nextDay`</sub>
+<sub>used by: `Examples.ShowerStain.crossOff_iff`, `Examples.ShowerStain.withdraw_nextDay`</sub>
 
 ```lean
-theorem Stain.crossOff_iff (l : Stain.Leak)
-  (S : Set Stain.Prem) :
-  Warrants Stain.crossOff {m | m ∈ Stain.all}
-      (fun p m => Stain.prem p m = true) l S ↔
-    Stain.Ex l S
+theorem Examples.ShowerStain.crossOff_iff
+  (l : Examples.ShowerStain.Leak)
+  (S : Set Examples.ShowerStain.Prem) :
+  Warrants Examples.ShowerStain.crossOff
+      {m | m ∈ Examples.ShowerStain.all}
+      (fun p m => Examples.ShowerStain.prem p m = true) l S ↔
+    Examples.ShowerStain.Ex l S
 ```
 
-<sub>`Corpus.Withdrawal.Stain.crossOff_iff` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Stain.lean:221`</sub>
+<sub>`Cascade.Withdrawal.Examples.ShowerStain.crossOff_iff` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Examples/ShowerStain.lean:221`</sub>
 
-<sub>rests on: `fam`, `Stain.Ex`, `Stain.Leak`, `Stain.Prem`, `Stain.Sit`, `Stain.Sit.leak`, `Stain.all`, `Stain.crossOff`, `Stain.isLeak`, `Stain.prem`, `Warrants`</sub>
+<sub>rests on: `fam`, `Examples.ShowerStain.Ex`, `Examples.ShowerStain.Leak`, `Examples.ShowerStain.Prem`, `Examples.ShowerStain.Sit`, `Examples.ShowerStain.Sit.leak`, `Examples.ShowerStain.all`, `Examples.ShowerStain.crossOff`, `Examples.ShowerStain.isLeak`, `Examples.ShowerStain.prem`, `Warrants`</sub>
 
-<sub>used by: `Stain.withdraw_nextDay`</sub>
+<sub>used by: `Examples.ShowerStain.withdraw_nextDay`</sub>
 
 The whole record warrants crossing off an immediate leak and crossing off a slow one. Withdraw the next-day check. The slow leak is no longer excluded; the immediate leak still is, through the meter; the demand stays resolved.
 
 ```lean
-theorem Stain.withdraw_nextDay :
-  Stain.Ex Stain.Leak.slow
-      {p | p ∈ Stain.catalogue} ∧
-    ¬Stain.Ex Stain.Leak.slow
-          ({p | p ∈ Stain.catalogue} \
-            {Stain.Prem.dryNextDay}) ∧
-      Stain.Ex Stain.Leak.immediate
-          ({p | p ∈ Stain.catalogue} \
-            {Stain.Prem.dryNextDay}) ∧
-        {p | p ∈ Stain.catalogue} \ {Stain.Prem.dryNextDay} ∈
-          Resolving Stain.crossOff
-            {m | m ∈ Stain.all} fun p m => Stain.prem p m = true
+theorem Examples.ShowerStain.withdraw_nextDay :
+  Examples.ShowerStain.Ex Examples.ShowerStain.Leak.slow
+      {p | p ∈ Examples.ShowerStain.catalogue} ∧
+    ¬Examples.ShowerStain.Ex Examples.ShowerStain.Leak.slow
+          ({p | p ∈ Examples.ShowerStain.catalogue} \
+            {Examples.ShowerStain.Prem.dryNextDay}) ∧
+      Examples.ShowerStain.Ex
+          Examples.ShowerStain.Leak.immediate
+          ({p | p ∈ Examples.ShowerStain.catalogue} \
+            {Examples.ShowerStain.Prem.dryNextDay}) ∧
+        {p | p ∈ Examples.ShowerStain.catalogue} \
+            {Examples.ShowerStain.Prem.dryNextDay} ∈
+          Resolving Examples.ShowerStain.crossOff
+            {m | m ∈ Examples.ShowerStain.all} fun p m =>
+            Examples.ShowerStain.prem p m = true
 ```
 
-<sub>`Corpus.Withdrawal.Stain.withdraw_nextDay` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Stain.lean:227`</sub>
+<sub>`Cascade.Withdrawal.Examples.ShowerStain.withdraw_nextDay` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Examples/ShowerStain.lean:227`</sub>
 
-<sub>rests on: `Excludes`, `IsSupport`, `excludesB`, `excludesB_iff`, `Resolving`, `Stain.Ex`, `Stain.Leak`, `Stain.Prem`, `Stain.Sit`, `Stain.Sit.leak`, `Stain.all`, `Stain.catalogue`, `Stain.catalogue_finite`, `Stain.crossOff`, `Stain.crossOff_iff`, `Stain.isLeak`, `Stain.prem`, `Stain.support_meter`, `Warrants`, `exclusion_survives_iff_finite`</sub>
+<sub>rests on: `Excludes`, `IsSupport`, `excludesB`, `excludesB_iff`, `Examples.ShowerStain.Ex`, `Examples.ShowerStain.Leak`, `Examples.ShowerStain.Prem`, `Examples.ShowerStain.Sit`, `Examples.ShowerStain.Sit.leak`, `Examples.ShowerStain.all`, `Examples.ShowerStain.catalogue`, `Examples.ShowerStain.catalogue_finite`, `Examples.ShowerStain.crossOff`, `Examples.ShowerStain.crossOff_iff`, `Examples.ShowerStain.isLeak`, `Examples.ShowerStain.prem`, `Examples.ShowerStain.support_meter`, `Resolving`, `Warrants`, `exclusion_survives_iff_finite`</sub>
 
 The first two parts of `Stain.withdraw_nextDay` say that the next-day check is essential to the exclusion of a slow leak. It is in fact the whole of that exclusion: a set of premises excludes a slow leak exactly when it contains the next-day check, which is therefore its only support.
 
 ```lean
-theorem Stain.excludes_slow_iff (S : Set Stain.Prem) :
-  Stain.Ex Stain.Leak.slow S ↔
-    Stain.Prem.dryNextDay ∈ S
+theorem Examples.ShowerStain.excludes_slow_iff
+  (S : Set Examples.ShowerStain.Prem) :
+  Examples.ShowerStain.Ex Examples.ShowerStain.Leak.slow S ↔
+    Examples.ShowerStain.Prem.dryNextDay ∈ S
 ```
 
-<sub>`Corpus.Withdrawal.Stain.excludes_slow_iff` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Stain.lean:171`</sub>
+<sub>`Cascade.Withdrawal.Examples.ShowerStain.excludes_slow_iff` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Examples/ShowerStain.lean:171`</sub>
 
-<sub>rests on: `Excludes`, `Excludes.mono`, `excludesB`, `excludesB_iff`, `Stain.Ex`, `Stain.Leak`, `Stain.Prem`, `Stain.Sit`, `Stain.Sit.leak`, `Stain.all`, `Stain.isLeak`, `Stain.prem`</sub>
+<sub>rests on: `Excludes`, `Excludes.mono`, `excludesB`, `excludesB_iff`, `Examples.ShowerStain.Ex`, `Examples.ShowerStain.Leak`, `Examples.ShowerStain.Prem`, `Examples.ShowerStain.Sit`, `Examples.ShowerStain.Sit.leak`, `Examples.ShowerStain.all`, `Examples.ShowerStain.isLeak`, `Examples.ShowerStain.prem`</sub>
 
-<sub>used by: `Stain.supports_slow_iff`</sub>
+<sub>used by: `Examples.ShowerStain.supports_slow_iff`</sub>
 
 ```lean
-theorem Stain.supports_slow_iff (S : Set Stain.Prem) :
-  Stain.Sup Stain.Leak.slow S ↔
-    S = {p | p ∈ [Stain.Prem.dryNextDay]}
+theorem Examples.ShowerStain.supports_slow_iff
+  (S : Set Examples.ShowerStain.Prem) :
+  Examples.ShowerStain.Sup Examples.ShowerStain.Leak.slow S ↔
+    S = {p | p ∈ [Examples.ShowerStain.Prem.dryNextDay]}
 ```
 
-<sub>`Corpus.Withdrawal.Stain.supports_slow_iff` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Stain.lean:182`</sub>
+<sub>`Cascade.Withdrawal.Examples.ShowerStain.supports_slow_iff` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Examples/ShowerStain.lean:182`</sub>
 
-<sub>rests on: `Excludes`, `Stain.Ex`, `Stain.Leak`, `Stain.Prem`, `Stain.Sit`, `Stain.Sit.leak`, `Stain.Sup`, `Stain.all`, `Stain.catalogue`, `Stain.excludes_slow_iff`, `Stain.isLeak`, `Stain.prem`, `Stain.sup_eq_of_subset`</sub>
+<sub>rests on: `Excludes`, `Examples.ShowerStain.Ex`, `Examples.ShowerStain.Leak`, `Examples.ShowerStain.Prem`, `Examples.ShowerStain.Sit`, `Examples.ShowerStain.Sit.leak`, `Examples.ShowerStain.Sup`, `Examples.ShowerStain.all`, `Examples.ShowerStain.catalogue`, `Examples.ShowerStain.excludes_slow_iff`, `Examples.ShowerStain.isLeak`, `Examples.ShowerStain.prem`, `Examples.ShowerStain.sup_eq_of_subset`</sub>
 
  A buyer who had been told "a slow leak is ruled out" has lost that answer; a buyer who wanted only something ruled out has not.
 
@@ -2206,9 +2229,9 @@ theorem Stain.supports_slow_iff (S : Set Stain.Prem) :
 > By hand: "no leak" is never excluded, nor is a load-only leak, and the slow leak's only support is {dryNextDay}, itself one of the three supports of the immediate exclusion. So the minimal resolving sets of the cross-off demand are those three supports, and they do not show that {dryNextDay} alone carried the second response. After the three-premise withdrawal above no explanation is excluded and the demand is no longer resolved.
 > The situation with no leak, watched, visible, with a sensitive meter satisfies all six premises, which also shows the catalogue consistent. Neither statement is in Lean.
 >
-> Rests on: `Stain.excludes_immediate_iff`, `Stain.excludes_slow_iff`, `Stain.crossOff_iff`, `Stain.withdraw_transversal_dies`, `Stain.loadOnly_not_excluded`
+> Rests on: `Examples.ShowerStain.excludes_immediate_iff`, `Examples.ShowerStain.excludes_slow_iff`, `Examples.ShowerStain.crossOff_iff`, `Examples.ShowerStain.withdraw_transversal_dies`, `Examples.ShowerStain.loadOnly_not_excluded`
 >
-> Settled in part by: `Stain.supports_slow_iff`
+> Settled in part by: `Examples.ShowerStain.supports_slow_iff`
 >
 > Inherited from: zbfs7jg6
 

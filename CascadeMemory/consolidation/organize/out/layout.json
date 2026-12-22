@@ -1,0 +1,37 @@
+{
+ "declarations": {},
+ "inputs": {
+  "dump": "/home/user/wt/reorg/.work/consolidation/relocate/dump",
+  "dump_checkout": null,
+  "dump_schema": "CASCADE-CONSOLIDATION-DUMP-2",
+  "overrides_sha256": "94efdad7c97ae81b94bf0f78aa8e3294925f756a1578bc241ea11eccc2466a7f",
+  "plan": "/home/user/wt/org/plan.json",
+  "plan_sha256": "9f58dfd1be79c07dad67998b28d919487f0a5960110a6614237dda7a0859220c",
+  "tool": "142427cc4f72be45591611d021d45e8a118d98c3aabe09edcb9aa6873b725632"
+ },
+ "module_prefixes": {},
+ "modules": {},
+ "namespaces": {},
+ "schema": "CE38-ORGANIZATION-LAYOUT-0",
+ "to_layout": {
+  "compiled": {
+   "CascadeMemory/Inherited": ".",
+   "CascadeMemory/Pinned": "CascadeMemory",
+   "CascadeMemory/Tooling": "."
+  },
+  "exclude": [
+   "Controls",
+   "History",
+   "Inherited",
+   "Pinned",
+   "Tooling",
+   "bridges",
+   "consolidation",
+   "recovery",
+   "subjects",
+   "tools"
+  ],
+  "module_root": ".",
+  "tree_root": "CascadeMemory"
+ }
+}

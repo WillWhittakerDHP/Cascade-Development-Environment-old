@@ -83,7 +83,7 @@ Notes on the table:
   earlier CE-38 engineer.
 - **Build output on five branches.** The commits on `lab/eng-ce36-{s2,s2c,cand-1,addendum,closing}` carry
   `graph0.txt` … `graphN.txt` at the repository root. These are build output: elaborating
-  `Successor/Atlas/lean/1.0.1/BuildIndex.lean` writes them (§4). They are small, and this session cannot remove
+  `Atlas/lean/1.0.1/BuildIndex.lean` writes them (§4; now `History/Atlas/lean/1.0.1/BuildIndex.lean`). They are small, and this session cannot remove
   them.
 - **How retirements were done.** Each workspace was rechecked (`workspace_status`, remote head) immediately
   before it was retired. Its files stay under `workspaces/.retired`.
@@ -154,7 +154,9 @@ files: 19 ok, 1 failed. Verified by reading their `STATUS.json` files.
   writes `W/graph{n}.txt` (lines 91, 94) and fails where the build's working directory has no `W/`, as in the
   local build. #472 counted 774 modules compiling on the server, one more than here; this is probably that
   module, but the server side was not checked. **CE-38 decision for the lead:** exclude it as tooling, or declare
-  it, so that it neither fails nor writes files into a checkout.
+  it, so that it neither fails nor writes files into a checkout. **Decided (CE-38):** set aside as history by the
+  first reorganization batch (ledger `9e0b733554c9b783`): it is `History/Atlas/lean/1.0.1/BuildIndex.lean`, outside
+  the tree, neither compiled nor read.
 - **Inherited A001 pins.** `Inherited/A001/LiftAlgebra.lean` and `RegionRoute.lean` compile on the adopted 1.0.1
   build: all six `Inherited` files are ok in the maintained build. They fail only on the unadopted candidate
   (Cascade#5). They stay pinned unchanged. Their candidate failure is an item for the candidate edition (#481,
@@ -164,7 +166,7 @@ files: 19 ok, 1 failed. Verified by reading their `STATUS.json` files.
 
 - **History and controls.** `negative_controls.json` holds 4 controls and 2 history entries: Gen 9 `Cascade.lean`
   and `B007Bridge.lean`.
-- **Pinned sources.** `Successor/Pinned/BookIIIPreparation/` holds 10 pinned Book III sources (`PIN.json`). These
+- **Pinned sources.** `Pinned/BookIIIPreparation/` holds 10 pinned Book III sources (`PIN.json`, beside them since CE-38). These
   are the imports of 7 files that reached outside the population. The tools leave `Pinned/` alone.
 - **Inherited sources.** `Inherited/` holds the inherited sources of the maintained subjects (§4 for A001).
 - **Removed transfer copy.** `COMMISSIONS/B3-A10/histories/Transfer.lean` and `TransferAccounts.lean` were

@@ -43,7 +43,7 @@ One verdict line ends every run, and the exit status is the verdict's:
                     not be looked for, or a result could not be refreshed
     blocked    12   a family needs a merge the engine cannot carry out and no ledger has settled it, or every
                     merge the engine would plan was already tried on this same tree and taken back
-    stopped    13   a failed check (a negative control compiles or is not in the tree, a verification failed, a
+    stopped    13   a failed check (a negative control compiles or is nowhere, a verification failed, a
                     file that compiled fails, a deleted name is still there), an error of the routine itself, no
                     progress, or --max-rounds: the checkpoint says what was kept and what was rolled back, and
                     the message gives the command that continues
@@ -573,16 +573,132 @@ def behind_history(T, states, history):
     return failed, {rel for rel in T.g if only_behind(rel)}
 
 
-def coverage(T, affected, identity):
+def set_aside_path(name):
+    """Where a control or a history file named in `negative_controls.json` lies when it is neither a file of the
+    tree's graph nor a maintained file: set aside in the repository (`CascadeMemory/Controls/`, `History/`), or
+    under the tree root in a directory its layout excludes.  None when it is not there at all."""
+    for path in (tree.ROOT / name, tree.REPO / name, tree.REPO / (tree.TREE_PREFIX + name)):
+        if path.is_file():
+            return path
+    return None
+
+
+CONTROLS_BUILD = DATA / "controls-build"
+
+
+def set_aside_digest():
+    """The controls and history `negative_controls.json` names, by content, wherever they lie: a result that
+    judged a control set apart outside the tree rests on its text."""
+    listed, _, history = controls()
+    out = {}
+    for name in sorted(set(listed) | set(history)):
+        path = set_aside_path(name)
+        out[name] = tree.file_sha(path) if path else None
+    return tree.digest_obj(out)
+
+
+def set_aside_controls(T, states, names, identity, build=True):
+    """Judge the negative controls kept outside the tree (`CascadeMemory/Controls/`): each is compiled on its own,
+    outside the population (no dump reads it, no family holds it), against the tree's build, the maintained
+    files' build and the foundation, and must fail with its recorded error.  The result is kept by the file's
+    text, the oleans it imports and the foundation; without `build` a kept result is used and anything else is
+    not judged.  A control whose tree imports are not built and current here cannot be judged: it is `not_read`,
+    and that is never clean.  Returns name -> {"state", "errors"} (state: ok, failed or a reason it was not read)."""
+    by_module = {tree.module_of(rel): rel for rel in T.g}
+    old = tree.read_json(CONTROLS_BUILD / "STATUS.json")
+    out, new = {}, dict(old)
+    setup = None
+    for name in sorted(names):
+        path = set_aside_path(name)
+        text = path.read_text(encoding="utf-8")
+        imports = [n for _, _, n in tree.import_spans(text)]
+        mine = [by_module[n] for n in imports if n in by_module]
+        bad = [rel for rel in mine if states.get(rel) != "ok"]
+        if bad:
+            out[name] = {"state": "imports not built and current here: " + ", ".join(
+                f"{rel} ({states.get(rel, 'missing')})" for rel in bad[:3])}
+            continue
+        olean_digests = []
+        for n in imports:
+            if n in by_module:
+                olean_digests.append([n, tree.file_sha(tree.olean_of(tree.ROOT, tree.OUT, by_module[n]))])
+            else:
+                o = finder_build() / (pathlib.PurePosixPath(*tree.name_parts(n)).as_posix() + ".olean")
+                olean_digests.append([n, tree.file_sha(o) if o.is_file() else None])
+        key = tree.digest_obj([identity, tree.digest(text), olean_digests, tree.file_sha(__file__)])
+        prev = old.get(name)
+        if prev and prev.get("key") == key:
+            out[name] = prev
+            continue
+        if not build:
+            out[name] = {"state": "not compiled here (--no-build) and no kept result for its present inputs"}
+            continue
+        if setup is None:
+            try:
+                env, paths, _, _ = tree.lean_env()
+            except (SystemExit, Exception) as exc:              # (no Lean here: said, and never clean)
+                setup = ("none", str(exc)[:200])
+            else:
+                env = dict(env)
+                import finder
+                env["LEAN_PATH"] = os.pathsep.join([*map(str, finder.search_dirs()), *map(str, paths)])
+                setup = ("lean", env)
+        if setup[0] == "none":
+            out[name] = {"state": "no Lean environment here: " + setup[1]}
+            continue
+        try:
+            p = subprocess.run(["lean", "--json", str(path)], env=setup[1], capture_output=True, text=True, cwd=tree.REPO)
+        except OSError as exc:
+            out[name] = {"state": f"Lean could not be run here: {exc}"[:200]}
+            continue
+        errors = []
+        for line in (p.stdout + p.stderr).splitlines():
+            try:
+                m = json.loads(line)
+            except ValueError:
+                if line.strip() and p.returncode:
+                    errors.append({"data": line[:2000]})
+                continue
+            if isinstance(m, dict) and m.get("severity") == "error":
+                errors.append({"data": str(m.get("data", ""))[:2000], "pos": m.get("pos")})
+        row = {"key": key, "state": "ok" if p.returncode == 0 and not errors else "failed", "errors": errors[:8]}
+        out[name] = new[name] = row
+    if new != old:
+        CONTROLS_BUILD.mkdir(parents=True, exist_ok=True)
+        tree.write_json(CONTROLS_BUILD / "STATUS.json", new)
+    return out
+
+
+def finder_build():
+    import finder
+    return finder.MAINTAINED_BUILD
+
+
+def coverage(T, affected, identity, build=True):
     states, rows, receipt, current = row_states(T, identity)
     listed, _, history = controls()
     known = {declared_as(rel) for rel in T.g} | set(maintained_files())     # what a declaration may name
     out = {"counts": collections.Counter(), "failed": [], "blocked": [], "stale": [], "missing": [], "cycle": [],
            "negative_controls": {"listed_here": 0, "failed_as_expected": [], "compiled": [], "failed_otherwise": [],
-                                 "not_read": [], "not_in_tree": sorted(set(listed) - known)},
+                                 "not_read": [], "set_aside": [],
+                                 "not_in_tree": sorted(n for n in set(listed) - known if not set_aside_path(n))},
            "excluded_history": {"listed_here": 0, "failed": [], "blocked_only_behind_them": [], "now_compile": [],
-                                "not_in_tree": [], "compared": False}}
+                                "set_aside": [], "not_in_tree": [], "compared": False}}
     nc, ex = out["negative_controls"], out["excluded_history"]
+    # controls kept outside the tree (CascadeMemory/Controls/) are compiled on their own and judged like any control
+    apart = sorted(n for n in set(listed) - known if set_aside_path(n))
+    for name, row in set_aside_controls(T, states, apart, identity, build).items():
+        nc["listed_here"] += 1
+        nc["set_aside"].append(name)
+        errors = " ".join(str(e.get("data", "")) for e in row.get("errors") or [])
+        if row["state"] == "ok":
+            nc["compiled"].append(name)
+        elif row["state"] == "failed" and listed[name]["expected_error"] and listed[name]["expected_error"] in errors:
+            nc["failed_as_expected"].append(name)
+        elif row["state"] == "failed":
+            nc["failed_otherwise"].append({"file": name, "expected": listed[name]["expected_error"], "got": errors[:300]})
+        else:
+            nc["not_read"].append({"file": name, "state": row["state"]})
     hist_failed, hist_blocked = behind_history(T, states, history)
     for rel in sorted(affected):
         state, row = states.get(rel, "missing"), rows.get(rel) or {}
@@ -618,7 +734,10 @@ def coverage(T, affected, identity):
             out["blocked"].append({"file": rel, "blocked_by": row.get("blocked_by")})
         elif state in ("stale", "missing", "cycle"):
             out[state].append(rel)
-    ex["not_in_tree"] = sorted(set(history) - known)
+    # declared history kept outside the tree (CascadeMemory/History/) is excluded as it is: present, not compiled,
+    # not compared.  Only history that is nowhere is said to be missing.
+    ex["set_aside"] = sorted(n for n in set(history) - known if set_aside_path(n))
+    ex["not_in_tree"] = sorted(n for n in set(history) - known if not set_aside_path(n))
     out["counts"] = dict(sorted(out["counts"].items()))
     compiled = sum(1 for rel in T.files if states.get(rel) == "ok")
     built = sum(1 for rel in T.files if states.get(rel) in ("ok", "failed", "blocked", "cycle"))
@@ -640,6 +759,10 @@ def maintained_coverage(T, states):
     bridge could not be compiled, which is said and is not held against it."""
     import finder
     listed, _, history = controls()
+    # a maintained file is looked up by its path in the repository; negative_controls.json may name it by its path
+    # under the tree root (in the destination layout the maintained directories lie under it)
+    listed = {**{tree.TREE_PREFIX + k: v for k, v in listed.items()}, **listed}
+    history = {**{tree.TREE_PREFIX + k: v for k, v in history.items()}, **history}
     units = {row.get("file"): row for row in (tree.read_json(DATA / "dump" / "INDEX.json").get("units") or {}).values()
              if row.get("tier") == "maintained"}
     built = tree.read_json(finder.MAINTAINED_BUILD / "STATUS.json")
@@ -976,7 +1099,7 @@ def survey(T, seeds, whole, opts, identity, build=True, carried=None):
         affected = set(T.g) if whole else T.closure(core | added)
         if build:
             ensure(seeds, whole, opts, identity, steps, added)
-        cov, states, rows, receipt, current = coverage(T, affected, identity)
+        cov, states, rows, receipt, current = coverage(T, affected, identity, build)
         if lookup is None and not cov["compared_with"]["partial"]:
             lookup = {"made": False, "asked": False, "why": "every tree file is built here and compared"}
         if lookup is None:
@@ -1023,7 +1146,12 @@ def survey(T, seeds, whole, opts, identity, build=True, carried=None):
                          "by_standing": dict(by_where),
                          "unsettled": [f for f in fams if f["where"] in ("blocked", "waits")],
                          "leads_to_read": by_where.get("lead", 0)},
-            "merges": merges, "would_rewrite": sorted(tree.TREE_PREFIX + rel for rel in T.dependents(set(units))),
+            "merges": merges,
+            # copies whose proofs rest on significantly different constants from their survivors' (migrate.py,
+            # LEAD_MIN_DIFFERENT and LEAD_DISTANCE): independent arguments possibly worth keeping, not blockers
+            "proof_leads": [dict(dl["proof_lead"], file=tree.TREE_PREFIX + rel, delete=dl["old"], survivor=dl["new"])
+                            for rel, dels in sorted(units.items()) for dl in dels if dl.get("proof_lead")],
+            "would_rewrite": sorted(tree.TREE_PREFIX + rel for rel in T.dependents(set(units))),
             "plan_digest": tree.digest_obj(sorted((m["file"], m["delete"], m["survivor"]) for m in merges)),
             "states": states, "rows_ok": sorted(rel for rel in affected if states.get(rel) == "ok")}
 
@@ -1050,6 +1178,9 @@ def judge(sv, identity_problem=None):
     for key, text in (("stale", "have a stale result"), ("missing", "have no result")):
         if counts.get(key):
             unread.append(f"{counts[key]} file(s) {text}")
+    if nc.get("not_read"):
+        unread.append(f"{len(nc['not_read'])} negative control(s) could not be judged here: "
+                      + ", ".join(r["file"] for r in nc["not_read"][:4]))
     if cov.get("not_read_by_finder"):
         unread.append(f"{len(cov['not_read_by_finder'])} compiled file(s) the finder could not read, so their "
                       "declarations are in no family and compared with nothing")
@@ -1148,7 +1279,7 @@ def inputs_of(T, affected, identity, widen=True):
     that cut the index, everything that decides how the files are read, and the stored index that was asked
     about copies outside the set (or that it was not asked)."""
     return tree.digest_obj({"files": T.hashes(affected), "foundation": identity["build_id"], "tools": tool_digest(),
-                            "controls": controls()[1], "ledgers": dir_digest(LEDGER),
+                            "controls": controls()[1], "set_aside": set_aside_digest(), "ledgers": dir_digest(LEDGER),
                             "dump": dump_digest(), "maintained": maintained_digest(), "lists": side_digest(),
                             "settings": {"tree_root": tree.TREE_PREFIX, "pinned": list(tree.PINNED)},
                             "lookup": index_sha(identity) if widen else "not asked"})
@@ -1277,8 +1408,8 @@ def text_report(doc):
         for rel in nc["compiled"][:SHOWN]:
             L.append(f"  FAILED CHECK: negative control {rel} compiles; it is recorded as a file that must fail")
         for rel in nc.get("not_in_tree", [])[:SHOWN]:
-            L.append(f"  FAILED CHECK: negative control {rel} is recorded and is neither in the tree nor a maintained "
-                     "file (renamed or removed?): restore it, or correct negative_controls.json")
+            L.append(f"  FAILED CHECK: negative control {rel} is recorded and is neither in the tree, a maintained "
+                     "file nor set apart (Controls/): renamed or removed?  Restore it, or correct negative_controls.json")
         L += rows(nc["not_read"], lambda r: f"negative control {r['file']} could not be judged: its result is {r['state']}", 1)
         L += rows(cov.get("not_read_by_finder") or [],
                   lambda r: f"not read by the finder: {r['file']} ({r['unit']})" + (f": {cut(r['error'], 60)}" if r["error"] else ""), 1)
@@ -1301,6 +1432,13 @@ def text_report(doc):
         else:
             L.append("Supported merges: none" + (" that has not been tried" if sv.get("tried") else "")
                      + ".  `apply` would change no file.")
+        if sv.get("proof_leads"):
+            L.append(f"Proof leads: {len(sv['proof_leads'])} copy(ies) whose proof rests on significantly different "
+                     "constants from the survivor's.  Each may be an independent argument worth keeping (a theorem "
+                     "beside the survivor, or a note); the merge does not wait for it:")
+            L += rows(sv["proof_leads"], lambda m: f"{m['delete']} -> {m['survivor']}: distance {m['distance']}; only the "
+                      f"copy uses {', '.join(m['only_copy'][:3]) or 'nothing else'}; only the survivor uses "
+                      f"{', '.join(m['only_survivor'][:3]) or 'nothing else'}", SHOWN)
         tried = sv.get("tried") or []
         if tried:
             L.append(f"Tried and taken back: {len(tried)} merge(s) the engine would plan again are NOT counted as "
@@ -1402,8 +1540,11 @@ def history_lines(ex):
     if ex["now_compile"]:
         L.append(f"  NOTICE: {len(ex['now_compile'])} declared history file(s) now compile and are compared like any "
                  "file; remove the exclusion: " + some(ex["now_compile"], 2))
+    if ex.get("set_aside"):
+        L.append(f"  Excluded as declared history, kept apart outside the tree, NOT COMPILED OR COMPARED "
+                 f"({len(ex['set_aside'])}): " + some(ex["set_aside"], 2))
     if ex["not_in_tree"]:
-        L.append(f"  declared history that is neither in the tree nor a maintained file ({len(ex['not_in_tree'])}): "
+        L.append(f"  declared history that is nowhere in the repository ({len(ex['not_in_tree'])}): "
                  + some(ex["not_in_tree"], 2))
     return L
 
@@ -1460,6 +1601,16 @@ def cmd_plan(a):
 
 
 # -- apply: the working revision, its checkpoint, the rounds
+
+def edits_committed():
+    """Whether the label's kept edits are committed, as git says it: True when the tree and the ledgers are clean,
+    False when anything under them is uncommitted, None where no repository speaks for the tree (a Lab job) or git
+    cannot say.  The checkpoint records that rounds were kept, not whether someone has committed them since."""
+    try:
+        g = git_state()
+    except Halt:
+        return None
+    return None if g is None else not g["dirty"]
 
 def git_state():
     """None where git does not speak for the tree (no repository holds it, as in a Lab job, or the repository
@@ -2155,7 +2306,12 @@ def cmd_apply(a):
         state.update(status=halt.verdict, stop={"reason": halt.reason, "at": now()})
         cp.save(state)
         halt.lines.append(f"  Kept: {len(kept)} verified round(s), {len(state['deleted'])} declaration(s) deleted.  "
-                          + ("Their edits are in the working tree, uncommitted; nothing else of this label is."
+                          + (("Their edits are committed; nothing else of this label is in the tree."
+                              if edits_committed() else
+                              "Their edits are in the working tree, uncommitted; nothing else of this label is."
+                              if edits_committed() is False else
+                              "Their edits are in the working tree (no repository here says whether they are "
+                              "committed); nothing else of this label is.")
                              if kept else "The tree holds no edit of this label.")
                           + f"  Checkpoint: {shown(cp.path)}")
         if not any("--resume" in ln for ln in halt.lines):
@@ -2227,8 +2383,12 @@ def cmd_apply(a):
     if kept and refreshed is None and len(state["deleted"]) > state.get("refreshed_deleted", 0):
         lines += not_refreshed_lines(a, state, command=not any("--whole-tree" in ln for ln in more))
     if kept:
-        lines.append(f"The edits of label {a.label} are in the working tree, uncommitted and unpublished: review them, "
-                     "then commit them with their ledgers.")
+        committed = edits_committed()
+        lines.append(f"The edits of label {a.label} are committed, not published." if committed else
+                     f"The edits of label {a.label} are in the working tree, uncommitted and unpublished: review them, "
+                     "then commit them with their ledgers." if committed is False else
+                     f"The edits of label {a.label} are in the working tree and unpublished (no repository here says "
+                     "whether they are committed): review them, then commit them with their ledgers.")
         lines += rewritten_lines(state)
         doc.update(index_refreshed=refreshed is not None, rewritten_files=rewritten_files(state)[0])
     state.update(status=verdict, refresh=refreshed, stop=None)
@@ -2390,6 +2550,20 @@ def one_round(a, cp, state, T, sv, identity, whole):
         raise Halt("stopped", f"round {n}: {len(unaccounted)} declaration(s) disappeared that no merge of the round "
                    "accounts for", ["  " + f"{nm} ({f})" for f, nm in unaccounted[:8]]
                    + ["  The survivors may all compile unchanged; an unaccounted deletion is refused all the same."])
+    # the merges under σ (repair C): each deleted copy maps to its survivor, generated children follow their parents,
+    # and the comparison engine certifies the dumps before and after under that σ.  A digest check cannot see a
+    # reference that now reaches a different constant of the same structure (a shadowing alias, a substituted
+    # survivor); σ can: under it the reference should reach σ of what it reached before.
+    stage("certifying the round's merges under σ (compare.py)")
+    history = {row.get("module") for row in (tree.read_json(rdir / "dump-before" / "INDEX.json").get("units") or {}).values()
+               if row.get("file") in declared or (row.get("file") or "").removeprefix(tree.TREE_PREFIX) in declared}
+    cert = migrate.certify(rdir / "dump-before", DATA / "dump", ledger, skip_modules=history - {None})
+    tree.write_json(rdir / "certificate.json", cert)
+    if not cert["certified"]:
+        raise Halt("stopped", f"round {n}: the comparison under σ does not certify the round's merges "
+                   f"({cert.get('problem_count', 0)} problem(s))",
+                   ["  " + k + ": " + ", ".join(v[:4]) for k, v in list(cert["problems"].items())[:6]]
+                   + [f"  certificate: {shown(rdir / 'certificate.json')}"])
     # it stays: keep what is needed to undo it, record it, and say who authorized it
     changed = sorted(rel for rel in pre_hashes if rel in now_hashes and now_hashes[rel] != pre_hashes[rel])
     removed = sorted(rel for rel in pre_hashes if rel not in now_hashes)
@@ -2404,7 +2578,10 @@ def one_round(a, cp, state, T, sv, identity, whole):
                                       "every file read before, and every file the round could rewrite, is read after",
                                       "every negative control still fails as recorded",
                                       "no pinned file and no file beyond the round's reach changed",
-                                      "every deleted name is gone"]}
+                                      "every deleted name is gone",
+                                      "every declaration read before is read after or is a deletion of the ledger",
+                                      "compare.py under σ: survivors M0/M1, deletions merges of the ledger"],
+                           "certificate": {"classes": cert["classes"], "key": cert.get("key")}}
     ledger_path.write_text(json.dumps(ledger, indent=1, sort_keys=True) + "\n", encoding="utf-8")
     state["rounds"].append({"n": n, "label": label, "status": "completed",
                             "circumstances": state["in_progress"]["circumstances"], "declarations_deleted": len(deleted),

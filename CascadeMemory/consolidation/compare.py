@@ -59,6 +59,30 @@ STANDARD_AXIOMS = ("propext", "Classical.choice", "Quot.sound")
 LEVELS = ("patch", "minor", "major")
 DEF_KINDS = ("definition", "abbrev", "instance", "opaque")
 PRIVATE = re.compile(r"^_private\.(.+?)\.0\.(.+)$")
+
+
+def _plain(module):
+    """A module name as Lean writes it inside a macro-scoped name: components unescaped (`A.«RR-04».B` is
+    `A.RR-04.B` there, since Lean prints a name with macro scopes without escaping)."""
+    return re.sub(r"«([^»]*)»", r"\1", module)
+
+
+def macro_module(name):
+    """(start, end) of the module in the macro scopes of a name (`x._@.<Module>.<hash>._hygCtx._hyg.<k>` or
+    `x._@.<Module>._hyg.<k>`), else None."""
+    k = name.find("._@.")
+    if k < 0:
+        return None
+    comps = name[k + 4:].split(".")
+    for n, c in enumerate(comps):
+        if c in ("_hyg", "_hygCtx"):
+            end = n - 1 if c == "_hygCtx" else n
+            break
+    else:
+        return None
+    if end <= 0:
+        return None
+    return k + 4, k + 4 + len(".".join(comps[:end]))
 # Ownership evidence (Dump.lean `own.by`) for components produced whenever the source is unchanged.  The rest
 # (matchers, equation lemmas and other reserved names, `_proof_n`) are produced on demand, come and go with
 # proofs, and are accounted with their parent.
@@ -129,6 +153,9 @@ def _own(row):
     return "authored", None, ()
 
 
+LITERALS = (("nl", "n"), ("sl", "s"), ("ns", "ns"))     # a skeleton's literal lists and their slim suffixes
+
+
 def slim(row, intern=sys.intern):
     """The fields of a dumped row that the comparison reads, with names interned."""
     name = intern(row["name"])
@@ -139,9 +166,17 @@ def slim(row, intern=sys.intern):
         return d
     t = row.get("type") or {}
     d["td"], d["tc"] = t.get("d"), tuple(intern(c) for c in t.get("c", ()))
+    # literals that are references (Dump.lean): name literals naming constants (`nl`), strings printing a
+    # constant's full name (`sl`, a derived `Repr`), name literals naming namespaces (`ns`)
+    for key, short in LITERALS:
+        if t.get(key):
+            d["t" + short] = tuple(intern(c) for c in t[key])
     v = row.get("value")
     if v:
         d["vd"], d["vc"] = v.get("d"), tuple(intern(c) for c in v.get("c", ()))
+        for key, short in LITERALS:
+            if v.get(key):
+                d["v" + short] = tuple(intern(c) for c in v[key])
     kind, parent, by = _own(row)
     d["own"], d["parent"], d["by"] = kind, intern(parent) if parent else None, by
     d["private"] = bool(row.get("private")) or name.startswith("_private.")
@@ -197,7 +232,7 @@ class Facts:
     def _digest(self):
         sha = hashlib.sha256()
         for d in sorted(self.decls, key=lambda d: (d["module"], d["name"])):
-            sha.update(json.dumps([d.get(k) for k in ("module", "name", "kind", "td", "tc", "vd", "vc", "attrs", "axioms",
+            sha.update(json.dumps([d.get(k) for k in ("module", "name", "kind", "td", "tc", "tn", "ts", "tns", "vd", "vc", "vn", "vs", "vns", "attrs", "axioms",
                                                       "comp", "own", "parent", "ctors", "fields", "ctor", "shape", "failed")],
                                   sort_keys=True, default=list).encode("utf-8"))
         sha.update(json.dumps([sorted((self.externals or {}).items()), sorted(self.observations.items()),
@@ -450,6 +485,20 @@ class Sigma:
         for s in self.steps:
             mods = [n for m in mods for n in s.modules.get(m, [m])]
         return mods
+
+    def map_macro(self, name, module):
+        """The names Lean gives `name` once σ's module moves apply to the module in its macro scopes: Lean writes
+        the main module into every hygienic name, so a matcher or auxiliary built under hygiene in a moved
+        module changes name with it.  The embedded module is matched against the declaring module, then against
+        every moved module.  [name] when the name has no macro scopes or its module does not move."""
+        span = macro_module(name)
+        if span is None:
+            return [name]
+        emb = name[span[0]:span[1]]
+        for m in [module] + [k for s in self.steps for k in s.modules]:
+            if m and _plain(m) == emb:
+                return list(dict.fromkeys(name[:span[0]] + _plain(n) + name[span[1]:] for n in self.map_module(m)))
+        return [name]
 
     def map_external(self, name):
         cur, via = name, []
@@ -743,6 +792,7 @@ class _Engine:
         self.ext_map = {}
         self.notes = []
         self.cmap_by_name = {}                     # constant name -> its keys in cmap (forgotten after a proposal)
+        self.ns_index, self.ns_cache = None, {}    # namespaces of A: their declarations; where σ sends them
         self.children = {}                         # name -> generated declarations of A named below it
         for d in a.decls:
             if d["own"] == "generated" and d["parent"] and d["name"].startswith(d["parent"] + "."):
@@ -794,17 +844,40 @@ class _Engine:
                 pname = A.decls[pi]["name"]
                 if name.startswith(pname + "."):
                     pj = self.target(pi)
+                    # an entry of σ for the child itself (relocate writes them for names Lean derives from the
+                    # module) is checked against the derivation from the parent and must agree with it
+                    own = self.sigma.map(name, module)
+                    own = own if own["how"] in ("explicit", "proposed", "removed", "replaced") else None
                     if pj >= 0:
-                        cand = B.decls[pj]["name"] + name[len(pname):]
+                        # the parent's new name, then the child's own suffix, whose macro scopes name the module
+                        cands = [B.decls[pj]["name"] + sfx for sfx in self.sigma.map_macro(name[len(pname):], module)]
                         # a child realized on demand lives in the module that realized it, not always its parent's
                         mods = self.sigma.map_module(module)
                         if B.decls[pj]["module"] not in mods and A.decls[pi]["module"] == module:
                             mods = mods + [B.decls[pj]["module"]]
-                        j, extra = self._locate([cand], mods, True, i)
+                        if own is not None and own["name"] not in cands:
+                            jd, _ = self._locate(cands, mods, True, i)
+                            if own["name"] is not None or jd >= 0:
+                                return AMBIG, {"how": "parent", "parent": pname, "candidates": [
+                                    {"name": c, "by": "derived from the parent"} for c in cands] + [
+                                    {"name": own["name"], "by": "σ entry " + ", ".join(own["via"]),
+                                     **({"removal": own.get("reason")} if own["name"] is None else {})}],
+                                    "conflict": "σ names the generated child differently from the name Lean "
+                                                "derives from its parent's successor"}
+                            return REMOVED, {"how": "removed", "reason": own["reason"], "via": own["via"]}
+                        j, extra = self._locate(cands, mods, True, i)
                         info = {"how": "parent", "parent": pname}
+                        if cands != [B.decls[pj]["name"] + name[len(pname):]]:
+                            info["macro_scope_module"] = True
+                        if own is not None:
+                            info["via"] = own["via"]
                         if extra:
                             info.update(extra)
                         return j, info
+                    if own is not None and own["name"] is not None:
+                        j, extra = self._locate([own["name"]], own["modules"], "explicit", i)
+                        if j >= 0:
+                            return j, {"how": own["how"], "via": own["via"], "parent": pname, **(extra or {})}
                     return pj, {"how": "parent", "parent": pname, **{k: v for k, v in (self.info[pi] or {}).items()
                                                                      if k in ("reason", "diagnostic", "candidates", "module")}}
         m = PRIVATE.match(name)
@@ -815,7 +888,9 @@ class _Engine:
             mods = got["modules"] if got["explicit_module"] else self.sigma.map_module(module)
             # the module a private name embeds is the module that declares it
             owners = self.sigma.map_module(m.group(1)) if m.group(1) != module else mods
-            names = [f"_private.{o}.0.{got['name']}" for o in owners]
+            base = self.sigma.map_macro(got["name"], module) if got["how"] not in ("explicit", "proposed") \
+                else [got["name"]]
+            names = [f"_private.{o}.0.{b}" for o in owners for b in base]
             how = got["how"] if got["how"] != "identity" or names != [name] else "identity"
             j, extra = self._locate(names, mods, how == "explicit" and "explicit", i)
             info = {"how": "private" if how in ("identity", "module") and names != [name] else how, "via": got["via"]}
@@ -830,8 +905,11 @@ class _Engine:
         how = got["how"]
         loose = "explicit" if how in ("explicit", "proposed") and not got["explicit_module"] else \
             (how == "identity" and len(A.by_name[name]) == 1)
-        j, extra = self._locate([got["name"]], got["modules"], loose, i)
+        names = [got["name"]] if how in ("explicit", "proposed") else self.sigma.map_macro(got["name"], module)
+        j, extra = self._locate(names, got["modules"], loose, i)
         info = {"how": how, "via": got["via"]}
+        if names != [got["name"]]:
+            info["macro_scope_module"] = True
         if extra:
             info.update(extra)
         return j, info
@@ -911,6 +989,115 @@ class _Engine:
         return SAME, None
 
     def skel(self, i, da, j, db, d_key, c_key, what, diffs):
+        st = self._skel(i, da, j, db, d_key, c_key, what, diffs)
+        side = {"tc": "t", "vc": "v"}.get(c_key)
+        if side is None:
+            return st
+        s_key, ns_key = side + "s", side + "ns"
+        if st == DIFF and da.get(s_key):
+            # a string printing a constant's name that the source did not rewrite: relocation edits identifiers,
+            # not strings, so B's text still names the old constant (or nothing).  Fails closed, with its reason.
+            for x in da[s_key]:
+                st2, t = self.map_const(x, i)
+                y = None if st2 != SAME else t if isinstance(t, str) else self.B.decls[t]["name"]
+                if y is not None and y != x and y not in db.get(s_key, ()):
+                    diffs.append({"part": what, "at": x, "why": f"a string naming {x} was not renamed to {y}"})
+                    break
+        if st == SAME and (da.get(s_key) or db.get(s_key)):
+            st = self._literals(i, da.get(s_key, ()), j, db.get(s_key, ()), what, diffs, "string")
+        if st == SAME and (da.get(ns_key) or db.get(ns_key)):
+            st = self._namespaces(i, da.get(ns_key, ()), db.get(ns_key, ()), what, diffs)
+        n_key = side + "n"
+        if st == SAME and (da.get(n_key) or db.get(n_key)):
+            # the name literals that name constants (a syntax kind in its parser, macro and unexpander), under σ
+            st, x = self.same_consts(i, da.get(n_key, ()), j, db.get(n_key, ()))
+            if st == DIFF:
+                diffs.append({"part": what, "why": "a name literal does not name its counterpart under σ", "at": x})
+            elif st == UNKNOWN:
+                diffs.append({"part": what, "state": "unknown", "why": "a name literal's declaration is unresolved",
+                              "at": x})
+            elif st == REPL:
+                diffs.append({"part": what, "state": "replaced", "at": x,
+                              "why": f"{x} was replaced by an expression; a name literal cannot follow it"})
+            elif st == NONINJ:
+                diffs.append({"part": what, "state": "not_comparable",
+                              "why": "σ identifies two names written as literals; digests cannot decide"})
+        return st
+
+    def _literals(self, i, la, j, lb, what, diffs, label):
+        """B's strings that print a constant's name must be σ of A's, position by position.  A string σ leaves in
+        place is accepted only when σ maps its constant to itself (else the text was not rewritten)."""
+        st, x = self.same_consts(i, la, j, lb)
+        if st == DIFF:
+            k = list(la).index(x) if x in la else None
+            st2, t = self.map_const(x, i) if x is not None else (None, None)
+            y = None if st2 != SAME else t if isinstance(t, str) else self.B.decls[t]["name"]
+            if x is not None and y is not None and y != x and k is not None and k < len(lb) and lb[k] == x:
+                why = f"a {label} naming {x} was not renamed to {y}"
+            else:
+                why = f"a {label} naming a constant does not name its counterpart under σ"
+            diffs.append({"part": what, "why": why, "at": x})
+        elif st == UNKNOWN:
+            diffs.append({"part": what, "state": "unknown", "why": f"a {label} names an unresolved declaration",
+                          "at": x})
+        elif st == REPL:
+            diffs.append({"part": what, "state": "replaced", "at": x,
+                          "why": f"{x} was replaced by an expression; a {label} cannot follow it"})
+        elif st == NONINJ:
+            diffs.append({"part": what, "state": "not_comparable",
+                          "why": f"σ identifies two constants a {label} names; digests cannot decide"})
+        return st
+
+    def _namespaces(self, i, la, lb, what, diffs):
+        """B's name literals that name a namespace (a quotation's current and opened namespaces) must be A's
+        under σ, position by position."""
+        if len(la) != len(lb):
+            diffs.append({"part": what, "why": "the namespaces a quotation names differ in number"})
+            return DIFF
+        for x, y in zip(la, lb):
+            st, img = self.map_namespace(x, i)
+            if st == UNKNOWN:
+                diffs.append({"part": what, "state": "unknown", "at": x,
+                              "why": f"the namespace {x} has no single image under σ: its declarations go to "
+                                     + ", ".join(img)})
+                return UNKNOWN
+            if img != y:
+                diffs.append({"part": what, "at": x,
+                              "why": f"a quotation names the namespace {y} where σ sends {x} to {img}"})
+                return DIFF
+        return SAME
+
+    def map_namespace(self, ns, i):
+        """Where σ sends a namespace of A: the one prefix its declarations keep their names under ((SAME, name)),
+        σ's own namespace entry when none of A's declarations is in it, or (UNKNOWN, prefixes) when its
+        declarations go to more than one.  A declaration σ renames within the namespace says nothing."""
+        got = self.ns_cache.get(ns)
+        if got is not None:
+            return got
+        if self.ns_index is None:
+            idx = {}
+            for k, d in enumerate(self.A.decls):
+                parts = d["name"].split(".")
+                for m in range(1, len(parts)):
+                    idx.setdefault(".".join(parts[:m]), []).append(k)
+            self.ns_index = idx
+        images = set()
+        for k in self.ns_index.get(ns, ()):
+            t = self.target(k)
+            if t is None or t < 0:
+                continue
+            x, y = self.A.decls[k]["name"], self.B.decls[t]["name"]
+            suffix = x[len(ns):]
+            if y.endswith(suffix) and len(y) > len(suffix):
+                images.add(y[:-len(suffix)])
+        explicit = self.sigma.map(ns, self.A.decls[i]["module"])
+        if explicit["how"] == "namespace" and explicit["name"]:
+            images.add(explicit["name"])
+        got = (SAME, images.pop()) if len(images) == 1 else (SAME, ns) if not images else (UNKNOWN, sorted(images))
+        self.ns_cache[ns] = got
+        return got
+
+    def _skel(self, i, da, j, db, d_key, c_key, what, diffs):
         if da.get(d_key) is None and db.get(d_key) is None:
             return SAME
         if da.get(d_key) != db.get(d_key):
@@ -1032,6 +1219,7 @@ class _Engine:
                 st, _ = self.local(i, j)
                 if st == SAME:
                     ok.append(j)
+                self.ns_cache.clear()
                 for kind, key in self.journal:
                     if kind == "t":
                         self.tgt[key], self.info[key] = UNSET, None
@@ -1054,6 +1242,7 @@ class _Engine:
         """Drop what was concluded about references to `i` and its children before its target was set."""
         name = self.A.decls[i]["name"]
         kids = self.children.get(name, ())
+        self.ns_cache.clear()
         for x in [name] + [self.A.decls[k]["name"] for k in kids]:
             for key in self.cmap_by_name.pop(x, ()):
                 self.cmap.pop(key, None)
@@ -1065,9 +1254,11 @@ class _Engine:
 def _context_refs(d):
     """The constants a declaration's meaning is stated with: its type, and its body or constructors."""
     k = d["kind"]
-    out = list(d.get("tc", ()))
+    out = list(d.get("tc", ())) + list(d.get("tn", ())) + list(d.get("ts", ()))
     if k in DEF_KINDS:
         out += d.get("vc", ())
+        out += d.get("vn", ())
+        out += d.get("vs", ())
     elif k in ("structure", "inductive"):
         for c in d.get("ctors", ()):
             out += c[2]
@@ -1373,7 +1564,8 @@ def _run(A, B, sigma, cfg, result):
                       {"module": inf.get("module"), "diagnostic": inf.get("diagnostic"), "side": inf.get("side", "b")})
             rec["accounting"] = "unresolved"
         elif t == AMBIG:
-            unresolve(rec, "sigma_ambiguous", {"candidates": inf.get("candidates")})
+            unresolve(rec, "sigma_ambiguous", {"candidates": inf.get("candidates"),
+                                               **({"conflict": inf["conflict"]} if inf.get("conflict") else {})})
             rec["accounting"] = "unresolved"
         elif t == GONE:
             if i in ambiguous:
@@ -1532,8 +1724,8 @@ def _run(A, B, sigma, cfg, result):
                                + ("" if cfg["proposals"] != "verify" else " and did not verify as a rename"),
                                "proposed": rec.get("target")})
                     rec["accounting"] = "unresolved"
-        # artifacts take their parent's standing
-        if art:
+        # artifacts take their parent's standing, except where σ and the derivation disagree about the artifact
+        if art and not inf.get("conflict"):
             pk = A.resolve(d["parent"], i) if d["parent"] else None
             prec = records[pk] if pk is not None and pk >= 0 else None
             own_class = rec.pop("class", None)
@@ -1697,8 +1889,9 @@ def _run(A, B, sigma, cfg, result):
 
 def _literal_same(d, db):
     """Equal without σ: the same constants by name, not only under the mapping (else the source must migrate)."""
-    return all(d.get(k) == db.get(k) for k in ("tc", "vc", "ctors", "fields", "ctor", "all")
-               if not (k == "vc" and d["kind"] == "theorem"))
+    return all(d.get(k) == db.get(k) for k in ("tc", "tn", "ts", "tns", "vc", "vn", "vs", "vns", "ctors", "fields",
+                                               "ctor", "all")
+               if not (k in ("vc", "vn", "vs", "vns") and d["kind"] == "theorem"))
 
 
 def _attr_diff(d, db, miss):
@@ -1854,7 +2047,8 @@ class _Witnesses:
         t = end.get("type") or {}
         if t.get("d") != d.get("td"):
             return False
-        if tuple(t.get("c", ())) != tuple(d.get("tc") or ()):
+        if tuple(t.get("c", ())) != tuple(d.get("tc") or ()) or any(tuple(t.get(key, ())) != tuple(d.get("t" + short) or ())
+                                                                  for key, short in LITERALS):
             return False                         # a witness is pinned: its endpoint names are the endpoint's own
         if "value_d" in end and end["value_d"] is not None and d.get("vd") is not None and end["value_d"] != d["vd"]:
             return False
@@ -2038,11 +2232,13 @@ def _proofs_as_one(names):
     return [("<auxiliary proof>" if n and AUX_PROOF.search(n) else n) for n in names]
 
 
-def _end(printed_side, facts_row, mapped_consts, value=False):
+def _end(printed_side, facts_row, mapped_consts, value=False, mapped_lits=None):
     """Does a printed endpoint (σ-applied names) describe this row of the facts?"""
     key_d, key_c = ("vd", "vc") if value else ("td", "tc")
     side = printed_side.get("value") if value else printed_side
     if side is None or facts_row is None:
+        return False
+    if mapped_lits is not None and list(side.get("nl", ())) != list(mapped_lits):
         return False
     return side.get("d") == facts_row.get(key_d) and \
         _proofs_as_one(side.get("c", ())) == _proofs_as_one(mapped_consts)
@@ -2094,10 +2290,10 @@ def recover(requests, a, b, evidence=None, imports=(), env=None, lean="lean", wo
                 why.append(f"{dd['name']} is not (uniquely) a declaration of A")
             elif got is None:
                 why.append(f"the rebuilt {dd['name']} did not elaborate")
-            elif not (_end(got["type"], row_, mapped(row_, "tc", aux))
+            elif not (_end(got["type"], row_, mapped(row_, "tc", aux), mapped_lits=mapped(row_, "tn", aux))
                       and _end(got, row_, [x if x is not None or not AUX_PROOF.search(c) else c
                                            for c, x in zip(row_.get("vc", ()), mapped(row_, "vc", aux))],
-                               value=True)):
+                               value=True, mapped_lits=mapped(row_, "vn", aux))):
                 why.append(f"the rebuilt {dd['name']} is not A's declaration under σ")
             else:
                 replacements.append({"name": dd["name"], "source": dd["source"],
@@ -2116,13 +2312,14 @@ def recover(requests, a, b, evidence=None, imports=(), env=None, lean="lean", wo
             why += pr.get("bad") or []
             if ra is None:
                 why.append(f"{old_name} is not (uniquely) a declaration of A")
-            elif not _end(pr["old"], ra, mapped(ra, "tc", aux)):
+            elif not _end(pr["old"], ra, mapped(ra, "tc", aux), mapped_lits=mapped(ra, "tn", aux)):
                 why.append("the checked old statement is not A's statement under σ")
-            elif kind == "definition" and not _end(pr["old"], ra, mapped(ra, "vc"), value=True):
+            elif kind == "definition" and not _end(pr["old"], ra, mapped(ra, "vc"), value=True,
+                                                   mapped_lits=mapped(ra, "vn")):
                 why.append("the rebuilt old definition's body is not A's under σ")
             if rb is None:
                 why.append(f"{r['new']} is not (uniquely) a declaration of B")
-            elif not _end(pr["new"], rb, rb.get("tc", ())):
+            elif not _end(pr["new"], rb, rb.get("tc", ()), mapped_lits=rb.get("tn", ())):
                 why.append("the new result printed is not B's")
             if kind == "definition":
                 declared = [c.strip() for c in r.get("constraints") or ()]

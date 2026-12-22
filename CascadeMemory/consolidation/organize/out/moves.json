@@ -1,0 +1,542 @@
+{
+ "done": [
+  {
+   "from": "CascadeMemory/Corpus/SameStatement.lean",
+   "reason": "tooling",
+   "to": "CascadeMemory/Tooling/SameStatement.lean"
+  },
+  {
+   "from": "CascadeMemory/Successor/Atlas/lean/1.0.1/BuildIndex.lean",
+   "reason": "history",
+   "to": "CascadeMemory/History/Atlas/lean/1.0.1/BuildIndex.lean"
+  },
+  {
+   "from": "CascadeMemory/Successor/COMMISSIONS/B3-A01/evidence/r5_move_open_classes_INVERTED_b.lean",
+   "reason": "negative control",
+   "to": "CascadeMemory/Controls/r5_move_open_classes_INVERTED_b.lean"
+  },
+  {
+   "from": "CascadeMemory/Successor/COMMISSIONS/B3-A01/repair/probes/r6_split_condition_INVERTED.lean",
+   "reason": "negative control",
+   "to": "CascadeMemory/Controls/r6_split_condition_INVERTED.lean"
+  },
+  {
+   "from": "CascadeMemory/Successor/COMMISSIONS/B3-A01/repair/probes/r7_two_records_INVERTED.lean",
+   "reason": "negative control",
+   "to": "CascadeMemory/Controls/r7_two_records_INVERTED.lean"
+  },
+  {
+   "from": "CascadeMemory/Successor/COMMISSIONS/B3-A01/state/StateObservation_INVERTED.lean",
+   "reason": "negative control",
+   "to": "CascadeMemory/Controls/StateObservation_INVERTED.lean"
+  },
+  {
+   "from": "CascadeMemory/Successor/Lexicographer/B1B91Probes.lean",
+   "reason": "scratch",
+   "to": "CascadeMemory/History/Lexicographer/B1B91Probes.lean"
+  },
+  {
+   "from": "CascadeMemory/Successor/Pinned/BookIIIPreparation/ASIDyn/Dynamics16/Math/Duration.lean",
+   "reason": "pinned",
+   "to": "CascadeMemory/Pinned/BookIIIPreparation/ASIDyn/Dynamics16/Math/Duration.lean"
+  },
+  {
+   "from": "CascadeMemory/Successor/Pinned/BookIIIPreparation/ASIMath/Context.lean",
+   "reason": "pinned",
+   "to": "CascadeMemory/Pinned/BookIIIPreparation/ASIMath/Context.lean"
+  },
+  {
+   "from": "CascadeMemory/Successor/Pinned/BookIIIPreparation/ASIMath/Interval.lean",
+   "reason": "pinned",
+   "to": "CascadeMemory/Pinned/BookIIIPreparation/ASIMath/Interval.lean"
+  },
+  {
+   "from": "CascadeMemory/Successor/Pinned/BookIIIPreparation/ASIMath/Run.lean",
+   "reason": "pinned",
+   "to": "CascadeMemory/Pinned/BookIIIPreparation/ASIMath/Run.lean"
+  },
+  {
+   "from": "CascadeMemory/Successor/Pinned/BookIIIPreparation/BookIII/Furnace/Orders.lean",
+   "reason": "pinned",
+   "to": "CascadeMemory/Pinned/BookIIIPreparation/BookIII/Furnace/Orders.lean"
+  },
+  {
+   "from": "CascadeMemory/Successor/Pinned/BookIIIPreparation/BookIII/History/Log.lean",
+   "reason": "pinned",
+   "to": "CascadeMemory/Pinned/BookIIIPreparation/BookIII/History/Log.lean"
+  },
+  {
+   "from": "CascadeMemory/Successor/Pinned/BookIIIPreparation/BookIII/Source/Coordinates.lean",
+   "reason": "pinned",
+   "to": "CascadeMemory/Pinned/BookIIIPreparation/BookIII/Source/Coordinates.lean"
+  },
+  {
+   "from": "CascadeMemory/Successor/Pinned/BookIIIPreparation/BookIII/Source/Furnace.lean",
+   "reason": "pinned",
+   "to": "CascadeMemory/Pinned/BookIIIPreparation/BookIII/Source/Furnace.lean"
+  },
+  {
+   "from": "CascadeMemory/Successor/Pinned/BookIIIPreparation/BookIII/Source/HistDuration.lean",
+   "reason": "pinned",
+   "to": "CascadeMemory/Pinned/BookIIIPreparation/BookIII/Source/HistDuration.lean"
+  },
+  {
+   "from": "CascadeMemory/Successor/Pinned/BookIIIPreparation/BookIII/Source/History.lean",
+   "reason": "pinned",
+   "to": "CascadeMemory/Pinned/BookIIIPreparation/BookIII/Source/History.lean"
+  },
+  {
+   "from": "CascadeMemory/Successor/RECOVERIES/JointOrganizationRecovery/Comparison.lean",
+   "reason": "scratch",
+   "to": "CascadeMemory/History/RECOVERIES/JointOrganizationRecovery/Comparison.lean"
+  },
+  {
+   "from": "CascadeMemory/Successor/RECOVERIES/RR-92/N/ReadingsBridge.lean",
+   "reason": "scratch",
+   "to": "CascadeMemory/History/RECOVERIES/RR-92/N/ReadingsBridge.lean"
+  },
+  {
+   "from": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/historical/gen9-final-lean/Cascade.lean",
+   "reason": "history",
+   "to": "CascadeMemory/History/RECOVERIES/gen9-recovery/historical/gen9-final-lean/Cascade.lean"
+  },
+  {
+   "from": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I.lean",
+   "reason": "history",
+   "to": "CascadeMemory/History/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I.lean"
+  },
+  {
+   "from": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Admission.lean",
+   "reason": "history",
+   "to": "CascadeMemory/History/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Admission.lean"
+  },
+  {
+   "from": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Agreement.lean",
+   "reason": "history",
+   "to": "CascadeMemory/History/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Agreement.lean"
+  },
+  {
+   "from": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Applicability.lean",
+   "reason": "history",
+   "to": "CascadeMemory/History/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Applicability.lean"
+  },
+  {
+   "from": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Attribution.lean",
+   "reason": "history",
+   "to": "CascadeMemory/History/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Attribution.lean"
+  },
+  {
+   "from": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Coarse.lean",
+   "reason": "history",
+   "to": "CascadeMemory/History/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Coarse.lean"
+  },
+  {
+   "from": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Contrast.lean",
+   "reason": "history",
+   "to": "CascadeMemory/History/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Contrast.lean"
+  },
+  {
+   "from": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Correspondence.lean",
+   "reason": "history",
+   "to": "CascadeMemory/History/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Correspondence.lean"
+  },
+  {
+   "from": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Determination.lean",
+   "reason": "history",
+   "to": "CascadeMemory/History/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Determination.lean"
+  },
+  {
+   "from": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Distinctions.lean",
+   "reason": "history",
+   "to": "CascadeMemory/History/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Distinctions.lean"
+  },
+  {
+   "from": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Evidence.lean",
+   "reason": "history",
+   "to": "CascadeMemory/History/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Evidence.lean"
+  },
+  {
+   "from": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Grain.lean",
+   "reason": "history",
+   "to": "CascadeMemory/History/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Grain.lean"
+  },
+  {
+   "from": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Joins.lean",
+   "reason": "history",
+   "to": "CascadeMemory/History/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Joins.lean"
+  },
+  {
+   "from": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Layers.lean",
+   "reason": "history",
+   "to": "CascadeMemory/History/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Layers.lean"
+  },
+  {
+   "from": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Lifting.lean",
+   "reason": "history",
+   "to": "CascadeMemory/History/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Lifting.lean"
+  },
+  {
+   "from": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/OneStep.lean",
+   "reason": "history",
+   "to": "CascadeMemory/History/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/OneStep.lean"
+  },
+  {
+   "from": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Orders.lean",
+   "reason": "history",
+   "to": "CascadeMemory/History/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Orders.lean"
+  },
+  {
+   "from": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Patterns.lean",
+   "reason": "history",
+   "to": "CascadeMemory/History/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Patterns.lean"
+  },
+  {
+   "from": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Population.lean",
+   "reason": "history",
+   "to": "CascadeMemory/History/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Population.lean"
+  },
+  {
+   "from": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Reach.lean",
+   "reason": "history",
+   "to": "CascadeMemory/History/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Reach.lean"
+  },
+  {
+   "from": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Readings.lean",
+   "reason": "history",
+   "to": "CascadeMemory/History/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Readings.lean"
+  },
+  {
+   "from": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Records.lean",
+   "reason": "history",
+   "to": "CascadeMemory/History/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Records.lean"
+  },
+  {
+   "from": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Reference.lean",
+   "reason": "history",
+   "to": "CascadeMemory/History/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Reference.lean"
+  },
+  {
+   "from": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Register.lean",
+   "reason": "history",
+   "to": "CascadeMemory/History/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Register.lean"
+  },
+  {
+   "from": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Revision.lean",
+   "reason": "history",
+   "to": "CascadeMemory/History/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Revision.lean"
+  },
+  {
+   "from": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Steps.lean",
+   "reason": "history",
+   "to": "CascadeMemory/History/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Steps.lean"
+  },
+  {
+   "from": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Summaries.lean",
+   "reason": "history",
+   "to": "CascadeMemory/History/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/I/Summaries.lean"
+  },
+  {
+   "from": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/II.lean",
+   "reason": "history",
+   "to": "CascadeMemory/History/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/II.lean"
+  },
+  {
+   "from": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/II/AdjConn.lean",
+   "reason": "history",
+   "to": "CascadeMemory/History/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/II/AdjConn.lean"
+  },
+  {
+   "from": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/II/Applicable.lean",
+   "reason": "history",
+   "to": "CascadeMemory/History/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/II/Applicable.lean"
+  },
+  {
+   "from": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/II/Incidence.lean",
+   "reason": "history",
+   "to": "CascadeMemory/History/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/II/Incidence.lean"
+  },
+  {
+   "from": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/II/Organization.lean",
+   "reason": "history",
+   "to": "CascadeMemory/History/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/II/Organization.lean"
+  },
+  {
+   "from": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/II/ReadLinks.lean",
+   "reason": "history",
+   "to": "CascadeMemory/History/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/II/ReadLinks.lean"
+  },
+  {
+   "from": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/II/Redescription.lean",
+   "reason": "history",
+   "to": "CascadeMemory/History/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/II/Redescription.lean"
+  },
+  {
+   "from": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/II/Relations.lean",
+   "reason": "history",
+   "to": "CascadeMemory/History/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/II/Relations.lean"
+  },
+  {
+   "from": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/II/Routes.lean",
+   "reason": "history",
+   "to": "CascadeMemory/History/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/II/Routes.lean"
+  },
+  {
+   "from": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/III.lean",
+   "reason": "scratch",
+   "to": "CascadeMemory/History/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/III.lean"
+  },
+  {
+   "from": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/IV.lean",
+   "reason": "scratch",
+   "to": "CascadeMemory/History/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/IV.lean"
+  },
+  {
+   "from": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/V.lean",
+   "reason": "scratch",
+   "to": "CascadeMemory/History/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/V.lean"
+  },
+  {
+   "from": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/VI.lean",
+   "reason": "scratch",
+   "to": "CascadeMemory/History/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/VI.lean"
+  },
+  {
+   "from": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/historical/gen9-final-lean/Extra/AccountsRCDA1.lean",
+   "reason": "history",
+   "to": "CascadeMemory/History/RECOVERIES/gen9-recovery/historical/gen9-final-lean/Extra/AccountsRCDA1.lean"
+  },
+  {
+   "from": "CascadeMemory/Successor/Research/A005/CountConnect/Cascade.lean",
+   "reason": "scratch",
+   "to": "CascadeMemory/History/Research/A005/CountConnect/Cascade.lean"
+  },
+  {
+   "from": "CascadeMemory/Successor/Research/A006/Probe.lean",
+   "reason": "scratch",
+   "to": "CascadeMemory/History/Research/A006/Probe.lean"
+  },
+  {
+   "from": "CascadeMemory/Successor/Research/B010/Scratch.lean",
+   "reason": "scratch",
+   "to": "CascadeMemory/History/Research/B010/Scratch.lean"
+  },
+  {
+   "from": "CascadeMemory/Successor/Research/B030/Critic/CitedNames.lean",
+   "reason": "scratch",
+   "to": "CascadeMemory/History/Research/B030/Critic/CitedNames.lean"
+  },
+  {
+   "from": "CascadeMemory/Successor/Research/B030/Critic/CitedNamesAsCarded.lean",
+   "reason": "scratch",
+   "to": "CascadeMemory/History/Research/B030/Critic/CitedNamesAsCarded.lean"
+  },
+  {
+   "from": "CascadeMemory/Successor/Research/B030/Scratch.lean",
+   "reason": "scratch",
+   "to": "CascadeMemory/History/Research/B030/Scratch.lean"
+  },
+  {
+   "from": "CascadeMemory/Successor/Research/B048/Scratch.lean",
+   "reason": "scratch",
+   "to": "CascadeMemory/History/Research/B048/Scratch.lean"
+  },
+  {
+   "from": "CascadeMemory/Successor/Research/B054Scratch.lean",
+   "reason": "scratch",
+   "to": "CascadeMemory/History/Research/B054Scratch.lean"
+  },
+  {
+   "from": "CascadeMemory/Successor/Research/B1A06/ScopeInstancesC.lean",
+   "reason": "scratch",
+   "to": "CascadeMemory/History/Research/B1A06/ScopeInstancesC.lean"
+  },
+  {
+   "from": "CascadeMemory/Successor/Research/B1A06/T.lean",
+   "reason": "scratch",
+   "to": "CascadeMemory/History/Research/B1A06/T.lean"
+  },
+  {
+   "from": "CascadeMemory/Successor/Research/B1A06Critic1/Checks.lean",
+   "reason": "scratch",
+   "to": "CascadeMemory/History/Research/B1A06Critic1/Checks.lean"
+  },
+  {
+   "from": "CascadeMemory/Successor/Research/B1B90/CriticProbe.lean",
+   "reason": "scratch",
+   "to": "CascadeMemory/History/Research/B1B90/CriticProbe.lean"
+  },
+  {
+   "from": "CascadeMemory/Successor/Research/BarrierPreemptionHP.lean",
+   "reason": "scratch",
+   "to": "CascadeMemory/History/Research/BarrierPreemptionHP.lean"
+  },
+  {
+   "from": "CascadeMemory/Successor/Research/CE17Lex/Sweep.lean",
+   "reason": "tooling",
+   "to": "CascadeMemory/Tooling/Sweep.lean"
+  },
+  {
+   "from": "CascadeMemory/Successor/Research/CE18Eng/ReceiptDemo.lean",
+   "reason": "tooling",
+   "to": "CascadeMemory/Tooling/ReceiptDemo.lean"
+  },
+  {
+   "from": "CascadeMemory/Successor/Research/CT03Critic/ProbeCopy.lean",
+   "reason": "scratch",
+   "to": "CascadeMemory/History/Research/CT03Critic/ProbeCopy.lean"
+  },
+  {
+   "from": "CascadeMemory/Successor/Research/FaultLogCount.lean",
+   "reason": "scratch",
+   "to": "CascadeMemory/History/Research/FaultLogCount.lean"
+  },
+  {
+   "from": "CascadeMemory/Successor/Research/ImportProbe.lean",
+   "reason": "scratch",
+   "to": "CascadeMemory/History/Research/ImportProbe.lean"
+  },
+  {
+   "from": "CascadeMemory/Successor/Research/Probe.lean",
+   "reason": "scratch",
+   "to": "CascadeMemory/History/Research/Probe.lean"
+  },
+  {
+   "from": "CascadeMemory/Successor/Research/Representatives/Probe.lean",
+   "reason": "scratch",
+   "to": "CascadeMemory/History/Research/Representatives/Probe.lean"
+  },
+  {
+   "from": "CascadeMemory/Successor/Research/Representatives/ProbeTactics.lean",
+   "reason": "scratch",
+   "to": "CascadeMemory/History/Research/Representatives/ProbeTactics.lean"
+  },
+  {
+   "from": "CascadeMemory/Successor/Research/Scratch.lean",
+   "reason": "scratch",
+   "to": "CascadeMemory/History/Research/Scratch.lean"
+  },
+  {
+   "from": "CascadeMemory/Successor/Research/TwoBranchMeter/Scratch.lean",
+   "reason": "scratch",
+   "to": "CascadeMemory/History/Research/TwoBranchMeter/Scratch.lean"
+  },
+  {
+   "from": "CascadeMemory/Successor/W/scratch/Closeout265.lean",
+   "reason": "scratch",
+   "to": "CascadeMemory/History/W/scratch/Closeout265.lean"
+  }
+ ],
+ "inputs": {
+  "dump": "/home/user/wt/reorg/.work/consolidation/relocate/dump",
+  "dump_checkout": null,
+  "dump_schema": "CASCADE-CONSOLIDATION-DUMP-2",
+  "overrides_sha256": "94efdad7c97ae81b94bf0f78aa8e3294925f756a1578bc241ea11eccc2466a7f",
+  "plan": "/home/user/wt/org/plan.json",
+  "plan_sha256": "9f58dfd1be79c07dad67998b28d919487f0a5960110a6614237dda7a0859220c",
+  "tool": "142427cc4f72be45591611d021d45e8a118d98c3aabe09edcb9aa6873b725632"
+ },
+ "removed_from_population": [],
+ "schema": "CE38-ORGANIZATION-MOVES-1",
+ "set_aside": {
+  "after_layout": [],
+  "after_sigma": [
+   {
+    "from": "CascadeMemory/Successor/B050/PrintStatements.lean",
+    "imports": [
+     "CascadeMemory.Successor.B050.LeastReport",
+     "CascadeMemory.Successor.B050.Disturb"
+    ],
+    "reason": "tooling",
+    "to": "CascadeMemory/Tooling/PrintStatements.lean"
+   },
+   {
+    "from": "CascadeMemory/Successor/COMMISSIONS/B1-A02/critic-1/Deps.lean",
+    "imports": [
+     "CascadeMemory.Successor.COMMISSIONS.«B1-A02».SeparatorBridge"
+    ],
+    "reason": "tooling",
+    "to": "CascadeMemory/Tooling/Deps.lean"
+   },
+   {
+    "from": "CascadeMemory/Successor/COMMISSIONS/B3-A07/attribution/Attribution.lean",
+    "imports": [
+     "CascadeMemory.Successor.COMMISSIONS.«B3-A07».attribution.Kinds",
+     "CascadeMemory.Successor.COMMISSIONS.«B3-A07».attribution.Existence",
+     "CascadeMemory.Successor.COMMISSIONS.«B3-A07».attribution.Presentations"
+    ],
+    "reason": "tooling",
+    "to": "CascadeMemory/Tooling/Attribution.lean"
+   },
+   {
+    "from": "CascadeMemory/Successor/RECOVERIES/gen9-coverage/lean/Audit.lean",
+    "imports": [
+     "CascadeMemory.Successor.RECOVERIES.«gen9-coverage».lean.Gen9Coverage.ObservationCoverage",
+     "CascadeMemory.Successor.RECOVERIES.«gen9-coverage».lean.Gen9Coverage.TestContract",
+     "CascadeMemory.Successor.RECOVERIES.«gen9-coverage».lean.Gen9Coverage.KindsOfChange"
+    ],
+    "reason": "tooling",
+    "to": "CascadeMemory/Tooling/Gen9CoverageAudit.lean"
+   },
+   {
+    "from": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/lean/Audit.lean",
+    "imports": [
+     "CascadeMemory.Successor.RECOVERIES.«gen9-recovery».lean.Gen9Recovery.NecessaryObservations",
+     "CascadeMemory.Successor.RECOVERIES.«gen9-recovery».lean.Gen9Recovery.RepeatedChanges",
+     "CascadeMemory.Successor.RECOVERIES.«gen9-recovery».lean.Gen9Recovery.FiniteViews"
+    ],
+    "reason": "tooling",
+    "to": "CascadeMemory/Tooling/Gen9RecoveryAudit.lean"
+   },
+   {
+    "from": "CascadeMemory/Successor/RECOVERIES/register-recovery/lean/Audit.lean",
+    "imports": [
+     "CascadeMemory.Successor.RECOVERIES.«register-recovery».lean.RegisterRecovery.Renaming",
+     "CascadeMemory.Successor.RECOVERIES.«register-recovery».lean.RegisterRecovery.RenamingOrg"
+    ],
+    "reason": "tooling",
+    "to": "CascadeMemory/Tooling/RegisterRecoveryAudit.lean"
+   },
+   {
+    "from": "CascadeMemory/Successor/Research/A008/AxiomsCritic.lean",
+    "imports": [
+     "CascadeMemory.Successor.Research.A008.CriticPartner",
+     "CascadeMemory.Successor.Research.A008.PartnerTotal"
+    ],
+    "reason": "tooling",
+    "to": "CascadeMemory/Tooling/AxiomsCritic.lean"
+   },
+   {
+    "from": "CascadeMemory/Successor/Research/MinimalFailure.lean",
+    "imports": [
+     "CascadeMemory.Successor.Research.MinimalFailure.Basic",
+     "CascadeMemory.Successor.Research.MinimalFailure.Offsets",
+     "CascadeMemory.Successor.Research.MinimalFailure.Occurrences"
+    ],
+    "reason": "tooling",
+    "to": "CascadeMemory/Tooling/MinimalFailure.lean"
+   }
+  ],
+  "before_layout": []
+ },
+ "settings": {
+  "compiled": {
+   "CascadeMemory/Inherited": ".",
+   "CascadeMemory/Pinned": "CascadeMemory",
+   "CascadeMemory/Tooling": "."
+  },
+  "exclude": [
+   "Controls",
+   "History",
+   "Inherited",
+   "Pinned",
+   "Tooling",
+   "bridges",
+   "consolidation",
+   "recovery",
+   "subjects",
+   "tools"
+  ],
+  "module_root": ".",
+  "tree_root": "CascadeMemory"
+ }
+}

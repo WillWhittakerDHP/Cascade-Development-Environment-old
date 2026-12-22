@@ -23,6 +23,7 @@ import tree  # noqa: E402
 
 DATA = tree.DATA
 PREFIX = tree.TREE_PREFIX
+BASELINE_PREFIX = "CascadeMemory/Successor/"   # where the population was assembled (baseline commit); the tree has moved
 IDENT = re.compile(r"(?<![\w.'»])[^\W\d][\w'!?]*(?:\.[^\W\d][\w'!?]*)*")
 PRIVATE = re.compile(r"^_private\..*?\.0\.")
 
@@ -77,7 +78,7 @@ def tree_stats(rev=None):
     if rev is None:
         files = tree.files()
         return len(files), sum((tree.ROOT / f).read_text(encoding="utf-8").count("\n") for f in files)
-    out = subprocess.run(["git", "ls-tree", "-r", "--name-only", rev, "--", PREFIX], capture_output=True, text=True,
+    out = subprocess.run(["git", "ls-tree", "-r", "--name-only", rev, "--", BASELINE_PREFIX], capture_output=True, text=True,
                          cwd=tree.REPO, check=True).stdout.split("\n")
     names = [n for n in out if n.endswith(".lean")]
     lines = 0
@@ -90,7 +91,30 @@ def kinds(snap):
     return collections.Counter(row[1] for rows in snap["files"].values() for row in rows)
 
 
+def carried(before):
+    """The before population as the verified relocations since have renamed and moved it (ledger/relocations.jsonl):
+    each file under its present path, each declaration under its present name.  A rename is not a deletion and an
+    addition; what the relocations do not mention keeps its name."""
+    import migrate
+    lay = tree.layout()
+    legacy = {f: ".".join(p if tree.IDENT.match(p) else f"«{p}»" for p in pathlib.PurePosixPath(f).with_suffix("").parts)
+              for f in before["files"]}
+    mods = migrate.forward_modules(legacy.values())
+
+    def path_of(f):
+        parts = tree.name_parts(mods[legacy[f]])
+        if mods[legacy[f]] == legacy[f] or parts[:len(lay.prefix)] != lay.prefix:
+            return f
+        return "/".join(parts[len(lay.prefix):]) + ".lean"
+    names = migrate.forward({name for rows in before["files"].values() for name, _, _ in rows})
+    files = {}
+    for f, rows in before["files"].items():
+        files.setdefault(path_of(f), []).extend([names[n], k, d] for n, k, d in rows)
+    return dict(before, files=files)
+
+
 def report(before, base, out_dir, base_stats=None):
+    before = carried(before)
     now = snapshot(DATA / "dump")
     build, status = tree.checked_build(out=tree.OUT)
     if now["input"].get("build") != build:
@@ -133,9 +157,13 @@ def report(before, base, out_dir, base_stats=None):
     b_ok = b_status.get("counts", {}).get("ok")
     if b_ok is not None:      # the files added later that compiled when they were added
         b_ok += sum(len(e.get("with_declarations", [])) for e in later)
+    in_tree = set(tree.files())               # not the compiled directories a tree file imports (Inherited, Pinned, ...)
     state = collections.Counter(row.get("state", "ok" if row.get("ok") else "failed") for rel, row in status.items()
-                                if not tree.outside(rel) and (tree.ROOT / rel).is_file())
+                                if rel in in_tree)
     removed_files = sorted(f for f in before["files"] if not (tree.ROOT / f).is_file())
+    # set apart (CE-38): moved by a verified relocation to a directory the tree's layout excludes (history, controls,
+    # tooling): kept, not removed, and not counted in the tree now
+    set_apart = sorted(f for f in before["files"] if (tree.ROOT / f).is_file() and f not in in_tree)
     ledgers = {}
     for p in sorted((HERE / "ledger").glob("*.json")):
         doc = json.loads(p.read_text())
@@ -149,7 +177,8 @@ def report(before, base, out_dir, base_stats=None):
         "schema": "CASCADE-CONSOLIDATION-ACCOUNT-1",
         "base": base,
         "inputs": {"before": before.get("input"), "after": now.get("input")},
-        "files": {"before": bf, "after": nf, "removed_that_held_declarations": removed_files},
+        "files": {"before": bf, "after": nf, "removed_that_held_declarations": removed_files,
+                  "set_apart_outside_the_tree": set_apart},
         "lines": {"before": bl, "after": nl},
         "declarations": {"before": b_count, "after": n_count,
                          "in_files_compiling_both_times_or_removed": {"before": same_b, "after": same_n},
@@ -174,7 +203,7 @@ def report(before, base, out_dir, base_stats=None):
     rows = "\n".join(f"| {k} | {kb.get(k, 0)} | {kn.get(k, 0)} | {kn.get(k, 0) - kb.get(k, 0):+d} |"
                      for k in sorted(set(kb) | set(kn)))
     led = "\n".join(f"| `{k}` | {json.dumps(v)} |" for k, v in ledgers.items())
-    md = f"""# Before and after (CE-36)
+    md = f"""# Before and after (CE-36, CE-38)
 
 Population: the successor tree as first assembled (commit `{base[:12]}`, pinned in `population.json`) together
 with the files added to it since from sources outside Git ({"; ".join(e["note"] for e in later) or "none"}):
@@ -198,7 +227,10 @@ Declarations by kind:
 
 Files that compiled before and do not now: {len(lost)}{(" (" + ", ".join(lost[:5]) + ")") if lost else ""}.
 Fewer files compile because fewer exist: {len(removed_files)} files that held declarations were removed once those
-declarations were merged into a survivor (`account.json`, `removed_that_held_declarations`).
+declarations were merged into a survivor (`account.json`, `removed_that_held_declarations`), and {len(set_apart)}
+were set apart by verified relocations outside the tree (history, controls, tooling: `set_apart_outside_the_tree`),
+kept but not counted in the tree now. Files and names are compared through the relocations since
+(`ledger/relocations.jsonl`): a moved file or a renamed declaration is the same file or name, not a removal.
 
 Names: {len(gone_names)} names declared before are declared nowhere now; {len(fewer)} more are declared in fewer
 files than before (copies under one name merged); {len(new_names)} names are new (a characterization restated

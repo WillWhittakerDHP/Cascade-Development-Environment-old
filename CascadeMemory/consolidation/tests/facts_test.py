@@ -61,6 +61,7 @@ class Marked (α : Type) where
   mark : α
 instance (priority := 50) slotMarked : Marked Slot := ⟨Slot.inst⟩
 instance : Marked Nat := ⟨0⟩
+def markedDef : Marked Bool := ⟨false⟩
 @[ext] theorem Slot.ext' {{s t : Slot}} (h₁ : s.open_ = t.open_) (h₂ : s.size = t.size) : s = t := by
   cases s; cases t; simp_all
 @[reducible] def SlotAlias : Type := Slot
@@ -86,6 +87,29 @@ end {ns}
 """
 
 
+SYNTAX = """
+namespace {ns}
+syntax "twice! " term : term
+macro_rules | `(twice! $x) => `($x + $x)
+def four : Nat := twice! 2
+local notation "dbl" => Nat.succ
+def six : Nat := dbl 5
+end {ns}
+"""
+
+
+# a derived `Repr` prints its constructors' full names as strings; a tactic macro's quotation names its namespaces
+REPR = """
+namespace {ns}
+inductive T | a | b deriving Repr
+def step (n : Nat) : Nat := n + 1
+syntax "stp " term : tactic
+macro_rules | `(tactic| stp $x) => `(tactic| exact (step $x))
+def seven : Nat := by stp 6
+end {ns}
+"""
+
+
 FILES = {
     "Own/A.lean": namespace("A"),
     "Own/B.lean": namespace("B"),
@@ -97,6 +121,18 @@ theorem over_mathlib {α : Type} [Preorder α] (a b : α) (h : a ≤ b) : ¬ b <
 def over_core (n : Nat) : Nat := Nat.succ n
 end M
 """,
+    # attributes another module attaches: its own additions, never the declarations' attributes
+    "Own/Adds.lean": """
+import Own.A
+attribute [simp] A.Slot.body A.Slot.conn
+attribute [instance 30] A.markedDef
+attribute [ext] A.Slot.ext'
+""",
+    # a syntax kind's name is a literal in its parser, macro and unexpander: under a rename it is a reference
+    "Own/S1.lean": SYNTAX.format(ns="Mac"),
+    "Own/S2.lean": SYNTAX.format(ns="Cascade.Mac"),
+    "Own/R1.lean": REPR.format(ns="Old.Ns"),
+    "Own/R2.lean": REPR.format(ns="New.Deeper.Ns"),
     "Own/M2.lean": """
 import Own.M
 namespace M2
@@ -238,6 +274,8 @@ class FactsTest(unittest.TestCase):
         self.assertEqual(self.attrs("A.Local.boolMarked")["scoped"], {"instance": "A.Local"})
         self.assertEqual(self.attrs("A.Local.conn_inst")["scoped"], {"simp": "A.Local"})
         self.assertNotIn("scoped", self.attrs("A.Slot.body_mk"))
+        self.assertEqual(self.rows["A.Local.boolMarked"]["kind"], "definition")    # an instance only in A.Local
+        self.assertEqual(self.rows["A.slotMarked"]["kind"], "instance")
 
     def test_axioms(self):
         self.assertEqual(self.rows["A.uses_choice"]["axioms"], ["Classical.choice", "Quot.sound", "propext"])
@@ -314,6 +352,76 @@ class FactsTest(unittest.TestCase):
         finder.read_units(only_m2, *self.args, dump=dump, jobs=1, say=lambda m: None)
         ext2 = {json.loads(line)["name"] for line in (dump / "externals.jsonl").read_text().splitlines()}
         self.assertEqual(ext2, ext)
+
+    def test_attributes_do_not_depend_on_what_is_imported_beside(self):
+        # the module that attaches `simp` elsewhere does not change A's rows, read with it or without it
+        self.assertFalse(self.attrs("A.Slot.body")["simp"])
+        self.assertFalse(self.attrs("A.markedDef")["instance"])
+        self.assertEqual(self.rows["A.markedDef"]["kind"], "definition")
+        added = [json.loads(line) for line in (self.dump / "attributes_added.jsonl").read_text().splitlines()]
+        self.assertIn({"name": "A.Slot.body", "attr": "simp", "module": "Own.Adds", "scoped": None, "prio": None},
+                      added)
+        self.assertIn({"name": "A.markedDef", "attr": "instance", "module": "Own.Adds", "scoped": None, "prio": 30},
+                      added)
+        self.assertEqual(self.index["attributes_added"]["rows"], len(added))
+        dump = pathlib.Path(self.tmp.name) / "dump-without-adds"
+        without = [u for u in self.units if u["modpath"] != "Own/Adds"]
+        finder.read_units(without, *self.args, dump=dump, jobs=2, say=lambda m: None)
+        index = json.loads((dump / "INDEX.json").read_text())
+        for uid, u in index["units"].items():
+            self.assertEqual((dump / u["dump"]).read_text(), (self.dump / self.index["units"][uid]["dump"]).read_text(),
+                             uid)
+        alone = pathlib.Path(self.tmp.name) / "dump-alone"           # each unit in a group of its own
+        for u in self.units:
+            finder.read_units([u], *self.args, dump=alone / u["modpath"], jobs=1, say=lambda m: None)
+            idx = json.loads((alone / u["modpath"] / "INDEX.json").read_text())
+            self.assertEqual((alone / u["modpath"] / idx["units"][u["id"]]["dump"]).read_text(),
+                             (self.dump / self.index["units"][u["id"]]["dump"]).read_text(), u["id"])
+
+    def test_name_literals_are_references(self):
+        kind = self.rows["Mac.termTwice!_"]
+        self.assertEqual(kind["value"]["nl"], ["Mac.termTwice!_"])          # the parser names its own kind
+        macro = [d for n, d in self.rows.items() if "macroRules_Mac_termTwice" in n and d["module"] == "Own.S1"]
+        self.assertEqual(len(macro), 1)
+        self.assertIn("Mac.termTwice!_", macro[0]["value"]["nl"])
+        dbl = [n for n, d in self.rows.items() if n.startswith("_private.Own.S1.0.Mac.") and "termDbl" in n
+               and d["kind"] != "theorem"]
+        self.assertTrue(dbl, [n for n in self.rows if "S1" in n])
+        self.assertTrue(any(n in (d.get("value") or {}).get("nl", []) for d in self.rows.values() for n in dbl))
+        # a literal that names no constant stays as it is: no `nl` on a row without one
+        self.assertNotIn("nl", self.rows["A.computed"]["value"])
+        # the same text under another namespace: the same canonical digests, declaration for declaration
+        an = families.Analysis(self.dump)
+        digs = {}
+        for d in an.pop.decls:
+            if d["module"] in ("Own.S1", "Own.S2"):
+                digs.setdefault(d["module"], []).append(an.B.dig[d["i"]])
+        self.assertEqual(sorted(digs["Own.S1"]), sorted(digs["Own.S2"]))
+
+    def test_printed_names_are_references(self):
+        # a derived `Repr` prints each constructor's full name: a string that is exactly a constant's name is a
+        # reference (`sl`), apart from the name literals
+        printed = [d for d in self.rows.values() if d["module"] == "Own.R1" and (d.get("value") or {}).get("sl")]
+        self.assertTrue(printed)
+        self.assertTrue(all(d["own"]["kind"] == "generated" for d in printed), [d["name"] for d in printed])
+        self.assertEqual(sorted({x for d in printed for x in d["value"]["sl"]}), ["Old.Ns.T.a", "Old.Ns.T.b"])
+        # a tactic macro's quotation names its namespace: a reference to the namespace (`ns`), and neither the
+        # namespace's nor the kind's literal leaves its builder (`Name.mkStr2`, `mkStr3`) among the constants
+        macro = [d for d in self.rows.values() if d["module"] == "Own.R1" and "macroRules" in d["name"]]
+        self.assertEqual(len(macro), 1)
+        self.assertEqual(macro[0]["value"]["ns"], ["Old.Ns"])
+        self.assertIn("Old.Ns.tacticStp_", macro[0]["value"]["nl"])
+        self.assertFalse({"Lean.Name.mkStr2", "Lean.Name.mkStr3"} & set(macro[0]["value"]["c"]), macro[0]["value"]["c"])
+        # the strings inside a literal that names nothing stay as they are; no row prints a constant it should not
+        self.assertNotIn("sl", self.rows["A.computed"]["value"])
+        # renamed into a deeper namespace: the same canonical digests, declaration for declaration
+        an = families.Analysis(self.dump)
+        for variant in (an.B, an.U):
+            digs = {}
+            for d in an.pop.decls:
+                if d["module"] in ("Own.R1", "Own.R2"):
+                    digs.setdefault(d["module"], []).append(variant.dig[d["i"]])
+            self.assertEqual(sorted(digs["Own.R1"]), sorted(digs["Own.R2"]))
 
     def test_reread_is_stable(self):
         before = (self.dump / "externals.jsonl").read_text()

@@ -284,5 +284,39 @@ class FinderTest(unittest.TestCase):
         self.assertEqual(json.dumps([self.fams, self.clusters], sort_keys=True), json.dumps([fams2, clusters2], sort_keys=True))
 
 
+
+class SearchDirsTest(unittest.TestCase):
+    """The destination layout: the tree's build and the maintained build both hold `CascadeMemory/`, and Lean
+    takes a root package from the first search entry holding its directory.  The view joins them (no Lean)."""
+
+    def test_view_joins_both_builds_and_follows_them(self):
+        import tree
+        with tempfile.TemporaryDirectory() as t:
+            t = pathlib.Path(t)
+            out, maint, view = t / "build", t / "maintained-build", t / "view"
+            for f in (out / "CascadeMemory/Form/A.olean", out / "CascadeMemory/Inherited/X.olean",
+                      maint / "CascadeMemory/Inherited/X.olean", maint / "CascadeMemory/bridges/B.olean"):
+                f.parent.mkdir(parents=True, exist_ok=True); f.write_text(str(f))
+            saved = (finder.MAINTAINED_BUILD, finder.VIEW, tree.layout)
+            class Lay:
+                legacy, prefix = False, ["CascadeMemory"]
+            finder.MAINTAINED_BUILD, finder.VIEW, tree.layout = maint, view, lambda root=None: Lay()
+            try:
+                self.assertEqual(finder.search_dirs(out), [view, out, maint])
+                link = lambda r: (view / "CascadeMemory" / r).resolve()
+                self.assertEqual(link("Form/A.olean"), (out / "CascadeMemory/Form/A.olean").resolve())
+                self.assertEqual(link("bridges/B.olean"), (maint / "CascadeMemory/bridges/B.olean").resolve())
+                self.assertEqual(link("Inherited/X.olean"), (out / "CascadeMemory/Inherited/X.olean").resolve())
+                (maint / "CascadeMemory/bridges/B.olean").unlink()           # a removed output leaves the view
+                (out / "CascadeMemory/Form/C.olean").write_text("c")          # a new one joins it
+                finder.search_dirs(out)
+                self.assertFalse((view / "CascadeMemory/bridges/B.olean").is_symlink())
+                self.assertTrue((view / "CascadeMemory/Form/C.olean").is_symlink())
+                Lay.legacy = True
+                self.assertEqual(finder.search_dirs(out), [maint, out])
+            finally:
+                finder.MAINTAINED_BUILD, finder.VIEW, tree.layout = saved
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)

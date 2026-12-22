@@ -53,6 +53,66 @@ def run(module, argv):
         return code, text
 
 
+class OrganizationTest(unittest.TestCase):
+    """`existing.py organization` (CE-38 step 1): the prospective organization of all of Cascade from the stored
+    index, the foundation under its σ plan and the corpus under its final module root.  Lean-free: it reads the
+    checked-in index."""
+
+    class FakeIndex:
+        def __init__(self, decls, units):
+            self.decls, self.units = decls, units
+
+        def header(self):
+            return {"tree": "CascadeMemory", "revision": "test"}
+
+    def fake(self):
+        units = [{"id": "foundation:Form/Joint", "file": "Cascade:NATIVE/LEAN/Form/Joint.lean", "tier": "foundation"},
+                 {"id": "foundation:Cascade/Answer", "file": "Cascade:NATIVE/LEAN/Cascade/Answer.lean",
+                  "tier": "foundation"},
+                 {"id": "research:Support/Relevance", "file": "CascadeMemory/Support/Relevance.lean",
+                  "tier": "research"}]
+        row = lambda u: [u, "theorem", 1, 2, "d", "l", 1]
+        decls = {"Form.Joint.SF.inst": [row(0)], "Form.Joint.helper": [row(0)], "Cascade.Answer.x": [row(1)],
+                 "Cascade.Support.Relevance.keep": [row(2)]}
+        return self.FakeIndex(decls, units)
+
+    def test_final_names_and_modules(self):
+        _, rows = existing.planned(self.fake())
+        got = {r["name"]: (r["final"], r["final_module"], r["planned"]) for r in rows}
+        self.assertEqual(got["Form.Joint.SF.inst"], ("Cascade.Form.Joint.SF.inst", "Cascade.Form.Joint", True))
+        self.assertEqual(got["Cascade.Answer.x"], ("Cascade.Answer.x", "Cascade.Answer", True))
+        self.assertEqual(got["Cascade.Support.Relevance.keep"],
+                         ("Cascade.Support.Relevance.keep", "Cascade.Support.Relevance", False))
+
+    def test_answers(self):
+        ix = self.fake()
+        for argv, check in ((["organization", "--depth", "2"],
+                             lambda d: {a["area"] for a in d["areas"]} == {"Cascade.Form", "Cascade.Answer",
+                                                                            "Cascade.Support"}),
+                            (["organization", "Cascade.Form"],
+                             lambda d: [m["final_module"] for m in d["modules"]] == ["Cascade.Form.Joint"]),
+                            (["organization", "--name", "Form.Joint.helper"],
+                             lambda d: d["declaration"][0]["final"] == "Cascade.Form.Joint.helper")):
+            with unittest.mock.patch.object(existing, "Index", lambda path=None: ix):
+                code, doc = run(existing, argv)
+            self.assertEqual(code, 0, doc)
+            self.assertTrue(check(doc), doc)
+
+    def test_checked_in_index(self):
+        """On the real index every foundation area the plan names lands under `Cascade`, and no planned final name
+        of the foundation is also a corpus declaration's name."""
+        if not (tree.INDEX / "META.json").is_file():
+            self.skipTest("no checked-in index")
+        _, rows = existing.planned(existing.Index())
+        for r in rows:
+            if r["planned"] and r["name"].split(".")[0] in ("Form", "Organization", "Combined", "Inquiry", "Ops",
+                                                             "Prep", "Reduce"):
+                self.assertTrue(r["final"].startswith("Cascade."), r)
+        found = {r["final"] for r in rows if r["planned"] and r["written"]}
+        corpus = {r["final"] for r in rows if not r["planned"] and r["written"]}
+        self.assertFalse(found & corpus, sorted(found & corpus)[:5])
+
+
 class PartsTest(unittest.TestCase):
     def test_withhold_lists(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -74,7 +134,9 @@ class PartsTest(unittest.TestCase):
         self.assertFalse(pat.search("NotHeld.thing'"))
 
     def test_settings_default_and_earlier_directory(self):
-        self.assertEqual(tree.settings()["tree_root"], "CascadeMemory/Successor")
+        stored = json.loads((tree.REPO / "CascadeMemory/consolidation/settings.json").read_text())
+        self.assertEqual(tree.settings(environment=False)["tree_root"], stored["tree_root"])   # the stored setting
+        self.assertEqual((stored["tree_root"], stored["module_root"]), ("CascadeMemory", "."))   # CE-38's layout
         with tempfile.TemporaryDirectory() as tmp:
             repo = pathlib.Path(tmp)
             with unittest.mock.patch.object(tree, "REPO", repo):

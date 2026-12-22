@@ -15,6 +15,7 @@ on:
       - 'CascadeMemory/**'
       - 'VERSIONS.json'
       - 'ci/commission-labels.json'
+      - 'COMMISSIONS/**'
       - 'CascadeServer/research/commission_labels.py'
       - '.github/workflows/memory.yml'
   push:
@@ -23,6 +24,7 @@ on:
       - 'CascadeMemory/**'
       - 'VERSIONS.json'
       - 'ci/commission-labels.json'
+      - 'COMMISSIONS/**'
       - 'CascadeServer/research/commission_labels.py'
       - '.github/workflows/memory.yml'
   workflow_dispatch:

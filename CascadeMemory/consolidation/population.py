@@ -87,7 +87,8 @@ def coverage(index, foundation=True):
 
 def lean_setup():
     env, paths, foundation, project = tree.lean_env()
-    env["LEAN_PATH"] = os.pathsep.join([str(MAINTAINED_BUILD), str(tree.OUT), *paths])
+    import finder
+    env["LEAN_PATH"] = os.pathsep.join([*map(str, finder.search_dirs()), *paths])
     return env, foundation
 
 

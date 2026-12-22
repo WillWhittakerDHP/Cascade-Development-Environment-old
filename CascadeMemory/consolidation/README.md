@@ -23,6 +23,7 @@ checkout, passes the same words to this script and returns its answer unchanged.
 | Show one family in full: members, evidence, survivor, callers, standing with its reason | `["family", "E-021f805225de6b8f"]` (the start of an id is enough; ids come from `name`, `file` and `residuals`, and a family that was merged whole leaves the index) | about a second |
 | Which families remain, and why? | `["residuals"]`, narrowed with `"--class"`, `"--standing"`, `"--limit"`, `"--offset"` | about a second |
 | What does the search cover, from which revision and build, and what did consolidation remove? | `["coverage"]`; the same account is the generated [index/REPORT.md](index/REPORT.md) | about a second |
+| How is all of Cascade organized, and under which final name will a declaration or module stand? | `["organization"]` (areas; `"--depth", "3"` for finer), `["organization", "Cascade.Form"]` (the modules of an area, their current names and leading namespaces), `["organization", "--name", "Form.Joint.SF.inst"]` | about a second |
 
 Reading an answer:
 
@@ -52,6 +53,11 @@ Reading an answer:
   date of the index, and one line when units were left out of it.
 - The Lab returns the end of what a script prints. A long `file` answer therefore ends with a `totals` block that
   repeats its counts and the indexed revision, and `file --summary` is short enough to arrive whole.
+- `organization` shows the prospective organization of all of Cascade with planned final names (CE-38). The
+  corpus's names are its own: declarations are already under `Cascade.` and modules take `Cascade` for their
+  temporary root `CascadeMemory`. The foundation's are *planned*: [foundation-plan.json](foundation-plan.json) is a
+  σ plan over adopted 1.0.1, checked by `relocate.py plan-check` without editing the foundation, and applied here
+  through the same expansion. Each answer says which names are planned and which are current.
 - `after_a_change`, in a `file` answer and in a `name` answer whose family nobody has settled, is the call to make
   once the mathematics has changed: `consolidate.py plan <file>`, read-only,
   [the consolidation routine](#the-consolidation-routine).
@@ -94,14 +100,37 @@ finds neither list and was not told to include everything.
 The finder's reader, [Dump.lean](Dump.lean), writes one JSON line per constant of every compiled module
 (`<data>/dump/<tier>/<key>/<module>.jsonl`, listed by `INDEX.json`, schema `CASCADE-CONSOLIDATION-DUMP-2`). The
 finder, the routine and the comparison engine read the same rows. Besides the skeleton digests (`type`, `value`:
-`{d, d0, c, n}`, with `c` the ordered list of constants named), `kind`, `module`, `range` and the statement
-fields, each row has these facts (version 2, CE-38):
+`{d, d0, c, n, nl, sl, ns}`, with `c` the ordered list of constants named), `kind`, `module`, `range` and the
+statement fields, each row has the facts in the table below (version 2, CE-38). Three lists, each present only when
+non-empty and each in first-occurrence order, hold the literals that are references:
+
+- `nl`: the constants a value names by a *name literal* (`` `Mac.termTwice!_ `` as a `Lean.Name.mkStr` chain: a
+  syntax kind's own name in its parser, its `macro_rules` and its unexpander, a quotation's preresolved
+  declarations, or `` `foo `` in a meta program). The literal's builders (`Name.mkStr4`, `mkStr6`) are not
+  constants of the value: only the reference remains, so a name that grows by two components under σ is the same.
+- `sl`: the constants a value prints by a *string* whose text is exactly the constant's full name (a derived `Repr`
+  writes `"Old.Ns.T.a"` for each constructor). Kept apart from `nl` so that a reader can tell printed names from
+  name literals.
+- `ns`: the namespaces a quotation preresolves (`Syntax.Preresolved.namespace`: the current namespace and the
+  opened ones, which follow the source's `namespace` and `open`) when they name no constant. A name literal
+  written by hand that names a namespace (`` `Cascade `` in a list of library roots) stays verbatim: nothing
+  says it follows σ.
+
+A literal is a reference only to what the declaring module itself sees (its imports, transitively), never to what
+else was imported beside it, so a row does not depend on how modules are grouped for reading; a literal that names
+nothing the module sees stays verbatim in the digest. The canonical digests of `families.py` name `nl` and `sl`
+exactly as they name `c`, and count `ns` (a namespace has no content to be named by). The comparison engine maps
+all three under σ, position by position (`tn`, `ts`, `tns`, `vn`, `vs`, `vns` in its slim rows): a namespace goes
+where its declarations go, when they keep their names under one prefix, or by σ's namespace entry, and a namespace
+whose declarations σ sends under two prefixes is unresolved. A string that σ would rename but the source did not
+rewrite (relocation edits identifiers, not strings) is refused with the reason `a string naming X was not renamed
+to Y`; one that σ leaves in place is accepted.
 
 | Field | Meaning |
 |---|---|
 | `own` | Who owns the declaration: `{"kind", "parent", "by", "range_independent"}`. `kind` is `generated` when Lean records it as a component of another declaration (`by`: `constructor`, `recursor`, `aux_recursor`, `no_confusion`, `projection`, `matcher`, `ctor_idx`, `reserved_name`, `parent_projection`), or when its declaration range lies strictly inside another declaration's (`range_within_parent`: derived instances, `where` and `let rec` helpers, `@[ext]` lemmas). Names Lean gives to what it generates (`lean_scheme:<s>` for `injEq`, `sizeOf_spec`, `noConfusionType`, …; `internal_name` for `_proof_1`, `_sizeOf_1`, …) count only with `no_range` or `range_within_parent` beside them. `authored` is a declaration with a range of its own outside any other (`independent_range`; a generated-looking name it carries is kept as `name:<tag>`, never as evidence). `ambiguous` has no range and no record: `parent` then names the nearest prefix that is a constant, as a candidate (`prefix_constant`), not as an established owner. `range_independent` is `null` without a range. A suffix, a namespace prefix or a missing range alone never makes a row `generated`. |
 | `auxiliary`, `parent` | The earlier fields, kept for older readers: `auxiliary` = `own.kind == "generated"`, `parent` = `own.parent`. |
-| `attrs` | `{"simp", "instance", "inst_prio", "reducibility", "ext"}`: read from Lean's simp, instance and ext extensions and the reducibility status. A `scoped` attribute counts, and `attrs.scoped` names its namespace per attribute (`{"instance": "A.Local"}`); `inst_prio` is `null` for a non-instance. |
+| `attrs` | `{"simp", "instance", "inst_prio", "reducibility", "ext"}`: the attributes the declaring module attaches, read from that module's own entries in Lean's simp, instance and ext extensions (never from whatever else the reader imported), and the reducibility status. An attribute another module attaches (`attribute [simp] X` elsewhere) is not `X`'s: it is in `attributes_added.jsonl`, under the module that adds it. A `scoped` attribute counts, and `attrs.scoped` names its namespace per attribute (`{"instance": "A.Local"}`); `inst_prio` is `null` for a non-instance. |
 | `axioms` | The axioms the declaration depends on, transitively, sorted (what `#print axioms` reports). Lean stores them for every imported declaration when the module is compiled, so the reader looks them up and walks nothing twice. |
 | `comp` | `computable`, `noncomputable` (a `noncomputable` definition) or `na` (a proof, type, constructor, recursor or axiom). |
 | `bind` | The complete binder list of the type, outermost first: `[{"bi": "d|i|s|c", "t": {"d", "c", "v"}}]`; `v` lists the earlier binders the binder's type mentions, by position. Instance constraints such as `[Nonempty α]` are data here (`"bi": "c"`). |
@@ -111,6 +140,7 @@ every constant outside the dumped population that a row's `type`, `value` or `bi
 "module", "kind", "type": {"d", "c"}, "value_d"}`, with `root` the library (`Init`, `Lean`, `Mathlib`,
 `Cascade`, …) and `value_d` a digest of a definition's body or an inductive type's constructors, named (`null` for
 a theorem, axiom or constructor). The defining context of a declaration stops at these rows. Each module's
+`.attr` file the attributes it attaches to other modules' declarations, and its
 `.ext` file holds the rows of the constants of other modules that its rows name (a function of its imports,
 reused with its rows); `externals.jsonl` keeps those whose module was not read. `tests/facts_test.py` checks every field on a synthetic
 population (two namespaces with a structure `Slot` and authored `Slot.inst`, `Slot.elim`, … beside what Lean
@@ -142,9 +172,13 @@ endpoints), M3 (a demonstrated difference with no preservation evidence, a recor
 gap) or the status *unresolved*. Unresolved always carries its kind: `extraction_failed`, `build_failed`,
 `migration_evidence_missing`, `sigma_ambiguous`, `dependency_unavailable`, `recovery_chain_broken` or
 `observation_withheld`. It never counts as preservation or as loss. The engine decides sameness by name under σ:
-the skeleton digests must be equal and B's ordered constant list must be σ of A's, position by position. A reference
+the skeleton digests must be equal and B's ordered constant list, and its lists of literals that are references, must be σ of A's, position by position. A reference
 retargeted to a different constant with the same structure is therefore a difference. Private names map with their
-module. Generated children (`own.kind == "generated"`) map with their parents. An `ambiguous` row's candidate
+module. Generated children (`own.kind == "generated"`) map with their parents. Lean writes the main module into
+a hygienic name (`SF.match_on_same_ctor._@.<Module>.<h>._hygCtx._hyg.81` from `deriving DecidableEq`), so the
+engine moves that module part with σ's module moves, for children and other names alike. A σ entry for a generated
+child must name what this derivation gives; if it names something else, or records a removal of a child that Lean
+regenerates, the child is `sigma_ambiguous` and lists both names. An `ambiguous` row's candidate
 parent is never used. On-demand components (matchers, equation lemmas) take their parent's standing. The defining
 context (statements and the definitions they use, through Cascade, stopping at `externals.jsonl`) and proof
 grounding are reported separately. A declaration whose own text is unchanged while its context changed is shown as
@@ -309,11 +343,16 @@ The tree root, the scratch directory and the index directory are settings, read 
 | `pinned` | `["Pinned/"]`: paths under the tree root (a directory ends with `/`) | `CASCADE_CONSOLIDATION_PINNED` (comma-separated) |
 | `module_root` | empty: the tree root itself (legacy: `A/B.lean` is module `A.B`, `../Corpus/X.lean` is `CascadeMemory.Corpus.X`) | `CASCADE_CONSOLIDATION_MODULE_ROOT` |
 | `exclude` | `[]`: directories under the tree root that are not part of it | `CASCADE_CONSOLIDATION_EXCLUDE` (comma-separated) |
+| `compiled` | `{"CascadeMemory/Inherited": ".", "CascadeMemory/Tooling": ".", "CascadeMemory/Pinned": "CascadeMemory"}`: repository directories outside the population whose files are compiled where a tree file imports them, named from the given directory | `CASCADE_CONSOLIDATION_COMPILED` (`dir=base,…`) |
 
 The layout (CE-38). With `"tree_root": "CascadeMemory", "module_root": "."` the file `CascadeMemory/Support/X.lean`
 is module `CascadeMemory.Support.X`, an import resolves as plain Lean resolves it (the name as a path from the
-module root), nothing is "outside" the tree, and `exclude` keeps the tools' own directories out
-(`consolidation`, `tools`, `subjects`, `recovery`, `bridges`, `Inherited`). The build passes `-i` to Lean, so every
+module root), nothing is "outside" the tree, and `exclude` keeps directories out of the population
+(`Controls`, `History`, `Inherited`, `Pinned`, `Tooling`, `bridges`, `consolidation`, `recovery`, `subjects`,
+`tools`). A `compiled` directory (Inherited copies, pinned sources, tooling) is outside the population but
+compiled where a population file imports it, with its own module names (pinned sources keep `Pinned.…`): it is
+read with the tree and never edited, moved or renamed, and a batch that renames a module such a file imports is
+refused. Bridges are checked at their own pin (`memory.py bridge`), not here. The build passes `-i` to Lean, so every
 compiled row leaves an `.ilean` (Lean's reference data) beside its `.olean`; a row missing either is compiled
 again, and the artifacts, the layout and the file's module name are in its key and in `BUILD.json`. A row keeps
 every diagnostic (`messages`: errors and warnings with kind and position, up to 200, with the total when cut).
@@ -370,6 +409,7 @@ or the convenience flags `--decl`, `--namespace`, `--module`, `--module-prefix`,
     relocate.py final-names --corpus DUMP --foundation DUMP --plan FOUNDATION-SIGMA.json [--corpus-sigma FILE]
     relocate.py plan-check --foundation DUMP --plan FOUNDATION-SIGMA.json [--corpus DUMP]
     relocate.py residue --namespace OLD NEW            non-Lean text that names an old name or path
+    relocate.py set-aside --moves MOVES.json [--phase P] --commission CE-38    take files out of the population
     migrate.py rename plan ... / migrate.py move apply ...   the same, with the ledger kind fixed
 
 From a Lab workspace: `python_script` with `CascadeMemory/consolidation/relocate.py` and the same arguments.
@@ -399,6 +439,22 @@ and dump become the tree's, one `CASCADE-MIGRATION-LEDGER-1` entry is appended t
 the residue left). Otherwise every tree file is restored byte for byte, and the trial's diagnostics (warnings
 included) are kept under the data directory. A later batch is planned on what the earlier ones left. An
 unchanged retry does no work: a certified σ is "done before"; a failed one on the same inputs is "blocked".
+
+σ may also carry `"file_namespaces": {module: {old: new}}` for a namespace split across files: in that module's file
+`namespace`/`end` lines follow the rule, its declarations take the longest matching rule (file rule winning a tie),
+and its auto-named instances are predicted from it. An `open F (a b)` whose names go to several namespaces becomes
+one `open` per target namespace; an `open F` of a namespace σ empties opens every namespace its members went to.
+When a batch changes modules, namespaces or sources a subject names, `subjects/*/subject.json` (`modules`,
+`namespaces`, `display_strip`) is rewritten in the same batch, and `memory.py facts SUBJECT --portable` and
+`memory.py check all` must pass or the batch rolls back. `negative_controls.json` follows file moves.
+
+**Set-aside.** History, scratch, negative controls, pinned sources and tooling leave the population verbatim, each
+with its reason (`history`, `scratch`, `negative control`, `pinned`, `tooling`) and destination: an excluded
+directory, or a compiled one for a file the population imports (its importers' import lines follow when its module
+name changes). Its check: the remaining population's facts are M0 under the identity, every file is
+byte-identical at its destination, and nothing left in the build imports a file set aside out of it. The ledger
+records a `remove` entry. `organize/sigma_build.py` writes the CE-38 steps (`moves.json` by phase, `layout.json`,
+`sigma.json`) from the survey plan and `organize/overrides.json`.
 
 # Changing mathematics
 
@@ -502,12 +558,20 @@ path in the repository (`CascadeMemory/bridges/B007Bridge.lean`).
 - A **control** is meant to fail. One that fails with its recorded error is expected and is counted apart from
   the failures. One that fails otherwise is a failure. One that compiles is a failed check, and so is one that
   is recorded and not in the tree (renamed or removed), whatever the target: the check it makes is not made.
+  A control **set apart** outside the tree (`CascadeMemory/Controls/`, or a directory the layout excludes; named
+  by its path in the repository) is compiled on its own, outside the population, against the tree's build, the
+  maintained files' build and the foundation, for every plan, and judged the same way. Its result is kept in
+  `controls-build/STATUS.json`, keyed by its text, the oleans it imports and the foundation. One that cannot be
+  judged here (a tree file it imports is not built and current, `--no-build` with no kept result, no Lean) is
+  `not_read`, and the verdict is not clean.
 - **History** is a snapshot that is kept and not maintained. A listed file that fails, and every file blocked
   only behind listed files, is *excluded*: counted as `excluded`, named in every report, and said to be **not
   compared** in the report and in the verdict line (`... clean ...; 4 negative control(s) failing as expected; 38
   file(s) excluded as declared history (not compared)`). Excluded files are never counted as covered. A file
   blocked behind a listed file and behind an ordinary failure as well stays `blocked`, and the verdict
   `incomplete`. A listed file that compiles is a notice to remove the exclusion, and is compared like any file.
+  History set apart outside the tree (`CascadeMemory/History/`) is excluded as it is (`excluded_history.set_aside`):
+  named, not compiled, not compared, and not missing. Only a listed file that is nowhere is reported missing.
 
 Anything else that fails keeps the verdict `incomplete`.
 
@@ -597,6 +661,22 @@ names; an unaccounted disappearance stops the round even when every survivor com
 residuals` writes `withdrawals.json` from the ledgers. CE-36's failing replay and its repair are in
 `evidence/ce38-g-replay/`. When no supported
 merge is left, the account and the index are refreshed.
+
+**Merges under σ (CE-38, repair C).** Before a round is kept, `migrate.certify` expresses its merges as σ: each
+deleted copy maps to its survivor, and each declaration generated under a copy maps to the same name under the
+survivor. It then has `compare.py` compare the dumps before and after under σ. The round stays only when every
+declaration is M0 or M1, no attribute differs, no axiom is gained, nothing is unresolved, and every declaration after
+the round is σ of one before. Equation lemmas Lean generates on demand in a consumer are accounted with their
+parents. Declarations of files declared as history in `negative_controls.json` are excluded (counted, not compared). An axiom lost (a survivor whose proof needs fewer) is recorded in the certificate (`fewer_axioms`), not
+refused. A digest check cannot see a reference that now reaches another constant of the same structure, such as a
+shadowing alias or a substituted survivor; σ can. The certificate is `rounds/rN/certificate.json`, and the ledger's
+`authority.certificate` carries its classes and key.
+
+**Proof leads (CE-38, step 3).** When a theorem copy's proof rests on significantly different constants from its
+survivor's, the plan lists it under `proof_leads`. Constants count by canonical identity, so a constant and its
+copies count as one. "Significantly" means at least 2 constants differ and the Jaccard distance |A △ B| / |A ∪ B| is
+at least 0.5 (`LEAD_MIN_DIFFERENT`, `LEAD_DISTANCE` in `migrate.py`). A lead is an independent argument possibly worth
+keeping, and it does not block the merge.
 
 **What a stop leaves unsaid elsewhere.** A run that stops, or that holds only part of the tree, does not refresh
 the stored index and the account, and says so in its last lines: they describe the tree before the deletions the

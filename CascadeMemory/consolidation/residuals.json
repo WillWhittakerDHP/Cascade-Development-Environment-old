@@ -196,11 +196,11 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/Pinned/BookIIIPreparation/ASIDyn/Dynamics16/Math/Duration.lean",
+"file": "CascadeMemory/Pinned/BookIIIPreparation/ASIDyn/Dynamics16/Math/Duration.lean",
 "name": "ASIMath.Duration.Dur.of_eq"
 },
 {
-"file": "CascadeMemory/Successor/Pinned/BookIIIPreparation/ASIDyn/Dynamics16/Math/Duration.lean",
+"file": "CascadeMemory/Pinned/BookIIIPreparation/ASIDyn/Dynamics16/Math/Duration.lean",
 "name": "ASIMath.Duration.Dur.unique"
 }
 ],
@@ -251,8 +251,8 @@
 "name": "B005.WithdrawalSurvival.Realize.X"
 },
 {
-"file": "CascadeMemory/Successor/Research/B005/WithdrawalSurvival.lean",
-"name": "B005.WithdrawalSurvival.Realize.X"
+"file": "CascadeMemory/Withdrawal/Survival/Futures.lean",
+"name": "Cascade.Withdrawal.Survival.Realize.X"
 }
 ],
 "status": "pinned history",
@@ -264,20 +264,20 @@
 "member_count": 4,
 "members": [
 {
-"file": "CascadeMemory/Successor/Research/A003/AssemblyOrder.lean",
-"name": "A003.AssemblyOrder.BinCounter.K"
+"file": "CascadeMemory/Form/Splits/PromiseCut.lean",
+"name": "Cascade.Form.Splits.PromiseCut.Γ"
 },
 {
-"file": "CascadeMemory/Successor/Research/A003Critic/Probes.lean",
-"name": "A003Critic.D5.K"
+"file": "CascadeMemory/Organization/Correspondence/AssemblyOrder.lean",
+"name": "Cascade.Organization.Correspondence.AssemblyOrder.Examples.BinaryCounter.K"
 },
 {
-"file": "CascadeMemory/Successor/Research/A008/Partner.lean",
-"name": "Research.A008.Partner.L1"
+"file": "CascadeMemory/Organization/Correspondence/Counterexamples.lean",
+"name": "Cascade.Organization.Correspondence.Counterexamples.Exact3NotBinary.K"
 },
 {
-"file": "CascadeMemory/Successor/Research/B035/PromiseCut.lean",
-"name": "B035.PromiseCut.Γ"
+"file": "CascadeMemory/Withdrawal/Partners/Equivalence.lean",
+"name": "Cascade.Withdrawal.Partners.L1"
 }
 ],
 "status": "justified-difference",
@@ -289,12 +289,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/Research/A005/SchemaResidual.lean",
-"name": "SchemaBridge.ResidualExample.o₁"
+"file": "CascadeMemory/Family/Expansion/ConsequentialRefinement.lean",
+"name": "Cascade.Family.Expansion.Examples.XorAxis.o₁"
 },
 {
-"file": "CascadeMemory/Successor/Research/B003/Refinement.lean",
-"name": "B003.Refinement.XorAxis.o₁"
+"file": "CascadeMemory/Inquiry/Schema/Residual.lean",
+"name": "Cascade.Inquiry.Schema.Bridge.Examples.ResidualCatalogue.o₁"
 }
 ],
 "status": "justified-difference",
@@ -310,16 +310,16 @@
 "name": "Cascade.Observation.Example.q"
 },
 {
-"file": "CascadeMemory/Successor/B050/LiftFactoringProbe.lean",
-"name": "B050.Remedy.CriticProbe.π"
+"file": "CascadeMemory/Family/Expansion/ConsequentialRefinement.lean",
+"name": "Cascade.Family.Expansion.Examples.XorAxis.s"
 },
 {
-"file": "CascadeMemory/Successor/Research/A005/SchemaResidual.lean",
-"name": "SchemaBridge.ResidualExample.q"
+"file": "CascadeMemory/Inquiry/Schema/Residual.lean",
+"name": "Cascade.Inquiry.Schema.Bridge.Examples.ResidualCatalogue.q"
 },
 {
-"file": "CascadeMemory/Successor/Research/B003/Refinement.lean",
-"name": "B003.Refinement.XorAxis.s"
+"file": "CascadeMemory/Settling/Remedies/Counterexamples.lean",
+"name": "Cascade.Settling.Remedies.Counterexamples.π"
 }
 ],
 "status": "justified-difference",
@@ -331,12 +331,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/Research/A005/CriticSepSupport.lean",
-"name": "A005.SepSupport.Critic.vsH"
+"file": "CascadeMemory/Support/Separation/Counterexamples.lean",
+"name": "Cascade.Support.Separation.Counterexamples.vsH"
 },
 {
-"file": "CascadeMemory/Successor/Research/A005/SepSupport.lean",
-"name": "A005.SepSupport.Examples.vsR"
+"file": "CascadeMemory/Support/Separation/Gluing.lean",
+"name": "Cascade.Support.Separation.Examples.UncertifiedRelevance.vsR"
 }
 ],
 "status": "justified-difference",
@@ -365,12 +365,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/Critic/B1A01Critic.lean",
-"name": "Critic.B1A01.Wn"
+"file": "CascadeMemory/DescriptionCount/Intervals/GraftClosure.lean",
+"name": "Cascade.DescriptionCount.Intervals.Realizable.Examples.ExclusiveOr.W2"
 },
 {
-"file": "CascadeMemory/Successor/Research/A005/CountConnect/FollowUp.lean",
-"name": "A005.CountConnect.Inst.Xor.W2"
+"file": "CascadeMemory/Reference/Evaluator/DescriptionWitnesses.lean",
+"name": "Cascade.Reference.Evaluator.DescriptionWitnesses.Wn"
 }
 ],
 "status": "justified-difference",
@@ -382,12 +382,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/COMMISSIONS/B3-A06/observability/Linear.lean",
-"name": "B3A06.Linear.F1"
+"file": "CascadeMemory/Observation/Recovery/LinearCriterion.lean",
+"name": "Cascade.Observation.Recovery.LinearCriterion.F1"
 },
 {
-"file": "CascadeMemory/Successor/COMMISSIONS/B3-A09/inquiry/Observers.lean",
-"name": "B3A09.Observers.Fsh"
+"file": "CascadeMemory/Observation/Recovery/Observers.lean",
+"name": "Cascade.Observation.Recovery.Observers.Fsh"
 }
 ],
 "status": "justified-difference",
@@ -399,12 +399,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/Research/A008/Obstruct.lean",
-"name": "Research.A008.Obstruct.NatWitness.prem"
+"file": "CascadeMemory/Support/Grounds/Limits/Withdrawal.lean",
+"name": "Cascade.Support.Grounds.Limits.Withdrawal.premN"
 },
 {
-"file": "CascadeMemory/Successor/Research/B007/CriticGroundsReview.lean",
-"name": "B007.CriticGroundsReview.premN"
+"file": "CascadeMemory/Withdrawal/Supports/Nogoods.lean",
+"name": "Cascade.Withdrawal.Supports.Examples.NaturalWitness.prem"
 }
 ],
 "status": "justified-difference",
@@ -416,16 +416,16 @@
 "member_count": 3,
 "members": [
 {
-"file": "CascadeMemory/Successor/COMMISSIONS/B3-A08/organized/CriticProbe.lean",
-"name": "B3A08.Critic.Redundant.act"
+"file": "CascadeMemory/DutyAssignment/Services/FiniteSeparations.lean",
+"name": "Cascade.DutyAssignment.Services.PumpDuties.Obstructed.hObs"
 },
 {
-"file": "CascadeMemory/Successor/Research/B067/Wall.lean",
-"name": "B067.Wall.WWD"
+"file": "CascadeMemory/Form/Splits/Closure/Counterexamples.lean",
+"name": "Cascade.Causation.HalpernPearl.Counterexamples.Redundant.act"
 },
 {
-"file": "CascadeMemory/Successor/Research/PumpDuties.lean",
-"name": "CascadeResearch.B055.Obstructed.hObs"
+"file": "CascadeMemory/Reports/FaultLedger/Examples/WallWetness.lean",
+"name": "Cascade.Reports.FaultLedger.Examples.WallWetness.WWD"
 }
 ],
 "status": "justified-difference",
@@ -437,32 +437,32 @@
 "member_count": 7,
 "members": [
 {
-"file": "CascadeMemory/Successor/B050/LiftFactoringProbe.lean",
-"name": "B050.Remedy.CriticProbe.R0"
+"file": "CascadeMemory/Feedback/ResponseWarrants/Basic.lean",
+"name": "Cascade.Feedback.ResponseWarrants.idBehaviour"
 },
 {
-"file": "CascadeMemory/Successor/Research/B006/Critic/ObstrProbe.lean",
-"name": "B006.Critic.premB"
+"file": "CascadeMemory/Histories/Edits/CorrectionReach.lean",
+"name": "Cascade.Histories.Edits.Examples.ThreeAlternatives.lawB"
 },
 {
-"file": "CascadeMemory/Successor/Research/B007/CorrectionReach.lean",
-"name": "B007.CorrectionReach.Alt3.lawB"
+"file": "CascadeMemory/Histories/Edits/EditTargets.lean",
+"name": "Cascade.Histories.Edits.Examples.Duplicates.L"
 },
 {
-"file": "CascadeMemory/Successor/Research/B007/EditTargets.lean",
-"name": "B007.EditTargets.CopyEx.L"
+"file": "CascadeMemory/Histories/Records/Retention.lean",
+"name": "Cascade.Histories.Records.Examples.RichnessNeeded.σ"
 },
 {
-"file": "CascadeMemory/Successor/Research/B027/HistoryRecords.lean",
-"name": "B027.HistoryRecords.Ex9.σ"
+"file": "CascadeMemory/Histories/Records/StepDetermination.lean",
+"name": "Cascade.Histories.Records.Examples.TypeIndexedRefutation.σ"
 },
 {
-"file": "CascadeMemory/Successor/Research/B027/HistoryRecords2.lean",
-"name": "B027.HistoryRecords.ExA.σ"
+"file": "CascadeMemory/Settling/Remedies/Counterexamples.lean",
+"name": "Cascade.Settling.Remedies.Counterexamples.R0"
 },
 {
-"file": "CascadeMemory/Successor/Research/Organized/ResponseWarrants.lean",
-"name": "B031.ResponseWarrants.idBehaviour"
+"file": "CascadeMemory/Support/Resolution/Limits/ObstructionCatalogue.lean",
+"name": "Cascade.Support.Resolution.Limits.ObstructionCatalogue.premB"
 }
 ],
 "status": "justified-difference",
@@ -495,8 +495,8 @@
 "name": "Form.Pres.Open.Straddle.H₁"
 },
 {
-"file": "CascadeMemory/Successor/RECOVERIES/RR-02/Support.lean",
-"name": "AttachmentRecovery.childOnly"
+"file": "CascadeMemory/Form/LeafClaim/AttachmentSupport.lean",
+"name": "Cascade.Form.LeafClaim.AttachmentSupport.childOnly"
 }
 ],
 "status": "justified-difference",
@@ -525,32 +525,32 @@
 "member_count": 7,
 "members": [
 {
-"file": "CascadeMemory/Successor/COMMISSIONS/B3-A01/preparation/Present.lean",
-"name": "Cascade.State.Bearer"
+"file": "CascadeMemory/Agreement/CommonQuestion/ComponentFeasibility.lean",
+"name": "Cascade.Agreement.CommonQuestion.Wiring"
 },
 {
-"file": "CascadeMemory/Successor/RECOVERIES/B052/CommonQuestion.lean",
-"name": "B052.Wiring"
+"file": "CascadeMemory/DutyAssignment/Designation/Advance.lean",
+"name": "Cascade.DutyAssignment.Designation.Examples.OrService.Route"
 },
 {
-"file": "CascadeMemory/Successor/Research/B046/Additivity.lean",
-"name": "CascadeResearch.Additivity.Report"
+"file": "CascadeMemory/DutyAssignment/Services/Selection.lean",
+"name": "Cascade.DutyAssignment.Services.Selection.Examples.TwoPumps.Pump"
 },
 {
-"file": "CascadeMemory/Successor/Research/ClearingRead.lean",
-"name": "ClearingRead.Pump"
+"file": "CascadeMemory/Inquiry/DisturbingTests/ClearingReads.lean",
+"name": "Cascade.Inquiry.DisturbingTests.ClearingReads.Pump"
 },
 {
-"file": "CascadeMemory/Successor/Research/DivisionSelection.lean",
-"name": "B057.DivisionSelection.TwoPumps.Pump"
+"file": "CascadeMemory/Inspection/Reach/Basic.lean",
+"name": "Cascade.Inspection.Reach.Mark"
 },
 {
-"file": "CascadeMemory/Successor/Research/DutyAssignment/AdvanceDesignation.lean",
-"name": "Duty.Designation.OrService.Route"
+"file": "CascadeMemory/State/Present/FreeBeyondOrganization.lean",
+"name": "Cascade.State.Present.Bearer"
 },
 {
-"file": "CascadeMemory/Successor/Research/Inspection/Reach.lean",
-"name": "Inspection.Reach.Mark"
+"file": "CascadeMemory/Support/Additivity/ClassesOfGrounds.lean",
+"name": "Cascade.Support.Additivity.Report"
 }
 ],
 "status": "justified-difference",
@@ -583,8 +583,8 @@
 "name": "A001.LiftVisibility.Twin.toSmall"
 },
 {
-"file": "CascadeMemory/Successor/A001/LiftVisibility.lean",
-"name": "A001.LiftVisibility.Twin.toSmall"
+"file": "CascadeMemory/Organization/Lift/Visibility.lean",
+"name": "Cascade.Organization.Lift.Visibility.Examples.TwinWholes.toSmall"
 }
 ],
 "status": "pinned history",
@@ -600,8 +600,8 @@
 "name": "B005.WithdrawalSurvival.Realize.𝒜₁"
 },
 {
-"file": "CascadeMemory/Successor/Research/B005/WithdrawalSurvival.lean",
-"name": "B005.WithdrawalSurvival.Realize.𝒜₁"
+"file": "CascadeMemory/Withdrawal/Survival/Futures.lean",
+"name": "Cascade.Withdrawal.Survival.Realize.𝒜₁"
 }
 ],
 "status": "pinned history",
@@ -613,12 +613,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/Research/PatternLadderCongruence.lean",
-"name": "Research.PatternLadder.Congruence.Ex.lacksQ"
+"file": "CascadeMemory/Language/PatternSummaries/Congruences.lean",
+"name": "Cascade.Language.PatternSummaries.Congruence.Examples.Summaries.lacksQ"
 },
 {
-"file": "CascadeMemory/Successor/Research/Representatives/Examples.lean",
-"name": "Cascade.Research.Representatives.Subsets.bAbsent"
+"file": "CascadeMemory/Representatives/Verdicts/Examples/Separations.lean",
+"name": "Cascade.Representatives.Examples.Subsets.bAbsent"
 }
 ],
 "status": "justified-difference",
@@ -634,20 +634,20 @@
 "name": "Organization.Indispensable.OverlappingZones.Por"
 },
 {
-"file": "CascadeMemory/Successor/COMMISSIONS/B3-A01/preparation/Accounts.lean",
-"name": "Cascade.State.Accounts.Triangle.Rc"
+"file": "CascadeMemory/Form/Glue/Attachment.lean",
+"name": "Cascade.Form.Glue.Attachment.Examples.CyclicTriangle.Q"
 },
 {
-"file": "CascadeMemory/Successor/COMMISSIONS/B3-A10/histories/Clocks.lean",
-"name": "CascadeResearch.Clocks.E3"
+"file": "CascadeMemory/Form/Splits/CrossedCuts.lean",
+"name": "Cascade.Form.Splits.CrossedCuts.Sharp.Digit"
 },
 {
-"file": "CascadeMemory/Successor/COMMISSIONS/B3-A12/attachment/Attachment.lean",
-"name": "B3A12.Attachment.Triangle.Q"
+"file": "CascadeMemory/Histories/Time/Clocks.lean",
+"name": "Cascade.Histories.Time.Clocks.E3"
 },
 {
-"file": "CascadeMemory/Successor/Research/CrossedCuts.lean",
-"name": "CrossedCuts.Sharp.Digit"
+"file": "CascadeMemory/State/Present/FourAccounts.lean",
+"name": "Cascade.State.Present.Accounts.Examples.UnrealizedTriangle.Rc"
 }
 ],
 "status": "justified-difference",
@@ -655,7 +655,7 @@
 },
 {
 "class": "definitional_copy",
-"id": "D-18a7d473d4e2066e",
+"id": "D-1b125513999a1c02",
 "member_count": 2,
 "members": [
 {
@@ -667,8 +667,8 @@
 "name": "Cascade.Examples.Standin.pNamedMaybe"
 }
 ],
-"status": "merged on the foundation candidate",
-"why": "merged on the foundation candidate, which is not adopted; this dump reads the released foundation, where the members still stand: The same stand-in presentation, spelled out again with qualified names in a module that imports the first. (foundation)"
+"status": "foundation",
+"why": "inside the foundation used by this dump (portable)"
 },
 {
 "class": "definitional_copy",
@@ -680,8 +680,8 @@
 "name": "Cascade.Chain.unitB"
 },
 {
-"file": "CascadeMemory/Successor/Research/B048/OneSharedPartialRuns.lean",
-"name": "Research.B048.BlockReturns.DLTSBridge.PartialWitness.Bb"
+"file": "CascadeMemory/Histories/JointReturns/PartialRuns.lean",
+"name": "Cascade.Histories.JointReturns.DeterministicRuns.Examples.DeadComponent.Bb"
 }
 ],
 "status": "justified-difference",
@@ -735,8 +735,8 @@
 "name": "Organization.Redescription.Gen.PartScope.Pc4"
 },
 {
-"file": "CascadeMemory/Successor/Research/CT03/TopNeeds.lean",
-"name": "Research.CT03.LicW.P"
+"file": "CascadeMemory/Form/Pres/TopTransfer/EdgeConditions.lean",
+"name": "Cascade.Form.Pres.TopTransfer.EdgeConditions.Witnesses.Unlicensed.P"
 }
 ],
 "status": "justified-difference",
@@ -748,12 +748,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/COMMISSIONS/B3-A08/organized/CriticProbe.lean",
-"name": "B3A08.Critic.Infinite.Cfg"
+"file": "CascadeMemory/Form/Splits/Closure/Counterexamples.lean",
+"name": "Cascade.Form.Splits.Closure.Counterexamples.Infinite.Cfg"
 },
 {
-"file": "CascadeMemory/Successor/Research/B048/RunGrouping.lean",
-"name": "B048.RunGrouping.History"
+"file": "CascadeMemory/Histories/RunGrouping/GapSets.lean",
+"name": "Cascade.Histories.RunGrouping.History"
 }
 ],
 "status": "justified-difference",
@@ -765,12 +765,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/Research/B027/HistoryRecords2.lean",
-"name": "B027.HistoryRecords.ExChain.w"
+"file": "CascadeMemory/Histories/Records/JointStep.lean",
+"name": "Cascade.Histories.Records.JointStep.Examples.InfiniteTypes.w"
 },
 {
-"file": "CascadeMemory/Successor/Research/B027/JointRecordStepExactness.lean",
-"name": "B027.JointRecordStep.InfEx.w"
+"file": "CascadeMemory/Histories/Records/StepDetermination.lean",
+"name": "Cascade.Histories.Records.Examples.InfiniteTypeChain.w"
 }
 ],
 "status": "justified-difference",
@@ -782,32 +782,32 @@
 "member_count": 7,
 "members": [
 {
-"file": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/lean/Gen9Recovery/Correspondences.lean",
-"name": "Gen9Recovery.E.Fex"
+"file": "CascadeMemory/Histories/JointReturns/OrderedCuts.lean",
+"name": "Cascade.Histories.JointReturns.OrderedCuts.Examples.SharedLetters.A"
 },
 {
-"file": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/lean/Gen9Recovery/Correspondences.lean",
-"name": "Gen9Recovery.E.qex"
+"file": "CascadeMemory/Organization/Correspondence/Readability.lean",
+"name": "Cascade.Organization.Correspondence.Readability.Fex"
 },
 {
-"file": "CascadeMemory/Successor/Research/A004/ElementField.lean",
-"name": "Organization.ElementField.Indispensable.R₁"
+"file": "CascadeMemory/Organization/Correspondence/Readability.lean",
+"name": "Cascade.Organization.Correspondence.Readability.qex"
 },
 {
-"file": "CascadeMemory/Successor/Research/A004/ElementField.lean",
-"name": "Organization.ElementField.Indispensable.R₂"
+"file": "CascadeMemory/Organization/ElementField/FieldFormula.lean",
+"name": "Cascade.Organization.ElementField.Indispensable.R₁"
 },
 {
-"file": "CascadeMemory/Successor/Research/B020/BoundaryEdits.lean",
-"name": "B020.ReplaceExample.φ"
+"file": "CascadeMemory/Organization/ElementField/FieldFormula.lean",
+"name": "Cascade.Organization.ElementField.Indispensable.R₂"
 },
 {
-"file": "CascadeMemory/Successor/Research/B048/OrderedCuts.lean",
-"name": "Research.B048.OrderedCuts.Witness.A"
+"file": "CascadeMemory/RankedRuns/Field/Modalities.lean",
+"name": "Cascade.RankedRuns.Field.Examples.ModalitySeparations.chg"
 },
 {
-"file": "CascadeMemory/Successor/Research/Discrimination/Modalities.lean",
-"name": "B028.Discrimination.ModalityWitness.chg"
+"file": "CascadeMemory/Withdrawal/Partners/BoundaryEdits.lean",
+"name": "Cascade.Withdrawal.Partners.Examples.Replacement.φ"
 }
 ],
 "status": "justified-difference",
@@ -840,12 +840,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/Research/RR13/ScopeBridgeExamples.lean",
-"name": "RR13.ScopeBridge.Examples.tE"
+"file": "CascadeMemory/Answer/RelationalScope/Examples/ReplyScopeSituations.lean",
+"name": "Cascade.Answer.RelationalScope.SupportBridge.Examples.ReplyScopeSituations.tE"
 },
 {
-"file": "CascadeMemory/Successor/Research/RR13/ScopeBridgeExamples.lean",
-"name": "RR13.ScopeBridge.Examples.tW"
+"file": "CascadeMemory/Answer/RelationalScope/Examples/ReplyScopeSituations.lean",
+"name": "Cascade.Answer.RelationalScope.SupportBridge.Examples.ReplyScopeSituations.tW"
 }
 ],
 "status": "justified-difference",
@@ -865,12 +865,12 @@
 "name": "Cascade.Answer.Examples.qEx0"
 },
 {
-"file": "CascadeMemory/Successor/COMMISSIONS/CE-02/preserved/formal-placed-exists/Research/PlacedExists.lean",
-"name": "PlacedExists.q0"
+"file": "CascadeMemory/Reference/Evaluator/DescriptionWitnesses.lean",
+"name": "Cascade.Reference.Evaluator.DescriptionWitnesses.qEx0"
 },
 {
-"file": "CascadeMemory/Successor/Critic/B1A01Critic.lean",
-"name": "Critic.B1A01.qEx0"
+"file": "CascadeMemory/Reference/Placement/ExistenceRule.lean",
+"name": "Cascade.Reference.Placement.ExistenceRule.q0"
 }
 ],
 "status": "justified-difference",
@@ -890,8 +890,8 @@
 "name": "Cascade.Language.Examples.Implication.sig"
 },
 {
-"file": "CascadeMemory/Successor/Research/B1A04/DisjointUnion.lean",
-"name": "Cascade.Research.B1A04.sig2"
+"file": "CascadeMemory/Language/DisjointUnion/PositiveExistential.lean",
+"name": "Cascade.Language.DisjointUnion.sig2"
 }
 ],
 "status": "justified-difference",
@@ -903,12 +903,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/COMMISSIONS/B3-A08/organized/Grouping.lean",
-"name": "B3A08.Grouping.Correlated.g₂"
+"file": "CascadeMemory/Form/Splits/Closure/Groupings.lean",
+"name": "Cascade.Form.Splits.Closure.Examples.CorrelatedFamily.g₂"
 },
 {
-"file": "CascadeMemory/Successor/Research/B042/Calibration.lean",
-"name": "B042.Calibration.P2"
+"file": "CascadeMemory/Observation/Calibration/Sufficiency.lean",
+"name": "Cascade.Observation.Calibration.P2"
 }
 ],
 "status": "justified-difference",
@@ -924,8 +924,8 @@
 "name": "Organization.Redescription.Pc"
 },
 {
-"file": "CascadeMemory/Successor/RECOVERIES/RelevancePilot/CompareRoutes.lean",
-"name": "RelevancePilot.pk"
+"file": "CascadeMemory/Form/LeafClaim/NativeCounting.lean",
+"name": "Cascade.Form.LeafClaim.CountingLimits.pk"
 }
 ],
 "status": "justified-difference",
@@ -937,12 +937,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/COMMISSIONS/B3-A09/inquiry/InformationStates.lean",
-"name": "B3A09.InformationStates.rα"
+"file": "CascadeMemory/Observation/Retention/InformationStates.lean",
+"name": "Cascade.Observation.Retention.rα"
 },
 {
-"file": "CascadeMemory/Successor/Research/Observability/CommonInformation.lean",
-"name": "RR18.CommonInformation.ThreeCorner.ins"
+"file": "CascadeMemory/Observation/Views/CommonInformation.lean",
+"name": "Cascade.Observation.Views.CommonInformation.Examples.ThreeCorner.ins"
 }
 ],
 "status": "justified-difference",
@@ -987,8 +987,8 @@
 "name": "Combined.ge"
 },
 {
-"file": "CascadeMemory/Successor/Research/HiddenRouteCapExamples.lean",
-"name": "HiddenRoute.Exact.Examples.ge"
+"file": "CascadeMemory/Standin/HiddenRoutes/ExactCapExamples.lean",
+"name": "Cascade.Standin.HiddenRoutes.ExactCap.Examples.ge"
 }
 ],
 "status": "merged on the foundation candidate",
@@ -1000,12 +1000,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/COMMISSIONS/B3-A06/observability/CriticProbe.lean",
-"name": "B3A06.Critic.αB"
+"file": "CascadeMemory/Observation/Filtering/Counterexamples.lean",
+"name": "Cascade.Observation.Filtering.Counterexamples.αB"
 },
 {
-"file": "CascadeMemory/Successor/COMMISSIONS/B3-A09/inquiry/InformationStates.lean",
-"name": "B3A09.InformationStates.sα"
+"file": "CascadeMemory/Observation/Retention/InformationStates.lean",
+"name": "Cascade.Observation.Retention.sα"
 }
 ],
 "status": "justified-difference",
@@ -1021,8 +1021,8 @@
 "name": "Cascade.Support.Infinite.prem"
 },
 {
-"file": "CascadeMemory/Successor/Research/B006/ObstructionCatalogue.lean",
-"name": "B006.ObstructionCatalogue.Unbounded.R"
+"file": "CascadeMemory/Support/Resolution/ObstructionCatalogue.lean",
+"name": "Cascade.Support.Resolution.Examples.UnboundedObstructions.R"
 }
 ],
 "status": "justified-difference",
@@ -1034,12 +1034,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/Research/B004/Progress.lean",
-"name": "B004.Progress.Rftt"
+"file": "CascadeMemory/Family/Hull/ResponseSets.lean",
+"name": "Cascade.Family.Hull.ResponseSets.Rfork"
 },
 {
-"file": "CascadeMemory/Successor/Research/B005/HullAccount.lean",
-"name": "B005.HullAccount.Rfork"
+"file": "CascadeMemory/Inquiry/Issues/ObstructionBreaking.lean",
+"name": "Cascade.Inquiry.Issues.ObstructionBreaking.Rftt"
 }
 ],
 "status": "justified-difference",
@@ -1085,12 +1085,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/COMMISSIONS/B3-A01/preparation/Present.lean",
-"name": "Cascade.State.changed"
+"file": "CascadeMemory/Observation/Retention/ConsumerRelativeState.lean",
+"name": "Cascade.Observation.Retention.ConsumerRelativeState.differ"
 },
 {
-"file": "CascadeMemory/Successor/COMMISSIONS/B3-A11/synthesis/State.lean",
-"name": "B3A11.State.differ"
+"file": "CascadeMemory/State/Present/FreeBeyondOrganization.lean",
+"name": "Cascade.State.Present.changed"
 }
 ],
 "status": "justified-difference",
@@ -1136,16 +1136,16 @@
 "member_count": 3,
 "members": [
 {
-"file": "CascadeMemory/Corpus/Withdrawal/Resolution.lean",
-"name": "Corpus.Withdrawal.LabelLoss.Prem"
+"file": "CascadeMemory/Support/Additivity/ClassesOfGrounds.lean",
+"name": "Cascade.Support.Additivity.Photo"
 },
 {
-"file": "CascadeMemory/Successor/Research/B046/Additivity.lean",
-"name": "CascadeResearch.Additivity.Photo"
+"file": "CascadeMemory/Withdrawal/Ledgers/EntryLedgers.lean",
+"name": "Cascade.Withdrawal.Ledgers.EntryLedger.Cl"
 },
 {
-"file": "CascadeMemory/Successor/Research/EntryLedger.lean",
-"name": "EntryLedger.Cl"
+"file": "CascadeMemory/Withdrawal/Resolution.lean",
+"name": "Cascade.Withdrawal.LabelLoss.Prem"
 }
 ],
 "status": "justified-difference",
@@ -1161,8 +1161,8 @@
 "name": "Cascade.Excursion.Unsealed.Face"
 },
 {
-"file": "CascadeMemory/Successor/COMMISSIONS/B3-A11/synthesis/Interfaces.lean",
-"name": "B3A11.Interfaces.Trap.In"
+"file": "CascadeMemory/Excursion/Hiding/PortTesting.lean",
+"name": "Cascade.Excursion.Hiding.Interfaces.Examples.EvaporatingTrap.In"
 }
 ],
 "status": "justified-difference",
@@ -1174,12 +1174,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/Research/B007/Missing.lean",
-"name": "B007.Missing.B1.coordObs"
+"file": "CascadeMemory/Form/Splits/GateProfiles.lean",
+"name": "Cascade.Form.Splits.GateProfiles.sel"
 },
 {
-"file": "CascadeMemory/Successor/Research/B035/GateProfiles.lean",
-"name": "B035.GateProfiles.sel"
+"file": "CascadeMemory/Histories/Edits/MissingInformation.lean",
+"name": "Cascade.Histories.Edits.Examples.MissingB1.coordObs"
 }
 ],
 "status": "justified-difference",
@@ -1233,8 +1233,8 @@
 "name": "Cascade.Language.MixedPolarity.sig"
 },
 {
-"file": "CascadeMemory/Successor/Research/B1A04/DisjointUnion.lean",
-"name": "Cascade.Research.B1A04.sig1"
+"file": "CascadeMemory/Language/DisjointUnion/PositiveExistential.lean",
+"name": "Cascade.Language.DisjointUnion.sig1"
 }
 ],
 "status": "justified-difference",
@@ -1250,8 +1250,8 @@
 "name": "A001.LiftVisibility.Weak.small"
 },
 {
-"file": "CascadeMemory/Successor/A001/LiftVisibility.lean",
-"name": "A001.LiftVisibility.Weak.small"
+"file": "CascadeMemory/Organization/Lift/Visibility.lean",
+"name": "Cascade.Organization.Lift.Visibility.Examples.WeakWholes.small"
 }
 ],
 "status": "pinned history",
@@ -1263,16 +1263,16 @@
 "member_count": 3,
 "members": [
 {
-"file": "CascadeMemory/Successor/COMMISSIONS/B3-A13/state/Openings.lean",
-"name": "B3A13.Views.coord"
+"file": "CascadeMemory/Agreement/Rejoining/AnswerPreservation.lean",
+"name": "Cascade.Agreement.Rejoining.Examples.Rectangle.r"
 },
 {
-"file": "CascadeMemory/Successor/Research/B026/AnswerPreservation.lean",
-"name": "Research.B026.AnswerPreservation.Rect.r"
+"file": "CascadeMemory/Agreement/Rejoining/AnswerPreservation.lean",
+"name": "Cascade.Agreement.Rejoining.Examples.Rectangle.w"
 },
 {
-"file": "CascadeMemory/Successor/Research/B026/AnswerPreservation.lean",
-"name": "Research.B026.AnswerPreservation.Rect.w"
+"file": "CascadeMemory/Inquiry/ChangeVersusRevision/PresentSufficiency.lean",
+"name": "Cascade.Organization.Views.coord"
 }
 ],
 "status": "justified-difference",
@@ -1339,33 +1339,16 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/Research/A010/JointReturn.lean",
-"name": "Research.A010.Joint.Witness2.instDecidablePredFinOfNatNatA"
+"file": "CascadeMemory/Dynamics/Composition/JointReturn.lean",
+"name": "Cascade.Dynamics.Composition.Examples.CommonRootPowers.instDecidablePredFinOfNatNatA"
 },
 {
-"file": "CascadeMemory/Successor/Research/B048/OrderedCuts.lean",
-"name": "Research.B048.OrderedCuts.Witness.instDecidablePredFinOfNatNatA3"
+"file": "CascadeMemory/Histories/JointReturns/OrderedCuts.lean",
+"name": "Cascade.Histories.JointReturns.OrderedCuts.Examples.SharedLetters.instDecidablePredFinOfNatNatA3"
 }
 ],
 "status": "justified-difference",
 "why": "coinciding example values: `fun a : Fin 3 => a ≠ 2` (with its decidability instance) is the alphabet of system S in JointReturn's Witness2, where label 0 is shared and 1 is private to S, and the alphabet A3 of OrderedCuts' cut example, where 1 is shared and 0 is private (its partner B3 is `a ≠ 0`, not Witness2.B). Each is one component of its own pair of alphabets; with one name OrderedCuts' pair would be (Witness2.A, B3), half of another example's data. No theorem is involved. (p2-r3)"
-},
-{
-"class": "definitional_copy",
-"id": "D-536bcf75ec1bf433",
-"member_count": 2,
-"members": [
-{
-"file": "CascadeMemory/Successor/Atlas/lean/1.0.1/BuildIndex.lean",
-"name": "CascadeInspect.moduleOf?"
-},
-{
-"file": "CascadeMemory/Successor/Research/CE17Lex/Sweep.lean",
-"name": "CE17Lex.modOf"
-}
-],
-"status": "justified-difference",
-"why": "coinciding example values. CascadeInspect.moduleOf? (Atlas/lean/1.0.1/BuildIndex.lean) and CE17Lex.modOf (Research/CE17Lex/Sweep.lean) are one-line environment helpers in two unrelated tool scripts, not mathematics. BuildIndex.lean does not compile in this tree at the starting commit and the family is not in the finder's families at this commit. Concrete loss of merging: a research sweep script would import the atlas index builder (pinned to release 1.0.1) for a one-line helper, or a new shared tools file would be created for one function. (p2-r2)"
 },
 {
 "class": "definitional_copy",
@@ -1390,12 +1373,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/Research/A009/Settle.lean",
-"name": "A009.Settle.Gap.R"
+"file": "CascadeMemory/Inquiry/Issues/MentionSome.lean",
+"name": "Cascade.Inquiry.Issues.MentionSome.Idg"
 },
 {
-"file": "CascadeMemory/Successor/Research/B004/OverlapResolution.lean",
-"name": "B004.OverlapResolution.Idg"
+"file": "CascadeMemory/Settling/Strategies/Settleability.lean",
+"name": "Cascade.Settling.Examples.PointVersusUniform.R"
 }
 ],
 "status": "justified-difference",
@@ -1407,16 +1390,16 @@
 "member_count": 3,
 "members": [
 {
-"file": "CascadeMemory/Successor/Research/B002/CutTree.lean",
-"name": "Research.B002.Example.vals"
+"file": "CascadeMemory/Assembly/FieldLocality/TreeCut.lean",
+"name": "Cascade.Assembly.TreeCut.Examples.RealizedHalves.vals"
 },
 {
-"file": "CascadeMemory/Successor/Research/B048/RunGrouping.lean",
-"name": "B048.RunGrouping.offsets"
+"file": "CascadeMemory/Histories/RunGrouping/GapSets.lean",
+"name": "Cascade.Histories.RunGrouping.offsets"
 },
 {
-"file": "CascadeMemory/Successor/Research/SixStateReplacement.lean",
-"name": "SixStateReplacement.tests"
+"file": "CascadeMemory/Inquiry/DisturbingTests/Examples/SixStateRecomputation.lean",
+"name": "Cascade.Inquiry.DisturbingTests.Examples.SixStateRecomputation.tests"
 }
 ],
 "status": "justified-difference",
@@ -1428,12 +1411,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/Research/B026/AnswerPreservation.lean",
-"name": "Research.B026.AnswerPreservation.Diag.A"
+"file": "CascadeMemory/Agreement/Rejoining/AnswerPreservation.lean",
+"name": "Cascade.Agreement.Rejoining.Examples.Diagonal.A"
 },
 {
-"file": "CascadeMemory/Successor/Research/Organized/LocalHull.lean",
-"name": "RR18.LocalHull.Example.D"
+"file": "CascadeMemory/Form/Splits/Hull/LocalHull.lean",
+"name": "Cascade.Form.Splits.LocalHull.Examples.OverlappingWindows.D"
 }
 ],
 "status": "justified-difference",
@@ -1445,16 +1428,16 @@
 "member_count": 3,
 "members": [
 {
-"file": "CascadeMemory/Successor/Research/B048/BlockReturns.lean",
-"name": "Research.B048.BlockReturns.Witness2.sA"
+"file": "CascadeMemory/Histories/JointReturns/BlockReturns.lean",
+"name": "Cascade.Histories.JointReturns.BlockReturns.Examples.SharedOccurrences.sA"
 },
 {
-"file": "CascadeMemory/Successor/Research/B048/BlockReturns.lean",
-"name": "Research.B048.BlockReturns.Witness2.sA3"
+"file": "CascadeMemory/Histories/JointReturns/BlockReturns.lean",
+"name": "Cascade.Histories.JointReturns.BlockReturns.Examples.SharedOccurrences.sA3"
 },
 {
-"file": "CascadeMemory/Successor/Research/B048/BlockReturns.lean",
-"name": "Research.B048.BlockReturns.Witness2.sB3"
+"file": "CascadeMemory/Histories/JointReturns/BlockReturns.lean",
+"name": "Cascade.Histories.JointReturns.BlockReturns.Examples.SharedOccurrences.sB3"
 }
 ],
 "status": "justified-difference",
@@ -1466,12 +1449,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/COMMISSIONS/B3-A13/state/PresentSufficiencyProbeRR17.lean",
-"name": "B3A13.Change.fromFalse"
+"file": "CascadeMemory/Inquiry/ChangeVersusRevision/GroundEffects.lean",
+"name": "Cascade.Inquiry.ChangeVersusRevision.fromFalse"
 },
 {
-"file": "CascadeMemory/Successor/Research/A008/Partner.lean",
-"name": "Research.A008.Partner.Nisol"
+"file": "CascadeMemory/Withdrawal/Partners/Equivalence.lean",
+"name": "Cascade.Withdrawal.Partners.Nisol"
 }
 ],
 "status": "justified-difference",
@@ -1483,12 +1466,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/Research/Organized/FlatHalpernPearl.lean",
-"name": "RR18.FlatHalpernPearl.Idle.act"
+"file": "CascadeMemory/Causation/HalpernPearl/FlatModel.lean",
+"name": "Cascade.Causation.HalpernPearl.Examples.IdleRoots.act"
 },
 {
-"file": "CascadeMemory/Successor/Research/RelativeSplitThreeCoords.lean",
-"name": "RelativeSplit.Ternary.L3"
+"file": "CascadeMemory/Form/Splits/RelativeSplits.lean",
+"name": "Cascade.Form.Splits.RelativeSplit.Ternary.L3"
 }
 ],
 "status": "justified-difference",
@@ -1500,12 +1483,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/B050/Drawer.lean",
-"name": "B050.Drawer.Case"
+"file": "CascadeMemory/Histories/Time/Durations.lean",
+"name": "Cascade.Histories.Time.Durations.Response"
 },
 {
-"file": "CascadeMemory/Successor/COMMISSIONS/B3-A10/histories/Temporal.lean",
-"name": "CascadeResearch.Temporal.Response"
+"file": "CascadeMemory/Settling/Policies/Drawers.lean",
+"name": "Cascade.Settling.Policies.Drawers.Case"
 }
 ],
 "status": "justified-difference",
@@ -1538,8 +1521,8 @@
 "name": "Cascade.Examples.Inference.wV"
 },
 {
-"file": "CascadeMemory/Successor/COMMISSIONS/B3-A01/degrees/CriticProbe.lean",
-"name": "CriticProbe.W"
+"file": "CascadeMemory/State/Operations/Counterexamples.lean",
+"name": "Cascade.State.Operations.Counterexamples.W"
 }
 ],
 "status": "justified-difference",
@@ -1589,8 +1572,8 @@
 "name": "A001.LiftVisibility.inc3"
 },
 {
-"file": "CascadeMemory/Successor/A001/LiftVisibility.lean",
-"name": "A001.LiftVisibility.inc3"
+"file": "CascadeMemory/Organization/Lift/Visibility.lean",
+"name": "Cascade.Organization.Lift.Visibility.inc3"
 }
 ],
 "status": "pinned history",
@@ -1602,12 +1585,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/Research/GapCodes/PairCode.lean",
-"name": "CascadeResearch.B015.GapCode.withdrawRbar"
+"file": "CascadeMemory/Language/GapCodes/PairCode.lean",
+"name": "Cascade.Language.GapCodes.withdrawRbar"
 },
 {
-"file": "CascadeMemory/Successor/Research/Inquiry/PastRecovery.lean",
-"name": "RR18.PastRecovery.Erase.f"
+"file": "CascadeMemory/Observation/Recovery/PastRecovery.lean",
+"name": "Cascade.Observation.Recovery.PastRecovery.Examples.ErasingMap.f"
 }
 ],
 "status": "justified-difference",
@@ -1623,8 +1606,8 @@
 "name": "Ops.BM"
 },
 {
-"file": "CascadeMemory/Successor/Research/B030/Critic/BooleanTriangleCensus.lean",
-"name": "Research.B030.CriticCensus.Mat"
+"file": "CascadeMemory/Form/Glue/Windows/BooleanTriangleCensus.lean",
+"name": "Cascade.Form.Glue.Windows.Census.Mat"
 }
 ],
 "status": "justified-difference",
@@ -1636,12 +1619,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/COMMISSIONS/B3-A06/observability/Linear.lean",
-"name": "B3A06.Linear.C1"
+"file": "CascadeMemory/Observation/Recovery/LinearCriterion.lean",
+"name": "Cascade.Observation.Recovery.LinearCriterion.C1"
 },
 {
-"file": "CascadeMemory/Successor/COMMISSIONS/B3-A09/inquiry/Observers.lean",
-"name": "B3A09.Observers.Csh"
+"file": "CascadeMemory/Observation/Recovery/Observers.lean",
+"name": "Cascade.Observation.Recovery.Observers.Csh"
 }
 ],
 "status": "justified-difference",
@@ -1674,8 +1657,8 @@
 "name": "A001.LiftVisibility.Weak.toBig"
 },
 {
-"file": "CascadeMemory/Successor/A001/LiftVisibility.lean",
-"name": "A001.LiftVisibility.Weak.toBig"
+"file": "CascadeMemory/Organization/Lift/Visibility.lean",
+"name": "Cascade.Organization.Lift.Visibility.Examples.WeakWholes.toBig"
 }
 ],
 "status": "pinned history",
@@ -1704,11 +1687,11 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/Pinned/BookIIIPreparation/BookIII/Source/Furnace.lean",
+"file": "CascadeMemory/Pinned/BookIIIPreparation/BookIII/Source/Furnace.lean",
 "name": "ASIInterp.Dynamics.Furnace.On"
 },
 {
-"file": "CascadeMemory/Successor/Pinned/BookIIIPreparation/BookIII/Source/Furnace.lean",
+"file": "CascadeMemory/Pinned/BookIIIPreparation/BookIII/Source/Furnace.lean",
 "name": "ASIInterp.Dynamics16.Furnace.Firing"
 }
 ],
@@ -1721,12 +1704,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/Research/B027/HistoryRecords.lean",
-"name": "B027.HistoryRecords.Ex5.Hcross"
+"file": "CascadeMemory/Histories/Records/Retention.lean",
+"name": "Cascade.Histories.Records.Examples.Separation.Hcross"
 },
 {
-"file": "CascadeMemory/Successor/Research/B027/HistoryRecords.lean",
-"name": "B027.HistoryRecords.Ex8.E₁cross"
+"file": "CascadeMemory/Histories/Records/Retention.lean",
+"name": "Cascade.Histories.Records.Examples.CompositionWitness.E₁cross"
 }
 ],
 "status": "justified-difference",
@@ -1738,12 +1721,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/Research/B030/Critic/BooleanTriangleCensus.lean",
-"name": "Research.B030.CriticCensus.mem4"
+"file": "CascadeMemory/Form/Glue/Windows/BooleanTriangleCensus.lean",
+"name": "Cascade.Form.Glue.Windows.Census.mem4"
 },
 {
-"file": "CascadeMemory/Successor/Research/SixStateReplacement.lean",
-"name": "SixStateReplacement.tgt"
+"file": "CascadeMemory/Inquiry/DisturbingTests/Examples/SixStateRecomputation.lean",
+"name": "Cascade.Inquiry.DisturbingTests.Examples.SixStateRecomputation.tgt"
 }
 ],
 "status": "justified-difference",
@@ -1755,12 +1738,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/Research/B020/BoundaryEdits.lean",
-"name": "B020.ReplaceExample.Rest"
+"file": "CascadeMemory/Histories/Records/Retention.lean",
+"name": "Cascade.Histories.Records.Examples.WithdrawalWitness.H₂"
 },
 {
-"file": "CascadeMemory/Successor/Research/B027/HistoryRecords.lean",
-"name": "B027.HistoryRecords.Ex10.H₂"
+"file": "CascadeMemory/Withdrawal/Partners/BoundaryEdits.lean",
+"name": "Cascade.Withdrawal.Partners.Examples.Replacement.Rest"
 }
 ],
 "status": "justified-difference",
@@ -1835,8 +1818,8 @@
 "name": "Organization.Lift.HarelEdge.R₃"
 },
 {
-"file": "CascadeMemory/Successor/Research/Representatives/Pooling.lean",
-"name": "Cascade.Research.Representatives.Pooling.Through.Ein"
+"file": "CascadeMemory/Representatives/Verdicts/Instances/ExcursionPooling.lean",
+"name": "Cascade.Representatives.Instances.ExcursionPooling.Through.Ein"
 }
 ],
 "status": "justified-difference",
@@ -1869,8 +1852,8 @@
 "name": "Organization.Language.EmptyWhole.J"
 },
 {
-"file": "CascadeMemory/Successor/Research/B006/Grounds.lean",
-"name": "B006.Grounds.Rnone"
+"file": "CascadeMemory/Support/Grounds/Grounds.lean",
+"name": "Cascade.Support.Grounds.Rnone"
 }
 ],
 "status": "justified-difference",
@@ -1916,12 +1899,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/Research/B027/HistoryRecords.lean",
-"name": "B027.HistoryRecords.Ex5.B"
+"file": "CascadeMemory/Histories/Records/Retention.lean",
+"name": "Cascade.Histories.Records.Examples.Separation.B"
 },
 {
-"file": "CascadeMemory/Successor/Research/B046/Additivity.lean",
-"name": "CascadeResearch.Additivity.CX"
+"file": "CascadeMemory/Support/Additivity/ClassesOfGrounds.lean",
+"name": "Cascade.Support.Additivity.CX"
 }
 ],
 "status": "justified-difference",
@@ -1941,8 +1924,8 @@
 "name": "Cascade.wSome"
 },
 {
-"file": "CascadeMemory/Successor/Research/A005/CountConnect/FollowUp.lean",
-"name": "A005.CountConnect.Inst.Xor.W1"
+"file": "CascadeMemory/DescriptionCount/Intervals/GraftClosure.lean",
+"name": "Cascade.DescriptionCount.Intervals.Realizable.Examples.ExclusiveOr.W1"
 }
 ],
 "status": "justified-difference",
@@ -1954,12 +1937,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/RECOVERIES/RR-09/Rival.lean",
-"name": "ThirdAssemblyRecovery.Pattern"
+"file": "CascadeMemory/Inquiry/DisturbingTests/Examples/SixStateRecomputation.lean",
+"name": "Cascade.Inquiry.DisturbingTests.Examples.SixStateRecomputation.Cell"
 },
 {
-"file": "CascadeMemory/Successor/Research/SixStateReplacement.lean",
-"name": "SixStateReplacement.Cell"
+"file": "CascadeMemory/Organization/Rival/PossibleAnswers/PatternFragment.lean",
+"name": "Cascade.Organization.Rival.PossibleAnswers.Pattern"
 }
 ],
 "status": "justified-difference",
@@ -1971,12 +1954,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/Research/B048/OrderedCuts.lean",
-"name": "Research.B048.OrderedCuts.Witness.instDecidablePredBoolA"
+"file": "CascadeMemory/Histories/JointReturns/OrderedCuts.lean",
+"name": "Cascade.Histories.JointReturns.OrderedCuts.Examples.SharedLetters.instDecidablePredBoolA"
 },
 {
-"file": "CascadeMemory/Successor/Research/Discrimination/Modalities.lean",
-"name": "B028.Discrimination.ModalityWitness.instDecidablePredBoolChg"
+"file": "CascadeMemory/RankedRuns/Field/Modalities.lean",
+"name": "Cascade.RankedRuns.Field.Examples.ModalitySeparations.instDecidablePredBoolChg"
 }
 ],
 "status": "justified-difference",
@@ -1992,12 +1975,12 @@
 "name": "Cascade.Answer.Examples.relAr"
 },
 {
-"file": "CascadeMemory/Successor/RECOVERIES/RR-11/ScopeCollision.lean",
-"name": "VersionNRecovery.ScopeCollision.arity"
+"file": "CascadeMemory/Answer/RelationalScope/Examples/ReplyScopeSituations.lean",
+"name": "Cascade.Answer.RelationalScope.SupportBridge.Examples.ReplyScopeSituations.ar"
 },
 {
-"file": "CascadeMemory/Successor/Research/RR13/ScopeBridgeExamples.lean",
-"name": "RR13.ScopeBridge.Examples.ar"
+"file": "CascadeMemory/AskScoped/ScopeReport/Collisions.lean",
+"name": "Cascade.AskScoped.ScopeReport.Collisions.arity"
 }
 ],
 "status": "justified-difference",
@@ -2009,16 +1992,16 @@
 "member_count": 3,
 "members": [
 {
-"file": "CascadeMemory/Successor/COMMISSIONS/B3-A13/state/Views.lean",
-"name": "B3A13.Views.Three.intended"
+"file": "CascadeMemory/Observation/Calibration/CarryOver.lean",
+"name": "Cascade.Observation.Calibration.CarryOver.Mirror.unit"
 },
 {
-"file": "CascadeMemory/Successor/Research/A009/Settle.lean",
-"name": "A009.Settle.Gap.t"
+"file": "CascadeMemory/Organization/Views/Separation.lean",
+"name": "Cascade.Organization.Views.Examples.ThreeParts.intended"
 },
 {
-"file": "CascadeMemory/Successor/Research/B042/CarryOver.lean",
-"name": "B042.Mirror.unit"
+"file": "CascadeMemory/Settling/Strategies/Settleability.lean",
+"name": "Cascade.Settling.Examples.PointVersusUniform.t"
 }
 ],
 "status": "justified-difference",
@@ -2051,8 +2034,8 @@
 "name": "Cascade.Examples.Supplied.Tqual"
 },
 {
-"file": "CascadeMemory/Successor/Research/B1A06F1/SuppliedNotAnalysed.lean",
-"name": "B1A06F1.Supplied.T"
+"file": "CascadeMemory/Answer/Scope/Converse/Examples/SuppliedStateBudget.lean",
+"name": "Cascade.Answer.Scope.Converse.Examples.SuppliedStateBudget.T"
 }
 ],
 "status": "justified-difference",
@@ -2068,8 +2051,8 @@
 "name": "A001.LiftVisibility.IncRel.covLift"
 },
 {
-"file": "CascadeMemory/Successor/A001/LiftVisibility.lean",
-"name": "A001.LiftVisibility.IncRel.covLift"
+"file": "CascadeMemory/Organization/Lift/Visibility.lean",
+"name": "Cascade.Organization.Lift.Visibility.IncRel.covLift"
 }
 ],
 "status": "pinned history",
@@ -2085,8 +2068,8 @@
 "name": "A001.LiftVisibility.inc2"
 },
 {
-"file": "CascadeMemory/Successor/A001/LiftVisibility.lean",
-"name": "A001.LiftVisibility.inc2"
+"file": "CascadeMemory/Organization/Lift/Visibility.lean",
+"name": "Cascade.Organization.Lift.Visibility.inc2"
 }
 ],
 "status": "pinned history",
@@ -2098,20 +2081,20 @@
 "member_count": 4,
 "members": [
 {
-"file": "CascadeMemory/Successor/Research/B007/ReferentMore.lean",
-"name": "B007.Referent.Three.V"
+"file": "CascadeMemory/Inquiry/DisturbingTests/DestructiveSettling.lean",
+"name": "Cascade.Inquiry.DisturbingTests.DestructiveSettling.Test"
 },
 {
-"file": "CascadeMemory/Successor/Research/CoherentIdentification.lean",
-"name": "CoherentIdentification.Triangle.Desc"
+"file": "CascadeMemory/Inquiry/Menus/Examples/FaultLog.lean",
+"name": "Cascade.Inquiry.Menus.Examples.FaultLog.Fault"
 },
 {
-"file": "CascadeMemory/Successor/Research/DestructiveTestSettling.lean",
-"name": "DestructiveTestSettling.Test"
+"file": "CascadeMemory/Language/Identifications/CoherentAssignment.lean",
+"name": "Cascade.Language.Identifications.CoherentAssignment.Examples.TwistedTriangle.Desc"
 },
 {
-"file": "CascadeMemory/Successor/Research/FaultLog.lean",
-"name": "FaultLog.Fault"
+"file": "CascadeMemory/Withdrawal/FollowUps/ReferentForm.lean",
+"name": "Cascade.Withdrawal.FollowUps.Examples.ThreeValves.V"
 }
 ],
 "status": "justified-difference",
@@ -2140,16 +2123,16 @@
 "member_count": 3,
 "members": [
 {
-"file": "CascadeMemory/Successor/Research/A010/Recurrence.lean",
-"name": "Research.A010.Lamp.cObs"
+"file": "CascadeMemory/Dynamics/FutureEquivalence/Recurrence.lean",
+"name": "Cascade.Dynamics.FutureEquivalence.Examples.Lamp.cObs"
 },
 {
-"file": "CascadeMemory/Successor/Research/B003/Refinement.lean",
-"name": "B003.Refinement.FourPoint.q"
+"file": "CascadeMemory/Family/Expansion/ConsequentialRefinement.lean",
+"name": "Cascade.Family.Expansion.Examples.FourPoint.q"
 },
 {
-"file": "CascadeMemory/Successor/Research/B005/Compression.lean",
-"name": "B005.Compression.qL"
+"file": "CascadeMemory/Inquiry/RestrictionFutures/Compression.lean",
+"name": "Cascade.Inquiry.RestrictionFutures.Compression.qL"
 }
 ],
 "status": "justified-difference",
@@ -2161,12 +2144,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/COMMISSIONS/B3-A01/preparation/Present.lean",
-"name": "Cascade.State.adjacentThenConnected"
+"file": "CascadeMemory/Inquiry/ChangeVersusRevision/PresentSufficiency.lean",
+"name": "Cascade.Inquiry.ChangeVersusRevision.Examples.MagazineTable.magOn"
 },
 {
-"file": "CascadeMemory/Successor/COMMISSIONS/B3-A13/state/Openings.lean",
-"name": "B3A13.Change.Table.magOn"
+"file": "CascadeMemory/State/Present/FreeBeyondOrganization.lean",
+"name": "Cascade.State.Present.adjacentThenConnected"
 }
 ],
 "status": "justified-difference",
@@ -2178,44 +2161,44 @@
 "member_count": 10,
 "members": [
 {
-"file": "CascadeMemory/Successor/Research/A003/AssemblyOrder.lean",
-"name": "A003.AssemblyOrder.BinCounter.f"
+"file": "CascadeMemory/Family/Expansion/Limits.lean",
+"name": "Cascade.Family.Expansion.Examples.FirstBlock.o"
 },
 {
-"file": "CascadeMemory/Successor/Research/A003/AssemblyOrder.lean",
-"name": "A003.AssemblyOrder.EmptyCounter.f"
+"file": "CascadeMemory/Family/Expansion/Limits.lean",
+"name": "Cascade.Family.Expansion.Examples.SecondBareBlock.s"
 },
 {
-"file": "CascadeMemory/Successor/Research/A003Critic/Probes.lean",
-"name": "A003Critic.D5.f"
+"file": "CascadeMemory/Form/Graph/Certificates/TranslatedObservation.lean",
+"name": "Cascade.Form.Graph.Certificates.TranslatedObservation.merge"
 },
 {
-"file": "CascadeMemory/Successor/Research/A008/Obstruct.lean",
-"name": "Research.A008.Obstruct.TwoReq.ρ"
+"file": "CascadeMemory/Histories/Records/Retention.lean",
+"name": "Cascade.Histories.Records.Examples.TypeNotMinimal.v"
 },
 {
-"file": "CascadeMemory/Successor/Research/B003Critic/Probes.lean",
-"name": "B003Critic.G1Witness.o"
+"file": "CascadeMemory/Histories/Records/Retention.lean",
+"name": "Cascade.Histories.Records.Examples.RichnessNeeded.w"
 },
 {
-"file": "CascadeMemory/Successor/Research/B003Critic/Probes.lean",
-"name": "B003Critic.G2BareWitness.s"
+"file": "CascadeMemory/Histories/Records/StepDetermination.lean",
+"name": "Cascade.Histories.Records.Examples.TypeIndexedRefutation.w"
 },
 {
-"file": "CascadeMemory/Successor/Research/B027/HistoryRecords.lean",
-"name": "B027.HistoryRecords.Ex7.v"
+"file": "CascadeMemory/Organization/Correspondence/AssemblyOrder.lean",
+"name": "Cascade.Organization.Correspondence.AssemblyOrder.Examples.BinaryCounter.f"
 },
 {
-"file": "CascadeMemory/Successor/Research/B027/HistoryRecords.lean",
-"name": "B027.HistoryRecords.Ex9.w"
+"file": "CascadeMemory/Organization/Correspondence/AssemblyOrder.lean",
+"name": "Cascade.Organization.Correspondence.AssemblyOrder.Examples.EmptyCounter.f"
 },
 {
-"file": "CascadeMemory/Successor/Research/B027/HistoryRecords2.lean",
-"name": "B027.HistoryRecords.ExA.w"
+"file": "CascadeMemory/Organization/Correspondence/Counterexamples.lean",
+"name": "Cascade.Organization.Correspondence.Counterexamples.Exact3NotBinary.f"
 },
 {
-"file": "CascadeMemory/Successor/Research/TranslatedObservationSaturation.lean",
-"name": "TranslatedObservation.merge"
+"file": "CascadeMemory/Withdrawal/Supports/Nogoods.lean",
+"name": "Cascade.Withdrawal.Supports.Examples.TwoRequirements.ρ"
 }
 ],
 "status": "justified-difference",
@@ -2231,8 +2214,8 @@
 "name": "A001.LiftVisibility.Hom"
 },
 {
-"file": "CascadeMemory/Successor/A001/LiftVisibility.lean",
-"name": "A001.LiftVisibility.Hom"
+"file": "CascadeMemory/Organization/Lift/Visibility.lean",
+"name": "Cascade.Organization.Lift.Visibility.Hom"
 }
 ],
 "status": "pinned history",
@@ -2248,8 +2231,8 @@
 "name": "Cascade.Examples.Inference.qc0"
 },
 {
-"file": "CascadeMemory/Successor/B1A01/TokensRelabel.lean",
-"name": "B1A01.TokensRelabel.qRef"
+"file": "CascadeMemory/Reference/Tokens/Relabelling.lean",
+"name": "Cascade.Reference.Tokens.Relabelling.qRef"
 }
 ],
 "status": "justified-difference",
@@ -2261,12 +2244,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Corpus/Matching/Selected.lean",
-"name": "Corpus.Matching.Assignment"
-},
-{
 "file": "CascadeMemory/Inherited/A001/MatchingHall.lean",
 "name": "A001.MatchingHall.InjMatching"
+},
+{
+"file": "CascadeMemory/Matching/Assignment.lean",
+"name": "Cascade.Matching.Assignment"
 }
 ],
 "status": "pinned history",
@@ -2282,8 +2265,8 @@
 "name": "Cascade.Abstraction.α6"
 },
 {
-"file": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/lean/Gen9Recovery/RepeatedChanges.lean",
-"name": "Gen9Recovery.RepeatedChanges.Cycle.κ"
+"file": "CascadeMemory/Sufficiency/Descent/RepeatedChanges.lean",
+"name": "Cascade.Sufficiency.Descent.RepeatedChanges.Cycle.κ"
 }
 ],
 "status": "justified-difference",
@@ -2295,12 +2278,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/COMMISSIONS/B3-A13/state/ComponentTracing.lean",
-"name": "B3A13.ComponentTracing.Gsame"
+"file": "CascadeMemory/Organization/Views/ComponentTracing.lean",
+"name": "Cascade.Organization.Views.ComponentTracing.Gsame"
 },
 {
-"file": "CascadeMemory/Successor/Research/PartialClassification/Marginals.lean",
-"name": "PartialClassification.Marginals.Witness.Γ₂"
+"file": "CascadeMemory/PartialClassification/Marginals/Basic.lean",
+"name": "Cascade.PartialClassification.Marginals.Examples.TwoBitWitness.Γ₂"
 }
 ],
 "status": "justified-difference",
@@ -2312,12 +2295,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/Research/A005/SchemaResidual.lean",
-"name": "SchemaBridge.ResidualExample.s"
+"file": "CascadeMemory/Histories/Records/Retention.lean",
+"name": "Cascade.Histories.Records.Examples.Separation.v"
 },
 {
-"file": "CascadeMemory/Successor/Research/B027/HistoryRecords.lean",
-"name": "B027.HistoryRecords.Ex5.v"
+"file": "CascadeMemory/Inquiry/Schema/Residual.lean",
+"name": "Cascade.Inquiry.Schema.Bridge.Examples.ResidualCatalogue.s"
 }
 ],
 "status": "justified-difference",
@@ -2329,12 +2312,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/Research/B030/WindowExamples.lean",
-"name": "Research.B030.Windows.chHex"
+"file": "CascadeMemory/Form/Glue/Windows/Examples.lean",
+"name": "Cascade.Form.Glue.Windows.Examples.chHex"
 },
 {
-"file": "CascadeMemory/Successor/Research/B046/Additivity.lean",
-"name": "CascadeResearch.Additivity.uI"
+"file": "CascadeMemory/Support/Additivity/ClassesOfGrounds.lean",
+"name": "Cascade.Support.Additivity.uI"
 }
 ],
 "status": "justified-difference",
@@ -2346,20 +2329,20 @@
 "member_count": 4,
 "members": [
 {
-"file": "CascadeMemory/Successor/A009/Parity.lean",
-"name": "A009.Parity.Dependent.Γdep"
+"file": "CascadeMemory/Agreement/Rejoining/AnswerPreservation.lean",
+"name": "Cascade.Agreement.Rejoining.Examples.Rectangle.A"
 },
 {
-"file": "CascadeMemory/Successor/COMMISSIONS/B3-A13/state/Views.lean",
-"name": "B3A13.Views.Coupled.S"
+"file": "CascadeMemory/Organization/Views/Separation.lean",
+"name": "Cascade.Organization.Views.Examples.Coupled.S"
 },
 {
-"file": "CascadeMemory/Successor/Research/B026/AnswerPreservation.lean",
-"name": "Research.B026.AnswerPreservation.Rect.A"
+"file": "CascadeMemory/Settling/Parity/Criterion.lean",
+"name": "Cascade.Settling.Parity.Examples.DependentSwitches.Γdep"
 },
 {
-"file": "CascadeMemory/Successor/Research/B1B90/Relevance.lean",
-"name": "B1B90.Relevance.Diag.DD"
+"file": "CascadeMemory/Support/Relevance/QuestionRelevance.lean",
+"name": "Cascade.Support.Relevance.Examples.CorrelatedFamily.DD"
 }
 ],
 "status": "justified-difference",
@@ -2375,8 +2358,8 @@
 "name": "A001.LiftVisibility.IncRel.contents"
 },
 {
-"file": "CascadeMemory/Successor/A001/LiftVisibility.lean",
-"name": "A001.LiftVisibility.IncRel.contents"
+"file": "CascadeMemory/Organization/Lift/Visibility.lean",
+"name": "Cascade.Organization.Lift.Visibility.IncRel.contents"
 }
 ],
 "status": "pinned history",
@@ -2388,12 +2371,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/Research/EntryLedger.lean",
-"name": "EntryLedger.famS2"
+"file": "CascadeMemory/Withdrawal/Ledgers/EntryLedgerHorizon.lean",
+"name": "Cascade.Withdrawal.Ledgers.EntryLedger.Horizon.famT2"
 },
 {
-"file": "CascadeMemory/Successor/Research/EntryLedgerHorizon.lean",
-"name": "EntryLedger.Critic.famT2"
+"file": "CascadeMemory/Withdrawal/Ledgers/EntryLedgers.lean",
+"name": "Cascade.Withdrawal.Ledgers.EntryLedger.famS2"
 }
 ],
 "status": "justified-difference",
@@ -2409,8 +2392,8 @@
 "name": "A001.LiftVisibility.Twin.twin"
 },
 {
-"file": "CascadeMemory/Successor/A001/LiftVisibility.lean",
-"name": "A001.LiftVisibility.Twin.twin"
+"file": "CascadeMemory/Organization/Lift/Visibility.lean",
+"name": "Cascade.Organization.Lift.Visibility.Examples.TwinWholes.twin"
 }
 ],
 "status": "pinned history",
@@ -2447,8 +2430,8 @@
 "name": "A001.LiftAlgebra.SameOcc"
 },
 {
-"file": "CascadeMemory/Successor/A001/LiftAlgebra.lean",
-"name": "A001.LiftAlgebra.SameOcc"
+"file": "CascadeMemory/Organization/Lift/SameSite.lean",
+"name": "Cascade.Organization.Lift.SameSite.SameOcc"
 }
 ],
 "status": "pinned history",
@@ -2460,20 +2443,20 @@
 "member_count": 4,
 "members": [
 {
-"file": "CascadeMemory/Successor/Research/B005/RestrictionFutures.lean",
-"name": "B005.RestrictionFutures.Γ₁"
+"file": "CascadeMemory/FutureTests/Calculus/HullClosureGap.lean",
+"name": "Cascade.FutureTests.Calculus.HullClosureGap.agree"
 },
 {
-"file": "CascadeMemory/Successor/Research/B027/HistoryRecords.lean",
-"name": "B027.HistoryRecords.Ex5.Hpar"
+"file": "CascadeMemory/Histories/Records/Retention.lean",
+"name": "Cascade.Histories.Records.Examples.Separation.Hpar"
 },
 {
-"file": "CascadeMemory/Successor/Research/B027/HistoryRecords.lean",
-"name": "B027.HistoryRecords.Ex8.E₁par"
+"file": "CascadeMemory/Histories/Records/Retention.lean",
+"name": "Cascade.Histories.Records.Examples.CompositionWitness.E₁par"
 },
 {
-"file": "CascadeMemory/Successor/Research/B032/Critic/HullClosureGap.lean",
-"name": "FutureTests.Critic.agree"
+"file": "CascadeMemory/Inquiry/RestrictionFutures/RestrictionFutures.lean",
+"name": "Cascade.Inquiry.RestrictionFutures.Γ₁"
 }
 ],
 "status": "justified-difference",
@@ -2502,12 +2485,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/RECOVERIES/B1-A07/ReadingFields.lean",
-"name": "B1A07.exOne"
+"file": "CascadeMemory/Answer/Readings/FieldsOfReadings.lean",
+"name": "Cascade.Answer.Readings.FieldsOfReadings.exOne"
 },
 {
-"file": "CascadeMemory/Successor/RR91/A1.lean",
-"name": "RR91.A1.exLower"
+"file": "CascadeMemory/Supply/RetainedImage/ForcedFields.lean",
+"name": "Cascade.Supply.RetainedImage.ForcedFields.exLower"
 }
 ],
 "status": "justified-difference",
@@ -2523,28 +2506,28 @@
 "name": "Cascade.Support.Synergy.X"
 },
 {
-"file": "CascadeMemory/Successor/Research/A003/AssemblyOrder.lean",
-"name": "A003.AssemblyOrder.BinCounter.Γ₁"
+"file": "CascadeMemory/Histories/Records/JointStep.lean",
+"name": "Cascade.Histories.Records.JointStep.Examples.Markov.ψ"
 },
 {
-"file": "CascadeMemory/Successor/Research/A003/AssemblyOrder.lean",
-"name": "A003.AssemblyOrder.EmptyCounter.Γ₁"
+"file": "CascadeMemory/Organization/Correspondence/AssemblyOrder.lean",
+"name": "Cascade.Organization.Correspondence.AssemblyOrder.Examples.BinaryCounter.Γ₁"
 },
 {
-"file": "CascadeMemory/Successor/Research/A003Critic/Probes.lean",
-"name": "A003Critic.D5.Γ₁"
+"file": "CascadeMemory/Organization/Correspondence/AssemblyOrder.lean",
+"name": "Cascade.Organization.Correspondence.AssemblyOrder.Examples.EmptyCounter.Γ₁"
 },
 {
-"file": "CascadeMemory/Successor/Research/A003Critic/Probes.lean",
-"name": "A003Critic.D5.Γ₂"
+"file": "CascadeMemory/Organization/Correspondence/Counterexamples.lean",
+"name": "Cascade.Organization.Correspondence.Counterexamples.Exact3NotBinary.Γ₁"
 },
 {
-"file": "CascadeMemory/Successor/Research/B027/JointRecordStepExactness.lean",
-"name": "B027.JointRecordStep.MarkovEx.ψ"
+"file": "CascadeMemory/Organization/Correspondence/Counterexamples.lean",
+"name": "Cascade.Organization.Correspondence.Counterexamples.Exact3NotBinary.Γ₂"
 },
 {
-"file": "CascadeMemory/Successor/Research/B046/FaultUnitScope.lean",
-"name": "CascadeResearch.Additivity.FaultUnitScope.Cl"
+"file": "CascadeMemory/Support/Additivity/FaultUnitLimits.lean",
+"name": "Cascade.Support.Additivity.FaultUnitLimits.Cl"
 }
 ],
 "status": "justified-difference",
@@ -2560,8 +2543,8 @@
 "name": "A001.LiftVisibility.fold"
 },
 {
-"file": "CascadeMemory/Successor/A001/LiftVisibility.lean",
-"name": "A001.LiftVisibility.fold"
+"file": "CascadeMemory/Organization/Lift/Visibility.lean",
+"name": "Cascade.Organization.Lift.Visibility.fold"
 }
 ],
 "status": "pinned history",
@@ -2573,44 +2556,44 @@
 "member_count": 10,
 "members": [
 {
-"file": "CascadeMemory/Successor/COMMISSIONS/B3-A07/attribution/Response.lean",
-"name": "CascadeResearch.A07.Response.Links"
+"file": "CascadeMemory/Agreement/Rejoining/AnswerPreservation.lean",
+"name": "Cascade.Agreement.Rejoining.Examples.Diagonal.Cfg"
 },
 {
-"file": "CascadeMemory/Successor/COMMISSIONS/B3-A08/organized/CriticProbe.lean",
-"name": "B3A08.Critic.Redundant.Cfg"
+"file": "CascadeMemory/DutyAssignment/Services/FiniteSeparations.lean",
+"name": "Cascade.DutyAssignment.Services.PumpDuties.Obstructed.Cfg"
 },
 {
-"file": "CascadeMemory/Successor/COMMISSIONS/B3-A08/organized/Grouping.lean",
-"name": "B3A08.Grouping.Route.Cfg"
+"file": "CascadeMemory/Form/Splits/Closure/Counterexamples.lean",
+"name": "Cascade.Causation.HalpernPearl.Counterexamples.Redundant.Cfg"
 },
 {
-"file": "CascadeMemory/Successor/COMMISSIONS/B3-A08/organized/Grouping.lean",
-"name": "B3A08.Grouping.Correlated.Cfg"
+"file": "CascadeMemory/Form/Splits/Closure/Groupings.lean",
+"name": "Cascade.Form.Splits.Closure.Examples.RouteIsolation.Cfg"
 },
 {
-"file": "CascadeMemory/Successor/Research/A010/Designation.lean",
-"name": "Research.A010.Designation.Traj"
+"file": "CascadeMemory/Form/Splits/Closure/Groupings.lean",
+"name": "Cascade.Form.Splits.Closure.Examples.CorrelatedFamily.Cfg"
 },
 {
-"file": "CascadeMemory/Successor/Research/B026/AnswerPreservation.lean",
-"name": "Research.B026.AnswerPreservation.Diag.Cfg"
+"file": "CascadeMemory/Form/Splits/Hull/LocalHull.lean",
+"name": "Cascade.Form.Splits.LocalHull.Examples.OverlappingWindows.Cfg"
 },
 {
-"file": "CascadeMemory/Successor/Research/B046/Additivity.lean",
-"name": "CascadeResearch.Additivity.World3"
+"file": "CascadeMemory/Inquiry/Revision/Redesignation.lean",
+"name": "Cascade.Inquiry.Revision.Redesignation.Traj"
 },
 {
-"file": "CascadeMemory/Successor/Research/B067/Wall.lean",
-"name": "B067.Wall.H"
+"file": "CascadeMemory/Reference/Identity/OrganizationAlgebra.lean",
+"name": "Cascade.Reference.Identity.OrganizationAlgebra.Links"
 },
 {
-"file": "CascadeMemory/Successor/Research/Organized/LocalHull.lean",
-"name": "RR18.LocalHull.Example.Cfg"
+"file": "CascadeMemory/Reports/FaultLedger/Examples/WallWetness.lean",
+"name": "Cascade.Reports.FaultLedger.Examples.WallWetness.H"
 },
 {
-"file": "CascadeMemory/Successor/Research/PumpDuties.lean",
-"name": "CascadeResearch.B055.Obstructed.Cfg"
+"file": "CascadeMemory/Support/Additivity/ClassesOfGrounds.lean",
+"name": "Cascade.Support.Additivity.World3"
 }
 ],
 "status": "justified-difference",
@@ -2630,12 +2613,12 @@
 "name": "Cascade.Examples.Inference.qCo"
 },
 {
-"file": "CascadeMemory/Successor/COMMISSIONS/B3-A01/degrees/Attribution.lean",
-"name": "CascadeResearch.Degrees.corefQ"
+"file": "CascadeMemory/Answer/Scope/Converse/Examples/SuppliedStateBudget.lean",
+"name": "Cascade.Answer.Scope.Converse.Examples.SuppliedStateBudget.q"
 },
 {
-"file": "CascadeMemory/Successor/Research/B1A06F1/SuppliedNotAnalysed.lean",
-"name": "B1A06F1.Supplied.q"
+"file": "CascadeMemory/Reference/Identity/BearerAccounts.lean",
+"name": "Cascade.Reference.Identity.BearerAccounts.corefQ"
 }
 ],
 "status": "justified-difference",
@@ -2651,8 +2634,8 @@
 "name": "B005.WithdrawalSurvival.Realize.prem"
 },
 {
-"file": "CascadeMemory/Successor/Research/B005/WithdrawalSurvival.lean",
-"name": "B005.WithdrawalSurvival.Realize.prem"
+"file": "CascadeMemory/Withdrawal/Survival/Futures.lean",
+"name": "Cascade.Withdrawal.Survival.Realize.prem"
 }
 ],
 "status": "pinned history",
@@ -2689,52 +2672,52 @@
 "member_count": 14,
 "members": [
 {
-"file": "CascadeMemory/Successor/B050/Remedy.lean",
-"name": "B050.Remedy.Parity.Case"
-},
-{
-"file": "CascadeMemory/Successor/COMMISSIONS/B3-A01/meaning/StateComposition.lean",
-"name": "CascadeResearch.StateComposition.PairState"
-},
-{
-"file": "CascadeMemory/Successor/COMMISSIONS/B3-A01/preparation/Present.lean",
-"name": "Cascade.State.TwoStages"
-},
-{
-"file": "CascadeMemory/Successor/COMMISSIONS/B3-A01/preparation/Stages.lean",
-"name": "Cascade.State.TwoReceivers"
-},
-{
-"file": "CascadeMemory/Successor/COMMISSIONS/B3-A07/attribution/Kinds.lean",
-"name": "CascadeResearch.A07.DE"
-},
-{
-"file": "CascadeMemory/Successor/COMMISSIONS/B3-A08/organized/Step.lean",
-"name": "B3A08.Step.Chain.Cfg"
-},
-{
-"file": "CascadeMemory/Successor/COMMISSIONS/B3-A10/histories/Revision.lean",
-"name": "CascadeResearch.Revision.AsOf.H"
-},
-{
-"file": "CascadeMemory/Successor/COMMISSIONS/B3-A11/synthesis/State.lean",
-"name": "B3A11.State.Coord"
-},
-{
-"file": "CascadeMemory/Successor/COMMISSIONS/B3-A13/state/Change.lean",
-"name": "B3A13.Change.Table.C"
-},
-{
-"file": "CascadeMemory/Successor/Pinned/BookIIIPreparation/BookIII/Source/Coordinates.lean",
+"file": "CascadeMemory/Pinned/BookIIIPreparation/BookIII/Source/Coordinates.lean",
 "name": "Preservation.Basis.Snap"
 },
 {
-"file": "CascadeMemory/Successor/Research/ClearingRead.lean",
-"name": "ClearingRead.St"
+"file": "CascadeMemory/DutyAssignment/Rules/TwoRoutes.lean",
+"name": "Cascade.DutyAssignment.TwoRoutes.Hist"
 },
 {
-"file": "CascadeMemory/Successor/Research/DisturbingSteps.lean",
-"name": "DisturbingSteps.Panel.PX"
+"file": "CascadeMemory/Dynamics/Reactions/OrthogonalSteps.lean",
+"name": "Cascade.Dynamics.Reactions.Chain.Cfg"
+},
+{
+"file": "CascadeMemory/Inquiry/ChangeVersusRevision/Change.lean",
+"name": "Cascade.Inquiry.ChangeVersusRevision.Examples.BookTable.C"
+},
+{
+"file": "CascadeMemory/Inquiry/DisturbingTests/ClearingReads.lean",
+"name": "Cascade.Inquiry.DisturbingTests.ClearingReads.St"
+},
+{
+"file": "CascadeMemory/Inquiry/DisturbingTests/DisturbingSteps.lean",
+"name": "Cascade.Inquiry.DisturbingTests.DisturbingSteps.Examples.Panel.PX"
+},
+{
+"file": "CascadeMemory/Inquiry/Revision/Acts.lean",
+"name": "Cascade.Inquiry.Revision.AsOf.H"
+},
+{
+"file": "CascadeMemory/Observation/Retention/ConsumerRelativeState.lean",
+"name": "Cascade.Observation.Retention.ConsumerRelativeState.Coord"
+},
+{
+"file": "CascadeMemory/Observation/Views/JointImageMarginals.lean",
+"name": "Cascade.Observation.Views.JointImageMarginals.St"
+},
+{
+"file": "CascadeMemory/Reference/Kinds/DegreesOfFreedom.lean",
+"name": "Cascade.Reference.Kinds.DegreesOfFreedom.DE"
+},
+{
+"file": "CascadeMemory/Settling/Remedies/ReportSufficiency.lean",
+"name": "Cascade.Settling.Remedies.Examples.TwoSwitchParity.Case"
+},
+{
+"file": "CascadeMemory/State/Operations/Composition.lean",
+"name": "Cascade.State.Operations.Composition.PairState"
 }
 ],
 "status": "justified-difference",
@@ -2746,12 +2729,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/COMMISSIONS/B3-A13/state/Openings.lean",
-"name": "B3A13.Views.NonProduct.e"
+"file": "CascadeMemory/Inquiry/ChangeVersusRevision/PresentSufficiency.lean",
+"name": "Cascade.Organization.Views.Examples.NonProduct.e"
 },
 {
-"file": "CascadeMemory/Successor/Research/B046/Additivity.lean",
-"name": "CascadeResearch.Additivity.cc"
+"file": "CascadeMemory/Support/Additivity/ClassesOfGrounds.lean",
+"name": "Cascade.Support.Additivity.cc"
 }
 ],
 "status": "justified-difference",
@@ -2784,8 +2767,8 @@
 "name": "A001.LiftVisibility.IncRel.allLift"
 },
 {
-"file": "CascadeMemory/Successor/A001/LiftVisibility.lean",
-"name": "A001.LiftVisibility.IncRel.allLift"
+"file": "CascadeMemory/Organization/Lift/Visibility.lean",
+"name": "Cascade.Organization.Lift.Visibility.IncRel.allLift"
 }
 ],
 "status": "pinned history",
@@ -2801,8 +2784,8 @@
 "name": "Cascade.Support.Alternatives.C"
 },
 {
-"file": "CascadeMemory/Successor/Research/Representatives/Critic1.lean",
-"name": "Cascade.Research.Representatives.Critic1.Pair.Γ"
+"file": "CascadeMemory/Representatives/Verdicts/Limits.lean",
+"name": "Cascade.Representatives.Limits.Examples.TwoPointPair.Γ"
 }
 ],
 "status": "justified-difference",
@@ -2818,8 +2801,8 @@
 "name": "A001.LiftVisibility.IncRel.exLift"
 },
 {
-"file": "CascadeMemory/Successor/A001/LiftVisibility.lean",
-"name": "A001.LiftVisibility.IncRel.exLift"
+"file": "CascadeMemory/Organization/Lift/Visibility.lean",
+"name": "Cascade.Organization.Lift.Visibility.IncRel.exLift"
 }
 ],
 "status": "pinned history",
@@ -2848,12 +2831,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/Research/DutyAssignment/ChainLocalization.lean",
-"name": "Duty.Chain.Subdivision.coarse"
+"file": "CascadeMemory/DutyAssignment/Chain/Localization.lean",
+"name": "Cascade.DutyAssignment.Chain.Subdivision.coarse"
 },
 {
-"file": "CascadeMemory/Successor/Research/DutyAssignment/ChainLocalization.lean",
-"name": "Duty.Chain.Subdivision.fine"
+"file": "CascadeMemory/DutyAssignment/Chain/Localization.lean",
+"name": "Cascade.DutyAssignment.Chain.Subdivision.fine"
 }
 ],
 "status": "justified-difference",
@@ -2865,12 +2848,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/Research/B067/Wall.lean",
-"name": "B067.Wall.wed"
+"file": "CascadeMemory/DutyAssignment/Services/FiniteSeparations.lean",
+"name": "Cascade.DutyAssignment.Services.PumpDuties.Obstructed.deliver"
 },
 {
-"file": "CascadeMemory/Successor/Research/PumpDuties.lean",
-"name": "CascadeResearch.B055.Obstructed.deliver"
+"file": "CascadeMemory/Reports/FaultLedger/Examples/WallWetness.lean",
+"name": "Cascade.Reports.FaultLedger.Examples.WallWetness.wed"
 }
 ],
 "status": "justified-difference",
@@ -2882,12 +2865,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/Research/Choice/Redescription.lean",
-"name": "Choice.Redescription.rEx"
+"file": "CascadeMemory/Choice/Transversal/Redescription.lean",
+"name": "Cascade.Choice.Transversal.Redescription.rEx"
 },
 {
-"file": "CascadeMemory/Successor/Research/Choice/Redescription.lean",
-"name": "Choice.Redescription.eEx"
+"file": "CascadeMemory/Choice/Transversal/Redescription.lean",
+"name": "Cascade.Choice.Transversal.Redescription.eEx"
 }
 ],
 "status": "justified-difference",
@@ -2920,8 +2903,8 @@
 "name": "Cascade.TreeFamily.Star.below"
 },
 {
-"file": "CascadeMemory/Successor/Research/A007/Critic.lean",
-"name": "Research.A007.Critic.πN"
+"file": "CascadeMemory/Withdrawal/Windows/Limits.lean",
+"name": "Cascade.Withdrawal.Windows.Limits.πN"
 }
 ],
 "status": "justified-difference",
@@ -2954,8 +2937,8 @@
 "name": "B005.WithdrawalSurvival.Realize.𝒜₂"
 },
 {
-"file": "CascadeMemory/Successor/Research/B005/WithdrawalSurvival.lean",
-"name": "B005.WithdrawalSurvival.Realize.𝒜₂"
+"file": "CascadeMemory/Withdrawal/Survival/Futures.lean",
+"name": "Cascade.Withdrawal.Survival.Realize.𝒜₂"
 }
 ],
 "status": "pinned history",
@@ -2975,8 +2958,8 @@
 "name": "Reduce.worldAny"
 },
 {
-"file": "CascadeMemory/Successor/Critic/B1A01Critic.lean",
-"name": "Critic.B1A01.Wm"
+"file": "CascadeMemory/Reference/Evaluator/DescriptionWitnesses.lean",
+"name": "Cascade.Reference.Evaluator.DescriptionWitnesses.Wm"
 }
 ],
 "status": "merged on the foundation candidate",
@@ -2988,12 +2971,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/COMMISSIONS/B3-A08/organized/Grouping.lean",
-"name": "B3A08.Grouping.Correlated.g₁"
+"file": "CascadeMemory/Form/Splits/Closure/Groupings.lean",
+"name": "Cascade.Form.Splits.Closure.Examples.CorrelatedFamily.g₁"
 },
 {
-"file": "CascadeMemory/Successor/Research/B005/Compression.lean",
-"name": "B005.Compression.qV"
+"file": "CascadeMemory/Inquiry/RestrictionFutures/Compression.lean",
+"name": "Cascade.Inquiry.RestrictionFutures.Compression.qV"
 }
 ],
 "status": "justified-difference",
@@ -3009,20 +2992,20 @@
 "name": "Cascade.Support.Alternatives.q"
 },
 {
-"file": "CascadeMemory/Successor/COMMISSIONS/B3-A08/organized/Grouping.lean",
-"name": "B3A08.Grouping.Route.route"
+"file": "CascadeMemory/Form/Splits/Closure/Groupings.lean",
+"name": "Cascade.Form.Splits.Closure.Examples.RouteIsolation.route"
 },
 {
-"file": "CascadeMemory/Successor/Research/B007/CorrectionReach.lean",
-"name": "B007.CorrectionReach.ChainComputed.mixC"
+"file": "CascadeMemory/Histories/Edits/CorrectionReach.lean",
+"name": "Cascade.Histories.Edits.Examples.ChainComputed.mixC"
 },
 {
-"file": "CascadeMemory/Successor/Research/B042/Calibration.lean",
-"name": "B042.Calibration.P1"
+"file": "CascadeMemory/Observation/Calibration/Sufficiency.lean",
+"name": "Cascade.Observation.Calibration.P1"
 },
 {
-"file": "CascadeMemory/Successor/Research/RR13/ShrinkComplete.lean",
-"name": "RR13.ShrinkComplete.Example.X"
+"file": "CascadeMemory/Support/DeletionFilter/Reachability.lean",
+"name": "Cascade.Support.DeletionFilter.Examples.DuplicatePremise.X"
 }
 ],
 "status": "justified-difference",
@@ -3034,12 +3017,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/COMMISSIONS/CE-02/preserved/lex-trial-route/LexTrial/RouteAgreement.lean",
-"name": "LexTrial.LeC"
+"file": "CascadeMemory/Form/Pres/RouteAgreement/Senses.lean",
+"name": "Cascade.Form.Pres.RouteAgreement.LeC"
 },
 {
-"file": "CascadeMemory/Successor/Research/Representatives/Examples.lean",
-"name": "Cascade.Research.Representatives.Nat.natSat"
+"file": "CascadeMemory/Representatives/Verdicts/Examples/Separations.lean",
+"name": "Cascade.Representatives.Examples.NaturalThresholds.natSat"
 }
 ],
 "status": "justified-difference",
@@ -3072,24 +3055,24 @@
 "name": "Cascade.Support.Alternatives.X"
 },
 {
-"file": "CascadeMemory/Successor/Research/A003/AssemblyOrder.lean",
-"name": "A003.AssemblyOrder.BinCounter.Γ₂"
+"file": "CascadeMemory/Histories/Records/Retention.lean",
+"name": "Cascade.Histories.Records.Examples.WithdrawalWitness.ψ"
 },
 {
-"file": "CascadeMemory/Successor/Research/B020/BoundaryEdits.lean",
-"name": "B020.ReplaceExample.E"
+"file": "CascadeMemory/Histories/Records/Retention.lean",
+"name": "Cascade.Histories.Records.Examples.WithdrawalWitness.H₁"
 },
 {
-"file": "CascadeMemory/Successor/Research/B027/HistoryRecords.lean",
-"name": "B027.HistoryRecords.Ex10.ψ"
+"file": "CascadeMemory/Organization/Correspondence/AssemblyOrder.lean",
+"name": "Cascade.Organization.Correspondence.AssemblyOrder.Examples.BinaryCounter.Γ₂"
 },
 {
-"file": "CascadeMemory/Successor/Research/B027/HistoryRecords.lean",
-"name": "B027.HistoryRecords.Ex10.H₁"
+"file": "CascadeMemory/Support/Additivity/ClassesOfGrounds.lean",
+"name": "Cascade.Support.Additivity.Cc"
 },
 {
-"file": "CascadeMemory/Successor/Research/B046/Additivity.lean",
-"name": "CascadeResearch.Additivity.Cc"
+"file": "CascadeMemory/Withdrawal/Partners/BoundaryEdits.lean",
+"name": "Cascade.Withdrawal.Partners.Examples.Replacement.E"
 }
 ],
 "status": "justified-difference",
@@ -3126,8 +3109,8 @@
 "name": "Cascade.Examples.Supplied.qRoom"
 },
 {
-"file": "CascadeMemory/Successor/B1A01/Tokens.lean",
-"name": "B1A01.Tokens.qC"
+"file": "CascadeMemory/Reference/Tokens/Identification.lean",
+"name": "Cascade.Reference.Tokens.qC"
 }
 ],
 "status": "justified-difference",
@@ -3139,12 +3122,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/COMMISSIONS/B3-A01/evidence/r5_uncalled_law.lean",
-"name": "R5UncalledLaw.isGas"
+"file": "CascadeMemory/Organization/CellScope/Examples/UncalledLaw.lean",
+"name": "Cascade.Organization.CellScope.Examples.UncalledLaw.isGas"
 },
 {
-"file": "CascadeMemory/Successor/Research/A002/Converse.lean",
-"name": "A002.Conv.qCell"
+"file": "CascadeMemory/Organization/CellScope/ListingStability.lean",
+"name": "Cascade.Organization.CellScope.Listing.Counterexamples.qCell"
 }
 ],
 "status": "justified-difference",
@@ -3164,12 +3147,12 @@
 "name": "Cascade.Assembly.diag"
 },
 {
-"file": "CascadeMemory/Successor/RECOVERIES/gen9-coverage/lean/Gen9Coverage/KindsOfChange.lean",
-"name": "Gen9Coverage.KindsOfChange.Correlated.Γ"
+"file": "CascadeMemory/DutyAssignment/Services/WarrantedComparison.lean",
+"name": "Cascade.DutyAssignment.Services.WarrantedComparison.sameOutlet"
 },
 {
-"file": "CascadeMemory/Successor/Research/WarrantedComparison.lean",
-"name": "CascadeResearch.WarrantedComparison.sameOutlet"
+"file": "CascadeMemory/Family/Restriction/CoordinateRestriction.lean",
+"name": "Cascade.Family.Restriction.Examples.Correlated.Γ"
 }
 ],
 "status": "justified-difference",
@@ -3181,12 +3164,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/COMMISSIONS/B3-A13/state/ComponentTracing.lean",
-"name": "B3A13.ComponentTracing.Gdiff"
+"file": "CascadeMemory/DescriptionCount/Intervals/FlipConnectedSets.lean",
+"name": "Cascade.DescriptionCount.Intervals.antiDiag"
 },
 {
-"file": "CascadeMemory/Successor/Research/A005/CountConnect/Abstract.lean",
-"name": "A005.CountConnect.antiDiag"
+"file": "CascadeMemory/Organization/Views/ComponentTracing.lean",
+"name": "Cascade.Organization.Views.ComponentTracing.Gdiff"
 }
 ],
 "status": "justified-difference",
@@ -3198,12 +3181,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/COMMISSIONS/B3-A01/degrees/Attribution.lean",
-"name": "CascadeResearch.Degrees.toFirst"
+"file": "CascadeMemory/Reference/Identity/BearerAccounts.lean",
+"name": "Cascade.Reference.Identity.BearerAccounts.toFirst"
 },
 {
-"file": "CascadeMemory/Successor/COMMISSIONS/B3-A03/identity/Identity.lean",
-"name": "CascadeResearch.Identity.βtoα"
+"file": "CascadeMemory/Reference/Identity/SameCandidate.lean",
+"name": "Cascade.Reference.Identity.βtoα"
 }
 ],
 "status": "justified-difference",
@@ -3215,24 +3198,24 @@
 "member_count": 5,
 "members": [
 {
-"file": "CascadeMemory/Successor/B036/ArrestSeparation.lean",
-"name": "B036.ArrestSeparation.Settings"
+"file": "CascadeMemory/DutyAssignment/Contribution/ButFor.lean",
+"name": "Cascade.DutyAssignment.Contribution.Examples.OverlappingDisjuncts.Cfg"
 },
 {
-"file": "CascadeMemory/Successor/COMMISSIONS/B3-A08/organized/Contribution.lean",
-"name": "B3A08.Contribution.Over.Cfg"
+"file": "CascadeMemory/Histories/Edits/EditTargets.lean",
+"name": "Cascade.Histories.Edits.Examples.Valves.VM"
 },
 {
-"file": "CascadeMemory/Successor/COMMISSIONS/B3-A10/histories/Bitemporal.lean",
-"name": "CascadeResearch.Bitemporal.H"
+"file": "CascadeMemory/Inquiry/Attribution/InterventionEquivalence.lean",
+"name": "Cascade.Inquiry.Attribution.InterventionEquivalence.Settings"
 },
 {
-"file": "CascadeMemory/Successor/Research/B007/EditTargets.lean",
-"name": "B007.EditTargets.Valves.VM"
+"file": "CascadeMemory/Inquiry/Revision/Bitemporal.lean",
+"name": "Cascade.Inquiry.Revision.Bitemporal.H"
 },
 {
-"file": "CascadeMemory/Successor/Research/WitnessFamilyExtremes.lean",
-"name": "WitnessExtremes.SupplierExample.Pt"
+"file": "CascadeMemory/Standin/Representatives/WitnessFamilies.lean",
+"name": "Cascade.Standin.Representatives.WitnessFamilies.Examples.SupplierExample.Pt"
 }
 ],
 "status": "justified-difference",
@@ -3278,16 +3261,16 @@
 "member_count": 3,
 "members": [
 {
-"file": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/lean/Gen9Recovery/Correspondences.lean",
-"name": "Gen9Recovery.E.Rex"
+"file": "CascadeMemory/Histories/Edits/MissingInformation.lean",
+"name": "Cascade.Histories.Edits.Examples.MissingA4.weakK"
 },
 {
-"file": "CascadeMemory/Successor/Research/A003/AssemblyOrder.lean",
-"name": "A003.AssemblyOrder.SeamCounter.C₁"
+"file": "CascadeMemory/Organization/Correspondence/AssemblyOrder.lean",
+"name": "Cascade.Organization.Correspondence.AssemblyOrder.Examples.SeamCounter.C₁"
 },
 {
-"file": "CascadeMemory/Successor/Research/B007/Missing.lean",
-"name": "B007.Missing.A4.weakK"
+"file": "CascadeMemory/Organization/Correspondence/Readability.lean",
+"name": "Cascade.Organization.Correspondence.Readability.Rex"
 }
 ],
 "status": "justified-difference",
@@ -3299,12 +3282,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/Research/A009/Critic/Probe.lean",
-"name": "A009.Settle.Critic.Infinite.t"
+"file": "CascadeMemory/Choice/Transversal/BoundaryWitnesses.lean",
+"name": "Cascade.Choice.Transversal.BoundaryWitnesses.nT"
 },
 {
-"file": "CascadeMemory/Successor/Research/Choice/TransversalCritique.lean",
-"name": "Choice.TransversalCritique.nT"
+"file": "CascadeMemory/Settling/Obstructions/Limits.lean",
+"name": "Cascade.Settling.Limits.InfiniteFamily.t"
 }
 ],
 "status": "justified-difference",
@@ -3320,8 +3303,8 @@
 "name": "A001.LiftAlgebra.SameFit"
 },
 {
-"file": "CascadeMemory/Successor/A001/LiftAlgebra.lean",
-"name": "A001.LiftAlgebra.SameFit"
+"file": "CascadeMemory/Organization/Lift/SameSite.lean",
+"name": "Cascade.Organization.Lift.SameSite.SameFit"
 }
 ],
 "status": "pinned history",
@@ -3333,12 +3316,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/COMMISSIONS/B3-A01/preparation/Accounts.lean",
-"name": "Cascade.State.Accounts.Body"
+"file": "CascadeMemory/Reference/Kinds/Existence.lean",
+"name": "Cascade.Reference.Kinds.Existence.Cand"
 },
 {
-"file": "CascadeMemory/Successor/COMMISSIONS/B3-A07/attribution/Existence.lean",
-"name": "CascadeResearch.A07.Cand"
+"file": "CascadeMemory/State/Present/FourAccounts.lean",
+"name": "Cascade.State.Present.Accounts.Body"
 }
 ],
 "status": "justified-difference",
@@ -3350,12 +3333,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/COMMISSIONS/CE-02/preserved/formal-adjacency/Research/Adjacency/Separation.lean",
-"name": "Research.Adjacency.W01"
+"file": "CascadeMemory/Organization/Adjacency/Separation.lean",
+"name": "Cascade.Organization.Adjacency.W01"
 },
 {
-"file": "CascadeMemory/Successor/Research/A005/Transfer.lean",
-"name": "A005.Transfer.Witness.W0"
+"file": "CascadeMemory/Support/Separation/Transfer.lean",
+"name": "Cascade.Support.Separation.Transfer.Examples.SupplierCongruence.W0"
 }
 ],
 "status": "justified-difference",
@@ -3371,12 +3354,12 @@
 "name": "Cascade.Agreement.Separating.anti"
 },
 {
-"file": "CascadeMemory/Successor/Research/Organized/XorRecoding.lean",
-"name": "RR18.XorRecoding.A"
+"file": "CascadeMemory/DutyAssignment/Services/WarrantedComparison.lean",
+"name": "Cascade.DutyAssignment.Services.WarrantedComparison.crossed"
 },
 {
-"file": "CascadeMemory/Successor/Research/WarrantedComparison.lean",
-"name": "CascadeResearch.WarrantedComparison.crossed"
+"file": "CascadeMemory/Form/Splits/Recoding/XorRecoding.lean",
+"name": "Cascade.Form.Splits.Recoding.XorRecoding.A"
 }
 ],
 "status": "justified-difference",
@@ -3392,8 +3375,8 @@
 "name": "A001.LiftAlgebra.SameWit"
 },
 {
-"file": "CascadeMemory/Successor/A001/LiftAlgebra.lean",
-"name": "A001.LiftAlgebra.SameWit"
+"file": "CascadeMemory/Organization/Lift/SameSite.lean",
+"name": "Cascade.Organization.Lift.SameSite.SameWit"
 }
 ],
 "status": "pinned history",
@@ -3405,12 +3388,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/Research/B004/Progress.lean",
-"name": "B004.Progress.instDecidableRelFinOfNatNatRftt"
+"file": "CascadeMemory/Family/Hull/ResponseSets.lean",
+"name": "Cascade.Family.Hull.ResponseSets.instDecidableRelFinOfNatNatRfork"
 },
 {
-"file": "CascadeMemory/Successor/Research/B005/HullAccount.lean",
-"name": "B005.HullAccount.instDecidableRelFinOfNatNatRfork"
+"file": "CascadeMemory/Inquiry/Issues/ObstructionBreaking.lean",
+"name": "Cascade.Inquiry.Issues.ObstructionBreaking.instDecidableRelFinOfNatNatRftt"
 }
 ],
 "status": "justified-difference",
@@ -3439,28 +3422,28 @@
 "member_count": 6,
 "members": [
 {
-"file": "CascadeMemory/Successor/Research/B020/Critic1BoundaryProbes.lean",
-"name": "B020.Critic1.𝒜₀"
+"file": "CascadeMemory/FutureTests/Calculus/Interface.lean",
+"name": "Cascade.FutureTests.Calculus.Examples.Interface.Q₁"
 },
 {
-"file": "CascadeMemory/Successor/Research/B027/HistoryRecords.lean",
-"name": "B027.HistoryRecords.Ex7.Ψ"
+"file": "CascadeMemory/Histories/Records/Retention.lean",
+"name": "Cascade.Histories.Records.Examples.TypeNotMinimal.Ψ"
 },
 {
-"file": "CascadeMemory/Successor/Research/B027/HistoryRecords.lean",
-"name": "B027.HistoryRecords.Ex8.Ψ₁"
+"file": "CascadeMemory/Histories/Records/Retention.lean",
+"name": "Cascade.Histories.Records.Examples.CompositionWitness.Ψ₁"
 },
 {
-"file": "CascadeMemory/Successor/Research/B027/HistoryRecords.lean",
-"name": "B027.HistoryRecords.Ex8.Ψ₂"
+"file": "CascadeMemory/Histories/Records/Retention.lean",
+"name": "Cascade.Histories.Records.Examples.CompositionWitness.Ψ₂"
 },
 {
-"file": "CascadeMemory/Successor/Research/B027/HistoryRecords.lean",
-"name": "B027.HistoryRecords.Ex10.Ψ"
+"file": "CascadeMemory/Histories/Records/Retention.lean",
+"name": "Cascade.Histories.Records.Examples.WithdrawalWitness.Ψ"
 },
 {
-"file": "CascadeMemory/Successor/Research/B032/Interface.lean",
-"name": "InterfaceExample.Q₁"
+"file": "CascadeMemory/Withdrawal/Partners/Separations.lean",
+"name": "Cascade.Withdrawal.Partners.Separations.𝒜₀"
 }
 ],
 "status": "justified-difference",
@@ -3489,12 +3472,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/COMMISSIONS/B3-A01/preparation/Present.lean",
-"name": "Cascade.State.TwoLegs"
+"file": "CascadeMemory/DutyAssignment/Services/FiniteSeparations.lean",
+"name": "Cascade.DutyAssignment.Services.PumpDuties.Readings.Hist"
 },
 {
-"file": "CascadeMemory/Successor/Research/PumpDuties.lean",
-"name": "CascadeResearch.B055.Readings.Hist"
+"file": "CascadeMemory/State/Present/FreeBeyondOrganization.lean",
+"name": "Cascade.State.Present.TwoLegs"
 }
 ],
 "status": "justified-difference",
@@ -3510,8 +3493,8 @@
 "name": "A001.LiftVisibility.Weak.toSmall"
 },
 {
-"file": "CascadeMemory/Successor/A001/LiftVisibility.lean",
-"name": "A001.LiftVisibility.Weak.toSmall"
+"file": "CascadeMemory/Organization/Lift/Visibility.lean",
+"name": "Cascade.Organization.Lift.Visibility.Examples.WeakWholes.toSmall"
 }
 ],
 "status": "pinned history",
@@ -3523,12 +3506,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/Research/A010/Courses.lean",
-"name": "Research.A010.Courses.Valve.R"
+"file": "CascadeMemory/Dynamics/Courses/Excursions.lean",
+"name": "Cascade.Dynamics.Courses.Examples.Valve.R"
 },
 {
-"file": "CascadeMemory/Successor/Research/B020/BoundaryEdits.lean",
-"name": "B020.ReplaceExample.rΓ"
+"file": "CascadeMemory/Withdrawal/Partners/BoundaryEdits.lean",
+"name": "Cascade.Withdrawal.Partners.Examples.Replacement.rΓ"
 }
 ],
 "status": "justified-difference",
@@ -3544,8 +3527,8 @@
 "name": "A001.LiftVisibility.IncRel.matchLift"
 },
 {
-"file": "CascadeMemory/Successor/A001/LiftVisibility.lean",
-"name": "A001.LiftVisibility.IncRel.matchLift"
+"file": "CascadeMemory/Organization/Lift/Visibility.lean",
+"name": "Cascade.Organization.Lift.Visibility.IncRel.matchLift"
 }
 ],
 "status": "pinned history",
@@ -3557,12 +3540,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/COMMISSIONS/B3-A01/repair/probes/r6_split_condition.lean",
-"name": "R6SplitCondition.Record"
+"file": "CascadeMemory/Organization/CellScope/SignedCoverage.lean",
+"name": "Cascade.Organization.CellScope.SignedCoverage.Record"
 },
 {
-"file": "CascadeMemory/Successor/RECOVERIES/RR-11/CellDecisions.lean",
-"name": "VersionNRecovery.Record"
+"file": "CascadeMemory/Organization/CellScope/SplitCondition.lean",
+"name": "Cascade.Organization.CellScope.SplitCondition.Record"
 }
 ],
 "status": "justified-difference",
@@ -3574,28 +3557,28 @@
 "member_count": 6,
 "members": [
 {
-"file": "CascadeMemory/Successor/Research/A003Critic/Probes.lean",
-"name": "A003Critic.D5.g"
+"file": "CascadeMemory/Correspondence/Presentations/Transfer.lean",
+"name": "Cascade.Correspondence.Presentations.Transfer.Examples.WeakNotStrong.ρ"
 },
 {
-"file": "CascadeMemory/Successor/Research/A010/Recurrence.lean",
-"name": "Research.A010.Lamp.tObs"
+"file": "CascadeMemory/Dynamics/FutureEquivalence/Recurrence.lean",
+"name": "Cascade.Dynamics.FutureEquivalence.Examples.Lamp.tObs"
 },
 {
-"file": "CascadeMemory/Successor/Research/B003Critic/Probes.lean",
-"name": "B003Critic.G1Witness.s"
+"file": "CascadeMemory/Family/Expansion/Limits.lean",
+"name": "Cascade.Family.Expansion.Examples.FirstBlock.s"
 },
 {
-"file": "CascadeMemory/Successor/Research/B003Critic/Probes.lean",
-"name": "B003Critic.G1Witness.q"
+"file": "CascadeMemory/Family/Expansion/Limits.lean",
+"name": "Cascade.Family.Expansion.Examples.FirstBlock.q"
 },
 {
-"file": "CascadeMemory/Successor/Research/B003Critic/Probes.lean",
-"name": "B003Critic.G2BareWitness.q"
+"file": "CascadeMemory/Family/Expansion/Limits.lean",
+"name": "Cascade.Family.Expansion.Examples.SecondBareBlock.q"
 },
 {
-"file": "CascadeMemory/Successor/Research/GapCodes/PresentationTransfer.lean",
-"name": "CascadeResearch.B015.Transfer.Ex.ρ"
+"file": "CascadeMemory/Organization/Correspondence/Counterexamples.lean",
+"name": "Cascade.Organization.Correspondence.Counterexamples.Exact3NotBinary.g"
 }
 ],
 "status": "justified-difference",
@@ -3611,8 +3594,8 @@
 "name": "Cascade.Listed.BWorld"
 },
 {
-"file": "CascadeMemory/Successor/RECOVERIES/gen9-coverage/lean/Gen9Coverage/Concerns.lean",
-"name": "Gen9Coverage.Concerns.Radiator.Sit"
+"file": "CascadeMemory/Correspondence/Transfer/CarriedAnswers.lean",
+"name": "Cascade.Correspondence.Transfer.Carried.Examples.Radiator.Sit"
 }
 ],
 "status": "justified-difference",
@@ -3649,32 +3632,32 @@
 "name": "Inquiry.Resolution.QW"
 },
 {
-"file": "CascadeMemory/Successor/B050/Remedy.lean",
-"name": "B050.Remedy.Polarity.Case1"
+"file": "CascadeMemory/Form/Splits/RelativeSplits.lean",
+"name": "Cascade.Form.Splits.RelativeSplit.Bool3.B3"
 },
 {
-"file": "CascadeMemory/Successor/COMMISSIONS/B3-A10/histories/CriticProbe.lean",
-"name": "CascadeResearch.Critic.RecordsProbe.FW"
+"file": "CascadeMemory/FutureTests/Calculus/Basic.lean",
+"name": "Cascade.FutureTests.Calculus.Examples.Overwrite.State"
 },
 {
-"file": "CascadeMemory/Successor/RECOVERIES/gen9-coverage/lean/Gen9Coverage/TestContract.lean",
-"name": "Gen9Coverage.TestContract.Example.Sit"
+"file": "CascadeMemory/Histories/Equivalence/Counterexamples.lean",
+"name": "Cascade.Histories.Records.Counterexamples.FW"
 },
 {
-"file": "CascadeMemory/Successor/Research/B032/FutureTests.lean",
-"name": "OverwriteExample.State"
+"file": "CascadeMemory/Inquiry/DisturbingTests/DestructiveSettling.lean",
+"name": "Cascade.Inquiry.DisturbingTests.DestructiveSettling.X"
 },
 {
-"file": "CascadeMemory/Successor/Research/DestructiveTestSettling.lean",
-"name": "DestructiveTestSettling.X"
+"file": "CascadeMemory/Inquiry/DisturbingTests/DisturbingSteps.lean",
+"name": "Cascade.Inquiry.DisturbingTests.DisturbingSteps.Examples.Valves.VX"
 },
 {
-"file": "CascadeMemory/Successor/Research/DisturbingSteps.lean",
-"name": "DisturbingSteps.Valves.VX"
+"file": "CascadeMemory/Settling/Remedies/ReportSufficiency.lean",
+"name": "Cascade.Settling.Remedies.Examples.SharedVersusSeparateTests.Case1"
 },
 {
-"file": "CascadeMemory/Successor/Research/RelativeSplitThreeCoords.lean",
-"name": "RelativeSplit.Bool3.B3"
+"file": "CascadeMemory/Support/Conflicts/PrescribedTest.lean",
+"name": "Cascade.Support.Conflicts.Examples.PrescribedTest.Sit"
 }
 ],
 "status": "justified-difference",
@@ -3686,20 +3669,20 @@
 "member_count": 4,
 "members": [
 {
-"file": "CascadeMemory/Successor/B050/Remedy.lean",
-"name": "B050.Remedy.Polarity.Case2"
+"file": "CascadeMemory/Causation/Actual/BarrierPreemption.lean",
+"name": "Cascade.Causation.Actual.BarrierPreemption.V4"
 },
 {
-"file": "CascadeMemory/Successor/COMMISSIONS/B3-A11/synthesis/Whole.lean",
-"name": "B3A11.Whole.Cfg"
+"file": "CascadeMemory/Form/Graph/RouteIsolation.lean",
+"name": "Cascade.Form.Graph.RouteIsolation.Cfg"
 },
 {
-"file": "CascadeMemory/Successor/Research/AndOrDecision.lean",
-"name": "AndOrDecision.Pump.B4"
+"file": "CascadeMemory/Form/Splits/RivalRoots.lean",
+"name": "Cascade.Form.Splits.RivalRoots.Examples.Pump.B4"
 },
 {
-"file": "CascadeMemory/Successor/Research/BarrierPreemptionHPFast.lean",
-"name": "BarrierPreemptionHPFast.V4"
+"file": "CascadeMemory/Settling/Remedies/ReportSufficiency.lean",
+"name": "Cascade.Settling.Remedies.Examples.SharedVersusSeparateTests.Case2"
 }
 ],
 "status": "justified-difference",
@@ -3715,8 +3698,8 @@
 "name": "A001.LiftVisibility.Weak.big"
 },
 {
-"file": "CascadeMemory/Successor/A001/LiftVisibility.lean",
-"name": "A001.LiftVisibility.Weak.big"
+"file": "CascadeMemory/Organization/Lift/Visibility.lean",
+"name": "Cascade.Organization.Lift.Visibility.Examples.WeakWholes.big"
 }
 ],
 "status": "pinned history",
@@ -3728,12 +3711,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/Research/Observability/CommonInformation.lean",
-"name": "RR18.CommonInformation.ThreeCorner.outs"
+"file": "CascadeMemory/Form/Splits/RelativeSplits.lean",
+"name": "Cascade.Form.Splits.RelativeSplit.Ternary.P3"
 },
 {
-"file": "CascadeMemory/Successor/Research/RelativeSplitThreeCoords.lean",
-"name": "RelativeSplit.Ternary.P3"
+"file": "CascadeMemory/Observation/Views/CommonInformation.lean",
+"name": "Cascade.Observation.Views.CommonInformation.Examples.ThreeCorner.outs"
 }
 ],
 "status": "justified-difference",
@@ -3749,8 +3732,8 @@
 "name": "Inquiry.guardQ"
 },
 {
-"file": "CascadeMemory/Successor/COMMISSIONS/CE-02/preserved/critic-placement/Critic/Placement.lean",
-"name": "CriticPlacement.qTT"
+"file": "CascadeMemory/Reference/Placement/EffectivePlacement.lean",
+"name": "Cascade.Reference.Placement.EffectivePlacement.qTT"
 }
 ],
 "status": "justified-difference",
@@ -3783,8 +3766,8 @@
 "name": "A001.LiftVisibility.IncRel"
 },
 {
-"file": "CascadeMemory/Successor/A001/LiftVisibility.lean",
-"name": "A001.LiftVisibility.IncRel"
+"file": "CascadeMemory/Organization/Lift/Visibility.lean",
+"name": "Cascade.Organization.Lift.Visibility.IncRel"
 }
 ],
 "status": "pinned history",
@@ -3796,12 +3779,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/COMMISSIONS/B3-A07/attribution/Change.lean",
-"name": "CascadeResearch.A07.SWorld"
+"file": "CascadeMemory/Reference/Designation/Change.lean",
+"name": "Cascade.Reference.Designation.Change.SWorld"
 },
 {
-"file": "CascadeMemory/Successor/COMMISSIONS/B3-A07/attribution/Change.lean",
-"name": "CascadeResearch.A07.SDesig"
+"file": "CascadeMemory/Reference/Designation/Change.lean",
+"name": "Cascade.Reference.Designation.Change.SDesig"
 }
 ],
 "status": "justified-difference",
@@ -3817,8 +3800,8 @@
 "name": "B005.WithdrawalSurvival.Realize.q"
 },
 {
-"file": "CascadeMemory/Successor/Research/B005/WithdrawalSurvival.lean",
-"name": "B005.WithdrawalSurvival.Realize.q"
+"file": "CascadeMemory/Withdrawal/Survival/Futures.lean",
+"name": "Cascade.Withdrawal.Survival.Realize.q"
 }
 ],
 "status": "pinned history",
@@ -3830,12 +3813,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/Research/A010/JointReturn.lean",
-"name": "Research.A010.Joint.Witness2.A"
+"file": "CascadeMemory/Dynamics/Composition/JointReturn.lean",
+"name": "Cascade.Dynamics.Composition.Examples.CommonRootPowers.A"
 },
 {
-"file": "CascadeMemory/Successor/Research/B048/OrderedCuts.lean",
-"name": "Research.B048.OrderedCuts.Witness.A3"
+"file": "CascadeMemory/Histories/JointReturns/OrderedCuts.lean",
+"name": "Cascade.Histories.JointReturns.OrderedCuts.Examples.SharedLetters.A3"
 }
 ],
 "status": "justified-difference",
@@ -3851,8 +3834,8 @@
 "name": "A001.LiftVisibility.Twin.fromSmall"
 },
 {
-"file": "CascadeMemory/Successor/A001/LiftVisibility.lean",
-"name": "A001.LiftVisibility.Twin.fromSmall"
+"file": "CascadeMemory/Organization/Lift/Visibility.lean",
+"name": "Cascade.Organization.Lift.Visibility.Examples.TwinWholes.fromSmall"
 }
 ],
 "status": "pinned history",
@@ -3868,8 +3851,8 @@
 "name": "Cascade.Examples.Listed.Pat"
 },
 {
-"file": "CascadeMemory/Successor/Research/PumpDuties.lean",
-"name": "CascadeResearch.B055.UnderCapacity.Cfg"
+"file": "CascadeMemory/DutyAssignment/Services/FiniteSeparations.lean",
+"name": "Cascade.DutyAssignment.Services.PumpDuties.UnderCapacity.Cfg"
 }
 ],
 "status": "justified-difference",
@@ -3885,8 +3868,8 @@
 "name": "Organization.Incidence.CoMembership.I"
 },
 {
-"file": "CascadeMemory/Successor/COMMISSIONS/B3-A09/inquiry/InformationStates.lean",
-"name": "B3A09.InformationStates.rObs"
+"file": "CascadeMemory/Observation/Retention/InformationStates.lean",
+"name": "Cascade.Observation.Retention.rObs"
 }
 ],
 "status": "justified-difference",
@@ -3902,12 +3885,12 @@
 "name": "Organization.Integrated.K₀'"
 },
 {
-"file": "CascadeMemory/Successor/COMMISSIONS/B3-A01/degrees/StateOperations.lean",
-"name": "CascadeResearch.StateOps.mirrorK"
+"file": "CascadeMemory/Settling/Obstructions/Inseparability.lean",
+"name": "Cascade.Settling.Examples.Uncalibrated.R"
 },
 {
-"file": "CascadeMemory/Successor/Research/A009/Obstruct.lean",
-"name": "A009.Settle.Uncalibrated.R"
+"file": "CascadeMemory/State/Operations/FormationQualificationSuccession.lean",
+"name": "Cascade.State.Operations.mirrorK"
 }
 ],
 "status": "justified-difference",
@@ -3923,8 +3906,8 @@
 "name": "B005.WithdrawalSurvival.FutureEquiv"
 },
 {
-"file": "CascadeMemory/Successor/Research/B005/WithdrawalSurvival.lean",
-"name": "B005.WithdrawalSurvival.FutureEquiv"
+"file": "CascadeMemory/Withdrawal/Survival/Futures.lean",
+"name": "Cascade.Withdrawal.Survival.FutureEquiv"
 }
 ],
 "status": "pinned history",
@@ -3936,11 +3919,11 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/Pinned/BookIIIPreparation/BookIII/Furnace/Orders.lean",
+"file": "CascadeMemory/Pinned/BookIIIPreparation/BookIII/Furnace/Orders.lean",
 "name": "Cascade.History.Furnace.bucketOps"
 },
 {
-"file": "CascadeMemory/Successor/Pinned/BookIIIPreparation/BookIII/Furnace/Orders.lean",
+"file": "CascadeMemory/Pinned/BookIIIPreparation/BookIII/Furnace/Orders.lean",
 "name": "Cascade.History.Furnace.releaseThenFire"
 }
 ],
@@ -3957,8 +3940,8 @@
 "name": "Cascade.Substitution.Cofinite.isZero"
 },
 {
-"file": "CascadeMemory/Successor/COMMISSIONS/B3-A11/synthesis/Interfaces.lean",
-"name": "B3A11.Interfaces.Trap.passes"
+"file": "CascadeMemory/Excursion/Hiding/PortTesting.lean",
+"name": "Cascade.Excursion.Hiding.Interfaces.Examples.EvaporatingTrap.passes"
 }
 ],
 "status": "justified-difference",
@@ -4004,12 +3987,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Corpus/Matching/Selected.lean",
-"name": "Corpus.Matching.restr"
-},
-{
 "file": "CascadeMemory/Inherited/A001/MatchingHall.lean",
 "name": "A001.MatchingHall.restr"
+},
+{
+"file": "CascadeMemory/Matching/Assignment.lean",
+"name": "Cascade.Matching.restr"
 }
 ],
 "status": "pinned history",
@@ -4021,16 +4004,16 @@
 "member_count": 3,
 "members": [
 {
-"file": "CascadeMemory/Successor/COMMISSIONS/B3-A01/preparation/Stages.lean",
-"name": "Cascade.State.Replaced"
+"file": "CascadeMemory/Dynamics/Reactions/OrthogonalSteps.lean",
+"name": "Cascade.Dynamics.Reactions.Compose.E2"
 },
 {
-"file": "CascadeMemory/Successor/COMMISSIONS/B3-A08/organized/Step.lean",
-"name": "B3A08.Step.Compose.E2"
+"file": "CascadeMemory/State/Present/Stages.lean",
+"name": "Cascade.State.Present.Stages.Replaced"
 },
 {
-"file": "CascadeMemory/Successor/Research/B010/CriticComparisons.lean",
-"name": "B010.CriticComparisons.Chaotic"
+"file": "CascadeMemory/Support/Comparisons/Limits.lean",
+"name": "Cascade.Support.Comparisons.Limits.Chaotic"
 }
 ],
 "status": "justified-difference",
@@ -4046,8 +4029,8 @@
 "name": "Cascade.Support.Alternatives.prem"
 },
 {
-"file": "CascadeMemory/Successor/RECOVERIES/gen9-coverage/lean/Gen9Coverage/Withdrawal.lean",
-"name": "Gen9Coverage.Withdrawal.SameFamily.prem₁"
+"file": "CascadeMemory/Withdrawal/Reopening.lean",
+"name": "Cascade.Withdrawal.Reopening.Examples.SameFamily.prem₁"
 }
 ],
 "status": "justified-difference",
@@ -4059,12 +4042,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/Research/A010/Courses.lean",
-"name": "Research.A010.Courses.Wear.C"
+"file": "CascadeMemory/Dynamics/Composition/JointReturn.lean",
+"name": "Cascade.Dynamics.Composition.Examples.CommonRootPowers.B"
 },
 {
-"file": "CascadeMemory/Successor/Research/A010/JointReturn.lean",
-"name": "Research.A010.Joint.Witness2.B"
+"file": "CascadeMemory/Dynamics/Courses/Excursions.lean",
+"name": "Cascade.Dynamics.Courses.Examples.ClassReturn.C"
 }
 ],
 "status": "justified-difference",
@@ -4076,12 +4059,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/Research/AdaptiveChoice.lean",
-"name": "AdaptiveChoice.Pairs"
+"file": "CascadeMemory/Form/Graph/DirectedReach.lean",
+"name": "Cascade.Form.Graph.DirectedReach.Graph"
 },
 {
-"file": "CascadeMemory/Successor/Research/B034/DirectedReach.lean",
-"name": "RouteDiscussion.Graph"
+"file": "CascadeMemory/Inquiry/DisturbingTests/AdaptivePlans.lean",
+"name": "Cascade.Inquiry.DisturbingTests.AdaptivePlans.Pairs"
 }
 ],
 "status": "justified-difference",
@@ -4093,12 +4076,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/COMMISSIONS/B3-A10/histories/Ladder.lean",
-"name": "CascadeResearch.Histories.full"
+"file": "CascadeMemory/Histories/Equivalence/SamePresent.lean",
+"name": "Cascade.Histories.Equivalence.full"
 },
 {
-"file": "CascadeMemory/Successor/Research/A010/Designation.lean",
-"name": "Research.A010.Designation.everyReport"
+"file": "CascadeMemory/Inquiry/Revision/Redesignation.lean",
+"name": "Cascade.Inquiry.Revision.Redesignation.everyReport"
 }
 ],
 "status": "justified-difference",
@@ -4114,8 +4097,8 @@
 "name": "A001.RegionRoute.fibres"
 },
 {
-"file": "CascadeMemory/Successor/Research/Fibres.lean",
-"name": "fibres"
+"file": "CascadeMemory/Family/Fibres/FibreFamily.lean",
+"name": "Cascade.Family.Fibres.fibres"
 }
 ],
 "status": "justified-difference",
@@ -4127,12 +4110,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/Research/A010/Designation.lean",
-"name": "Research.A010.Designation.allBut"
+"file": "CascadeMemory/Inquiry/Issues/ObstructionBreaking.lean",
+"name": "Cascade.Inquiry.Issues.ObstructionBreaking.AllBut"
 },
 {
-"file": "CascadeMemory/Successor/Research/B004/Progress.lean",
-"name": "B004.Progress.AllBut"
+"file": "CascadeMemory/Inquiry/Revision/Redesignation.lean",
+"name": "Cascade.Inquiry.Revision.Redesignation.allBut"
 }
 ],
 "status": "justified-difference",
@@ -4144,12 +4127,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/COMMISSIONS/B3-A07/attribution/Correspondence.lean",
-"name": "CascadeResearch.A07.fibre"
+"file": "CascadeMemory/Assembly/Compatibility/CompatibleAssembly.lean",
+"name": "Cascade.Assembly.Compatibility.Compat"
 },
 {
-"file": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/historical/gen9-final-lean/CascadeGen9/Books/II/Assembly.lean",
-"name": "CascadeGen9.BookII.Compat"
+"file": "CascadeMemory/Correspondence/Transfer/PresentationTransport.lean",
+"name": "Cascade.Correspondence.Transfer.PresentationTransport.fibre"
 }
 ],
 "status": "justified-difference",
@@ -4165,8 +4148,8 @@
 "name": "Organization.Incidence.wholesOf"
 },
 {
-"file": "CascadeMemory/Successor/Research/Organized/ResponseWarrants.lean",
-"name": "B031.ResponseWarrants.B"
+"file": "CascadeMemory/Feedback/ResponseWarrants/Basic.lean",
+"name": "Cascade.Feedback.ResponseWarrants.B"
 }
 ],
 "status": "needs-foundation",
@@ -4178,12 +4161,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Corpus/Withdrawal/Generated.lean",
-"name": "Corpus.Withdrawal.Generated"
-},
-{
 "file": "CascadeMemory/Inherited/B005/WithdrawalSurvival.lean",
 "name": "B005.WithdrawalSurvival.Realize.up"
+},
+{
+"file": "CascadeMemory/Withdrawal/Generated.lean",
+"name": "Cascade.Withdrawal.Generated"
 }
 ],
 "status": "justified-difference",
@@ -4199,12 +4182,12 @@
 "name": "B005.WithdrawalSurvival.Realize.prem"
 },
 {
-"file": "CascadeMemory/Successor/Research/B005/WithdrawalSurvival.lean",
-"name": "B005.WithdrawalSurvival.Realize.prem"
+"file": "CascadeMemory/Choice/Transversal/ExactConverses.lean",
+"name": "Cascade.Choice.Transversal.ExactConverses.ComparisonMenus.cmp"
 },
 {
-"file": "CascadeMemory/Successor/Research/Choice/Beyond.lean",
-"name": "Choice.Beyond.Comparisons.cmp"
+"file": "CascadeMemory/Withdrawal/Survival/Futures.lean",
+"name": "Cascade.Withdrawal.Survival.Realize.prem"
 }
 ],
 "status": "justified-difference",
@@ -4220,8 +4203,8 @@
 "name": "B005.WithdrawalSurvival.Realize.antichain₂"
 },
 {
-"file": "CascadeMemory/Successor/Research/B005/WithdrawalSurvival.lean",
-"name": "B005.WithdrawalSurvival.Realize.antichain₂"
+"file": "CascadeMemory/Withdrawal/Survival/Futures.lean",
+"name": "Cascade.Withdrawal.Survival.Realize.antichain₂"
 }
 ],
 "status": "pinned history",
@@ -4233,12 +4216,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Corpus/Matching/Selected.lean",
-"name": "Corpus.Matching.matching_iff_hall_card"
-},
-{
 "file": "CascadeMemory/Inherited/A001/MatchingHall.lean",
 "name": "A001.MatchingHall.matching_iff_hall_card"
+},
+{
+"file": "CascadeMemory/Matching/Assignment.lean",
+"name": "Cascade.Matching.matching_iff_hall_card"
 }
 ],
 "status": "justified-difference",
@@ -4254,8 +4237,8 @@
 "name": "RR13.replaceable_id"
 },
 {
-"file": "CascadeMemory/Successor/COMMISSIONS/RR-13/Ch9Relations.lean",
-"name": "RR13.replaceable_id"
+"file": "CascadeMemory/Support/Relevance/Replaceability.lean",
+"name": "Cascade.Support.Relevance.replaceable_id"
 }
 ],
 "status": "pinned history",
@@ -4288,8 +4271,8 @@
 "name": "A001.LiftAlgebra.sameOcc_iff_comp"
 },
 {
-"file": "CascadeMemory/Successor/A001/LiftAlgebra.lean",
-"name": "A001.LiftAlgebra.sameOcc_iff_comp"
+"file": "CascadeMemory/Organization/Lift/SameSite.lean",
+"name": "Cascade.Organization.Lift.SameSite.sameOcc_iff_comp"
 }
 ],
 "status": "pinned history",
@@ -4305,8 +4288,8 @@
 "name": "A001.LiftVisibility.Twin.twin_cov"
 },
 {
-"file": "CascadeMemory/Successor/A001/LiftVisibility.lean",
-"name": "A001.LiftVisibility.Twin.twin_cov"
+"file": "CascadeMemory/Organization/Lift/Visibility.lean",
+"name": "Cascade.Organization.Lift.Visibility.Examples.TwinWholes.twin_cov"
 }
 ],
 "status": "pinned history",
@@ -4339,8 +4322,8 @@
 "name": "RR13.replaceable_top_iff"
 },
 {
-"file": "CascadeMemory/Successor/COMMISSIONS/RR-13/Ch9Relations.lean",
-"name": "RR13.replaceable_top_iff"
+"file": "CascadeMemory/Support/Relevance/Replaceability.lean",
+"name": "Cascade.Support.Relevance.replaceable_top_iff"
 }
 ],
 "status": "pinned history",
@@ -4356,8 +4339,8 @@
 "name": "A001.RegionRoute.all_of_rtc_lift"
 },
 {
-"file": "CascadeMemory/Successor/A001/RegionRoute.lean",
-"name": "A001.RegionRoute.all_of_rtc_lift"
+"file": "CascadeMemory/Organization/Lift/RegionRoutes.lean",
+"name": "Cascade.Organization.Lift.RegionRoutes.all_of_rtc_lift"
 }
 ],
 "status": "pinned history",
@@ -4390,8 +4373,8 @@
 "name": "B005.WithdrawalSurvival.essential_iff_mem_sInter"
 },
 {
-"file": "CascadeMemory/Successor/Research/B005/WithdrawalSurvival.lean",
-"name": "B005.WithdrawalSurvival.essential_iff_mem_sInter"
+"file": "CascadeMemory/Withdrawal/Survival/Futures.lean",
+"name": "Cascade.Withdrawal.Survival.essential_iff_mem_sInter"
 }
 ],
 "status": "pinned history",
@@ -4403,12 +4386,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Corpus/Matching/Selected.lean",
-"name": "Corpus.Matching.matching_iff_assignment_card"
-},
-{
 "file": "CascadeMemory/Inherited/A001/MatchingHall.lean",
 "name": "A001.MatchingHall.matching_iff_inj_card"
+},
+{
+"file": "CascadeMemory/Matching/Assignment.lean",
+"name": "Cascade.Matching.matching_iff_assignment_card"
 }
 ],
 "status": "justified-difference",
@@ -4424,8 +4407,8 @@
 "name": "B005.WithdrawalSurvival.futureEquiv_iff_restricted_supports"
 },
 {
-"file": "CascadeMemory/Successor/Research/B005/WithdrawalSurvival.lean",
-"name": "B005.WithdrawalSurvival.futureEquiv_iff_restricted_supports"
+"file": "CascadeMemory/Withdrawal/Survival/Futures.lean",
+"name": "Cascade.Withdrawal.Survival.futureEquiv_iff_restricted_supports"
 }
 ],
 "status": "pinned history",
@@ -4471,12 +4454,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Corpus/Matching/Selected.lean",
-"name": "Corpus.Matching.assignment_not_matching"
-},
-{
 "file": "CascadeMemory/Inherited/A001/MatchingHall.lean",
 "name": "A001.MatchingHall.inj_not_matching"
+},
+{
+"file": "CascadeMemory/Matching/Assignment.lean",
+"name": "Cascade.Matching.assignment_not_matching"
 }
 ],
 "status": "justified-difference",
@@ -4492,8 +4475,8 @@
 "name": "B005.WithdrawalSurvival.supports_coarsest"
 },
 {
-"file": "CascadeMemory/Successor/Research/B005/WithdrawalSurvival.lean",
-"name": "B005.WithdrawalSurvival.supports_coarsest"
+"file": "CascadeMemory/Withdrawal/Survival/Futures.lean",
+"name": "Cascade.Withdrawal.Survival.supports_coarsest"
 }
 ],
 "status": "pinned history",
@@ -4509,8 +4492,8 @@
 "name": "B005.WithdrawalSurvival.futureEquiv_iff_supports"
 },
 {
-"file": "CascadeMemory/Successor/Research/B005/WithdrawalSurvival.lean",
-"name": "B005.WithdrawalSurvival.futureEquiv_iff_supports"
+"file": "CascadeMemory/Withdrawal/Survival/Futures.lean",
+"name": "Cascade.Withdrawal.Survival.futureEquiv_iff_supports"
 }
 ],
 "status": "pinned history",
@@ -4526,8 +4509,8 @@
 "name": "A001.RegionRoute.ends_nonempty"
 },
 {
-"file": "CascadeMemory/Successor/A001/RegionRoute.lean",
-"name": "A001.RegionRoute.ends_nonempty"
+"file": "CascadeMemory/Organization/Lift/RegionRoutes.lean",
+"name": "Cascade.Organization.Lift.RegionRoutes.ends_nonempty"
 }
 ],
 "status": "pinned history",
@@ -4539,11 +4522,11 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/Pinned/BookIIIPreparation/BookIII/Source/Coordinates.lean",
+"file": "CascadeMemory/Pinned/BookIIIPreparation/BookIII/Source/Coordinates.lean",
 "name": "Preservation.Basis.no_single_history_index"
 },
 {
-"file": "CascadeMemory/Successor/Pinned/BookIIIPreparation/BookIII/Source/Coordinates.lean",
+"file": "CascadeMemory/Pinned/BookIIIPreparation/BookIII/Source/Coordinates.lean",
 "name": "Preservation.Basis.no_single_history_index'"
 }
 ],
@@ -4581,8 +4564,8 @@
 "name": "RR13.withdraw_duplicate"
 },
 {
-"file": "CascadeMemory/Successor/COMMISSIONS/RR-13/Ch9Relations.lean",
-"name": "RR13.withdraw_duplicate"
+"file": "CascadeMemory/Support/Relevance/Replaceability.lean",
+"name": "Cascade.Support.Relevance.withdraw_duplicate"
 }
 ],
 "status": "pinned history",
@@ -4598,8 +4581,8 @@
 "name": "B005.WithdrawalSurvival.FutureEquiv.supports"
 },
 {
-"file": "CascadeMemory/Successor/Research/B005/WithdrawalSurvival.lean",
-"name": "B005.WithdrawalSurvival.FutureEquiv.supports"
+"file": "CascadeMemory/Withdrawal/Survival/Futures.lean",
+"name": "Cascade.Withdrawal.Survival.FutureEquiv.supports"
 }
 ],
 "status": "pinned history",
@@ -4666,8 +4649,8 @@
 "name": "B005.WithdrawalSurvival.isSupport_sub_iff"
 },
 {
-"file": "CascadeMemory/Successor/Research/B005/WithdrawalSurvival.lean",
-"name": "B005.WithdrawalSurvival.isSupport_sub_iff"
+"file": "CascadeMemory/Withdrawal/Survival/Futures.lean",
+"name": "Cascade.Withdrawal.Survival.isSupport_sub_iff"
 }
 ],
 "status": "pinned history",
@@ -4683,8 +4666,8 @@
 "name": "B005.WithdrawalSurvival.withdraw_irrelevant_excludes"
 },
 {
-"file": "CascadeMemory/Successor/Research/B005/WithdrawalSurvival.lean",
-"name": "B005.WithdrawalSurvival.withdraw_irrelevant_excludes"
+"file": "CascadeMemory/Withdrawal/Survival/Futures.lean",
+"name": "Cascade.Withdrawal.Survival.withdraw_irrelevant_excludes"
 }
 ],
 "status": "pinned history",
@@ -4700,8 +4683,8 @@
 "name": "A001.LiftAlgebra.sameWit_iff_comp"
 },
 {
-"file": "CascadeMemory/Successor/A001/LiftAlgebra.lean",
-"name": "A001.LiftAlgebra.sameWit_iff_comp"
+"file": "CascadeMemory/Organization/Lift/SameSite.lean",
+"name": "Cascade.Organization.Lift.SameSite.sameWit_iff_comp"
 }
 ],
 "status": "pinned history",
@@ -4713,12 +4696,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Corpus/Withdrawal/Recovers.lean",
-"name": "Corpus.Withdrawal.Recovers.b005_survival"
-},
-{
 "file": "CascadeMemory/Inherited/B005/WithdrawalSurvival.lean",
 "name": "B005.WithdrawalSurvival.survival"
+},
+{
+"file": "CascadeMemory/Withdrawal/SurvivalStatements.lean",
+"name": "Cascade.Withdrawal.Recovers.b005_survival"
 }
 ],
 "status": "pinned history",
@@ -4730,12 +4713,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Corpus/Withdrawal/Exclusion.lean",
-"name": "Corpus.Withdrawal.determined_sub_eq"
-},
-{
 "file": "CascadeMemory/Inherited/RR13/Ch9Relations.lean",
 "name": "RR13.determined_sub_eq"
+},
+{
+"file": "CascadeMemory/Withdrawal/Exclusion.lean",
+"name": "Cascade.Withdrawal.determined_sub_eq"
 }
 ],
 "status": "justified-difference",
@@ -4751,8 +4734,8 @@
 "name": "Cascade.TreeFamily.Tree.amalg_cut"
 },
 {
-"file": "CascadeMemory/Successor/Research/B002/CutTree.lean",
-"name": "Research.B002.amalg_cut_of_cut_image"
+"file": "CascadeMemory/Assembly/FieldLocality/TreeCut.lean",
+"name": "Cascade.Assembly.TreeCut.amalg_cut_of_cut_image"
 }
 ],
 "status": "justified-difference",
@@ -4768,8 +4751,8 @@
 "name": "A001.LiftVisibility.Weak.big_not_all"
 },
 {
-"file": "CascadeMemory/Successor/A001/LiftVisibility.lean",
-"name": "A001.LiftVisibility.Weak.big_not_all"
+"file": "CascadeMemory/Organization/Lift/Visibility.lean",
+"name": "Cascade.Organization.Lift.Visibility.Examples.WeakWholes.big_not_all"
 }
 ],
 "status": "pinned history",
@@ -4785,8 +4768,8 @@
 "name": "A001.LiftVisibility.Twin.small_match"
 },
 {
-"file": "CascadeMemory/Successor/A001/LiftVisibility.lean",
-"name": "A001.LiftVisibility.Twin.small_match"
+"file": "CascadeMemory/Organization/Lift/Visibility.lean",
+"name": "Cascade.Organization.Lift.Visibility.Examples.TwinWholes.small_match"
 }
 ],
 "status": "pinned history",
@@ -4798,12 +4781,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Corpus/Withdrawal/Recovers.lean",
-"name": "Corpus.Withdrawal.Recovers.b005_withdraw_survives_iff"
-},
-{
 "file": "CascadeMemory/Inherited/B005/WithdrawalSurvival.lean",
 "name": "B005.WithdrawalSurvival.withdraw_survives_iff"
+},
+{
+"file": "CascadeMemory/Withdrawal/SurvivalStatements.lean",
+"name": "Cascade.Withdrawal.Recovers.b005_withdraw_survives_iff"
 }
 ],
 "status": "pinned history",
@@ -4819,8 +4802,8 @@
 "name": "B005.WithdrawalSurvival.withdraw_irrelevant_relevant"
 },
 {
-"file": "CascadeMemory/Successor/Research/B005/WithdrawalSurvival.lean",
-"name": "B005.WithdrawalSurvival.withdraw_irrelevant_relevant"
+"file": "CascadeMemory/Withdrawal/Survival/Futures.lean",
+"name": "Cascade.Withdrawal.Survival.withdraw_irrelevant_relevant"
 }
 ],
 "status": "pinned history",
@@ -4849,12 +4832,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Corpus/Withdrawal/Recovers.lean",
-"name": "Corpus.Withdrawal.Recovers.rr13_delete_keeps_iff"
-},
-{
 "file": "CascadeMemory/Inherited/RR13/Ch9Relations.lean",
 "name": "RR13.delete_keeps_iff"
+},
+{
+"file": "CascadeMemory/Withdrawal/SurvivalStatements.lean",
+"name": "Cascade.Withdrawal.Recovers.rr13_delete_keeps_iff"
 }
 ],
 "status": "justified-difference",
@@ -4870,8 +4853,8 @@
 "name": "A001.LiftAlgebra.sameFit_imp"
 },
 {
-"file": "CascadeMemory/Successor/A001/LiftAlgebra.lean",
-"name": "A001.LiftAlgebra.sameFit_imp"
+"file": "CascadeMemory/Organization/Lift/SameSite.lean",
+"name": "Cascade.Organization.Lift.SameSite.sameFit_imp"
 }
 ],
 "status": "pinned history",
@@ -4921,8 +4904,8 @@
 "name": "RR13.replaceable_of_coarser"
 },
 {
-"file": "CascadeMemory/Successor/COMMISSIONS/RR-13/Ch9Relations.lean",
-"name": "RR13.replaceable_of_coarser"
+"file": "CascadeMemory/Support/Relevance/Replaceability.lean",
+"name": "Cascade.Support.Relevance.replaceable_of_coarser"
 }
 ],
 "status": "pinned history",
@@ -4938,8 +4921,8 @@
 "name": "A001.LiftVisibility.Weak.big_not_cov"
 },
 {
-"file": "CascadeMemory/Successor/A001/LiftVisibility.lean",
-"name": "A001.LiftVisibility.Weak.big_not_cov"
+"file": "CascadeMemory/Organization/Lift/Visibility.lean",
+"name": "Cascade.Organization.Lift.Visibility.Examples.WeakWholes.big_not_cov"
 }
 ],
 "status": "pinned history",
@@ -4955,8 +4938,8 @@
 "name": "A001.LiftAlgebra.sameFit_iff_diag"
 },
 {
-"file": "CascadeMemory/Successor/A001/LiftAlgebra.lean",
-"name": "A001.LiftAlgebra.sameFit_iff_diag"
+"file": "CascadeMemory/Organization/Lift/SameSite.lean",
+"name": "Cascade.Organization.Lift.SameSite.sameFit_iff_diag"
 }
 ],
 "status": "pinned history",
@@ -5006,12 +4989,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Corpus/Matching/Selected.lean",
-"name": "Corpus.Matching.assignment_iff_hall"
-},
-{
 "file": "CascadeMemory/Inherited/A001/MatchingHall.lean",
 "name": "A001.MatchingHall.injMatching_iff_hall"
+},
+{
+"file": "CascadeMemory/Matching/Assignment.lean",
+"name": "Cascade.Matching.assignment_iff_hall"
 }
 ],
 "status": "justified-difference",
@@ -5027,8 +5010,8 @@
 "name": "B005.WithdrawalSurvival.excludes_iff_exists_support"
 },
 {
-"file": "CascadeMemory/Successor/Research/B005/WithdrawalSurvival.lean",
-"name": "B005.WithdrawalSurvival.excludes_iff_exists_support"
+"file": "CascadeMemory/Withdrawal/Survival/Futures.lean",
+"name": "Cascade.Withdrawal.Survival.excludes_iff_exists_support"
 }
 ],
 "status": "pinned history",
@@ -5044,8 +5027,8 @@
 "name": "A001.LiftVisibility.Twin.twin_not_match"
 },
 {
-"file": "CascadeMemory/Successor/A001/LiftVisibility.lean",
-"name": "A001.LiftVisibility.Twin.twin_not_match"
+"file": "CascadeMemory/Organization/Lift/Visibility.lean",
+"name": "Cascade.Organization.Lift.Visibility.Examples.TwinWholes.twin_not_match"
 }
 ],
 "status": "pinned history",
@@ -5078,8 +5061,8 @@
 "name": "B005.WithdrawalSurvival.future_needs_finite"
 },
 {
-"file": "CascadeMemory/Successor/Research/B005/WithdrawalSurvival.lean",
-"name": "B005.WithdrawalSurvival.future_needs_finite"
+"file": "CascadeMemory/Withdrawal/Survival/Futures.lean",
+"name": "Cascade.Withdrawal.Survival.future_needs_finite"
 }
 ],
 "status": "pinned history",
@@ -5095,8 +5078,8 @@
 "name": "B005.WithdrawalSurvival.withdraw_irrelevant_supports"
 },
 {
-"file": "CascadeMemory/Successor/Research/B005/WithdrawalSurvival.lean",
-"name": "B005.WithdrawalSurvival.withdraw_irrelevant_supports"
+"file": "CascadeMemory/Withdrawal/Survival/Futures.lean",
+"name": "Cascade.Withdrawal.Survival.withdraw_irrelevant_supports"
 }
 ],
 "status": "pinned history",
@@ -5108,12 +5091,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Corpus/Withdrawal/Recovers.lean",
-"name": "Corpus.Withdrawal.Recovers.b005_withdraw_kills_iff"
-},
-{
 "file": "CascadeMemory/Inherited/B005/WithdrawalSurvival.lean",
 "name": "B005.WithdrawalSurvival.withdraw_kills_iff"
+},
+{
+"file": "CascadeMemory/Withdrawal/SurvivalStatements.lean",
+"name": "Cascade.Withdrawal.Recovers.b005_withdraw_kills_iff"
 }
 ],
 "status": "pinned history",
@@ -5129,8 +5112,8 @@
 "name": "A001.RegionRoute.all_of_tc_lift"
 },
 {
-"file": "CascadeMemory/Successor/A001/RegionRoute.lean",
-"name": "A001.RegionRoute.all_of_tc_lift"
+"file": "CascadeMemory/Organization/Lift/RegionRoutes.lean",
+"name": "Cascade.Organization.Lift.RegionRoutes.all_of_tc_lift"
 }
 ],
 "status": "pinned history",
@@ -5163,8 +5146,8 @@
 "name": "Cascade.TreeFamily.Tree.fieldEq_cut"
 },
 {
-"file": "CascadeMemory/Successor/Research/B002/CutTree.lean",
-"name": "Research.B002.fieldEq_cut_of_cut_image"
+"file": "CascadeMemory/Assembly/FieldLocality/TreeCut.lean",
+"name": "Cascade.Assembly.TreeCut.fieldEq_cut_of_cut_image"
 }
 ],
 "status": "justified-difference",
@@ -5180,8 +5163,8 @@
 "name": "A001.LiftVisibility.Twin.twin_all"
 },
 {
-"file": "CascadeMemory/Successor/A001/LiftVisibility.lean",
-"name": "A001.LiftVisibility.Twin.twin_all"
+"file": "CascadeMemory/Organization/Lift/Visibility.lean",
+"name": "Cascade.Organization.Lift.Visibility.Examples.TwinWholes.twin_all"
 }
 ],
 "status": "pinned history",
@@ -5197,8 +5180,8 @@
 "name": "B005.WithdrawalSurvival.single_withdraw_iff_not_essential"
 },
 {
-"file": "CascadeMemory/Successor/Research/B005/WithdrawalSurvival.lean",
-"name": "B005.WithdrawalSurvival.single_withdraw_iff_not_essential"
+"file": "CascadeMemory/Withdrawal/Survival/Futures.lean",
+"name": "Cascade.Withdrawal.Survival.single_withdraw_iff_not_essential"
 }
 ],
 "status": "pinned history",
@@ -5214,8 +5197,8 @@
 "name": "A001.RegionRoute.all_transGen_of_tc_lift"
 },
 {
-"file": "CascadeMemory/Successor/A001/RegionRoute.lean",
-"name": "A001.RegionRoute.all_transGen_of_tc_lift"
+"file": "CascadeMemory/Organization/Lift/RegionRoutes.lean",
+"name": "Cascade.Organization.Lift.RegionRoutes.all_transGen_of_tc_lift"
 }
 ],
 "status": "pinned history",
@@ -5265,8 +5248,8 @@
 "name": "Cascade.TreeFamily.Tree.amalg_at"
 },
 {
-"file": "CascadeMemory/Successor/Research/B002/CutTree.lean",
-"name": "Research.B002.amalg_at_of_cut_image_at"
+"file": "CascadeMemory/Assembly/FieldLocality/TreeCut.lean",
+"name": "Cascade.Assembly.TreeCut.amalg_at_of_cut_image_at"
 }
 ],
 "status": "justified-difference",
@@ -5282,8 +5265,8 @@
 "name": "A001.RegionRoute.ex_of_all"
 },
 {
-"file": "CascadeMemory/Successor/A001/RegionRoute.lean",
-"name": "A001.RegionRoute.ex_of_all"
+"file": "CascadeMemory/Organization/Lift/RegionRoutes.lean",
+"name": "Cascade.Organization.Lift.RegionRoutes.ex_of_all"
 }
 ],
 "status": "pinned history",
@@ -5295,12 +5278,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Corpus/Withdrawal/Recovers.lean",
-"name": "Corpus.Withdrawal.Recovers.rr13_delete_loses_iff"
-},
-{
 "file": "CascadeMemory/Inherited/RR13/Ch9Relations.lean",
 "name": "RR13.delete_loses_iff"
+},
+{
+"file": "CascadeMemory/Withdrawal/SurvivalStatements.lean",
+"name": "Cascade.Withdrawal.Recovers.rr13_delete_loses_iff"
 }
 ],
 "status": "justified-difference",
@@ -5350,8 +5333,8 @@
 "name": "RR13.essential_iff_indispensable_top"
 },
 {
-"file": "CascadeMemory/Successor/COMMISSIONS/RR-13/Ch9Relations.lean",
-"name": "RR13.essential_iff_indispensable_top"
+"file": "CascadeMemory/Support/Relevance/Replaceability.lean",
+"name": "Cascade.Support.Relevance.essential_iff_indispensable_top"
 }
 ],
 "status": "pinned history",
@@ -5367,8 +5350,8 @@
 "name": "B005.WithdrawalSurvival.withdraw_irrelevant_essential"
 },
 {
-"file": "CascadeMemory/Successor/Research/B005/WithdrawalSurvival.lean",
-"name": "B005.WithdrawalSurvival.withdraw_irrelevant_essential"
+"file": "CascadeMemory/Withdrawal/Survival/Futures.lean",
+"name": "Cascade.Withdrawal.Survival.withdraw_irrelevant_essential"
 }
 ],
 "status": "pinned history",
@@ -5384,8 +5367,8 @@
 "name": "B005.WithdrawalSurvival.Realize.antichain₁"
 },
 {
-"file": "CascadeMemory/Successor/Research/B005/WithdrawalSurvival.lean",
-"name": "B005.WithdrawalSurvival.Realize.antichain₁"
+"file": "CascadeMemory/Withdrawal/Survival/Futures.lean",
+"name": "Cascade.Withdrawal.Survival.Realize.antichain₁"
 }
 ],
 "status": "pinned history",
@@ -5401,8 +5384,8 @@
 "name": "A001.LiftVisibility.Weak.small_all"
 },
 {
-"file": "CascadeMemory/Successor/A001/LiftVisibility.lean",
-"name": "A001.LiftVisibility.Weak.small_all"
+"file": "CascadeMemory/Organization/Lift/Visibility.lean",
+"name": "Cascade.Organization.Lift.Visibility.Examples.WeakWholes.small_all"
 }
 ],
 "status": "pinned history",
@@ -5414,12 +5397,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Corpus/Withdrawal/Recovers.lean",
-"name": "Corpus.Withdrawal.Recovers.rr13_determined_sub_iff_support"
-},
-{
 "file": "CascadeMemory/Inherited/RR13/Ch9Relations.lean",
 "name": "RR13.determined_sub_iff_support"
+},
+{
+"file": "CascadeMemory/Withdrawal/SurvivalStatements.lean",
+"name": "Cascade.Withdrawal.Recovers.rr13_determined_sub_iff_support"
 }
 ],
 "status": "justified-difference",
@@ -5435,8 +5418,8 @@
 "name": "A001.LiftAlgebra.all_iff_subset_down"
 },
 {
-"file": "CascadeMemory/Successor/A001/LiftAlgebra.lean",
-"name": "A001.LiftAlgebra.all_iff_subset_down"
+"file": "CascadeMemory/Organization/Lift/SameSite.lean",
+"name": "Cascade.Organization.Lift.SameSite.all_iff_subset_down"
 }
 ],
 "status": "pinned history",
@@ -5452,8 +5435,8 @@
 "name": "A001.LiftVisibility.Weak.small_cov"
 },
 {
-"file": "CascadeMemory/Successor/A001/LiftVisibility.lean",
-"name": "A001.LiftVisibility.Weak.small_cov"
+"file": "CascadeMemory/Organization/Lift/Visibility.lean",
+"name": "Cascade.Organization.Lift.Visibility.Examples.WeakWholes.small_cov"
 }
 ],
 "status": "pinned history",
@@ -5469,8 +5452,8 @@
 "name": "A001.RegionRoute.all_of_rtc_lift_iff"
 },
 {
-"file": "CascadeMemory/Successor/A001/RegionRoute.lean",
-"name": "A001.RegionRoute.all_of_rtc_lift_iff"
+"file": "CascadeMemory/Organization/Lift/RegionRoutes.lean",
+"name": "Cascade.Organization.Lift.RegionRoutes.all_of_rtc_lift_iff"
 }
 ],
 "status": "pinned history",
@@ -5486,8 +5469,8 @@
 "name": "B005.WithdrawalSurvival.single_withdraw_iff"
 },
 {
-"file": "CascadeMemory/Successor/Research/B005/WithdrawalSurvival.lean",
-"name": "B005.WithdrawalSurvival.single_withdraw_iff"
+"file": "CascadeMemory/Withdrawal/Survival/Futures.lean",
+"name": "Cascade.Withdrawal.Survival.single_withdraw_iff"
 }
 ],
 "status": "pinned history",
@@ -5524,8 +5507,8 @@
 "name": "A001.LiftVisibility.exLift_hom"
 },
 {
-"file": "CascadeMemory/Successor/A001/LiftVisibility.lean",
-"name": "A001.LiftVisibility.exLift_hom"
+"file": "CascadeMemory/Organization/Lift/Visibility.lean",
+"name": "Cascade.Organization.Lift.Visibility.exLift_hom"
 }
 ],
 "status": "pinned history",
@@ -5554,12 +5537,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Corpus/Withdrawal/Exclusion.lean",
-"name": "Corpus.Withdrawal.isSupport_sdiff_iff"
-},
-{
 "file": "CascadeMemory/Inherited/B005/WithdrawalSurvival.lean",
 "name": "B005.WithdrawalSurvival.isSupport_withdraw_iff"
+},
+{
+"file": "CascadeMemory/Withdrawal/Exclusion.lean",
+"name": "Cascade.Withdrawal.isSupport_sdiff_iff"
 }
 ],
 "status": "already-done",
@@ -5592,8 +5575,8 @@
 "name": "Form.Pres.eqvGen_invariant"
 },
 {
-"file": "CascadeMemory/Successor/Research/EqvGenInvariant.lean",
-"name": "eq_of_eqvGen"
+"file": "CascadeMemory/Language/Identifications/GeneratedEquivalence.lean",
+"name": "Cascade.Language.Identifications.eq_of_eqvGen"
 }
 ],
 "status": "needs-foundation",
@@ -5639,12 +5622,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/Research/B042/Calibration.lean",
-"name": "B042.Calibration.refines_iff_forall_sufficient"
+"file": "CascadeMemory/Observation/Calibration/Limits.lean",
+"name": "Cascade.Observation.Calibration.Limits.refines_iff_forall_sufficient_modeUniv"
 },
 {
-"file": "CascadeMemory/Successor/Research/B042/CalibrationBoundaries.lean",
-"name": "B042.Critic.refines_iff_forall_sufficient_modeUniv"
+"file": "CascadeMemory/Observation/Calibration/Sufficiency.lean",
+"name": "Cascade.Observation.Calibration.refines_iff_forall_sufficient"
 }
 ],
 "status": "justified-difference",
@@ -5656,12 +5639,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/Research/B030/JoinInterface.lean",
-"name": "Research.B030.JoinInterface.joinSetoid_of_left"
+"file": "CascadeMemory/Form/Glue/JoinInterface.lean",
+"name": "Cascade.Form.Glue.JoinInterface.joinSetoid_of_left"
 },
 {
-"file": "CascadeMemory/Successor/Research/B030/JoinInterface.lean",
-"name": "Research.B030.JoinInterface.joinSetoid_of_right"
+"file": "CascadeMemory/Form/Glue/JoinInterface.lean",
+"name": "Cascade.Form.Glue.JoinInterface.joinSetoid_of_right"
 }
 ],
 "status": "justified-difference",
@@ -5690,12 +5673,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/Research/B012/WitnessBound.lean",
-"name": "B012.WitnessBound.Inseparable.mono"
+"file": "CascadeMemory/Settling/Obstructions/AccessWitnessBound.lean",
+"name": "Cascade.Settling.Obstructions.AccessWitness.Inseparable.mono"
 },
 {
-"file": "CascadeMemory/Successor/Research/B012/WitnessBound.lean",
-"name": "B012.WitnessBound.Inseparable.anti_access"
+"file": "CascadeMemory/Settling/Obstructions/AccessWitnessBound.lean",
+"name": "Cascade.Settling.Obstructions.AccessWitness.Inseparable.anti_access"
 }
 ],
 "status": "justified-difference",
@@ -5707,12 +5690,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/Research/B026/Factor.lean",
-"name": "Research.B026.Factor.CountableChain.free"
+"file": "CascadeMemory/Agreement/Rejoining/Factorization.lean",
+"name": "Cascade.Agreement.Rejoining.Examples.CountableChain.free"
 },
 {
-"file": "CascadeMemory/Successor/Research/B047/DirectedFiniteLocal.lean",
-"name": "Research.B047.DirectedFiniteLocal.free_finite_W"
+"file": "CascadeMemory/Form/Glue/Windows/FiniteLocalSets.lean",
+"name": "Cascade.Form.Glue.Windows.FiniteLocalSets.free_finite_W"
 }
 ],
 "status": "justified-difference",
@@ -5724,12 +5707,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/Research/A003/CoParticipation.lean",
-"name": "A003.CoParticipation.cov_left"
+"file": "CascadeMemory/Organization/Correspondence/CoParticipation.lean",
+"name": "Cascade.Organization.Correspondence.CoParticipation.cov_left"
 },
 {
-"file": "CascadeMemory/Successor/Research/A003/CoParticipation.lean",
-"name": "A003.CoParticipation.cov_right"
+"file": "CascadeMemory/Organization/Correspondence/CoParticipation.lean",
+"name": "Cascade.Organization.Correspondence.CoParticipation.cov_right"
 }
 ],
 "status": "justified-difference",
@@ -5745,8 +5728,8 @@
 "name": "Organization.Redescription.Joint.Section.jointConservative"
 },
 {
-"file": "CascadeMemory/Successor/Research/A003/RelaxedSection.lean",
-"name": "Research.A003.RelaxedSection.RelSection.jointConservative"
+"file": "CascadeMemory/Organization/Redescription/RelaxedSection.lean",
+"name": "Cascade.Organization.Redescription.RelaxedSection.RelSection.jointConservative"
 }
 ],
 "status": "merged on the foundation candidate",
@@ -5775,12 +5758,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/Research/B059/OffDiagonalCover.lean",
-"name": "B059.OffDiagonalCover.antichain_mono_n"
+"file": "CascadeMemory/Combinatorics/RectangleCover/OffDiagonal.lean",
+"name": "Cascade.Combinatorics.RectangleCover.OffDiagonal.antichain_mono_n"
 },
 {
-"file": "CascadeMemory/Successor/Research/B059/OffDiagonalCover.lean",
-"name": "B059.OffDiagonalCover.antichain_mono_k"
+"file": "CascadeMemory/Combinatorics/RectangleCover/OffDiagonal.lean",
+"name": "Cascade.Combinatorics.RectangleCover.OffDiagonal.antichain_mono_k"
 }
 ],
 "status": "justified-difference",
@@ -5847,12 +5830,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/COMMISSIONS/B3-A11/synthesis/Passage.lean",
-"name": "B3A11.Passage.wsteps_union_left"
+"file": "CascadeMemory/Excursion/Hiding/Passage.lean",
+"name": "Cascade.Excursion.Hiding.Passage.wsteps_union_left"
 },
 {
-"file": "CascadeMemory/Successor/COMMISSIONS/B3-A11/synthesis/Passage.lean",
-"name": "B3A11.Passage.wsteps_union_right"
+"file": "CascadeMemory/Excursion/Hiding/Passage.lean",
+"name": "Cascade.Excursion.Hiding.Passage.wsteps_union_right"
 }
 ],
 "status": "justified-difference",
@@ -5881,12 +5864,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/Research/B026/Factor.lean",
-"name": "Research.B026.Factor.CountableChain.glue_iff_jd"
+"file": "CascadeMemory/Agreement/Rejoining/Factorization.lean",
+"name": "Cascade.Agreement.Rejoining.Examples.CountableChain.glue_iff_jd"
 },
 {
-"file": "CascadeMemory/Successor/Research/Critic/ReconBridges.lean",
-"name": "Research.B026.Critic.Compact.glue_iff_jd_finite"
+"file": "CascadeMemory/Form/Splits/Hull/Reconstruction.lean",
+"name": "Cascade.Form.Splits.Reconstruction.Compact.glue_iff_jd_finite"
 }
 ],
 "status": "justified-difference",
@@ -5906,20 +5889,20 @@
 "name": "Organization.Redescription.WithoutSection.no_section"
 },
 {
-"file": "CascadeMemory/Successor/Research/A003/Bipartite.lean",
-"name": "Research.A003.Bipartite.no_relSection"
+"file": "CascadeMemory/Choice/Transversal/BoundaryWitnesses.lean",
+"name": "Cascade.Choice.Transversal.BoundaryWitnesses.strat_empty"
 },
 {
-"file": "CascadeMemory/Successor/Research/A003/Bipartite.lean",
-"name": "Research.A003.Bipartite.no_section"
+"file": "CascadeMemory/Organization/Redescription/BipartiteSplit.lean",
+"name": "Cascade.Organization.Redescription.BipartiteSplit.no_relSection"
 },
 {
-"file": "CascadeMemory/Successor/Research/A003/RelaxedSection.lean",
-"name": "Research.A003.RelaxedSection.Settle.no_section"
+"file": "CascadeMemory/Organization/Redescription/BipartiteSplit.lean",
+"name": "Cascade.Organization.Redescription.BipartiteSplit.no_section"
 },
 {
-"file": "CascadeMemory/Successor/Research/Choice/TransversalCritique.lean",
-"name": "Choice.TransversalCritique.strat_empty"
+"file": "CascadeMemory/Organization/Redescription/RelaxedSection.lean",
+"name": "Cascade.Organization.Redescription.RelaxedSection.SettledPoints.no_section"
 }
 ],
 "status": "justified-difference",
@@ -5931,12 +5914,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/Research/A003/CorrClosure.lean",
-"name": "A003.CorrClosure.src_mem"
+"file": "CascadeMemory/Organization/Correspondence/ClosureLaw.lean",
+"name": "Cascade.Organization.Correspondence.ClosureLaw.src_mem"
 },
 {
-"file": "CascadeMemory/Successor/Research/A003/CorrClosure.lean",
-"name": "A003.CorrClosure.tgt_mem"
+"file": "CascadeMemory/Organization/Correspondence/ClosureLaw.lean",
+"name": "Cascade.Organization.Correspondence.ClosureLaw.tgt_mem"
 }
 ],
 "status": "justified-difference",
@@ -5969,8 +5952,8 @@
 "name": "Cascade.Assembly.Amalg"
 },
 {
-"file": "CascadeMemory/Successor/Research/B001/LocalAmalg.lean",
-"name": "B001.Local.LocalAmalg"
+"file": "CascadeMemory/Assembly/FieldLocality/LocalAmalgamation.lean",
+"name": "Cascade.Assembly.LocalAmalgamation.LocalAmalg"
 }
 ],
 "status": "merged on the foundation candidate",
@@ -5982,12 +5965,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/Research/ChoicePredecessor/Basic.lean",
-"name": "B040.ChoicePredecessor.iter"
+"file": "CascadeMemory/ChoiceSystem/Predecessor/Basic.lean",
+"name": "Cascade.ChoiceSystem.Predecessor.iter"
 },
 {
-"file": "CascadeMemory/Successor/Research/ChoicePredecessor/Basic.lean",
-"name": "B040.ChoicePredecessor.V"
+"file": "CascadeMemory/ChoiceSystem/Predecessor/Basic.lean",
+"name": "Cascade.ChoiceSystem.Predecessor.V"
 }
 ],
 "status": "justified-difference",
@@ -6084,12 +6067,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/Research/ChoicePredecessor/Basic.lean",
-"name": "B040.ChoicePredecessor.L"
+"file": "CascadeMemory/ChoiceSystem/Predecessor/Basic.lean",
+"name": "Cascade.ChoiceSystem.Predecessor.L"
 },
 {
-"file": "CascadeMemory/Successor/Research/ChoicePredecessor/Basic.lean",
-"name": "B040.ChoicePredecessor.V"
+"file": "CascadeMemory/ChoiceSystem/Predecessor/Basic.lean",
+"name": "Cascade.ChoiceSystem.Predecessor.V"
 }
 ],
 "status": "justified-difference",
@@ -6169,8 +6152,8 @@
 "member_count": 1,
 "members": [
 {
-"file": "CascadeMemory/Successor/Research/Inspection/Reach.lean",
-"name": "Inspection.Reach.consistentPlacements"
+"file": "CascadeMemory/Inspection/Reach/Basic.lean",
+"name": "Cascade.Inspection.Reach.consistentPlacements"
 }
 ],
 "status": "justified-difference",
@@ -6420,12 +6403,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/Research/B041/StableDescent.lean",
-"name": "CascadeResearch.B041.StableDescent.FieldStable"
+"file": "CascadeMemory/Inquiry/EvidenceRestriction/StableDescent.lean",
+"name": "Cascade.Inquiry.EvidenceRestriction.StableDescent.FieldStable"
 },
 {
-"file": "CascadeMemory/Successor/Research/B041/StableDescent.lean",
-"name": "CascadeResearch.B041.StableDescent.Absorbing"
+"file": "CascadeMemory/Inquiry/EvidenceRestriction/StableDescent.lean",
+"name": "Cascade.Inquiry.EvidenceRestriction.StableDescent.Absorbing"
 }
 ],
 "status": "justified-difference",
@@ -6441,16 +6424,16 @@
 "name": "Cascade.Agreement.Separating.anti"
 },
 {
-"file": "CascadeMemory/Successor/Research/Organized/XorRecoding.lean",
-"name": "RR18.XorRecoding.A"
+"file": "CascadeMemory/DutyAssignment/Services/WarrantedComparison.lean",
+"name": "Cascade.DutyAssignment.Services.WarrantedComparison.reversedOutlet"
 },
 {
-"file": "CascadeMemory/Successor/Research/WarrantedComparison.lean",
-"name": "CascadeResearch.WarrantedComparison.reversedOutlet"
+"file": "CascadeMemory/DutyAssignment/Services/WarrantedComparison.lean",
+"name": "Cascade.DutyAssignment.Services.WarrantedComparison.crossed"
 },
 {
-"file": "CascadeMemory/Successor/Research/WarrantedComparison.lean",
-"name": "CascadeResearch.WarrantedComparison.crossed"
+"file": "CascadeMemory/Form/Splits/Recoding/XorRecoding.lean",
+"name": "Cascade.Form.Splits.Recoding.XorRecoding.A"
 }
 ],
 "status": "justified-difference",
@@ -6479,12 +6462,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/Research/A002/NestedProduct.lean",
-"name": "A002.Nested.NSpec.tkids"
+"file": "CascadeMemory/Organization/ProductMeaning/NestedClassification.lean",
+"name": "Cascade.Organization.ProductMeaning.NestedClassification.NSpec.tkids"
 },
 {
-"file": "CascadeMemory/Successor/Research/A002/NestedProduct.lean",
-"name": "A002.Nested.NSpec.subN"
+"file": "CascadeMemory/Organization/ProductMeaning/NestedClassification.lean",
+"name": "Cascade.Organization.ProductMeaning.NestedClassification.NSpec.subN"
 }
 ],
 "status": "justified-difference",
@@ -6547,12 +6530,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/Research/SignalGrounds.lean",
-"name": "SignalGrounds.Grounded"
+"file": "CascadeMemory/Ground/Signals/Derivability.lean",
+"name": "Cascade.Ground.Signals.Grounded"
 },
 {
-"file": "CascadeMemory/Successor/Research/SignalGrounds.lean",
-"name": "SignalGrounds.Derivable"
+"file": "CascadeMemory/Ground/Signals/Derivability.lean",
+"name": "Cascade.Ground.Signals.Derivable"
 }
 ],
 "status": "justified-difference",
@@ -6564,12 +6547,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/Research/B1B90/Relevance.lean",
-"name": "B1B90.Relevance.Flip"
+"file": "CascadeMemory/Support/Relevance/QuestionRelevance.lean",
+"name": "Cascade.Support.Relevance.Flip"
 },
 {
-"file": "CascadeMemory/Successor/Research/B1B90/Relevance.lean",
-"name": "B1B90.Relevance.PRelevant"
+"file": "CascadeMemory/Support/Relevance/QuestionRelevance.lean",
+"name": "Cascade.Support.Relevance.PRelevant"
 }
 ],
 "status": "justified-difference",
@@ -6598,12 +6581,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/COMMISSIONS/B3-A07/attribution/Correspondence.lean",
-"name": "CascadeResearch.A07.fibre"
+"file": "CascadeMemory/Contact/Tilings/Contact.lean",
+"name": "Cascade.Contact.Tilings.Meets"
 },
 {
-"file": "CascadeMemory/Successor/Research/B023/TilingContact.lean",
-"name": "Research.B023.Tiling.Meets"
+"file": "CascadeMemory/Correspondence/Transfer/PresentationTransport.lean",
+"name": "Cascade.Correspondence.Transfer.PresentationTransport.fibre"
 }
 ],
 "status": "justified-difference",
@@ -6649,12 +6632,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/Research/RankedRuns/Basic.lean",
-"name": "A011.RankedRuns.Witness.free"
+"file": "CascadeMemory/RankedRuns/ChangeVersusError/Basic.lean",
+"name": "Cascade.RankedRuns.Examples.BasicWitness.free"
 },
 {
-"file": "CascadeMemory/Successor/Research/RankedRuns/Threshold.lean",
-"name": "A011.RankedRuns.TwoReport.gap"
+"file": "CascadeMemory/RankedRuns/ChangeVersusError/Threshold.lean",
+"name": "Cascade.RankedRuns.TwoReport.gap"
 }
 ],
 "status": "justified-difference",
@@ -6700,12 +6683,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/Research/Choice/Beyond.lean",
-"name": "Choice.Beyond.PairCriterion"
+"file": "CascadeMemory/Choice/Transversal/Basic.lean",
+"name": "Cascade.Choice.Transversal.Sufficient"
 },
 {
-"file": "CascadeMemory/Successor/Research/Choice/Transversal.lean",
-"name": "Choice.Transversal.Sufficient"
+"file": "CascadeMemory/Choice/Transversal/ExactConverses.lean",
+"name": "Cascade.Choice.Transversal.ExactConverses.PairCriterion"
 }
 ],
 "status": "justified-difference",
@@ -6717,12 +6700,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/Research/B041/StableDescent.lean",
-"name": "CascadeResearch.B041.StableDescent.FieldStable"
+"file": "CascadeMemory/Inquiry/EvidenceRestriction/StableDescent.lean",
+"name": "Cascade.Inquiry.EvidenceRestriction.StableDescent.FieldStable"
 },
 {
-"file": "CascadeMemory/Successor/Research/B041/StableDescent.lean",
-"name": "CascadeResearch.B041.StableDescent.VerdictStable"
+"file": "CascadeMemory/Inquiry/EvidenceRestriction/StableDescent.lean",
+"name": "Cascade.Inquiry.EvidenceRestriction.StableDescent.VerdictStable"
 }
 ],
 "status": "justified-difference",
@@ -6751,12 +6734,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/Research/DestructiveTestSettling.lean",
-"name": "DestructiveTestSettling.FixSettle"
+"file": "CascadeMemory/Inquiry/DisturbingTests/DestructiveSettling.lean",
+"name": "Cascade.Inquiry.DisturbingTests.DestructiveSettling.FixSettle"
 },
 {
-"file": "CascadeMemory/Successor/Research/DestructiveTestSettling.lean",
-"name": "DestructiveTestSettling.LateSettle"
+"file": "CascadeMemory/Inquiry/DisturbingTests/DestructiveSettling.lean",
+"name": "Cascade.Inquiry.DisturbingTests.DestructiveSettling.LateSettle"
 }
 ],
 "status": "justified-difference",
@@ -6785,12 +6768,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/COMMISSIONS/B3-A09/inquiry/Observers.lean",
-"name": "B3A09.Observers.traj"
+"file": "CascadeMemory/Observation/Recovery/Observers.lean",
+"name": "Cascade.Observation.Recovery.Observers.traj"
 },
 {
-"file": "CascadeMemory/Successor/COMMISSIONS/B3-A09/inquiry/Observers.lean",
-"name": "B3A09.Observers.est"
+"file": "CascadeMemory/Observation/Recovery/Observers.lean",
+"name": "Cascade.Observation.Recovery.Observers.est"
 }
 ],
 "status": "justified-difference",
@@ -6853,12 +6836,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/Research/B023/TilingContact.lean",
-"name": "Research.B023.Tiling.Covers"
+"file": "CascadeMemory/Contact/Tilings/Contact.lean",
+"name": "Cascade.Contact.Tilings.Covers"
 },
 {
-"file": "CascadeMemory/Successor/Research/B023/TilingContact.lean",
-"name": "Research.B023.Tiling.LocalNoGap"
+"file": "CascadeMemory/Contact/Tilings/Contact.lean",
+"name": "Cascade.Contact.Tilings.LocalNoGap"
 }
 ],
 "status": "justified-difference",
@@ -6887,12 +6870,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/Research/A002/NestedProduct.lean",
-"name": "A002.Nested.NSpec.cells"
+"file": "CascadeMemory/Organization/ProductMeaning/NestedClassification.lean",
+"name": "Cascade.Organization.ProductMeaning.NestedClassification.NSpec.cells"
 },
 {
-"file": "CascadeMemory/Successor/Research/A002/NestedProduct.lean",
-"name": "A002.Nested.NSpec.subN"
+"file": "CascadeMemory/Organization/ProductMeaning/NestedClassification.lean",
+"name": "Cascade.Organization.ProductMeaning.NestedClassification.NSpec.subN"
 }
 ],
 "status": "justified-difference",
@@ -6904,12 +6887,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/Research/B1A04/DisjointUnion.lean",
-"name": "Cascade.Research.B1A04.Directed"
+"file": "CascadeMemory/Language/DisjointUnion/PositiveExistential.lean",
+"name": "Cascade.Language.DisjointUnion.Directed"
 },
 {
-"file": "CascadeMemory/Successor/Research/B1A04/DisjointUnion.lean",
-"name": "Cascade.Research.B1A04.UnionDecides"
+"file": "CascadeMemory/Language/DisjointUnion/PositiveExistential.lean",
+"name": "Cascade.Language.DisjointUnion.UnionDecides"
 }
 ],
 "status": "justified-difference",
@@ -6921,12 +6904,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/Research/Choice/Beyond.lean",
-"name": "Choice.Beyond.KCriterion"
+"file": "CascadeMemory/Choice/Transversal/Basic.lean",
+"name": "Cascade.Choice.Transversal.Sufficient"
 },
 {
-"file": "CascadeMemory/Successor/Research/Choice/Transversal.lean",
-"name": "Choice.Transversal.Sufficient"
+"file": "CascadeMemory/Choice/Transversal/ExactConverses.lean",
+"name": "Cascade.Choice.Transversal.ExactConverses.KCriterion"
 }
 ],
 "status": "justified-difference",
@@ -6972,12 +6955,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/Research/B023/TilingContact.lean",
-"name": "Research.B023.Tiling.Meets"
+"file": "CascadeMemory/Contact/Tilings/Contact.lean",
+"name": "Cascade.Contact.Tilings.Meets"
 },
 {
-"file": "CascadeMemory/Successor/Research/B023/TilingContact.lean",
-"name": "Research.B023.Tiling.Adj"
+"file": "CascadeMemory/Contact/Tilings/Contact.lean",
+"name": "Cascade.Contact.Tilings.Adj"
 }
 ],
 "status": "justified-difference",
@@ -7027,12 +7010,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/Research/AndOrDecision.lean",
-"name": "AndOrDecision.SharpExample.T6"
+"file": "CascadeMemory/Form/Splits/CrossedCuts.lean",
+"name": "Cascade.Form.Splits.CrossedCuts.Sharp.readAt"
 },
 {
-"file": "CascadeMemory/Successor/Research/CrossedCuts.lean",
-"name": "CrossedCuts.Sharp.readAt"
+"file": "CascadeMemory/Form/Splits/RivalRoots.lean",
+"name": "Cascade.Form.Splits.RivalRoots.Examples.Sharpness.T6"
 }
 ],
 "status": "justified-difference",
@@ -7044,12 +7027,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/COMMISSIONS/LIB-P01/CascadeCompanion/Refinement.lean",
-"name": "CascadeCompanion.Refinement.coarsestStableRefinement"
+"file": "CascadeMemory/Dynamics/Bisimulation/CoarsestStableRefinement.lean",
+"name": "Cascade.Dynamics.Bisimulation.coarsestStableRefinement"
 },
 {
-"file": "CascadeMemory/Successor/COMMISSIONS/LIB-P01/CascadeCompanion/Refinement.lean",
-"name": "CascadeCompanion.Refinement.omegaApprox"
+"file": "CascadeMemory/Dynamics/Bisimulation/CoarsestStableRefinement.lean",
+"name": "Cascade.Dynamics.Bisimulation.omegaApprox"
 }
 ],
 "status": "justified-difference",
@@ -7061,12 +7044,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/Research/PenalizedField/FinitePenalty.lean",
-"name": "B049.PenalizedField.FinitePenalty.cZero"
+"file": "CascadeMemory/RankedRuns/ChangeVersusError/Threshold.lean",
+"name": "Cascade.RankedRuns.TwoReport.gap"
 },
 {
-"file": "CascadeMemory/Successor/Research/RankedRuns/Threshold.lean",
-"name": "A011.RankedRuns.TwoReport.gap"
+"file": "CascadeMemory/RankedRuns/PenalizedField/FinitePenalty.lean",
+"name": "Cascade.RankedRuns.PenalizedField.FinitePenalty.cZero"
 }
 ],
 "status": "justified-difference",
@@ -7078,12 +7061,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/COMMISSIONS/LIB-P01/CascadeCompanion/Refinement.lean",
-"name": "CascadeCompanion.Refinement.coarsestStableRefinement"
+"file": "CascadeMemory/Dynamics/Bisimulation/CoarsestStableRefinement.lean",
+"name": "Cascade.Dynamics.Bisimulation.coarsestStableRefinement"
 },
 {
-"file": "CascadeMemory/Successor/COMMISSIONS/LIB-P01/CascadeCompanion/Refinement.lean",
-"name": "CascadeCompanion.Refinement.approx"
+"file": "CascadeMemory/Dynamics/Bisimulation/CoarsestStableRefinement.lean",
+"name": "Cascade.Dynamics.Bisimulation.approx"
 }
 ],
 "status": "justified-difference",
@@ -7095,12 +7078,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/Research/B060/Absorbed.lean",
-"name": "Research.B060.Absorbed.TreeAvail"
+"file": "CascadeMemory/Withdrawal/LayeredPaths/AbsorbedBranches.lean",
+"name": "Cascade.Withdrawal.LayeredPaths.AbsorbedBranches.TreeAvail"
 },
 {
-"file": "CascadeMemory/Successor/Research/B060/Absorbed.lean",
-"name": "Research.B060.Absorbed.PathAvail"
+"file": "CascadeMemory/Withdrawal/LayeredPaths/AbsorbedBranches.lean",
+"name": "Cascade.Withdrawal.LayeredPaths.AbsorbedBranches.PathAvail"
 }
 ],
 "status": "justified-difference",
@@ -7129,12 +7112,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/Research/B041/StableDescent.lean",
-"name": "CascadeResearch.B041.StableDescent.VerdictStable"
+"file": "CascadeMemory/Inquiry/EvidenceRestriction/StableDescent.lean",
+"name": "Cascade.Inquiry.EvidenceRestriction.StableDescent.VerdictStable"
 },
 {
-"file": "CascadeMemory/Successor/Research/B041/StableDescent.lean",
-"name": "CascadeResearch.B041.StableDescent.Absorbing"
+"file": "CascadeMemory/Inquiry/EvidenceRestriction/StableDescent.lean",
+"name": "Cascade.Inquiry.EvidenceRestriction.StableDescent.Absorbing"
 }
 ],
 "status": "justified-difference",
@@ -7163,12 +7146,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/Research/Discrimination/CopyReversalCritique.lean",
-"name": "B028.Discrimination.Critique.κb"
+"file": "CascadeMemory/RankedRuns/ChangeVersusError/Threshold.lean",
+"name": "Cascade.RankedRuns.TwoReport.gap"
 },
 {
-"file": "CascadeMemory/Successor/Research/RankedRuns/Threshold.lean",
-"name": "A011.RankedRuns.TwoReport.gap"
+"file": "CascadeMemory/RankedRuns/Field/Limits.lean",
+"name": "Cascade.RankedRuns.Field.Limits.κb"
 }
 ],
 "status": "justified-difference",
@@ -7231,11 +7214,11 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/Pinned/BookIIIPreparation/ASIDyn/Dynamics16/Math/Duration.lean",
+"file": "CascadeMemory/Pinned/BookIIIPreparation/ASIDyn/Dynamics16/Math/Duration.lean",
 "name": "ASIMath.Duration.Dur.exists_ivUnion"
 },
 {
-"file": "CascadeMemory/Successor/Pinned/BookIIIPreparation/ASIDyn/Dynamics16/Math/Duration.lean",
+"file": "CascadeMemory/Pinned/BookIIIPreparation/ASIDyn/Dynamics16/Math/Duration.lean",
 "name": "ASIMath.Duration.dur_iff_ivUnion"
 }
 ],
@@ -7418,12 +7401,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/Research/RankedRuns/ChangeOnlyConverse.lean",
-"name": "A011.RankedRuns.Diagnosis.changeOnly_iff_stepCost_eq"
+"file": "CascadeMemory/RankedRuns/ChangeVersusError/ChangeOnly.lean",
+"name": "Cascade.RankedRuns.Diagnosis.changeOnly_iff_stepCost_eq"
 },
 {
-"file": "CascadeMemory/Successor/Research/RankedRuns/Diagnosis.lean",
-"name": "A011.RankedRuns.Diagnosis.stepCost_eq"
+"file": "CascadeMemory/RankedRuns/ChangeVersusError/Diagnosis.lean",
+"name": "Cascade.RankedRuns.Diagnosis.stepCost_eq"
 }
 ],
 "status": "justified-difference",
@@ -7583,12 +7566,12 @@
 "name": "Reduce.Plan"
 },
 {
-"file": "CascadeMemory/Successor/COMMISSIONS/B3-A01/state/StateObservation.lean",
-"name": "BookIII.Research.StateObservation.Hysteresis.Temp"
+"file": "CascadeMemory/Pinned/BookIIIPreparation/BookIII/Source/Coordinates.lean",
+"name": "Preservation.Basis.Pv"
 },
 {
-"file": "CascadeMemory/Successor/COMMISSIONS/B3-A01/state/critic/CriticProbe.lean",
-"name": "Critic.Three"
+"file": "CascadeMemory/Pinned/BookIIIPreparation/BookIII/Source/Coordinates.lean",
+"name": "Preservation.Basis.Coord"
 }
 ],
 "status": "justified-difference",
@@ -7663,7 +7646,7 @@
 "name": "Combined.Public.AdmP"
 },
 {
-"file": "CascadeMemory/Successor/Pinned/BookIIIPreparation/BookIII/Source/Coordinates.lean",
+"file": "CascadeMemory/Pinned/BookIIIPreparation/BookIII/Source/Coordinates.lean",
 "name": "Preservation.Basis.VerTriple"
 }
 ],
@@ -7676,12 +7659,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/COMMISSIONS/B3-A05/exterior/Drain.lean",
-"name": "B3A05.Outside"
+"file": "CascadeMemory/DutyAssignment/Services/FiniteSeparations.lean",
+"name": "Cascade.DutyAssignment.Services.PumpDuties.Standby.Hist"
 },
 {
-"file": "CascadeMemory/Successor/Research/PumpDuties.lean",
-"name": "CascadeResearch.B055.Standby.Hist"
+"file": "CascadeMemory/Inspection/HiddenConditions/DrainFixture.lean",
+"name": "Cascade.Inspection.HiddenConditions.Drain.Outside"
 }
 ],
 "status": "justified-difference",
@@ -7693,12 +7676,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/Research/AdmitWithdraw.lean",
-"name": "AdmitWithdraw.Op"
+"file": "CascadeMemory/Withdrawal/Ledgers/EntryLedgers.lean",
+"name": "Cascade.Withdrawal.Ledgers.EntryLedger.PoolOp"
 },
 {
-"file": "CascadeMemory/Successor/Research/EntryLedger.lean",
-"name": "EntryLedger.PoolOp"
+"file": "CascadeMemory/Withdrawal/Ledgers/Operations.lean",
+"name": "Cascade.Withdrawal.Ledgers.Operations.Op"
 }
 ],
 "status": "justified-difference",
@@ -7710,12 +7693,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Corpus/Withdrawal/Stain.lean",
-"name": "Corpus.Withdrawal.Stain.Prem"
+"file": "CascadeMemory/DutyAssignment/Services/Selection.lean",
+"name": "Cascade.DutyAssignment.Services.Selection.Examples.SharedChoice.Coord"
 },
 {
-"file": "CascadeMemory/Successor/Research/DivisionSelection.lean",
-"name": "B057.DivisionSelection.SharedChoice.Coord"
+"file": "CascadeMemory/Withdrawal/Examples/ShowerStain.lean",
+"name": "Cascade.Withdrawal.Examples.ShowerStain.Prem"
 }
 ],
 "status": "justified-difference",
@@ -7731,8 +7714,8 @@
 "name": "Form.Pres.PubAcct"
 },
 {
-"file": "CascadeMemory/Successor/Research/CrossedCutsMixed.lean",
-"name": "CrossedCutsMixed.Res"
+"file": "CascadeMemory/Form/Splits/Examples/MixedRadixCensus.lean",
+"name": "Cascade.Form.Splits.CrossedCuts.MixedRadixCensus.Res"
 }
 ],
 "status": "justified-difference",
@@ -7785,28 +7768,28 @@
 "name": "Prep.Kind"
 },
 {
-"file": "CascadeMemory/Corpus/Withdrawal/Stain.lean",
-"name": "Corpus.Withdrawal.Stain.Leak"
-},
-{
-"file": "CascadeMemory/Successor/COMMISSIONS/B3-A05/exterior/Redundant.lean",
-"name": "B3A05.Redundant.Part"
-},
-{
-"file": "CascadeMemory/Successor/COMMISSIONS/B3-A10/histories/Revision.lean",
-"name": "CascadeResearch.Revision.Status"
-},
-{
-"file": "CascadeMemory/Successor/COMMISSIONS/B3-A11/synthesis/critic/Critic.lean",
-"name": "B3A11.Critic.Drain.Pt"
-},
-{
-"file": "CascadeMemory/Successor/Pinned/BookIIIPreparation/BookIII/Source/Furnace.lean",
+"file": "CascadeMemory/Pinned/BookIIIPreparation/BookIII/Source/Furnace.lean",
 "name": "ASIInterp.Dynamics.Furnace.Ctrl"
 },
 {
-"file": "CascadeMemory/Successor/RECOVERIES/gen9-recovery/historical/gen9-final-lean/Extra/CrossOrgProbe.lean",
-"name": "CrossOrgProbe.K3"
+"file": "CascadeMemory/Assembly/Ports/Translation.lean",
+"name": "Cascade.Assembly.Ports.Label"
+},
+{
+"file": "CascadeMemory/DutyAssignment/Services/Division.lean",
+"name": "Cascade.DutyAssignment.Services.Division.Coord"
+},
+{
+"file": "CascadeMemory/DutyAssignment/Services/Selection.lean",
+"name": "Cascade.DutyAssignment.Services.Selection.Examples.TwoPumps.Coord"
+},
+{
+"file": "CascadeMemory/Excursion/Hiding/Counterexamples.lean",
+"name": "Cascade.Excursion.Hiding.Counterexamples.Drain.Pt"
+},
+{
+"file": "CascadeMemory/Form/Graph/Certificates/TranslatedObservation.lean",
+"name": "Cascade.Form.Graph.Certificates.TranslatedObservation.Inst4"
 }
 ],
 "status": "justified-difference",
@@ -7826,28 +7809,28 @@
 "name": "Form.Joint.JInput.MemStatus"
 },
 {
-"file": "CascadeMemory/Successor/Pinned/BookIIIPreparation/BookIII/Source/Coordinates.lean",
+"file": "CascadeMemory/Pinned/BookIIIPreparation/BookIII/Source/Coordinates.lean",
 "name": "Preservation.Basis.Regime"
 },
 {
-"file": "CascadeMemory/Successor/Research/A003/CorrClosure.lean",
-"name": "A003.CorrClosure.NoCover.Fine"
+"file": "CascadeMemory/Dynamics/FutureEquivalence/LeastTranslation.lean",
+"name": "Cascade.Dynamics.FutureEquivalence.LeastTranslation.Label"
 },
 {
-"file": "CascadeMemory/Successor/Research/A010/Designation.lean",
-"name": "Research.A010.Designation.Lab"
+"file": "CascadeMemory/Histories/JointReturns/Examples/TwoPartRun.lean",
+"name": "Cascade.Histories.JointReturns.Examples.TwoPartRun.Ev"
 },
 {
-"file": "CascadeMemory/Successor/Research/B018/LeastTranslation.lean",
-"name": "B018.Least.Label"
+"file": "CascadeMemory/Inquiry/Revision/Redesignation.lean",
+"name": "Cascade.Inquiry.Revision.Redesignation.Lab"
 },
 {
-"file": "CascadeMemory/Successor/Research/B019Critic/PairLawWitnesses.lean",
-"name": "B019Critic.JointUnderLaw.N5"
+"file": "CascadeMemory/Organization/Containment/Counterexamples.lean",
+"name": "Cascade.Organization.Containment.Counterexamples.JointUnderLaw.N5"
 },
 {
-"file": "CascadeMemory/Successor/Research/B048/TwoPartReturn.lean",
-"name": "B048.TwoPart.Ev"
+"file": "CascadeMemory/Organization/Correspondence/ClosureLaw.lean",
+"name": "Cascade.Organization.Correspondence.ClosureLaw.Examples.NonCoveringCorrespondence.Fine"
 }
 ],
 "status": "justified-difference",
@@ -7863,8 +7846,8 @@
 "name": "Cascade.Language.Completions.CRel"
 },
 {
-"file": "CascadeMemory/Successor/Research/ForkTwoParts.lean",
-"name": "AdaptiveChoice.Thresholds.Test"
+"file": "CascadeMemory/Inquiry/DisturbingTests/ForkParts.lean",
+"name": "Cascade.Inquiry.DisturbingTests.AdaptivePlans.Thresholds.Test"
 }
 ],
 "status": "justified-difference",
@@ -7950,16 +7933,16 @@
 "member_count": 3,
 "members": [
 {
-"file": "CascadeMemory/Successor/Research/B041/StableDescent.lean",
-"name": "CascadeResearch.B041.StableDescent.Comp.symm"
+"file": "CascadeMemory/Inquiry/EvidenceRestriction/StableDescent.lean",
+"name": "Cascade.Inquiry.EvidenceRestriction.StableDescent.Comp.symm"
 },
 {
-"file": "CascadeMemory/Successor/Research/B041/StableDescent.lean",
-"name": "CascadeResearch.B041.StableDescent.Comp.trans"
+"file": "CascadeMemory/Inquiry/EvidenceRestriction/StableDescent.lean",
+"name": "Cascade.Inquiry.EvidenceRestriction.StableDescent.Comp.trans"
 },
 {
-"file": "CascadeMemory/Successor/Research/B041/StableDescent.lean",
-"name": "CascadeResearch.B041.StableDescent.Comp.mono"
+"file": "CascadeMemory/Inquiry/EvidenceRestriction/StableDescent.lean",
+"name": "Cascade.Inquiry.EvidenceRestriction.StableDescent.Comp.mono"
 }
 ],
 "status": "justified-difference",
@@ -7975,8 +7958,8 @@
 "name": "Cascade.Support.shrink_minimal"
 },
 {
-"file": "CascadeMemory/Successor/Research/RR14C3/MinimalAlways.lean",
-"name": "RR14C3.shrink_minimal_unconditional"
+"file": "CascadeMemory/Support/DeletionFilter/Minimality.lean",
+"name": "Cascade.Support.DeletionFilter.shrink_minimal_unconditional"
 }
 ],
 "status": "merged on the foundation candidate",
@@ -8072,24 +8055,24 @@
 "member_count": 5,
 "members": [
 {
-"file": "CascadeMemory/Successor/Research/MenuPreservation.lean",
-"name": "MenuPreservation.preserves_univ_iff_finite_of_finite"
+"file": "CascadeMemory/Inquiry/Menus/Preservation.lean",
+"name": "Cascade.Inquiry.Menus.Preservation.preserves_univ_iff_finite_of_finite"
 },
 {
-"file": "CascadeMemory/Successor/Research/MenuPreservation.lean",
-"name": "MenuPreservation.preserves_univ_iff_finite_of_finite_SC"
+"file": "CascadeMemory/Inquiry/Menus/Preservation.lean",
+"name": "Cascade.Inquiry.Menus.Preservation.preserves_univ_iff_finite_of_finite_SC"
 },
 {
-"file": "CascadeMemory/Successor/Research/MenuPreservation.lean",
-"name": "MenuPreservation.preserves_univ_iff_finite_of_offers_directed_closed"
+"file": "CascadeMemory/Inquiry/Menus/Preservation.lean",
+"name": "Cascade.Inquiry.Menus.Preservation.preserves_univ_iff_finite_of_offers_directed_closed"
 },
 {
-"file": "CascadeMemory/Successor/Research/MenuPreservation.lean",
-"name": "MenuPreservation.preserves_univ_iff_finite_of_top"
+"file": "CascadeMemory/Inquiry/Menus/Preservation.lean",
+"name": "Cascade.Inquiry.Menus.Preservation.preserves_univ_iff_finite_of_top"
 },
 {
-"file": "CascadeMemory/Successor/Research/MenuPreservation.lean",
-"name": "MenuPreservation.preserves_univ_iff_finite_of_directed"
+"file": "CascadeMemory/Inquiry/Menus/Preservation.lean",
+"name": "Cascade.Inquiry.Menus.Preservation.preserves_univ_iff_finite_of_directed"
 }
 ],
 "status": "justified-difference",
@@ -8118,11 +8101,11 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/Pinned/BookIIIPreparation/ASIDyn/Dynamics16/Math/Duration.lean",
+"file": "CascadeMemory/Pinned/BookIIIPreparation/ASIDyn/Dynamics16/Math/Duration.lean",
 "name": "ASIMath.Duration.Dur.le"
 },
 {
-"file": "CascadeMemory/Successor/Pinned/BookIIIPreparation/ASIDyn/Dynamics16/Math/Duration.lean",
+"file": "CascadeMemory/Pinned/BookIIIPreparation/ASIDyn/Dynamics16/Math/Duration.lean",
 "name": "ASIMath.Duration.Dur.mono"
 }
 ],
@@ -8135,19 +8118,19 @@
 "member_count": 4,
 "members": [
 {
-"file": "CascadeMemory/Successor/Pinned/BookIIIPreparation/ASIMath/Interval.lean",
+"file": "CascadeMemory/Pinned/BookIIIPreparation/ASIMath/Interval.lean",
 "name": "ASIMath.tle_trans"
 },
 {
-"file": "CascadeMemory/Successor/Pinned/BookIIIPreparation/ASIMath/Interval.lean",
+"file": "CascadeMemory/Pinned/BookIIIPreparation/ASIMath/Interval.lean",
 "name": "ASIMath.tle_of_not"
 },
 {
-"file": "CascadeMemory/Successor/Pinned/BookIIIPreparation/ASIMath/Run.lean",
+"file": "CascadeMemory/Pinned/BookIIIPreparation/ASIMath/Run.lean",
 "name": "ASIMath.Run.le"
 },
 {
-"file": "CascadeMemory/Successor/Pinned/BookIIIPreparation/BookIII/Source/History.lean",
+"file": "CascadeMemory/Pinned/BookIIIPreparation/BookIII/Source/History.lean",
 "name": "ASIMath.Inquiry.Hist.le"
 }
 ],
@@ -8160,12 +8143,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/Research/B026/Factor.lean",
-"name": "Research.B026.Factor.CountableChain.realized_canon_univ_countable"
+"file": "CascadeMemory/Agreement/Rejoining/Factorization.lean",
+"name": "Cascade.Agreement.Rejoining.Examples.CountableChain.realized_canon_univ_countable"
 },
 {
-"file": "CascadeMemory/Successor/Research/B047/DirectedFiniteLocal.lean",
-"name": "Research.B047.DirectedFiniteLocal.realized_W_of_finite"
+"file": "CascadeMemory/Form/Glue/Windows/FiniteLocalSets.lean",
+"name": "Cascade.Form.Glue.Windows.FiniteLocalSets.realized_W_of_finite"
 }
 ],
 "status": "justified-difference",
@@ -8177,12 +8160,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/Research/B004/Progress.lean",
-"name": "B004.Progress.UpGrows.mem"
+"file": "CascadeMemory/Inquiry/Issues/ObstructionBreaking.lean",
+"name": "Cascade.Inquiry.Issues.ObstructionBreaking.UpGrows.mem"
 },
 {
-"file": "CascadeMemory/Successor/Research/B004/Progress.lean",
-"name": "B004.Progress.UpGrows.mem_of_not_acq"
+"file": "CascadeMemory/Inquiry/Issues/ObstructionBreaking.lean",
+"name": "Cascade.Inquiry.Issues.ObstructionBreaking.UpGrows.mem_of_not_acq"
 }
 ],
 "status": "justified-difference",
@@ -8211,12 +8194,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/Research/B047/DirectedFiniteLocal.lean",
-"name": "Research.B047.DirectedFiniteLocal.free_of_finite_windows_values"
+"file": "CascadeMemory/Form/Glue/Windows/Cofinality.lean",
+"name": "Cascade.Form.Glue.Windows.Cofinality.free_of_cofinal"
 },
 {
-"file": "CascadeMemory/Successor/Research/WindowCofinality.lean",
-"name": "Research.WindowCofinality.free_of_cofinal"
+"file": "CascadeMemory/Form/Glue/Windows/FiniteLocalSets.lean",
+"name": "Cascade.Form.Glue.Windows.FiniteLocalSets.free_of_finite_windows_values"
 }
 ],
 "status": "justified-difference",
@@ -8245,16 +8228,16 @@
 "member_count": 3,
 "members": [
 {
-"file": "CascadeMemory/Successor/Research/B062/RepricingField.lean",
-"name": "B062.RepricingField.Field.Equiv.symm"
+"file": "CascadeMemory/Answer/Field/Repricing/CheapestExplanations.lean",
+"name": "Cascade.Answer.Field.Repricing.Field.Equiv.symm"
 },
 {
-"file": "CascadeMemory/Successor/Research/B062/RepricingField.lean",
-"name": "B062.RepricingField.Field.Equiv.trans"
+"file": "CascadeMemory/Answer/Field/Repricing/CheapestExplanations.lean",
+"name": "Cascade.Answer.Field.Repricing.Field.Equiv.trans"
 },
 {
-"file": "CascadeMemory/Successor/Research/B062/RepricingFieldCritique.lean",
-"name": "B062.RepricingField.Critique.equiv_ordConnected"
+"file": "CascadeMemory/Answer/Field/Repricing/Overwrites.lean",
+"name": "Cascade.Answer.Field.Repricing.Overwrites.equiv_ordConnected"
 }
 ],
 "status": "justified-difference",
@@ -8283,12 +8266,12 @@
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Successor/Research/B041/StableDescent.lean",
-"name": "CascadeResearch.B041.StableDescent.comp_of_common_reading"
+"file": "CascadeMemory/Inquiry/EvidenceRestriction/StableDescent.lean",
+"name": "Cascade.Inquiry.EvidenceRestriction.StableDescent.comp_of_common_reading"
 },
 {
-"file": "CascadeMemory/Successor/Research/B041/StableDescent.lean",
-"name": "CascadeResearch.B041.StableDescent.Ferrers.comp"
+"file": "CascadeMemory/Inquiry/EvidenceRestriction/StableDescent.lean",
+"name": "Cascade.Inquiry.EvidenceRestriction.StableDescent.Ferrers.comp"
 }
 ],
 "status": "justified-difference",
@@ -8317,16 +8300,16 @@
 "member_count": 3,
 "members": [
 {
-"file": "CascadeMemory/Successor/Research/B010/Comparisons.lean",
-"name": "B010.Comparisons.Agree.symm"
+"file": "CascadeMemory/Support/Comparisons/Menus.lean",
+"name": "Cascade.Support.Comparisons.Agree.symm"
 },
 {
-"file": "CascadeMemory/Successor/Research/B010/Comparisons.lean",
-"name": "B010.Comparisons.Agree.trans"
+"file": "CascadeMemory/Support/Comparisons/Menus.lean",
+"name": "Cascade.Support.Comparisons.Agree.trans"
 },
 {
-"file": "CascadeMemory/Successor/Research/B010/Comparisons.lean",
-"name": "B010.Comparisons.Agree.mono"
+"file": "CascadeMemory/Support/Comparisons/Menus.lean",
+"name": "Cascade.Support.Comparisons.Agree.mono"
 }
 ],
 "status": "justified-difference",
