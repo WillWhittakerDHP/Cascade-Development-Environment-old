@@ -2,7 +2,7 @@ import Cascade.Answer.Field
 import Organization.Incidence
 
 /-!
-# Gen9Coverage.Concerns — carrying a concern across an intervention: function continuity and bearer continuity
+# Cascade.Correspondence.Transfer.Carried — carrying a concern across an intervention: function continuity and bearer continuity
 
 Recovered from the Gen 8 governance docket (item on values and attachment; the "Response Identity and
 Consequence Transport" trajectory) and the consumer-capability baseline §5: a person's concern must be carried

@@ -23,8 +23,9 @@ open Cascade.Form.Splits (Agree Local RelSplits Splits SplitsS glue)
 /-!
 # Independent critic's probes for B3-A08 `organized/` (on N-r2)
 
-Nothing here is adopted.  The definitions needed are the investigator's own (`Grouping.lean`,
-`Formation.lean` and the files they rest on), imported; the probes live in `B3A08.Critic`.
+Nothing here is adopted.  The definitions needed are the investigator's own
+(`Form/Splits/Closure/Groupings.lean`, `ChoiceSystem/Viability/FormedPresents.lean` and the files
+they rest on), imported; the probes live in `Cascade.Form.Splits.Closure.Counterexamples`.
 
 * **A. Relative splitting has a canonical test and a positive meet theorem.**
   `relSplits_iff_hull`: `C` splits along `blk` relative to `Γ` iff the *product hull* of `C ∩ Γ` (the
@@ -46,9 +47,9 @@ Nothing here is adopted.  The definitions needed are the investigator's own (`Gr
   slope `m`, a target whose *downward* slope is at most `c`, gain `h ≥ 0` and `c h < m` give a unique
   loop solution.  `monotone_route` (`c = 0`) and `small_gain_route` (Lipschitz `Λ`, linear pool) are
   corollaries; the small-gain route no longer needs a linear pool (`small_gain_nonlinear_pool`).
-* **E. `PivotalUnder` is not Halpern–Pearl actual causation.**  `pivotalUnder_reads_only_value`: it
+* **E. `CanMatterAt` is not Halpern–Pearl actual causation.**  `pivotalUnder_reads_only_value`: it
   depends on the actual configuration only through `x i` (and `x ∈ Γ ∩ C`).  `Redundant`: in
-  `x₁ ∨ (x₀ ∧ x₂)` at `(1,1,0)`, `x₀` is `PivotalUnder`, yet every witnessing contingency violates
+  `x₁ ∨ (x₀ ∧ x₂)` at `(1,1,0)`, `x₀` is `CanMatterAt`, yet every witnessing contingency violates
   HP's AC2(b) for the sub-contingency `{x₁}` (`no_hp_contingency`), and `x₀` is not but-for.
 * **F. Kernels.**  `Kernels.inv_not_aubin`: the investigator's `Inv` (∀ input ∃ response) is
   Cardaliaguet's discriminating-kernel pattern, not Aubin's invariance kernel (∀ responses).
@@ -62,7 +63,7 @@ namespace Cascade.Form.Splits.Closure.Counterexamples
 
 /-! ## A. The product hull: a canonical test for relative splitting
 
-`hull`, `hull_min` and the test `relSplits_iff_hull` are in `Research/Organized/ProductHull.lean`. -/
+`hull`, `hull_min` and the test `relSplits_iff_hull` are in `Form/Splits/Hull/ProductHull.lean`. -/
 
 namespace Correlated
 
@@ -136,8 +137,9 @@ namespace Atoms
 open DutyAssignment.Contribution.Examples.OverlappingDisjuncts (Cfg C)
 
 /-! The series route of two interrupters (`false` = interrupts) is the investigator's
-`Contribution.Over.C` ("the route is interrupted"), over the same `Over.Cfg`; it is used here under
-that name. -/
+`DutyAssignment.Contribution.Examples.OverlappingDisjuncts.C` ("the route is interrupted"), over the
+same `DutyAssignment.Contribution.Examples.OverlappingDisjuncts.Cfg`; it is used here under that
+name. -/
 
 /-- A balance-like parity coupling. -/
 def parity : Set Cfg := {x | x 0 ≠ x 1}
@@ -174,13 +176,6 @@ end Atoms
 /-! ## D. One strong-monotonicity theorem for both feedback routes -/
 
 section Feedback
-
-
-namespace SlopeAgg
-variable {F : ℝ → ℝ} {m : ℝ}
-
-
-end SlopeAgg
 
 variable {pool tgt : ℝ → ℝ} {m c h : ℝ}
 
@@ -243,7 +238,7 @@ theorem small_gain_route {Λ k : ℝ} (hk : 0 < k) (hL : ∀ x y, |tgt x - tgt y
 
 end Feedback
 
-/-! ## E. `PivotalUnder` versus Halpern–Pearl -/
+/-! ## E. `CanMatterAt` versus Halpern–Pearl -/
 
 section Contribution
 variable {ι : Type} {X : ι → Type}
@@ -284,7 +279,7 @@ theorem not_butfor : ¬ Pivotal Γ C 0 act := by
 
 /-- **Every witnessing contingency fails HP's AC2(b)**: restoring the actual value of `x₂` while
 keeping the contingency on `x₁` (the sub-contingency `W' = {x₁}`) breaks `C` with `x₀` at its actual
-value.  So `x₀ = 1` is not an HP actual cause (original or updated), though it is `PivotalUnder`. -/
+value.  So `x₀ = 1` is not an HP actual cause (original or updated), though it is `CanMatterAt`. -/
 theorem no_hp_contingency (w : Cfg) (_h0 : w 0 = act 0) (_hw : w ∈ C)
     (hflip : Function.update w 0 false ∉ C) :
     (fun j => if j = 1 then w 1 else act j) ∉ C := by
@@ -295,11 +290,9 @@ theorem no_hp_contingency (w : Cfg) (_h0 : w 0 = act 0) (_hw : w ∈ C)
   simp [C, act, h1]
 
 end Cascade.Causation.HalpernPearl.Counterexamples.Redundant
-namespace Cascade.Form.Splits.Closure.Counterexamples
 
 /-! ## F. Kernels -/
 
-end Cascade.Form.Splits.Closure.Counterexamples
 namespace Cascade.ChoiceSystem.Viability.Counterexamples.Kernels
 
 
@@ -357,6 +350,3 @@ theorem root_formed_not_viab :
   | some m => exact not_viab_some (OrderHom.map_gfp _).ge m hs'
 
 end Cascade.ChoiceSystem.Viability.Counterexamples.Kernels
-namespace Cascade.Form.Splits.Closure.Counterexamples
-
-end Cascade.Form.Splits.Closure.Counterexamples

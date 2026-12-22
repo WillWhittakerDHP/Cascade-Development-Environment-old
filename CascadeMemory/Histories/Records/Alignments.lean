@@ -20,8 +20,9 @@ sources whose names must be aligned.
 
 * **Shared witnesses.**  A record is satisfied when one assignment serves every clause (`Sat`).
   Satisfying the clauses separately is weaker (`sat_imp_sepSat`) and strictly so when clauses share a
-  name (`Twice.shared_name_separates`).  Clauses reading disjoint names combine by intersection
-  (`sat_append_of_disjoint`): this is the exact condition under which "project then join" is safe.
+  name (`Examples.TwiceOccurring.shared_name_separates`).  Clauses reading disjoint names combine by
+  intersection (`sat_append_of_disjoint`): this is the exact condition under which "project then
+  join" is safe.
 * **Alignments between sources.**  Two records keep their own names; a supplied alignment `ρ` says
   which names denote one occurrence (`SatAligned`).  Global identifiers are one representation of an
   alignment: an alignment is induced by global identifiers exactly when it is *difunctional*
@@ -190,7 +191,7 @@ abbrev Hist := Finset ℕ
 `[0, 3]`: every leak there is `a` or `b`.  **The coverage clause is phrased in both sources' names**, so
 it is itself a supplied attribution of coverage across sources.  If coverage is attributed to source 2 in
 its own names only, the content forces the alignment (the critic's
-`RecordsProbe.own_coverage_forces_alignment`). -/
+`Counterexamples.own_coverage_forces_alignment`). -/
 def cases (rel : ℕ → ℕ → Prop) : Set Hist :=
   {h | ∃ a b, a ∈ h ∧ a ≤ 2 ∧ b ∈ h ∧ 1 ≤ b ∧ b ≤ 3 ∧ rel a b ∧ ∀ t ∈ h, t ≤ 3 → t = a ∨ t = b}
 

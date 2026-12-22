@@ -1,13 +1,13 @@
 import CascadeMemory.Choice.Transversal.Redescription
 
 /-!
-# Choice.Redescription — a non-monotone joint observation that no reading order realizes
+# Cascade.Choice.Transversal.Redescription — a non-monotone joint observation that no reading order realizes
 
 Research Lean (not adopted), commission B014, participant critic-1, against Cascade 1.0.1.
 Built on `Research/Choice/Redescription.lean` @ 5b141880 (c632959n), unchanged.
 
-c632959n §2 explains `Beyond.disturbing_not_monotone` (the example `tEx`) as loss of order: `tEx`
-has the cells of the order `[b, a]`. This file shows that the explanation does not extend to
+c632959n §2 explains `ExactConverses.disturbing_not_monotone` (the example `tEx`) as loss of order:
+`tEx` has the cells of the order `[b, a]`. This file shows that the explanation does not extend to
 every non-monotone joint observation of r36z8sbg's setting. In an ordered observation the first
 reading is always taken on the undisturbed state, so the cells of `ord J` refine the cells of the
 first test of `ord J`. A joint observation that forgets what each of its single tests reports is

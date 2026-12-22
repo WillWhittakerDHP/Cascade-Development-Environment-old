@@ -14,12 +14,12 @@ file (and its excerpt at `lab/critic2-rr17-present-suff`) held.
 
 * `Views`: `intended_not_injective`, `bool_separates_card` (Boolean separation costs `|S|` readings
   once `|S| ≥ 3`).
-* `Change.present_injective_iff`: under a fixed law the present determines the past exactly when
+* `present_injective_iff`: under a fixed law the present determines the past exactly when
   the law is backward-deterministic.
-* `Change.Table.H₁_lawful`, `Change.Table.H₂_lawful`: both history attributions of
-  `Table.present_forgets_past` lie inside `lawful onlyBook` (the identity law is contained in the
-  reflexive `onlyBook`), so that example is already an instance of the fixed-law failure in
-  `present_sufficient_iff`; it does not need a second law.
+* `Examples.BookTable.H₁_lawful`, `Examples.BookTable.H₂_lawful`: both history attributions of
+  `Examples.BookTable.present_forgets_past` lie inside `lawful onlyBook` (the identity law is
+  contained in the reflexive `onlyBook`), so that example is already an instance of the fixed-law
+  failure in `present_sufficient_iff`; it does not need a second law.
 -/
 
 set_option autoImplicit false

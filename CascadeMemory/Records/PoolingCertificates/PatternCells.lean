@@ -11,9 +11,9 @@ Carrier: the background cases `Bg B = {x // B x}`. Retained tests: the pattern c
   pattern cells (F and G hit the same cells).
 * `covered_iff_locallyRefutable`: B032's `Covered (cells d B) {y | ¬ C y}` is
   `LocallyRefutable d B C`.
-* `invariant_certain_iff_via_B032`: the certificate criterion re-derived from
-  `Cascade.FutureTests.Calculus.all_iff_covered` (universal tests: "every member lies in U" is decided
-  iff `Uᶜ` is covered).
+* The certificate criterion `Cascade.Records.PoolingCertificates.invariant_certain_iff` is, through
+  these, a case of `Cascade.FutureTests.Calculus.all_iff_covered` (universal tests: "every member
+  lies in U" is decided iff `Uᶜ` is covered).
 -/
 
 namespace Cascade.Records.PoolingCertificates.PatternCells

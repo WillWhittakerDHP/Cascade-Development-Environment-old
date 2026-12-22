@@ -20,7 +20,8 @@ Results.
   is then exact (`canonical_exact`) and the strictest exact pair (`canonical_least`).
 * `conjAccepted_eq_iff` : the conjunction of the two weakest *individually* sufficient rules is
   exact iff each of `a`, `b` alone separates; `separable_of_conjAccepted` (that criterion suffices
-  for separability) and `Example.rect_not_conjAccepted` (it is not necessary: `{(true,true)}`).
+  for separability) and `Examples.TwoComponents.rect_not_conjAccepted` (it is not necessary:
+  `{(true,true)}`).
 * `jointlySufficient_of_indivA`, `conjAccepted_sufficient` : individual sufficiency implies joint
   sufficiency; the converse fails (`TwoRoutes`, item 3).
 * `product_separable_iff_rect`, `product_separable_iff_mixing` : for `L = univ` on `X × Y`,

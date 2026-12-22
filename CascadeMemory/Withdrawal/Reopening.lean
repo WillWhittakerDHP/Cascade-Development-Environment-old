@@ -1,7 +1,7 @@
 import Cascade.Support
 
 /-!
-# Gen9Coverage.Withdrawal — what withdrawing a ground can and cannot do
+# Cascade.Withdrawal.Reopening — what withdrawing a ground can and cannot do
 
 Recovered from the consumer-capability baseline (CCR Module VI, §3.7 "When a ground becomes invalid"; handoff
 items D3–D5), a requirement the baseline traces to the Owner's finding that when a ground fails "the rival

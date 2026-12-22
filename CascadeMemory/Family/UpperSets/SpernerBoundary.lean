@@ -5,7 +5,7 @@ import CascadeMemory.Family.UpperSets.Boundary
 
 Research Lean (not adopted), commission B013, participant formalizer-2, Cascade 1.0.1
 (build 1.0.1+lean4.36.0). Pure order theory over Mathlib, plus B012's `minimals`,
-`maximalsCompl`, `boundary`, `Determines` (`Research/B012/UpperBoundary.lean`).
+`maximalsCompl`, `boundary`, `Determines` (`Family/UpperSets/Boundary.lean`).
 
 For an upper set `U` of `Finset α` with `|α| = n`:
 

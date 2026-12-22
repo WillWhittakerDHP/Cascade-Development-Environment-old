@@ -3122,7 +3122,7 @@ def cmd_new(sid, args):
     dump("seed.json", {"cards": {}})
     with open(os.path.join(d, "account.md"), "w", encoding="utf-8") as f:
         f.write(f"# {title}\n\n## The objects {{#objects}}\n\nWhat is this subject about, and which constructions does it use?\n")
-    print(f"created subjects/{sid}/. Next: write the Lean under CascadeMemory/Corpus/, list its modules in subject.json,\n"
+    print(f"created subjects/{sid}/. Next: write the Lean under CascadeMemory/<Area>/, list its modules in subject.json,\n"
           f"`memory.py facts {sid}`, `memory.py seed {sid} --card ID ...`, write account.md, `memory.py build {sid}`.")
 
 

@@ -23,7 +23,7 @@ def Feasible (κ : E → ℕ∞) : Set E := {e | κ e < ⊤}
 
 /-- Feasible explanations of minimal cost. Only finite-rank minimisers count: when every
 explanation has rank `⊤`, `Best` is empty. This departs from the convention of sk5cgwj8
-(`A011.RankedRuns`), where in that case every run ties and is 'most plausible'. -/
+(`Cascade.RankedRuns`), where in that case every run ties and is 'most plausible'. -/
 def Best (κ : E → ℕ∞) : Set E := {e | e ∈ Feasible κ ∧ ∀ e', κ e ≤ κ e'}
 
 /-- The answers to `q` given by the best explanations. -/

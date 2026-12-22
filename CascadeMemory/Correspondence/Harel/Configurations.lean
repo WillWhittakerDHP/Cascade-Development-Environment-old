@@ -45,14 +45,15 @@ readings.
 
 **The operation.**  `β` with guard `in(G)`, read as in Harel–Naamad: enabledness is evaluated on
 the configuration at the start of the step; a disabled `β` leaves the configuration unchanged.
-These are named semantic choices; `stepβ` also presumes that event `β` occurs (see `Event.lean`).
-The guard-at-step-start choice is idle for `β` alone and consequential once a `D`-transition
-fires in the same step (critic, `start_vs_sequential`).  The source step `Trans.fire` acts on legal
-configurations; `opV` is a value-level step **supplied here** (N-r2 has no labelled operation on
-meaning values), a guarded update of the first tuple coordinate that reads the second.  Both are
-conjugate to one step on `Cfg` with its labelled outcome (`fire_commutes`, `opV_commutes`).
-`Generic.lean` defines the value-level step from transition data alone and proves the bridge for
-every sibling transition and guard.
+These are named semantic choices; `stepβ` also presumes that event `β` occurs (see
+`Correspondence/Harel/Configurations/Events.lean`). The guard-at-step-start choice is idle for `β`
+alone and consequential once a `D`-transition fires in the same step (critic,
+`start_vs_sequential`).  The source step `Trans.fire` acts on legal configurations; `opV` is a
+value-level step **supplied here** (N-r2 has no labelled operation on meaning values), a guarded
+update of the first tuple coordinate that reads the second.  Both are conjugate to one step on `Cfg`
+with its labelled outcome (`fire_commutes`, `opV_commutes`).
+`Correspondence/Harel/Configurations/GenericStep.lean` defines the value-level step from transition
+data alone and proves the bridge for every sibling transition and guard.
 The static higraph (Harel 1988 appendix, N-r2's `PriorArt.Harel`) does not determine the
 operation: the same presentation and edge carry `β` and an unguarded variant with different
 outcomes (`same_higraph_different_operation`).
@@ -74,7 +75,8 @@ Because this step is a function of the configuration, every result question here
 question `q ∘ step` (on `ΓA`, "in `B` after `β`?" is "in `G`?": critic,
 `afterB_eq_inG_on_ΓA`).  What the experiment separates is the scope of the evidence from what the
 guard reads.  A result question that no present-configuration question answers needs status
-beyond the configuration, such as whether the event occurs (`Event.lean`).
+beyond the configuration, such as whether the event occurs
+(`Correspondence/Harel/Configurations/Events.lean`).
 -/
 
 namespace Cascade.Correspondence.Harel.Configurations

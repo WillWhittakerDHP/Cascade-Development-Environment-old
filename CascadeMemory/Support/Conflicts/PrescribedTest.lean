@@ -1,7 +1,7 @@
 import Cascade.Answer.Field
 
 /-!
-# Gen9Coverage.TestContract — a prescribed test: what an absent result does and does not establish
+# Cascade.Support.Conflicts — a prescribed test: what an absent result does and does not establish
 
 Recovered from the pre-Gen 9 planning discussion (`Post_ASI_Pre_Gen9_Plan.md`, "Time must describe the operation
 actually observed" and "This makes diagnosis useful without requiring a diagnosis engine to do everything", in

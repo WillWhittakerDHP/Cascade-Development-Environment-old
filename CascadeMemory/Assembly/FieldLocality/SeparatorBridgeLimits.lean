@@ -1,7 +1,7 @@
 import CascadeMemory.Assembly.FieldLocality.SeparatorBridge
 
 /-!
-# B1-A02 critic-1 probes on `B1A02.SeparatorBridge`
+# B1-A02 critic-1 probes on `Cascade.Assembly.FieldLocality.SeparatorBridge`
 
 1. `iface_not_amalg`: the interface-value conclusion of `iface_of_join` does not give amalgamation
    (the abstract converse fails).
@@ -10,7 +10,7 @@ import CascadeMemory.Assembly.FieldLocality.SeparatorBridge
    `Amalg`/`FieldEq` alone cannot supply the separator's gluing direction; that needs the
    side-family identification in `Tree.cut_image`.
 3. `iface_of_join_general`: the same conclusion for an arbitrary compatibility `K` (covers edges).
-(The dependency audit is in `Deps.lean`.)
+(The dependency audit is in `Tooling/Deps.lean`.)
 -/
 
 open Cascade.Assembly

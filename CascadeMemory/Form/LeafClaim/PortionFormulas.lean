@@ -1,4 +1,6 @@
-/- Exact declaration excerpts from BookIIQ.Lang, BookIIR.Relevance and CriticR.R04. Import scaffolding adapted to the adopted foundation. -/
+/- Formulas about one portion and about portions of a presentation, their satisfaction, and the
+one-holder example. The declarations are exact excerpts from the historical Book II returns; the
+imports are adapted to the adopted foundation. -/
 
 import Form.Witness
 import Form.Identity
@@ -116,12 +118,9 @@ def names : QF → List Nat
   | _ => []
 
 end Cascade.Form.LeafClaim.PortionFormulas.QF
-namespace Cascade.Form.LeafClaim.PortionFormulas
-open _root_.Form _root_.Form.Pres Cascade.Form.LeafClaim.PortionFormulas
-end Cascade.Form.LeafClaim.PortionFormulas
 
 namespace Cascade.Form.LeafClaim.PortionFormulas.OneHolder
-open _root_.Form _root_.Form.Pres PortionFormulas PortionFormulas
+open _root_.Form _root_.Form.Pres PortionFormulas
 
 -- The one-holder presentation (`2` an open, settled run) is the adopted `Form.Pres.OneHolder.P`.
 

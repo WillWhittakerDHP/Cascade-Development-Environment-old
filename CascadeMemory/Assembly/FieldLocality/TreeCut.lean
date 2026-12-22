@@ -8,8 +8,8 @@ import CascadeMemory.Assembly.FieldLocality.CutImage
   `Tree.fieldEq_cut` from `Tree.cut_image` through the abstract characterization, without using
   `Tree.amalg_cut` or `Tree.fieldEq_cut` (constant scan at the end of the file).
 * T3: `ins_image_cut`, `out_image_cut` — realized halves = feasible halves admitted by the other
-  side, from `Forest.fits_append` alone; `cut_image_of_amalg_cut` — `cut_image` back from
-  `amalg_cut` and T3 through the abstract characterization.
+  side, from `Forest.fits_append` alone.  With `amalg_cut`, the abstract characterization
+  (`Cascade.Assembly.CutImage.image_eq_join_iff`) gives `Tree.cut_image` back from them.
 * T4: `cut_image_at` — the fibre product at any non-root node after `Tree.reroot`; `amalg_at_of_cut_image_at`,
   `ins_image_at`.
 -/

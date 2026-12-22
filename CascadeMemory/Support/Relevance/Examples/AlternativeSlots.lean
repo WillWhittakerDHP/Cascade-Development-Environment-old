@@ -10,8 +10,9 @@ slot alone), although its supplied verdict is the verdict of every completion-re
 supplying both false is refused too, and there the supplied verdict (*no admissible situation*)
 differs from the faithful one.  The two harmless one-slot departures and the harmful two-slot
 departure cannot be told apart by any test of the form "outside its contract at some instance of a
-fixed set" (`Cascade.Support.Relevance.SingleFlip.Examples.OrBox.no_exact_gate` in `Relevance.lean` gives the abstract impossibility); the
-adopted procedure is sound and refuses all three.
+fixed set" (`Cascade.Support.Relevance.SingleFlip.Examples.OrBox.no_exact_gate` in
+`Support/Relevance/SingleFlip.lean` gives the abstract impossibility); the adopted procedure is
+sound and refuses all three.
 -/
 
 namespace Cascade.Support.Relevance.Examples.AlternativeSlots

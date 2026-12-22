@@ -8,15 +8,15 @@ open Cascade.Feedback.Balance.Scalar.Fibre (Balance U k)
 /-!
 # The scalar feedback fibre theorem as an instance of the drive-separating parametrization
 
-Critic review (B031, critic-1) of `B031.ResponseWarrants`.
+Critic review (B031, critic-1) of `Cascade.Feedback.ResponseWarrants`.
 
 * In balance coordinates `s` the scalar laws are *not* drive-separating: a balance need not
   determine its drive (`balance_not_driveSeparating`, `t` constant).
 * They are drive-separating on the *whole state* `(e, s)` constrained by the drive-free
   constitutive law `p s = t e`, with drive reading `W (e, s) = e + h s`. On that state space
   `existsUnique_all_iff_bijective` applies with `hW` by `linarith`, and the scalar theorems
-  `RR18.FeedbackBalance.Fibre.{exists_iff_surjective, existsUnique_iff_bijective}` follow,
-  after two coordinate changes (state ≃ ℝ via `e`, which turns `W` into `U`; state fibre ≃
+  `Cascade.Feedback.Balance.Scalar.Fibre.{exists_iff_surjective, existsUnique_iff_bijective}`
+  follow, after two coordinate changes (state ≃ ℝ via `e`, which turns `W` into `U`; state fibre ≃
   balances via `s`). The coordinate changes carry the scalar content.
 * `determines_all_iff_fibres` is Mathlib's `Function.FactorsThrough π W`.
 * Under drive uncertainty, constancy on `DriveB` is *necessary and sufficient* for a common

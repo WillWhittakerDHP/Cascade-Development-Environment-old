@@ -1,13 +1,14 @@
 import CascadeMemory.Choice.Transversal.BoundaryWitnesses
 
 /-!
-# Choice.Compactness — when infinite access has a finite sufficient sub-choice
+# Cascade.Choice.Transversal.Compactness — when infinite access has a finite sufficient sub-choice
 
 Research Lean (not adopted), commission B014, participant formalizer-2, against Cascade 1.0.1.
-Built on `Research/Choice/Transversal.lean` (`Sufficient`, `jointCell`, `DownClosed`),
-`Research/Choice/TransversalCritique.lean` (`exists_settleable_iff_sufficient`, the Cantor and ℕ
-examples) and A009's settling framework, `Research/A009/Settle.lean` and `FreeAccess.lean` (`Strat`,
-`settles`, `settlesAt`, `Settleable`, `PointSettleable`, `settleable_readAll`).
+Built on `Choice/Transversal/Basic.lean` (`Sufficient`, `jointCell`, `DownClosed`),
+`Choice/Transversal/BoundaryWitnesses.lean` (`exists_settleable_iff_sufficient`, the Cantor and ℕ
+examples) and A009's settling framework, `Settling/Strategies/Settleability.lean` and
+`Settling/Strategies/FreeAccess.lean` (`Strat`, `settles`, `settlesAt`, `Settleable`,
+`PointSettleable`, `settleable_readAll`).
 
 **(A) Compactness theorem** (`exists_finset_of_isCompact`, dependent outcome types;
 `exists_finite_sufficient_iff_locallyCertified`, direction `←`, the `Sufficient` form). Tests `t i : X → O i`, each `O i`

@@ -5,12 +5,12 @@ import CascadeMemory.Reference.Refusal.Guards
 /-!
 # B1-A01 · A constraint calling an unsupplied law: the semantics certifies inconsistency
 
-Companion to `B1A01/Refusal.lean`.  If a *constraint* calls a law that has not been supplied, the
-semantics reads the call as `False`, so the constraint fails in every interpretation: the family is
-empty and every question receives *no admissible situation*.  Book I §1.2 and §2.1 make "no
-admissible situation" mean that the input is inconsistent.  Here it is produced by a convention
-alone.  The procedure refuses the input as malformed (`checkWF`).  The decider is the companion's
-`Cascade.Reference.Refusal.D0` (no wholes, every structural test false).
+Companion to `Reference/Refusal/Guards.lean`.  If a *constraint* calls a law that has not been
+supplied, the semantics reads the call as `False`, so the constraint fails in every interpretation:
+the family is empty and every question receives *no admissible situation*.  Book I §1.2 and §2.1
+make "no admissible situation" mean that the input is inconsistent.  Here it is produced by a
+convention alone.  The procedure refuses the input as malformed (`checkWF`).  The decider is the
+companion's `Cascade.Reference.Refusal.D0` (no wholes, every structural test false).
 -/
 
 namespace Cascade.Reference.Refusal.UnsuppliedConstraint

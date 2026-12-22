@@ -63,7 +63,7 @@ The account is Markdown with three additions:
 
 When two subjects need the same mathematics, it is stated in one of them and used from the other: the Lean of the second imports the Lean of the first, and its account shows the statement with `{{use …}}`. A change to that statement then marks the reviews of both subjects' passages as outrun, `impact` lists the passages of both, and `verify` re-elaborates both. If the statement the second subject needs does not exist yet in the form it needs, add it to the first subject's Lean and give it a home there.
 
-New Lean goes under `Corpus/<Subject>/`. A theorem that proves an inherited statement again says so in its docstring (`recovers: Full.Name @ pin`) and carries, beside it, `example : SameStatement (@new) (@Inherited.name) := trivial` (`SameStatement` is one device for every subject, in `Corpus/SameStatement.lean`; the recovery module imports it). Lean then checks that the two statements are the same type; the views list it as recovered only on that evidence.
+New Lean goes in the research tree under the area its mathematics belongs to (`<Area>/<Topic>.lean`, module `CascadeMemory.<Area>.<Topic>`, declarations under `Cascade.<Area>`; see [Layout](#layout)), and its docstrings say what the mathematics is. The two subjects' checks that an inherited statement was proved again keep their present form in `Withdrawal/SurvivalStatements.lean` and `Matching/StatementChecks.lean`: a `recovers: Full.Name @ pin` line and, beside it, `example : SameStatement (@new) (@Inherited.name) := trivial`. Lean then checks that the two statements are the same type; the views list a statement as recovered only on that evidence. New recovery evidence does not go into docstrings ([design §12](../CascadeServer/proposals/mathematical-memory/DESIGN.md)). `SameStatement` is one device for every subject, in `Tooling/SameStatement.lean`.
 
 ## Revising a subject with others
 
@@ -154,11 +154,11 @@ python3 CascadeMemory/tools/selftest.py matching      what does not depend on on
 
 Run `facts` and `verify` on the workspace’s mounted ordinary build. The tool refuses a mismatched pin and records the server build ID. Compare the registry build, release, sources and facts digest across installations. The cache follows both the build and transitive local imports. Use a separate candidate check for a proposed foundation change. CI uses its verified portable installation. For deliberate independent verification only, `--portable` checks the registered source, lock and compiled build before selecting the toolchain.
 
-**Git and Lean.** For a change-limited check, run `verify all --changed REF --plan` in the Git checkout and send the named subjects to the matching workspace for verification. Check all if the workspace differs from that checkout. For an inherited bridge:
+**Git and Lean.** For a change-limited check, run `verify all --changed REF --plan` in the Git checkout and send the named subjects to the matching workspace for verification. Check all if the workspace differs from that checkout. For a bridge a subject declares in `subject.json` (none does at present):
 
-1. In the matching Git checkout run `python3 -I -B CascadeMemory/memory.py bridge withdrawal b007 --prepare-bridge /tmp/b007.json`. The command reads the full commit in the subject and prints its pin and the export digest. It needs no Lean.
-2. Transfer the exact text with `file_write` to `CascadeMemory/build/b007.json` in the workspace. Keep private evidence out of publishable paths.
-3. Use `python_script` to run `bridge withdrawal b007 --bridge-input CascadeMemory/build/b007.json --bridge-sha256 HASH` with the digest from step 1. The workspace checks bytes, pin and paths before compilation. Retain the Git pin, export digest and result together.
+1. In the matching Git checkout run `python3 -I -B CascadeMemory/memory.py bridge SUBJECT NAME --prepare-bridge /tmp/NAME.json`. The command reads the full commit in the subject and prints its pin and the export digest. It needs no Lean.
+2. Transfer the exact text with `file_write` to `CascadeMemory/build/NAME.json` in the workspace. Keep private evidence out of publishable paths.
+3. Use `python_script` to run `bridge SUBJECT NAME --bridge-input CascadeMemory/build/NAME.json --bridge-sha256 HASH` with the digest from step 1. The workspace checks bytes, pin and paths before compilation. Retain the Git pin, export digest and result together.
 
 A review records the version of the passage it examined; a review of a section covers its subsections. If the words change, or a definition changes under a statement in it, the review is reported as outrun; it is never deleted and never silently carried forward.
 
@@ -171,7 +171,7 @@ Use this to locate the revisions behind a maintained subject. For a reproducible
 ## Starting another subject
 
 ```
-memory.py new viability --title "Viability" --module CascadeMemory.Corpus.Viability.Core
+memory.py new viability --title "Viability" --module CascadeMemory.ChoiceSystem.Viability.Basic
 memory.py seed viability --card ID --card ID --commission CE-nn      pull the inherited cards and their cited Lean
 ```
 
@@ -192,13 +192,12 @@ tools/selftest.py
                                path (`CascadeMemory.Form.LeafClaim.PortionFormulas`) and its declarations carry their
                                final names (`Cascade.Form.LeafClaim.PortionFormulas.LF`): `CascadeMemory.` becomes
                                `Cascade.` on adoption. `consolidation/existing.py organization` shows the areas
-History/**                     historical and reading material, kept as it was and identified for CE-40
+History/**                     the Gen 9 snapshot, kept as it was: it does not compile and nothing reads it
 Controls/*.lean                negative controls: each must fail at its guard (consolidation/negative_controls.json)
 Tooling/*.lean                 the scan commands and other Lean tooling
 Pinned/<Name>/                 outside modules that tree files import, at a verified commit; PIN.json gives the
                                repository, commit, original path and digests. History: never edited or merged onto
-Inherited/<commission>/*.lean  unchanged copies of inherited files, kept so recoveries can be checked against them
-bridges/*.lean                 checks against an inherited tree at its pin (memory.py bridge)
+Inherited/<commission>/*.lean  unchanged copies of the inherited files the subjects' statement checks import
 consolidation/                 build, find, compare and relocate (its README); the ledger of every change
 subjects/<id>/subject.json     title, modules and their roles, bridges, material that could not be reached
 subjects/<id>/account.md       the treatment (edit this)

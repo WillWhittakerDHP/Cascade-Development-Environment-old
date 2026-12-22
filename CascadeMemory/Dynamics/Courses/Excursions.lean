@@ -13,14 +13,14 @@ Nothing here is adopted.  Imports only Mathlib.
    iff no `y ∉ C` is reachable from `x` in `k` steps and reaches `z` in `n - k` (`timed_between_iff`).
    The untimed criterion (B3-A10 `between_iff`) is its union over `n`.  Elapsed time can warrant
    persistence that the untimed law leaves open (`Valve.one_tick_persists`, `Valve.two_ticks_open`)
-   and can force an excursion (`Alternating.two_ticks_forced`).
+   and can force an excursion (`Examples.AlternatingLaw.two_ticks_forced`).
 2. **A witnessed excursion and its repetition.**  A word *permits* a passage out of `C` and back
    when some course along it makes the passage, and *forces* it when it can be applied and every
    course along it (not every endpoint) leaves `C` and ends in `C`.  Under a deterministic law a
    permitted passage is forced (`det_permits_forces`); under a relation it may only be permitted
    (`Stiction.permits_not_forces`).  A passage permitted at `x` is permitted at any `z` simulating
    `x` respecting `C` (`permits_of_sim`), in particular after a full return; a return of the class
-   `C` alone does not suffice (`Wear.class_return_blocks`).
+   `C` alone does not suffice (`Examples.ClassReturn.class_return_blocks`).
 3. **Evidence, designation and an independent ground.**  An answer is possible when some admissible
    history meeting the evidence has it, warranted when such histories exist and all have it.
    Re-attributing one reading to another bearer acts, for the first bearer, as removing that report

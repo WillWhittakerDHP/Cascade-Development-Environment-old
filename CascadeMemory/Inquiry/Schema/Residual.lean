@@ -9,13 +9,15 @@ open Cascade.Inquiry.Schema.OutcomeCells (cell)
 /-!
 # A005 follow-up — schema flags against the residual pair catalogue
 
-`Confused` is `Cascade.Family.Expansion.Refinement.Confused` (Research/B003/Refinement.lean), imported.
-Of the three senses of the record 2026-12-08-consequential-refinement-residual-pair-catalogue,
-*contributes* and *needed* are defined here from its prose.  *Completes* has no definition of its
-own: `(s, o)` completes `q` on `Γ` when the paired observation resolves it,
-`Resolves Γ (fun m => (s m, o m)) q` (the adopted `Cascade.Observation.Resolves`; written out by
-`Cascade.Family.Expansion.Refinement.resolves_pair_iff_kernel`).  Likewise "`s` is constant on `Γ`" ("nothing yet known")
-is `Resolves Γ (fun _ => ()) s`: the observation that sees nothing resolves `s`.
+`Confused` is `Cascade.Family.Expansion.Refinement.Confused`
+(Family/Expansion/ConsequentialRefinement.lean), imported. Of the three senses of the record
+2026-12-08-consequential-refinement-residual-pair-catalogue, *contributes* and *needed* are defined
+here from its prose.  *Completes* has no definition of its own: `(s, o)` completes `q` on `Γ` when
+the paired observation resolves it, `Resolves Γ (fun m => (s m, o m)) q` (the adopted
+`Cascade.Observation.Resolves`; written out by
+`Cascade.Family.Expansion.Refinement.resolves_pair_iff_kernel`).  Likewise "`s` is constant on `Γ`"
+("nothing yet known") is `Resolves Γ (fun _ => ()) s`: the observation that sees nothing resolves
+`s`.
 -/
 
 namespace Cascade.Inquiry.Schema.Bridge

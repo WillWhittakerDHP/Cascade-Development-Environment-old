@@ -6,9 +6,9 @@ import CascadeMemory.Form.Splits.Closure.Basic
 The product hull of a set of configurations along a block map, the least splitting superset
 (`hull_min`), and the canonical test `relSplits_iff_hull`: `C` splits along `blk` relative to `Γ` iff the
 hull of `C ∩ Γ` adds no admitted configuration outside `C`.  First proved by the critic of B3-A08
-(`COMMISSIONS/B3-A08/organized/CriticProbe.lean`), whose probe uses it, as does
-`Research/AndOrDecision.lean`; it is stated here, about `Cascade.Form.Splits.RelSplits`, so that neither
-imports the other.  Nothing here is adopted.
+(`Form/Splits/Closure/Counterexamples.lean`), whose probe uses it, as does
+`Form/Splits/RivalRoots.lean`; it is stated here, about `Cascade.Form.Splits.RelSplits`, so that
+neither imports the other.  Nothing here is adopted.
 -/
 
 open Cascade.Form.Splits (Agree Local RelSplits Splits glue)

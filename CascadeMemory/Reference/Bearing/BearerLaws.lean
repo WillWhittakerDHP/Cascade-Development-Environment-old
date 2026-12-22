@@ -1,7 +1,7 @@
 import Cascade.Answer.Field
 
 /-!
-# Gen9Coverage.JointBearing — what a law about bearers consumes: possible, included, or exact bearers
+# Cascade.Reference.Bearing — what a law about bearers consumes: possible, included, or exact bearers
 
 Recovered from the independent review of the Gen 9 Book I candidate r6 (1March05 review, first-stage answers
 written before the candidate was seen): a "boundary fact" and two remarks on transfer that no Gen 9 Lean tree

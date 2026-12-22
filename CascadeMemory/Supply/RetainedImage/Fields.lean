@@ -102,10 +102,11 @@ theorem admitted_output (e : M → Prop) (q : M → A) (G : Set M) :
 /-! At every retained image, testing singleton source families forces pointwise
 equality of all contributed output sets on each view fibre:
 
-    (∀ G ⊆ D, ∀ H ⊆ D, view '' G = view '' H → B1B91.ext R G = B1B91.ext R H) ↔
+    (∀ G ⊆ D, ∀ H ⊆ D, view '' G = view '' H → ext R G = ext R H) ↔
       ∀ m ∈ D, ∀ n ∈ D, view m = view n → R m = R n.
 
-This is `Cascade.Sufficiency.PointDetermination.ext_descent_iff` (`Research/PointDetermination.lean`), whose right-hand side
+This is `Cascade.Sufficiency.PointDetermination.ext_descent_iff`
+(`Sufficiency/PointDetermination/AdditiveOperations.lean`), whose right-hand side
 `Resolves D view R` unfolds to the one above. -/
 
 /-- Even when all represented source sites must contribute an answer, no particular

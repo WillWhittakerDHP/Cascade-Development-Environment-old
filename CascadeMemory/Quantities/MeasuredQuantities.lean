@@ -6,7 +6,7 @@ import Mathlib.Tactic.Ring
 import Mathlib.Tactic.NormNum
 
 /-!
-# Gen9Coverage.Quantities — when does a record force a quantity into the account?
+# Cascade.Quantities — when does a record force a quantity into the account?
 
 Four recovered arguments about measured quantities, stated and checked.  None uses Version N beyond the answer
 field; N has no quantities (Book I §16.3), so this is an extension outside N.

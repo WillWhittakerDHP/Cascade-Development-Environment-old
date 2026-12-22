@@ -6,7 +6,8 @@ Edge cases and the prose-only claims of the card:
 * `forced_exact` — with consistent facts, a slot is in every completion iff it is in `forced p`
   ("no other slot is forced"), and the adopted `Cascade.Standin.family_empty_iff` — without them
   every slot is vacuously forced;
-* `LoOKNeeded.witness` — the `p.loOK` conjunct of `capped_yes_iff` cannot be dropped;
+* `ExactCap.Limits.ConsistencyNeeded.witness` — the `p.loOK` conjunct of `capped_yes_iff` cannot be
+  dropped;
 * `no_served_jointly` — one completion `(forced p, p.known)` serves every question whose no is
   possible under the cap;
 * `leastCap_le`, `leastCap_attained` — `leastCap` is the minimum over walks;

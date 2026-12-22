@@ -552,8 +552,8 @@ theorem E2_separates :
 
 `Cascade.Assembly.Surgery.Zigzag.Zigzag` (exp:669544bb, `COMMISSIONS/B3-A06/observability/CriticProbe.lean`) is
 stated for a `Cascade.Assembly.PreSurgery` over a case family `Γ`. Its `Link` and `Zigzag` are
-imported from `Research/InterfaceZigzag.lean` (an earlier version copied them here). The bridge shows that
-`Zigzag S` is exactly `RetainsComp` for the incidence relation of `S`. -/
+imported from `Assembly/Surgery/Zigzag.lean` (an earlier version copied them here). The bridge shows
+that `Zigzag S` is exactly `RetainsComp` for the incidence relation of `S`. -/
 
 namespace Bridge
 

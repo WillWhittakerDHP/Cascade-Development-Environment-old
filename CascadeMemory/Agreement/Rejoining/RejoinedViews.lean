@@ -2,7 +2,7 @@ import Cascade.Agreement
 import Cascade.Family
 
 /-!
-# Gen9Recovery.FiniteViews — rejoining views: what the finite views of a family determine
+# Cascade.Agreement.Rejoining — rejoining views: what the finite views of a family determine
 
 Recovered lead (Gen 9 `FUTURE_PLANNING.md` §2, "Rejoining views"; inherited from the Gen 8 plan): *full pair
 projections need not justify a full joint tuple.  The parity triple excludes `(0,0,1)` despite its pairwise

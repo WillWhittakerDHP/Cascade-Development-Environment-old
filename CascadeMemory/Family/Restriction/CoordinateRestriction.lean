@@ -2,7 +2,7 @@ import Cascade.Answer.Field
 import Cascade.Family
 
 /-!
-# Gen9Coverage.KindsOfChange — when a change of guidance is silent about the house
+# Cascade.Family.Restriction — when a change of guidance is silent about the house
 
 Recovered from the pre-Gen 9 planning discussion (`Post_ASI_Pre_Gen9_Plan.md`, "There are several kinds of change
 here", in the material Will brought in): physical change, evidential change, interpretive change, guidance

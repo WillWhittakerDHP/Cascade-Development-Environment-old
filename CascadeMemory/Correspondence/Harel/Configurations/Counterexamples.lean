@@ -9,8 +9,9 @@ open Cascade.Correspondence.Harel.Configurations (CSet Cfg Trans Trans.fire Y19 
 /-!
 # B3-A04 critic probes (independent; nothing adopted)
 
-The investigator's `Config.lean` is not in the foundation's lake project, so the few definitions
-needed are copied verbatim (`Y19`, modes, `ι`, `enc`, `Trans`, `β`, `stepβ`, the questions).
+The investigator's `Correspondence/Harel/Configurations.lean` is not in the foundation's lake
+project, so the few definitions needed are copied verbatim (`Y19`, modes, `ι`, `enc`, `Trans`, `β`,
+`stepβ`, the questions).
 
 * **P1 (occurrence model).**  Domain elements are *occurrences* `(situation, aspect)` of one
   bearer; `μ(x)` is the set of occurrences in which the bearer is in `x`.  This is a Harel model.
@@ -41,7 +42,7 @@ namespace Cascade.Correspondence.Harel.Configurations.Counterexamples
 
 open Cascade Cascade.FinHigraph Cascade.Answer Cascade.Family Cascade.Sufficiency
 
-/-! ## Copied definitions (verbatim from `Config.lean`) -/
+/-! ## Copied definitions (verbatim from `Correspondence/Harel/Configurations.lean`) -/
 
 
 /-! ## P1. Occurrence model: the bearer's situations as tagged occurrences -/

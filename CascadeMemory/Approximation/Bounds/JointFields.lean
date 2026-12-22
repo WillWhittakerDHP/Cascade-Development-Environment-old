@@ -11,7 +11,7 @@ open Cascade.Answer Cascade.Approximation
 variable {M I : Type} {A : I → Type}
 
 
-/-- Fixed prescribed fields: keep all Research.B026.Recon.R rows and check each positive answer on one row. -/
+/-- Fixed prescribed fields: keep all compatible rows and check each positive answer on one row. -/
 theorem simultaneous_iff {L U : Set M} (hLU : L ⊆ U)
     (q : (i : I) → M → A i) (F : (i : I) → Set (A i)) :
     (∃ G, Bounds L G U ∧ ∀ i, Field G (q i) = F i) ↔

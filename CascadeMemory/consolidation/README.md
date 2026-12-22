@@ -677,7 +677,7 @@ file that do not compile on purpose:
 `{"schema": "CASCADE-CONSOLIDATION-NEGATIVE-CONTROLS-1", "controls": [{"file", "reason", "expected_error"}],
 "history": [{"file", "reason"}]}`; `history` is optional. A tree file is named by its path under the tree root
 (the tree's prefix may be written); a maintained file outside the tree, such as a bridge kept as it came, by its
-path in the repository (`CascadeMemory/bridges/B007Bridge.lean`).
+path in the repository (`CascadeMemory/bridges/NAME.lean`).
 
 - A **control** is meant to fail. One that fails with its recorded error is expected and is counted apart from
   the failures. One that fails otherwise is a failure. One that compiles is a failed check, and so is one that
@@ -1050,7 +1050,7 @@ compiled inputs by content and are labeled `portable`.
 Every equivalence proof found or made is an invitation to consolidate: unify, move all dependencies, delete
 the duplicate.
 
-1. **One survivor.** An adopted foundation declaration survives a research copy. The pinned copies under `../Inherited/` and `../bridges/` are
+1. **One survivor.** An adopted foundation declaration survives a research copy. The pinned copies under `../Inherited/` are
    historical sources, like the branches the tree was assembled from: nothing is moved onto them and they are
    not edited. Among research files the
    survivor is the original the copies were taken from: the file earlier in the import order, least like a copy,

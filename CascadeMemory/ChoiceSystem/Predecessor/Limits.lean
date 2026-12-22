@@ -4,8 +4,8 @@ import CascadeMemory.ChoiceSystem.Predecessor.FiniteWitness
 # Boundary of the finite-witness limit theorem (B040, critic-1)
 
 * `V_eq_L_iff`: for any choice system, `V = L ↔ L ⊆ P L` (the exact, system-level condition).
-* `ExampleCountable.V_eq_L` / `fw_not_necessary`: FW fails at every point of `L` and still `V = L`;
-  so FW on `L` is sufficient, not necessary, for `V = L`.
+* `Examples.Countable.V_eq_L` / `fw_not_necessary`: FW fails at every point of `L` and still
+  `V = L`; so FW on `L` is sufficient, not necessary, for `V = L`.
 * `ExampleUncountable`: on *every* uncountable state type, a choice system whose `P` commutes with
   all ℕ-indexed intersections but where FW fails everywhere (generalizes `ExampleCountable` from ℝ).
 -/

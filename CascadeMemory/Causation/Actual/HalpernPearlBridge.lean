@@ -2,13 +2,14 @@ import CascadeMemory.Causation.Actual.MinimalEdits
 import CascadeMemory.Causation.HalpernPearl.FlatModel
 
 /-!
-# Bridge: RR18.FlatHalpernPearl (Bool roots) and EditCausation (multivalued roots)
+# Bridge: Cascade.Causation.HalpernPearl (Bool roots) and Cascade.Causation.Actual.MinimalEdits (multivalued roots)
 
 B036 critic-1.  `cfg`, `UpdHP`, `ModHP`, `OrigHP` are the definitions of
-`RR18.FlatHalpernPearl`, imported from `Research/Organized/FlatHalpernPearl.lean` (the critic first
-worked on verbatim copies of them, at exp:3b4f40628651b0b8d5038f1ba2b40792215af987).  We prove that
-at `α := fun _ => Bool` they coincide with `Cascade.Causation.Actual.MinimalEdits.UpdatedCause`, `ModifiedCause`, `OriginalCause` for the effect
-`fun x => C x = true`.
+`Cascade.Causation.HalpernPearl`, imported from `Causation/HalpernPearl/FlatModel.lean` (the critic
+first worked on verbatim copies of them, at exp:3b4f40628651b0b8d5038f1ba2b40792215af987).  We prove
+that at `α := fun _ => Bool` they coincide with
+`Cascade.Causation.Actual.MinimalEdits.UpdatedCause`, `ModifiedCause`, `OriginalCause` for the
+effect `fun x => C x = true`.
 
 We also show that two-valuedness is sufficient but not necessary for the exact-certificate
 correspondence (a single three-valued coordinate always satisfies it).

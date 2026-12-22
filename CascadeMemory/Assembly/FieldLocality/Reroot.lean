@@ -11,7 +11,7 @@ import Cascade.TreeFamily
   to the new root value (`valAt_rerootAsg`).
 * R2 `node_cut_image`: the fibre product at a non-root node, about `{s | T.Fits s}` itself;
   `amalg_own`, `amalg_own_plain`.
-* R3 `sep_fits_peel`, `separator_of_cut`: the statement of `Tree.separator` by peeling subtrees with
+* R3 `sep_fits_peel`: the statement of `Tree.separator` by peeling subtrees with
   `iface_of_ins_ident` + `ins_image_cut`; constant scan at the end.
 * R4 `edge_cut_iff_node_cut`.
 -/

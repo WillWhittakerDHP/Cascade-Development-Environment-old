@@ -27,13 +27,6 @@ namespace Cascade.Withdrawal.Partners
 
 /-! ## 0. Restated A008 notions -/
 
-section A008
-
-variable {U T : Type*}
-
-
-end A008
-
 /-! ## 1. Adequate interfaces for a constrained family -/
 
 section Field
@@ -540,7 +533,7 @@ theorem withdrawal_counterexample :
 /-! ### (2e) Negating a question -/
 
 /-! The answers `yes | no | inap` and their negation are `Ans`, `neg`, `neg_neg` of
-`Research/GapCodes/PairCode.lean` (B015). -/
+`Language/GapCodes/PairCode.lean` (B015). -/
 
 open Language.GapCodes (Ans neg neg_neg)
 

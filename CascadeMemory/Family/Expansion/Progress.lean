@@ -100,12 +100,9 @@ theorem converse_fails :
       exact absurd this (by decide)
 
 end Cascade.Family.Expansion.Examples.FourAnswers
-namespace Cascade.Family.Expansion.Refinement
-open Cascade.Observation Cascade.Family
 
 /-! ## Closure obstruction in the moisture model -/
 
-end Cascade.Family.Expansion.Refinement
 namespace Cascade.Family.Expansion.Examples.Differential
 open Cascade.Observation Cascade.Family
 
@@ -139,7 +136,3 @@ theorem test_meets_shared (U : Set (ℤ × ℤ))
   exact hpU
 
 end Cascade.Family.Expansion.Examples.Differential
-namespace Cascade.Family.Expansion.Refinement
-open Cascade.Observation Cascade.Family
-
-end Cascade.Family.Expansion.Refinement

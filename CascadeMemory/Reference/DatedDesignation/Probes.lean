@@ -14,7 +14,8 @@ Nothing here is adopted.  Four probes:
 * P3 meaning as history: a designation that runs through an interpretation in force at each time
   is an occupancy history in aae66m49's sense, so a later change of meaning is covered by
   `asMade_eq_of_agree_upTo` and a correction of the meaning in force at `t₀` by
-  `constituent_preserves_iff`; frozen versus re-read witness `Meaning.frozen_vs_reread`.
+  `constituent_preserves_iff`; frozen versus re-read witness
+  `Examples.MeaningHistory.frozen_vs_reread`.
 * P4 `placeReading_not_preserves_constant`: `placeReading_not_preserves` holds for a constant
   occupancy history: it is about the time of evaluation, not about place versus occupant.
 -/
@@ -115,15 +116,18 @@ end Meaning
 namespace Examples.MeaningHistory
 
 /-- Occupancy fixed; the description is read under interpretation `false` (designates `false`)
-or `true` (designates `true`).  The fixed occupancy is `Witness.hOld` of the probed file (the
-single role holds constituent `false` at all times) and conditions are its `Witness.cId` (each
-constituent's condition is its own name). -/
+or `true` (designates `true`).  The fixed occupancy is
+`Organization.Occupancy.DatedResolution.Examples.Witnesses.hOld` of the probed file (the single role
+holds constituent `false` at all times) and conditions are its
+`Organization.Occupancy.DatedResolution.Examples.Witnesses.cId` (each constituent's condition is its
+own name). -/
 def den : Bool → (Unit → Bool) → Unit → Bool := fun i _ _ => i
 def μOld : Unit → ℕ → Bool := fun _ _ => false
 def μNew : Unit → ℕ → Bool := fun _ t => decide (1 ≤ t)
 
 /-- Meaning changes at time 1: the frozen (as-made, dated 0) content is unchanged, the re-reading at
-1 under the meaning then in force flips.  Same shape as `Witness.later_replacement`. -/
+1 under the meaning then in force flips.  Same shape as
+`Organization.Occupancy.DatedResolution.Examples.Witnesses.later_replacement`. -/
 theorem frozen_vs_reread :
     asMade (meaningHist μOld Examples.Witnesses.hOld den) Examples.Witnesses.cId () 0 false =
         asMade (meaningHist μNew Examples.Witnesses.hOld den) Examples.Witnesses.cId () 0 false ∧

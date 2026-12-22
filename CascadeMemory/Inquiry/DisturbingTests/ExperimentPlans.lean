@@ -140,7 +140,7 @@ theorem destructive_adaptive_resolves : Resolves Set.univ ((tests dStep).run dPl
   cases a <;> cases a' <;> simp_all [AdaptivePlans.Model.run, dPlan, dObs, dStep, dQ]
 
 /-- A fixed (non-adaptive) plan is a list of tests run in order: the strategy
-`AdaptiveChoice.preset es`, which ignores the readings.
+`Cascade.Inquiry.DisturbingTests.AdaptivePlans.preset es`, which ignores the readings.
 
 Invariant: every fixed plan is blind either to `c` or to `b`. -/
 theorem fixed_blind (es : List (Fin 3)) :

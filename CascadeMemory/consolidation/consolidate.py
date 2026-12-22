@@ -513,7 +513,7 @@ def row_states(T, identity):
 
 
 def repo_path(rel):
-    """A file of the tree's graph as the repository names it (`../Corpus/X.lean` is `CascadeMemory/Corpus/X.lean`)."""
+    """A file of the tree's graph as the repository names it (`Support/X.lean` is `CascadeMemory/Support/X.lean`)."""
     return os.path.normpath(tree.TREE_PREFIX + rel).replace(os.sep, "/")
 
 
@@ -524,7 +524,7 @@ def declared_as(rel):
 
 
 def maintained_files():
-    """The files of the maintained subjects (Corpus, Inherited, bridges), by their paths in the repository.  The
+    """The files of the maintained directories (`finder.MAINTAINED_DIRS`), by their paths in the repository.  The
     finder compiles every one of them at each dump, beside the tree's build, and reads them like tree files."""
     import finder
     return finder.maintained_files()

@@ -4,7 +4,8 @@ import CascadeMemory.Family.UpperSets.Certificates
 /-!
 # Scope of the upper-set certificate theorems (critic-1, B013, review of ndm9ca9t)
 
-Which halves of `UpperSetCertificates` need a finite carrier, for families of `Finset α`.
+Which halves of `Cascade.Family.UpperSets.Certificates` need a finite carrier, for families of
+`Finset α`.
 
 * `witness_bound'`: holds for every type `α` (no `Fintype`): the subsets of a finite set are
   finitely many, so minimal members always exist below a member (Mathlib's

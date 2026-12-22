@@ -16,7 +16,7 @@ Nothing here is adopted.  Builds on `Research/B048/OrderedCuts.lean` (Dev-Env co
 * `identifiedReturn_iff` (target 2): (iv) iff two distinct unavoidable cuts have equal states;
   `identifiedReturn_iff_consistent` restates it through target 1.
 * `merges`, `realizes_iff_mem_merges`: the finite list of all realizing words, used by the examples
-  in `ReturnGradesExamples.lean`.
+  in `Histories/JointReturns/Examples/ReturnGrades.lean`.
 -/
 
 set_option autoImplicit false

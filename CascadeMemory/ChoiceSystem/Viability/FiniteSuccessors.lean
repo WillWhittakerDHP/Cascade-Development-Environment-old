@@ -7,12 +7,13 @@ open Cascade.ChoiceSystem.Predecessor (P iter L V V_sub_L iter_antitone)
 /-!
 # Finitely many admitted successor states per state suffice for the viability limit
 
-Card pc3ewn6a (B3-A08).  `Sys` and its choice system `viabChoice` are those of `B3A08.Formation`
-(`COMMISSIONS/B3-A08/organized/Formation.lean`), which this file imports; the predecessor `P`, the
-`n`-step formed sets `iter (viabChoice T) n`, their intersection `L (viabChoice T)` and the viability
-kernel `V (viabChoice T)` are the general construction of `Research/ChoicePredecessor/Basic.lean`
-at that system.  For a finite state type `V (viabChoice T) = L (viabChoice T)`; that statement is the
-case of the theorem below in which every `succSet` is finite because the state type is.
+Card pc3ewn6a (B3-A08).  `Sys` and its choice system `viabChoice` are those of
+`Cascade.ChoiceSystem.Viability.FormedPresents` (`ChoiceSystem/Viability/FormedPresents.lean`),
+which this file imports; the predecessor `P`, the `n`-step formed sets `iter (viabChoice T) n`,
+their intersection `L (viabChoice T)` and the viability kernel `V (viabChoice T)` are the general
+construction of `ChoiceSystem/Predecessor/Basic.lean` at that system.  For a finite state type
+`V (viabChoice T) = L (viabChoice T)`; that statement is the case of the theorem below in which
+every `succSet` is finite because the state type is.
 
 * `viab_eq_iInter_of_finiteSucc`: the same equality when each state of `L (viabChoice T)` (in particular:
   each admitted state) has only finitely many admitted successor states (over all inputs).  States and

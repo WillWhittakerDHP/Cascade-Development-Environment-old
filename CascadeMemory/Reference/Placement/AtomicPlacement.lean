@@ -8,9 +8,10 @@ open Cascade.Correspondence.Harel.Configurations.Counterexamples (cond0 occ)
 
 
 /-! Lexicographer probe (informal, not for publication).  `Y19`, the modes with `blob`, `Cfg`,
-`cond0` and `occ` are B3-A04's own, imported from `harel/Config.lean` and `harel/CriticProbe.lean`
-(the probe first carried verbatim copies of them).  Purpose: state, in release vocabulary
-(`Cascade.Org`), what "uniqueness of atomic placement" is and what it is about under A04's two models. -/
+`cond0` and `occ` are B3-A04's own, imported from `Correspondence/Harel/Configurations.lean` and
+`Correspondence/Harel/Configurations/Counterexamples.lean` (the probe first carried verbatim copies
+of them).  Purpose: state, in release vocabulary (`Cascade.Org`), what "uniqueness of atomic
+placement" is and what it is about under A04's two models. -/
 
 namespace Cascade.Reference.Placement.AtomicPlacement
 open Cascade

@@ -10,10 +10,12 @@ import CascadeMemory.Form.Glue.Windows.FiniteLocalSets
 # Bridges for the extraction/reconstruction account (B026 critic-1)
 
 * `Cascade.Assembly.CutImage.image_eq_join_iff`: B002's statement has a second proof as an instance of
-  `Cascade.Agreement.Rejoining.Reconstruction.recon_eq_iff` (the unnamed `example` in `Research/B026/Recon.lean`).
+  `Cascade.Agreement.Rejoining.Reconstruction.recon_eq_iff` (the unnamed `example` in
+  `Agreement/Rejoining/Reconstruction.lean`).
 * `Cascade.Form.Splits.LocalHull.inter_hull_eq_R`: `Γ ∩ H u D = R Γ proj (E proj D)` (any carrier, any windows);
   `relLocal_iff_recovery`: window-local presentability of `C` on `Γ` is recovery of `C ∩ Γ`.
-* `AnswerPreservation` is stated over `Recon.E/R` themselves (its own copies were merged into them).
+* `AnswerPreservation` is stated over `Agreement.Rejoining.Reconstruction.E/R` themselves (its own
+  copies were merged into them).
 * `Compact.glue_iff_jd_finite`: with finite value
   types, on all finite windows of an ARBITRARY type `Q` (no countability), every pairwise
   compatible family is realized in the full product by its canonical candidate
@@ -55,9 +57,6 @@ theorem relLocal_iff_recovery (u : J → Set ι) (Γ C : Set (∀ i, X i)) :
 
 end Cascade.Form.Splits.LocalHull
 
-namespace Research.B026.Critic
-
-end Research.B026.Critic
 namespace Cascade.Form.Splits.Reconstruction.Compact
 
 open Glue.Windows.JoinDependency Agreement.Rejoining.Factorization Agreement.Rejoining.Examples.CountableChain
@@ -76,6 +75,3 @@ theorem real_bool_univ_glue : Glue (V := fun _ : ℝ => Bool) Set.univ W :=
   (glue_iff_jd_finite Set.univ).2 fun g _ => ⟨g, trivial, fun _ _ => rfl⟩
 
 end Cascade.Form.Splits.Reconstruction.Compact
-namespace Research.B026.Critic
-
-end Research.B026.Critic

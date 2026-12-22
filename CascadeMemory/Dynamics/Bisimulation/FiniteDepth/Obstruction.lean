@@ -2,11 +2,11 @@ import Cascade.Agreement
 import CascadeMemory.Dynamics.Bisimulation.CoarsestStableRefinement
 
 /-!
-# CascadeBridge.FiniteDepthObstruction — what finite-depth questions cannot reach (LIB-P01)
+# Cascade.Dynamics.Bisimulation.FiniteDepth — what finite-depth questions cannot reach (LIB-P01)
 
 Meets canonical Cascade (the release pinned in `bridge/lakefile.toml`; `Cascade.Agreement`,
 Book I §6.2) and the companion
-`CascadeCompanion.Refinement`.
+`CascadeMemory.Dynamics.Bisimulation.CoarsestStableRefinement`.
 
 **Kind: obstruction**, with its class and property stated explicitly.
 

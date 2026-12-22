@@ -20,7 +20,7 @@ Research Lean (not adopted), commission B004, participant formalizer-3, against 
 
 New notions introduced here: `PairRel`, `PairTransitive` (Mathlib's `Transitive` body; the name is
 not available in the pinned Mathlib), `inqImp`, `Gilmore`, and the example `ltRel` (the finite subsets
-of `ℕ`, `finIssue`, are in `B004.OverlapResolution`).
+of `ℕ`, `finIssue`, are in `Cascade.Inquiry.Issues.MentionSome`).
 -/
 
 namespace Cascade.Inquiry.Issues.PartitionDecomposition

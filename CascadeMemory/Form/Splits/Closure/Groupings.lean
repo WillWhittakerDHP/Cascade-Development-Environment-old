@@ -19,7 +19,7 @@ Nothing here is adopted.  Books I–II are imported, not changed.
 The splitting vocabulary (`glue`, `Splits`, `SplitsS`, `Agree`, `Local`, `RelSplits`) and its first
 lemmas (`splits_iff_conj`, `splits_meet`, `splits_of_ker`, `splitsS_inf`, `splitsS_top`,
 `splits_trivial`, `relSplits_iff_of_splits`) were first stated here; they are now declared once, in
-`Research/Organized/SplittingClosure.lean` (namespace `RR18.SplittingClosure`), and imported.
+`Form/Splits/Closure/Basic.lean` (namespace `Cascade.Form.Splits`), and imported.
 
 A **whole criterion** is a set `C` of joint configurations `x : ∀ i, X i` of heterogeneous coordinates.
 A **grouping** of the coordinates is a map `blk : ι → κ` (its fibres are the groups).  B3-A05 proved
@@ -48,17 +48,18 @@ of group-local conditions, and is there a canonical answer?*
 * `Route.*`: the A05-shaped criterion `(¬trap ∨ ¬valve) ∧ ¬plug` (passing = `true`) splits along
   `{trap, valve} | {plug}` and along no grouping separating trap from valve: the series route is a
   block of its finest *conjunctive* splitting.  That block is not "irreducible interaction": the route is
-  itself a *disjunction* of unary conditions (`Route.route_disj`, its complement splits), so the whole
-  criterion is read-once — every member a leaf of an ∧/∨ tree (`Route.isolates_tree`).  A parity or
-  balance coupling would be a conjunctive block that is not disjunctive either
-  (`CriticProbe.Atoms.parity_compl_not_splits`).  The canonical object for "what a whole criterion
-  concerns" is therefore a decomposition *tree* with ∧, ∨ and prime nodes (Ashenhurst–Curtis /
-  read-once decomposition), not a single partition — a correction due to the critic (finding 3).
+  itself a *disjunction* of unary conditions (`Examples.RouteIsolation.route_disj`, its complement
+  splits), so the whole criterion is read-once — every member a leaf of an ∧/∨ tree
+  (`Examples.RouteIsolation.isolates_tree`).  A parity or balance coupling would be a conjunctive
+  block that is not disjunctive either (`CriticProbe.Atoms.parity_compl_not_splits`).  The canonical
+  object for "what a whole criterion concerns" is therefore a decomposition *tree* with ∧, ∨ and
+  prime nodes (Ashenhurst–Curtis / read-once decomposition), not a single partition — a correction
+  due to the critic (finding 3).
 * **On a correlated admitted family the canonical answer is lost.**  Relative splitting
   (`RelSplits Γ`) asks for group-local conditions agreeing with `C` only on the admitted family `Γ`.
-  `Correlated.no_meet`: with `Γ = {x | x₀ = x₁}` and `C = {x | x₀ ≠ x₂}`, `C` splits relative to
-  `Γ` along `{0,2}|{1}` and along `{1,2}|{0}`, but not along their meet, the discrete grouping.
-  Both are minimal and both *cut the correlation that defines `Γ`*.
+  `Examples.CorrelatedFamily.no_meet`: with `Γ = {x | x₀ = x₁}` and `C = {x | x₀ ≠ x₂}`, `C` splits
+  relative to `Γ` along `{0,2}|{1}` and along `{1,2}|{0}`, but not along their meet, the discrete
+  grouping. Both are minimal and both *cut the correlation that defines `Γ`*.
 * **Canonical among groupings that respect `Γ`.**  `relSplits_iff_of_splits`: if `Γ` splits along
   `blk`, relative splitting of `C` is splitting of `C ∩ Γ`; `relSplits_meet`: the meet theorem returns
   for groupings along which `Γ` also splits, so a finest relative splitting exists in that class.  For

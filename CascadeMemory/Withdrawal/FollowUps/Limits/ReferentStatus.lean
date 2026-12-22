@@ -3,9 +3,9 @@ import CascadeMemory.Withdrawal.FollowUps.ReferentForm
 /-!
 # B007 critic-5 on `ReferentMore`
 
-(1) The non-determination of `Three.followup_not_function_of_warrant_and_own_bits` needs no
-withdrawal: on the single family `Γ_W`, the verdict is not a function of the family, its warranted
-set and the reply's own warrant bit.
+(1) The non-determination of `Examples.ThreeValves.followup_not_function_of_warrant_and_own_bits`
+needs no withdrawal: on the single family `Γ_W`, the verdict is not a function of the family, its
+warranted set and the reply's own warrant bit.
 (2) It is a function of the referent's warrant and exclusion: adding the referent restores
 determination (the rival account).
 -/

@@ -16,7 +16,8 @@ an assembled family (`Cascade.Assembly.PreSurgery`), read the *outside* part and
 * `ext_resolves_iff_iface`: **under amalgamation** (`Cascade.Assembly.Amalg`, the premise of
   `field_of_amalg`), the converse holds — exterior resolution of an inside target is *exactly*
   factorization through the interface value.  This is a checkable recovery criterion of the same
-  shape as the kernel inclusion of `Linear.lean`, with the interface in place of the kernel.
+  shape as the kernel inclusion of `Observation/Recovery/LinearCriterion.lean`, with the interface
+  in place of the kernel.
 * `diag_ext_resolves_more`: without amalgamation the exterior can resolve an inside target that
   the interface does not carry (N-r2's `diagS`): a supplied correlation does the work.  The
   criterion is then sound but not complete, and the correlation is a premise to establish, not a

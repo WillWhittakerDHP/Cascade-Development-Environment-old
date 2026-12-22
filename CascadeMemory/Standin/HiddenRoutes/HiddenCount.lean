@@ -17,12 +17,12 @@ on the number of distinct hidden members needed for a positive bounded-route ans
 namespace Cascade.Standin.Representatives.AfterRestriction
 
 /-! A yes answer is possible when some admitted member witnesses it: `Poss` of
-`Research/Representatives/Core.lean`. -/
+`Representatives/Verdicts/Basic.lean`. -/
 open Cascade.Representatives (Poss)
 variable {M Q : Type} (sat : M → Q → Prop) (Qs : Set Q) (e : Q)
 
 /-! Two families give the same existence answers on the question class: `Cascade.Standin.Representatives.WitnessFamilies.Same`
-of `Research/WitnessFamilyExtremes.lean` (this file formerly carried its own copy). -/
+of `Standin/Representatives/WitnessFamilies.lean` (this file formerly carried its own copy). -/
 open WitnessFamilies (Same)
 
 /-- A witness family with the old profile can itself be filtered under readable evidence. -/

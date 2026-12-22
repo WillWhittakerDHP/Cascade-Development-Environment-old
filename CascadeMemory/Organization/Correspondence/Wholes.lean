@@ -100,8 +100,8 @@ withdrawal or any sequence of revisions coded as one operation) exactly when sta
 retained descriptions agree on every later answer.  This is the release's
 `Cascade.Observation.resolves_iff_factor` with the later-answer profile as readout; the profile itself
 is the coarsest supporting description.  The operations do no work here; the case where an
-identification has already merged states is in `Correction.lean`, where no coarsest description
-need exist. -/
+identification has already merged states is in `Withdrawal/Records/Correction.lean`, where no
+coarsest description need exist. -/
 theorem retained_supports_iff {S D O Q A : Type} [Nonempty A] (Γ : Set S) (r : S → D)
     (run : O → S → S) (ans : S → Q → A) :
     (∃ F : D → O → Q → A, ∀ σ ∈ Γ, ∀ o q, ans (run o σ) q = F (r σ) o q) ↔
@@ -177,7 +177,8 @@ theorem retraction_not_injective (r : Option W → W)
 /-- After adjoining contents with two distinct members, any old whole containing them violates the
 pair law together with the new whole.  Only this direction holds: the pair law can fail after
 adjoining while no retraction exists (an old whole may contain two members of `S` without
-containing `S`); see `adjoin_pairLaw_iff` in `Correction.lean` for the exact criterion. -/
+containing `S`); see `adjoin_pairLaw_iff` in `Withdrawal/Records/Correction.lean` for the exact
+criterion. -/
 theorem adjoin_pairLaw_fails (I : M → W → Prop) (S : Set M) {a b : M} (hab : a ≠ b)
     (ha : a ∈ S) (hb : b ∈ S) (w : W) (hw : S ⊆ fib I w) : ¬ PairLaw (adjoin I S) := by
   intro h

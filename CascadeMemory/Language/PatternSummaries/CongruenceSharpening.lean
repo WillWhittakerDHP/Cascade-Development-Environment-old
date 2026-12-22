@@ -4,7 +4,7 @@ import CascadeMemory.Language.PatternSummaries.Congruences
 /-!
 # Sharpenings of the pattern-summary congruence table
 
-Critic probe (B021, critic-3) on `Research.PatternLadder.Congruence`.
+Critic probe (B021, critic-3) on `Cascade.Language.PatternSummaries.Congruence`.
 
 1. Positive co-occurrence `coDown` is a congruence for selection by `φ` **iff** `φ` is upward
    closed (so: every positive condition, including disjunctions such as "has P or has Q", not

@@ -6,7 +6,7 @@ open Cascade.Choice.Transversal.Redescription (run)
 
 
 /-!
-# Gen9Recovery.RepeatedChanges — the record needed to keep answering across repeated changes
+# Cascade.Sufficiency.Descent.RepeatedChanges — the record needed to keep answering across repeated changes
 
 Recovered lead (Gen 9 `FUTURE_PLANNING.md` §2, "Repeated changes"; inherited from the Gen 8 plan): *the record
 needed to preserve answers across finite command sequences, including the empty sequence.  In the four-state

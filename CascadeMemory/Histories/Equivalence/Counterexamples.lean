@@ -30,11 +30,8 @@ lead's modules (and through them locked N-r2 and Mathlib) and edits none of them
 
 set_option autoImplicit false
 
-namespace CascadeResearch.Critic
-
 /-! ## A. Blocking in every context does not give the same words -/
 
-end CascadeResearch.Critic
 namespace Cascade.Histories.Equivalence.Counterexamples.Deadlock
 open Dynamics.Runs Histories.Equivalence Equivalence.Examples JointReturns JointReturns.Examples
 
@@ -152,11 +149,9 @@ theorem blockEq_not_traceEq : BlockEq S 0 1 ∧ ¬ TraceEq S 0 1 := by
   rcases run0 hz with ⟨h1, -⟩ | ⟨h1, -⟩ <;> simp at h1
 
 end Cascade.Histories.Equivalence.Counterexamples.Deadlock
-namespace CascadeResearch.Critic
 
 /-! ## B. The clock principle: what its hypotheses do -/
 
-end CascadeResearch.Critic
 namespace Cascade.Histories.Time.Clocks.Counterexamples
 open Clocks Cascade.Sufficiency
 
@@ -189,11 +184,9 @@ theorem date_not_invariant_ahead : ¬ Invariant (E := E3) ahead date := by
   simp [date, shift] at this
 
 end Cascade.Histories.Time.Clocks.Counterexamples
-namespace CascadeResearch.Critic
 
 /-! ## C. Records: coverage attribution and fallible corroboration -/
 
-end CascadeResearch.Critic
 namespace Cascade.Histories.Records.Counterexamples
 open Histories.Records Cascade.Answer
 
@@ -262,11 +255,9 @@ theorem corroboration_changes_present_answer :
       · exact ⟨(false, true, false), by simp, rfl⟩
 
 end Cascade.Histories.Records.Counterexamples
-namespace CascadeResearch.Critic
 
 /-! ## D. Revision: withdrawal, objection, re-admission, correction -/
 
-end CascadeResearch.Critic
 namespace Cascade.Inquiry.Revision.Counterexamples
 open Revision Cascade.Answer Cascade.Family
 open Withdrawal.Ledgers.EntryLedger (runOps Fut le_fut fut_mono)
@@ -444,11 +435,9 @@ theorem law_revision_separates :
   exact absurd (h8.2 () trivial) (show ¬ ((8 : ℕ) < 3) by norm_num)
 
 end Cascade.Inquiry.Revision.Counterexamples
-namespace CascadeResearch.Critic
 
 /-! ## E. The abstract formation (`Cascade.ChoiceSystem.Viability.FormedPresents.Sys`) -/
 
-end CascadeResearch.Critic
 namespace Cascade.ChoiceSystem.Viability.FormedPresents.Counterexamples
 open Dynamics.Runs Histories.Equivalence Histories.Equivalence.Examples Histories.JointReturns Histories.JointReturns.Examples
 
@@ -478,6 +467,3 @@ theorem per_input_deadlock :
     simp_all
 
 end Cascade.ChoiceSystem.Viability.FormedPresents.Counterexamples
-namespace CascadeResearch.Critic
-
-end CascadeResearch.Critic

@@ -56,8 +56,8 @@ def Invariant (G : Set (T ≃ T)) (Q : (E → T) → A) : Prop := ∀ t, ∀ g �
 
 /-- **A clock settles exactly the claims invariant under its admissible re-gradings.**  Only the identity
 is needed, and only for "settled ⇒ invariant": invariance alone gives settling, because `g ∘ t = g' ∘ t'`
-forces `Q t = Q (g ∘ t) = Q (g' ∘ t') = Q t'`.  (The critic's `ClockProbe.date_settled_ahead` shows
-the identity cannot be dropped: a clock known to run exactly one unit ahead settles dates.) -/
+forces `Q t = Q (g ∘ t) = Q (g' ∘ t') = Q t'`.  (The critic's `Counterexamples.date_settled_ahead`
+shows the identity cannot be dropped: a clock known to run exactly one unit ahead settles dates.) -/
 theorem settled_iff_invariant (G : Set (T ≃ T)) (h1 : Equiv.refl T ∈ G) (Q : (E → T) → A) [Nonempty A] :
     (∃ Q' : (E → T) → A, SuffOn (cases G) (fun p => Q p.1) reading Q') ↔ Invariant G Q := by
   constructor

@@ -7,7 +7,7 @@ open Cascade.Organization.Occupancy.Replacement (Config install repair repairRol
 # Composition of future equivalences across operation classes (A011 critic-1)
 
 Nothing here is adopted.  Checks of card hax3s2qw, items 1-3, on the B3-A13 Replacement
-definitions as copied (byte-identical) in `ReplacementOccupancyMonoid.lean`.
+definitions as copied (byte-identical) in `Organization/Occupancy/Replacement.lean`.
 
 For an alphabet `A` acting by `act : A → Config → Config`, `Fut act σ σ'` is agreement of
 `roleState` after every word (left to right).  The union of two alphabets is `Sum.elim f g`.
@@ -150,8 +150,9 @@ theorem fut_rep_rr_iff [DecidableEq K] (σ σ' : Config R K V) :
 
 namespace Examples.RoleWitness
 
-/-! The pair is `InstallOnly.a`, `InstallOnly.b` of `COMMISSIONS/B3-A13/state/OpeningsBoundaries.lean`:
-one role, pump 0 or pump 1 installed, both pumps failed. -/
+/-! The pair is `InstallOnly.a`, `InstallOnly.b` of
+`Organization/Occupancy/Replacement/InstallBoundaries.lean`: one role, pump 0 or pump 1 installed,
+both pumps failed. -/
 open Examples.InstallOnly (a b)
 
 theorem fut_rr : Fut (rrAct (K := Fin 2)) a b := by

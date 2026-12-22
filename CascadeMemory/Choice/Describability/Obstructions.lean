@@ -6,7 +6,7 @@ open Cascade.Form.Splits.RelativeSplit.Bool3 (fin3_cases)
 
 
 /-!
-# Choice.Describability — describability by *obstructions* vs by arbitrary parts of Γ
+# Cascade.Choice.Describability — describability by *obstructions* vs by arbitrary parts of Γ
 
 Research Lean (not adopted), commission B014, participant critic-1, against Cascade 1.0.1.
 Built on `Research/Choice/Describable.lean` @ 1f0959fa (px8rm2vw), unchanged.

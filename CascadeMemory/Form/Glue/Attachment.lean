@@ -38,12 +38,12 @@ questions are the two halves of a sheaf condition:
 * Realisable families are **compatible** — organizations agree on their overlaps (`realized_compat`).
 * **Two organizations always glue** (`glue_two`): compatibility on the overlap suffices.  This is
   Book II's assembly along an interface in sheaf form.
-* **Three cyclically overlapping organizations need not** (`Triangle.compatible`,
-  `Triangle.not_realizable`): each organization says "my two constituents differ", every overlap
-  agrees, and no condition of the bearer satisfies all three.  The Boolean core is N-r2's
-  `CyclicMarginals.cyclic`, reused here.  This is the possibilistic form of Abramsky–Brandenburger
-  contextuality, and the acyclic/cyclic boundary is the one studied by Vorob'ev (1962) and by
-  Beeri–Fagin–Maier–Yannakakis (1983) for database schemes.
+* **Three cyclically overlapping organizations need not** (`Examples.CyclicTriangle.compatible`,
+  `Examples.CyclicTriangle.not_realizable`): each organization says "my two constituents differ",
+  every overlap agrees, and no condition of the bearer satisfies all three.  The Boolean core is
+  N-r2's `CyclicMarginals.cyclic`, reused here.  This is the possibilistic form of
+  Abramsky–Brandenburger contextuality, and the acyclic/cyclic boundary is the one studied by
+  Vorob'ev (1962) and by Beeri–Fagin–Maier–Yannakakis (1983) for database schemes.
 * **Separation for every attribution needs an organization that takes in the whole bearer**
   (`separates_all_iff`): if every constituent can vary, then organization-level attributions
   determine all bearer-level ones exactly when some organization in the cover is the whole.

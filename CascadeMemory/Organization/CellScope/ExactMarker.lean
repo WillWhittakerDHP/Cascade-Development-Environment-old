@@ -8,8 +8,9 @@ Suppose every key the question, the constraints and the *called* laws read is a 
 atoms only at the candidate bearers `S` does not list (`unlistedCands`), and only through
 (`b ∈ S'.bs`, `S'.cls k b` for `k < K`).  So:
 
-* `A002.extend S U α` — the canonical listing extension realizing an assignment
-  `α : Nat → Option (Nat → Bool)` on `U` (`none`: not listed; `some v`: listed with class vector `v`);
+* `Cascade.Organization.CellScope.Listing.extend S U α` — the canonical listing extension realizing
+  an assignment `α : Nat → Option (Nat → Bool)` on `U` (`none`: not listed; `some v`: listed with
+  class vector `v`);
 * `Cascade.Organization.CellScope.Listing.stable_iff_canonical` — listing-stable ⟺ the verdict over `extend S U α` equals the verdict
   over `S` for every assignment `α`;
 * `Cascade.Organization.CellScope.Listing.stable_iff_finite` — the same with `α` ranging over the finite list `assigns U K` (one entry per
@@ -278,16 +279,16 @@ theorem stableCheck_sound (S : Spec) (I : Input) (q : Question)
 theorem b_fragment : ∀ k ∈ relevantKeysC Counterexamples.Ib.toA Counterexamples.qGas, k.whole < Counterexamples.S.classBlobBound := by
   rw [Counterexamples.b_keysC]; decide
 
-/-- (b), recovered by the exact criterion: stable (proved in `Conv.b_witness`), so every canonical
-extension gives `S`'s verdict. -/
+/-- (b), recovered by the exact criterion: stable (proved in `Listing.Counterexamples.b_witness`),
+so every canonical extension gives `S`'s verdict. -/
 theorem b_canonical : ∀ β ∈ assigns (unlistedCands Counterexamples.S Counterexamples.Ib) Counterexamples.S.K,
     semanticAnswer { Counterexamples.Ib with org := (extend Counterexamples.S (unlistedCands Counterexamples.S Counterexamples.Ib) β).org } Counterexamples.qGas =
       semanticAnswer { Counterexamples.Ib with org := Counterexamples.S.org } Counterexamples.qGas :=
   (stable_iff_finite _ _ _ b_fragment).1 Counterexamples.b_witness.1
 
 /-! An unstable fragment question: "is description 0 (candidate `13`, unlisted) gas?", asked of
-the input `Conv.Ib2` (one description whose only candidate is the unlisted `13`), which (b′) asks
-the tautological question. -/
+the input `Counterexamples.Ib2` (one description whose only candidate is the unlisted `13`), which
+(b′) asks the tautological question. -/
 
 theorem u_keysC : relevantKeysC Counterexamples.Ib2.toA Counterexamples.qGas = [.constituent 2] := by
   simp [relevantKeysC, ckeys, Counterexamples.qGas, Counterexamples.Ib2, Input.toA]
@@ -301,8 +302,8 @@ theorem Ic_unlisted : unlistedCands Counterexamples.S Counterexamples.Ic = [] :=
 
 /-- **The finite criterion is not sound once a cell blob is read**: for "is description 0 (candidate
 `10`, listed) in cell blob `3`?" there are no unlisted candidates, the single canonical extension gives
-`S`'s verdict, and yet the question is not listing-stable (`Conv.cell_unstable`): an extension listing
-a non-candidate bearer `11` first renumbers the cells. -/
+`S`'s verdict, and yet the question is not listing-stable (`Listing.Counterexamples.cell_unstable`):
+an extension listing a non-candidate bearer `11` first renumbers the cells. -/
 theorem cell_criterion_fails :
     (∀ β ∈ assigns (unlistedCands Counterexamples.S Counterexamples.Ic) Counterexamples.S.K,
       semanticAnswer { Counterexamples.Ic with org := (extend Counterexamples.S (unlistedCands Counterexamples.S Counterexamples.Ic) β).org } Counterexamples.qCell =

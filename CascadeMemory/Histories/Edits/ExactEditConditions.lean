@@ -8,8 +8,8 @@ open Cascade.Family (restrict_restrict)
 # B007 · Exact conditions for when an edit reaches the family
 
 This answers critic-3's `law_correction_conservative` and `interpretive_correction_inert`: the
-witnesses in `Research/B007/Missing.lean` show that a correction **can** reopen or reach the result,
-not that it always does.  Here are the exact conditions.
+witnesses in `Histories/Edits/MissingInformation.lean` show that a correction **can** reopen or
+reach the result, not that it always does.  Here are the exact conditions.
 
 * **General lemma** (`edit_unchanged_iff`, `edit_unchanged_iff'`): an entry contributes a condition
   `cond` on top of the other admitted conditions, whose family is `Γ₀`.  An edit that replaces the
@@ -289,14 +289,5 @@ theorem interpretive_correction_can_reach :
 end B1
 
 /-! ## A2 and A4 restated with their scope: the family of all histories -/
-
-section Scope
-
-open Examples.MissingA2 _root_.Inquiry.Resolution
-
-variable {T : Type}
-
-
-end Scope
 
 end Cascade.Histories.Edits.ExactConditions

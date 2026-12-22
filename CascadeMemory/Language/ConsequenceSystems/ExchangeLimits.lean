@@ -1,16 +1,16 @@
 import CascadeMemory.Language.ConsequenceSystems.Exchange
 
 /-!
-# Critic notes on `ConsequenceExchange` (B034, critic-1)
+# Critic notes on `Cascade.Language.ConsequenceSystems` (B034, critic-1)
 
 1. Loop artifact: with ordered pairs, identification puts every loop in `cl ∅`, while
    `Reach.cl` (TransGen) and the lower closure `lowerClosure` (requirement) put nothing there.  Hence *no* map satisfying the
    elementwise iff exists from identification on any nonempty handle type into either:
    the three-handle / triangle / anti-exchange hypotheses are not needed for the stated
    non-embedding theorems.
-2. With reflexive reachability (`ReflTransGen`, the law that `RouteDiscussion` recovers by
-   observation), loops do lie in `cl ∅`; the triangle obstruction is then the operative one,
-   and it still holds.
+2. With reflexive reachability (`ReflTransGen`, the law that `Cascade.Form.Graph.DirectedReach`
+   recovers by observation), loops do lie in `cl ∅`; the triangle obstruction is then the operative
+   one, and it still holds.
 3. Exchange transfers backward along any iff-map; anti-exchange does not without injectivity.
 4. Exchange is not an invariant of the closed-set lattice (four closed sets, Boolean shape,
    exchange fails); but a 3-chain of closed sets does rule exchange out.

@@ -5,8 +5,9 @@ import CascadeMemory.Agreement.Rejoining.Factorization
 /-!
 # B047 — free realization for compatible families with finite local sets (vfy3sx8t, conj. 1)
 
-Nothing here is adopted.  Uses unchanged `Research.WindowGluing.{res, resSub, PairwiseCompatible,
-Realized, canon, LocallyAttainable}` and `Research.B026.Factor.{FreeRealization, W}`.
+Nothing here is adopted.  Uses unchanged
+`Cascade.Form.Glue.Windows.JoinDependency.{res, resSub, PairwiseCompatible, Realized, canon, LocallyAttainable}`
+and `Cascade.Agreement.Rejoining.Factorization.{FreeRealization, W}`.
 
 Setting: constituents `Q` (any type), value types `V p` (any), windows `U : ι → Set Q` forming a
 directed family (`Directed (· ⊆ ·) U`) that covers `Q`.  Windows may be infinite; no countability.

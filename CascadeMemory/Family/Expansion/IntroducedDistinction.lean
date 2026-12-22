@@ -3,7 +3,7 @@ import Cascade.Supply
 import CascadeMemory.Answer.Polar.Statuses
 
 /-!
-# Gen9Recovery.Introduction — introducing a distinction: the regularity law and the no-information law
+# Cascade.Family.Expansion — introducing a distinction: the regularity law and the no-information law
 
 Recovered result (Gen 9, 1March10, `CascadeGen9.BookI.Distinctions` r1; "Owner regularity hypothesis H-I" as
 the Steward's freeze names it): adding a distinction that only adds information within a fixed joint family

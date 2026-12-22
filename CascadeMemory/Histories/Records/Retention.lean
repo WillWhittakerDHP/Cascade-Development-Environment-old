@@ -10,7 +10,7 @@ Nothing here is adopted.  Plain set theory.
 * Setup A (two times with a reading `v`): exactness of the retained reading under admission of a
   past ground (items 1–3), with a bridge to `Cascade.Inquiry.ChangeVersusRevision.present_sufficient_on_grounds_iff`
   (item 2: at `Y = Z`, `v = id` the reading theorems speak of B3-A13's own `lawful`, `before`,
-  `present` and `pred`, imported from `COMMISSIONS/B3-A13/state/Change.lean`).
+  `present` and `pred`, imported from `Inquiry/ChangeVersusRevision/Change.lean`).
 * Setup B (histories as an abstract type): the joint-satisfiability record `D` (items 4–10).
 -/
 
@@ -173,9 +173,9 @@ end SetupA
 
 /-! ### Item 2: the specialization `Y = Z`, `v = id` and B3-A13
 
-At `Y = Z` and `v = id` the setup is B3-A13's two-time vocabulary (`COMMISSIONS/B3-A13/state/
-Change.lean`): admissibility is `H ⊆ lawful τ ∩ before A₀`, admission of `ψ` is `· ∩ before ψ`,
-the reading is `present`, and the predecessors are `A₀ ∩ pred τ y`. -/
+At `Y = Z` and `v = id` the setup is B3-A13's two-time vocabulary
+(`Inquiry/ChangeVersusRevision/Change.lean`): admissibility is `H ⊆ lawful τ ∩ before A₀`, admission
+of `ψ` is `· ∩ before ψ`, the reading is `present`, and the predecessors are `A₀ ∩ pred τ y`. -/
 
 section Item2
 
@@ -489,7 +489,8 @@ end Step
 /-! ### Item 10: withdrawal -/
 
 -- Admitting or withdrawing a ground, and running a sequence of such operations on the admitted
--- set, are `Cascade.Withdrawal.Ledgers.Operations.Op` and `Cascade.Withdrawal.Ledgers.Operations.run` (`Research/AdmitWithdraw.lean`).
+-- set, are `Cascade.Withdrawal.Ledgers.Operations.Op` and
+-- `Cascade.Withdrawal.Ledgers.Operations.run` (`Withdrawal/Ledgers/Operations.lean`).
 open Withdrawal.Ledgers.Operations
 
 theorem run_subset (ops : List (Op (Set Hist))) (F : Finset (Set Hist)) (hF : ↑F ⊆ Ψ)

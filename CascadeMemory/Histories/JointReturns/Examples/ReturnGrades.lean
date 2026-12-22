@@ -22,7 +22,7 @@ open OrderedCuts UnavoidableCuts
 open JointReturns (proj)
 
 /-! The letters, the two alphabets and the lead example's admitted words are those of
-`Research/B048/TwoPartReturn.lean` (`Ev`, `inA`, `inB`, `admittedWords`). -/
+`Histories/JointReturns/Examples/TwoPartRun.lean` (`Ev`, `inA`, `inB`, `admittedWords`). -/
 
 open TwoPartRun (Ev inA inB admittedWords admittedWords_eq)
 open TwoPartRun.Ev

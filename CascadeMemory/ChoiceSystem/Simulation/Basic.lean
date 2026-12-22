@@ -3,9 +3,9 @@ import CascadeMemory.ChoiceSystem.Predecessor.FiniteWitness
 /-!
 # The horizon preorder and simulations of choice systems (B068)
 
-Built on `B040.ChoicePredecessor`: the construction (`ChoiceSys`, `P`, `iter`, `L`, `V`) is in
-`Research/ChoicePredecessor/Basic.lean` and the finite-witness results are in
-`Research/ChoicePredecessor/FiniteWitness.lean`.  (This commission first read them as one file,
+Built on `Cascade.ChoiceSystem.Predecessor`: the construction (`ChoiceSys`, `P`, `iter`, `L`, `V`)
+is in `ChoiceSystem/Predecessor/Basic.lean` and the finite-witness results are in
+`ChoiceSystem/Predecessor/FiniteWitness.lean`.  (This commission first read them as one file,
 `FiniteWitness.lean` of WillWhittakerDHP/Cascade-Development-Environment at commit
 c357979846dc3fd459562162ad2a0451ac5ca0ae, the copy also read in workspace
 `horizons-and-infinite-runs`.)

@@ -9,7 +9,7 @@ abdb7f2b, unchanged) for `Dset`, `mem_up_fam_iff_excludes`, `Dset_eq_excludes`,
 `mem_min_Dset_iff_isSupport`, `LabelLoss.min_principal`, and on
 `CascadeMemory/Withdrawal` for the withdrawal criterion
 (`exclusion_survives_iff_finite`, and `excludes_sub_iff` at `minComplete_of_finite`), which
-`Research/B005/WithdrawalSurvival.lean` first stated as `withdraw_survives_iff`, `survival`.
+`Withdrawal/Survival/Futures.lean` first stated as `withdraw_survives_iff`, `survival`.
 `Γ_S` is the release's `Cascade.Support.fam base prem S`; `up` is `Organization.Incidence.up`.
 
 A follow-up is `Q : A → M → Prop`: `Q a` is the yes/no question asked after reply `a`.
@@ -453,12 +453,9 @@ theorem interch_not_function_of_R :
   exact interch_at_C_not_interch.2 ((h2 _ _).1 ((h1 _ _).2 (interch_Qsome _ _)))
 
 end Cascade.Withdrawal.FollowUps.Examples.Valve
-namespace Cascade.Withdrawal.FollowUps.Referent
-open _root_.Organization.Incidence Cascade.Support Cascade.Inquiry.RestrictionFutures.MeetFutures Cascade.Support.Grounds
 
 /-! ## §5. Factorization (definitional) -/
 
-end Cascade.Withdrawal.FollowUps.Referent
 namespace Cascade.Withdrawal.FollowUps.Examples.Factor
 open _root_.Organization.Incidence Cascade.Support Cascade.Inquiry.RestrictionFutures.MeetFutures Cascade.Support.Grounds
 
@@ -485,7 +482,3 @@ theorem invariant_iff_const_on_reach {S V : Type} (u : S → V) (E : Set (S → 
     exact (H s (ε s) (Relation.ReflTransGen.single ⟨ε, hε, rfl⟩)).symm
 
 end Cascade.Withdrawal.FollowUps.Examples.Factor
-namespace Cascade.Withdrawal.FollowUps.Referent
-open _root_.Organization.Incidence Cascade.Support Cascade.Inquiry.RestrictionFutures.MeetFutures Cascade.Support.Grounds
-
-end Cascade.Withdrawal.FollowUps.Referent

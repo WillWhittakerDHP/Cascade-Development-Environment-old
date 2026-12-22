@@ -15,7 +15,8 @@ Variables open to intervention, indexed 0..3: `B0, B1, S0, S1` (`Stop` itself is
 to `W` cannot help any AC2 clause because its actual value is `true`).  Context: both barriers closed.
 A vector over the four variables is a 4-tuple of `Bool`; `all4` lists all 16.  HP clauses are
 Bool-valued and decided by kernel evaluation.  The route orders are B036's `Order`, imported (so this
-file now imports Mathlib through `B036.ArrestSeparation`); the definitions decided here are its own.
+file now imports Mathlib through `CascadeMemory.Inquiry.Attribution.InterventionEquivalence`); the
+definitions decided here are its own.
 -/
 
 namespace Cascade.Causation.Actual.BarrierPreemption

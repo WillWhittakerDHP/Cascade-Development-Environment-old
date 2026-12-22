@@ -3,8 +3,9 @@ import CascadeMemory.Organization.Occupancy.DatedResolution
 /-!
 # B029 · Logs of role-addressed acts under correction and later replacement
 
-Nothing here is adopted.  Builds on `Research.DatedResolution` (card aae66m49), imported
-unchanged (this workspace is based on exp:6f4dd1beefb1d1f98184cdd203f13a7df5d5023a).
+Nothing here is adopted.  Builds on `CascadeMemory.Organization.Occupancy.DatedResolution` (card
+aae66m49), imported unchanged (this workspace is based on
+exp:6f4dd1beefb1d1f98184cdd203f13a7df5d5023a).
 
 Model.  Worlds `W`, times `T`, roles `R`, constituents `K`, occupancy history
 `h : W → T → R → K`.  A log of acts is a family `L : ι → R × T` of dated role addresses.
@@ -19,12 +20,13 @@ Model.  Worlds `W`, times `T`, roles `R`, constituents `K`, occupancy history
   single dates `falsified_single`, `constExact_single_iff`; date sets `constExact_dates_iff`.
 * G2 `datedLog_recovers`; coarsest: `recovers_kernel`, `recovers_iff`,
   `recovers_all_corrections_iff`, `canon_recovers`, `coarsest`; boundary
-  `sameTarget_univ_repl_iff` (dated log literally coarsest) and `Witness.coarser_than_dated`
-  (strictly coarser exact record when the admitted set is small).
+  `sameTarget_univ_repl_iff` (dated log literally coarsest) and
+  `Examples.Witnesses.coarser_than_dated` (strictly coarser exact record when the admitted set is
+  small).
 * G3 event sequences `Ev` (acts, physical swaps, corrections): `hist_of_laterThan`,
   `dated_target_stable`, `datedLog_entry`, `constLog_entry`, `constituent_final_iff`,
   `constituent_survives_physical`, `constituent_final_iff_rigid`; witness
-  `Witness.physical_vs_correction`.
+  `Examples.Witnesses.physical_vs_correction`.
 -/
 
 set_option autoImplicit false

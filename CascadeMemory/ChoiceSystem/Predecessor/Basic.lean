@@ -22,15 +22,16 @@ is available at state `s`, and a response set `resp s c`.  Its one-step predeces
 This module holds the construction and its order-theoretic facts only, and imports no commission's
 file.  The systems studied in the tree are instances of it:
 
-* `B3A08.Formation.viabChoice T` (a choice is an input together with an admitted successor; the
-  response set is that successor alone): `P` is "admitted, with some input leading to an admitted
-  condition of the set", `iter` is `n`-step formation, `V` is the viability kernel (`∃ x ∃ s'`);
-* `B3A11.Critic.rviabChoice T` (a choice is an enabled input; the response set is every response to
-  it): `V` is controller-input, nature-response viability (`∃ x ∀ s'`);
-* the systems of `Research/HorizonSimulation` and `Research/AfterEveryFiniteHorizon.lean`.
+* `Cascade.ChoiceSystem.Viability.FormedPresents.viabChoice T` (a choice is an input together with
+  an admitted successor; the response set is that successor alone): `P` is "admitted, with some
+  input leading to an admitted condition of the set", `iter` is `n`-step formation, `V` is the
+  viability kernel (`∃ x ∃ s'`);
+* `Cascade.ChoiceSystem.Viability.rviabChoice T` (a choice is an enabled input; the response set is
+  every response to it): `V` is controller-input, nature-response viability (`∃ x ∀ s'`);
+* the systems of `ChoiceSystem/Simulation/Basic.lean` and `Inquiry/Horizons/FiniteSurvival.lean`.
 
 When `V = L` (the finite-witness condition, finite bases of choices) is the subject of
-`Research/ChoicePredecessor/FiniteWitness.lean`, where the construction was first written
+`ChoiceSystem/Predecessor/FiniteWitness.lean`, where the construction was first written
 (commission B040; hence the namespace).
 -/
 

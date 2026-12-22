@@ -8,11 +8,11 @@ import Mathlib.Data.Fintype.Prod
 Nothing here is adopted.  Books I–II are unchanged; this file only imports them.
 
 **This is the first construction, preserved with the critic's corrections marked.**  The revised
-model is `Redundant.lean`.  Corrections (see `CRITIC.md`): with only one-part routes, `isolates`
-here *is* a conjunction over the parts the organization makes participants (critic finding 3);
-the obstruction of §5 is relative to placing the test act on the exterior side (finding 1);
-§3's misaligned family only deletes the charge law (finding 5); and the tested settlement uses
-exact detection and a successful charge (finding 2, §3b).
+model is `Inspection/HiddenConditions/SealAndCheckValve.lean`.  Corrections (see `CRITIC.md`): with
+only one-part routes, `isolates` here *is* a conjunction over the parts the organization makes
+participants (critic finding 3); the obstruction of §5 is relative to placing the test act on the
+exterior side (finding 1); §3's misaligned family only deletes the charge law (finding 5); and the
+tested settlement uses exact detection and a successful charge (finding 2, §3b).
 
 **The organized whole.**  A fixture drain assembly separating a room from a sewer side.  Three
 differently typed parts, each with an independently stated local meaning:
@@ -255,8 +255,8 @@ instance (org : Drain.Org) (m : Inside × Sewer × Outside) : Decidable (m ∈ �
 
 /-- The same record "tested, no odor", read on a different occasion from the charge, does not
 settle the whole condition.  (After critique: the other occasion's sewer is idle here, so this
-only deletes the charge law; `Redundant.later_needs_tolerance` gives the consequential alignment,
-between the evidence's occasion and the question's.) -/
+only deletes the charge law; `SealAndCheckValve.later_needs_tolerance` gives the consequential
+alignment, between the evidence's occasion and the question's.) -/
 theorem misaligned_test_open :
     Field.Underdetermined
       (restrict (ΓMis orgOut) (fun m => m.2.2.test = true ∧ m.2.2.odor = false))
@@ -374,7 +374,7 @@ theorem tested_field (org : Drain.Org) {A : Type} (q : Inside → A) (o : Outsid
 no single-valued interface of any type amalgamates the whole family: the charge law relates the
 exterior act to the hidden context outside the fixture interface.  With the act read on the
 hidden side, the fixture interface amalgamates the whole family (critic, `amalg_whole_family`;
-`Redundant.amalg_actInside`). -/
+`SealAndCheckValve.amalg_actInside`). -/
 theorem no_single_valued_interface {I : Type}
     (S : PreSurgery (Γ orgOut) Inside Outside I) (hins : S.ins = Prod.fst)
     (hout : S.out = Prod.snd) : ¬ Amalg S := by

@@ -8,7 +8,7 @@ A type `H` of histories, a cost `f : H → ℕ`, the minimisers `best f` and the
 
 The continuations `g` model independent later reports whose added penalty does not depend on
 what came before (the penalty of the later file is a function of the history alone). Part 3
-(`Research/B067/Ledger.lean`) shows what changes when the added penalty depends on earlier
+(`Reports/FaultLedger/Ledger.lean`) shows what changes when the added penalty depends on earlier
 reports (a later report from an already-charged source costs nothing more).
 
 Results:
