@@ -51,6 +51,8 @@ on:
       - 'CascadeServer/gateway/cascade_gateway/migrate.py'
       - 'CascadeServer/tests/workspace_sync_test.py'
       - 'CascadeServer/tests/migrate_test.py'
+      - 'CascadeServer/gateway/cascade_gateway/named.py'
+      - 'CascadeServer/tests/named_population_test.py'
       - 'CascadeServer/tests/editions_route_test.py'
       - 'CascadeServer/tests/atlas_test.py'
       - 'CascadeServer/tests/library_service_test.py'
@@ -96,7 +98,7 @@ jobs:
           done
       - name: Search over the adopted index and the current population
         run: |
-          for test in structure ref_index population; do
+          for test in structure ref_index population named_population; do
             "$RUNNER_TEMP/gw/bin/python" "CascadeServer/tests/${test}_test.py"
           done
       - name: The corpus refresh (what is rebuilt, what keeps serving, what an answer says of its currency)

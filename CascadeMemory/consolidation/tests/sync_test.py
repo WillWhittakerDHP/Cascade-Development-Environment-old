@@ -69,6 +69,9 @@ class Sync(unittest.TestCase):
         (cls.tools / "ledger").mkdir()
         (cls.repo / ".gitignore").write_text(".work\n__pycache__\n")
         shutil.copyfile(HERE.parents[1] / "VERSIONS.json", cls.repo / "VERSIONS.json")
+        body = "CascadeLab/cascadelab/directory/DeclTrace.body.lean"
+        (cls.repo / body).parent.mkdir(parents=True)
+        shutil.copyfile(HERE.parents[1] / body, cls.repo / body)
         (t / "read.py").write_text(READ)
         cls.env = {**os.environ, "GIT_CONFIG_GLOBAL": "/dev/null"}
         for k in ("CASCADE_CONSOLIDATION_DATA",):
@@ -136,6 +139,15 @@ class Sync(unittest.TestCase):
         self.assertEqual([(c["in"], c["reference"]) for c in plan["cannot_rewrite"]], [("Cascade.Stove.around", "Cascade.Pan.rim")], plan)
         self.assertIn("reused", plan["cannot_rewrite"][0]["why"])
         self.assertEqual(self.git("status", "--porcelain"), "", "a plan changes nothing")
+        # searching the workspace by name reads these files alone (gateway named.py)
+        self.write("CascadeMemory/Stove/Bad.lean", "theorem no : False := by decide\n")
+        code, seen = self.sync("trace", "--files", *files, "CascadeMemory/Stove/Bad.lean")
+        rows = {r["name"]: r for r in map(json.loads, (self.repo / seen["rows"]).read_text().splitlines())}
+        self.assertEqual({n for n in rows if "." in n and not n.endswith(("eq_1", "eq_def"))},
+                         {"Cascade.Stove.boils", "Cascade.Stove.boils_pos", "Cascade.Stove.around"})
+        self.assertIn("Cascade.Pan.lid", json.dumps(rows["Cascade.Stove.boils_pos"]["stree"]))
+        self.assertEqual([(r["file"], r["state"]) for r in seen["left_out"]], [("CascadeMemory/Stove/Bad.lean", "failed")])
+        (self.repo / "CascadeMemory/Stove/Bad.lean").unlink()
         # what the gateway does: merge, apply, and put it back when that fails
         self.git("merge", "-q", "--no-edit", self.main)
         code, done = self.sync("apply", "--plan", plan["id"], "--pin", pin, "--target", target)

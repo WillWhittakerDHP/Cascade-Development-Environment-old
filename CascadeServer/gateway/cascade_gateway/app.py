@@ -21,7 +21,7 @@ from mcp.server.transport_security import TransportSecuritySettings
 from mcp.types import TextContent, ToolAnnotations
 
 from . import atlas as AT, checks, core as C, inspect as I, lessons as LS, library as L, oauth as O, ops as OPS, release as RL, research as R
-from . import candidates as CA, cited as CI, consolidation as CO, edition as ED, expindex as EX, leads as LE, maintained as MT, orientation as OR, pointofuse as PU, migrate as MG, questions as Q, sync as SY, reviews as RV, trials as TR, usage as U, words as W
+from . import candidates as CA, cited as CI, consolidation as CO, edition as ED, expindex as EX, leads as LE, maintained as MT, orientation as OR, pointofuse as PU, migrate as MG, named as NP, questions as Q, sync as SY, reviews as RV, trials as TR, usage as U, words as W
 
 RO = ToolAnnotations(read_only_hint=True, destructive_hint=False, open_world_hint=False)
 
@@ -935,10 +935,17 @@ async def search_theorems(query: str, build: str | None = None, limit: int = 20,
     "experimental:<commit>:<path>", source, path and provenance, and are never part of the adopted build. Omitted,
     the current population is used when served, otherwise the adopted build with the reason in `population`.
     name, statement, docstring and shape read the same population (name also covers Mathlib).
+    population="workspace:<name>" searches the Lean that workspace has written or changed, unpublished work included;
+    "revision:<commit>" the corpus at that commit if it is kept, else what that commit wrote. The first search of one
+    compiles it: while state is running, repeat the call. Naming one gives no access you did not have.
     Results give each declaration's name, kind and module. `consolidation`, when present, names the returned
     declarations that belong to a family of equal or proved-equivalent declarations in the consolidation index
     (research Lean included) and says how to read the family."""
     C.require(me(), "inspect")
+    if NP.parse(population)[0] and match not in ("loogle", "words"):
+        waiting = await NP.use(me(), population, build)
+        if waiting:
+            return waiting
     if match == "loogle":
         if population not in (None, "current"):
             raise C.GatewayError("match=\"loogle\" reads Loogle's index of the current corpus; no other population "

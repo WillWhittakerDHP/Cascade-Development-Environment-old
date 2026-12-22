@@ -4,6 +4,7 @@
     sync.py plan --pin DIR --target DIR --files F.lean … [--deleted F.lean …] [--json]
     sync.py assess --pin DIR --files F.lean … [--deleted F.lean …]
     sync.py apply --plan ID --pin DIR --target DIR
+    sync.py trace --files F.lean …                              what they declare, for searching this workspace alone
 
 `DIR` is the reading of a revision that the server keeps (`reading.json.gz` and `ledger.json.gz`, from `assess.py
 published`): the workspace's pin, and the revision to come up to.  `--files` are the .lean files the workspace has
@@ -230,6 +231,23 @@ def assess(pin_dir, files, deleted):
     return A.judge(pin, laid_over(pin, got, mods, modules_of(deleted)), evidence, historical=A.historical_module())[0]
 
 
+def trace(files):
+    """The structure of what these files declare, for the search of one workspace (gateway named.py)."""
+    import population as P
+    state, rels, got, mods = own(files)
+    ok = {m for m in mods if m not in got.failures}
+    left = [{"file": f, "state": "not read", "why": "not a file of the corpus"} for f in files if f not in {state.repo_rel(r) for r in rels}]
+    left += [{"file": state.repo_rel(r), "state": "failed", "why": "did not compile", "first_error": str(got.failures[m].get("diagnostic") or "")[:300]}
+             for r in rels if (m := state.module_of(r)) not in ok]
+    out = WORK / "population"
+    if ok:
+        P.build(out, WORK / "dump", foundation=False, log=lambda m: None, only=ok)
+    else:
+        out.mkdir(parents=True, exist_ok=True)
+        (out / "structure.jsonl").write_text("")
+    return {"rows": (out / "structure.jsonl").relative_to(tree.REPO).as_posix(), "left_out": left}
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -243,9 +261,10 @@ def main(argv=None):
             q.add_argument("--plan", required=True)
         if name != "assess":
             q.add_argument("--target", required=True)
+    sub.add_parser("trace").add_argument("--files", nargs="+", required=True)
     a = ap.parse_args(argv)
     try:
-        doc = plan(a.pin, a.target, a.files, a.deleted) if a.cmd == "plan" else apply(a.plan, a.pin, a.target) if a.cmd == "apply" \
+        doc = trace(a.files) if a.cmd == "trace" else plan(a.pin, a.target, a.files, a.deleted) if a.cmd == "plan" else apply(a.plan, a.pin, a.target) if a.cmd == "apply" \
             else assess(a.pin, a.files, a.deleted)
         code = 0
     except (Stop, C.Refusal) as e:

@@ -57,6 +57,21 @@ def pin(revision, commission):
     C.atomic_json(PINS, pins)
 
 
+def _elsewhere(population, rev, cid):
+    """Why a named population is not this commission's to search, or None."""
+    kind, _, what = str(population or "").partition(":")
+    if kind == "revision" and not rev.startswith(what):
+        return "a population of another revision was named"
+    if kind == "workspace":
+        try:
+            own = C.get_ws(what).get("commission")
+        except C.GatewayError:
+            own = None
+        if own != cid:
+            return "that workspace is not one of this commission's"
+    return None
+
+
 async def gate(tool, args):
     """Where a call reads from: sets the pinned revision for a commission that has one, and refuses what would leave
     it. Runs before every tool, on both transports."""
@@ -75,6 +90,8 @@ async def gate(tool, args):
         why = f"{tool} reads or writes outside that revision"
     elif tool == "search_theorems" and a.get("match") == "loogle":
         why = "Loogle's index is of the production corpus; match=\"shape\" or \"words\" searches the revision"
+    elif tool == "search_theorems" and (away := _elsewhere(a.get("population"), rev, R.canonical(cid))):
+        why = away
     elif tool == "search_theorems" and (a.get("population") == "adopted" or a.get("build")):
         why = "the adopted build's search adds the experimental index, which is production's"
     if why:
