@@ -720,7 +720,10 @@ CORPUS_HOME = ("Cascade's mathematics is maintained in the Lean corpus alone. St
                "an open question (a constant of type Cascade.Wanted) in a workspace, check it with lean_check and "
                "publish it with workspace_publish. ")
 FROZEN_ROUTE = {"/review": "Review a declaration with review_declaration. ",
-                "/settle": "A proof settles a mathematical question; a conclusion about the world is kept in the case bank. "}
+                "/settle": "A proof settles a mathematical question; a conclusion about the world is recorded with "
+                           "bank_apply(conclusion=…, scope=…, evidence=[request ids of draws]) on the case it was applied to. It is "
+                           "provisional until a completed draw counts for it and a review from another line of work, "
+                           "review_declaration(…, application=ID), stands. "}
 
 
 class Frozen(Bad):
@@ -3536,6 +3539,7 @@ def review(b):
 # A first reading is a reader's own account of what a statement says, given before any comment, gloss, claim or earlier
 # judgment is shown. It is opened, recorded once, and only then is the rest disclosed.
 DECL_REVIEWS = "declaration-reviews"
+APPLICATION_RE = re.compile(r"^app-[0-9a-f]{16}$")
 READINGS = "first-readings"
 DECL_RE = re.compile(r"^\S{1,400}$")
 DIGEST_RE = re.compile(r"^[0-9a-f]{16,64}$")
@@ -3665,6 +3669,9 @@ def decl_review(b):
     text = _text(b, "text", 20000)
     scope = _text(b, "scope", 2000, required=(verdict == "narrowed"))
     claim = _text(b, "claim", 8000, required=False)
+    app = b.get("application")
+    if app is not None and not (isinstance(app, str) and APPLICATION_RE.match(app)):
+        raise Bad("application: the id of an application in the case bank (app-…)")
     rows = b.get("declarations")
     if not isinstance(rows, list) or not 1 <= len(rows) <= 40:
         raise Bad("declarations: 1 to 40")
@@ -3684,6 +3691,8 @@ def decl_review(b):
                 raise Bad(f"answers: review {x} is not one this commission can see")
             if x not in have:
                 raise Bad(f"answers: there is no review {x}")
+            if have[x].get("application") != app:
+                raise Bad(f"answers: review {x} is not about " + (f"application {app}" if app else "a declaration alone"))
             if have[x]["commission"] == bound["commission"] and have[x]["participant_id"] == bound["participant_id"]:
                 continue
             if not {d["name"] for d in have[x]["declarations"]} & {d["name"] for d in decls} and \
@@ -3693,22 +3702,23 @@ def decl_review(b):
         name = f"{n:05d}-{bound['commission']}-{bound['participant_id']}"
         readings = [r["id"] for r in _store(READINGS) if r["commission"] == bound["commission"] and r.get("recorded_at")
                     and r["participant_id"] == bound["participant_id"] and r["declaration"] in {d["name"] for d in decls}]
-        meta = {"declarations": decls, "verdict": verdict, "scope": scope, "commission": bound["commission"],
+        meta = {"declarations": decls, "application": app, "verdict": verdict, "scope": scope, "commission": bound["commission"],
                 "participant_id": bound["participant_id"], "line": bound.get("line"), "filed_at": now(), "filed_by": who,
                 "claim": claim, "claim_source": _text(b, "claim_source", 400, required=False), "answers": answers,
                 "first_readings": readings, "revision": b.get("revision"), "foundation_build": b.get("foundation_build"),
                 **({"older_scope": True} if b.get("older_scope") else {})}
-        return {"review_id": name, "verdict": verdict, "declarations": decls,
+        return {"review_id": name, "verdict": verdict, "declarations": decls, **({"application": app} if app else {}),
                 **_write_evidence(DECL_REVIEWS, name, {k: v for k, v in meta.items() if v not in (None, [])}, text,
-                                  "decl_review", f"{verdict}: {decls[0]['name']}"[:120], bound["commission"], who)}
+                                  "decl_review", f"{verdict}: {app or decls[0]['name']}"[:120], bound["commission"], who)}
     return idempotent("decl_review", b, do)
 
 
 def decl_reviews(b):
     """Every review that names one of `names`, or judged one of the statements with a closure in `closures` under
-    another name; with who answered it. Recorded first readings of them too."""
+    another name; with who answered it. Recorded first readings of them too. A review of an application judges what
+    was concluded from a case, not the declaration, and the bank decides who may see that: it is not listed here."""
     names, closures = set(b.get("names") or ()), set(b.get("closures") or ())
-    rows = _evidence_for(b.get("viewer"), _store(DECL_REVIEWS), "filed_at")
+    rows = [r for r in _evidence_for(b.get("viewer"), _store(DECL_REVIEWS), "filed_at") if not r.get("application")]
     answered = {}
     for r in rows:
         for x in r.get("answers") or ():
@@ -3720,6 +3730,25 @@ def decl_reviews(b):
     return {"reviews": out, "first_readings": seen}
 
 
+def application_reviews(b):
+    """For each application {id, commission} the bank has just shown the caller: its commission's line of work, and
+    the reviews naming it, each marked independent or not. Independence runs both ways along a line: a commission
+    that continues the applying one is no more outside it than one it continues."""
+    apps = b.get("applications")
+    if not isinstance(apps, list) or len(apps) > 100 or not all(
+            isinstance(a, dict) and isinstance(a.get("id"), str) and isinstance(a.get("commission"), str) for a in apps):
+        raise Bad("applications: up to 100 of {id, commission}")
+    rows = [r for r in _evidence_for(b.get("viewer"), _store(DECL_REVIEWS), "filed_at") if r.get("application")]
+    out = {}
+    for a in apps:
+        cid = _cid(a)[0]
+        line, mine = chain(cid), [r for r in rows if r["application"] == a["id"]]
+        own = set(line) | {r["commission"] for r in mine if cid in chain(r["commission"])}
+        ids = {r["id"] for r in independent_of(mine, own)}
+        out[a["id"]] = {"line": line, "reviews": [dict(r, independent=r["id"] in ids) for r in mine]}
+    return {"applications": out}
+
+
 def decl_cites():
     """The names reviews and recorded first readings stand on: names alone, for the integration check."""
     out = {d["name"] for r in _store(DECL_REVIEWS) for d in r["declarations"]}
@@ -3728,6 +3757,11 @@ def decl_cites():
 
 
 CLAIM_TYPES = ("formal", "interpretive", "both")
+
+
+def independent_of(reviews, own):
+    """The reviews that come from outside one line of work: the only ones that count as independent examination."""
+    return [r for r in reviews if r.get("commission") not in own]
 
 
 def resolution(rid, fm, body, b, bound, conclusion=False):
@@ -3756,7 +3790,7 @@ def resolution(rid, fm, body, b, bound, conclusion=False):
     origin = creator_commission(rid)
     own = set(line) | ({origin} if origin else set())
     at_rev = [r for r in reviews_of(rid) if r.get("revision") == rev]
-    independent = [r for r in at_rev if r.get("commission") not in own]
+    independent = independent_of(at_rev, own)
     fails = [r["review_id"] for r in independent if r.get("verdict") == "fails"]
     good = [r for r in independent if r.get("verdict") in ("stands", "narrowed")]
     if conclusion:
@@ -6833,6 +6867,7 @@ class Handler(BaseHTTPRequestHandler):
                                                                               "head": head()},
             "/reuse": lambda: reuse(b),
             "/decl/review": lambda: decl_review(b), "/decl/reviews": lambda: decl_reviews(b), "/decl/cites": decl_cites,
+            "/decl/application-reviews": lambda: application_reviews(b),
             "/decl/reading/open": lambda: reading_open(b), "/decl/reading/record": lambda: reading_record(b),
             "/decl/reading/state": lambda: reading_state(b),
             "/history/search": lambda: history_search(b),

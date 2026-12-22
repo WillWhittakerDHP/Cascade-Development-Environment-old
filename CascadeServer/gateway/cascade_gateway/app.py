@@ -524,13 +524,36 @@ async def op_bank_close(batch: str, outcome: str, commission: str, participant_i
 
 async def op_bank_apply(case_id: str, declarations: list, commission: str, participant_id: str,
                         relation: str = "application", outstanding: list | None = None, conclusion: str | None = None,
-                        replaces: str | None = None, request_id: str | None = None):
+                        replaces: str | None = None, request_id: str | None = None, scope: str | None = None,
+                        evidence: list | None = None):
     b = await bank_bound(commission, participant_id, "bank_apply")
     r = rid(request_id, "apply")
     body = {"request_id": r, "case_id": case_id, "declarations": declarations, "commission": b["commission"],
             "participant_id": b["participant_id"], "relation": relation}
-    body.update({k: v for k, v in (("outstanding", outstanding), ("conclusion", conclusion), ("replaces", replaces)) if v})
-    return dict(await bank_call("/apply", body), request_id_to_retry_with=r)
+    body.update({k: v for k, v in (("outstanding", outstanding), ("conclusion", conclusion), ("replaces", replaces),
+                                   ("scope", scope), ("evidence", evidence)) if v})
+    res = dict(await bank_call("/apply", body), request_id_to_retry_with=r)
+    if conclusion:
+        drawn = res.pop("evidence", [])
+        await conclusions([a := {"application_id": res["application_id"], "commission": b["commission"], "scope": scope,
+                                 "conclusion": conclusion, "evidence": drawn}])
+        res["conclusion_standing"] = a["conclusion_standing"]
+    return res
+
+
+async def conclusions(apps):
+    """Give each application its reviews, and each conclusion drawn from one its standing, computed now."""
+    judged = await RV.of_applications(me(), apps)
+    for a in apps:
+        j = (judged or {}).get(a["application_id"])
+        if j and j["reviews"]:
+            a["reviews"] = j["reviews"]
+        if a.get("conclusion"):
+            try:
+                evidence = await verified_evidence([e["request_id"] for e in a["evidence"]])
+            except C.GatewayError as e:
+                evidence = [{"request_id": x["request_id"], "rejected": True, "why": str(e)} for x in a["evidence"]]
+            a["conclusion_standing"] = RV.conclusion(a, evidence, j)
 
 
 async def op_bank_applications(declaration: str | None = None, case_id: str | None = None, purpose: str | None = None,
@@ -538,9 +561,12 @@ async def op_bank_applications(declaration: str | None = None, case_id: str | No
                                count_only: bool = False, limit: int = 10):
     b = await bank_bound(commission, participant_id, "bank_applications")
     com, part = labels(b)
-    return await bank_call("/applications", {"declaration": declaration, "case_id": case_id, "purpose": purpose,
-                                             "commission": com, "participant_id": part, "count_only": count_only,
-                                             "limit": limit})
+    res = await bank_call("/applications", {"declaration": declaration, "case_id": case_id, "purpose": purpose,
+                                            "commission": com, "participant_id": part, "count_only": count_only,
+                                            "limit": limit})
+    if not count_only and res["applications"]:
+        await conclusions(res["applications"])
+    return res
 
 
 async def op_bank_seal(commission: str, claim: str, sealed_by: str, request_id: str | None = None,
@@ -1258,19 +1284,25 @@ async def bank_find(topic: str | None = None, commission: str | None = None, par
 @mcp.tool()
 async def bank_apply(case_id: str, declarations: list[dict], commission: str, participant_id: str,
                      relation: str = "application", outstanding: list[str] | None = None,
-                     conclusion: str | None = None, replaces: str | None = None,
-                     request_id: str | None = None) -> dict:
+                     conclusion: str | None = None, scope: str | None = None, evidence: list[str] | None = None,
+                     replaces: str | None = None, request_id: str | None = None) -> dict:
     """Record that Lean declarations were applied to a case you have read. The mathematics never refers to cases;
     this is where the relationship is kept. `declarations`: [{"declaration": "Cascade.Some.name",
     "premises": [{"premise": "what it requires", "evidence": "what in the case or elsewhere supplies it"}]}], the main
     one first; a premise without `evidence` is outstanding. A bare name is kept at its present statement digest.
     `relation`: `application`, or `built-from` when a construction or witness was made from the case. `outstanding`:
-    other open conditions. `conclusion`: what follows about the world, on those premises. `replaces`: an earlier
-    application id on this case that this one corrects. The case's family is then never drawn as independent
+    other open conditions. `replaces`: an earlier application id on this case that this one corrects.
+    `conclusion`: what follows about the world, on those premises, at the `scope` you state (required with it). Its
+    standing is computed, never yours to assert: `provisional` until both hold, then `concluded`. (a) `evidence`: request ids
+    of draws; one counts if the bank's ledger shows it completed, or a concluded sealed examination, under this
+    commission or one it continues, and it holds no case of this case's family. (b) A review of this application from
+    another line of work (review_declaration with application=its id) stands or narrows it at the declarations' present
+    digests, and none fails it. A changed declaration, a failing review or a replacement makes it provisional again.
+    What a proof establishes needs neither. The case's family is then never drawn as independent
     evidence for these declarations, in any commission or under a later name. Refused while the case is in an open
     draw or under your unopened seal."""
     return await op_bank_apply(case_id, declarations, commission, participant_id, relation, outstanding, conclusion,
-                               replaces, request_id)
+                               replaces, request_id, scope, evidence)
 
 
 @mcp.tool()
@@ -1278,8 +1310,9 @@ async def bank_applications(declaration: str | None = None, case_id: str | None 
                             commission: str | None = None, participant_id: str | None = None,
                             count_only: bool = False, limit: int = 10) -> dict:
     """Where a Lean declaration has been applied to cases, or what has been applied to one case (give one of
-    `declaration`, `case_id`): the premises, the evidence supplied for each, what is outstanding, and whether the
-    declaration is still what was assessed. Reading is recorded like a bank_find reading: each family shown is
+    `declaration`, `case_id`): the premises, the evidence supplied for each, what is outstanding, whether the
+    declaration is still what was assessed, the reviews of the application, and for a conclusion its present standing
+    (`provisional` or `concluded`) with what is missing. Reading is recorded like a bank_find reading: each family shown is
     excluded from evaluation draws by you under this commission. Cases in an open draw, reserved, or that you are
     examining blind are withheld. `purpose`: why you are looking. `count_only=true` returns the number you could
     read, and shows and records nothing."""
@@ -1423,14 +1456,24 @@ async def first_reading(declaration: str, commission: str, participant_id: str, 
 async def review_declaration(declarations: list[dict], verdict: str, text: str, commission: str, participant_id: str,
                              scope: str | None = None, claim: str | None = None, claim_source: str | None = None,
                              answers: list[str] | None = None, older_scope: bool = False,
-                             request_id: str | None = None) -> dict:
+                             application: str | None = None, request_id: str | None = None) -> dict:
     """File your judgment of one or more declarations, at the digests you read: each {name, statement, closure, gloss}
     from inspect_definition (`corpus.digests`) or first_reading. verdict: stands, narrowed (give the `scope` it stands
     at) or fails. `claim` and `claim_source`: the version of the intended claim a fidelity review compared with.
     `answers`: ids of earlier reviews this one answers. Refused when a statement, a definition under it or a gloss has
     changed since you read it, unless older_scope=true, which keeps the judgment for exactly what you read. Never
-    edited afterwards; shown with the declaration, as outrun once it changes."""
+    edited afterwards; shown with the declaration, as outrun once it changes.
+    `application`: the id of an application in the case bank (app-…) that you have read with bank_applications under
+    this commission. The review then judges that application, and what is concluded from it, not the mathematics: give
+    every declaration it cites. It is shown by bank_applications to whoever may see the application, and nowhere
+    else, so what you say of the case stays with the case. A conclusion needs one from another line of work."""
     C.require(me(), "memory")
+    if application:
+        b = await bank_bound(commission, participant_id, "review")
+        cited = await bank_call("/application", {"application_id": application, "commission": b["commission"],
+                                                 "participant_id": b["participant_id"]})
+        return await RV.file(me(), declarations, verdict, text, commission, participant_id, scope, claim, claim_source,
+                             answers, older_scope, request_id, application, cited["declarations"])
     return await RV.file(me(), declarations, verdict, text, commission, participant_id, scope, claim, claim_source, answers,
                          older_scope, request_id)
 
@@ -2112,7 +2155,10 @@ async def verified_evidence(request_ids) -> list:
         com = R.canonical(com) if R.is_commission_number(com) else com
         closed = any(e.get("event") == "close_batch" and e.get("exit", 0) == 0 and e.get("outcome") == "completed"
                      for e in evs)
-        unsealed = any(e.get("event") == "unseal" and e.get("exit", 0) == 0 and e.get("batch") == x for e in evs)
+        dropped = any(e.get("event") == "close_batch" and e.get("exit", 0) == 0 and e.get("outcome") != "completed"
+                      for e in evs)
+        unsealed = not dropped and any(e.get("event") == "unseal" and e.get("exit", 0) == 0 and e.get("batch") == x
+                                       for e in evs)
         out.append({"request_id": x, "commission": com,
                     **({"claim_record": res["claim_record"]} if res.get("claim_record") else {}),
                     "kind": "sealed-examination" if unsealed else "closed-draw" if closed else None})
@@ -2126,6 +2172,8 @@ async def research_settle(id: str, state: str, reason: str, commission: str | No
                           conclusion: bool = False, prompted_by: str | None = None,
                           request_id: str | None = None) -> dict:
     """REFUSED while the cards are frozen (CE-40), saying where the work goes. A proof settles a mathematical question.
+    A conclusion about the world is recorded with bank_apply(conclusion=…, scope=…, evidence=…) and reviewed with
+    review_declaration(…, application=ID).
     How it was used: Change the state of a question, hypothesis or obligation: settled or withdrawn (settled_by names the
     record that settles it, often a decision: an answer, a counterexample, a theorem, a superseding question), or
     open again (prompted_by names what reopened it). Deliberate: nothing is ever settled automatically. Inside a

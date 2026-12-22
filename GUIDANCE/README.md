@@ -26,6 +26,13 @@ Claims about the world keep every existing protection: independence, exposure, s
 
 A theorem about the consequences of modelling premises does not show that the premises hold in the world. A model's failure to represent a situation does not invalidate a valid theorem. Where a question mixes these concerns, settle each part on its own grounds and leave whatever remains unsettled visibly open. A claim about the world asserted without its grounds is withdrawn wherever it was made. The question stays open, and the application stays conditional, with its premises as hypotheses. If the case bank or independent review is unavailable, such a conclusion stays provisional and exploration continues. The record of a conclusion about the world is kept in the case bank's ledger, with the case entry that cites the declarations it concerns by name and digest.
 
+Record one with `bank_apply(…, conclusion=…, scope=…, evidence=[request ids of draws])`. The server computes its standing, and nobody asserts it. It is `provisional` until both of these hold, and then `concluded`:
+
+- **A draw counts for it:** a completed draw or concluded sealed examination under its commission or one that commission continues, holding no case of the applied case's own family.
+- **A review from another line of work stands:** `review_declaration(…, application=ID)`, by a reader who has read the application, at the declarations' present digests, with none that fails.
+
+A changed declaration, a failing review or a replacement makes it provisional again. `bank_applications` shows the standing and what is missing. The server checks that the draws and the review exist and are independent. Whether they engage the claim stays a judgment for people.
+
 ## Equivalences
 
 An equivalence anyone finds or proves is an instruction to consolidate within its established scope. Choose one construction and one name, migrate every supported consumer, delete the duplicates and obsolete bridges, and rebuild affected dependents. The investigator can carry out the migration directly or assign it to the [Lexicographer](../.claude/agents/cascade-lexicographer.md). The lead integrates it. [Composing mathematics](PHASE_A.md#composing-mathematics) says how to read an equivalence's scope.

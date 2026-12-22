@@ -345,7 +345,7 @@ def apply_(body):
     decls = body.get("declarations")
     if not isinstance(decls, list) or not all(isinstance(d, dict) for d in decls):
         raise Bad('declarations: a list of {"declaration": …, "premises": […]}')
-    params = {k: body[k] for k in ("declarations", "relation", "outstanding", "conclusion", "replaces")
+    params = {k: body[k] for k in ("declarations", "relation", "outstanding", "conclusion", "scope", "evidence", "replaces")
               if body.get(k) is not None} | {"case_id": cid, "commission": com, "participant_id": part}
 
     def run():
@@ -359,7 +359,7 @@ def apply_(body):
             if got.get("status") == "identity" and got["now"]["statement"] == "same":
                 digests[d["declaration"]] = got["now"]["digests"]
         return AP.record(WD, cid, refs, part, com, digests=digests, request_id=body.get("request_id"),
-                         **{k: params[k] for k in ("relation", "outstanding", "conclusion", "replaces") if k in params})
+                         **{k: params[k] for k in ("relation", "outstanding", "conclusion", "scope", "evidence", "replaces") if k in params})
     return idempotent("application", body.get("request_id", ""), params, run)
 
 
@@ -372,6 +372,12 @@ def applications(body):
     return AP.read(WD, name(body, "commission"), name(body, "participant_id"), purpose=body.get("purpose"),
                    declaration=claim_ref(d, "declaration", True), case_id=body.get("case_id"), count_only=count,
                    limit=body.get("limit", 10))
+
+
+def application(body):
+    if AP is None:
+        raise Bad("application: this bank runs a CascadeLab without applications (needs 1.20.0)")
+    return AP.cited(WD, text(body, "application_id", 80), name(body, "commission"), name(body, "participant_id"))
 
 
 def cites():
@@ -669,7 +675,7 @@ class Handler(BaseHTTPRequestHandler):
                   "/retrieve": lambda: retrieve(b), "/provenance": lambda: provenance(b),
                   "/checkpoint": lambda: {"head": W.head(W._ledger(WD))},
                   "/seal": lambda: seal(b), "/answers": lambda: answers(b), "/unseal": lambda: unseal(b),
-                  "/apply": lambda: apply_(b), "/applications": lambda: applications(b), "/cites": cites,
+                  "/apply": lambda: apply_(b), "/applications": lambda: applications(b), "/application": lambda: application(b), "/cites": cites,
                   "/amend": lambda: amend(b), "/find": lambda: find(b),
                   "/catalogue": lambda: catalogue(b), "/casebook": lambda: casebook(b), "/survey": lambda: survey(b)}
         if self.path in routes:

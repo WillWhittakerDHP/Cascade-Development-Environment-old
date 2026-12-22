@@ -58,6 +58,10 @@ on:
       - 'CascadeServer/tests/named_population_test.py'
       - 'CascadeServer/tests/editions_route_test.py'
       - 'CascadeServer/tests/atlas_test.py'
+      - 'CascadeServer/tests/conclusions_test.py'
+      - 'CascadeServer/gateway/cascade_gateway/reviews.py'
+      - 'CascadeServer/bank/cascade_bank_service.py'
+      - 'CascadeLab/cascadelab/bank/**'
       - 'CascadeServer/tests/library_service_test.py'
       - 'CascadeMemory/consolidation/resolver.py'
       - 'CascadeMemory/consolidation/views.*'
@@ -114,6 +118,8 @@ jobs:
         run: '"$RUNNER_TEMP/gw/bin/python" CascadeServer/tests/cited_test.py'
       - name: Freezing the cards and lifting the freeze (every write tool by name, what goes on, deploy step 74)
         run: '"$RUNNER_TEMP/gw/bin/python" CascadeServer/tests/freeze_test.py'
+      - name: Conclusions about the world stand only with a qualifying draw and an independent review
+        run: '"$RUNNER_TEMP/gw/bin/python" CascadeServer/tests/conclusions_test.py'
       - name: The Atlas over the cards and over the corpus
         run: |
           "$RUNNER_TEMP/gw/bin/python" CascadeServer/tests/atlas_test.py
