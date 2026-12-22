@@ -815,6 +815,24 @@ class PlanCheckTest(unittest.TestCase):
         self.assertEqual(doc["verdict"], "clean", doc)
         self.assertEqual(doc["edits"], 0)
 
+    def test_8_names_lean_makes_from_the_module(self):
+        # a hygienic child holds its module, which moves; a suffix naming the module root goes when the instance's
+        # type names something under the new root (Lean, `mkBaseNameWithSuffix`), and stays, renamed, when not
+        hyg = "Form.X.match_on_same_ctor._@.{}.7._hygCtx._hyg.3"
+        found = [row("Form.X", "Form.Basic", kind="inductive"), row(hyg.format("Form.Basic"), "Form.Basic", "generated", "Form.X"),
+                 row("Ops.N", "Ops.Basic", kind="inductive"), row("Form.instAddN_form", "Form.Basic", kind="instance", tc=["Ops.N"]),
+                 row("Form.instAddNat_form", "Form.Basic", kind="instance", tc=["Nat"])]
+        plan = {"namespaces": {"Form": "Cascade.Form", "Ops": "Cascade.Ops"},
+                "module_prefixes": {"Form": "Cascade.Form", "Ops": "Cascade.Ops"}}
+        doc = relocate.plan_check(found, plan)
+        self.assertEqual(doc["verdict"], "clean", doc)
+        new = relocate.Expansion(found, relocate.plan_map(plan)).new
+        self.assertEqual(new[hyg.format("Form.Basic")], "Cascade." + hyg.format("Cascade.Form.Basic"))
+        self.assertEqual(new["Form.instAddN_form"], "Cascade.Form.instAddN")
+        self.assertEqual(new["Form.instAddNat_form"], "Cascade.Form.instAddNat_cascade")
+        stray = relocate.plan_check(found, dict(plan, declarations={hyg.format("Form.Basic"): "Cascade.Form.stray"}))
+        self.assertEqual(stray["verdict"], "refused")
+
     def test_8_ill_formed_plans(self):
         bad = {"declarations": {"Form.X": "Cascade.Form.Y", "Form.f": "Cascade.Organization.Y", "Form.gone": "Z"},
                "namespaces": {"Nothing": "Cascade.Nothing"}}
