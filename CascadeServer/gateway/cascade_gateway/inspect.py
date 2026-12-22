@@ -1922,7 +1922,8 @@ def loogle_corpus_state(ident, bname):
     current = bool(wanted) and wanted.get("key") == cur["key"]
     out["index"] = {"key": cur["key"], "source_revision": meta.get("source_revision"), "built_at": meta.get("built_at"),
                     "modules_indexed": meta.get("modules_indexed"), "left_out": meta.get("left_out"),
-                    "bytes": (meta.get("bytes") or {}).get("index"), "current": current}
+                    "bytes": (meta.get("bytes") or {}).get("index"), "memory_peak": meta.get("memory_peak"),
+                    "current": current}
     if not current:
         out["index"]["newer_commit"] = (wanted or {}).get("source_revision")
         out["index"]["why"] = "the corpus or the tools that index it changed since; " + ED.refresh_state()

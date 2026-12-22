@@ -287,7 +287,8 @@ def corpus(current=True, files=True, build=None, wanted=CKEY, failed=False):
         (d / "lib").mkdir(parents=True)
         (d / "index.json").write_text(json.dumps({"foundation_build": build or CIDENT["build_id"],
                                                   "source_revision": "e" * 40, "modules_indexed": 1031,
-                                                  "left_out": [], "bytes": {"index": 420145392}, "built_at": "t"}))
+                                                  "left_out": [], "bytes": {"index": 420145392}, "built_at": "t",
+                                                  "memory_peak": {"bytes": 11059200000, "of": "the Loogle indexing process alone"}}))
         if files:
             (d / "CascadeLoogle.loogle-index").write_bytes(b"x")
 
@@ -310,8 +311,9 @@ check(cst()["state"] == "unavailable" and "other-build" in cst()["reason"], "cor
 corpus()
 c = cst()
 check(c["state"] == "available" and c["index_key"] == CKEY and c["covers_cascade"] is True
-      and c["index"]["current"] is True and c["index"]["modules_indexed"] == 1031 and "Cascade" in c["corpus"],
-      "corpus: available, labelled as covering Cascade, current", c)
+      and c["index"]["current"] is True and c["index"]["modules_indexed"] == 1031 and "Cascade" in c["corpus"]
+      and c["index"]["memory_peak"]["bytes"] == 11059200000,
+      "corpus: available, labelled as covering Cascade, current, with the index build's memory peak (#518)", c)
 corpus(wanted=CKEY.replace("c" * 12, "d" * 12))
 c = cst()
 check(c["state"] == "available" and c["index"]["current"] is False and c["index"]["newer_commit"] == "f" * 40,
