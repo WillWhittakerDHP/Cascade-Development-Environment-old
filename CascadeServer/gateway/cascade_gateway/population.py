@@ -13,13 +13,13 @@ gateway passes the directory and the active build, and the local comparison scri
 traced without its foundation tier (`--no-foundation`, the server's form) is completed with the adopted build's own
 structural records, which the caller passes in.
 
-Interface (for CE-39, which adds named workspaces and revisions and the other modes):
+Interface:
 
     population=None       the current population when it is served, else the adopted build (and, for pattern and
                           related, the experimental index), with the reason in `population`
     population="current"  the current population, or a refusal saying why it is not served
     population="adopted"  the adopted build and the experimental index (the behaviour before CE-38)
-    anything else         refused: named workspaces and revisions are CE-39's
+    population="workspace:<name>", "revision:<commit>"      what named.py has made ready for this call
 
 Every answer carries `population`: its name, what it holds, revision, tree root, foundation build, dump digest,
 generation time, `current` (whether it is the one current population for the active build), and coverage limits
@@ -31,6 +31,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import time
 from pathlib import Path
 
@@ -39,6 +40,8 @@ from .sweep import own
 
 SCHEMA = "CASCADE-POPULATION-1"
 NAMES = ("current", "adopted")
+NAMED = re.compile(r"workspace:[A-Za-z0-9._-]{1,120}|revision:[0-9a-f]{7,40}")
+KEPT = 4                                           # populations held in memory at once
 LEFT_OUT_SHOWN = 12
 _CACHE: dict = {}
 
@@ -50,9 +53,8 @@ def default_dir(edition: Path | None) -> Path:
 
 
 def check_name(population):
-    if population is not None and population not in NAMES:
-        raise ValueError(f"population is \"current\" or \"adopted\" (or omitted); {population!r} is not served. "
-                         "Named workspaces and revisions are not populations of these modes yet")
+    if population is not None and population not in NAMES and not NAMED.fullmatch(population):
+        raise ValueError(f"population is \"current\", \"adopted\", \"workspace:<name>\" or \"revision:<commit>\" (or omitted), not {population!r}")
     return population
 
 
@@ -107,7 +109,7 @@ class Population:
         m, cov = self.meta, self.meta.get("coverage") or {}
         # what did not compile first; controls and declared history are deliberate and mostly a count
         left = sorted(cov.get("left_out") or [], key=lambda r: (not r.get("first_error"), r.get("file") or ""))
-        return {"name": "current", "state": "served", "current": current, **({"why": why} if why else {}),
+        return {"name": m.get("population") or "current", "state": "served", "current": current, **({"why": why} if why else {}),
                 "describes": m.get("describes"), "tree_root": m.get("tree_root"), "revision": m.get("revision"),
                 "foundation": m.get("foundation"), "generated_at": m.get("generated_at"),
                 "dump": (m.get("dump") or {}).get("index_sha256"),
@@ -157,7 +159,9 @@ def load(path: Path):
         r["population"] = True
         recs.append(((corpus, r["name"]), r["stree"], r))
     pop = Population(path, meta, recs, others)
-    _CACHE.clear()                                  # one edition in memory at a time
+    _CACHE.pop(str(path), None)
+    while len(_CACHE) >= KEPT:
+        _CACHE.pop(next(iter(_CACHE)))
     _CACHE[str(path)] = (key, pop)
     return pop, None
 

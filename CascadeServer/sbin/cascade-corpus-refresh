@@ -59,6 +59,9 @@ def now(t=None):
     return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(t))
 
 
+KEPT_READINGS = 150
+
+
 def log(*a):
     print("[corpus-refresh]", *a, flush=True)
 
@@ -106,6 +109,8 @@ def keys(rev, build, loogle_commit):
 
     def digest(rows):
         return hashlib.sha256("\n".join(f"{b} {p}" for p, b in sorted(rows)).encode()).hexdigest()[:12]
+    if build is None:                     # what the Lean of a revision is, whatever reads it: gateway/sync.py compares it
+        return digest([(p, b) for p, b in rows if p.endswith(".lean") and not p.startswith(TOOLS) and p.startswith("CascadeMemory/")])
     edition = [(p, b) for p, b in rows if not p.startswith(UNREAD) and not (p.startswith(TOOLS) and p.endswith(".md"))]
     lean = [(p, b) for p, b in rows if p in LOOGLE_TOOLS or p.endswith(".lean") and not p.startswith(TOOLS)
             and p.startswith("CascadeMemory/")]
@@ -218,6 +223,31 @@ def serve_edition(key, keep):
     prune_tools()
 
 
+def keep_reading(rev, build):
+    """Keep what a comparison needs of this revision when its edition is dropped: a workspace pinned here is brought up
+    to a later corpus from it (CascadeMemory/consolidation/sync.py). About 10 MB each; the latest KEPT_READINGS stay."""
+    src, home = CORPUS / "current/comparison", CORPUS / "readings"
+    edition = served_edition()                 # one for each edition: a later head with the same corpus and tools has it
+    if not (src / "reading.json.gz").is_file() or any((read(p) or {}).get("edition") == edition for p in home.glob("*/READING.json")):
+        return
+    rev = (read(CORPUS / "current/EDITION.json") or {}).get("revision") or rev
+    home.mkdir(exist_ok=True)
+    tmp = home / (rev + ".tmp")
+    shutil.rmtree(tmp, ignore_errors=True)
+    tmp.mkdir()
+    for n in ("reading.json.gz", "ledger.json.gz"):
+        try:
+            os.link(src / n, tmp / n)
+        except OSError:
+            shutil.copyfile(src / n, tmp / n)
+    write(tmp / "READING.json", {"revision": rev, "edition": edition, "lean": keys(rev, None, None), "foundation_build": build, "at": now()})
+    tmp.chmod(0o755)
+    os.replace(tmp, home / rev)
+    old = sorted((d for d in home.iterdir() if (d / "READING.json").is_file()), key=lambda d: (read(d / "READING.json") or {}).get("at", ""))
+    for d in old[:-KEPT_READINGS]:
+        shutil.rmtree(d, ignore_errors=True)
+
+
 def serve_loogle(key):
     meta = read(LCORPUS / key / "index.json") or {}
     before = (read(LCORPUS / "current.json") or {}).get("key")
@@ -281,6 +311,7 @@ def refresh(force=False):
         and (LCORPUS / want["loogle"] / "CascadeLoogle.loogle-index").is_file())
     if have_edition:
         serve_edition(want["edition"], cfg["keep_editions"])
+        keep_reading(rev, build)
     if have_loogle and "loogle" in want:
         serve_loogle(want["loogle"])
     if have_edition and have_loogle:
@@ -302,6 +333,13 @@ def refresh(force=False):
     for d in (out, lout):
         shutil.rmtree(d, ignore_errors=True)
     export(rev, work)
+    # the reading served now, copied to where the job may read it: the new one is compared with it
+    previous = work / "previous"
+    shutil.rmtree(previous, ignore_errors=True)
+    if (CORPUS / "current/comparison").is_dir():
+        shutil.copytree(CORPUS / "current/comparison", previous)
+    else:
+        previous = None
     own(work)
     jobs = min(cfg["jobs_max"], max(1, (os.cpu_count() or 4) // 4))
     tools = work / "src/CascadeMemory/consolidation"
@@ -329,12 +367,14 @@ def refresh(force=False):
     try:
         if not have_edition:
             err = attempt("edition", [tools / "refresh.py", "build", "--out", out, "--source-revision", rev,
-                                      "--foundation-build", build, "-j", jobs], lambda: (out / "EDITION.json").is_file())
+                                      "--foundation-build", build, "-j", jobs,
+                                      *(["--previous", previous] if previous else [])], lambda: (out / "EDITION.json").is_file())
             if err:
                 errors["edition"] = err
             else:
                 install(out, CORPUS / "editions" / want["edition"])
                 serve_edition(want["edition"], cfg["keep_editions"])
+                keep_reading(rev, build)
         if not have_loogle:
             t0 = time.time()
             err = attempt("loogle", [tools / "loogle_corpus.py", "build", "--out", lout, "--loogle", staged["bin"],
@@ -355,7 +395,7 @@ def refresh(force=False):
         end("failed", error=f"interrupted: {type(e).__name__}: {e}"[:600], failed_at=0)     # tried again next time
         raise
     finally:
-        for d in (out, lout, work / "src"):
+        for d in (out, lout, work / "src", work / "previous"):
             shutil.rmtree(d, ignore_errors=True)
     if errors:
         return end("failed", failed=sorted(errors), error="\n".join(errors.values())[:3000], failed_at=time.time())
@@ -401,8 +441,10 @@ def pinned(cfg):
         work = LCORPUS / "build-pinned"
         if not work.is_dir():
             (work / "tree").mkdir(parents=True)
-            if (LCORPUS / "build/tree").is_dir():
-                subprocess.run(["cp", "-a", "--reflink=auto", str(LCORPUS / "build/tree/."), str(work / "tree")], check=True)
+            with open(LOCK, "w") as fh:                                     # not while a refresh is writing it
+                fcntl.flock(fh, fcntl.LOCK_EX)
+                if (LCORPUS / "build/tree").is_dir():
+                    subprocess.run(["cp", "-a", "--reflink=auto", str(LCORPUS / "build/tree/."), str(work / "tree")], check=True)
         out = work / "edition"
         shutil.rmtree(out, ignore_errors=True)
         try:
@@ -439,9 +481,18 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--force", action="store_true", help="try again inputs whose last run failed")
     ap.add_argument("--status", action="store_true")
+    ap.add_argument("--pinned", action="store_true", help="only the editions of revisions Phase C commissions work on")
     a = ap.parse_args()
     if a.status:
         print(json.dumps(status(), indent=1))
+        return 0
+    if a.pinned:                                    # its own unit and lock: looking at main never waits for one
+        with open(f"{LOCK}.pinned", "w") as fh:
+            try:
+                fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except OSError:
+                return 0
+            pinned(read(SRC / "CascadeServer/config/corpus.json"))
         return 0
     with open(LOCK, "w") as fh:
         try:
@@ -451,14 +502,15 @@ def main():
             return 0
         try:
             res = refresh(a.force)
-            if res["state"] == "ok":
-                pinned(read(SRC / "CascadeServer/config/corpus.json"))
         except (RuntimeError, subprocess.CalledProcessError, OSError, KeyError, TypeError) as e:
             detail = (getattr(e, "stderr", None) or str(e))[-600:]
             write(CORPUS / "refresh.json", {"state": "failed", "ended_at": now(), "stage": "setup",
                                             "error": f"{type(e).__name__}: {detail}", "failed_at": 0})
             log("failed:", detail)
             return 1
+    if res["state"] == "ok" and (read(PINS) or read(CORPUS / "pinned.json")):
+        subprocess.run([sys.executable, "-IB", __file__, "--pinned"] if ENV.get("CASCADE_CORPUS_TEST_LOCAL") else
+                       ["systemctl", "start", "--no-block", "cascade-corpus-pinned.service"], check=True)
     return 0 if res["state"] in ("ok", "deferred") else 1
 
 

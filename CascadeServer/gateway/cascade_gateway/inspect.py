@@ -751,10 +751,10 @@ def choose_population(population, bname, ident, explicit_build=False):
         return None, adopted
     if explicit_build and population is None:
         return None, {**adopted, "why": "a build was named, so its own index was searched"}
-    pop, label = PO.state(population_dir(), ident["build_id"], ED.stamp(ident["build_id"]))
+    pop, label = _population(population, ident)
     if pop is None:
-        if population == "current":
-            raise C.GatewayError(f"population current: {label['why']}")
+        if population is not None:
+            raise C.GatewayError(f"population {population}: {label['why']}")
         return None, {**adopted, "current_population": label}
     label["coverage"] = {k: v for k, v in label["coverage"].items() if k != "left_out"}
     return pop, label
@@ -974,6 +974,17 @@ def warm_population():
         pop.index(() if pop.has_foundation() else idx._struct_recs or ())
 
 
+def _population(population, ident):
+    """The current population's (Population | None, label), or a named one's, which named.py has made ready."""
+    if population in (None, "current"):
+        return PO.state(population_dir(), ident["build_id"], ED.stamp(ident["build_id"]))
+    from . import named as NP
+    name, d, stamp = NP.AT.get() or (None, None, None)
+    if name != population:
+        return None, {"why": "not ready; search_theorems makes it"}
+    return PO.state(d, ident["build_id"], stamp)
+
+
 def population_dir():
     return PO.default_dir(ED.served()[0])
 
@@ -994,11 +1005,11 @@ def search_structure(query, bname, ident, limit, match, experimental=True, popul
         if explicit_build and population is None:
             label = {"name": "adopted", "why": "a build was named, so its own index was searched"}
         else:
-            pop, label = PO.state(population_dir(), ident["build_id"], ED.stamp(ident["build_id"]))
+            pop, label = _population(population, ident)
             if pop is not None:
                 return search_population(q, pop, idx, state, bname, ident, limit, match, label)
-            if population == "current":
-                raise C.GatewayError(f"population current: {label['why']}")
+            if population is not None:
+                raise C.GatewayError(f"population {population}: {label['why']}")
             label = {"name": "adopted", "current_population": label}
         res = search_structure(q, bname, ident, limit, match, experimental, "adopted")
         res["population"] = {**label, **res["population"]}
@@ -1394,7 +1405,11 @@ def pinned_lean_inputs(rel, source):
         def read(path):
             experimental_path(path)
             return pinned_blob(git, commit, path, url.removesuffix(rel) + path)
-    # Use the same import parser and nearest-directory resolution as the compiler.
+    return url, import_closure(rel, paths, read)
+
+
+def import_closure(rel, paths, read):
+    """A file and what it imports among `paths`, as {path: text}: the compiler's own parser and nearest-directory rule."""
     spec = importlib.util.spec_from_file_location("research_lean", C.REPO_SNAPSHOT / "scripts/research-lean.py")
     runner = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(runner)
@@ -1412,7 +1427,7 @@ def pinned_lean_inputs(rel, source):
             dep = runner.local_import(None, path, name, paths)
             if dep:
                 pending.append(dep)
-    return url, sources
+    return sources
 
 
 # The MCP transport can time out before a historical import closure finishes compiling.

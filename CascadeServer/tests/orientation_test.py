@@ -26,7 +26,7 @@ os.environ.update(CASCADE_ROOT=str(T), CASCADE_GW_STATE=str(T / "state/gateway")
                   CASCADE_RESEARCH_EDITIONS_RUN=str(T / "edition"), CASCADE_SHAPE_LEADS="0")
 (T / "state/gateway").mkdir(parents=True)
 sys.path[:0] = [str(HERE.parent / "gateway"), str(REPO / "CascadeMemory/consolidation")]
-from cascade_gateway import app as A, core as C, edition as ED, facts as F, inspect as I, orientation as OR, reviews as RV  # noqa: E402
+from cascade_gateway import app as A, core as C, edition as ED, facts as F, inspect as I, orientation as OR, research as R, reviews as RV  # noqa: E402
 import views  # noqa: E402
 
 passed = failed = 0
@@ -54,7 +54,7 @@ LEADS = [lead("import", "Pan imports Stove", [], "i1"), lead("family", "pot = ke
          lead("names", "pot, kettle", ["Cascade.Pan.Pot"], "n1"), lead("family", "heats = warms", ["Cascade.Stove.heats"], "f2", area="Stove")]
 
 
-def serve(key, rows, wanted=None, leads=LEADS):
+def serve(key, rows, wanted=None, leads=LEADS, since=None):
     """Publish an edition of these rows and point `current` at it, as the refresh does."""
     d = T / "corpus/editions" / key
     (d / "facts").mkdir(parents=True)
@@ -66,6 +66,10 @@ def serve(key, rows, wanted=None, leads=LEADS):
     views.build(d / "facts", d / "views", log=lambda *_: None)
     (d / "leads").mkdir()
     (d / "leads/leads.json").write_text(json.dumps({"leads": leads}))
+    if since:
+        (d / "comparison").mkdir()
+        (d / "comparison/since.json").write_text(json.dumps(since))
+        (d / "comparison/edition.json").write_text(json.dumps(dict(since, key=since["key"] + "e", questions=[], edition="1.0.0", revision=f"rev-{key}")))
     (d / "EDITION.json").write_text(json.dumps({"schema": ED.SCHEMA, "revision": f"rev-{key}", "foundation_build": "B",
                                                 "built_at": "2026-12-22T00:00:00Z"}))
     (T / "corpus/wanted.json").write_text(json.dumps({"key": key}))
@@ -234,6 +238,76 @@ async def main():
     await call("first_reading", declaration="Cascade.Pan.holds", participant_id=j, **who)
     ok("opening_leads" not in await call("lab_status", participant_id=j, **who), "nor does anyone during a first reading")
     ok("REFUSED" in str(await call("opening_leads", participant_id="architect-99", **who)), "an id nobody issued is refused")
+
+    # residual questions: raised by the served edition's comparison, kept until settled, sent once (CE-39.11, .14)
+    eng = {"commission": "CE-90"}
+    r = await call("commission_open", commission="CE-90", title="engineering", text="Repairs.")
+    ok(not isinstance(r, str), "an engineering commission", r)
+
+    def question(key, asks, kind, *names, evidence=None):
+        return {"key": key * 16, "asks": asks, "kind": kind, "what": f"{kind} here.", "declarations": list(names), "count": len(names),
+                "modules": ["M"], "evidence": evidence or {}, "successors": [], "evidence_digest": key * 16}
+
+    def compared(key, *questions):
+        return {"key": key, "execution": {"status": "completed"}, "inputs": {"a": {"revision": "r1"}, "b": {"revision": "r2"}},
+                "classes": {"M0": 10, "M1": 2, "M2": 0, "M3": 1}, "additions": 3, "coverage": {"unresolved": len(questions)},
+                "refused": [], "questions": list(questions)}
+    pot, kettle, stove = (question("a", "Lexicographer", "migration_evidence_missing", "Cascade.Pan.holds"),
+                          question("b", "Formalizer", "recovery_chain_broken", "Cascade.Pan.full"),
+                          question("c", "Migration Assistant", "build_failed", "Cascade.Stove.heats", "Cascade.Stove.warms"))
+    serve("six", changed, since=compared("cmp1", pot, kettle, stove))
+    ka, kb, kc = ("Q-" + c * 16 for c in "abc")
+    for tool in ("commission_status", "lab_status"):
+        q = (await call(tool, participant_id="lead", **eng)).get("questions") or {}
+        ok(q.get("unsettled") == 3 and any("lexicographer" in x and "Cascade.Pan.holds" in x for x in q["questions"]), f"{tool} shows what is unsettled", q)
+        ok("questions" not in await call(tool, participant_id="lead", **who), f"{tool}: main's questions are not a mathematical commission's")
+    ok("questions" not in await call("lab_status", participant_id=critic, **eng), "nor a specialist's")
+    b = await A.session_brief("CE-90")
+    ok(b["packet"]["key"] == ka and b["packet"]["dispatch"]["issue"]["purpose"] == ka and "predecessor_open" not in b, "what the session hook injects", b)
+    r = await call("commission_open", commission="CE-91", title="engineering", text="More.", continues="CE-90")
+    b = await A.session_brief("CE-91")
+    ok(b.get("predecessor_open") == "CE-90" and "quiet" not in b, "with the predecessor nobody stopped", b)
+    heard, A.U.last_calls = A.U.last_calls, lambda: {}
+    b = await A.session_brief("CE-91")
+    A.U.last_calls = heard
+    ok(b["quiet"]["commissions"] == [R.canonical(who["commission"])], "and an open commission nobody has worked in for a day", b)
+    ok("questions" not in await A.session_brief(who["commission"]), "and nothing of it to a mathematical commission")
+    p = await call("residual_questions", key=ka, **eng)
+    ok(p["dispatch"]["issue"]["role"] == "lexicographer" and "Stated" in p["declarations"][0]["now"] and ka in p["dispatch"]["tell_it"], "one with its evidence and its brief", p)
+    ok("REFUSED" in str(await call("residual_questions", key=ka, **who)), "outside the view there is no such question")
+    issue_q = lambda role, key, **kw: call("participant_issue", role=role, purpose=f"Question {key}", **{**eng, **kw})  # noqa: E731
+    ok("asks for the lexicographer" in str(await issue_q("critic", ka)), "the wrong specialist is refused")
+    one = (await issue_q("lexicographer", ka))["participant_id"]
+    ok("already sent" in str(await issue_q("lexicographer", ka)), "and a second one")
+    q = (await call("lab_status", **eng))["questions"]
+    ok(q["awaiting_a_specialist"] == 2 and q["unsettled"] == 3, "sent, it stays visible and is not offered again", q)
+    back = lambda who_, text, **kw: call("return_file", participant_id=who_, report_request_id="report-" + who_, text=text, **{**eng, **kw})  # noqa: E731
+    r = await back(one, "It is a renaming.\n\n**Response:** deterministic remedy\nDisposition: settled\nRemedy: Record the rename in the ledger.\nDiscovery: two more like it")
+    ok(r["residual_question"]["disposition"] == "settled" and r["residual_question"]["recorded"]["response"] == "deterministic remedy", "the return's labels are recorded", r)
+    form = (await issue_q("formalizer", kb))["participant_id"]
+    r = await back(form, "Not mine.\nRefer: critic")
+    ok(r["residual_question"]["asks"] == "critic", "a referral hands it on", r)
+    crit = (await issue_q("critic", kb))["participant_id"]
+    r = await back(crit, "Response: judgment-dependent\nRefer: formalizer")
+    ok(r["residual_question"] == {"question": kb, "state": "answered", "recorded": {"response": "judgment-dependent", "refer": "formalizer"},
+                                  "disposition": "open"}, "but never back, and a judgment settles nothing by itself", r)
+    mig = (await issue_q("migration-assistant", kc))["participant_id"]
+    r = await back(mig, "I looked. It is fine.")
+    ok("unknown" in r["residual_question"]["recorded"] and r["residual_question"]["disposition"] == "open", "missing labels are unknown", r)
+    again = [question("d", "Lexicographer", "migration_evidence_missing", "Cascade.Pan.Pot"), question("e", "Migration Assistant", "build_failed", "Cascade.Stove.heats")]
+    serve("seven", changed, since=compared("cmp2", pot, *again))
+    q = await call("residual_questions", **eng)
+    ok([ka in str(q), kb in str(q), kc in str(q), "Q-" + "e" * 16 in str(q)] == [False, True, False, True],
+       "a settled one is not raised again on the same evidence; other evidence supersedes", q)
+    lex2 = (await issue_q("lexicographer", "Q-" + "d" * 16))["participant_id"]
+    await back(lex2, "Response: deterministic remedy\nDisposition: settled\nRemedy: record the rename in the ledger")
+    r = await call("residual_questions", report=True, **eng)
+    ok(r["operations_suggested"] == [{"obstruction": "migration_evidence_missing", "remedy": "record the rename in the ledger", "questions": [ka, "Q-" + "d" * 16]}],
+       "a remedy that settled two is suggested as an operation", r)
+    e = r["since_the_last_edition"]
+    ok(e["edition"] == "1.0.0" and e["revision"] == "rev-seven" and e["classes"]["M3"] == 1, "the corpus against the last edition, stamped with both", e)
+    ok(r["questions"]["all"] == 5 and r["questions"]["disposition"] == {"open": 2, "settled": 2, "superseded": 1} and len(r["judgments"]) == 1 and len(r["discoveries"]) == 1
+       and r["by_application"]["integration"]["settled_mechanically"] == 26, "a judgment is not, and every question is counted once", r["questions"])
 
 
 asyncio.run(main())

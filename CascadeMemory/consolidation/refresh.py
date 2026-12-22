@@ -59,6 +59,7 @@ STAGES = {
     "views": (["views.py"], ["views.json"], ["facts"]),
     "leads": (["leads.py", "integrity.py", "/CascadeServer/research/commission_labels.py"],
               ["integrity.json", "/ci/commission-labels.json"], ["dump", "index", "facts", "resolver"]),
+    "comparison": (["assess.py", "compare.py"], ["integrity.json", "settings.json", "ledger"], ["dump"]),
 }
 
 
@@ -146,7 +147,8 @@ def not_the_sources(status):
     return bad
 
 
-def build(out, revision, jobs=3, foundation_build=None, log=lambda *a: print(*a, flush=True), stop_after=None):
+def build(out, revision, jobs=3, foundation_build=None, log=lambda *a: print(*a, flush=True), stop_after=None,
+          previous=None):
     out = pathlib.Path(out).resolve()
     if (out / "EDITION.json").exists():
         raise SystemExit(f"{out} already holds an edition; build into a new directory")
@@ -160,18 +162,25 @@ def build(out, revision, jobs=3, foundation_build=None, log=lambda *a: print(*a,
     facts_dir, views_dir = DATA / "facts", DATA / "views"
     resolver = DATA / "resolver" / "resolver.json"
     leads = DATA / "leads" / "leads.json"
+    comparison = DATA / "comparison"
     judgment = DATA / "refresh" / "judgment.json"
     account = DATA / "account"
     results = {"tree": [tree.OUT / "BUILD.json"], "dump": [DATA / "dump" / "INDEX.json"],
                "families": [DATA / "families" / "families.json"],
                "residuals": [account / "residuals.json", account / "mapping.json", account / "withdrawals.json"], "index": [index_tmp],
                "population": [pop_dir / "structure.jsonl", pop_dir / "POPULATION.json"],
-               "facts": [facts_dir / n for n in FACTS], "resolver": [resolver], "views": [views_dir], "leads": [leads]}
+               "facts": [facts_dir / n for n in FACTS], "resolver": [resolver], "views": [views_dir], "leads": [leads],
+               "comparison": [comparison]}
 
     def build_index():
         shutil.rmtree(index_tmp, ignore_errors=True)
         run("index.py", "build", "--source-revision", revision, "--out", index_tmp, log=log)
         run("index.py", "check", "--index", index_tmp, log=log)
+
+    def compare():
+        shutil.rmtree(comparison, ignore_errors=True)
+        run("assess.py", "published", "--dump", DATA / "dump", "--out", comparison, "--revision", revision,
+            *(["--previous", previous] if previous else []), log=log)
 
     def residuals():
         seed_judgment(tree.INDEX, judgment)
@@ -187,7 +196,8 @@ def build(out, revision, jobs=3, foundation_build=None, log=lambda *a: print(*a,
             "resolver": lambda: run("resolver.py", "build", "--facts", facts_dir, "--out", resolver, log=log),
             "views": lambda: run("views.py", "build", "--facts", facts_dir, "--out", views_dir, log=log),
             "leads": lambda: run("leads.py", "build", "--index", index_tmp, "--facts", facts_dir, "--resolver", resolver,
-                                 "--out", leads, log=log)}
+                                 "--out", leads, log=log),
+            "comparison": compare}
     stages, outputs = {}, {}
     began = time.time()
     for stage, (_, _, reads) in STAGES.items():
@@ -195,7 +205,7 @@ def build(out, revision, jobs=3, foundation_build=None, log=lambda *a: print(*a,
         by = made_by(stage)
         inputs = {r: outputs[r] for r in reads}
         # the index and the population name the revision they were made at, so a new revision writes them again
-        named = {"revision": revision} if stage in ("index", "population") else {}
+        named = {"revision": revision} if stage in ("index", "population", "comparison") else {}
         want = tree.digest_obj([by, inputs, named])
         old = memo.get(stage) or {}
         reuse = (stage not in ("tree", "dump")              # these two decide file by file what to redo
@@ -232,6 +242,7 @@ def build(out, revision, jobs=3, foundation_build=None, log=lambda *a: print(*a,
     shutil.copytree(views_dir, out / "views")
     (out / "leads").mkdir()
     shutil.copyfile(leads, out / "leads" / "leads.json")
+    shutil.copytree(comparison, out / "comparison")
     # what a finished check needs to look its declarations up here (`existing.py compiled`): the code that made the
     # digests, and the compiled reader, whose key the server uses to keep one copy for all editions
     reader = out / "reader" / TOOLS
@@ -266,6 +277,7 @@ def main(argv=None):
     b = sub.add_parser("build")
     b.add_argument("--out", required=True)
     b.add_argument("--source-revision", required=True, help="the full commit the sources are at")
+    b.add_argument("--previous", help="the comparison/ of the edition served now, to compare this one with")
     b.add_argument("--foundation-build", help="the server's name of the foundation build")
     b.add_argument("-j", type=int, default=3)
     b.add_argument("--stop-after", choices=list(STAGES), help="stop after this stage, writing no edition")
@@ -276,7 +288,7 @@ def main(argv=None):
         return 0
     if not re.fullmatch(r"[0-9a-f]{40}", a.source_revision):
         raise SystemExit("--source-revision takes a full 40-character commit")
-    build(a.out, a.source_revision, a.j, a.foundation_build, stop_after=a.stop_after)
+    build(a.out, a.source_revision, a.j, a.foundation_build, stop_after=a.stop_after, previous=a.previous)
     return 0
 
 

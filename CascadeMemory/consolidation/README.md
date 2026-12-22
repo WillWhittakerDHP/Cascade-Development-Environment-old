@@ -356,6 +356,12 @@ Everything else is shown: other changes in meaning, uncited removals, attributes
 
 The server answers one thing for this check, without a token: `POST /status/cited {"names": […]}` returns those names that a record cites, and nothing about which record. Memory cards are not counted.
 
+`assess.py published` makes the comparisons an edition carries: against the edition before it, and of the whole corpus against the adopted release.
+
+### Bringing a workspace up to date (`sync.py`)
+
+`sync.py plan --pin REVISION --target REVISION` reads a workspace's changed files over the kept reading of the revision it began from, composes the ledger between the two, and says which names it can rewrite at the sites Lean itself resolved, and what is left: a declaration both sides changed, a name `main` has since taken, a use of a name now given to something else. `apply --plan ID` makes those edits and has the engine compare the workspace's own declarations before and after; any class but M0 or M1 refuses, except where the plan had already said it could not rewrite. `assess` is the check before a merge, for a workspace. On the server these are `workspace_sync(main=…)`.
+
 ## Population and search interface
 
 The canonical searches read **one current population** (DESIGN §4): the adopted foundation's own modules, every
@@ -586,6 +592,7 @@ checkout without them has the tools and the read-only part above.
 | `account.py`, `ACCOUNT.md`, `RESIDUALS.md`, `mapping.json`, `residuals.json` | The before/after account; every family the finder still reports with where it stands; every deleted declaration with its survivor. |
 | `facts.py`, `Status.lean`, `views.py` | [Facts](#status-over-the-whole-corpus-factspy) about every written declaration, and the [views](#generated-views-viewspy) made from them. |
 | `resolver.py` | [The shared resolver](#the-shared-resolver-resolverpy): what a declaration cited earlier is now. The bank, the Library, the research service and the gateway read its table. |
+| `sync.py` | [Bringing a workspace up to date with `main`](#bringing-a-workspace-up-to-date-syncpy) by name, with a plan first. |
 | `assess.py` | [What a change does to the existing mathematics](#before-a-change-joins-main-assesspy), and whether it may join `main`. |
 | `leads.py` | [Opening leads](#opening-leads-leadspy) for the Architect and the Lexicographer. |
 | `refresh.py` | [One coherent edition](#refresh) of the index, population, facts, resolver and views from one build; what the server serves. |

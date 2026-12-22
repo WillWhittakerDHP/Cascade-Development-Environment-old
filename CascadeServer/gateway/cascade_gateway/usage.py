@@ -112,6 +112,16 @@ def _read(dirpath, since, until):
     return out, first
 
 
+def last_calls(hours=24):
+    """{commission: when it last made a call}, over the last `hours`."""
+    since = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - hours * 3600))
+    out = {}
+    for r in _read(USAGE, since, time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime()))[0]:
+        if r.get("commission"):
+            out[r["commission"]] = max(out.get(r["commission"], ""), r.get("at") or "")
+    return out
+
+
 OPEN_TOOLS = ("research_get", "research_view", "research_grounds", "research_history")
 
 # CE-19: structural instruments, the argument that sets each one's mode, and that argument's default. The defaults

@@ -85,12 +85,13 @@ with tempfile.TemporaryDirectory() as tmp:
     check(p4 is None and "does not match" in why4, "a structure file that does not match its digest is refused")
     p5, why5 = PO.load(write_population(tmp / "schema", schema="OTHER-1"))
     check(p5 is None and "OTHER-1" in why5, "another schema is refused")
-    for bad in ("workspace:foo", "rev:abc", ""):
+    for bad in ("workspace:../foo", "workspace:", "rev:abc", "revision:HEAD", ""):
         try:
             PO.check_name(bad)
             check(False, f"population {bad!r} refused")
         except ValueError:
-            check(True, f"population {bad!r} refused (named workspaces and revisions are CE-39's)")
+            check(True, f"population {bad!r} refused")
+    check(PO.check_name("workspace:foo") and PO.check_name("revision:" + "a" * 40), "a workspace or a revision may be named")
     check(PO.check_name(None) is None and PO.check_name("current") == "current", "None and current accepted")
 
     # --- queries

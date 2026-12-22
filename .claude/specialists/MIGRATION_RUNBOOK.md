@@ -158,7 +158,9 @@ Monthly by timer, and on demand with `ops_backup_drill` (then `ops_status`). Run
 
 ## Routine 6: watching upstream
 
-A weekly scheduled task compares the newest stable Lean release and its Mathlib tag with the toolchains in `VERSIONS.json`. When it finds a newer pair, it carries out Routine 1 steps 1–2 up to the registry PR and reports. It deploys nothing until the registry PR is merged; adding a candidate build is ordinary engineering, not an adoption. Release candidates (`-rc`) are noted but not trialled.
+`scripts/toolchain_watch.py` compares the newest stable Lean release that has a matching Mathlib tag with the toolchains in `VERSIONS.json`. The `toolchain-watch` workflow runs it every week and opens one issue, titled `[toolchain] …`, for each new pair. That issue is the event. A run that could not read a source fails; it never counts as nothing new. A release candidate (`-rc`), and a Lean release Mathlib has not tagged yet, are mentioned and are not events.
+
+The weekly scheduled task looks for an open `[toolchain]` issue and does not search upstream again. When there is one with no registry PR, it carries out Routine 1 steps 1–2 up to the registry PR, links the PR in the issue and reports. It deploys nothing until the registry PR is merged; adding a candidate build is ordinary engineering, not an adoption. Close the issue when the pair is registered or passed over, saying which. Any engineering session can take an open one.
 
 ## Routine 7: reconciling
 

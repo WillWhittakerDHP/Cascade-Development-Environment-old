@@ -61,7 +61,7 @@ jobs:
         # The Lean-dependent tests of these tools run on the research server (they skip here); see the tools' README.
         run: |
           python3 -I -B CascadeMemory/consolidation/index.py check --index-only
-          for test in assess existing leads runtime sources candidate consolidate integrity population compare relocate refresh resolver views; do
+          for test in assess existing leads runtime sources candidate consolidate integrity population compare relocate refresh resolver sync views; do
             python3 -I -B "CascadeMemory/consolidation/tests/${test}_test.py"
           done
   lean:
@@ -147,6 +147,15 @@ jobs:
           export PATH="$(ls -d "$CASCADE_HOME"/runtime-home/toolchains/*/bin):$PATH"
           python3 -I -B CascadeMemory/consolidation/assess.py pair --base "${{ steps.plan.outputs.base }}" \
             --cited-url https://api.cascadelab.dev/status/cited --out "$RUNNER_TEMP/assessment" --summary "$GITHUB_STEP_SUMMARY"
+      - name: Synchronizing a workspace, and the boundary of a check (their tests need Lean)
+        if: steps.plan.outputs.needs == 'true'
+        run: |
+          export CASCADE_HOME="$RUNNER_TEMP/cascade"; . scripts/env.sh
+          export CASCADE_FOUNDATION=$(ls -d "$CASCADE_HOME"/lab-work/foundations/*/NATIVE/LEAN) CASCADE_CONSOLIDATION_PORTABLE=1
+          export PATH="$(ls -d "$CASCADE_HOME"/runtime-home/toolchains/*/bin):$PATH"
+          unset CASCADE_CONSOLIDATION_DATA
+          python3 -B CascadeMemory/consolidation/tests/sync_test.py
+          python3 -B CascadeServer/tests/boundary_test.py
       - name: Keep the reading for the next change
         # main's reading serves every later pull request; a pull request keeps one only when there was none
         if: always() && steps.plan.outputs.needs == 'true' && (github.event_name != 'pull_request' || steps.reading.outputs.cache-matched-key == '')

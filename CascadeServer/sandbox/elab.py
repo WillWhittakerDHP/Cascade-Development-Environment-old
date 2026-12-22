@@ -181,17 +181,122 @@ def leads(edition, stage, modules, target, deadline):
         shutil.rmtree(tmp, ignore_errors=True)
 
 
-def elaborate(targets, files, replay_kernels=(), edition=None):
+NAME = re.compile(r"[^\s\"\\]{1,300}")
+BOUNDARY = """import %(module)s
+import Lean
+open Lean Elab Command
+run_cmd do
+  let env ← getEnv
+  let names : Array Name := #[%(names)s]
+  let uses : Array Name := #[%(uses)s]
+  let imports : Array Name := #[%(imports)s]
+  let plain (c : Name) : Name := (privateToUserName? c).getD c
+  let home (c : Name) : Name := match env.getModuleIdxFor? c with
+    | some i => env.header.moduleNames[i.toNat]!
+    | none => .anonymous
+  let hit (c : Name) : Option Name := uses.find? fun f => f.isPrefixOf (plain c) || f.isPrefixOf (home c)
+  -- what the modules' declarations rest on, statements and proofs, nearest first
+  let mut from_ : Std.HashMap Name Name := {}
+  let mut queue : Array Name := #[]
+  for (c, _) in env.constants.toList do
+    if names.contains (home c) then
+      queue := queue.push c
+      from_ := from_.insert c .anonymous
+  let mut found : Std.HashMap Name (Array Name) := {}
+  let mut i := 0
+  while i < queue.size do
+    let c := queue[i]!
+    i := i + 1
+    if let some f := hit c then
+      unless found.contains f do
+        let mut path := #[c]
+        let mut at_ := from_.getD c .anonymous
+        while at_ != .anonymous do
+          path := path.push at_
+          at_ := from_.getD at_ .anonymous
+        found := found.insert f path.reverse
+      continue
+    if let some info := env.find? c then
+      for d in info.getUsedConstantsAsSet.toList do
+        unless from_.contains d do
+          from_ := from_.insert d c
+          queue := queue.push d
+  -- and, separately, which modules are imported, with the way in
+  let mut came : Std.HashMap Name Name := {}
+  let mut mods : Array Name := names
+  for m in names do came := came.insert m .anonymous
+  let mut ways : Std.HashMap Name (Array Name) := {}
+  i := 0
+  while i < mods.size do
+    let m := mods[i]!
+    i := i + 1
+    if let some f := imports.find? (·.isPrefixOf m) then
+      unless names.contains m do
+        unless ways.contains f do
+          let mut path := #[m]
+          let mut at_ := came.getD m .anonymous
+          while at_ != .anonymous do
+            path := path.push at_
+            at_ := came.getD at_ .anonymous
+          ways := ways.insert f path.reverse
+        continue
+    if let some k := env.getModuleIdx? m then
+      for d in env.header.moduleData[k.toNat]!.imports do
+        unless came.contains d.module do
+          came := came.insert d.module m
+          mods := mods.push d.module
+  let say (h : Std.HashMap Name (Array Name)) := Json.mkObj (h.toList.map fun (k, v) => (k.toString (escape := false), toJson (v.map (·.toString (escape := false)))))
+  logInfo m!"CASCADE_BOUNDARY:{(Json.mkObj [("uses", say found), ("imports", say ways), ("constants_read", toJson queue.size), ("modules_read", toJson mods.size)]).compress}"
+"""
+
+
+def lean_name(text):
+    """A Lean term for the name `text`, whatever its parts are."""
+    out = "Name.anonymous"
+    for part in re.findall(r"«[^»]*»|[^.«»]+", text):
+        out = f"Name.str ({out}) {json.dumps(part.strip('«»'), ensure_ascii=False)}"
+    return f"({out})"
+
+
+def boundary(stage, modules, target, env, limits):
+    """Whether the accepted entry point, with the local files compiled for it, rests on what it was told not to use or
+    imports what it was told not to import: two questions, answered apart, each with a shortest path."""
+    main = Path(target).stem
+    probe = stage / "_CascadeBoundary.lean"
+    lists = {k: ", ".join(lean_name(x) for x in limits[k]) for k in ("uses", "imports")}
+    probe.write_text(BOUNDARY % {"module": main, "names": lean_name(main), **lists})
+    p = rl.run(["lean", "--json", f"--root={stage}", probe], cwd=FOUNDATION,
+               env=env | {"LEAN_PATH": str(stage) + os.pathsep + env["LEAN_PATH"]}, check=False)
+    said = [d["data"].removeprefix("CASCADE_BOUNDARY:") for d in rl.diagnostics(p.stdout + p.stderr)
+            if str(d.get("data", "")).startswith("CASCADE_BOUNDARY:")]
+    if len(said) != 1:
+        raise rl.Refused("the boundary could not be checked: " + (p.stdout + p.stderr)[-1500:])
+    got = json.loads(said[0])
+    out = {"read": {"constants": got["constants_read"], "modules": got["modules_read"]}}
+    for k, what in (("uses", "rests on"), ("imports", "imports")):
+        if limits[k]:
+            out[k] = {"ok": not got[k], "forbidden": limits[k],
+                      **({"crossed": [{"forbidden": f, "directly": len(path) == 2, "path": path if len(path) < 12 else [*path[:5], "…", *path[-5:]]}
+                                      for f, path in sorted(got[k].items())]} if got[k] else {})}
+    out["ok"] = all(out[k]["ok"] for k in ("uses", "imports") if k in out)
+    return out
+
+
+def elaborate(targets, files, replay_kernels=(), edition=None, limits=None):
     env, logs = lean_env(), Path(tempfile.mkdtemp(prefix="elab-logs-", dir="/tmp"))
     report = {"ok": True, "foundation_build": os.environ.get("CASCADE_BUILD_ID"),
               "verification": "fresh elaboration of the listed entry points and their local imports; the foundation "
                               "and Mathlib are a cached build (not re-checked here)", "targets": targets, "modules": []}
-    spent, found = [0.0], {}
+    spent, found, bounds = [0.0], {}, {}
     for t in targets:
         rows = []
         t0 = time.time()
 
         def compiled(stage, modules, t=t):
+            if limits:
+                bounds[t] = boundary(stage, modules, t, env, limits)
+            if not edition:
+                return
             t1 = time.time()
             found[t] = leads(edition, stage, modules, t, t1 + LEADS_SECS - spent[0])
             spent[0] += time.time() - t1
@@ -201,13 +306,17 @@ def elaborate(targets, files, replay_kernels=(), edition=None):
                 rows.append(rl.inverted_control(WORK, t, files, FOUNDATION, env, logs))
             else:
                 rl.compile_target(WORK, t, files, FOUNDATION, env, logs, rows, replay_kernels=replay_kernels,
-                                  compiled=compiled if edition else None)
+                                  compiled=compiled if edition or limits else None)
         except rl.Refused as e:
             report["ok"] = False
             rows.append({"entry_point": t, "refused": str(e)[-4000:]})
         for r in rows:
             r.pop("log", None)
         report["modules"].append({"entry_point": t, "secs": round(time.time() - t0, 1), "rows": rows})
+    if limits:
+        report["boundary"] = {"entry_points": bounds, "reads": "`uses` is what statements and proofs rest on, through any "
+                              "number of steps; `imports` is what is imported, used or not. A file refused above was not read."}
+        report["ok"] = report["ok"] and all(b["ok"] for b in bounds.values())
     if found:
         report["corpus"] = {"edition": edition, "entry_points": found}
     return report
@@ -504,12 +613,17 @@ def main(argv):
                 edition, args = args[1], args[2:]
                 if not re.fullmatch(r"corpus--[A-Za-z0-9._+-]{1,120}", edition):
                     raise rl.Refused("--corpus takes an edition key")
+            limits = None
+            if args[:1] == ["--limits"]:
+                limits, args = json.loads(args[1]), args[2:]
+                if set(limits) != {"uses", "imports"} or not all(NAME.fullmatch(x) for v in limits.values() for x in v):
+                    raise rl.Refused("--limits takes the names not to use and not to import")
             files = available()
             targets = norm(args)
             if cmd == "build":
                 graph = rl.graph(WORK, files, lambda p: (WORK / p).read_text())
                 targets = sorted(rl.affected([graph], set(targets)))
-            out = elaborate(targets, files | set(targets), edition=edition)
+            out = elaborate(targets, files | set(targets), edition=edition, limits=limits)
         elif cmd == "verify":
             kernels = ("leanchecker", "leanchecker-paranoid") if args[:1] == ["--paranoid"] else ("leanchecker",)
             targets = norm(args[1:] if args[:1] == ["--paranoid"] else args)

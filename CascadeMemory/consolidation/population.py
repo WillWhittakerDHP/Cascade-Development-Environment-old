@@ -174,9 +174,11 @@ def lake_traces(out, names):
         tree.write_json(olean.with_suffix(".trace"), {"depHash": sha(olean)[:16], "by": "population.py"})
 
 
-def build(out=DEFAULT_OUT, dump=DUMP, foundation=True, log=print):
+def build(out=DEFAULT_OUT, dump=DUMP, foundation=True, log=print, only=None):
     index, index_sha = read_index(dump)
     units, left = coverage(index, foundation)
+    if only is not None:                       # the modules of some files alone (sync.py trace)
+        units = [u for u in units if u["module"] in only]
     env, ident = lean_setup()
     if index.get("foundation") and index["foundation"] != ident["build_id"]:
         raise SystemExit(f"the dump was read against foundation build {index['foundation']}; this environment "

@@ -321,6 +321,41 @@ for named, want in (("CT-10", None), ("CT-11", None), ("CT-13", "deny")):
 cached = json.loads((chains / "CT-12.json").read_text()).get("chain")
 ok(cached == ["CT-12", "CT-11", "CT-10"], "the walked chain is cached", cached)
 srv.shutdown()
+
+# A session is told what waits for a specialist, at its start and after a publish, once (CE-39.11).
+QA, QB = "Q-" + "a" * 16, "Q-" + "b" * 16
+WAITING = [QA]
+
+
+class Asking(Lab):
+    def do_POST(self):
+        b = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        r = {"commission": {"id": b.get("commission"), "state": "open", "participants": []}}
+        if self.path.endswith("/session_brief"):
+            r = {"questions": {"unsettled": len(WAITING), "awaiting_a_specialist": 1, "questions": [f"{k} · critic · Is it kept?" for k in WAITING]},
+                 "packet": {"key": WAITING[-1], "asks": "critic", "dispatch": {"issue": {}}, "evidence": {"why": "EVIDENCE"}},
+                 "predecessor_open": "CE-70", "quiet": {"count": 14, "commissions": ["CE-60"]}} if WAITING else {}
+        self.send_response(200); self.send_header("Content-Type", "application/json"); self.end_headers()
+        self.wfile.write(json.dumps({"ok": True, "result": r}).encode())
+
+
+asking = HTTPServer(("127.0.0.1", 0), Asking)
+threading.Thread(target=asking.serve_forever, daemon=True).start()
+AENV = dict(ENV, CASCADE_LAB_URL=f"http://127.0.0.1:{asking.server_port}", CASCADE_LAB_TOKEN="test")
+ce_t = transcript("ce-ask.jsonl", "Commission: CE-71\n\nRepair.")
+said = lambda o: (o or {}).get("hookSpecificOutput", {}).get("additionalContext", "")  # noqa: E731
+rc, o, _ = hook({"hook_event_name": "UserPromptSubmit", "session_id": "ask1", "transcript_path": ce_t, "prompt": "Commission: CE-71"}, env=AENV)
+ok(all(x in said(o) for x in (QA, "cascade-critic", "EVIDENCE", "CE-70", "CE-60 and 13 earlier")), "the start names the question, its specialist, its packet and unfinished work", said(o))
+pub = {"hook_event_name": "PostToolUse", "session_id": "ask1", "transcript_path": ce_t, "tool_name": "mcp__Cascade_Lab__workspace_publish", "tool_input": {}}
+ok(hook(pub, env=AENV)[1] is None, "after a publish, what was already said is not repeated")
+WAITING.append(QB)
+ok(QB in said(hook(pub, env=AENV)[1]) and hook(pub, env=AENV)[1] is None, "a new question is, once")
+ok(hook(dict(pub, session_id="ask2", agent_id="x"), env=AENV)[1] is None, "a specialist's publish is told nothing")
+WAITING.clear()
+rc, o, _ = hook({"hook_event_name": "SessionStart", "source": "startup", "session_id": "ask3", "transcript_path": ce_t}, env=AENV)
+ok("State: open" in said(o) and "unsettled" not in said(o), "nothing waiting, nothing said", said(o))
+asking.shutdown()
+ok(hook(dict(pub, session_id="ask4"), env=ENV)[1] is None, "no lab: a publish is not disturbed")
 # A slow lab: the walk gives up inside the hook's 10 s limit and fails closed (a timed-out hook would let the call through).
 import time as _t
 

@@ -21,7 +21,7 @@ from mcp.server.transport_security import TransportSecuritySettings
 from mcp.types import TextContent, ToolAnnotations
 
 from . import atlas as AT, checks, core as C, inspect as I, lessons as LS, library as L, oauth as O, ops as OPS, release as RL, research as R
-from . import candidates as CA, cited as CI, consolidation as CO, edition as ED, expindex as EX, leads as LE, maintained as MT, orientation as OR, pointofuse as PU, reviews as RV, trials as TR, usage as U, words as W
+from . import candidates as CA, cited as CI, consolidation as CO, edition as ED, expindex as EX, leads as LE, maintained as MT, orientation as OR, pointofuse as PU, migrate as MG, named as NP, questions as Q, sync as SY, reviews as RV, trials as TR, usage as U, words as W
 
 RO = ToolAnnotations(read_only_hint=True, destructive_hint=False, open_world_hint=False)
 
@@ -52,8 +52,8 @@ def tool_scope(name: str) -> str:
                           ("lab", "experiment"), ("python_script", "experiment"), ("experiment_", "experiment"),
                           ("job_cancel", "lean"), ("search_history", "memory"), ("search", "inspect"), ("inspect_definition", "inspect"),
                           ("trace_", "inspect"), ("compare_", "inspect"), ("find_related", "inspect"),
-                          ("get_active", "inspect"), ("landscape", "inspect"), ("development", "inspect"),
-                          ("existing", "inspect"), ("opening_leads", "inspect"),
+                          ("get_active", "inspect"), ("landscape", "inspect"), ("development", "inspect"), ("migrate", "experiment"),
+                          ("existing", "inspect"), ("opening_leads", "inspect"), ("residual_questions", "inspect"),
                           ("first_reading", "memory"), ("review_declaration", "memory"),
                           ("sweep_candidates", "inspect"), ("sweep_mark", "memory")):
         if name.startswith(prefix):
@@ -144,8 +144,9 @@ def parse_my_tools(my_tools):
     return names, params
 
 
-def op_status(my_tools: list[str] | None = None):
+def op_status(my_tools: list[str] | None = None, commission: str | None = None, participant_id: str | None = None):
     me()
+    asked = Q.beside_now(R.canonical(commission)) if commission and participant_id in (None, "lead") else None
     import shutil
     du = shutil.disk_usage(str(C.ROOT))
     load = os.getloadavg()
@@ -153,7 +154,8 @@ def op_status(my_tools: list[str] | None = None):
     return {"cascade": C.foundations_summary(), "workspaces": len([w for w in C.list_ws() if not w.get("retired_at")]),
             "disk_free_gb": round(du.free / 1e9, 1), "load": [round(x, 2) for x in load],
             "mem": {k: v.strip() for k, v in mem.items()}, "principal": me().name, "scopes": me().scopes,
-            "structural_index": _structural_status(), "capabilities": capabilities(my_tools)}
+            "structural_index": _structural_status(), **({"questions": asked} if asked else {}),
+            "capabilities": capabilities(my_tools)}
 
 
 def _structural_status():
@@ -232,23 +234,35 @@ async def op_publish(workspace: str, message: str, commission: str, participant_
     return {**res, **({"corpus": notice} if notice else {})}
 
 
-async def op_sync(workspace: str, commission: str | None = None, participant_id: str | None = None):
-    await bound(commission, participant_id, "workspace_sync")
-    return C.sync_from_remote(me(), workspace)
+async def op_sync(workspace: str, commission: str | None = None, participant_id: str | None = None, main: str | None = None):
+    b = await bound(commission, participant_id, "workspace_sync")
+    if main is None:
+        return C.sync_from_remote(me(), workspace)
+    C.require(me(), "lean")
+    if main in ("plan", "assess"):
+        return await SY.examine(workspace, main, b)
+    return await SY.apply(me(), workspace, main, b)
 
 
 async def op_lean_check(workspace: str, files: list[str], connected: bool = False,
-                        poll: bool = False, check_id: str | None = None):
+                        poll: bool = False, check_id: str | None = None, must_not_use: list[str] | None = None,
+                        must_not_import: list[str] | None = None):
     C.require(me(), "lean")
     if not isinstance(files, list) or not 1 <= len(files) <= 64 or not all(isinstance(f, str) for f in files):
         raise C.GatewayError("give 1-64 workspace .lean paths")
+    limits = {"uses": list(must_not_use or []), "imports": list(must_not_import or [])}
+    if not all(isinstance(x, str) and re.fullmatch(r"[^\s\"\\]{1,300}", x) for v in limits.values() for x in v) or \
+            sum(map(len, limits.values())) > 60:
+        raise C.GatewayError("must_not_use and must_not_import take up to 60 names of modules, namespaces or declarations")
 
     release = (C.get_ws(workspace).get("kind") or "research") == "release"
     look = None if release else PU.edition()
 
     async def elaborate(ticket=None):
         rec, out, err = await C.run_job(workspace, "elab", ["build" if connected else "check",
-                                                            *(["--corpus", look] if look else []), *files], ticket=ticket)
+                                                            *(["--corpus", look] if look else []),
+                                                            *(["--limits", json.dumps(limits)] if any(limits.values()) else []),
+                                                            *files], ticket=ticket)
         report = C.parse_json_tail(out) or {"raw_stdout": out[-4000:]}
         try:
             notice = PU.after_check(me(), workspace, files, report)
@@ -266,7 +280,7 @@ async def op_lean_check(workspace: str, files: list[str], connected: bool = Fals
                 h.update(f.encode() + b"\0<unreadable>\0")
         # local imports and importers: every other workspace Lean file's size and modification time
         h.update(C.lean_tree_stamp(workspace).encode())
-        return await checks.RUNS.poll(me().name, workspace, files, connected, check_id, elaborate,
+        return await checks.RUNS.poll(me().name, workspace, files, (connected, json.dumps(limits)), check_id, elaborate,
                                       digest=h.hexdigest())
     return await elaborate()
 
@@ -703,8 +717,8 @@ def lab_status(my_tools: list[str] | None = None, commission: str | None = None,
     so pass `my_tools` (the Cascade tool names your client lists) to learn whether your copy is current and which
     tools you are missing; write a tool as name(param, ...) with the parameters your client shows for it to learn
     whether its parameter list is current too (a tool can gain a parameter without changing its name). The result
-    says how to refresh."""
-    return op_status(my_tools)
+    says how to refresh. For a commission's lead, `questions`: what comparisons of the mathematics left unsettled."""
+    return op_status(my_tools, commission, participant_id)
 
 
 @mcp.tool(annotations=RO)
@@ -791,7 +805,8 @@ def file_list(workspace: str, path: str = "", commission: str | None = None, par
 
 @mcp.tool()
 async def lean_check(workspace: str, files: list[str], connected: bool = False,
-                     poll: bool | None = None, check_id: str | None = None, commission: str | None = None, participant_id: str | None = None) -> dict:
+                     poll: bool | None = None, check_id: str | None = None, commission: str | None = None, participant_id: str | None = None,
+                     must_not_use: list[str] | None = None, must_not_import: list[str] | None = None) -> dict:
     """Freshly elaborate research Lean files (and their local imports) against the workspace's foundation, with the
     research admission audit (no sorryAx). connected=true also checks every workspace module importing them.
     Returns per-module diagnostics, axioms and timings, and, when something new to you is found, `corpus`: which of the
@@ -800,10 +815,13 @@ async def lean_check(workspace: str, files: list[str], connected: bool = False,
     check_id and waits its turn. Each call waits up to 40 s for the result, so short checks complete in one call. If
     the reply's state is `queued` (with its position) or `running`, call again with the same inputs and the check_id
     until `complete`; repeating never starts a second check. A fresh call after delivery starts a new check.
-    poll=false waits for the result in one call, however long."""
+    poll=false waits for the result in one call, however long.
+    must_not_use: modules, namespaces or declarations the files may not rest on, directly or through anything else
+    (is this really proved without that?); the check fails if they do, and `boundary` gives a path. must_not_import:
+    the same for imports, whether used or not: a separate question, answered separately."""
     if poll is None:
         poll = True
-    return await op_lean_check(workspace, files, connected, poll, check_id)
+    return await op_lean_check(workspace, files, connected, poll, check_id, must_not_use, must_not_import)
 
 
 @mcp.tool()
@@ -917,10 +935,17 @@ async def search_theorems(query: str, build: str | None = None, limit: int = 20,
     "experimental:<commit>:<path>", source, path and provenance, and are never part of the adopted build. Omitted,
     the current population is used when served, otherwise the adopted build with the reason in `population`.
     name, statement, docstring and shape read the same population (name also covers Mathlib).
+    population="workspace:<name>" searches the Lean that workspace has written or changed, unpublished work included;
+    "revision:<commit>" the corpus at that commit if it is kept, else what that commit wrote. The first search of one
+    compiles it: while state is running, repeat the call. Naming one gives no access you did not have.
     Results give each declaration's name, kind and module. `consolidation`, when present, names the returned
     declarations that belong to a family of equal or proved-equivalent declarations in the consolidation index
     (research Lean included) and says how to read the family."""
     C.require(me(), "inspect")
+    if NP.parse(population)[0] and match not in ("loogle", "words"):
+        waiting = await NP.use(me(), population, build)
+        if waiting:
+            return waiting
     if match == "loogle":
         if population not in (None, "current"):
             raise C.GatewayError("match=\"loogle\" reads Loogle's index of the current corpus; no other population "
@@ -1023,10 +1048,33 @@ async def workspace_publish(workspace: str, message: str, commission: str, parti
 
 
 @mcp.tool()
-async def workspace_sync(workspace: str, commission: str | None = None, participant_id: str | None = None) -> dict:
+async def workspace_sync(workspace: str, commission: str | None = None, participant_id: str | None = None,
+                         main: str | None = None) -> dict:
     """Fetch the workspace's branch from GitHub and fast-forward a clean checkout to that exact commit.
-    Reports fetch failures, divergence and local commits ahead of GitHub while preserving local history."""
-    return await op_sync(workspace, commission, participant_id)
+    Reports fetch failures, divergence and local commits ahead of GitHub while preserving local history.
+    With `main`, look at the workspace against the corpus instead, which only happens when you ask. main="plan": what
+    coming up to the served corpus would do to the files you changed: names it would rewrite, names since used for
+    something else, declarations both sides changed. It changes nothing. main="<plan id>": do that plan; your own
+    declarations are checked to say what they said, and if anything fails the workspace is put back. main="assess":
+    what the check before a merge would say of your changes. The first call elaborates your files and what they
+    import, which can take many minutes."""
+    return await op_sync(workspace, commission, participant_id, main)
+
+
+@mcp.tool()
+async def migrate(workspace: str, action: str, commission: str, participant_id: str, targets: list[str] | None = None,
+                  names: dict[str, str] | None = None, namespaces: dict[str, str] | None = None,
+                  modules: dict[str, str] | None = None, apply: bool = False, label: str | None = None) -> dict:
+    """Merge, rename or move mathematics of the corpus in a workspace, carrying every user of it along and proving that
+    nothing else changed. A call plans and changes nothing; apply=true does the same thing, in this workspace alone.
+    consolidate: `targets` (files, modules, declarations): merge what is equal and proved equivalent, one survivor for
+    each; apply needs a `label` for the run. rename: `names` or `namespaces`, {old: new}. move: `modules`, {old: new}.
+    prepare: compile and read the corpus here, which a first rename or move needs (most of an hour). status: what is
+    running and the last results. assess: what the check before a merge would say of everything this workspace
+    changed. What was done is recorded in the corpus's ledger, so citations of an old name still resolve."""
+    b = await bound(commission, participant_id, "workspace_publish" if apply else "file_write")
+    C.require(me(), "experiment")
+    return await MG.run(workspace, action, targets, names, namespaces, modules, apply, label, b)
 
 
 @mcp.tool()
@@ -2131,6 +2179,8 @@ async def commission_status(commission: str, include_text: bool = False, include
     is_open = isinstance(res, dict) and not str(res.get("store") or "").startswith("edition:") and (res.get("commission") or {}).get("state") == "open"
     if participant_id == "lead" and is_open and (o := await asyncio.to_thread(OR.delivery, R.canonical(commission), "lead")):
         res["orientation"] = o
+    if is_open and participant_id in (None, "lead") and (q := await Q.beside(R.canonical(commission))):
+        res["questions"] = q
     return res
 
 
@@ -2170,12 +2220,14 @@ async def participant_issue(commission: str, role: str, purpose: str = "", reque
     any other specialist, and issuing one never removes what an earlier participant was exposed to.
     issuer_participant: the issuing participant, recorded; it must be `lead` (or the Owner). requested_by: the
     specialist that saw the need for this one, recorded for attribution only; it confers nothing. A residual question
-    kept as `purpose` identifies the fresh participant's work.
+    kept as `purpose` (its key, Q-…) ties the participant to it: the wrong specialist is refused, and so is a second
+    one on the same evidence.
     An architect or lexicographer finds opening leads beside the answer to its first call: what the generated indexes
     show for `scope` (declarations, namespaces, modules, files or developments; default: what `purpose` names, else
     the whole corpus). independent=true for a juror or a blind reading, which gets none (default: whether `purpose`
     says so)."""
     LE.check_scope(scope)
+    question = await asyncio.to_thread(Q.issuing, R.canonical(commission), role, purpose)
     res = await R.call(me(), "/commission/participant", {"commission": commission, "role": role, "purpose": purpose,
                                                           "assigned_principal": assigned_principal,
                                                           "issuer_participant": issuer_participant,
@@ -2183,6 +2235,8 @@ async def participant_issue(commission: str, role: str, purpose: str = "", reque
                                                           "request_id": request_id}, write=True)
     if isinstance(res, dict):
         await asyncio.to_thread(LE.assign, R.canonical(commission), res.get("participant_id"), purpose, scope, independent)
+        if question and res.get("participant_id"):
+            await asyncio.to_thread(Q.issued, question, R.canonical(commission), res["participant_id"])
     return res
 
 
@@ -2219,10 +2273,35 @@ async def return_file(commission: str, participant_id: str, report_request_id: s
     or limitations worth keeping that the lead could not put into cards itself (at the end, or stopped), each with
     what it asks, why it matters, what is known and what it connects to. Mathematics only, no account of the run; the
     archivist reconciles it with the cards and successors never see it. report_request_id: the request id of the
-    work reported. compacted=true if your own context was compacted (you then stop after filing)."""
-    return await R.call(me(), "/commission/return", {"commission": commission, "participant_id": participant_id,
+    work reported. compacted=true if your own context was compacted (you then stop after filing). Sent for a residual
+    question, give its labels on lines of their own (`Response:`, `Disposition:`, `Remedy:`, `Refer:`, `Discovery:`;
+    residual_questions says what they mean): the answer shows what was recorded."""
+    res = await R.call(me(), "/commission/return", {"commission": commission, "participant_id": participant_id,
                                                       "report_request_id": report_request_id, "text": text,
                                                       "compacted": compacted, "request_id": request_id}, write=True)
+    if isinstance(res, dict) and res.get("return_id"):
+        said = await asyncio.to_thread(Q.returned, R.canonical(commission), participant_id, text, res["return_id"])
+        if said:
+            res["residual_question"] = said
+    return res
+
+
+@mcp.tool(annotations=RO)
+async def residual_questions(commission: str, participant_id: str = "lead", key: str | None = None, report: bool = False) -> dict:
+    """What comparisons of the mathematics could not settle: is this the successor of that, can these two be proved
+    equivalent, why does this no longer compile. Without `key`: those unsettled in this commission's view, each with
+    the specialist it asks for. With `key`: one with its evidence, and how to issue and brief that specialist. Nothing
+    is owed on a question, and one that was sent or answered is not sent again until its evidence changes.
+    report=true: what was settled mechanically and what needed a specialist, what they answered, and remedies that
+    recur, with the whole corpus against the last adopted edition. An engineering commission also sees the questions of main, of an edition and of a toolchain."""
+    C.require(me(), "inspect")
+    com = R.canonical(commission)
+    if report:
+        return await asyncio.to_thread(Q.report, com)
+    if key:
+        await asyncio.to_thread(Q.absorb)
+        return await asyncio.to_thread(Q.packet, key, com)
+    return await asyncio.to_thread(Q.listed, com)
 
 
 @mcp.tool()
@@ -2257,6 +2336,30 @@ async def commission_close(commission: str, reason: str, reopen: bool = False, r
     p = me()
     return await R.call(p, "/commission/state", {"commission": commission, "state": "open" if reopen else "closed",
                                                  "reason": reason, "request_id": request_id}, write=True)
+
+
+async def session_brief(commission: str) -> dict:
+    """REST only (the session hook): what a session of this commission is told when it starts or publishes. Its
+    unsettled questions and the first one's packet, and the unfinished work it inherits: a predecessor nobody stopped,
+    and, for an engineering session, open commissions that have made no call for a day."""
+    C.require(me(), "inspect")
+    com = R.canonical(commission)
+    out = {}
+    if asked := await Q.beside(com):
+        out["questions"] = asked
+        if first := next((k for k in [Q.KEY.search(x) for x in asked.get("questions") or ()] if k), None):
+            if asked["awaiting_a_specialist"]:
+                out["packet"] = await asyncio.to_thread(Q.packet, first.group(0), com)
+    listed = (await R.call(me(), "/commission/list", {"open": True})).get("open") or []
+    before = next((c["continues"] for c in listed if c["id"] == com), None)
+    if any(c["id"] == before for c in listed):
+        out["predecessor_open"] = before
+    if com.startswith("CE-"):
+        live = await asyncio.to_thread(U.last_calls)
+        quiet = [c["id"] for c in listed if c["id"] not in (com, before) and c["id"] not in live and not c["id"].startswith("CT-")]
+        if quiet:
+            out["quiet"] = {"count": len(quiet), "commissions": quiet[-12:]}
+    return out
 
 
 async def commission_transcript(commission: str, session_id: str, transcript: str | None = None,
@@ -2346,7 +2449,7 @@ REST = {
     "bank_draw": (op_bank_draw, True), "bank_status": (op_bank_status, True), "bank_close": (op_bank_close, True),
     "search_theorems": (search_theorems, True), "search_history": (search_history, True),
     "existing": (existing, True),
-    "opening_leads": (opening_leads, True), "landscape": (landscape, True), "development": (development, True),
+    "opening_leads": (opening_leads, True), "residual_questions": (residual_questions, True), "landscape": (landscape, True), "development": (development, True),
     "first_reading": (first_reading, True), "review_declaration": (review_declaration, True),
     "sweep_candidates": (sweep_candidates, False), "sweep_mark": (sweep_mark, False),
     "inspect_experimental": (inspect_experimental, True),
@@ -2377,7 +2480,7 @@ REST = {
     "commission_open": (commission_open, True), "commission_status": (commission_status, True),
     "participant_issue": (participant_issue, True), "commission_preservation": (commission_preservation, True),
     "commission_covers": (commission_covers, True), "handoff_post": (handoff_post, True),
-    "return_file": (return_file, True), "return_mark": (return_mark, True), "commission_stop": (commission_stop, True),
+    "session_brief": (session_brief, False), "migrate": (migrate, True), "return_file": (return_file, True), "return_mark": (return_mark, True), "commission_stop": (commission_stop, True),
     "commission_close": (commission_close, True), "commission_transcript": (commission_transcript, True),
     "research_relate": (research_relate, True), "research_maintain": (research_maintain, True),
     "research_rekey": (research_rekey, True),
