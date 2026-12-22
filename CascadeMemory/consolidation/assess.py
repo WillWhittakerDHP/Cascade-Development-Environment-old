@@ -279,6 +279,8 @@ def published(dump, out, revision, previous=None):
                                     "the corpus adds is counted as additions.")
     for name, doc in said.items():
         doc["revision"] = revision
+        if isinstance(doc.get("execution"), dict):
+            doc["execution"].pop("seconds", None)          # an edition's records hold no times (refresh.py)
         (out / f"{name}.json").write_text(json.dumps(doc, ensure_ascii=False, indent=1, default=str) + "\n", encoding="utf-8")
         print(f"{name}: " + text(doc).replace("\n", " | ")[:280])
 
