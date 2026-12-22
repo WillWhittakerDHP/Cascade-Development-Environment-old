@@ -98,10 +98,19 @@ async def of(principal, names, text=True):
 
 
 async def file(principal, declarations, verdict, text, commission, participant_id, scope=None, claim=None,
-               claim_source=None, answers=None, older_scope=False, request_id=None):
+               claim_source=None, answers=None, older_scope=False, request_id=None, application=None, cited=None):
     """`declarations`: names, or {name, statement, closure, gloss} as read. Names alone are refused: a review says
-    which version it judged."""
+    which version it judged. `cited`: what the bank says the `application` under review cites; the review names all of
+    it, at the present digests."""
     f = _facts()
+    if application:
+        if older_scope:
+            raise C.GatewayError("older_scope: a review of an application is made at the declarations' present digests")
+        given = {d.get("name") for d in declarations if isinstance(d, dict)} if isinstance(declarations, list) else set()
+        need = {((d.get("now") or {}).get("now") or {}).get("name") or d["declaration"].rsplit("@", 1)[0] for d in cited}
+        if need - given:
+            raise C.GatewayError(f"declarations: a review of {application} names every declaration it cites; missing "
+                                 + ", ".join(sorted(need - given)))
     want = []
     for d in declarations if isinstance(declarations, list) else []:
         if not isinstance(d, dict) or not d.get("name"):
@@ -120,9 +129,71 @@ async def file(principal, declarations, verdict, text, commission, participant_i
     res = await R.call(principal, "/decl/review", {
         "declarations": want, "verdict": verdict, "text": text, "scope": scope, "claim": claim,
         "claim_source": claim_source, "answers": answers, "older_scope": older_scope or None,
-        "revision": stamp.get("revision"), "foundation_build": stamp.get("foundation_build"),
+        "revision": stamp.get("revision"), "foundation_build": stamp.get("foundation_build"), "application": application,
         "commission": commission, "participant_id": participant_id, "request_id": request_id}, write=True)
     return res
+
+
+# ---------------------------------------------------------------- applications and what is concluded from them
+
+async def of_applications(principal, apps):
+    """Per application id: the applying commission's line of work and the reviews of it, each with how it stands now.
+    None when they cannot be read here, so nothing is taken to be reviewed."""
+    f, _ = F.load()
+    if f is None or not apps or not C.has(principal, R.SCOPE):
+        return None
+    try:
+        res = await R.call(principal, "/decl/application-reviews", {
+            "applications": [{"id": a["application_id"], "commission": a["commission"]} for a in apps],
+            "viewer": (C.CALL.get() or (None, None, None))[2]})
+    except Exception:  # noqa: BLE001
+        return None
+    return {k: {"line": v["line"], "reviews": [dict(_shown(r, f), independent=r["independent"]) for r in v["reviews"]]}
+            for k, v in res["applications"].items()}
+
+
+def conclusion(app, evidence, judged):
+    """How a conclusion about the world stands: `concluded` only while a scope is stated, a draw of its own line of
+    work counts for it, a review from another line stands at the present digests and none fails; else `provisional`,
+    with what is missing. Computed whenever it is shown and never stored, so whatever changes withdraws it."""
+    missing, counted, left_out = [], [], []
+    if not app.get("scope"):
+        missing.append("scope: none is stated; record it again with one, naming this application in `replaces`")
+    names = {n for d in app.get("declarations") or [] for n in (d["declaration"].rsplit("@", 1)[0],
+             ((d.get("now") or {}).get("now") or {}).get("name")) if n}
+    moved = [d["declaration"].rsplit("@", 1)[0] for d in app.get("declarations") or [] if d.get("standing", "current") != "current"]
+    if moved:
+        missing.append(f"current declarations: {', '.join(moved)} changed since or cannot be identified; assess the case "
+                       "again and record it with `replaces`")
+    own = {e["request_id"]: e["holds_applied_family"] for e in app.get("evidence") or []}
+    line = (judged or {}).get("line")
+    for e in evidence:
+        com = str(e.get("commission"))
+        why = ("no completed draw or concluded sealed examination in the bank's ledger" if e.get("rejected") else
+               "it holds the applied case's own family" if own.get(e["request_id"], True) else
+               "its commission's line of work could not be read" if line is None else
+               f"it was drawn under {com}, outside {app['commission']} and what that continues" if com not in line else
+               "a recovery draw counts only for the claim it named" if com.startswith("RR-")
+               and str(e.get("claim_record")).rsplit("@", 1)[0] not in names else None)
+        (left_out if why else counted).append({"request_id": e["request_id"], **({"why": why} if why else {"kind": e["kind"]})})
+    if not counted:
+        missing.append("evidence: no named draw counts; a completed draw or concluded sealed examination under "
+                       f"{app['commission']} or a commission it continues, without the applied case's family")
+    now = [r for r in (judged or {}).get("reviews") or [] if r["state"] == "current"]
+    good = [r for r in now if r["independent"] and r["verdict"] in ("stands", "narrowed")]
+    fails = [r["id"] for r in now if r["verdict"] == "fails"]
+    if fails:
+        missing.append(f"reviews: {', '.join(fails)} found that it fails; answer what was found in a new application that "
+                       "`replaces` this one")
+    if judged is None:
+        missing.append("review: the reviews could not be read here, so none is counted")
+    elif not good:
+        missing.append("review: none from another line of work stands at the declarations' present digests "
+                       "(review_declaration with application=" + app["application_id"] + ")")
+    return {k: v for k, v in {
+        "standing": "provisional" if missing else "concluded", "missing": missing, "evidence": counted,
+        "evidence_not_counted": left_out, "reviews": [r["id"] for r in good],
+        "narrowed_to": [r["scope"] for r in good if r["verdict"] == "narrowed"]}.items() if v}
 
 
 # ---------------------------------------------------------------- first readings
