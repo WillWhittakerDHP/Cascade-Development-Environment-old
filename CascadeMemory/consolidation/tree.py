@@ -68,13 +68,16 @@ def settings(candidate=FROM_ENV, environment=True):
     imports resolve as plain Lean does (the name as a path from the module root), and nothing is "outside".
     `exclude` lists directories under the tree root that are not part of it (`consolidation/`, `tools/`, ...).
 
+    `holding` is the directory under the tree root, itself excluded, where `sources.py` leaves Lean brought in from
+    workspaces and refs until it is organized into the tree.
+
     `compiled` maps repository directories to the directory Lean names their files from: material outside the
     tree's population (Inherited copies, pinned sources, tooling) that a tree file may import.  Such a
     file joins the graph when a tree file imports it, is compiled with its own module root and read with the tree,
     and is never edited, moved or renamed by the tools (`fixed`).  Pinned sources keep their module names
     (`Pinned.…`, named from `CascadeMemory/`); the others are named from the repository."""
     cfg = {"tree_root": "CascadeMemory/Successor", "data": ".work/consolidation",
-           "index": "CascadeMemory/consolidation/index", "module_root": ""}
+           "index": "CascadeMemory/consolidation/index", "module_root": "", "holding": "Incoming"}
     pins = ["Pinned/"]
     exclude = []
     compiled = dict(COMPILED_DEFAULT)

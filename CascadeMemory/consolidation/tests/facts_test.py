@@ -128,6 +128,40 @@ attribute [simp] A.Slot.body A.Slot.conn
 attribute [instance 30] A.markedDef
 attribute [ext] A.Slot.ext'
 """,
+    # an attribute erased after it is given: Lean's erasure lasts to the end of the file and is not exported, so
+    # `Own/ErasedUse.lean`, which imports it, still has all three (it compiles only if it does); `kept` is the control
+    "Own/Erased.lean": """
+namespace Er
+def f (n : Nat) : Nat := n
+def g (n : Nat) : Nat := n
+def h (n : Nat) : Nat := n
+@[simp] theorem erased (n : Nat) : f n = n := rfl
+@[simp] theorem kept (n : Nat) : g n = n := rfl
+theorem never (n : Nat) : h n = n := rfl
+attribute [-simp] erased
+example : f 3 = 3 := by fail_if_success simp
+                        rfl
+class K (α : Type) where
+  k : α
+instance erasedInst : K Nat := ⟨0⟩
+attribute [-instance] erasedInst
+example : True := by fail_if_success have : K Nat := inferInstance
+                     trivial
+structure P where
+  a : Nat
+@[ext] theorem erasedExt {p q : P} (e : p.a = q.a) : p = q := by cases p; cases q; simp_all
+attribute [-ext] erasedExt
+end Er
+""",
+    "Own/ErasedUse.lean": """
+import Own.Erased
+example : Er.f 3 = 3 := by simp
+example : Er.g 3 = 3 := by simp
+example : Er.h 3 = 3 := by fail_if_success simp
+                           rfl
+example : Er.K Nat := inferInstance
+example (p q : Er.P) (e : p.a = q.a) : p = q := by ext; exact e
+""",
     # a syntax kind's name is a literal in its parser, macro and unexpander: under a rename it is a reference
     "Own/S1.lean": SYNTAX.format(ns="Mac"),
     "Own/S2.lean": SYNTAX.format(ns="Cascade.Mac"),
@@ -276,6 +310,15 @@ class FactsTest(unittest.TestCase):
         self.assertNotIn("scoped", self.attrs("A.Slot.body_mk"))
         self.assertEqual(self.rows["A.Local.boolMarked"]["kind"], "definition")    # an instance only in A.Local
         self.assertEqual(self.rows["A.slotMarked"]["kind"], "instance")
+
+    def test_erased_attributes_are_what_an_importer_gets(self):
+        """`attribute [-simp]` after the declaration changes the rest of that file only (`Own/Erased.lean` proves it
+        there, `Own/ErasedUse.lean` that an importer still has the attribute), so the fact keeps it."""
+        self.assertTrue(self.attrs("Er.kept")["simp"])
+        self.assertTrue(self.attrs("Er.erased")["simp"])
+        self.assertTrue(self.attrs("Er.erasedInst")["instance"])
+        self.assertTrue(self.attrs("Er.erasedExt")["ext"])
+        self.assertFalse(self.attrs("Er.never")["simp"])
 
     def test_axioms(self):
         self.assertEqual(self.rows["A.uses_choice"]["axioms"], ["Classical.choice", "Quot.sound", "propext"])
