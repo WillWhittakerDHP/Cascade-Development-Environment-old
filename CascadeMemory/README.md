@@ -1,10 +1,24 @@
-# Mathematical memory: maintained subjects
+# Mathematical memory: the corpus
 
-This directory is the successor to the card deck for the subjects it covers. It sits beside the deck and changes nothing in it. A **subject** is one coherent treatment: its Lean, a written account, and a record of what became of the inherited cards. Everything a reader sees is generated from those, so there is one place to edit.
+Lean is the sole maintained source of Cascade's mathematics. The research corpus is the Lean under this directory, one home per declaration in a tree organized by mathematics (`landscape` shows its current shape). It builds on the adopted foundation, which keeps its own standing. [DESIGN](../CascadeServer/proposals/mathematical-memory/DESIGN.md) gives the reasons.
 
-Subjects so far: [support, exclusion and withdrawal](subjects/withdrawal/views/mathematics.md) and [lifts of a relation to selections, and matching](subjects/matching/views/mathematics.md). [Index](subjects/README.md). The tree was at `Research/Memory/` until CE-30; it moved because `Research/` and `RESEARCH/` are one directory on a Mac.
+- **Declarations.** Definitions, theorems, limits with their witnesses, and open statements as constants of type `Cascade.Wanted`. `proof_wanted` and `sorry` stay in workspaces. No declaration refers to a case: applications are bank entries that cite the Lean by name and digest.
+- **Glosses.** A docstring fixes the reference of a primitive, a modelling convention or a misleading term. New theorems get no authored reading; those that existing theorems carry stay unless wrong.
+- **Generated.** Facts, families, the index, views, leads and comparisons are computed from the Lean after each integration and served by the Lab. Nobody edits them, and when a build fails the last coherent edition stays up and says so.
+- **Kept apart.** Reviews are keyed to declaration digests in the review store. Conclusions about the world are in the case bank.
 
-**Coming from a card?** [subjects/cards.md](subjects/cards.md) lists every inherited card a subject has taken up: which subject, which passages, and what stays with the card. `memory.py find all CARD-ID` gives the same answer, and [subjects/cards.json](subjects/cards.json) holds it for programs: the research server reads that file at the deployed commit and adds a `maintained` field to what `research_get` and `research_on` return for a listed card. A card that is not listed has not been taken up and remains the record.
+| You want | Where |
+| --- | --- |
+| To see what mathematics there is, and open one part | `landscape`, `development` |
+| To find a statement | `search_theorems` |
+| To know whether something already exists under another name | `existing` ([guide](../.claude/specialists/EXISTING_MATHEMATICS.md)) |
+| To change the corpus | a revision in a workspace ([guide](../.claude/specialists/SUBJECTS.md)) |
+| To merge, rename or move | `migrate` ([how it works](consolidation/README.md)) |
+| To know what a change did | `migrate(action="assess")`, and the check on the pull request |
+
+## The frozen subjects
+
+Two subjects, [support, exclusion and withdrawal](subjects/withdrawal/views/mathematics.md) and [lifts of a relation to selections, and matching](subjects/matching/views/mathematics.md), were kept as written accounts beside their Lean, with a record of what became of the inherited cards ([subjects/cards.md](subjects/cards.md)). They are frozen: read them as history, and put mathematics in the corpus. The rest of this page is the manual of the tool that made them, `memory.py`, for whoever converts or audits them.
 
 ## Reading
 
@@ -63,7 +77,7 @@ The account is Markdown with three additions:
 
 When two subjects need the same mathematics, it is stated in one of them and used from the other: the Lean of the second imports the Lean of the first, and its account shows the statement with `{{use …}}`. A change to that statement then marks the reviews of both subjects' passages as outrun, `impact` lists the passages of both, and `verify` re-elaborates both. If the statement the second subject needs does not exist yet in the form it needs, add it to the first subject's Lean and give it a home there.
 
-New Lean goes under `Corpus/<Subject>/`. A theorem that proves an inherited statement again says so in its docstring (`recovers: Full.Name @ pin`) and carries, beside it, `example : SameStatement (@new) (@Inherited.name) := trivial` (`SameStatement` is one device for every subject, in `Corpus/SameStatement.lean`; the recovery module imports it). Lean then checks that the two statements are the same type; the views list it as recovered only on that evidence.
+New Lean goes under `Corpus/<Subject>/`. A theorem that proves an inherited statement again says so in its docstring (`recovers: Full.Name @ pin`) and carries, beside it, `example : SameStatement (@new) (@Inherited.name) := trivial`. Lean then checks that the two statements are the same type; the views list it as recovered only on that evidence.
 
 ## Revising a subject with others
 
@@ -77,7 +91,7 @@ memory.py revision status --commitments       only the question: would the repla
 memory.py revision status --json              the same, for a program
 ```
 
-`--commitments` goes through everything the base committed to: each statement with a home, limit with its witness, open question, argued item, interpretive premise, note, inherited statement proved again, inherited card's disposition, and statement another subject shows. Each is **kept**, **reworded** (what it says itself changed), **moved** (it sits in another passage), **meaning changed** (it reads the same; a definition under it, its witness, or the passage that carries a card changed) or **gone**; then what is **new**. A statement is compared through `facts.json`, so regenerate the facts after changing Lean; the status says when they are stale. For the declarations alone, `memory.py changes matching --against CascadeMemory/revisions/<name>/base/subjects/matching/facts.json` works where there is no Git. It reads the other subjects from the same base, so a definition changed in the subject that owns it is reported for the statements of the subject that uses it, and nothing is reported when nothing changed (#453).
+`--commitments` goes through everything the base committed to: each statement with a home, limit with its witness, open question, argued item, interpretive premise, note, inherited statement proved again, inherited card's disposition, and statement another subject shows. Each is **kept**, **reworded** (what it says itself changed), **moved** (it sits in another passage), **meaning changed** (it reads the same; a definition under it, its witness, or the passage that carries a card changed) or **gone**; then what is **new**. A statement is compared through `facts.json`, so regenerate the facts after changing Lean; the status says when they are stale. For the declarations alone, `memory.py changes matching --against CascadeMemory/revisions/<name>/base/subjects/matching/facts.json` works where there is no Git.
 
 ```
 memory.py revision begin lifts-middle --subjects matching --commission C001 --who lead \
@@ -126,26 +140,13 @@ An enactment first keeps the whole text from before it in `provisional/`, then w
 memory.py facts withdrawal        elaborate the subject's Lean against the foundation; rewrite facts.json
 memory.py check all               every reference resolves, nothing rests on sorry, one home per statement,
                                   every inherited card has a disposition, recovery claims carry their check
-memory.py check corpus [--json] [--dump DIR]
-                                  the whole research corpus (DESIGN §6): no transitive sorry, no axiom outside
-                                  propext, Classical.choice and Quot.sound (with a path to it), one home per
-                                  declaration and per module, final names disjoint from the foundation's plan, no
-                                  commission label in a module path or namespace; consolidation/README.md, "Corpus
-                                  integrity"
 memory.py verify all              the whole verification: elaborate every subject afresh, regenerate its facts,
                                   compare with the committed facts.json, then check. Fails on a module that does
                                   not elaborate and on stale facts
 memory.py verify all --changed origin/main     the same, for the subjects whose Lean differs from that revision
-memory.py sources all [--json]                 for every inherited card: the subject, its disposition and passages, the
-                                               revision of the card that subject read, the store and day, or NOT READ
 memory.py changes withdrawal --against REV     what changed since a commit: statements, definitions, and statements
                                                that read the same and now mean something else; then what that reaches
-                                               (REV is a Git revision, or an earlier facts.json; the other subjects
-                                               are read at the same revision, or from the tree the file sits in)
 python3 CascadeMemory/tools/selftest.py      the behaviours above, on a throwaway copy (no Lean needed)
-python3 CascadeMemory/tools/selftest.py matching      what does not depend on one subject's text, on that subject;
-                                               the editing and revision scenarios are written against `withdrawal`
-                                               and are reported as skipped
 ```
 
 `facts.json` is extracted from the compiled declarations: signature, kind, axioms, a hash of each definition, what each statement refers to and what each proof refers to. Statuses in the views are computed from it at build time; no grade is written by hand. A statement is shown as *adopted* (it is in the Cascade release), *research corpus* (elaborated here against the release, not adopted), *recovery*, or *inherited* (an unchanged copy from its pin).
@@ -161,12 +162,6 @@ Run `facts` and `verify` on the workspace’s mounted ordinary build. The tool r
 3. Use `python_script` to run `bridge withdrawal b007 --bridge-input CascadeMemory/build/b007.json --bridge-sha256 HASH` with the digest from step 1. The workspace checks bytes, pin and paths before compilation. Retain the Git pin, export digest and result together.
 
 A review records the version of the passage it examined; a review of a section covers its subsections. If the words change, or a definition changes under a statement in it, the review is reported as outrun; it is never deleted and never silently carried forward.
-
-### Which record did the subject read?
-
-`sources` reads only `seed.json` and `legacy.json` and no network. The revision it prints is the research record's own (`record.revision` in what `research_get` returns: a digest of the card's body, kind, grade, version, Lean, bridge and dependencies) as the subject's seed recorded it, so a card has changed since a subject read it exactly when the two strings differ. It is recorded by subject and by card: two subjects that take up one card may have read different revisions, and each row keeps its own. `state` is `read`, `read earlier` (a later attempt to read the card again failed; the entry is the earlier one) or `NOT READ` (a disposition with no recorded read). A seed made before the store was recorded card by card gives the store and day once for the whole seed, and the row says so (`recorded`). `cards.json` carries the same revision in each treatment as `card_revision`; the entry's own `card_revision`, which the research server compares with the card it returns, is the revision every treating subject read, and null when they read different ones. With `--json` the rows come one to a line; in a Lab job, which returns only the end of a long output, ask one subject at a time once the whole list is long.
-
-Use this to locate the revisions behind a maintained subject. For a reproducible population comparison, retain the [private recovery snapshot and its manifest digest](recovery/README.md) separately. A new read of the live store can return a different population.
 
 ## Starting another subject
 
@@ -215,4 +210,4 @@ revisions/<name>/              a revision in progress: revision.json (why, base,
 
 ## What this is not
 
-Nothing here is adopted mathematics: moving a result into the corpus confers no adoption. Nothing here replaces or edits a card. The way from a card to its maintained treatment is `subjects/cards.md`, and since #444 the research server shows the same thing where cards are read: `research_get` and `research_on` return a generated `maintained` field for a card that a subject has taken up, read from `subjects/cards.json` at the deployed commit. The field is computed on each read; no card is edited and nothing is stored. A Lab workspace runs the whole tool through `python_script`.
+Nothing here is adopted mathematics: moving a result into the corpus confers no adoption. The way from an inherited card to what a subject made of it is `subjects/cards.md`. A Lab workspace runs the whole tool through `python_script`.
