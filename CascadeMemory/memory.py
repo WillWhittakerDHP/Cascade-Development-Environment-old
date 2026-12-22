@@ -3380,6 +3380,11 @@ def main():
     if os.path.isfile(os.path.join(HERE, "subjects", "FROZEN.json")) and (a.command in WRITES or a.command == "revision" and a.subject != "status"):
         sys.exit(f"the subject accounts are frozen (subjects/FROZEN.json, CE-40): `{a.command}` would change them. "
                  "Mathematics is maintained in the corpus Lean.")
+    if os.path.isfile(os.path.join(HERE, "subjects", "FROZEN.json")) and (a.command == "verify" or a.command == "check" and a.subject != "corpus"):
+        # frozen accounts record the corpus they were frozen with; the Lean goes on without them
+        print("subjects=\nneeds_lean=false" if a.plan else "the subject accounts are frozen: subjects_frozen.py checks that they "
+              "are unchanged, and nothing in them is compared with the Lean as it is now")
+        return
     if a.command == "new":
         return cmd_new(a.subject, a)
     if a.command == "revision":

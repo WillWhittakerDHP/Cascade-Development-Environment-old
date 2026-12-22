@@ -69,9 +69,26 @@ split_parts() {  # split_parts FILE DESTDIR → DESTDIR/NAME.partNNN and DESTDIR
     echo "parts $(ls "$d/$b".part[0-9][0-9][0-9] | wc -l)"; } > "$d/$b.parts"
 }
 
+keeps_kinds() {  # the snapshot replaces the remote's whole: refuse one without a kind the remote holds (a host half restored)
+  local ref m kinds k gone=""
+  ref=$(git -C "$OFF_DIR" ls-remote origin refs/heads/main 2>/dev/null | cut -f1) || { log "NOT pushed off-server: the backup repository cannot be read"; return 1; }
+  [ -n "$ref" ] || return 0                                        # nothing there yet
+  if git -C "$OFF_DIR" cat-file -e "$ref^{tree}" 2>/dev/null; then kinds=$(git -C "$OFF_DIR" ls-tree -d --name-only "$ref")
+  else                                                             # another host's snapshot: read its tree, not its archives
+    m=$(mktemp -d); git -C "$m" init -q
+    git -C "$m" fetch -q --depth 1 --filter=blob:none "$CASCADE_BACKUP_REPO" main 2>/dev/null \
+      || { rm -rf "$m"; log "NOT pushed off-server: the snapshot there cannot be read"; return 1; }
+    kinds=$(git -C "$m" ls-tree -d --name-only FETCH_HEAD); rm -rf "$m"
+  fi
+  for k in $kinds; do
+    [ -n "$(latest "$k")" ] || [[ " ${CASCADE_BACKUP_DROP_KINDS:-} " = *" $k "* ]] || gone="$gone $k"; done
+  [ -z "$gone" ] || { log "NOT pushed off-server: the snapshot there holds kinds this host has no archive of:$gone. Restore them first (RECOVERY.md), or name the ones to give up in CASCADE_BACKUP_DROP_KINDS"; return 1; }
+}
+
 offsite() {  # one fresh commit holding the newest $OKEEP archives of each kind + HEAD.txt, force-pushed
   [ -n "${CASCADE_BACKUP_REPO:-}" ] || return 0
   local k f n split=""
+  keeps_kinds || return 1
   find "$OFF_DIR" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
   # The newest $OKEEP archives of each kind (hard links: same filesystem, no copy). GitHub refuses a file over 100 MB,
   # so an archive over $MAXMB MB leaves as numbered parts of at most $PARTMB MB beside a manifest naming the whole

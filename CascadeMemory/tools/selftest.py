@@ -17,14 +17,15 @@ impact, changed definitions, reviews, revisions) are written against the passage
 a second home and an unproved statement are refused in it, and the cross-subject and seeding behaviours hold.  The
 rest is reported as skipped, not as passed.
 """
-import filecmp, json, os, shutil, subprocess, sys, tempfile
+import filecmp, hashlib, json, os, shutil, subprocess, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 MEM = os.path.dirname(HERE)
 ROOT = os.path.abspath(os.path.join(MEM, ".."))
 WRITTEN_FOR = "withdrawal"                # the subject whose passages, items and statements the editing scenarios name
 SUBJECT = sys.argv[1] if len(sys.argv) > 1 else WRITTEN_FOR
-if not os.path.exists(os.path.join(MEM, "subjects", SUBJECT, "subject.json")):
+FROZEN = os.path.exists(os.path.join(MEM, "subjects", "FROZEN.json"))
+if not FROZEN and not os.path.exists(os.path.join(MEM, "subjects", SUBJECT, "subject.json")):
     sys.exit(f"no subject '{SUBJECT}' under CascadeMemory/subjects/")
 failures, skipped = [], []
 
@@ -84,7 +85,29 @@ def fresh():
     # a lab branch may carry an open revision; the behaviours are tested on the tree as it stands, without it
     shutil.copytree(MEM, os.path.join(tmp, "CascadeMemory"), ignore=shutil.ignore_patterns("build", "__pycache__", "revisions"))
     shutil.copy(os.path.join(ROOT, "VERSIONS.json"), tmp)
+    frozen = os.path.join(tmp, "CascadeMemory", "subjects", "FROZEN.json")        # the scenarios edit accounts
+    if os.path.exists(frozen):
+        os.remove(frozen)
     return tmp
+
+
+def left_behind():
+    """Why frozen accounts can no longer carry the scenarios: a subject was taken away, or Lean it was read from has
+    changed since.  That is what frozen accounts are for; the scenarios need accounts that follow the Lean."""
+    out = []
+    with open(os.path.join(MEM, "subjects", "FROZEN.json"), encoding="utf-8") as f:
+        ids = sorted({x.split("/")[0] for x in json.load(f)["files"] if "/" in x})
+    for sid in ids:
+        try:
+            with open(os.path.join(MEM, "subjects", sid, "facts.json"), encoding="utf-8") as f:
+                sources = json.load(f)["sources"]
+        except FileNotFoundError:
+            out.append(f"subjects/{sid} is gone"); continue
+        for p, digest in sources.items():
+            q = os.path.join(ROOT, p)
+            if not os.path.exists(q) or hashlib.sha256(open(q, "rb").read()).hexdigest() != digest:
+                out.append(p)
+    return out
 
 
 def path(tmp, *parts):
@@ -556,6 +579,10 @@ def revising():
 
 def main():
     subprocess.run([sys.executable, "-I", "-B", os.path.join(HERE, "continuity_test.py")], check=True)
+    if FROZEN and (why := left_behind()):
+        print(f"skip  the scenarios on accounts: these are frozen, and the Lean has gone on ({', '.join(why[:4])}"
+              + (f" and {len(why) - 4} more" if len(why) > 4 else "") + ")")
+        return
     # 1. the committed views are what the sources generate
     tmp = fresh()
     out = run(tmp, "build", "all")
