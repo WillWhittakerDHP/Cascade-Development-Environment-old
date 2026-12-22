@@ -51,8 +51,11 @@ async def call(*a, b=lead, **k):
 
 
 async def main():
+    SAYS[:] = [10, "VERDICT actionable (exit 10)"]             # what a plan that would change something exits with
     r, c = await call("consolidate", targets=["Cascade.Pan"])
     ok(c == "consolidate.py plan Cascade.Pan -j 3" and not r["changed_files"] and "apply=true" in r["next"], "without apply it is a plan", (r, c))
+    SAYS[:] = [0, "VERDICT clean"]
+    ok("next" not in (await call("consolidate", targets=["Cascade.Pan"]))[0], "a plan with nothing to do offers nothing")
     r, c = await call("consolidate", targets=["Cascade.Pan"], apply=True)
     ok(c is None and "label" in r, "a merge that is applied has a name")
     r, c = await call("consolidate", targets=["Cascade.Pan"], apply=True, label="pan")
