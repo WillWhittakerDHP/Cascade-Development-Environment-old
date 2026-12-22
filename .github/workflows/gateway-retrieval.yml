@@ -30,6 +30,13 @@ on:
       - 'CascadeServer/tests/ref_index_test.py'
       - 'CascadeServer/tests/population_test.py'
       - 'CascadeServer/tests/loogle_test.py'
+      - 'CascadeServer/gateway/cascade_gateway/edition.py'
+      - 'CascadeServer/gateway/cascade_gateway/candidates.py'
+      - 'CascadeServer/gateway/cascade_gateway/sweep.py'
+      - 'CascadeServer/gateway/cascade_gateway/expindex.py'
+      - 'CascadeServer/tests/corpus_refresh_test.py'
+      - 'CascadeServer/sbin/cascade-corpus-refresh'
+      - 'CascadeServer/config/corpus.json'
       - 'CascadeServer/sbin/cascade-job'
       - 'CascadeServer/config/loogle.json'
       - '.github/workflows/gateway-retrieval.yml'
@@ -66,10 +73,12 @@ jobs:
           for test in workspace_list workspace_checkout workspace_continuity; do
             "$RUNNER_TEMP/gw/bin/python" "CascadeServer/tests/${test}_test.py"
           done
-      - name: Structural search (pattern, related) over the adopted index and the current population
+      - name: Search over the adopted index and the current population
         run: |
           for test in structure ref_index population; do
             "$RUNNER_TEMP/gw/bin/python" "CascadeServer/tests/${test}_test.py"
           done
+      - name: The corpus refresh (what is rebuilt, what keeps serving, what an answer says of its currency)
+        run: '"$RUNNER_TEMP/gw/bin/python" CascadeServer/tests/corpus_refresh_test.py'
       - name: Loogle pattern search over Mathlib and over Cascade (states, job path, sandbox profile)
         run: '"$RUNNER_TEMP/gw/bin/python" CascadeServer/tests/loogle_test.py'

@@ -73,7 +73,12 @@ that was edited, was built by other versions of those tools, belongs to another 
 matches the tree's Lean files, or the workspace's dump, families or account; its `compared` line says which of
 these it could compare where it ran (a checkout without the tree compares the first three).
 
-Refresh it whenever the tree, the foundation build or those tools change. In a workspace on the revision to be
+**On the server the index is not read from the checkout.** The corpus refresh ([below](#refresh)) makes one from the
+corpus head whenever the corpus, the tools or the foundation build change, and `lab_status`, `inspect_definition` and
+`search_theorems` read that one. The committed copy is what a workspace's own `existing.py` reads, and what the server
+falls back to while it serves no edition.
+
+To write the committed copy again: in a workspace on the revision to be
 indexed, after the stages of [Continue a run](#continue-a-run) have produced the build, dump, families, coverage,
 account and residuals, run these through `python_script`:
 
@@ -305,14 +310,15 @@ out with its first error or reason, cost) and `structure.jsonl` (one row per dec
 module, unit, file, line, tier). A Lake-style `.trace` beside each import-all `.olean` lets a cache keyed to it
 (Loogle's on-disk index) be reused for this population and rebuilt for the next.
 
-**How a caller names the population** (`search_theorems`, `match="pattern"` or `"related"`):
+**How a caller names the population** (`search_theorems`, every `match` but `loogle`, which has its own index of the
+same corpus; `name` also covers Mathlib):
 
 | `population` | Reads | When it is not served |
 |---|---|---|
-| omitted | the current population | the adopted build and the experimental index, with `population.state` and `why` |
+| omitted | the current population | the adopted build (and, for pattern and related, the experimental index), with the reason in `population.current_population` |
 | `"current"` | the current population | refused, saying why (absent, unreadable, or made for another foundation build) |
-| `"adopted"` | the adopted build and the experimental index (the behaviour before CE-38) | |
-| anything else | refused: named workspaces and revisions are CE-39's | |
+| `"adopted"` | the adopted build; pattern and related add the experimental index | |
+| anything else | refused | |
 
 Naming a `build` keeps that build's own index. **What is returned:** every answer carries `population`: its name,
 what it holds, tree root, revision, foundation build, dump digest, generation time, `current`, and coverage
@@ -321,15 +327,38 @@ negative control or declared history). Rows carry `corpus` (`foundation:<build>`
 `maintained:<revision>`), `file` and `line`. A pattern of constants alone (`"Finset.sum"`, `"Finset.card,
 Set.Finite"`) finds every statement mentioning them, as Loogle does. Per-commit experimental Lean is not part of the
 current population: deliberate historical search keeps `population="adopted"`. **What is refused:** an unserved
-population name, `population` with another `match`, `population="current"` when none is served or it was made
+population name, `population="current"` when none is served or it was made
 for another foundation build, a pattern that does not parse.
 
-**On the server.** The gateway reads `$CASCADE_POPULATION_DIR`, else `state/population/current` under the
-gateway's root, and checks the file against its digest and the population's foundation build against the active
-build. Nothing writes that directory yet: CE-39's refresh job runs, on corpus advance, foundation change or a change
-to the tools, the tree build, the dump and then `population.py build --no-foundation --out <state>/population/current`
-(write elsewhere and rename, so a reader never sees half a population). Until then pattern and related answer
-from the adopted build and the experimental index and say so.
+**On the server.** The gateway reads the served corpus edition's population ([Refresh](#refresh)), checks the file
+against its digest and the population's foundation build against the active build, and stamps every answer with the
+edition's currency. `$CASCADE_POPULATION_DIR` overrides the place. The sweep reads the same population.
+
+## Refresh
+
+`refresh.py build --out DIR --source-revision SHA` makes one **edition**: everything generated from the corpus, from one
+tree build and one dump, in this order.
+
+| Stage | Tool | In DIR |
+|---|---|---|
+| tree, dump | `tree.py build`, `finder.py dump` | |
+| families, residuals | `finder.py families`, `account.py residuals` | |
+| index | `index.py build` and `check` | `index/` |
+| population | `population.py build --no-foundation` | `population/` |
+
+`EDITION.json` is written last. It names the revision and foundation build and, for every stage, the digests of the code
+and settings that made it, of what it read and of what it wrote. The scratch directory is kept between runs: the tree
+and dump redo only the files that changed, and a later stage is reused when its code, settings and inputs are the same.
+A family's standing comes from the ledgers; the engine's own reasons for leaving a family are carried from the committed
+index by the family's digest, so a family that changed since is `not examined`.
+
+A tree file that does not compile is left out and named. A file that failed for a reason outside its text (an import
+that is not installed, a compiler that was stopped) ends the run instead, because the edition would silently lack it.
+
+On the server `cascade-corpus-refresh` runs this and `loogle_corpus.py` whenever an input changes
+([OPERATIONS.md](../../CascadeServer/OPERATIONS.md), Corpus refresh). To run it locally, set
+`CASCADE_CONSOLIDATION_PORTABLE=1`, `CASCADE_FOUNDATION` (provisioned with `--full`: the tree imports more of Mathlib
+than the foundation does) and `CASCADE_CONSOLIDATION_DATA`.
 
 ## Settings
 
@@ -478,6 +507,7 @@ checkout without them has the tools and the read-only part above.
 | `ledger/*.json` | What each run or engineer merged, deleted, took back or left, with reasons. |
 | `baseline.build.json`, `baseline.declarations.json` | Build status and written declarations of the tree as first assembled. |
 | `account.py`, `ACCOUNT.md`, `RESIDUALS.md`, `mapping.json`, `residuals.json` | The before/after account; every family the finder still reports with where it stands; every deleted declaration with its survivor. |
+| `refresh.py` | [One coherent edition](#refresh) of the index and population from one build; what the server serves. |
 | `index.py`, `index/` | The stored index an ordinary question reads, generated from the dump, families and account, with its provenance. |
 | `existing.py` | The reader: by name, by file being written, by family; residuals and coverage. Read-only. |
 

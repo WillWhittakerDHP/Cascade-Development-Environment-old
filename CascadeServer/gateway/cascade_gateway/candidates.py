@@ -1,9 +1,9 @@
 """Structural candidates (CASCADE-SWEEP-1 runs and their ledger): the sweep's ranked leads, kept reproducibly, with
 what has been done about each.
 
-A run sweeps the adopted build's own statements together with the experimental index (expindex) and the open
-research questions, deterministically (sweep.run): no model reads anything. Its identity is the digest of its inputs
-(build, experimental overlay generation, sweep and matcher code, questions), so the same inputs never run twice and a
+A run sweeps the adopted build's own statements together with the research corpus of the served edition
+(edition.py; the experimental index only until one is served) and the open research questions, deterministically (sweep.run): no model reads anything. Its identity is the digest of its inputs
+(build, the population's content digest, sweep and matcher code, questions), so the same inputs never run twice and a
 run file can be reproduced from them.
 
     STATE/sweep/runs/<run>.json     inputs and every ranked candidate (kind, fingerprint, score, members, detail)
@@ -21,7 +21,7 @@ from __future__ import annotations
 import asyncio, hashlib, json, threading, time
 from pathlib import Path
 
-from . import core as C, expindex as EX, sweep as SW
+from . import core as C, edition as ED, expindex as EX, sweep as SW
 
 ROOT = C.STATE / "sweep"
 RUNS = ROOT / "runs"
@@ -30,8 +30,8 @@ LEDGER = ROOT / "ledger.json"
 EDITIONS = ROOT / "editions"            # one ledger per working edition (Phase C), never production's
 STATES = ("new", "presented", "promising", "examined", "rejected")
 MARKS = ("promising", "examined", "rejected", "new")
-NOTE = ("Structural leads from a deterministic sweep of the adopted build's own statements, the experimental index "
-        "(commission Lean compiled against the adopted build; corpus experimental:…) and open research questions. "
+NOTE = ("Structural leads from a deterministic sweep of the one current population: the adopted build's own statements "
+        "and the research corpus's (corpus research), and open research questions. "
         "A lead is something to read, never a finding: matching is syntactic on elaborated statements (modulo binder "
         "names and instances), nothing is unfolded, and an equivalence or generalization is a hypothesis until a "
         "person reads both statements. Mark what you examine (sweep_mark) so it is not offered again.")
@@ -102,8 +102,10 @@ async def open_questions():
 
 
 def _inputs(ident):
-    """The sweep's declaration records: adopted (served reference index + structure.jsonl) and experimental."""
-    from . import inspect as I
+    """The sweep's declaration records and what they are: the one current population (the adopted build's own and the
+    corpus's, each declaration once), or, until a corpus edition is served, the adopted build and the experimental
+    index."""
+    from . import inspect as I, population as PO
     idx, state = I.ref_index(ident)
     if idx is None or idx.struct is None:
         raise C.GatewayError(f"no structural index for {ident.get('name')} ({state.get('state')}: {state.get('why')})")
@@ -113,12 +115,20 @@ def _inputs(ident):
         decls.append({"corpus": corpus, "name": name, "stree": tree, "unused": meta.get("unused") or [],
                       "kind": d.get("kind"), "module": d.get("module"), "type": d.get("type"),
                       "value_refs": d.get("value_refs")})
+    pop, label = PO.state(I.population_dir(), ident["build_id"])
+    if pop is not None:
+        # the tier alone: a revision in the label would make every candidate new at every commit
+        decls += [{"corpus": m["tier"], **{k: m.get(k) for k in ("name", "stree", "kind", "module", "type",
+                                                                 "value_refs", "file", "line")},
+                   "unused": m.get("unused") or []} for _, _, m in pop.recs if m["tier"] != "foundation"]
+        return idx, decls, {"population": "current", "corpus_revision": label.get("revision"),
+                            "structure": (pop.meta.get("structure") or {}).get("sha256")}
     gen, extra = EX.overlay(ident["build_id"])
     for (corpus, name), tree, meta in extra:
         decls.append({"corpus": corpus, "name": name, "stree": tree, "unused": meta.get("unused") or [],
                       "kind": meta.get("kind"), "module": meta.get("module"), "type": meta.get("type"),
                       "value_refs": meta.get("value_refs"), "source": meta.get("source"), "path": meta.get("path")})
-    return idx, decls, gen
+    return idx, decls, {"population": "adopted and experimental", "experimental_generation": list(gen or [])}
 
 
 async def run_sweep(force=False, log=print):
@@ -127,12 +137,14 @@ async def run_sweep(force=False, log=print):
     async with _LOCK:
         bname, ident = I.resolve_build(None, None)
         questions = await open_questions()
-        idx, decls, gen = await asyncio.to_thread(_inputs, ident)
+        idx, decls, source = await asyncio.to_thread(_inputs, ident)
         qd = hashlib.sha256(json.dumps(questions, sort_keys=True).encode()).hexdigest()[:16]
-        inputs = {"build": bname, "build_id": ident["build_id"], "experimental_generation": list(gen or []),
-                  "experimental_declarations": sum(1 for d in decls if d["corpus"].startswith("experimental")),
+        inputs = {"build": bname, "build_id": ident["build_id"], **source,
+                  "corpus_declarations": sum(1 for d in decls if not d["corpus"].startswith("adopted")),
                   "code": _code_digest(), "questions": qd, "question_count": len(questions)}
-        rid = hashlib.sha256(json.dumps(inputs, sort_keys=True).encode()).hexdigest()[:16]
+        # a revision that changed no declaration calls for no new run: the structure digest identifies the content
+        rid = hashlib.sha256(json.dumps({k: v for k, v in inputs.items() if k != "corpus_revision"},
+                                        sort_keys=True).encode()).hexdigest()[:16]
         if not force and (RUNS / f"{rid}.json").exists():
             run = json.loads((RUNS / f"{rid}.json").read_text())
             _record(run)                       # backfill, should an earlier run have stopped before its ledger
@@ -167,6 +179,7 @@ def summary(run, unchanged=False):
     led = _ledger_view()
     fresh = sum(1 for c in run["candidates"] if (led.get(c["fingerprint"]) or {}).get("state", "new") == "new")
     return {"run": run["run"], "at": run["at"], "inputs": run["inputs"], "counts": run["counts"],
+            "edition": ED.stamp(run["inputs"].get("build_id")),
             "candidates": len(run["candidates"]), "not_yet_presented": fresh, "secs": run.get("secs"),
             **({"unchanged": True} if unchanged else {})}
 
@@ -209,7 +222,8 @@ def list_candidates(kind=None, state="new", query=None, limit=20, offset=0, pres
         e = led.get(c["fingerprint"]) or {}
         out.append({**c, "members": [{k: v for k, v in m.items() if v is not None} for m in c["members"]],
                     "ledger": {"state": e.get("state", "new"), "marks": e.get("marks", [])[-3:]}})
-    return {"run": run["run"], "at": run["at"], "inputs": run["inputs"], "kind": kind, "state": state,
+    return {"run": run["run"], "at": run["at"], "inputs": run["inputs"], "edition": ED.stamp(run["inputs"].get("build_id")),
+            "kind": kind, "state": state,
             "total": len(rows), "offset": offset, "results": out, "note": NOTE,
             **({"ledger": f"edition:{path.stem}"} if path != LEDGER else {})}
 

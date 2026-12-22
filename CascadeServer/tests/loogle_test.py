@@ -397,8 +397,6 @@ code, text, peak = LC.run_measured([sys.executable, "-c", hold, "120"], dict(os.
 check(code == 0 and text.strip() == "held" and 120 << 20 <= peak < 200 << 20,
       "the memory peak is that one process's, not the largest child so far", (code, text, peak >> 20))
 check(LC.run_measured([sys.executable, "-c", "raise SystemExit(3)"], dict(os.environ))[0] == 3, "its exit code is kept")
-step = (REPO / "CascadeServer/deploy/73-loogle-corpus.sh").read_text()
-check("grep -o 'Memory peak" not in step, "step 73 records no figure from systemd-run's summary")
 # the corpus profile: Cascade's own index, its corpus modules first on LEAN_PATH, the workspace build checked
 (lb / "current.json").write_text(json.dumps({"bin": str(lb / "x/bin/loogle"), "commit": COMMIT, "toolchain": SEL}))
 cd = lb / "corpus" / CKEY

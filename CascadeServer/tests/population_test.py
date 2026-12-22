@@ -148,8 +148,32 @@ with tempfile.TemporaryDirectory() as tmp:
         check(False, "related: unknown declaration refused")
     except I.C.GatewayError as e:
         check("current population" in str(e), "related: an unknown declaration is refused, naming the population")
+    # --- the textual modes read the same population
+    lookup = I.C.directory_lookup
+    I.C.directory_lookup = lambda q, b, n: {"results": [
+        {"name": "F.C", "kind": "theorem", "module": "Fnd"}, {"name": "Mathlib.R.Ax", "kind": "theorem", "module": "M"}]}
+    nm = I.search_theorems("R.A", match="name")
+    check([x["name"] for x in nm["results"]][0] == "R.A" and nm["results"][0]["file"].endswith("Res/A.lean")
+          and "Mathlib.R.Ax" in [x["name"] for x in nm["results"]] and nm["population"]["name"] == "current",
+          "name: the corpus's exact match first, with its file, Mathlib's names after it")
+    check("R.Ind" in [x["name"] for x in I.search_theorems("Ind", match="name")["results"]], "name: structures and inductive types too")
+    ad = I.search_theorems("R.A", match="name", population="adopted")
+    check("R.A" not in [x["name"] for x in ad["results"]] and ad["population"]["name"] == "adopted", "name: population=adopted leaves the corpus out")
+    I.C.directory_lookup = lookup
+    FakeIdx.shapes = {"of": {"F.C": I.SH.shape("∀ x, M.R x x")}, "by": {I.SH.shape("∀ x, M.R x x")[0]: ["F.C"]}, "secs": 0}
+    stm = I.search_theorems("M.R M.Q", match="statement")
+    check([x["name"] for x in stm["results"]] == ["R.B"] and stm["results"][0]["corpus"].startswith("research:"), "statement: the corpus's statements")
+    sh = I.search_theorems("∀ (u v : K.S), K.P u v", match="shape")
+    check([x["name"] for x in sh["results"]] == ["R.A"], "shape: a statement written with other names finds the corpus's")
+    check(I.search_theorems("R.A", match="shape")["query_kind"] == "declaration", "shape: a corpus declaration as the query")
+    os.environ["CASCADE_POPULATION_DIR"] = str(tmp / "none")
+    fb = I.search_theorems("M.R", match="statement")
+    check([x["name"] for x in fb["results"]] == ["F.C"] and fb["population"]["name"] == "adopted"
+          and "no current population" in fb["population"]["current_population"]["why"], "without one: the adopted build, saying why")
+    os.environ["CASCADE_POPULATION_DIR"] = str(pdir)
+
     for bad, label in (({"population": "workspace:x"}, "an unserved population name"),
-                       ({"population": "current", "match": "name"}, "population with a mode it does not apply to")):
+                       ({"population": "workspace:x", "match": "name"}, "the same in a textual mode")):
         try:
             I.search_theorems("M.R", **{"match": "pattern", **bad})
             check(False, f"refused: {label}")

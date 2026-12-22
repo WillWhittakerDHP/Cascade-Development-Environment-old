@@ -21,7 +21,7 @@ from mcp.server.transport_security import TransportSecuritySettings
 from mcp.types import ToolAnnotations
 
 from . import atlas as AT, checks, core as C, inspect as I, lessons as LS, library as L, oauth as O, ops as OPS, release as RL, research as R
-from . import candidates as CA, consolidation as CO, expindex as EX, maintained as MT, usage as U
+from . import candidates as CA, consolidation as CO, edition as ED, expindex as EX, maintained as MT, usage as U
 
 RO = ToolAnnotations(read_only_hint=True, destructive_hint=False, open_world_hint=False)
 
@@ -154,15 +154,24 @@ def op_status(my_tools: list[str] | None = None):
 
 
 def _structural_status():
-    """The experimental index's worker and the latest sweep, in a few lines (never fails lab_status)."""
-    try:
-        run = CA.latest_run()
-        out = {"experimental": EX.status(), "sweep": CA.summary(run) if run else None}
-        if (cons := CO.status()) is not None:      # the consolidation index of the checkout, when it has one
-            out["consolidation"] = cons
-        return out
-    except Exception as e:  # noqa: BLE001
-        return {"error": f"{type(e).__name__}: {e}"[:300]}
+    """Each generated index's revision, build, state and last failure (never fails lab_status: a part that cannot
+    be read says so and the others stand)."""
+    ident = lambda: C.foundation_identity(C.ordinary_build_name())
+
+    def loogle():
+        st = I.loogle_corpus_state(ident(), C.ordinary_build_name())
+        return {k: st[k] for k in ("state", "reason", "index") if k in st}
+    parts = {"corpus": lambda: ED.status(ident()["build_id"]), "loogle": loogle, "consolidation": CO.status,
+             "sweep": lambda: (run := CA.latest_run()) and CA.summary(run),
+             "experimental": lambda: EX.status(failures=True)}
+    out = {}
+    for name, read in parts.items():
+        try:
+            if (value := read()) is not None:
+                out[name] = value
+        except Exception as e:  # noqa: BLE001
+            out[name] = {"error": f"{type(e).__name__}: {e}"[:300]}
+    return out
 
 
 # Design #79, step 3: every bank, research, library and workspace write names an open commission and a participant
@@ -831,13 +840,15 @@ async def search_theorems(query: str, build: str | None = None, limit: int = 20,
     or published from a workspace) compiled in the sandbox against the active build; those rows carry corpus
     "experimental:<commit>:<path>", source, path and provenance, and are never part of the adopted build. Omitted,
     the current population is used when served, otherwise the adopted build with the reason in `population`.
+    name, statement, docstring and shape read the same population (name also covers Mathlib).
     Results give each declaration's name, kind and module. `consolidation`, when present, names the returned
     declarations that belong to a family of equal or proved-equivalent declarations in the consolidation index
     (research Lean included) and says how to read the family."""
     C.require(me(), "inspect")
     if match == "loogle":
-        if population is not None:
-            raise C.GatewayError("match=\"loogle\" reads Loogle's index of Cascade; population does not apply")
+        if population not in (None, "current"):
+            raise C.GatewayError("match=\"loogle\" reads Loogle's index of the current corpus; no other population "
+                                 "applies")
         return await I.poll_loogle(me().name, query, limit, build, corpus="cascade")
     res = I.search_theorems(query, build, None, min(max(limit, 1), 200), match=match, population=population)
     if not build:
@@ -2233,6 +2244,21 @@ async def _probe_sweeper():
         await asyncio.sleep(6 * 3600)
 
 
+async def _watch_edition(every=60):
+    """Load each newly served corpus edition and sweep it, off the event loop, so that no search waits for it."""
+    seen = None
+    while True:
+        try:
+            key = ED.key()
+            if key and key != seen:
+                await asyncio.to_thread(I.warm_population)
+                print(f"corpus edition {key} loaded; sweep: {(await CA.run_sweep())['run']}", flush=True)
+                seen = key
+        except Exception as e:  # noqa: BLE001 — the watcher must never take the gateway down; it tries again
+            print(f"corpus edition not loaded: {type(e).__name__}: {e}", flush=True)
+        await asyncio.sleep(every)
+
+
 async def _warm_shapes():
     """Build the active build's statement shapes (about 4 s, 4 MB) off the event loop at startup."""
     try:
@@ -2255,11 +2281,12 @@ async def _lifespan(app):
     warming = asyncio.create_task(_warm_shapes())
     holds = asyncio.create_task(C.ADMISSION.watch())   # acknowledges admission holds even while idle (CE-21 L0)
     expindex = asyncio.create_task(EX.worker())        # experimental structural index (CASCADE-EXPINDEX-1)
+    edition = asyncio.create_task(_watch_edition())    # the corpus edition the refresh job serves (edition.py)
     try:
         async with mcp_app.router.lifespan_context(app), ops_app.router.lifespan_context(app):
             yield
     finally:
-        sweeper.cancel(); warming.cancel(); holds.cancel(); expindex.cancel()
+        sweeper.cancel(); warming.cancel(); holds.cancel(); expindex.cancel(); edition.cancel()
 
 inner = Starlette(routes=[Route("/healthz", healthz), Route("/status/alerts", status_alerts), *O.ROUTES, *LS.ROUTES, *AT.ROUTES, Route("/api/v1/{op}", rest, methods=["GET", "POST"]),
                           Mount("/ops", app=ops_app), Mount("/", app=mcp_app)], lifespan=_lifespan)

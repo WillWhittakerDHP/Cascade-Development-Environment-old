@@ -19,8 +19,8 @@ A query reads the index with LEAN_PATH = DIR/lib, then the foundation's own buil
 Since CE-38 the corpus declares each name once, so every compiled module imports into one environment; a module
 that still collides is left out and named in index.json, never silently dropped.
 
-Deploy step 73 runs `build` on the server from the deployed checkout, against the ordinary foundation build, and
-serves DIR to search_theorems(match="loogle").  Locally it runs in the portable mode of the other tools
+The corpus refresh (CascadeServer/sbin/cascade-corpus-refresh) runs `build` on the server at the corpus head, against
+the ordinary foundation build, and serves DIR to search_theorems(match="loogle").  Locally it runs in the portable mode of the other tools
 (CASCADE_CONSOLIDATION_PORTABLE=1, CASCADE_FOUNDATION)."""
 import argparse
 import hashlib
@@ -136,6 +136,11 @@ def build(out, loogle, jobs=3, foundation_build=None, source_revision=None, work
     status = tree.read_json(tree.OUT / "STATUS.json") or {}
     if not status:
         raise SystemExit(f"the tree build wrote no STATUS.json (exit {p.returncode})")
+    import refresh
+    outside = refresh.not_the_sources(status)
+    if outside:
+        raise SystemExit(f"{len(outside)} files could not be compiled for a reason outside their sources; no index is "
+                         "made: " + "; ".join(f"{r}: {w}" for r, w in sorted(outside.items())[:5]))
     failed = sorted(r for r, row in status.items() if not row.get("ok"))
     maintained = finder.build_maintained(env, paths, foundation, status, jobs=min(jobs, 2))
     m_failed = sorted(r for r, row in maintained.items() if not row.get("ok"))
@@ -175,7 +180,7 @@ def build(out, loogle, jobs=3, foundation_build=None, source_revision=None, work
         "root_module": ROOT_MODULE,
         "source_revision": rev or None,
         "foundation": foundation,
-        # the server build the corpus was compiled against (deploy step 73 names it; cascade-job checks it against
+        # the server build the corpus was compiled against (the refresh names it; cascade-job checks it against
         # the querying workspace's build); a portable build has only its content identity
         "foundation_build": foundation_build or foundation["build_id"],
         "loogle": {"binary_sha256": sha256(loogle)},
@@ -217,7 +222,7 @@ def main(argv=None):
     b.add_argument("--out", required=True)
     b.add_argument("--loogle", required=True)
     b.add_argument("-j", type=int, default=3)
-    b.add_argument("--foundation-build", help="the server build ID the foundation directory is (deploy step 73)")
+    b.add_argument("--foundation-build", help="the server build ID the foundation directory is")
     b.add_argument("--source-revision", help="the commit the checkout was exported from, when it is not a git checkout")
     b.add_argument("--work", help="a build directory kept between runs (incremental); default: scratch under --out")
     q = sub.add_parser("query")

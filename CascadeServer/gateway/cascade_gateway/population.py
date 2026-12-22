@@ -7,15 +7,16 @@ modules, every compiling module of the research tree, the maintained subjects) i
                         from, generation time, coverage (units by tier, every unit left out with its reason), cost
     structure.jsonl     one row per declaration: CASCADE-STREE-1 statement tree, kind, module, unit, file, tier
 
-This module serves that directory to `search_theorems` `pattern` and `related`. It is pure (no gateway state): the
+This module serves that directory to `search_theorems` (`name`, `statement`, `docstring`, `shape`, `pattern` and
+`related`; `loogle` reads its own index of the same corpus). It is pure (no gateway state): the
 gateway passes the directory and the active build, and the local comparison script uses it unchanged. A population
 traced without its foundation tier (`--no-foundation`, the server's form) is completed with the adopted build's own
 structural records, which the caller passes in.
 
 Interface (for CE-39, which adds named workspaces and revisions and the other modes):
 
-    population=None       the current population when it is served, else the adopted build and the experimental
-                          index, with `population.state` saying why the current one was not used
+    population=None       the current population when it is served, else the adopted build (and, for pattern and
+                          related, the experimental index), with the reason in `population`
     population="current"  the current population, or a refusal saying why it is not served
     population="adopted"  the adopted build and the experimental index (the behaviour before CE-38)
     anything else         refused: named workspaces and revisions are CE-39's
@@ -38,14 +39,14 @@ from .sweep import own
 
 SCHEMA = "CASCADE-POPULATION-1"
 NAMES = ("current", "adopted")
-LEFT_OUT_SHOWN = 60
+LEFT_OUT_SHOWN = 12
 _CACHE: dict = {}
 
 
-def default_dir(state_root: Path) -> Path:
-    """Where the server reads the current population: $CASCADE_POPULATION_DIR, else STATE/population/current
-    (written by the refresh job, CE-39)."""
-    return Path(os.environ.get("CASCADE_POPULATION_DIR") or (state_root / "population" / "current"))
+def default_dir(edition: Path | None) -> Path:
+    """Where the server reads the current population: $CASCADE_POPULATION_DIR, else the served corpus edition's
+    (edition.py)."""
+    return Path(os.environ.get("CASCADE_POPULATION_DIR") or ((edition or Path("/nonexistent")) / "population"))
 
 
 def check_name(population):
@@ -56,10 +57,37 @@ def check_name(population):
 
 
 class Population:
-    def __init__(self, path: Path, meta: dict, recs: list):
-        self.path, self.meta, self.recs = path, meta, recs
+    def __init__(self, path: Path, meta: dict, recs: list, others=()):
+        self.path, self.meta, self.recs, self.others = path, meta, recs, list(others)
         self.tiers = set((meta.get("structure") or {}).get("by_tier") or {})
         self._index = None
+        self._rows = self._shapes = None
+
+    def rows(self):
+        """name -> row of the declarations the population's own units write, structures and inductive types
+        included (each once, at its home)."""
+        if self._rows is None:
+            keyed = [(k, m) for k, _, m in self.recs] + [((m["corpus"], m["name"]), m) for m in self.others]
+            self._rows = {k[1]: {**m, "corpus": k[0]} for k, m in sorted(keyed, key=lambda r: r[0], reverse=True)}
+        return self._rows
+
+    def shapes(self):
+        """name -> (shape, tokens) of the population's own theorems and definitions (shapes.py)."""
+        if self._shapes is None:
+            from . import shapes as SH
+            self._shapes = {n: SH.shape(m["type"]) for n, m in self.rows().items()
+                            if m.get("kind") in ("theorem", "def") and m.get("type") and not SH.is_generated(m)}
+        return self._shapes
+
+    def named(self, query, limit):
+        """Rows whose names match a query as the build's directory does: exact, then prefix or last components,
+        then substring."""
+        q, ranks = query.lower(), ([], [], [])
+        for n in sorted(self.rows()):
+            low = n.lower()
+            if q in low:
+                ranks[0 if low == q else 1 if low.startswith(q) or low.endswith("." + q) else 2].append(n)
+        return [(i, n) for i, r in enumerate(ranks) for n in r][:limit]
 
     def has_foundation(self):
         return "foundation" in self.tiers
@@ -77,7 +105,8 @@ class Population:
 
     def label(self, current=True, why=None):
         m, cov = self.meta, self.meta.get("coverage") or {}
-        left = cov.get("left_out") or []
+        # what did not compile first; controls and declared history are deliberate and mostly a count
+        left = sorted(cov.get("left_out") or [], key=lambda r: (not r.get("first_error"), r.get("file") or ""))
         return {"name": "current", "state": "served", "current": current, **({"why": why} if why else {}),
                 "describes": m.get("describes"), "tree_root": m.get("tree_root"), "revision": m.get("revision"),
                 "foundation": m.get("foundation"), "generated_at": m.get("generated_at"),
@@ -99,7 +128,7 @@ def load(path: Path):
     try:
         st = (path / "POPULATION.json").stat()
     except OSError:
-        return None, f"no current population is served (nothing at {path}; the refresh job writes it)"
+        return None, "no current population is served (the corpus refresh writes it; lab_status `corpus`)"
     key = (str(path), st.st_mtime_ns, st.st_size)
     hit = _CACHE.get(str(path))
     if hit and hit[0] == key:
@@ -114,22 +143,28 @@ def load(path: Path):
     if hashlib.sha256(raw).hexdigest() != meta["structure"].get("sha256"):
         return None, "the population's structure.jsonl does not match POPULATION.json (a partial refresh?)"
     rev = (meta.get("revision") or "")[:12]
-    recs = []
+    recs, others = [], []
     for line in raw.decode("utf-8").splitlines():
         r = json.loads(line)
-        if not own(r["name"]) or r.get("kind") not in ("theorem", "def", "opaque", "axiom"):
+        if not own(r["name"]):
+            continue
+        corpus = f"foundation:{meta.get('foundation')}" if r.get("tier") == "foundation" else f"{r.get('tier')}:{rev}"
+        if r.get("kind") not in ("theorem", "def", "opaque", "axiom"):
+            if r.get("kind") in ("inductive", "constructor"):
+                others.append({**{k: r.get(k) for k in ("name", "kind", "module", "file", "line", "type", "doc", "tier")},
+                               "corpus": corpus})
             continue
         r["population"] = True
-        corpus = f"foundation:{meta.get('foundation')}" if r.get("tier") == "foundation" else f"{r.get('tier')}:{rev}"
         recs.append(((corpus, r["name"]), r["stree"], r))
-    pop = Population(path, meta, recs)
+    pop = Population(path, meta, recs, others)
+    _CACHE.clear()                                  # one edition in memory at a time
     _CACHE[str(path)] = (key, pop)
     return pop, None
 
 
-def state(path: Path, build_id: str | None):
-    """(Population | None, label). The population is current for `build_id` when it was traced against that
-    foundation build; a population of another build is not served (None) and the label says so."""
+def state(path: Path, build_id: str | None, currency: dict | None = None):
+    """(Population | None, label). A population of another foundation build is not served (None) and the label says
+    so. `currency` is the served edition's stamp (edition.stamp): whether it is the corpus head's, and why not."""
     pop, why = load(path)
     if pop is None:
         return None, {"name": "current", "state": "absent", "why": why}
@@ -138,7 +173,8 @@ def state(path: Path, build_id: str | None):
                       "why": f"the served population was traced against foundation build {pop.meta.get('foundation')}, "
                              f"not the active {build_id}; the refresh job rebuilds it",
                       "revision": pop.meta.get("revision"), "generated_at": pop.meta.get("generated_at")}
-    return pop, pop.label()
+    c = currency if currency and currency.get("state") == "served" else {}
+    return pop, pop.label(c.get("current", True), c.get("why"))
 
 
 def resolver(si):

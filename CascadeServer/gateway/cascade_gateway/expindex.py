@@ -347,8 +347,9 @@ _STATUS_CACHE: dict = {}
 FAILURES_SHOWN = 50
 
 
-def status(build_id: str | None = None):
-    """The worker's last pass and how many units are compiled (cached on pointers.json's identity)."""
+def status(build_id: str | None = None, failures: bool = False):
+    """The worker's last pass and how many units are compiled (cached on pointers.json's identity). `failures`: with
+    each unit that did not compile and its error (lab_status); a search answer gives the counts only."""
     try:
         st = json.loads(STATUS.read_text())
     except (OSError, ValueError):
@@ -381,10 +382,12 @@ def status(build_id: str | None = None):
                                  "error": (why or "refused")[-300:], "at": e.get("at") or u.get("at")})
         _STATUS_CACHE.update(gen=gen, counts=(ok, fail, retry), failures=failures)
     ok, fail, retry = _STATUS_CACHE["counts"]
-    return {**st, "enabled": ENABLED, "units_indexed": ok, "units_not_compiled": fail, "units_to_retry": retry,
-            "failures": _STATUS_CACHE["failures"][:FAILURES_SHOWN],
-            "failures_note": ("each experimental unit that did not compile, with its commit, path and error, for "
-                              "repair; the full list is STATE/expindex/pointers.json and units/<key>.json")}
+    out = {**st, "enabled": ENABLED, "units_indexed": ok, "units_not_compiled": fail, "units_to_retry": retry}
+    if failures:
+        out["failures"] = _STATUS_CACHE["failures"][:FAILURES_SHOWN]
+        out["failures_note"] = ("each experimental unit that did not compile, with its commit, path and error, for "
+                                "repair; the full list is STATE/expindex/pointers.json and units/<key>.json")
+    return out
 
 
 _MENTIONS: dict = {}          # (source, path, short name) -> bool: textual mentions, cached (a pinned file never changes)

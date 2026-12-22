@@ -4,7 +4,7 @@
 families of equal and proved-equivalent declarations with their standing, deleted names with survivors, coverage) and
 commits it under CascadeMemory/consolidation/index/. Investigators read it in a workspace with
 `python_script("CascadeMemory/consolidation/existing.py", …)`. This module reads the same files from the server's
-repository checkout and adds three small pointers, so the index is met where people already look:
+corpus edition (edition.py; the repository checkout's committed copy until one is served) and adds three small pointers, so the index is met where people already look:
 
   lab_status            `structural_index.consolidation`: what the index covers, its revision, build and date
   inspect_definition    `consolidation`: the families a declaration belongs to (class, standing, survivor), or the
@@ -13,14 +13,13 @@ repository checkout and adds three small pointers, so the index is met where peo
 
 Nothing else in a response changes and nothing is stored. A name that is in no family gets no field. A missing,
 unreadable or differently formatted index adds nothing. Every pointer is a lead to read with the script named in
-`next`; none is a finding. The index follows every deploy (apply.sh checks the commit out before any step runs); this
-code changes only when the gateway is installed (step 60).
+`next`; none is a finding.
 """
 from __future__ import annotations
 
 import json
 
-from . import core as C
+from . import core as C, edition as ED
 
 DIR = "CascadeMemory/consolidation/index"
 SCHEMA = "CASCADE-CONSOLIDATION-INDEX-1"
@@ -32,8 +31,14 @@ LIST_MAX = 30
 _CACHE: dict = {"key": None, "meta": None, "names": {}, "gone": {}}
 
 
+def root_dir():
+    """The served edition's index, or the committed one while no edition is served."""
+    d, _ = ED.served()
+    return d / "index" if d and (d / "index/META.json").is_file() else C.REPO_SNAPSHOT / DIR
+
+
 def _load() -> dict:
-    root = C.REPO_SNAPSHOT / DIR
+    root = root_dir()
     try:
         st = (root / "META.json").stat()
         key = (str(root), st.st_mtime_ns, st.st_size)
@@ -71,7 +76,8 @@ def status() -> dict | None:
         if not meta:
             return None
         s, c, lo = meta["source"], meta["counts"], meta.get("left_out") or {}
-        out = {"tree": s.get("tree_root"), "revision": s.get("revision"), "foundation": s.get("foundation"),
+        out = {"served_from": "corpus edition" if root_dir() != C.REPO_SNAPSHOT / DIR else "the committed index",
+               "tree": s.get("tree_root"), "revision": s.get("revision"), "foundation": s.get("foundation"),
                "generated_at": meta.get("generated_at"), "written_declarations": c.get("written_declarations"),
                "families": c.get("families"), "deleted_names_with_survivor": c.get("deleted_names_with_survivor"),
                "ask": (f'python_script(workspace, "{SCRIPT}", [...]) in any research workspace, read-only: '
