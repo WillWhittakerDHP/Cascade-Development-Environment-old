@@ -221,6 +221,7 @@ try:
         r = tool(name, **kw)
         ok("error" not in r, f"frozen: {name} still reads", r)
     ok((tool("research_status").get("cards_frozen") or {}).get("head") == before[0], "the status shows the freeze and its head")
+    ok("refused" in tool("research_schema").get("frozen", ""), "the schema opens by saying that card writes are refused")
     ok(raw("/atlas/edition").get("schema") == "cascade.atlas-edition/1", "frozen: the atlas edition is built and served")
     p = tool("participant_issue", commission="CE-90", role="critic", purpose="check")
     ok(p.get("participant_id"), "frozen: a participant is issued", p)
