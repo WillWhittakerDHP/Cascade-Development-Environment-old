@@ -3,7 +3,7 @@
 
 **Mathematics** · [Investigation](investigation.md) · [Evidence and recovery](evidence.md) · [Lists](lists.md) · [explorer](index.html)
 
-<sub>Build `1.0.1+lean4.36.0` · 183 declarations elaborated · source of this text: `subjects/withdrawal/account.md`</sub>
+<sub>Build `1.0.1+lean4.36.0` · 198 declarations elaborated · source of this text: `subjects/withdrawal/account.md`</sub>
 
 A conclusion is drawn from a stock of premises. Later some of the premises are withdrawn. Does the conclusion still stand?
 
@@ -122,14 +122,14 @@ The premise sets that exclude X form an upward-closed family, and its grounds in
 def Excluding : Set (Set P) := {S | Excludes base prem q X S}
 ```
 
-<sub>`Cascade.Withdrawal.Excluding` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Withdrawal/Exclusion.lean:19`</sub>
+<sub>`Cascade.Withdrawal.Excluding` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Withdrawal/Exclusion.lean:20`</sub>
 
 ```lean
 theorem isUpperSet_excluding {M A P : Type} {base : Set M} {prem : P → M → Prop}
   {q : M → A} {X : Set A} : IsUpperSet (Excluding base prem q X)
 ```
 
-<sub>`Cascade.Withdrawal.isUpperSet_excluding` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Withdrawal/Exclusion.lean:24`</sub>
+<sub>`Cascade.Withdrawal.isUpperSet_excluding` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Withdrawal/Exclusion.lean:25`</sub>
 
 ```lean
 theorem grounds_excluding_iff {M A P : Type} {base : Set M} {prem : P → M → Prop}
@@ -138,7 +138,7 @@ theorem grounds_excluding_iff {M A P : Type} {base : Set M} {prem : P → M → 
     IsSupport base prem q X C S
 ```
 
-<sub>`Cascade.Withdrawal.grounds_excluding_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Exclusion.lean:27`</sub>
+<sub>`Cascade.Withdrawal.grounds_excluding_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Exclusion.lean:28`</sub>
 
 <a id="what-survives"></a>
 
@@ -254,14 +254,14 @@ theorem exists_ground_of_finite {α : Type} (U : Set (Set α)) {T : Set α}
   (hfin : T.Finite) (hT : T ∈ U) : ∃ S ⊆ T, IsGround U S
 ```
 
-<sub>`Cascade.Withdrawal.exists_ground_of_finite` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Core.lean:117`</sub>
+<sub>`Cascade.Withdrawal.exists_ground_of_finite` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Core.lean:217`</sub>
 
 ```lean
 theorem minComplete_of_finite {α : Type} (U : Set (Set α)) {C : Set α} (hC : C.Finite) :
   MinComplete U C
 ```
 
-<sub>`Cascade.Withdrawal.minComplete_of_finite` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Core.lean:124`</sub>
+<sub>`Cascade.Withdrawal.minComplete_of_finite` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Core.lean:224`</sub>
 
 If U is compact, every member contains a finite member and so a ground; then every stock is complete, finite or not. Completeness also passes to smaller stocks, so the criterion can be applied again to what a withdrawal leaves.
 
@@ -270,7 +270,7 @@ theorem minComplete_of_compact {α : Type} {U : Set (Set α)}
   (hU : Compact U) (C : Set α) : MinComplete U C
 ```
 
-<sub>`Cascade.Withdrawal.minComplete_of_compact` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Core.lean:128`</sub>
+<sub>`Cascade.Withdrawal.minComplete_of_compact` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Core.lean:228`</sub>
 
 ```lean
 theorem MinComplete.mono {α : Type} {U : Set (Set α)} {C C' : Set α}
@@ -400,7 +400,7 @@ theorem exclusion_survives_iff {M A P : Type} {base : Set M} {prem : P → M →
     ∃ S, IsSupport base prem q X C S ∧ Disjoint S Y
 ```
 
-<sub>`Cascade.Withdrawal.exclusion_survives_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Exclusion.lean:32`</sub>
+<sub>`Cascade.Withdrawal.exclusion_survives_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Exclusion.lean:33`</sub>
 
 ```lean
 theorem exclusion_dies_iff {M A P : Type} {base : Set M} {prem : P → M → Prop}
@@ -410,7 +410,7 @@ theorem exclusion_dies_iff {M A P : Type} {base : Set M} {prem : P → M → Pro
     ∀ (S : Set P), IsSupport base prem q X C S → (S ∩ Y).Nonempty
 ```
 
-<sub>`Cascade.Withdrawal.exclusion_dies_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Exclusion.lean:43`</sub>
+<sub>`Cascade.Withdrawal.exclusion_dies_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Exclusion.lean:44`</sub>
 
 The hypothesis is completeness of the catalogue for this exclusion: every excluding subset of C contains a support. It is exactly what the criterion needs.
 
@@ -423,7 +423,7 @@ theorem excluding_minComplete_iff {M A P : Type} {base : Set M} {prem : P → M 
         ∃ S, IsSupport base prem q X C S ∧ Disjoint S Y
 ```
 
-<sub>`Cascade.Withdrawal.excluding_minComplete_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Exclusion.lean:62`</sub>
+<sub>`Cascade.Withdrawal.excluding_minComplete_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Exclusion.lean:63`</sub>
 
 Two companions. With no hypothesis, the supports of what is left are the supports of the catalogue that avoid the withdrawal. On a complete catalogue, a subset still excludes exactly when a support of the catalogue lies inside it; read with T as the premises that were on record before others were added, this says that T alone excludes exactly when some support of the enlarged catalogue lies inside T.
 
@@ -434,7 +434,7 @@ theorem isSupport_sdiff_iff {M A P : Type} {base : Set M} {prem : P → M → Pr
     IsSupport base prem q X C S ∧ Disjoint S Y
 ```
 
-<sub>`Cascade.Withdrawal.isSupport_sdiff_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Exclusion.lean:54` · recovers `B005.WithdrawalSurvival.isSupport_withdraw_iff` @ `exp:d8c33d4a4223`</sub>
+<sub>`Cascade.Withdrawal.isSupport_sdiff_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Exclusion.lean:55` · recovers `B005.WithdrawalSurvival.isSupport_withdraw_iff` @ `exp:d8c33d4a4223`</sub>
 
 ```lean
 theorem excludes_sub_iff {M A P : Type} {base : Set M} {prem : P → M → Prop} {q : M → A}
@@ -445,7 +445,7 @@ theorem excludes_sub_iff {M A P : Type} {base : Set M} {prem : P → M → Prop}
     ∃ S, IsSupport base prem q X C S ∧ S ⊆ T
 ```
 
-<sub>`Cascade.Withdrawal.excludes_sub_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Exclusion.lean:48`</sub>
+<sub>`Cascade.Withdrawal.excludes_sub_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Exclusion.lean:49`</sub>
 
 For finite catalogues the criterion holds outright, and it is already in the adopted release in another shape. `Cascade.Support.exists_support` says that a finite excluding subset of a catalogue contains a support, which gives completeness of a finite catalogue. `Cascade.Support.recorded_iff_support`, taken with R = C ∖ Y, gives the criterion once S ⊆ C ∖ Y is rewritten as S ⊆ C with S disjoint from Y; `excludes_sub_iff` is the same statement with finiteness of C replaced by completeness.
 
@@ -456,7 +456,7 @@ theorem exclusion_survives_iff_finite {M A P : Type} {base : Set M} {prem : P �
     ∃ S, IsSupport base prem q X C S ∧ Disjoint S Y
 ```
 
-<sub>`Cascade.Withdrawal.exclusion_survives_iff_finite` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Exclusion.lean:38`</sub>
+<sub>`Cascade.Withdrawal.exclusion_survives_iff_finite` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Exclusion.lean:39`</sub>
 
 ```lean
 theorem exists_support {M A P : Type} {base : Set M} {prem : P → M → Prop} {q : M → A}
@@ -503,7 +503,7 @@ theorem essential_iff_forall_support' {M A P : Type} {base : Set M} {prem : P �
     p ∈ C ∧ ∀ (S : Set P), IsSupport base prem q X C S → p ∈ S
 ```
 
-<sub>`Cascade.Withdrawal.essential_iff_forall_support'` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Exclusion.lean:69`</sub>
+<sub>`Cascade.Withdrawal.essential_iff_forall_support'` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Exclusion.lean:70`</sub>
 
 So on a complete excluding catalogue the essential premises are the premises common to all supports. When two supports are disjoint no premise is essential, and the exclusion can still be lost by withdrawing several premises together: essentiality tests single withdrawals, and `exclusion_dies_iff` is the test for sets. The worked inquiry below has such a case.
 
@@ -553,7 +553,7 @@ theorem determined_sub_eq {M A P : Type} {base : Set M} {prem : P → M → Prop
   (hb : Cascade.Answer.Field.Determined (fam base prem T) q b) : b = a
 ```
 
-<sub>`Cascade.Withdrawal.determined_sub_eq` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Withdrawal/Exclusion.lean:92` · recovers `RR13.determined_sub_eq` @ `exp:5014b89873ac`</sub>
+<sub>`Cascade.Withdrawal.determined_sub_eq` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Withdrawal/Exclusion.lean:109` · recovers `RR13.determined_sub_eq` @ `exp:5014b89873ac`</sub>
 
 Second, the criterion applies with X the set of answers other than a. If C determines a and is complete for that exclusion, a subset of C still determines a exactly when it contains one of its supports, and what is left after withdrawing Y still determines a exactly when one of those supports avoids Y.
 
@@ -567,7 +567,7 @@ theorem determined_sub_iff {M A P : Type} {base : Set M} {prem : P → M → Pro
     ∃ S, IsSupport base prem q {b | b ≠ a} C S ∧ S ⊆ T
 ```
 
-<sub>`Cascade.Withdrawal.determined_sub_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Exclusion.lean:102`</sub>
+<sub>`Cascade.Withdrawal.determined_sub_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Exclusion.lean:119`</sub>
 
 ```lean
 theorem determined_survives_iff {M A P : Type} {base : Set M} {prem : P → M → Prop}
@@ -578,7 +578,7 @@ theorem determined_survives_iff {M A P : Type} {base : Set M} {prem : P → M �
     ∃ S, IsSupport base prem q {b | b ≠ a} C S ∧ Disjoint S Y
 ```
 
-<sub>`Cascade.Withdrawal.determined_survives_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Exclusion.lean:111`</sub>
+<sub>`Cascade.Withdrawal.determined_survives_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Exclusion.lean:128`</sub>
 
 The supports here are supports of the exclusion of every other answer, within C. The hypothesis that C determines a supplies the admitted situation; completeness is asked of that one exclusion.
 
@@ -1006,7 +1006,7 @@ theorem excluding_infinite_not_minComplete :
       Set.univ
 ```
 
-<sub>`Cascade.Withdrawal.excluding_infinite_not_minComplete` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Exclusion.lean:81`</sub>
+<sub>`Cascade.Withdrawal.excluding_infinite_not_minComplete` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Exclusion.lean:98`</sub>
 
 <a id="infinite-realization"></a>
 
@@ -1538,8 +1538,8 @@ This account stops at the survival criterion. What follows is not carried, or is
 
 > **Note** (`beyond-future-equivalence`)
 >
-> When two catalogues agree after every withdrawal. Finite catalogues are withdrawal-future equivalent exactly when they have the same supports. Any description of the subcatalogues of a finite catalogue that is stable under withdrawal and decides the exclusion determines the supports; that is the sense in which the supports are the coarsest such description, and the inherited theorem proves this half only.
-> Inherited, unchanged: `B005.WithdrawalSurvival.FutureEquiv`, `B005.WithdrawalSurvival.futureEquiv_iff_supports`, `B005.WithdrawalSurvival.supports_coarsest`. Equal futures give equal supports with no finiteness (`B005.WithdrawalSurvival.FutureEquiv.supports`); the converse fails on the adopted infinite catalogue (`B005.WithdrawalSurvival.future_needs_finite`). The general form under minimal-ground completeness is with the meet futures.
+> When two catalogues agree after every withdrawal. Complete catalogues, finite ones among them, do so exactly when they have the same supports. Any description of the subcatalogues of a catalogue that is stable under withdrawal and decides the exclusion determines the supports; that is the sense in which the supports are the coarsest such description, and the inherited theorem proves this half only.
+> For any upward-closed family: `SameFuture`, `SameFuture.grounds_eq`, `future_le_iff_grounds_subset`, `sameFuture_iff_grounds_eq`. For exclusions: `Survival.sameFuture_iff_supports`, `Survival.supports_coarsest`. The same future gives the same supports with no hypothesis; the converse uses completeness and fails on the adopted infinite catalogue, which is not complete (`Survival.future_needs_minComplete`). Among the parts of a catalogue the supports determine the future exactly when the catalogue is complete (`minComplete_iff_grounds_determine_future`). The finite forms are inherited as `B005.WithdrawalSurvival.futureEquiv_iff_supports` and `B005.WithdrawalSurvival.future_needs_finite`.
 >
 > Inherited from: yvt587dt, sdk4kk7t
 

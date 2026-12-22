@@ -3,7 +3,7 @@
 
 [Mathematics](mathematics.md) · [Investigation](investigation.md) · [Evidence and recovery](evidence.md) · **Lists** · [explorer](index.html)
 
-<sub>Build `1.0.1+lean4.36.0` · 183 declarations elaborated · source of this text: `subjects/withdrawal/account.md`</sub>
+<sub>Build `1.0.1+lean4.36.0` · 198 declarations elaborated · source of this text: `subjects/withdrawal/account.md`</sub>
 
 ## Open questions
 
@@ -76,10 +76,25 @@ A corpus declaration belongs to the passage that embeds it with `{{lean …}}`. 
 - `LabelLoss.Resp`
 - `LabelLoss.warrants'_a` (mentioned in §label-loss)
 - `LabelLoss.warrants'_b`
+- `SameFuture` (mentioned in §beyond)
+- `SameFuture.grounds_eq` (mentioned in §beyond)
+- `SameFuture.inter`
+- `SameFuture.mem_iff`
+- `SameFuture.minComplete`
+- `compact_excluding_of_finite`
 - `exists_ground_of_finset`
+- `future_le_iff_grounds_subset` (mentioned in §beyond)
+- `grounds_subset_of_future`
 - `infinite_of_mem_tails` (mentioned in §infinite-recognizing)
 - `isUpperSet_infSets`
 - `isUpperSet_tails`
+- `le_sameFuture`
+- `minComplete_iff_grounds_determine_future` (mentioned in §beyond)
+- `sameFuture_compl`
+- `sameFuture_equivalence`
+- `sameFuture_iff_grounds_eq` (mentioned in §beyond)
+- `sameFuture_iff_of_left_complete`
+- `sameFuture_iff_sdiff`
 
 ## Inherited cards
 
