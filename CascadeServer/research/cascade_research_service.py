@@ -25,7 +25,7 @@ participant (bind()).
 """
 from __future__ import annotations
 
-import copy, datetime as dt, hashlib, hmac, json, os, re, socketserver, subprocess, sys, tempfile, threading, time, traceback, unicodedata
+import copy, datetime as dt, hashlib, hmac, json, math, os, re, socketserver, subprocess, sys, tempfile, threading, time, traceback, unicodedata
 from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 
@@ -3405,6 +3405,178 @@ def review(b):
     return idempotent("review", b, do)
 
 
+# ---------------------------------------------------------------- reviews of declarations (DESIGN §9; CE-39.5)
+# Evidence about the mathematics, kept beside the commissions that produced it and not with the cards: one file per
+# review, never edited. A review names each declaration it judged with the digests it was read at: its statement, the
+# closure of definitions the statement unfolds through, and the glosses of its primitives. The service stores and
+# returns them; whether a review still speaks of today's mathematics is for the reader of the current facts to say
+# (gateway reviews.py), at the time of reading.
+#
+# A first reading is a reader's own account of what a statement says, given before any comment, gloss, claim or earlier
+# judgment is shown. It is opened, recorded once, and only then is the rest disclosed.
+DECL_REVIEWS = "declaration-reviews"
+READINGS = "first-readings"
+DECL_RE = re.compile(r"^\S{1,400}$")
+DIGEST_RE = re.compile(r"^[0-9a-f]{16,64}$")
+_DECL_CACHE = {}
+
+
+def _digests(d):
+    if not isinstance(d, dict) or not isinstance(d.get("name"), str) or not DECL_RE.match(d["name"]):
+        raise Bad("declarations: each {name, statement, closure, gloss}")
+    for k in ("statement", "closure", "gloss"):
+        v = d.get(k)
+        if not (v is None and k == "gloss") and not (isinstance(v, str) and DIGEST_RE.match(v)):
+            raise Bad(f"declarations: {d['name']}: {k} is a digest from the facts")
+    return {k: d.get(k) for k in ("name", "statement", "closure", "gloss")}
+
+
+def _store(folder):
+    """The files of one store, parsed once per directory state."""
+    d = CREPO / folder
+    files = sorted(d.glob("*.md")) if d.exists() else []
+    ident = tuple((f.name, f.stat().st_mtime_ns) for f in files)
+    hit = _DECL_CACHE.get(folder)
+    if hit and hit[0] == ident:
+        return hit[1]
+    rows = []
+    for f in files:
+        fm, body = parse(f.read_text(), f.name)
+        rows.append(dict(fm, id=f.stem, text=body.strip()))
+    _DECL_CACHE[folder] = (ident, rows)
+    return rows
+
+
+def _write_evidence(folder, name, meta, text, op, title, cid, who):
+    d = CREPO / folder
+    d.mkdir(parents=True, exist_ok=True)
+    f = d / f"{name}.md"
+    atomic(f, f"---\n{yaml.safe_dump(meta, sort_keys=False, allow_unicode=True)}---\n\n{text.strip()}\n")
+    cgit("add", "-A", folder)
+    return _ccommit(cid, op, title, who)
+
+
+def open_reading(cid, part):
+    """The first reading this participant has open, or None. One at a time."""
+    return next((r for r in _store(READINGS) if r["commission"] == cid and r["participant_id"] == part
+                 and not r.get("recorded_at")), None)
+
+
+def reading_state(b):
+    """Whether a participant has an unrecorded first reading (the gateway asks before it answers anything else)."""
+    cid, _ = _cid(b)
+    r = open_reading(cid, b.get("participant_id"))
+    return {"open": {k: r[k] for k in ("id", "declaration", "opened_at")} if r else None}
+
+
+def reading_open(b):
+    """Open a first reading. `claim` (what the statement is meant to say) and the digests are held until it is
+    recorded. The lead opens it for the reader (`reader`), so the reader is never shown the rest first."""
+    who, bound = principal(b), bind(b, "review")
+    decl = _digests(b.get("declaration"))
+    reader = b.get("reader") or bound["participant_id"]
+    claim = _text(b, "claim", 8000, required=False)
+    source = _text(b, "claim_source", 400, required=False)
+
+    def do():
+        _paused()
+        c = _cload(bound["commission"])
+        part = _participant(c, {"participant_id": reader, **{k: b[k] for k in ("principal",)}})
+        if part != bound["participant_id"] and bound["participant_id"] not in ("lead", "owner"):
+            raise Bad("reader: only the lead opens a first reading for someone else")
+        if (r := open_reading(c["id"], part)) is not None:
+            raise Bad(f"{part} already has an unrecorded first reading ({r['id']}); it is recorded before another opens")
+        n = 1 + sum(1 for r in _store(READINGS) if r["commission"] == c["id"] and r["participant_id"] == part)
+        name = f"{c['id']}-{part}-{n:02d}"
+        meta = {"declaration": decl["name"], "digests": decl, "commission": c["id"], "participant_id": part,
+                "opened_by": bound["participant_id"], "opened_at": now(), "claim": claim, "claim_source": source,
+                "revision": b.get("revision"), "foundation_build": b.get("foundation_build")}
+        return {"reading": name, "declaration": decl["name"], "participant_id": part,
+                **_write_evidence(READINGS, name, meta, "", "reading_open", f"{part}: {decl['name']}"[:120], c["id"], who)}
+    return idempotent("reading_open", b, do)
+
+
+def reading_record(b):
+    """Record the reader's account; from here on the rest is disclosed. It is written once."""
+    who, bound = principal(b), bind(b, "review")
+    text = _text(b, "text", 20000)
+
+    def do():
+        _paused()
+        r = open_reading(bound["commission"], bound["participant_id"])
+        if r is None:
+            raise Bad("no first reading is open for this participant")
+        meta = {k: v for k, v in r.items() if k not in ("id", "text")}
+        meta.update(recorded_at=now(), recorded_by=who)
+        return {"reading": r["id"], "declaration": r["declaration"], "digests": r["digests"], "claim": r.get("claim"),
+                "claim_source": r.get("claim_source"),
+                **_write_evidence(READINGS, r["id"], meta, text, "reading_record",
+                                  f"{bound['participant_id']}: {r['declaration']}"[:120], bound["commission"], who)}
+    return idempotent("reading_record", b, do)
+
+
+def decl_review(b):
+    """File a judgment of one or more declarations at the digests given. The gateway has just compared those digests
+    with the current facts; they are what the review speaks of for good."""
+    who, bound = principal(b), bind(b, "review")
+    verdict = b.get("verdict")
+    if verdict not in VERDICTS:
+        raise Bad(f"verdict: one of {VERDICTS} (narrowed: it stands at a narrower scope, given in `scope`)")
+    text = _text(b, "text", 20000)
+    scope = _text(b, "scope", 2000, required=(verdict == "narrowed"))
+    claim = _text(b, "claim", 8000, required=False)
+    rows = b.get("declarations")
+    if not isinstance(rows, list) or not 1 <= len(rows) <= 40:
+        raise Bad("declarations: 1 to 40")
+    decls = [_digests(d) for d in rows]
+    if len({d["name"] for d in decls}) != len(decls):
+        raise Bad("declarations: each named once")
+    answers = b.get("answers") or []
+    if not isinstance(answers, list) or not all(isinstance(x, str) for x in answers):
+        raise Bad("answers: ids of earlier reviews this one answers")
+
+    def do():
+        _paused()
+        have = {r["id"]: r for r in _store(DECL_REVIEWS)}
+        for x in answers:
+            if x not in have:
+                raise Bad(f"answers: there is no review {x}")
+            if have[x]["commission"] == bound["commission"] and have[x]["participant_id"] == bound["participant_id"]:
+                continue
+            if not {d["name"] for d in have[x]["declarations"]} & {d["name"] for d in decls} and \
+                    not {d["closure"] for d in have[x]["declarations"]} & {d["closure"] for d in decls}:
+                raise Bad(f"answers: review {x} is about other declarations")
+        n = 1 + max([int(r["id"].split("-")[0]) for r in have.values()] or [0])
+        name = f"{n:05d}-{bound['commission']}-{bound['participant_id']}"
+        readings = [r["id"] for r in _store(READINGS) if r["commission"] == bound["commission"] and r.get("recorded_at")
+                    and r["participant_id"] == bound["participant_id"] and r["declaration"] in {d["name"] for d in decls}]
+        meta = {"declarations": decls, "verdict": verdict, "scope": scope, "commission": bound["commission"],
+                "participant_id": bound["participant_id"], "line": bound.get("line"), "filed_at": now(), "filed_by": who,
+                "claim": claim, "claim_source": _text(b, "claim_source", 400, required=False), "answers": answers,
+                "first_readings": readings, "revision": b.get("revision"), "foundation_build": b.get("foundation_build"),
+                **({"older_scope": True} if b.get("older_scope") else {})}
+        return {"review_id": name, "verdict": verdict, "declarations": decls,
+                **_write_evidence(DECL_REVIEWS, name, {k: v for k, v in meta.items() if v not in (None, [])}, text,
+                                  "decl_review", f"{verdict}: {decls[0]['name']}"[:120], bound["commission"], who)}
+    return idempotent("decl_review", b, do)
+
+
+def decl_reviews(b):
+    """Every review that names one of `names`, or judged one of the statements with a closure in `closures` under
+    another name; with who answered it. Recorded first readings of them too."""
+    names, closures = set(b.get("names") or ()), set(b.get("closures") or ())
+    rows = _store(DECL_REVIEWS)
+    answered = {}
+    for r in rows:
+        for x in r.get("answers") or ():
+            answered.setdefault(x, []).append(r["id"])
+    hit = lambda d: d["name"] in names or d["closure"] in closures
+    out = [dict(r, answered_by=answered.get(r["id"], [])) for r in rows
+           if b.get("all") or any(hit(d) for d in r["declarations"])]
+    seen = [r for r in _store(READINGS) if r.get("recorded_at") and (b.get("all") or hit(r["digests"]))]
+    return {"reviews": out, "first_readings": seen}
+
+
 CLAIM_TYPES = ("formal", "interpretive", "both")
 
 
@@ -3841,6 +4013,107 @@ def _returns(cid):
 def _reads(cid):
     f = _cdir(cid) / "reads.yaml"
     return yaml.safe_load(f.read_text()) or {} if f.exists() else {}
+
+
+# ---------------------------------------------------------------- search of commission history (DESIGN §4, decision 4)
+# Deliberate, and separate from the search of established mathematics: briefs, handoffs and filed returns, a passage at
+# a time.  A line of work never gets its predecessors' lead returns this way, their openings included.
+_HIST = {}
+HIST_WORD = re.compile(r"[^\W\d_]{2,}|\d+")
+HIST_STOP = set("the and for are was were that this with from have has had not but its which what when where who how why can "
+                "could does did into than then there these those they them their our you your his her one all any some "
+                "of in on to is it be by as at or an if so no we do".split())
+
+
+def _hist_words(text):
+    out = []
+    for w in HIST_WORD.findall(text.lower()):
+        if w in HIST_STOP:
+            continue
+        for x in ("ations", "ation", "ings", "ing", "ies", "ed", "es", "s", "e", "y"):
+            if w.endswith(x) and len(w) - len(x) >= 4:
+                w = w[:-len(x)]
+                break
+        out.append(w)
+    return out
+
+
+def _passages(text):
+    """Paragraphs, short ones joined to what follows, as (text, words)."""
+    out, cur = [], ""
+    for p in re.split(r"\n\s*\n", text):
+        cur = f"{cur}\n\n{p}".strip()
+        if len(cur) >= 300:
+            out.append(cur)
+            cur = ""
+    return [(p, _hist_words(p)) for p in out + ([cur] if cur else [])]
+
+
+def _history():
+    """Every document as {commission, part, kind, id, title, passages}; each file is read again only when it changes."""
+    seen = {}
+    for cy in sorted((CREPO / COMS).glob("*/commission.yaml")):
+        d = cy.parent
+        for kind, f in [("brief", d / "COMMISSION.md"), ("handoff", d / "HANDOFF.md")] + [("return", r) for r in _returns(d.name)]:
+            if not f.exists():
+                continue
+            key, ident = str(f), f.stat().st_mtime_ns
+            hit = _HIST.get(key)
+            if not hit or hit[0] != ident:
+                fm, body = {}, f.read_text()
+                if kind == "return" and body.startswith("---"):
+                    try:
+                        fm, body = parse(body, f.name)
+                    except Bad:
+                        pass
+                part, rq = fm.get("participant_id"), fm.get("report_request_id")
+                hit = (ident, {"commission": d.name, "kind": kind, "id": f.stem if kind == "return" else None,
+                               "participant_id": part, "filed_at": str(fm["filed_at"]) if fm.get("filed_at") else None,
+                               "lead": _lead_return(part), "openings": _openings(part, rq), "passages": _passages(body)})
+            seen[key] = hit
+    _HIST.clear()
+    _HIST.update(seen)
+    return [h[1] for h in seen.values()]
+
+
+def history_search(b):
+    query = b.get("query")
+    want = list(dict.fromkeys(_hist_words(query))) if isinstance(query, str) else []
+    if not want:
+        raise Bad("query: the words of what you are looking for")
+    limit = b.get("limit", 10)
+    limit = min(max(limit, 1), 50) if isinstance(limit, int) else 10
+    cid = _cid(b)[0] if b.get("commission") else None
+    before = set(chain(cid)[1:]) if cid else set()
+    docs, withheld = [], 0
+    for d in _history():
+        if (d["lead"] and d["commission"] in before) or (d["openings"] and not cid and b.get("owner") is not True):
+            withheld += 1
+        else:
+            docs.append(d)
+    rows = [(d, p, ws) for d in docs for p, ws in d["passages"]]
+    df = {w: 0 for w in want}
+    for _, _, ws in rows:
+        for w in set(ws) & df.keys():
+            df[w] += 1
+    best = {}
+    for d, p, ws in rows:
+        found = [w for w in want if w in ws]
+        if not found:
+            continue
+        score = sum(math.log(1 + len(rows) / df[w]) * (c := ws.count(w)) / (c + 1.2) for w in found) * len(found) / len(want)
+        if score > best.get(id(d), (0,))[0]:
+            best[id(d)] = (score, d, p)
+    got = sorted(best.values(), key=lambda x: (-x[0], x[1]["commission"], x[1]["id"] or ""))
+    return {"history": [{k: v for k, v in {
+                "commission": d["commission"], "kind": d["kind"], "return_id": d["id"], "participant_id": d["participant_id"],
+                "filed_at": d["filed_at"], "passage": p[:1200] + ("…" if len(p) > 1200 else ""), "score": round(sc, 2)}.items() if v}
+                for sc, d, p in got[:limit]],
+            "matched": len(got), "searched": len(docs),
+            **({"withheld": f"{withheld} lead return(s) of the commissions this one continues, or openings a call naming no "
+                            "commission is not shown"} if withheld else {}),
+            "note": "history: what somebody thought at the time, not established mathematics. What survives of it is in the "
+                    "corpus (search_theorems)"}
 
 
 def return_file(b):
@@ -6385,6 +6658,10 @@ class Handler(BaseHTTPRequestHandler):
             "/atlas/card": lambda: atlas_card(b), "/atlas/editions": lambda: {"editions": _atlas_editions(),
                                                                               "head": head()},
             "/reuse": lambda: reuse(b),
+            "/decl/review": lambda: decl_review(b), "/decl/reviews": lambda: decl_reviews(b),
+            "/decl/reading/open": lambda: reading_open(b), "/decl/reading/record": lambda: reading_record(b),
+            "/decl/reading/state": lambda: reading_state(b),
+            "/history/search": lambda: history_search(b),
             "/commission/list": lambda: {"ids": sorted(x.parent.name for x in (CREPO / COMS).glob("*/commission.yaml"))}}
         if self.path in routes:
             fn = routes[self.path]

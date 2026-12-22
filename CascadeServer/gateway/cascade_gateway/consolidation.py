@@ -17,6 +17,7 @@ unreadable or differently formatted index adds nothing. Every pointer is a lead 
 """
 from __future__ import annotations
 
+import asyncio
 import json
 
 from . import core as C, edition as ED
@@ -25,8 +26,8 @@ DIR = "CascadeMemory/consolidation/index"
 SCHEMA = "CASCADE-CONSOLIDATION-INDEX-1"
 SCRIPT = "CascadeMemory/consolidation/existing.py"
 ROUTINE = "CascadeMemory/consolidation/consolidate.py"
-NEXT = (f'python_script(workspace, "{SCRIPT}", ["name", "<declaration>"]) for copies, members, callers and the reason '
-        f'for the standing; ["family", "<id>"] for one family; read-only')
+NEXT = ('existing(name="<declaration>") for copies, members, callers and the reason for the standing; '
+        'existing(family="<id>") for one family; read-only')
 LIST_MAX = 30
 _CACHE: dict = {"key": None, "meta": None, "names": {}, "gone": {}}
 
@@ -129,3 +130,28 @@ def for_results(res) -> None:
             res["consolidation"] = {"in_a_family": hits, "next": NEXT}
     except Exception:  # noqa: BLE001
         return
+
+
+QUESTIONS = ("name", "family", "residuals", "coverage", "organization")
+
+
+async def ask(question, args):
+    """existing.py's own answer, from the deployed copy of the script over the served edition's index: one reader, so
+    the tool and the script never differ."""
+    script, ix = C.REPO_SNAPSHOT / SCRIPT, root_dir()
+    for a in args:
+        if not isinstance(a, str) or len(a) > 600 or "\0" in a:
+            raise C.GatewayError("a declaration, family id or class by name")
+    p = await asyncio.create_subprocess_exec("/usr/bin/env", "python3", "-I", "-B", str(script), "--index", str(ix), question, *args,
+                                             stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
+                                             env={"PATH": "/usr/local/bin:/usr/bin:/bin", "LC_ALL": "C.UTF-8"})
+    try:
+        out, err = await asyncio.wait_for(p.communicate(), 60)
+    except asyncio.TimeoutError:
+        p.kill()
+        raise C.GatewayError("the index took too long to answer")
+    try:
+        doc = json.loads(out)
+    except ValueError:
+        raise C.GatewayError("existing.py: " + (err.decode("utf-8", "replace").strip().splitlines() or ["no answer"])[-1][:400])
+    return {**doc, "population": ED.stamp()}

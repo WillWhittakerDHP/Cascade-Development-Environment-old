@@ -35,6 +35,27 @@ class Facts:
                     out.setdefault(x, {"statement": [], "proof": []})[side].append(n)
         return out
 
+    @cached_property
+    def closures(self):
+        """closure digest -> the names of the statements that have it."""
+        out: dict = {}
+        for n, r in self.rows.items():
+            out.setdefault(r["digests"]["closure"], []).append(n)
+        return out
+
+    def stated_with(self, name):
+        """Every written construction a statement unfolds through, nearest first."""
+        seen, queue, out = {name}, list((self.rows.get(name) or {}).get("refs", {}).get("statement", ())), []
+        while queue:
+            n = queue.pop(0)
+            if n in seen or n not in self.rows:
+                continue
+            seen.add(n)
+            if self.rows[n]["kind"] != "theorem":
+                out.append(n)
+                queue += self.rows[n]["refs"]["statement"]
+        return out
+
 
 def load(directory=None):
     """(Facts | None, why). The served edition's, or those in `directory` (tests, a Phase C edition)."""

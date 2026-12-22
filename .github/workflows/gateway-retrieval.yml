@@ -36,6 +36,8 @@ on:
       - 'CascadeServer/gateway/cascade_gateway/sweep.py'
       - 'CascadeServer/gateway/cascade_gateway/expindex.py'
       - 'CascadeServer/tests/corpus_refresh_test.py'
+      - 'CascadeServer/tests/orientation_test.py'
+      - 'CascadeMemory/consolidation/views.*'
       - 'CascadeServer/sbin/cascade-corpus-refresh'
       - 'CascadeServer/config/corpus.json'
       - 'CascadeServer/sbin/cascade-job'
@@ -81,5 +83,7 @@ jobs:
           done
       - name: The corpus refresh (what is rebuilt, what keeps serving, what an answer says of its currency)
         run: '"$RUNNER_TEMP/gw/bin/python" CascadeServer/tests/corpus_refresh_test.py'
+      - name: Orientation, word search, first readings and reviews of declarations
+        run: '"$RUNNER_TEMP/gw/bin/python" CascadeServer/tests/orientation_test.py'
       - name: Loogle pattern search over Mathlib and over Cascade (states, job path, sandbox profile)
         run: '"$RUNNER_TEMP/gw/bin/python" CascadeServer/tests/loogle_test.py'
