@@ -3791,6 +3791,21 @@ def _cload(cid):
     return yaml.safe_load(f.read_text())
 
 
+def commission_list(b):
+    """Every commission's number; with open=true also those open, with what each continues (read without parsing the
+    rest of the record, which can be long)."""
+    files = sorted((CREPO / COMS).glob("*/commission.yaml"))
+    out = {"ids": [f.parent.name for f in files]}
+    if b.get("open"):
+        def field(text, k):
+            m = re.search(rf"(?m)^{k}: *(\S.*)$", text)
+            v = yaml.safe_load(m.group(1)) if m else None
+            return v if isinstance(v, str) else None
+        texts = {f.parent.name: f.read_text(encoding="utf-8") for f in files}
+        out["open"] = [{"id": c, "continues": field(t, "continues")} for c, t in texts.items() if field(t, "state") == "open"]
+    return out
+
+
 def _csave(c):
     d = _cdir(c["id"]); d.mkdir(parents=True, exist_ok=True)
     atomic(d / "commission.yaml", yaml.safe_dump(c, sort_keys=False, allow_unicode=True))
@@ -6699,7 +6714,7 @@ class Handler(BaseHTTPRequestHandler):
             "/decl/reading/open": lambda: reading_open(b), "/decl/reading/record": lambda: reading_record(b),
             "/decl/reading/state": lambda: reading_state(b),
             "/history/search": lambda: history_search(b),
-            "/commission/list": lambda: {"ids": sorted(x.parent.name for x in (CREPO / COMS).glob("*/commission.yaml"))}}
+            "/commission/list": lambda: commission_list(b)}
         if self.path in routes:
             fn = routes[self.path]
             if former:

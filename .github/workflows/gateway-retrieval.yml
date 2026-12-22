@@ -46,6 +46,11 @@ on:
       - 'CascadeServer/library/**'
       - 'CascadeServer/gateway/cascade_gateway/cited.py'
       - 'CascadeServer/tests/cited_test.py'
+      - 'CascadeServer/gateway/cascade_gateway/questions.py'
+      - 'CascadeServer/gateway/cascade_gateway/sync.py'
+      - 'CascadeServer/gateway/cascade_gateway/migrate.py'
+      - 'CascadeServer/tests/workspace_sync_test.py'
+      - 'CascadeServer/tests/migrate_test.py'
       - 'CascadeServer/tests/editions_route_test.py'
       - 'CascadeServer/tests/atlas_test.py'
       - 'CascadeServer/tests/library_service_test.py'
@@ -86,7 +91,7 @@ jobs:
         run: '"$RUNNER_TEMP/gw/bin/python" CascadeServer/tests/consolidation_test.py'
       - name: Workspace discovery, checkout, synchronization and publication retry
         run: |
-          for test in workspace_list workspace_checkout workspace_continuity; do
+          for test in workspace_list workspace_checkout workspace_continuity workspace_sync migrate; do
             "$RUNNER_TEMP/gw/bin/python" "CascadeServer/tests/${test}_test.py"
           done
       - name: Search over the adopted index and the current population

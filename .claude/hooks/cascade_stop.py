@@ -709,8 +709,63 @@ def sessionstart(inp, event="SessionStart"):
                 else:
                     lines.append(f"It continues {p['commission']}: its handoff and {len(p['unread_returns'])} return(s) "
                                  f"not yet taken up are in commission_status; mark them with return_mark (taken_up=true).")
+            more = brief(cid) if c["state"] == "open" else []
+            told(inp, more)
+            lines += more
         out({"hookSpecificOutput": {"hookEventName": event, "additionalContext": "\n".join(lines)}})
     sys.exit(0)
+
+
+def brief(cid, budget=8000):
+    """The questions a session is asked to send specialists for, and unfinished work it inherits (session_brief).
+    Says nothing when there is nothing, or when the lab does not answer: a question waits on the server."""
+    r, _err = lab("session_brief", {"commission": cid})
+    lines, q = [], (r or {}).get("questions") or {}
+    if q.get("unsettled"):
+        lines.append(f"Comparisons of the mathematics left {q['unsettled']} question(s) unsettled in this commission's "
+                     f"view, {q['awaiting_a_specialist']} of them waiting for a specialist:")
+        lines += [f"- {x}" for x in q.get("questions") or ()]
+    p = (r or {}).get("packet") or {}
+    if isinstance(p.get("dispatch"), dict):
+        role = p["asks"]
+        lines.append(f"If you lead this commission and can dispatch specialists, send cascade-{role} for {p['key']} now, in the "
+                     f"background, and go on with your own work: participant_issue(commission=\"{cid}\", role=\"{role}\", "
+                     f"purpose=\"{p['key']}\", issuer_participant=\"lead\"), then the agent with that participant id, the "
+                     "commission and the packet below. It does not wait on you and you do not judge its question. Take "
+                     "the others in the same way, once each: residual_questions(commission, participant_id, key) gives "
+                     "a packet. If you cannot dispatch, leave them: they stay on the server.")
+        text = json.dumps(p, ensure_ascii=False)
+        lines.append(text if len(text) <= budget else
+                     f"(The packet is long; the specialist reads it with residual_questions(key=\"{p['key']}\").)")
+    if r and r.get("predecessor_open"):
+        lines.append(f"{r['predecessor_open']}, which this commission continues, was never stopped. Take up what it left "
+                     "(commission_status) and stop it with commission_stop.")
+    if r and r.get("quiet"):
+        n, ids = r["quiet"]["count"], r["quiet"]["commissions"]
+        lines.append(f"Open with no call for a day: {', '.join(ids)}" + (f" and {n - len(ids)} earlier" if n > len(ids) else "")
+                     + ". Unfinished work may be waiting there; nothing is owed on it.")
+    return lines
+
+
+def posttooluse(inp):
+    """After workspace_publish: the questions that are waiting, each told to a session once."""
+    if not (inp.get("tool_name") or "").endswith("__workspace_publish") or inp.get("agent_id"):
+        sys.exit(0)
+    cid = commission(inp) or canonical(((inp.get("tool_input") or {}).get("commission")) or "")
+    seen = STATE / "told" / re.sub(r"[^A-Za-z0-9_.-]", "_", inp.get("session_id") or "unknown")
+    lines = brief(cid) if cid else []
+    new = set(re.findall(r"\bQ-[0-9a-f]{16}\b", "\n".join(lines)))
+    if new - (set(seen.read_text().split()) if seen.exists() else set()):
+        told(inp, lines)
+        out({"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": "\n".join(lines)}})
+    sys.exit(0)
+
+
+def told(inp, lines):
+    seen = STATE / "told" / re.sub(r"[^A-Za-z0-9_.-]", "_", inp.get("session_id") or "unknown")
+    seen.parent.mkdir(parents=True, exist_ok=True)
+    with open(seen, "a") as f:
+        f.write("\n".join(re.findall(r"\bQ-[0-9a-f]{16}\b", "\n".join(lines))) + "\n")
 
 
 def first_prompt(inp):
@@ -900,5 +955,6 @@ if __name__ == "__main__":
         wip_retry()
     inp = read_input()
     {"PreCompact": precompact, "SessionStart": sessionstart, "PreToolUse": pretooluse,
+     "PostToolUse": posttooluse,
      "UserPromptSubmit": first_prompt}.get(
         inp.get("hook_event_name") or (sys.argv[1] if len(sys.argv) > 1 else ""), lambda _: sys.exit(0))(inp)

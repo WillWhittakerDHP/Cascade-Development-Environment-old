@@ -42,6 +42,8 @@ FOR THE LEAD
 
 Earlier returns label the summary “DIGEST”. That label records no archival action. A routine with a required final line puts it last in the filed text. Put detailed evidence in citable artifacts and give its precise location.
 
+**A residual question** is one a comparison of the corpus could not settle, given to you with a key and its evidence. Answer the question, then end the filed text with the labels that `residual_questions` names, so the answer can be tied to the question. Say how it was answered: by a deterministic remedy anyone could repeat, by judgment, by disputing its premise, or by reframing it. Say separately whether you discovered something else. Leave out a label you are unsure of; a missing label is read as unknown.
+
 ## What the words warrant
 
 - **Proved** means the actual statement elaborated with `lean_check`, no `sorryAx` and only the standard axioms `propext`, `Classical.choice` and `Quot.sound` as needed. Give the exact declaration, hypotheses and build. Say which interpretation still needs an argument.

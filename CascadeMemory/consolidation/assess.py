@@ -4,6 +4,9 @@
     assess.py judge --a FACTS --b FACTS [--ledger-a DIR] [--ledger-b DIR] [--cited FILE | --cited-url URL] [--out DIR]
     assess.py pair --base COMMIT [--data DIR] [--cited-url URL] [--out DIR] [--summary FILE]
                     build and read both revisions here (Lean), then judge; for a pull request: --base its merge-base
+    assess.py published --dump DIR --out DIR --revision COMMIT [--previous DIR]
+                    what the server's refresh publishes with each corpus edition: this reading, the comparison with
+                    the reading before it, and the comparison with the last adopted edition
     assess.py plan --base COMMIT [--reader]
                     whether the change could alter any mathematics: `needs=true|false`, without Lean
     assess.py remove NAME [NAME ...] --reason TEXT [--commission ID]
@@ -28,6 +31,7 @@ A residual question is what the comparison could not settle, with the kind of ex
 declarations and the digest of the evidence, so the same question on unchanged evidence keeps its key.  It is reported,
 never answered here, and nothing is settled because nobody looked."""
 import argparse
+import gzip
 import json
 import os
 import pathlib
@@ -240,6 +244,45 @@ def text(doc):
     return "\n".join(L)
 
 
+def published(dump, out, revision, previous=None):
+    """`reading.json.gz` (what is compared of this revision), `ledger.json.gz` (the migration evidence it has),
+    `since.json` (against the reading served before it, `previous`) and `edition.json` (against the last adopted
+    edition: until the unifying edition that is the adopted release beneath the corpus)."""
+    out = pathlib.Path(out)
+    out.mkdir(parents=True, exist_ok=True)
+    release = release_of((HERE.parents[1] / "VERSIONS.json").read_text(encoding="utf-8"))
+    who = {"revision": revision, "release": release}
+    C.pack(dump, out / "reading.json.gz", who)
+    now = C.load_facts(out / "reading.json.gz")
+    entries = ledger(HERE / "ledger")
+    with gzip.open(out / "ledger.json.gz", "wt", encoding="utf-8", compresslevel=5) as f:
+        json.dump(entries, f, ensure_ascii=False, separators=(",", ":"))
+    past = historical_module()
+    said = {}
+    if previous and (pathlib.Path(previous) / "reading.json.gz").is_file():
+        before = C.load_facts(pathlib.Path(previous) / "reading.json.gz")
+        had = {k for k, _ in json.loads(gzip.open(pathlib.Path(previous) / "ledger.json.gz", "rt", encoding="utf-8").read())}
+        doc, res = judge(before, now, [e for k, es in entries if k not in had for e in es], historical=past,
+                         activated=before.identity.get("release") != release)
+        doc["records"] = [r for r in res.get("records") or () if r["status"] == "unresolved" or r.get("class") != "M0"][:2000]
+        said["since"] = doc
+    if now.adopted:
+        base = C.Facts([dict(d) for d in now.decls if d["module"] in now.adopted],
+                       None if now.externals is None else list(now.externals.values()),
+                       identity={"release": release, "foundation": now.identity.get("foundation")},
+                       imports={m: x for m, x in now.imports.items() if m in now.adopted}, slimmed=True)
+        base.adopted = set(now.adopted)
+        said["edition"] = judge(base, now, historical=past)[0]
+        said["edition"]["edition"] = release
+        said["edition"]["reads"] = ("The adopted release is read as the corpus stands on it. Until the unifying edition "
+                                    "it is a separate, pinned source, so its own declarations cannot differ here; what "
+                                    "the corpus adds is counted as additions.")
+    for name, doc in said.items():
+        doc["revision"] = revision
+        (out / f"{name}.json").write_text(json.dumps(doc, ensure_ascii=False, indent=1, default=str) + "\n", encoding="utf-8")
+        print(f"{name}: " + text(doc).replace("\n", " | ")[:280])
+
+
 def historical_module():
     import integrity
     cfg = integrity.settings()
@@ -327,6 +370,10 @@ def main(argv=None):
     p.add_argument("--summary", type=pathlib.Path)
     for q in (j, p):
         q.add_argument("--cited-url"); q.add_argument("--out", type=pathlib.Path); q.add_argument("--json", action="store_true")
+    q = sub.add_parser("published")
+    for name in ("--dump", "--out", "--revision"):
+        q.add_argument(name, required=True)
+    q.add_argument("--previous")
     q = sub.add_parser("plan")
     q.add_argument("--base", required=True); q.add_argument("--reader", action="store_true")
     r = sub.add_parser("remove")
@@ -339,6 +386,9 @@ def main(argv=None):
                                 **({"authority": {"commission": a.commission}} if a.commission else {})})
         path.write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
         print(f"recorded {len(set(a.names))} removal(s) in {path}")
+        return 0
+    if a.cmd == "published":
+        published(a.dump, a.out, a.revision, a.previous)
         return 0
     if a.cmd == "plan":
         import tree

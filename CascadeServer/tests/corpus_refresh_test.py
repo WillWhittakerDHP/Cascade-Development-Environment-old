@@ -38,7 +38,7 @@ def commit(files, msg="x"):
 
 REFRESH = '''import argparse, json, os, pathlib, sys
 ap = argparse.ArgumentParser(); ap.add_argument("cmd"); ap.add_argument("--out"); ap.add_argument("--source-revision")
-ap.add_argument("--foundation-build"); ap.add_argument("-j"); a = ap.parse_args()
+ap.add_argument("--foundation-build"); ap.add_argument("-j"); ap.add_argument("--previous"); a = ap.parse_args()
 src = pathlib.Path(__file__).resolve().parents[2]
 text = (src / "CascadeMemory/A.lean").read_text()
 print("tree: running", flush=True)
@@ -46,6 +46,8 @@ state = json.load(open(os.environ["HOME"] + "/../../../corpus/refresh.json"))
 assert "build-pinned" in os.environ["HOME"] or state["state"] == "running" and state["stage"] in ("edition", "tree"), state
 out = pathlib.Path(a.out); (out / "population").mkdir(parents=True); (out / "index").mkdir()
 (out / "population/partial").write_text(text)
+(out / "comparison").mkdir(); (out / "comparison/ledger.json.gz").write_text("l")
+(out / "comparison/reading.json.gz").write_text(a.source_revision + " after " + (open(a.previous + "/reading.json.gz").read()[:40] if a.previous else "nothing"))
 (out / "reader").mkdir(); (out / "reader/TOOL").write_text("tool-1\\n")
 (out / "tool/tool-1").mkdir(parents=True); (out / "tool/tool-1/dump").write_text("x")
 if "BROKEN" in text:
@@ -108,6 +110,8 @@ code, out = run()
 check(code == 0 and rec() == before, "nothing changed: nothing done, the record keeps the run that made it", out)
 commit({"docs.md": "y", TOOLS + "README.md": "y", TOOLS + "tests/x_test.py": "y"})
 l1 = loogle_key()
+kept = lambda: {p.parent.name: json.loads(p.read_text()) for p in (CORPUS / "readings").glob("*/READING.json")}  # noqa: E731
+check(list(kept()) == [first] and len(kept()[first]["lean"]) == 12, "what a comparison needs of the revision is kept", kept())
 code, out = run()
 check(ED.key() == k1 and loogle_key() == l1 and ED.stamp(BID)["current"], "documentation and tests call for no rebuild", out)
 commit({TOOLS + "population.py": "# changed"})
