@@ -14,11 +14,11 @@ Three kinds of number appear, always written differently:
 
 ## Overview
 
-| Commission | Outcome | Can start when | State, 19 Dec 2026 |
+| Commission | Outcome | Can start when | State, 22 Dec 2026 |
 |---|---|---|---|
 | [CE-37](#ce-37--commissions) | Commissions in a store of their own, recoverable without the card store | — | Production cutover done (#489). Remaining: its supporting interfaces and the backup follow-through below |
 | [CE-38](#ce-38--one-coherent-corpus) | The comparison engine, the permanent rename and relocation mechanism, and one corpus organized by mathematics | CE-36's final state | Done (see the steps) |
-| [CE-39](#ce-39--permanent-mechanisms) | Everything that replaces the cards in ordinary use, plus automatic migration assessment | CE-38's population interface (CE-38.4); it can start before CE-38 finishes | Not issued |
+| [CE-39](#ce-39--permanent-mechanisms) | Everything that replaces the cards in ordinary use, plus automatic migration assessment | CE-38's population interface (CE-38.4) | Authorized, continuing CE-38 |
 | [CE-40](#ce-40--transition) | Accounting against 1.0.1, switch and freeze, conversion, verification, removal of the inherited store | CE-38 and CE-39 complete for the switch; see its steps | Not issued |
 | [CE-41](#ce-41--edition-machinery) | One mathematical package in `Cascade` and the machinery to produce editions | CE-38, CE-39's events and comparison view, CE-40.2 | Not issued |
 | Phase C | Judges the first post-conversion edition | CE-40 conversion and verification complete, CE-41 machinery | Not issued |
@@ -152,17 +152,24 @@ Before corpus compression resumes, complete these repairs. Keep their evidence i
 
 **Outcome.** Everything needed to work without cards: whole-corpus facts and status, `Wanted`, digest-keyed reviews, generated views, search, the shared resolver and re-sourced consumers, consolidation in ordinary use, mathematical orientation, and automatic migration assessment. Ends with the readiness demonstration and a prepared switch PR. All of it is mechanical: no model-written readings, embeddings or model calls (decisions 22, 24).
 
-**Starts from** CE-38.4's population interface. Steps that need the organized corpus (CE-39.9's sizes) wait for CE-38.5.
+**Starts from** CE-38’s organized corpus and handoff at `67a489fd`, with the subsequent Loogle integration [#517](https://github.com/WillWhittakerDHP/Cascade-Development-Environment/pull/517) at `12427cee`. Use the current verified revision. The later integration supersedes the handoff’s search conclusion. Respect the workspace creation freeze ([#504](https://github.com/WillWhittakerDHP/Cascade-Development-Environment/issues/504)) while it remains in force. Use authorized existing workspaces and test slots. Identify any live demonstration still blocked.
 
 **Sequence.**
 
 **CE-39.1 · One current population** (DESIGN §4; decisions 13, 30). Use CE-38's population and pattern-search interface for the remaining `search_theorems` modes, the sweep, the structural finder and `existing`, from one extraction shared with consolidation. Do not repeat the Loogle comparison. Keep per-commit experimental Lean for deliberate historical search, recovery and conversion only. Add a population parameter naming a workspace or revision, labelled in results. It reads only what the caller could already read under the commission, participant and exposure rules, and refuses otherwise: naming confers no access. Every answer states its population, coverage limits and currency.
 
-**CE-39.2 · Refresh and currency** (DESIGN §6; decisions 14, 29). A server job runs on corpus advance, foundation change, and any change to a generator, extraction tool or configuration they read: incremental build, dump, families, index, sweep, population (`population.py build`, which pattern and related search read; there is no separate Loogle index), landscape and views. Each artifact records the code and configuration digests that produced it. The last coherent edition keeps serving on failure. Every answer carries the `current` stamp, and `lab_status` shows index states. Read current external evidence at query time, or invalidate affected views on store changes. Show tried withdrawals, reasons and currency in the index and `existing`. Distinguish unpublished or unindexed inputs from mathematical absence. Document it in `CascadeServer/OPERATIONS.md` and the consolidation README.
+- **Source placement ([#515](https://github.com/WillWhittakerDHP/Cascade-Development-Environment/issues/515)).** Make `sources.py` use the active tree settings and organization for both inclusion and alternates. Replace the test that assumes `Successor/` with a replay and a new input under the current layout. Show that neither path recreates the retired tree.
+- **Live search.** Through a fresh client on the deployed gateway, run `search_theorems(match="loogle", query="Cascade.Relational.comp ?R ?S")` and confirm a known corpus hit against the served index and build. Follow a running job to completion. Check coverage, exclusions and currency, and distinguish corpus results from basic library hits or fallback. Investigate the observed cancellation, fix reproducible failures and verify the result. Confirm complementary pattern search on a query Loogle cannot answer. Record evidence with the existing operation results.
+
+**CE-39.2 · Refresh and currency** (DESIGN §6; decisions 14, 29). A server job runs on corpus advance, foundation change, and any change to a generator, extraction tool or configuration they read: incremental build, dump, families, index, sweep, population (`population.py build` for pattern and related search), the corpus Loogle index (reuse deploy step 73 and its cache), landscape and views. Each artifact records the code and configuration digests that produced it. The last coherent edition keeps serving on failure. Every answer carries the `current` stamp, and `lab_status` shows index states. Read current external evidence at query time, or invalidate affected views on store changes. Show tried withdrawals, reasons and currency in the index and `existing`. Distinguish unpublished or unindexed inputs from mathematical absence. Document it in `CascadeServer/OPERATIONS.md` and the consolidation README.
+
+- **Loogle refresh.** Check stale, rebuilding and failed states without repeating the benchmark or forcing a full rebuild for testing. Correct step 73’s misleading memory peak ([#518](https://github.com/WillWhittakerDHP/Cascade-Development-Environment/issues/518)). Identify the measured process or scope and units, report unavailable measurements honestly and verify with a small control or the next necessary build. Keep the existing memory limit.
 
 **CE-39.3 · Sweep filters** (decision 15). Exclude compiler-generated declarations everywhere. In the unused-hypothesis kind, consider only explicit `Prop` hypotheses of theorems, never instance-implicit or underscored binders. Set a size floor for repeated constructions. Point `answers_question` at `Wanted`. Read a sample of about thirty leads of each kind before and after, and drop any kind still dominated by noise.
 
 **CE-39.4 · Facts and status over the whole corpus** (DESIGN §9; decision 2). One extraction: roles, kinds, references, digests including glosses, `Wanted` and its computed settlement, proposed partial resolutions, and limit-to-hypothesis matches as leads.
+
+- **Effective attributes ([#515](https://github.com/WillWhittakerDHP/Cascade-Development-Environment/issues/515)).** Test an attribute added then erased in the declaring module, including `attribute [-simp] X`, alongside a retained control. Ensure extracted facts and consolidation decisions reflect Lean’s effective state. Resolve both parts of the issue before closing it.
 
 **CE-39.5 · Evidence stores and views** (DESIGN §§4, 6, 9). Reviews keyed to statement, definition-closure and gloss digests, filed atomically against the expected digests, with a concurrent edit exercised. Conclusions about the world kept in the bank ledger, with no separate store. Generated views with editions and last coherent edition. Ranked word search over names split into words, glosses, docstrings and the constants a statement mentions (decision 24). Explicitly invoked historical search over returns (decision 4). The Atlas re-keyed to corpus revisions. Statement-only first reads for blind back-translation, withholding comments, glosses, prior judgments, the original claim and leads on every path, with the first reading recorded before staged disclosure (decision 79). Distinguish Library proposals, built bridges, and current and stale assessments. Allow proposals without a Lean path. No automatic review queue.
 
@@ -235,6 +242,8 @@ If the questions expose a deficiency, report the specific failure, and investiga
 
 **CE-39.16 · The switch PR** (decisions 6, 92). Prepare one PR that edits the live files (`.claude/`, `GUIDANCE/`, entry points, connector server instructions, `commission_status` text) to describe what was actually built. Use the drafts in [`staged/`](staged/) as source material, and keep what is useful in them. Reconcile with specialist tool allowlists, return parsing and hooks. The account-level phase skills stay stubs that read the repository. The PR stays unmerged until CE-40.3, and `staged/` is deleted in it.
 
+- **Current references ([#513](https://github.com/WillWhittakerDHP/Cascade-Development-Environment/issues/513)).** Correct obsolete paths and names in active instructions, examples and tooling documentation as those consumers change. Use the relocation ledger to check references in context. Leave pinned evidence intact. Carry remaining inherited prose and source comments to CE-40.4.
+
 **CE-39.17 · Readiness, demonstrated once** (DESIGN §§6, 7). Regenerate the reference views twice from a clean checkout and compare. Show a hand edit refused, and generated material deleted without loss. Then show the seven readiness criteria in one fresh session working only in the replacement environment. The demonstration stands while its conditions are unchanged.
 
 **Done when** CE-39.17 has passed and the switch PR is ready.
@@ -255,6 +264,8 @@ If the questions expose a deficiency, report the specific failure, and investiga
 
 **CE-40.4 · Convert** (DESIGN §12, stages 8–11; decisions 9, 40, 90).
 
+- Finish [#513](https://github.com/WillWhittakerDHP/Cascade-Development-Environment/issues/513) by reviewing remaining comments, old names and the `BookIIQ` rename residue, including redundant opens and empty namespace blocks. Preserve historical citations. Check affected Lean files after cleanup.
+- Reconcile [#514](https://github.com/WillWhittakerDHP/Cascade-Development-Environment/issues/514) against the current tree. Distinguish historical reading material from maintained imports in `History/`, `Inherited/` and `bridges/`, including the recorded status of `B007Bridge`. Account for each disposition, retire corresponding `historical_dirs` exceptions as material moves or goes, and rerun the build and label check.
 - Run the mechanical stages in full, with no model calls: historical records (no successor, checked against the relation that superseded them); citation resolution through the shared resolver, with verified identity required for tier 0 and ambiguous, missing and multiple targets tested alongside the `A False` example; exact duplicates grouped for one reading; grouping by shared survivors, cited objects, concept terms and the CE-35 map; exposure records for every case an application or case-derived construction uses.
 - Apply DESIGN §12's per-part dispositions to cards, subject accounts, relevant objections and inherited Lean commentary, including items no card cites, and changes since the dry run. A matching conclusion never disposes of an argument. Recover useful constructions, intermediate steps, qualifications, counterexamples and open questions. Keep substantive dissent visible against what it examined.
 - Inventory historical A, B and RR returns mechanically as a source, including those before `UNCOVERED_SINCE` and those of commissions never stopped. No Archivist pass is owed for them.
@@ -282,6 +293,8 @@ If the questions expose a deficiency, report the specific failure, and investiga
 - The activation step that ends the transition gate.
 
 **Starts when** CE-38, CE-39.10–15 and CE-40.2 are done. It does not wait for conversion.
+
+**Foundation-dependent families ([#516](https://github.com/WillWhittakerDHP/Cascade-Development-Environment/issues/516)).** Carry the checked `foundation-plan.json` mapping through the edition machinery. Keep the 114 families recorded at CE-38 visible in residuals until Will opens a suitable foundation candidate. Recompute on that candidate, verify any consolidations and dependent migrations through the ledger, and account for remaining distinctions. Keep [#481](https://github.com/WillWhittakerDHP/Cascade-Development-Environment/pull/481) separate pending that review. No change to adopted mathematics follows from scheduling this work.
 
 **Three distinct acts** (decisions 49, 66, 91):
 
