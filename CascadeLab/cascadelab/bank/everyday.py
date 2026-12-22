@@ -30,7 +30,9 @@ Draw options: --purpose TEXT, --question Q (repeatable), --claim TEXT (a frozen 
 
 Where it runs: with CASCADE_LAB_URL and CASCADE_LAB_TOKEN set, these commands use the authoritative server bank
 (the ordinary case). With CASCADELAB_BANK_WD set instead, they act on that local working directory (the server's
-own administration, or an isolated branch). The protected population never travels to the client: you receive only
+own administration, or an isolated branch). With both set they refuse and contact nothing: practice must not reach
+the real bank, and real evidence must not land in a local copy. For the local directory, run the command under
+`env -u CASCADE_LAB_URL -u CASCADE_LAB_TOKEN`; for the server, unset CASCADELAB_BANK_WD. The protected population never travels to the client: you receive only
 what you open. Labels never say "fresh" or "unseen"; missing history is not evidence that a case is unseen.
 
 Adding a case: start a new family (no "family"), add a sibling ("family": existing), or correct earlier wording
@@ -136,10 +138,16 @@ class Local:
 
 def target():
     url, tok = os.environ.get("CASCADE_LAB_URL"), os.environ.get("CASCADE_LAB_TOKEN")
+    wd = os.environ.get("CASCADELAB_BANK_WD")
     if url and tok:
+        if wd is not None:                  # set but empty too: a script whose path came out empty meant a local bank
+            raise SystemExit("two banks configured: CASCADELAB_BANK_WD names a local working directory, and "
+                             "CASCADE_LAB_URL and CASCADE_LAB_TOKEN name the research server. Nothing was done. For the "
+                             "local directory, run this under `env -u CASCADE_LAB_URL -u CASCADE_LAB_TOKEN`; for the "
+                             "server, unset CASCADELAB_BANK_WD")
         return Remote(url, tok)
-    if os.environ.get("CASCADELAB_BANK_WD"):
-        return Local(os.environ["CASCADELAB_BANK_WD"])
+    if wd:
+        return Local(wd)
     raise SystemExit("no bank configured: set CASCADE_LAB_URL and CASCADE_LAB_TOKEN (the research server), or "
                      "CASCADELAB_BANK_WD for a local working directory")
 
