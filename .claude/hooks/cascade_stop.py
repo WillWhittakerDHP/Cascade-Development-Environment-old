@@ -4,8 +4,8 @@
   PreCompact      write a "stopped" marker for this agent (lead: session_id; specialist: session_id + agent_id),
                   file the transcript to the lab under the commission, and (lead only) stop the commission there.
   SessionStart    matcher compact: inject the stop notice. matcher startup: name the phase skill from the commission
-                  number's letter and list unread returns (and the predecessor's). Phase A and B keep their
-                  mathematics in the cards: no handoff is written or pointed to, and no lead report is filed.
+                  number's letter and list unread returns (and the predecessor's). Phase A, B and C keep
+                  their mathematics in the corpus: no handoff is written or pointed to, and no lead report is filed.
   PreToolUse      while this agent's marker exists, refuse everything except what is needed to stop properly.
 
 Engineering (CE) leads: before stopping, PreCompact saves the session's unfinished repository work (uncommitted edits,
@@ -88,10 +88,9 @@ def phase(cid):
     return "E" if cid.startswith("CE-") else None
 
 
-def cards_only(cid):
-    """Phase A, B and C mathematical commissions: the mathematics lives in the cards (for C, in its working edition's
-    cards) and, where a commission has a revision of a maintained subject, at that subject's passages in the
-    commission's workspace; no lead handoff or lead report."""
+def in_corpus(cid):
+    """Phase A, B and C mathematical commissions: the mathematics lives in the corpus Lean, through the commission's
+    revision in its workspace; no lead handoff or lead report."""
     return phase(cid) in ("A", "B", "C")
 
 
@@ -614,24 +613,21 @@ lead's session). Work from here only to stop properly:
 3. Tell Will the commission stopped and where the handoff is. Then end.
 Every other tool is refused until a NEW session starts (resuming this one does not clear the stop).{extra}"""
 
-# Phase A and B (Owner, 9 Dec 2026): the mathematics is in the cards, so stopping writes no handoff and no report.
-NOTICE_CARDS = """CASCADE STOP: this session was compacted and is now STOPPED (commission {cid}, Owner's rule: compaction ends a
+# Phase A, B and C: the mathematics is in the corpus Lean, so stopping writes no handoff and no report.
+NOTICE_CORPUS = """CASCADE STOP: this session was compacted and is now STOPPED (commission {cid}, Owner's rule: compaction ends a
 lead's session). Work from here only to stop properly:
-1. If a question or opening worth keeping is not yet in a card, or at its passage in a subject's revision (a
-   question, extension, conjecture, missing connection or limitation), file it for the archivist: return_file
-   (commission {cid}, participant_id lead,
-   report_request_id openings-1). For each: what it asks, why it matters, what is known, what it connects to.
-   Mathematics only, no account of the run; successors never see it. If there is none, skip this.
+1. If thinking worth keeping is not yet in the commission's revision or in a return (a question, extension,
+   conjecture, missing connection or limitation), file it for the archivist: return_file (commission {cid},
+   participant_id lead, report_request_id openings-1). For each: what it asks, why it matters, what is known, what it
+   connects to. Mathematics only, no account of the run; successors never see it. If there is none, skip this.
 2. Hand preservation to the archivist: issue it with participant_issue (role archivist), then dispatch ONE
-   cascade-archivist with "Mode: PRESERVE", "Commission: {cid}" and its participant id. It puts the commission's
-   mathematics, your openings included, into the cards from the commission itself; give it nothing else (no account
-   of your work). Dispatch nothing else. If you can't, skip this step: the commission stays listed as preservation
-   outstanding.
+   cascade-archivist with "Mode: PRESERVE", "Commission: {cid}" and its participant id. It places the mathematics of
+   the returns and workspaces in the commission's corpus revision from the commission itself; give it nothing else (no
+   account of your work). Dispatch nothing else. If you can't, skip this step: the commission stays listed as
+   preservation outstanding.
 3. Wait for specialists already running and make sure each filed its return (return_file, under its own id).
-4. Tell Will the commission stopped. You may list the cards you created, compressed, revised or otherwise touched
-   (current card ids; a deleted card only briefly described, unlinked), and the passages you changed in a
-   subject's revision (workspace, subject §passage). Nothing more: no handoff, no lead report, no summary card or
-   successor memo. Then end.
+4. Tell Will the commission stopped. You may name the revision (its workspace and the declarations you placed or
+   changed). Nothing more: no handoff, no lead report, no successor memo. Then end.
 Every other tool is refused until a NEW session starts (resuming this one does not clear the stop).{extra}"""
 
 
@@ -650,31 +646,26 @@ def sessionstart(inp, event="SessionStart"):
                     f"{st['checkpoint']} File your outstanding return under your own participant id and tell Will "
                     f"which work is recoverable, then end.{extra}")
             out({"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": text}})
-        text = (NOTICE_CARDS if cards_only(cid) else NOTICE).format(cid=cid, extra=extra)
+        text = (NOTICE_CORPUS if in_corpus(cid) else NOTICE).format(cid=cid, extra=extra)
         if phase(cid) == "C":
             text += ("\nPhase C: the archivist's PRESERVE keeps partial work, broken callers and late returns in the "
-                     "edition against the versions they were made on; it never enacts. A subject's revision is "
-                     "already in the commission's workspace on the server: you can still read it (file_read, "
-                     "file_list) and can no longer write to it, so what is not yet at its passage goes in the "
-                     "openings return. A fresh lead of the continuing commission finishes the reconstruction.")
+                     "revision against the versions they were made on; it never enacts. The revision is already in the "
+                     "commission's workspace on the server: you can still read it (file_read, file_list) and can no "
+                     "longer write to it. A fresh lead of the continuing commission finishes the consolidation.")
         out({"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": text}})
     if src == "startup":
-        ph, cards = phase(cid), cards_only(cid)
+        ph, corpus = phase(cid), in_corpus(cid)
         skill = {"A": "phase-a-investigator", "B": "phase-b-synthesizer", "C": "phase-c-consolidator"}.get(ph)
         lines = [f"Cascade commission {cid}: Phase {ph} — load the {skill} skill if you lead it." if skill else
                  f"Cascade commission {cid}" + (" (engineering)." if ph == "E" else ".")]
-        if cards:
-            lines.append("The question is the brief in commission_status. The mathematics is in the current cards "
-                         "(research_on for the question's concepts). A card that shows `maintained` has been taken "
-                         "up by a maintained subject (CascadeMemory/): read the passages it names for what the "
-                         "subject carries, and the card for what stays with it. Leads write no handoff and file no "
-                         "report.")
+        if corpus:
+            lines.append("The question is the brief in commission_status. The mathematics is in the corpus: landscape "
+                         "shows its developments, development(name) opens one and search_theorems finds statements. "
+                         "Leads write no handoff and file no report.")
         if ph == "C":
-            lines.append("Phase C works in its working edition: every call that names this commission reaches the "
-                         "edition's cards (commission_status shows its store), never production. Its Lean lives in "
-                         "the commission's workspaces (workspace_list), and so does its revision of a maintained "
-                         "subject (memory.py revision status there, run with python_script, gives its state). "
-                         "Unfinished work is recovered from the edition, the workspaces and the returns, not from "
+            lines.append("Phase C works on one corpus revision: every call that names this commission reads that "
+                         "revision's edition, never production. Its changes live in the commission's workspaces "
+                         "(workspace_list). Unfinished work is recovered from the workspaces and the returns, not from "
                          "any transcript"
                          + (" (a trial of the C route: CT numbers never take a live C number)." if cid.startswith("CT-")
                             else "."))
@@ -686,10 +677,10 @@ def sessionstart(inp, event="SessionStart"):
             c = r["commission"]
             lines.append(f"State: {c['state']}. Participants issued: {', '.join(p['id'] for p in c['participants'])}. "
                          f"Issue each specialist an id with participant_issue before dispatching it.")
-            if r.get("handoff") and not cards:
+            if r.get("handoff") and not corpus:
                 lines.append("This commission has a handoff from an earlier session; read it with commission_status.")
             if r.get("unread"):
-                lines.append(f"Unread {'specialist ' if cards else ''}returns: {r['unread']} (commission_status "
+                lines.append(f"Unread {'specialist ' if corpus else ''}returns: {r['unread']} (commission_status "
                              f"lists them, unread first).")
             out_ = (r.get("preservation") or {}).get("outstanding")
             if out_:
@@ -702,7 +693,7 @@ def sessionstart(inp, event="SessionStart"):
                 if pout:
                     lines.append(f"Preservation outstanding in {p['commission']} (" + "; ".join(pout) + "): an "
                                  "archivist can take it with Mode: PRESERVE when convenient.")
-                if cards:
+                if corpus:
                     lines.append(f"It continues {p['commission']}: its brief and {len(p['unread_returns'])} specialist "
                                  f"return(s) not yet taken up are in commission_status; mark those you take up with "
                                  f"return_mark (taken_up=true).")
@@ -782,7 +773,7 @@ def first_prompt(inp):
 
 
 # In a Phase C session, the Cascade Lab tools that read or write commission-scoped state must name a Phase C
-# commission: the gateway routes such a call to the commission's working edition (and its own sweep ledger), while
+# commission: the gateway routes such a call to the commission's corpus revision (and its own sweep ledger), while
 # a call naming none would reach production (CE-23). Tools without a commission parameter are not listed.
 C_SCOPED = re.compile(r"__(?:research_(?!schema$|status$)\w+|sweep_\w+|bank_(?!status$)\w+|workspace_(?:create|publish|retire|sync)"
                       r"|file_(?:write|edit)|commission_(?:open|status|stop)|participant_issue|return_(?:file|mark)"
@@ -884,7 +875,7 @@ def phase_c_guard(inp):
                "it the call would reach production.")
     out({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
                                 "permissionDecisionReason": (
-                                    f"CASCADE PHASE C: this session works in commission {cid}'s working edition. " + why)}})
+                                    f"CASCADE PHASE C: this session works in commission {cid}'s corpus revision. " + why)}})
 
 
 def pretooluse(inp):
@@ -894,11 +885,11 @@ def pretooluse(inp):
         sys.exit(0)
     name = inp.get("tool_name") or ""
     st = json.loads(m.read_text())
-    cards = cards_only(st.get("commission") or "")
+    corpus = in_corpus(st.get("commission") or "")
     if (name == "Bash" and not inp.get("agent_id") and wip_failed(st.get("wip"))
             and WIP_RETRY.fullmatch(((inp.get("tool_input") or {}).get("command") or "").strip())):
         sys.exit(0)                         # the one shell command a stopped CE lead may run: retry a failed save
-    if name in ALLOW_EXACT or name.endswith(ALLOW_SUFFIX) or (name.endswith(HANDOFF) and not cards):
+    if name in ALLOW_EXACT or name.endswith(ALLOW_SUFFIX) or (name.endswith(HANDOFF) and not corpus):
         sys.exit(0)
     if not inp.get("agent_id"):
         ti = inp.get("tool_input") or {}
@@ -909,13 +900,13 @@ def pretooluse(inp):
             m.write_text(json.dumps(st, indent=1))
             sys.exit(0)
     who = "This specialist" if inp.get("agent_id") else "This session"
-    if cards:
+    if corpus:
         allowed = ("reading, commission_status, return_file (specialists' returns, and the lead's openings return "
                    "with report_request_id openings-…), waiting for running specialists, "
                    "messaging Will and (lead only, once) issuing and dispatching one cascade-archivist with Mode: "
-                   "PRESERVE. Phase A/B/C: no handoff and no lead report; questions the lead could not put in cards "
-                   "or at a passage go in its openings return; the lead may list the cards and passages it "
-                   "touched in its last message to Will. A specialist files its return, then ends.")
+                   "PRESERVE. Phase A/B/C: no handoff and no lead report; thinking the lead could not state in "
+                   "Lean goes in its openings return; the lead may name the revision and the declarations it "
+                   "changed in its last message to Will. A specialist files its return, then ends.")
     else:
         allowed = ("reading, commission_status, handoff_post, return_file, waiting for running specialists, "
                    "messaging Will and (lead only, once) issuing and dispatching one cascade-archivist with Mode: "

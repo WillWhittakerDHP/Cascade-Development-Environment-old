@@ -689,23 +689,20 @@ mcp = RecordedMCP("cascade-lab", instructions=(
     "trace_dependencies used_by and transitive=true show where a result is used and what it rests on, proofs "
     "included); to learn whether a definition or statement already exists under another name, in adopted or "
     "research Lean, and where its family of equivalents stands, call existing "
-    "(name=DECL, or workspace with files for what you are writing); after changing a definition or a file of the "
-    "corpus, run python_script with CascadeMemory/consolidation/consolidate.py ([\"plan\", TARGET]; read-only: what "
-    "stands and what would merge); for a question in ordinary words, search_theorems match=\"words\"; "
+    "(name=DECL, or workspace with files for what you are writing); migrate merges, "
+    "renames and moves mathematics in a workspace (a call plans; apply=true does it); "
+    "for a question in ordinary words, search_theorems match=\"words\"; "
     "run CascadeLab with lab, and use the living case bank: bank_catalogue (its casebooks: collections on measurement, "
     "inquiry and more, alongside the whole bank), bank_find (search, or read a few cases at random from a casebook, "
     "to think with), bank_open, bank_draw (independent families, from the whole bank or one casebook), bank_add "
     "(call empty for the authoring brief), bank_casebook, bank_note, bank_flag, bank_retire, bank_exposure, and for "
-    "blind examination bank_seal, bank_answers, bank_unseal, bank_amend. The card atlas (every memory card on "
+    "blind examination bank_seal, bank_answers, bank_unseal, bank_amend. The Atlas (the corpus on "
     "one map, at a private URL) and how to edit its page: atlas_info. Nothing is published "
     "until workspace_publish. Checks are fresh elaboration against a cached, source-bound foundation build. "
-    "The research memory (what has been thought, found, challenged and wondered about): research_on (everything "
-    "bearing on a concept), research_search, research_get, research_history, research_between (how two subjects connect), research_partners "
-    "(unlinked cards beside one) and research_changes (how an area changed, commit by commit); contribute with research_record, "
-    "research_relate, research_maintain, research_review, research_settle; research_schema gives the rules. Every result carries its "
+    "Earlier exploratory thinking, as history: search_history. Every result carries its "
     "Cascade version and whether it has been checked under the active release. Every call is recorded (lab_usage shows "
     "what the Lab is used for); inside a commission, pass commission and participant_id on reads as well as writes, so the "
-    "use is attributed. Recording ideas and exploring need no "
+    "use is attributed. Exploring needs no "
     "commission; bank evidence, reviews, conclusions and publishing belong to one (each tool says which)."),
     version="1.0.0")
 
@@ -2193,12 +2190,12 @@ async def commission_status(commission: str, include_text: bool = False, include
                             participant_id: str | None = None) -> dict:
     """Start here when taking up a commission: its record (phase, phase_skill, state, participants), its brief (the
     commission as registered: the questions asked) and its specialists' filed returns, unread first; for a continuing
-    commission, the predecessor's brief and the returns no later commission has taken up. Phase A and B keep their
-    mathematics in the current cards (`cards` says how to find them): no handoff or lead report is listed. Other
+    commission, the predecessor's brief and the returns no later commission has taken up. Phase A, B and C keep
+    their mathematics in the corpus Lean (`corpus` says how to find it): no handoff or lead report is listed. Other
     commissions also show the lead's handoff. include_text=true includes the returns' text. commission="list"
     lists every registered commission and the next free number in each phase (next_A, next_B).
-    In Phase A and B the commission's own status also lists the lead's openings returns, marked `openings`: questions
-    the lead could not put into cards itself, for an archivist's PRESERVE pass to give homes in the cards. They are
+    In those phases the commission's own status also lists the lead's openings returns, marked `openings`: thinking
+    the lead could not state in Lean, for an archivist's PRESERVE pass. They are
     never shown in a successor's view of its predecessor. include_openings is accepted for compatibility and changes
     nothing. participant_id="lead" adds `orientation`: the compact landscape the first time, later only the
     developments that changed since, or nothing."""
@@ -2290,7 +2287,7 @@ async def opening_leads(commission: str, participant_id: str, scope: list[str] |
 
 @mcp.tool()
 async def handoff_post(commission: str, participant_id: str, text: str, request_id: str | None = None) -> dict:
-    """Not for Phase A or B commissions, which keep no handoff (refused): their mathematics goes in the cards.
+    """Not for Phase A, B or C commissions, which keep no handoff (refused): their mathematics goes in the corpus.
     Engineering and other commissions: post or update the lead's handoff. Replaces the current text; every earlier
     version stays in the history. Allowed after the commission is stopped."""
     return await R.call(me(), "/commission/handoff", {"commission": commission, "participant_id": participant_id,
@@ -2303,11 +2300,11 @@ async def return_file(commission: str, participant_id: str, report_request_id: s
     """A specialist files its report under the commission BEFORE its final message to the lead; put the returned
     return_id in ARTIFACTS. A lead may file a running specialist's report for it, under the specialist's id. Returns
     are never edited or deleted after filing, and are held for the next investigator if the lead has stopped.
-    participant_id: the id the lead issued (e.g. critic-2). In Phase A and B the lead files no report of its own;
+    participant_id: the id the lead issued (e.g. critic-2). In Phase A, B and C the lead files no report of its own;
     `lead` is accepted only for an openings return (report_request_id openings-…): questions, extensions, conjectures
-    or limitations worth keeping that the lead could not put into cards itself (at the end, or stopped), each with
+    or limitations worth keeping that the lead could not state in Lean (at the end, or stopped), each with
     what it asks, why it matters, what is known and what it connects to. Mathematics only, no account of the run; the
-    archivist reconciles it with the cards and successors never see it. report_request_id: the request id of the
+    archivist reads it against the corpus and successors never see it. report_request_id: the request id of the
     work reported. compacted=true if your own context was compacted (you then stop after filing). Sent for a residual
     question, give its labels on lines of their own (`Response:`, `Disposition:`, `Remedy:`, `Refer:`, `Discovery:`;
     residual_questions says what they mean): the answer shows what was recorded."""
