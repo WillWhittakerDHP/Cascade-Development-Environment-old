@@ -363,4 +363,19 @@ sleep 1; "$T/cascade-backup" run > /dev/null 2>&1; "$T/cascade-backup" drill > /
 check "an archive whose bytes do not match its digest fails, named" "[ $rc = 1 ] && cj historical 0 'digest or member list wrong for abababababab'"
 rm -rf "$HA/$hb"; sleep 1; "$T/cascade-backup" run > /dev/null 2>&1
 
+# Frozen cards (CE-40.3, step 74): the drill restores the frozen head as HEAD with its tag; the flag is sealed; a head
+# that moved, or a tag the archive lacks, fails by name.
+fh=$($GM rev-parse HEAD); ft=cards-frozen-${fh:0:12}
+$GM tag -a "$ft" -m frozen
+printf '{\n "at": "2026-12-22T00:00:00Z",\n "head": "%s",\n "tag": "%s"\n}\n' "$fh" "$ft" > "$T/srv/cascade-research/cards-frozen"
+"$T/cascade-backup" drill > /dev/null 2>&1; rc=$?
+check "cards frozen since the newest archive, whose tag it lacks: the drill fails, named" "[ $rc = 1 ] && cj research 0 'the cards are frozen at'"
+sleep 1; "$T/cascade-backup" run > /dev/null 2>&1; "$T/cascade-backup" drill > /dev/null 2>&1; rc=$?
+check "the backup after the freeze restores the frozen head under its tag" "[ $rc = 0 ] && cj research 1 'the frozen head under tag $ft'"
+f=$(ls -1t "$R"/research/*.age | head -1)
+check "the freeze itself is sealed with the memory" "age -d -i $T/etc/cascade/secrets/backup-age-key $f | zstd -dq | tar -xOf - ./state.tar | tar -t | grep -qx cards-frozen"
+$GM commit -q --allow-empty -m moved
+sleep 1; "$T/cascade-backup" run > /dev/null 2>&1; "$T/cascade-backup" drill > /dev/null 2>&1; rc=$?
+check "a frozen repository whose head moved fails the drill" "[ $rc = 1 ] && cj research 0 'does not restore as its HEAD'"
+
 echo "== $P passed, $F failed"; [ -n "${KEEP_T:-}" ] || rm -rf "$T"; [ $F = 0 ]

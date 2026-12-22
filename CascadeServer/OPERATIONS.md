@@ -153,6 +153,7 @@ One deployer at a time, and only commits merged to `main`. `apply.sh` enforces i
 
 - A second deploy while one runs is refused, never queued.
 - A commit not on `origin/main` needs `--unmerged "REASON"`.
+- While the cards are frozen, a commit without step 74 is refused ([RECOVERY.md](RECOVERY.md#frozen-cards-ce-403)).
 - A commit that does not contain the currently deployed one needs `--rollback "REASON"`, so no deploy silently removes someone else's change (as happened on 3 December).
 - Every attempt, refusals included, is appended to `/var/log/cascade/deploy.log`: who (`--by NAME` adds an agent's name to the sudo user), the commit, the previous commit, the steps, any override and the result. Read it with `apply.sh --log`. `/etc/cascade/DEPLOYED_COMMIT` changes only after every step succeeds.
 - **Files the gateway reads from the checkout go live with any deploy.** `apply.sh` checks the commit out in `/opt/cascade/src` before its steps run, so the maintained subjects' card index (`CascadeMemory/subjects/cards.json`, from which `research_get` and `research_on` generate their `maintained` field, #444) follows every deploy, a single-step one included (and one whose step then fails), and never a merge alone. The code that reads it (`gateway/cascade_gateway/maintained.py`) changes only with step 60. A missing or unreadable index removes the field and nothing else; `maintained.index_commit` on a listed card names the commit being read, and e2e `research` checks a listed and an unlisted card (it skips when the commit has no index).
