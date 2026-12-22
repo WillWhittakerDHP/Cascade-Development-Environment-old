@@ -3,6 +3,7 @@
 
     convert.py stage8 --snapshot ID --resolver TABLE [--out DIR]   what each citation is now; exposure; the blocks
     convert.py group  --snapshot ID --resolver TABLE --facts FILE  families, and batches read together
+    convert.py returns --snapshot ID --resolver TABLE --returns DIR  the historical returns, as a source
     convert.py check  BATCH RESULT --names FILE --ids FILE         refuse a batch result that leaves a part out
     convert.py tally  --snapshot ID --results DIR ...              coverage of the whole population
 
@@ -244,6 +245,46 @@ def stage8(a):
     return 0
 
 
+# ------------------------------------------------------------------------------------------- historical returns
+
+NAMED = re.compile(r"`((?:[A-Za-z_][\w'!?]*\.)+[A-Za-z_][\w'!?]*)`")
+NOT_A_NAME = re.compile(r"\.(?:lean|md|json|py|jsonl|tsv|txt|sh|toml|yml|html|olean|ilean)$")
+
+
+def returns(a):
+    """Inventory of the A, B and RR returns as a source (IMPLEMENTATION CE-40.4). `--returns` holds one
+    `commission_status(..., include_text=true)` answer per commission. A dotted name in backticks is followed through
+    the resolver; one that leads nowhere and that no inherited record writes is a lead to material kept only here."""
+    table = RS.Resolver(a.resolver)
+    records, _ = inherited(common.snapshot_dir(a.snapshot), a.subjects)
+    written = {m for r in records for m in NAMED.findall(r.get("body") or "")}
+    written |= {c.get("decl") for r in records for c in r.get("citations") or () if isinstance(c, dict)}
+    tails = {n.rsplit(".", 1)[-1] for n in written if n}
+    known = {n.rsplit(".", 1)[-1] for n in [*table.present, *table.old]}
+    rows = []
+    for f in sorted(pathlib.Path(a.returns).glob("*.json")):
+        d = json.loads(f.read_text(encoding="utf-8"))
+        c, kept = d["commission"], d.get("preservation") or {}
+        if c.get("phase") == "E":
+            continue                                   # engineering returns carry no preservation of mathematics
+        for r in d.get("returns") or ():
+            text = r.get("text") or ""
+            names = sorted({n for n in NAMED.findall(text) if not NOT_A_NAME.search(n)})
+            only = [n for n in names if n.rsplit(".", 1)[-1] not in known and n.rsplit(".", 1)[-1] not in tails]
+            rows.append({"id": f"{c['id']}/{r['return_id']}", "commission": c["id"], "phase": c.get("phase") or c["id"][:2],
+                         "participant": r.get("participant_id"), "filed_at": r.get("filed_at"), "chars": len(text),
+                         "sha": common.text_digest(text), "preserved": bool(kept.get("passes")) or c.get("state") == "closed",
+                         "names": len(names), "only_here": only})
+    out = pathlib.Path(a.out) if a.out else common.map_dir(a.snapshot)
+    common.write_jsonl(out / "returns.jsonl", rows)
+    by = collections.defaultdict(collections.Counter)
+    for r in rows:
+        by[r["phase"]].update(returns=1, chars=r["chars"], unread_text=not r["chars"], not_preserved=not r["preserved"],
+                              with_names_only_here=bool(r["only_here"]), names_only_here=len(r["only_here"]))
+    print(json.dumps({"returns": len(rows), "by_phase": by}, indent=1))
+    return 0
+
+
 # ---------------------------------------------------------------------------------------------- stage 9: grouping
 
 def area_of(module, depth=2):
@@ -347,17 +388,20 @@ def packet(rec, row, decls, notes=()):
                      + x.get("note", ""))
     for c in row["citations"]:
         now = c.get("now")
+        if c["status"] == "identity" and now in decls:
+            continue                                          # shown below as PRESENT
         lines.append(f"cites `{c['decl']}` → {c['status']}"
                      + (f" `{now}`" if now else f" ({c.get('why')}; candidates: {', '.join(c.get('candidates', [])[:4]) or 'none'})"))
     for b in parts(rec):
         lines.append(f"[{b['n']}] ({b['kind']}) {b['text']}")
+    sure = {c["now"] for c in row["citations"] if c["status"] == "identity"}
     names = sorted({c["now"] for c in row["citations"] if "now" in c}
                    | {n for c in row["citations"] for n in c.get("candidates", [])[:2]})
     for n in names:
         d = decls.get(n)
         if d:
-            lines.append(f"PRESENT `{n}` ({d.get('kind')}, {d.get('module')}): {(d.get('sig') or '')[:900]}"
-                         + (f" /- {d['doc'][:500]} -/" if d.get("doc") else ""))
+            lines.append(f"PRESENT{' (cited)' if n in sure else ''} `{n}` ({d.get('kind')}, {d.get('module')}): {(d.get('sig') or '')[:600]}"
+                         + (f" /- {d['doc'][:250]} -/" if d.get("doc") else ""))
     return "\n".join(lines) + "\n"
 
 
@@ -389,13 +433,17 @@ def group(a):
             small[home.split(".")[0]].append(home)
     for top, homes in small.items():
         if len(homes) > 1:
-            fam[top + ".*"] = sorted(i for h in homes for i in fam.pop(h))
+            fam[top + ".(small parts)"] = sorted(i for h in homes for i in fam.pop(h))
     d = out / "batches"
     d.mkdir(parents=True, exist_ok=True)
+    for old in d.glob("*.*"):
+        old.unlink()                                          # a batch of an earlier grouping is not one of these
     index = []
     for home in sorted(fam):
         for n, ids in enumerate(pack(fam[home], size, near, a.limit), 1):
             key = re.sub(r"[^A-Za-z0-9]+", "-", home).strip("-").lower() + f"-{n:02d}"
+            if (d / f"{key}.json").exists():
+                raise ValueError(f"two families share the batch name {key}")
             doc = {"schema": "CASCADE-CONVERSION-BATCH-1", "batch": key, "area": home, "snapshot": a.snapshot,
                    "resolver": table.source, "records": [
                        {"id": i, "revision": recs[i].get("revision"),
@@ -505,7 +553,10 @@ def main(argv=None):
     g = sub.add_parser("group")
     g.add_argument("--snapshot", required=True); g.add_argument("--resolver", required=True)
     g.add_argument("--facts", required=True); g.add_argument("--limit", type=int, default=60000); g.add_argument("--out")
-    for x in (s, g):
+    r = sub.add_parser("returns")
+    r.add_argument("--snapshot", required=True); r.add_argument("--resolver", required=True)
+    r.add_argument("--returns", required=True); r.add_argument("--out")
+    for x in (s, g, r):
         x.add_argument("--subjects", default=str(HERE.parent / "subjects"))
     c = sub.add_parser("check")
     c.add_argument("batch"); c.add_argument("result"); c.add_argument("--names", required=True); c.add_argument("--ids", required=True)
@@ -513,7 +564,7 @@ def main(argv=None):
     t.add_argument("--snapshot", required=True); t.add_argument("--results", required=True)
     t.add_argument("--names", required=True); t.add_argument("--ids", required=True); t.add_argument("--out")
     a = ap.parse_args(argv)
-    return {"stage8": stage8, "group": group, "check": check, "tally": tally}[a.cmd](a)
+    return {"stage8": stage8, "returns": returns, "group": group, "check": check, "tally": tally}[a.cmd](a)
 
 
 if __name__ == "__main__":
