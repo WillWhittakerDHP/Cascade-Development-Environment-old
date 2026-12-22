@@ -220,8 +220,9 @@ run() {
     mv "$r" "$r.over-limit"; log "retired: archive over ${MAXMB} MB set aside ($(basename "$r").over-limit); lower CASCADE_BACKUP_RETIRED_*_MB"
     failed="$failed retired(over ${MAXMB} MB)"
   fi
+  # Not gateway/test-history: whole repositories of retired end-to-end slots, holding test work only (OPERATIONS.md).
   # usage (the lab_usage history) and jobs (job logs) are this server's own records too (#386: found unsealed).
-  tar -C $ROOT/state -cf "$t/lab/gateway-state.tar" --exclude=gateway/git gateway usage jobs 2>/dev/null || true
+  tar -C $ROOT/state -cf "$t/lab/gateway-state.tar" --exclude=gateway/git --exclude=gateway/test-history gateway usage jobs 2>/dev/null || true
   tar -C /etc -cf "$t/lab/etc-cascade.tar" cascade
   seal "$t/lab" lab >/dev/null
   # Research memory: GitHub holds what has been pushed; the bundle also carries anything not yet pushed.
@@ -362,7 +363,8 @@ if os.path.isdir(ED):
                                                for c, b in children(ED).items()}}
 gw = f"{ROOT}/state/gateway"
 if os.path.isdir(gw):
-    roots[gw] = {"bytes": du(gw), "children": {c: {"mib": G(b), "covered": "bundles of unpublished commits only" if c == "git" else "sealed"}
+    roots[gw] = {"bytes": du(gw), "children": {c: {"mib": G(b), "covered": {"git": "bundles of unpublished commits only",
+                                                "test-history": "NOT sealed (retired test slots)"}.get(c, "sealed")}
                                                 for c, b in children(gw).items()}}
 # Workspaces: sources vs build output (.lake is rebuilt from the pinned foundation), active vs retired.
 W = f"{ROOT}/workspaces"; R = f"{W}/.retired"
@@ -486,7 +488,7 @@ if os.path.isfile(db):
     S["lessons"] = {"dump_sha256": h.hexdigest(), "tables": {t: c.execute(f'select count(*) from "{t}"').fetchone()[0]
                     for (t,) in c.execute("select name from sqlite_master where type='table' and name not like 'sqlite_%' order by name")}}
 # Gateway state (tokens, workspace metadata, receipts), without the git dirs, which are fingerprinted per workspace.
-S["gateway_state"] = tree(f"{ROOT}/state/gateway", skip=("git", "jobs-active.json"))
+S["gateway_state"] = tree(f"{ROOT}/state/gateway", skip=("git", "test-history", "jobs-active.json"))
 # Workspaces, active and retired: each one's commits (every ref) and its uncommitted sources (.lake excluded).
 ws = {}
 for base, retired in ((f"{ROOT}/workspaces", False), (f"{ROOT}/workspaces/.retired", True)):
