@@ -344,7 +344,7 @@ def overlay(build_id: str):
 
 
 _STATUS_CACHE: dict = {}
-FAILURES_SHOWN = 50
+FAILURES_SHOWN = 3
 
 
 def status(build_id: str | None = None, failures: bool = False):
@@ -361,14 +361,14 @@ def status(build_id: str | None = None, failures: bool = False):
         gen = None
     if gen is None or _STATUS_CACHE.get("gen") != gen:
         ok = fail = retry = 0
-        failures = []
+        listed = []
         for pid, e in sorted(load_pointers().items()):
             if build_id is not None and not pid.startswith(build_id + " "):
                 continue
             _, source, path = pid.split(" ", 2)
             if e.get("transient"):
                 retry += 1
-                failures.append({"source": source, "path": path, "state": "to_retry", "error": e.get("error"),
+                listed.append({"source": source, "path": path, "state": "to_retry", "error": e.get("error"),
                                  "failures": e.get("failures"), "at": e.get("at")})
                 continue
             try:
@@ -378,15 +378,15 @@ def status(build_id: str | None = None, failures: bool = False):
                 good, why = False, f"unit file unreadable: {x}"
             ok, fail = ok + good, fail + (not good)
             if not good:
-                failures.append({"source": source, "path": path, "state": "not_compiled",
+                listed.append({"source": source, "path": path, "state": "not_compiled",
                                  "error": (why or "refused")[-300:], "at": e.get("at") or u.get("at")})
-        _STATUS_CACHE.update(gen=gen, counts=(ok, fail, retry), failures=failures)
+        _STATUS_CACHE.update(gen=gen, counts=(ok, fail, retry), failures=listed)
     ok, fail, retry = _STATUS_CACHE["counts"]
     out = {**st, "enabled": ENABLED, "units_indexed": ok, "units_not_compiled": fail, "units_to_retry": retry}
     if failures:
         out["failures"] = _STATUS_CACHE["failures"][:FAILURES_SHOWN]
-        out["failures_note"] = ("each experimental unit that did not compile, with its commit, path and error, for "
-                                "repair; the full list is STATE/expindex/pointers.json and units/<key>.json")
+        out["failures_note"] = (f"the first {FAILURES_SHOWN} experimental units that did not compile, with commit, path and "
+                                "error; the full list is STATE/expindex/pointers.json and units/<key>.json")
     return out
 
 

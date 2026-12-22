@@ -841,7 +841,7 @@ class Stage:
             if not members:
                 continue
             basis = "the server sweep's statement key (elaborated; equal up to binder names and instances)"
-            all_defs = bool(detail.get("same_body_constants"))
+            all_defs = bool(detail.get("same_body_constants") or detail.get("same_body"))
             differs = self._printed_difference([m.get("type") for m in c.get("members") or []])
             if kind == "experimental_in_adopted" and not detail.get("exact"):
                 fkind, cls, work = "special-case", "conditional", "specialist"

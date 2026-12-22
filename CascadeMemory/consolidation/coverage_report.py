@@ -12,7 +12,7 @@ import families
 import finder
 import tree
 
-SWEEP_KINDS = ("duplicate", "experimental_in_adopted", "equivalent")
+SWEEP_KINDS = ("duplicate", "already_adopted", "experimental_in_adopted", "equivalent")
 LIMITS = """## What the search covers, and what it cannot see
 
 Covered: every constant of every compiled unit, read from the elaborated environment (`Expr`), statements and

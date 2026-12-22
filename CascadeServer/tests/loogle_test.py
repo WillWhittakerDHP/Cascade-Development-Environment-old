@@ -175,6 +175,8 @@ emp = I.loogle_result({"count": 0, "header": "Found 201 ... 0 match", "hits": []
 check(emp["outcome"] == "no_match" and emp["count"] == 0 and emp["results"] == [], "a real empty answer is no_match, labelled")
 qe = I.loogle_result({"error": "unknown identifier", "suggestions": ["X"]}, s, 5)
 check(qe["outcome"] == "query_error" and qe["suggestions"] == ["X"] and "results" not in qe, "a pattern Loogle cannot read: query_error, not empty")
+gu = I.loogle_result({"error": "(deterministic) timeout at `isDefEq`, maximum number of heartbeats (200000) has been reached"}, s, 5)
+check(gu["outcome"] == "gave_up" and "not run" not in gu["note"] and "results" not in gu, "a query Loogle ran out of time on: gave_up, neither unread nor empty")
 for bad in (None, {"hits": "x", "count": 1}, {"count": 1}):
     try:
         I.loogle_result(bad, s, 5); ok = False

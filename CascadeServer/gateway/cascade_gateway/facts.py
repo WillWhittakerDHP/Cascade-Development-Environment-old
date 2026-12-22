@@ -1,0 +1,71 @@
+"""The corpus facts of the served edition (CASCADE-FACTS-1; CascadeMemory/consolidation/facts.py makes them).
+
+One row per declaration somebody wrote, in the adopted foundation, the research corpus and the maintained files: where
+it is, its digests, what it names, what it is established by, its roles, and the open statements (`Cascade.Wanted`)
+it assumes or rests on.  This module reads them and nothing else: a view, a review or the sweep that needs a fact asks
+here, so there is one extraction and one answer.  None is served until a corpus edition is.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+from functools import cached_property
+from pathlib import Path
+
+from . import edition as ED
+
+SCHEMA = "CASCADE-FACTS-1"
+_CACHE: dict = {}
+
+
+class Facts:
+    def __init__(self, path: Path, meta: dict, rows: dict, wanted: dict):
+        self.path, self.meta, self.rows, self.wanted = path, meta, rows, wanted
+
+    def get(self, name):
+        return self.rows.get(name)
+
+    @cached_property
+    def users(self):
+        """name -> {"statement": [...], "proof": [...]}: the written declarations that name it, and where."""
+        out: dict = {}
+        for n, r in self.rows.items():
+            for side, names in r["refs"].items():
+                for x in names:
+                    out.setdefault(x, {"statement": [], "proof": []})[side].append(n)
+        return out
+
+
+def load(directory=None):
+    """(Facts | None, why). The served edition's, or those in `directory` (tests, a Phase C edition)."""
+    d = Path(directory) if directory else None
+    if d is None:
+        home, _ = ED.served()
+        if home is None:
+            return None, "no corpus edition is served yet"
+        d = home / "facts"
+    hit = _CACHE.get(str(d))
+    if hit:
+        return hit, None
+    try:
+        meta = json.loads((d / "FACTS.json").read_text(encoding="utf-8"))
+        if meta.get("schema") != SCHEMA:
+            return None, f"the facts at {d} have schema {meta.get('schema')!r}, not {SCHEMA}"
+        raw = {n: (d / n).read_bytes() for n in ("facts.jsonl", "wanted.json")}
+        bad = [n for n, b in raw.items() if hashlib.sha256(b).hexdigest() != meta["files"].get(n)]
+        if bad:
+            return None, f"{bad[0]} is not the file FACTS.json describes"
+        strings: dict = {}                      # names repeat in every reference list: keep one copy of each
+        keep = lambda pairs: {k: [strings.setdefault(x, x) if isinstance(x, str) else x for x in v]
+                              if isinstance(v, list) else v for k, v in pairs}
+        rows: dict = {}
+        for line in raw.pop("facts.jsonl").splitlines():
+            r = json.loads(line, object_pairs_hook=keep)
+            rows.setdefault(r["name"], r)
+        wanted = json.loads(raw["wanted.json"])
+    except (OSError, ValueError, KeyError) as e:
+        return None, f"the edition's facts cannot be read: {e}"
+    f = Facts(d, meta, rows, wanted)
+    _CACHE.clear()                              # one edition in memory at a time
+    _CACHE[str(d)] = f
+    return f, None

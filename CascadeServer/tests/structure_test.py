@@ -123,16 +123,35 @@ def rec(name, tree, kind="theorem", module="Cascade.A", refs=()):
 decls = [rec("Cascade.comm", G), rec("Cascade.inst", S, module="Cascade.B"),
          rec("Cascade.inst_cited", S2, module="Cascade.C", refs=["Cascade.comm"]),
          rec("Cascade.dup", G, module="Organization.X"), rec("Cascade.mul", M)]
-decls[4]["unused"] = [[1, "h", "d"]]
-res = SW.run(decls, {"Cascade", "Organization"}, log=lambda m: None)
+# binders 0 and 1 are unused; only binder 1 is a proposition. `_h` is marked unused by its author, `inst` is an instance
+decls[4].update(unused=[[0, "n", "d"], [1, "h", "d"]], props="01")
+decls += [rec("Cascade.marked", M, module="Cascade.D") | {"unused": [[1, "_h", "d"]], "props": "01"},
+          rec("Cascade.inst_unused", M, module="Cascade.E") | {"unused": [[1, "inst", "c"]], "props": "01"},
+          rec("Cascade.written_eq_1", M, module="Cascade.F") | {"written": False}]
+big = [f"c{i}" for i in range(6)]
+decls += [rec("Cascade.small1", "T", "def", "Cascade.G", big) | {"stree": ["@", *big, "x", "y"], "body": 12},
+          rec("Cascade.small2", "T", "def", "Cascade.H", big) | {"stree": ["@", *big, "x", "z"], "body": 12}]
+asked = [{"id": "Cascade.asked", "title": "a + b = b + a", "tree": G, "known": ["Cascade.comm", "Cascade.dup"]}]
+decls.append(rec("Cascade.no_comm", M, module="Cascade.L") | {"denies": G})
+decls.append(rec("Cascade.with_hyp", H, module="Cascade.K") | {"props": "01"})
+res = SW.run(decls, {"Cascade", "Organization"}, log=lambda m: None, questions=asked)
 kinds = sorted((c["kind"], tuple(m["name"] for m in c["members"])) for c in res["candidates"])
 check(("duplicate", ("Cascade.comm", "Cascade.dup")) in kinds, "sweep: duplicate statements found")
 check(any(k == "generalization" and "Cascade.inst" in ms for k, ms in kinds), "sweep: generalization found")
 check(not any(k == "generalization" and "Cascade.inst_cited" in ms and "Cascade.comm" in ms for k, ms in kinds),
       "sweep: a specialization whose proof already cites the general result is not reported")
-check(("unused_assumption", ("Cascade.mul",)) in kinds, "sweep: unused assumption reported")
+unused = [c for c in res["candidates"] if c["kind"] == "unused_assumption"]
+check([(c["members"][0]["name"], c["detail"]["binders"]) for c in unused] == [("Cascade.mul", [[1, "h", "d"]])],
+      "sweep: an unused hypothesis is reported; a variable, an instance and a binder marked `_` are not")
+check(not any("Cascade.written_eq_1" in ms for _, ms in kinds), "sweep: a declaration nobody wrote is left out")
+check(not any(k == "repeated_construction" for k, _ in kinds), "sweep: a small repeated body is not a construction")
+hit = {c["members"][0]["name"] for c in res["candidates"] if c["kind"] == "answers_question"}
+check("Cascade.inst" in hit and not hit & {"Cascade.comm", "Cascade.dup", "Cascade.mul"},
+      "sweep: instances of an open statement are leads on it; what is known to bear on it is not repeated")
+lim = [[m["name"] for m in c["members"]] for c in res["candidates"] if c["kind"] == "limit_on_hypothesis"]
+check(lim == [["Cascade.no_comm", "Cascade.with_hyp"]], f"sweep: a limit is matched to a theorem's extra hypothesis {lim}")
 fp1 = {c["fingerprint"] for c in res["candidates"]}
-fp2 = {c["fingerprint"] for c in SW.run(list(reversed(decls)), {"Cascade", "Organization"}, log=lambda m: None)["candidates"]}
+fp2 = {c["fingerprint"] for c in SW.run(list(reversed(decls)), {"Cascade", "Organization"}, log=lambda m: None, questions=asked)["candidates"]}
 check(fp1 == fp2, "fingerprints do not depend on input order")
 print("fails:", fails)
 sys.exit(1 if fails else 0)

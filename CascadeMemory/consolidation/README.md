@@ -158,6 +158,37 @@ in the tree now, and those written at the baseline and deleted since, joined wit
 [OWNERSHIP.md](OWNERSHIP.md) and `OWNERSHIP.json`; `--before-tree` is a directory holding the tree's Lean sources at
 the baseline commit (e.g. `git archive <commit> CascadeMemory/Successor | tar -x -C DIR`).
 
+### Status over the whole corpus (`facts.py`)
+
+`facts.py build` reads the same dump, runs [Status.lean](Status.lean) once over every compiled module, and writes one
+row per declaration somebody wrote (`facts.jsonl`, schema `CASCADE-FACTS-1`), the open statements (`wanted.json`) and
+`FACTS.json`. `facts.py show NAME` prints one row. The module's docstring lists the fields and defines each role by the
+shape of the statement or proof it is read from. Nothing is set by hand.
+
+- **Digests.** `statement` is the statement as written. `closure` replaces every definition it unfolds through by its
+  content, so a rename alone leaves it unchanged. `gloss` covers the docstrings of the primitives it is stated with.
+  A review stands while `closure` and `gloss` stand.
+- **Open statements.** A constant of type `Cascade.Wanted` is one. Lean's own definitional equality decides which
+  theorems prove it, refute it, assume it, hold it under further hypotheses or are equivalent to it. Only a theorem
+  with standard axioms and no `sorry` settles it. A refutation leaves the results that assume it valid.
+
+The gateway loads these rows with the edition. The structural sweep takes from them its open statements, its limits
+matched to hypotheses, and which hypotheses are explicit propositions. `tests/status_test.py` (needs Lean) checks a
+fixture of each role and each way of settling.
+
+### Generated views (`views.py`)
+
+`views.py build` writes readable accounts of the corpus from those rows and nothing else: a landscape of every
+development (compact and extended), one page per development (within a size budget, in full, and by construction) and the
+open statements. A development is a first-level area of the module tree, foundation and research together. Its
+constructions are ordered by how much is stated with them, with worked examples last. What a page has no room for is
+named or counted. The settings are in [views.json](views.json); the texts are never edited, and `views.py check DIR`
+reports any that differ from what the facts give.
+
+Measured on 26,484 written declarations in 83 developments: the compact landscape is 26,000 characters (about 8,000
+tokens) and the extended one 109,000. A development's page is at most 27,500; the full page of the largest is over
+500,000, which is why the budgeted page is the default.
+
 ## The comparison engine
 
 [compare.py](compare.py) (CE-38, DESIGN §14) answers one question mechanically, with no model calls: *what is the
@@ -345,6 +376,8 @@ tree build and one dump, in this order.
 | families, residuals | `finder.py families`, `account.py residuals` | |
 | index | `index.py build` and `check` | `index/` |
 | population | `population.py build --no-foundation` | `population/` |
+| facts | `facts.py build` | `facts/` |
+| views | `views.py build` | `views/` |
 
 `EDITION.json` is written last. It names the revision and foundation build and, for every stage, the digests of the code
 and settings that made it, of what it read and of what it wrote. The scratch directory is kept between runs: the tree
@@ -507,7 +540,8 @@ checkout without them has the tools and the read-only part above.
 | `ledger/*.json` | What each run or engineer merged, deleted, took back or left, with reasons. |
 | `baseline.build.json`, `baseline.declarations.json` | Build status and written declarations of the tree as first assembled. |
 | `account.py`, `ACCOUNT.md`, `RESIDUALS.md`, `mapping.json`, `residuals.json` | The before/after account; every family the finder still reports with where it stands; every deleted declaration with its survivor. |
-| `refresh.py` | [One coherent edition](#refresh) of the index and population from one build; what the server serves. |
+| `facts.py`, `Status.lean`, `views.py` | [Facts](#status-over-the-whole-corpus-factspy) about every written declaration, and the [views](#generated-views-viewspy) made from them. |
+| `refresh.py` | [One coherent edition](#refresh) of the index, population, facts and views from one build; what the server serves. |
 | `index.py`, `index/` | The stored index an ordinary question reads, generated from the dump, families and account, with its provenance. |
 | `existing.py` | The reader: by name, by file being written, by family; residuals and coverage. Read-only. |
 

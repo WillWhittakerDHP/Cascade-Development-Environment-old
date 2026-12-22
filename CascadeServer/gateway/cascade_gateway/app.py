@@ -779,10 +779,11 @@ async def sweep_ledger(commission):
 @mcp.tool(annotations=RO)
 async def sweep_candidates(kind: str | None = None, state: str = "new", query: str | None = None, limit: int = 20,
                            offset: int = 0, commission: str | None = None, participant_id: str | None = None) -> dict:
-    """Ranked structural leads from the latest deterministic sweep of Cascade's own statements (the adopted build and
-    the experimental index of compiled commission Lean) and the open research questions. kind: duplicate,
-    equivalent, experimental_in_adopted (an experimental result already in the adopted foundation), answers_question
-    (theorems mentioning every constant an open question names), generalization, unused_assumption, shared_proof,
+    """Ranked structural leads from the latest deterministic sweep of Cascade's own statements: the adopted build and
+    the current research corpus. kind: duplicate, equivalent, already_adopted (a research result already in the adopted
+    foundation), answers_question (a theorem that is an instance of an open statement, or that statement under
+    further hypotheses), limit_on_hypothesis (a proved limit that may show a theorem needs one of its hypotheses),
+    generalization, unused_assumption (an explicit hypothesis the proof never uses), shared_proof,
     repeated_construction, mathlib_shaped (statements mentioning no Cascade constant: Mathlib may have them).
     state="new" (default) lists only candidates never presented or marked, and marks the ones it returns presented,
     so an unchanged lead is offered once; "presented", "promising", "examined", "rejected" or "all" list the others.
