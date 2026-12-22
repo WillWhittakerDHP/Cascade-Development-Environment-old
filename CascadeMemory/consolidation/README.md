@@ -365,6 +365,10 @@ The server answers one thing for this check, without a token: `POST /status/cite
 
 `assess.py published` makes the comparisons an edition carries: against the edition before it, and of the whole corpus against the adopted release.
 
+### The release against the prospective whole body (`accounting.py`)
+
+`accounting.py run` compares the adopted release's mathematics with the body the unifying edition would have: the foundation under `foundation-plan.json` and the corpus under one root, projected from today's facts until there is a compiled one to give it (`--unified`). It counts the population a second way, sets aside the merges made only on a foundation candidate, and plants two defects to see them caught. `accounting.py recoveries` tries those merges as checked recoveries. The result, and what it leaves for CE-41, is in [evidence/ce40-accounting](evidence/ce40-accounting/README.md).
+
 ### Bringing a workspace up to date (`sync.py`)
 
 `sync.py plan --pin REVISION --target REVISION` reads a workspace's changed files over the kept reading of the revision it began from, composes the ledger between the two, and says which names it can rewrite at the sites Lean itself resolved, and what is left: a declaration both sides changed, a name `main` has since taken, a use of a name now given to something else. `apply --plan ID` makes those edits and has the engine compare the workspace's own declarations before and after; any class but M0 or M1 refuses, except where the plan had already said it could not rewrite. `assess` is the check before a merge, for a workspace. On the server these are `workspace_sync(main=…)`.
