@@ -30,7 +30,7 @@ _LOCK = asyncio.Lock()
 async def _stores():
     """Every name the three stores cite, read at most once a minute."""
     async with _LOCK:
-        if _CITES.get("at", 0) > time.monotonic() - KEEP:
+        if "at" in _CITES and _CITES["at"] > time.monotonic() - KEEP:     # never "fresh" before a first read
             return _CITES["names"]
         out = set()
         for what, ask in (("reviews", R._request), ("library", LIB.request), ("bank", C.bank_request)):
