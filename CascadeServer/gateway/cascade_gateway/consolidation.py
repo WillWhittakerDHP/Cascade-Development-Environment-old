@@ -33,8 +33,11 @@ _CACHE: dict = {"key": None, "meta": None, "names": {}, "gone": {}}
 
 
 def root_dir():
-    """The served edition's index, or the committed one while no edition is served."""
+    """The served edition's index, or the committed one while no edition is served. A commission that works on one
+    corpus revision (trials.py) gets that revision's or none."""
     d, _ = ED.served()
+    if ED.PIN.get():
+        return (d or ED.home() / "absent") / "index"
     return d / "index" if d and (d / "index/META.json").is_file() else C.REPO_SNAPSHOT / DIR
 
 
@@ -139,6 +142,8 @@ async def ask(question, args):
     """existing.py's own answer, from the deployed copy of the script over the served edition's index: one reader, so
     the tool and the script never differ."""
     script, ix = C.REPO_SNAPSHOT / SCRIPT, root_dir()
+    if not (ix / "META.json").is_file():
+        raise C.GatewayError("no consolidation index is served: " + (ED.stamp().get("why") or "no corpus edition holds one"))
     for a in args:
         if not isinstance(a, str) or len(a) > 600 or "\0" in a:
             raise C.GatewayError("a declaration, family id or class by name")

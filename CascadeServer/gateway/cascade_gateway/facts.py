@@ -63,7 +63,7 @@ def load(directory=None):
     if d is None:
         home, _ = ED.served()
         if home is None:
-            return None, "no corpus edition is served yet"
+            return None, ED.stamp().get("why") or "no corpus edition is served yet"
         d = home / "facts"
     hit = _CACHE.get(str(d))
     if hit:
