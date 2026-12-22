@@ -86,6 +86,21 @@ class Views(unittest.TestCase):
         self.assertIn("Cascade.Pan.step : Stated", t)
         self.assertIsNone(views.development(self.c, "Pan", group="Cascade.Pan.nothing"))
 
+    def test_exactly_when(self):
+        """A characterization nothing uses is named beside its construction, within a budget too; examples are not."""
+        for name, sig in (("Cascade.Pan.full_iff", "full p ↔ 3 < p.w"), ("Cascade.Pan.Examples.full_iff", "full e ↔ True")):
+            self.c.rows[name] = row(name, refs=["Cascade.Pan.full"], roles=["characterization"], sig=f"{name} : {sig}")
+            self.c.dev["Pan"].append(name)
+            self.c.home[name] = "Pan"
+        for budget in (None, 25600):
+            t = views.development(self.c, "Pan", budget)
+            self.assertEqual(t.split("## Exactly when")[1].split("##")[0].strip().splitlines()[-1], "- full: full_iff")
+        self.assertNotIn("## Exactly when", views.development(self.c, "Stove"))
+
+    def test_a_group_names_what_else_is_stated_with_it(self):
+        t = views.development(self.c, "Pan", group="Cascade.Pan.Pot")
+        self.assertIn("Also stated with it (1): Stove.heats.", t)
+
     def test_the_same_twice_and_a_hand_edit_is_refused(self):
         a, b = self.d / "a", self.d / "b"
         views.build(self.facts, a, log=lambda m: None)

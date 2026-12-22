@@ -108,6 +108,10 @@ async def absent(name, build=None, release=None):
     raise C.NotFound(f"{name} is not a declaration of the active build")
 
 
+async def absent_trace(name, *a, **k):
+    raise C.NotFound(f"{name} is not a declaration of the active build")
+
+
 async def main():
     spec = importlib.util.spec_from_file_location("svc", REPO / "CascadeServer/research/cascade_research_service.py")
     m = importlib.util.module_from_spec(spec)
@@ -162,6 +166,25 @@ async def main():
     ok(v["value"] == "3 < p.w" and v["stated_with"] == ["Cascade.Pan.Pot"] and v["limits_involving_it"] == ["Cascade.Pan.not_all_full"]
        and v["home"] == "CascadeMemory/Pan/Basic.lean:1", "a research declaration has its view", v)
     ok("REFUSED" in str(await call("inspect_definition", name="Cascade.Pan.nothing")), "an unknown one is still refused")
+    r = str(await call("inspect_definition", name="Pan.full"))
+    ok("REFUSED" in r and "Did you mean: Cascade.Pan.full" in r, "with the name it may have meant", r)
+
+    # tracing: a research declaration in the corpus, and an adopted one's research users beside the release's answer
+    real_trace, I.trace_dependencies = I.trace_dependencies, absent_trace
+    r = await call("trace_dependencies", name="Cascade.Pan.Pot", direction="used_by")
+    ok(r["answered_from"] == "corpus" and [x["name"] for x in r["used_by"]] == ["Cascade.Pan.full", "Cascade.Stove.heats"]
+       and r["from"]["current"], "who uses a research declaration", r)
+    r = await call("trace_dependencies", name="Cascade.Stove.heats", transitive=True)
+    ok({x["name"]: x["distance"] for x in r["uses"]} == {"Cascade.Pan.Pot": 1, "Cascade.Pan.holds": 1, "Cascade.Pan.full": 2}, "what it rests on, all the way", r)
+    ok("Did you mean" in str(await call("trace_dependencies", name="Pan.holds")), "an unknown name is refused with its likely meaning")
+
+    async def release_only(name, direction="uses", *a):
+        return {"name": name, "direction": direction, "complete": True, "used_by": [], "count": 0}
+    I.trace_dependencies = release_only
+    r = await call("trace_dependencies", name="Cascade.Pan.full", direction="used_by")
+    ok(r["count"] == 0 and r["corpus"]["count"] == 2, "nothing in the release is not nothing in the corpus", r)
+    ok("corpus" not in await call("trace_dependencies", name="Cascade.Pan.full", direction="used_by", build="b"), "a named build answers for itself")
+    I.trace_dependencies = real_trace
 
     # first reading
     who = dict(commission="B1-A93")

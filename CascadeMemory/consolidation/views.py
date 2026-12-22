@@ -16,7 +16,8 @@
 
 A development is a first-level area of the module tree, the adopted foundation's modules and the corpus's together.
 Nothing here is written by hand and nothing chooses by opinion: a central construction is one that many declarations of
-its development name, and a headline statement is one used from another development, one that nothing uses, a limit or
+its development name; each statement of the form `… ↔ …` is named beside the construction it concerns, whether or not
+anything uses it; and a headline statement is one used from another development, one that nothing uses, a limit or
 an open statement.  The same facts and settings (views.json) give the same bytes."""
 import argparse
 import hashlib
@@ -129,6 +130,13 @@ class Corpus:
                 out[n] = (2, example(r), False, -r["size"][1], "used by nothing else here")
         return out
 
+
+    def about(self, construction):
+        """Every theorem whose statement names the construction, wherever it lives, its own development's first."""
+        a = self.home.get(construction)
+        ns = [n for n in self.users.get(construction, ()) if self.rows[n]["kind"] == "theorem" and n in self.home
+              and construction in self.rows[n]["refs"]["statement"]]
+        return sorted(set(ns), key=lambda n: (self.home[n] != a, self.home[n], self.rows[n]["module"], self.rows[n]["line"] or 0, n))
 
     def arranged(self, area):
         """(its declarations in reading order, the headline ones, construction -> the statements about it)."""
@@ -265,6 +273,11 @@ def concerns(c, area, n):
     return min(here, key=lambda x: (len(c.users.get(x, ())), x)) if here else None
 
 
+def iff(r):
+    """Whether a theorem says exactly when something holds, outside the examples."""
+    return r["kind"] == "theorem" and not r.get("private") and not example(r) and " ↔ " in (r.get("sig") or "")
+
+
 def development(c, area, budget=None, group=None):
     """One development as text. `budget` in characters: what does not fit is named and counted, never dropped
     silently. `group`: only the statements about one construction, in full."""
@@ -285,7 +298,9 @@ def development(c, area, budget=None, group=None):
         if c.home.get(group) != area:
             return None
         ns = [group] + groups.get(group, [])
-        return f"# {area}: {short(group, area)}\n\n```lean\n" + "\n\n".join(entry(n) for n in ns) + "\n```\n"
+        text = f"# {area}: {short(group, area)}\n\n```lean\n" + "\n\n".join(entry(n) for n in ns) + "\n```\n"
+        also = [n for n in c.about(group) if n not in ns]
+        return text + (f"\nAlso stated with it ({len(also)}): " + ", ".join(short(n, area) for n in also) + ".\n" if also else "")
 
     out = [f"# {area}\n\n{counts_line(c, area)}. {links_line(c, area)}\n"]
     used = len(out[0])
@@ -329,6 +344,25 @@ def development(c, area, budget=None, group=None):
     if budget is not None:
         defs.sort(key=lambda x: central[x[0]])
     section("Constructions", defs, 0.45)
+    # Each "if and only if" once, beside the least used construction it names here: a final characterization is used by
+    # nothing, so no count of uses would ever bring it forward.
+    said = lambda n: bool(set(rows[n].get("roles", ())) & {"characterization", "equivalence", "bridge"})
+    exact = {g: sorted((n for n in ns if iff(rows[n]) and n not in head or iff(rows[n]) and head[n][0] == 2),
+                       key=lambda n: (not said(n), rows[n]["size"][0], n)) for g, ns in groups.items() if g}
+    lines, room = [], None if budget is None else budget * 0.14
+    for g in sorted((g for g in exact if exact[g]), key=lambda g: (not said(exact[g][0]), central.get(g, len(central)), g)):
+        show = exact[g] if budget is None else exact[g][:2]
+        line = f"- {short(g, area)}: " + ", ".join(short(n, area) for n in show) + (" …" if len(show) < len(exact[g]) else "")
+        if room is not None and len(line) + 1 > room:
+            break
+        room = None if room is None else room - len(line) - 1
+        lines.append(line)
+    if lines:
+        n = sum(1 for g in exact if exact[g]) - len(lines)
+        text = ("## Exactly when\n\nTheorems of the form `… ↔ …`, by the construction they concern.\n\n" + "\n".join(lines)
+                + (f"\n- and for {n} more constructions" if n else "") + "\n")
+        used += len(text)
+        out.append(text)
     ranked = sorted(head, key=lambda n: (head[n][:4], n))
     lim = [(n, None) for n in ranked if head[n][0] == 0]
     section("Limits", lim, 0.35)

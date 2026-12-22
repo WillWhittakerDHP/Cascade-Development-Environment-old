@@ -921,7 +921,9 @@ def search_shapes(query, bname, ident, limit, pop=None):
                                   "max_members": SH.MAX_MEMBERS}},
             "index": state, "comparison": "text-level (pretty-printed statements)",
             "secs": round(time.time() - t0, 3), "shape_index_build_secs": idx.shapes["secs"], "note": SHAPE_NOTE,
-            **({"next": SHAPE_NEXT} if rows else {})}
+            **({"next": SHAPE_NEXT} if rows else
+               {"next": "Shape compares whole printed statements, so a query with placeholders matches nothing: use "
+                        'match="pattern" or match="loogle".'} if me is None and re.search(r"(^|[\s(,])(_|\?\w+)(?=$|[\s),])", q) else {})}
 
 
 STRUCT_NOTE = ("Structural matching (CASCADE-STRUCT-1) on the elaborated statements of this build's own declarations "
