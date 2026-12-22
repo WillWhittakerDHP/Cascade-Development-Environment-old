@@ -10,6 +10,7 @@ Research Lean (not adopted), commission B005, participant formalizer-5, against 
 namespace Cascade.Inquiry.RestrictionFutures.Compression
 
 open _root_.Inquiry.Resolution Issues.MentionSome RestrictionFutures
+open Cascade.Withdrawal (SameFuture)
 
 /-! ## K1. Partition issues: no compression -/
 
@@ -33,7 +34,7 @@ theorem subset_of_Delta_subset (q : W → B) {Γ Γ' : Set W} (hΓ : Γ ∉ part
 theorem eq_of_Delta_eq (q : W → B) {Γ Γ' : Set W} (hΓ : Γ ∉ partIssue q)
     (hD : Delta q Γ = Delta q Γ') : Γ = Γ' := by
   have hΓ' : Γ' ∉ partIssue q := fun h =>
-    hΓ (((rfut_partIssue_iff q Γ Γ').2 hD).report.2 h)
+    hΓ (((rfut_partIssue_iff q Γ Γ').2 hD).mem_iff.2 h)
   exact Set.Subset.antisymm (subset_of_Delta_subset q hΓ hD.subset)
     (subset_of_Delta_subset q hΓ' hD.symm.subset)
 
@@ -41,14 +42,14 @@ theorem eq_of_Delta_eq (q : W → B) {Γ Γ' : Set W} (hΓ : Γ ∉ partIssue q)
 unresolved family alone, and the class of all resolved families.  Exact, with no hypothesis on `W`,
 `B` or the families (the empty family and empty `B` included). -/
 theorem rfut_partIssue_iff_eq_or_resolved (q : W → B) (Γ Γ' : Set W) :
-    RFut (partIssue q) Γ Γ' ↔ Γ = Γ' ∨ (Γ ∈ partIssue q ∧ Γ' ∈ partIssue q) := by
+    SameFuture (partIssue q) Γ Γ' ↔ Γ = Γ' ∨ (Γ ∈ partIssue q ∧ Γ' ∈ partIssue q) := by
   constructor
   · intro h
     by_cases hΓ : Γ ∈ partIssue q
-    · exact Or.inr ⟨hΓ, h.report.1 hΓ⟩
+    · exact Or.inr ⟨hΓ, h.mem_iff.1 hΓ⟩
     · exact Or.inl (eq_of_Delta_eq q hΓ ((rfut_partIssue_iff q Γ Γ').1 h))
   · rintro (rfl | ⟨h1, h2⟩)
-    · exact (rfut_equivalence _).refl _
+    · exact (Cascade.Withdrawal.sameFuture_equivalence _).refl _
     · rw [rfut_partIssue_iff, ((mem_partIssue_iff_Delta_general q Γ).1 h1).2,
         ((mem_partIssue_iff_Delta_general q Γ').1 h2).2]
 
@@ -72,7 +73,7 @@ variable {W : Type}
 /-- **K2, one situation, exact.** Adding a new situation `m` keeps the future iff it never changes
 the report of a part of `Γ`. -/
 theorem rfut_insert_iff {I : Issue W} {Γ : Set W} {m : W} (hm : m ∉ Γ) :
-    RFut I Γ (insert m Γ) ↔ ∀ T ⊆ Γ, (T ∈ I ↔ insert m T ∈ I) := by
+    SameFuture I Γ (insert m Γ) ↔ ∀ T ⊆ Γ, (T ∈ I ↔ insert m T ∈ I) := by
   constructor
   · intro h T hT
     have h1 : Γ ∩ insert m T = T := by
@@ -96,9 +97,9 @@ theorem rfut_insert_iff {I : Issue W} {Γ : Set W} {m : W} (hm : m ∉ Γ) :
 acceptable somewhere in `Γ` is redundant: adding it to `Γ` does not change the future. -/
 theorem rfut_mentionSome_insert_of_absorbs {A : Type} (R : W → A → Prop) {Γ : Set W} {m : W}
     (hm0 : ∃ a, R m a) (hm : ∀ a, (∃ w ∈ Γ, R w a) → R m a) :
-    RFut (mentionSome R) Γ (insert m Γ) := by
+    SameFuture (mentionSome R) Γ (insert m Γ) := by
   by_cases hmΓ : m ∈ Γ
-  · rw [Set.insert_eq_of_mem hmΓ]; exact (rfut_equivalence _).refl _
+  · rw [Set.insert_eq_of_mem hmΓ]; exact (Cascade.Withdrawal.sameFuture_equivalence _).refl _
   rw [rfut_insert_iff hmΓ]
   intro T hT
   constructor
@@ -122,14 +123,14 @@ theorem obsComplete_mono {I : Issue W} {Γ Γ' : Set W} (hc : ObsComplete I Γ')
 `Γ₀ ⊆ Γ` containing every obstruction of `Γ` has the same future as `Γ`. -/
 theorem rfut_of_subset_of_Obs {I : Issue W} (hdown : ∀ s t, t ⊆ s → s ∈ I → t ∈ I)
     {Γ₀ Γ : Set W} (hsub : Γ₀ ⊆ Γ) (hc : ObsComplete I Γ) (hobs : ∀ S ∈ Obs I Γ, S ⊆ Γ₀) :
-    RFut I Γ₀ Γ := by
+    SameFuture I Γ₀ Γ := by
   rw [rfut_iff_Obs_eq hdown (obsComplete_mono hc hsub) hc]
   exact Set.Subset.antisymm (Obs_mono hsub) fun S hS => ⟨hobs S hS, hS.2⟩
 
 /-- **K2, one situation.** A situation lying in no obstruction inside `Γ` can be removed. -/
 theorem rfut_diff_singleton {I : Issue W} (hdown : ∀ s t, t ⊆ s → s ∈ I → t ∈ I)
     {Γ : Set W} {m : W} (hc : ObsComplete I Γ) (hm : ∀ S ∈ Obs I Γ, m ∉ S) :
-    RFut I (Γ \ {m}) Γ :=
+    SameFuture I (Γ \ {m}) Γ :=
   rfut_of_subset_of_Obs hdown Set.sdiff_subset hc fun S hS _x hx =>
     ⟨hS.1 hx, fun e => hm S hS ((Set.mem_singleton_iff.1 e) ▸ hx)⟩
 
@@ -141,17 +142,17 @@ theorem core_subset (I : Issue W) (Γ : Set W) : core I Γ ⊆ Γ :=
 
 /-- **K2.** Every obstruction-complete family has the future of its obstruction core. -/
 theorem rfut_core {I : Issue W} (hdown : ∀ s t, t ⊆ s → s ∈ I → t ∈ I) {Γ : Set W}
-    (hc : ObsComplete I Γ) : RFut I (core I Γ) Γ :=
+    (hc : ObsComplete I Γ) : SameFuture I (core I Γ) Γ :=
   rfut_of_subset_of_Obs hdown (core_subset I Γ) hc fun _ hS => Set.subset_sUnion_of_mem hS
 
 /-- The core is a future invariant (no hypothesis). -/
-theorem core_eq_of_rfut {I : Issue W} {Γ Γ' : Set W} (h : RFut I Γ Γ') : core I Γ = core I Γ' := by
+theorem core_eq_of_rfut {I : Issue W} {Γ Γ' : Set W} (h : SameFuture I Γ Γ') : core I Γ = core I Γ' := by
   unfold core; rw [Obs_eq_of_rfut h]
 
 /-- **K2, least element.** The core is contained in every family of the future class (no
 hypothesis); with downward closure and obstruction-completeness it lies in the class, so it is the
 least element of the class. -/
-theorem core_subset_of_rfut {I : Issue W} {Γ Γ' : Set W} (h : RFut I Γ Γ') : core I Γ ⊆ Γ' := by
+theorem core_subset_of_rfut {I : Issue W} {Γ Γ' : Set W} (h : SameFuture I Γ Γ') : core I Γ ⊆ Γ' := by
   rw [core_eq_of_rfut h]; exact core_subset I Γ'
 
 /-- **K2, singleton classes.** For a downward-closed finitary issue, the future class of `Γ` is
@@ -160,15 +161,15 @@ outside `Γ` lies in an obstruction inside `insert w Γ` (so adding it changes t
 (a) alone does not suffice: see `triStar_core_not_singleton`. -/
 theorem rfut_class_singleton_iff {I : Issue W} (hdown : ∀ s t, t ⊆ s → s ∈ I → t ∈ I)
     (hI : Finitary I) (Γ : Set W) :
-    (∀ Γ', RFut I Γ Γ' → Γ' = Γ) ↔
+    (∀ Γ', SameFuture I Γ Γ' → Γ' = Γ) ↔
       core I Γ = Γ ∧ ∀ w ∉ Γ, ∃ S ∈ Obs I (insert w Γ), w ∈ S := by
   constructor
   · intro h
-    refine ⟨h _ ((rfut_equivalence I).symm (rfut_core hdown (obsComplete_of_finitary hI Γ))),
+    refine ⟨h _ ((Cascade.Withdrawal.sameFuture_equivalence I).symm (rfut_core hdown (obsComplete_of_finitary hI Γ))),
       fun w hw => ?_⟩
     by_contra hno
     push Not at hno
-    have hr : RFut I Γ (insert w Γ) :=
+    have hr : SameFuture I Γ (insert w Γ) :=
       rfut_of_subset_of_Obs hdown (Set.subset_insert w Γ) (obsComplete_of_finitary hI _)
         fun S hS x hx => (hS.1 hx).resolve_left fun e => hno S hS (e ▸ hx)
     exact hw ((h _ hr) ▸ Set.mem_insert w Γ)
@@ -183,7 +184,7 @@ theorem rfut_class_singleton_iff {I : Issue W} (hdown : ∀ s t, t ⊆ s → s �
 
 /-- The `←` direction needs no finitarity. -/
 theorem rfut_class_singleton_of {I : Issue W} {Γ : Set W} (hcore : core I Γ = Γ)
-    (hext : ∀ w ∉ Γ, ∃ S ∈ Obs I (insert w Γ), w ∈ S) : ∀ Γ', RFut I Γ Γ' → Γ' = Γ := by
+    (hext : ∀ w ∉ Γ, ∃ S ∈ Obs I (insert w Γ), w ∈ S) : ∀ Γ', SameFuture I Γ Γ' → Γ' = Γ := by
   intro Γ' h
   have hsub : Γ ⊆ Γ' := by have := core_subset_of_rfut h; rwa [hcore] at this
   refine Set.Subset.antisymm (fun w hw' => ?_) hsub
@@ -229,11 +230,11 @@ theorem insert_triΓ : insert 3 triΓ = Set.univ := by
 future under arbitrary evidence. -/
 theorem triStar_compresses :
     triΓ ∉ mentionSome TriStar ∧ (Set.univ : Set (Fin 4)) ∉ mentionSome TriStar ∧
-      triΓ ≠ Set.univ ∧ RFut (mentionSome TriStar) triΓ Set.univ := by
-  have hr : RFut (mentionSome TriStar) triΓ Set.univ := by
+      triΓ ≠ Set.univ ∧ SameFuture (mentionSome TriStar) triΓ Set.univ := by
+  have hr : SameFuture (mentionSome TriStar) triΓ Set.univ := by
     rw [← insert_triΓ]
     exact rfut_mentionSome_insert_of_absorbs TriStar ⟨0, Or.inl rfl⟩ fun _ _ => Or.inl rfl
-  refine ⟨triΓ_obstruction.1, fun h => triΓ_obstruction.1 (hr.report.2 h), fun h => ?_, hr⟩
+  refine ⟨triΓ_obstruction.1, fun h => triΓ_obstruction.1 (hr.mem_iff.2 h), fun h => ?_, hr⟩
   have : (3 : Fin 4) ∈ triΓ := h ▸ Set.mem_univ _
   exact this rfl
 
@@ -241,7 +242,7 @@ theorem triStar_compresses :
 it (its core is itself), yet its future class is not a singleton. -/
 theorem triStar_core_not_singleton :
     core (mentionSome TriStar) triΓ = triΓ ∧
-      ¬ ∀ Γ', RFut (mentionSome TriStar) triΓ Γ' → Γ' = triΓ := by
+      ¬ ∀ Γ', SameFuture (mentionSome TriStar) triΓ Γ' → Γ' = triΓ := by
   refine ⟨Set.Subset.antisymm (core_subset _ _) fun w hw =>
     Set.mem_sUnion_of_mem hw ⟨subset_rfl, triΓ_obstruction⟩, fun h => ?_⟩
   exact triStar_compresses.2.2.1 (h _ triStar_compresses.2.2.2).symm
@@ -557,8 +558,8 @@ theorem rfutRep_mono {Rep₁ Rep₂ : Set (Set W)} (h : Rep₁ ⊆ Rep₂) (I : 
     RFutRep Rep₂ I ≤ RFutRep Rep₁ I :=
   fun _ _ hr l hl => hr l fun E hE => h (hl E hE)
 
-/-- Arbitrary evidence is the finest: `RFut ≤ RFutRep Rep` for every repertoire. -/
-theorem rfut_le_rfutRep (Rep : Set (Set W)) (I : Issue W) : RFut I ≤ RFutRep Rep I :=
+/-- Arbitrary evidence is the finest: `SameFuture I ≤ RFutRep Rep I` for every repertoire. -/
+theorem rfut_le_rfutRep (Rep : Set (Set W)) (I : Issue W) : SameFuture I ≤ RFutRep Rep I :=
   fun Γ Γ' h => rfutRep_mono (Set.subset_univ Rep) I Γ Γ' ((rfutRep_univ I Γ Γ').2 h)
 
 end K4

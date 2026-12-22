@@ -1,4 +1,5 @@
 import CascadeMemory.Inquiry.Issues.MentionSome
+import CascadeMemory.Withdrawal.Core
 
 /-!
 # B005 — futures of a resolution report under evidence restriction
@@ -6,8 +7,10 @@ import CascadeMemory.Inquiry.Issues.MentionSome
 Research Lean (not adopted), commission B005, participant formalizer-1, against Cascade 1.0.1
 (build 1.0.1+lean4.36.0).  Builds on `Research/B004/OverlapResolution.lean` (B004, unchanged).
 
+The restriction future of an issue `I` is the general relation `Cascade.Withdrawal.SameFuture I`: `Γ` and `Γ'`
+have the same resolution report under every evidence restriction.  Theorem names keep `rfut` for it.
+
 New notions introduced here (the release lacks them):
-* `RFut I Γ Γ'` : `Γ` and `Γ'` have the same resolution report under every evidence restriction;
 * `restrictWord l Γ` : apply the restrictions of the word `l` in order;
 * `Delta q Γ` : the ordered residual pairs of `q` in `Γ` (Δ_q);
 * `Obs I Γ` : the obstructions of `I` lying inside `Γ`;
@@ -19,37 +22,16 @@ New notions introduced here (the release lacks them):
 namespace Cascade.Inquiry.RestrictionFutures
 
 open _root_.Inquiry.Resolution Issues.MentionSome
+open Cascade.Withdrawal (SameFuture IsGround Grounds MinComplete Compact)
 
-/-! ## T1. Future equivalence for restriction -/
+/-! ## T1. Future equivalence for restriction
+
+That `SameFuture I` preserves the report, is stable under restriction and is the coarsest such relation holds
+for every family of sets (`SameFuture.mem_iff`, `SameFuture.inter`, `Cascade.Withdrawal.le_sameFuture`). -/
 
 section Futures
 
 variable {W : Type}
-
-/-- `Γ` and `Γ'` have the same future: every evidence restriction leaves both resolved or both
-unresolved. -/
-def RFut (I : Issue W) (Γ Γ' : Set W) : Prop := ∀ E : Set W, (Γ ∩ E ∈ I ↔ Γ' ∩ E ∈ I)
-
-theorem rfut_equivalence (I : Issue W) : Equivalence (RFut I) :=
-  ⟨fun _ _ => Iff.rfl, fun h E => (h E).symm, fun h h' E => (h E).trans (h' E)⟩
-
-/-- **T1(a).** Future-equivalent families have the same report. -/
-theorem RFut.report {I : Issue W} {Γ Γ' : Set W} (h : RFut I Γ Γ') : Γ ∈ I ↔ Γ' ∈ I := by
-  simpa using h Set.univ
-
-/-- **T1(b).** Future equivalence is stable under every restriction. -/
-theorem RFut.restrict {I : Issue W} {Γ Γ' : Set W} (h : RFut I Γ Γ') (E : Set W) :
-    RFut I (Γ ∩ E) (Γ' ∩ E) := by
-  intro F
-  simpa only [Set.inter_assoc] using h (E ∩ F)
-
-/-- **T1, coarsest.** Any relation that preserves the report and is stable under restriction is
-contained in `RFut I`. -/
-theorem le_rfut {I : Issue W} {R : Set W → Set W → Prop}
-    (ha : ∀ Γ Γ', R Γ Γ' → (Γ ∈ I ↔ Γ' ∈ I))
-    (hb : ∀ Γ Γ' E, R Γ Γ' → R (Γ ∩ E) (Γ' ∩ E)) :
-    ∀ Γ Γ', R Γ Γ' → RFut I Γ Γ' :=
-  fun _ _ h E => ha _ _ (hb _ _ E h)
 
 /-- Apply the restrictions of a word in order. -/
 def restrictWord (l : List (Set W)) (Γ : Set W) : Set W := l.foldl (· ∩ ·) Γ
@@ -69,7 +51,7 @@ theorem restrictWord_eq (l : List (Set W)) (Γ : Set W) :
 
 /-- **T1, words.** Futures under single restrictions are futures under all restriction words. -/
 theorem rfut_iff_words (I : Issue W) (Γ Γ' : Set W) :
-    RFut I Γ Γ' ↔ ∀ l : List (Set W), (restrictWord l Γ ∈ I ↔ restrictWord l Γ' ∈ I) := by
+    SameFuture I Γ Γ' ↔ ∀ l : List (Set W), (restrictWord l Γ ∈ I ↔ restrictWord l Γ' ∈ I) := by
   constructor
   · intro h l
     rw [restrictWord_eq, restrictWord_eq]
@@ -132,7 +114,7 @@ theorem Delta_empty_boundary :
   ⟨Set.eq_empty_iff_forall_notMem.2 fun p _ => p.1.elim, partIssue_empty_obstruction.1⟩
 
 /-- One inclusion of T2, from one direction of future equivalence. -/
-theorem Delta_subset_of_rfut (q : W → B) {Γ Γ' : Set W} (h : RFut (partIssue q) Γ Γ') :
+theorem Delta_subset_of_rfut (q : W → B) {Γ Γ' : Set W} (h : SameFuture (partIssue q) Γ Γ') :
     Delta q Γ ⊆ Delta q Γ' := by
   rintro ⟨x, y⟩ ⟨hx, hy, hne⟩
   have h1 : Γ ∩ {x, y} ∉ partIssue q := by
@@ -156,17 +138,17 @@ theorem Delta_subset_of_rfut (q : W → B) {Γ Γ' : Set W} (h : RFut (partIssue
 /-- **T2, main.** Two families have the same future for `q`-resolution under arbitrary evidence
 restriction iff they have the same residual-pair catalogue.  No finiteness, no hypothesis on `B`. -/
 theorem rfut_partIssue_iff (q : W → B) (Γ Γ' : Set W) :
-    RFut (partIssue q) Γ Γ' ↔ Delta q Γ = Delta q Γ' := by
+    SameFuture (partIssue q) Γ Γ' ↔ Delta q Γ = Delta q Γ' := by
   by_cases hB : Nonempty B
   swap
   · have hW : ∀ s : Set W, s = ∅ := fun s =>
       Set.eq_empty_iff_forall_notMem.2 fun w _ => hB ⟨q w⟩
     rw [hW Γ, hW Γ']
-    exact ⟨fun _ => rfl, fun _ => (rfut_equivalence _).refl _⟩
+    exact ⟨fun _ => rfl, fun _ => (Cascade.Withdrawal.sameFuture_equivalence _).refl _⟩
   constructor
   · intro h
     exact Set.Subset.antisymm (Delta_subset_of_rfut q h)
-      (Delta_subset_of_rfut q ((rfut_equivalence _).symm h))
+      (Delta_subset_of_rfut q ((Cascade.Withdrawal.sameFuture_equivalence _).symm h))
   · intro hD E
     rw [mem_partIssue_iff_Delta, mem_partIssue_iff_Delta, Delta_inter, Delta_inter, hD]
 
@@ -181,62 +163,49 @@ variable {W : Type}
 /-- The obstructions of `I` lying inside `Γ`. -/
 def Obs (I : Issue W) (Γ : Set W) : Set (Set W) := {S | S ⊆ Γ ∧ IsObstruction I S}
 
-/-- **T3.** Restriction acts on the obstruction catalogue by keeping those inside the evidence. -/
-theorem Obs_inter (I : Issue W) (Γ E : Set W) : Obs I (Γ ∩ E) = Obs I Γ ∩ {S | S ⊆ E} := by
-  ext S
-  simp only [Obs, Set.mem_inter_iff, Set.mem_ofPred_eq, Set.subset_inter_iff]
-  tauto
-
-/-- **T3, one direction, no hypothesis at all** (not even downward closure): future-equivalent
-families have the same obstructions. -/
-theorem Obs_subset_of_rfut {I : Issue W} {Γ Γ' : Set W} (h : RFut I Γ Γ') :
-    Obs I Γ ⊆ Obs I Γ' := by
-  rintro S ⟨hSΓ, hS⟩
-  refine ⟨?_, hS⟩
-  have h1 : Γ' ∩ S ∉ I := by
-    intro h'
-    apply hS.1
-    rw [← Set.inter_eq_right.2 hSΓ]
-    exact (h S).2 h'
-  by_contra hsub
-  exact h1 (hS.2 _ ⟨Set.inter_subset_right, fun h => hsub (h.trans Set.inter_subset_left)⟩)
-
-theorem Obs_eq_of_rfut {I : Issue W} {Γ Γ' : Set W} (h : RFut I Γ Γ') : Obs I Γ = Obs I Γ' :=
-  Set.Subset.antisymm (Obs_subset_of_rfut h) (Obs_subset_of_rfut ((rfut_equivalence I).symm h))
-
 /-- Every non-resolving part of `Γ` contains an obstruction. -/
 def ObsComplete (I : Issue W) (Γ : Set W) : Prop :=
   ∀ T ⊆ Γ, T ∉ I → ∃ S ⊆ T, IsObstruction I S
 
-theorem rfut_of_Obs_subset {I : Issue W} (hdown : ∀ s t, t ⊆ s → s ∈ I → t ∈ I)
-    {Γ Γ' : Set W} (hc : ObsComplete I Γ) (h : Obs I Γ ⊆ Obs I Γ') (E : Set W) :
-    Γ ∩ E ∉ I → Γ' ∩ E ∉ I := by
-  intro hE h'
-  obtain ⟨S, hS, hob⟩ := hc _ Set.inter_subset_left hE
-  have hS' : S ∈ Obs I Γ' := h ⟨hS.trans Set.inter_subset_left, hob⟩
-  exact hob.1 (hdown _ S (Set.subset_inter hS'.1 (hS.trans Set.inter_subset_right)) h')
+/-- A downward-closed issue has an upward-closed complement. -/
+theorem isUpperSet_compl {I : Issue W} (hdown : ∀ s t, t ⊆ s → s ∈ I → t ∈ I) :
+    IsUpperSet (Iᶜ : Set (Set W)) :=
+  fun _ _ hab ha hb => ha (hdown _ _ hab hb)
+
+/-- **I1.** Obstructions of `I` are exactly the minimal elements of `Iᶜ` (any `I`). -/
+theorem isObstruction_iff_isGround (I : Issue W) (S : Set W) :
+    IsObstruction I S ↔ IsGround Iᶜ S := by
+  simp only [IsObstruction, IsGround, Set.mem_compl_iff, not_not]
+
+theorem Obs_eq_grounds (I : Issue W) (Γ : Set W) : Obs I Γ = Grounds Iᶜ Γ := by
+  ext S; simp only [Obs, Grounds, Set.mem_ofPred_eq, isObstruction_iff_isGround]
+
+/-- **T3.** Restriction acts on the obstruction catalogue by keeping those inside the evidence. -/
+theorem Obs_inter (I : Issue W) (Γ E : Set W) : Obs I (Γ ∩ E) = Obs I Γ ∩ {S | S ⊆ E} := by
+  rw [Obs_eq_grounds, Obs_eq_grounds, Cascade.Withdrawal.grounds_inter]
+
+theorem obsComplete_iff (I : Issue W) (Γ : Set W) : ObsComplete I Γ ↔ MinComplete Iᶜ Γ := by
+  simp only [ObsComplete, MinComplete, isObstruction_iff_isGround, Set.mem_compl_iff]
+
+/-- **T3, one direction, no hypothesis at all** (not even downward closure): families with the same future
+have the same obstructions. -/
+theorem Obs_eq_of_rfut {I : Issue W} {Γ Γ' : Set W} (h : SameFuture I Γ Γ') : Obs I Γ = Obs I Γ' := by
+  rw [Obs_eq_grounds, Obs_eq_grounds]
+  exact (Cascade.Withdrawal.sameFuture_compl.2 h).grounds_eq
 
 /-- **T3, main (general form).** For a downward-closed issue, and families in which every
 non-resolving part contains an obstruction, future equivalence is equality of obstruction
 catalogues. -/
 theorem rfut_iff_Obs_eq {I : Issue W} (hdown : ∀ s t, t ⊆ s → s ∈ I → t ∈ I) {Γ Γ' : Set W}
     (hc : ObsComplete I Γ) (hc' : ObsComplete I Γ') :
-    RFut I Γ Γ' ↔ Obs I Γ = Obs I Γ' := by
-  refine ⟨Obs_eq_of_rfut, fun h E => ⟨fun h1 => ?_, fun h1 => ?_⟩⟩
-  · by_contra h2
-    exact rfut_of_Obs_subset hdown hc' h.symm.subset E h2 h1
-  · by_contra h2
-    exact rfut_of_Obs_subset hdown hc h.subset E h2 h1
+    SameFuture I Γ Γ' ↔ Obs I Γ = Obs I Γ' := by
+  rw [← Cascade.Withdrawal.sameFuture_compl, Obs_eq_grounds, Obs_eq_grounds]
+  exact Cascade.Withdrawal.sameFuture_iff_grounds_eq (isUpperSet_compl hdown) ((obsComplete_iff I Γ).1 hc)
+    ((obsComplete_iff I Γ').1 hc')
 
 /-- A finite family is obstruction-complete, for any issue. -/
-theorem obsComplete_of_finite (I : Issue W) {Γ : Set W} (hΓ : Γ.Finite) : ObsComplete I Γ := by
-  intro T hT hTI
-  have hTf : T.Finite := hΓ.subset hT
-  obtain ⟨S, ⟨hST, hSI⟩, hmin⟩ :=
-    (measure (Set.ncard (α := W))).wf.has_min {S | S ⊆ T ∧ S ∉ I} ⟨T, subset_rfl, hTI⟩
-  refine ⟨S, hST, hSI, fun U hU => ?_⟩
-  by_contra hUI
-  exact hmin U ⟨hU.subset.trans hST, hUI⟩ (Set.ncard_lt_ncard hU (hTf.subset hST))
+theorem obsComplete_of_finite (I : Issue W) {Γ : Set W} (hΓ : Γ.Finite) : ObsComplete I Γ :=
+  (obsComplete_iff I Γ).2 (Cascade.Withdrawal.minComplete_of_finite _ hΓ)
 
 /-! **T3, finite families; finitely many situations.**  `rfut_iff_Obs_eq` applies to finite
 families through `obsComplete_of_finite` (with `Set.toFinite` when `W` is finite). -/
@@ -244,11 +213,11 @@ families through `obsComplete_of_finite` (with `Set.toFinite` when `W` is finite
 /-- Failure is finitely witnessed (compactness of the issue). -/
 def Finitary (I : Issue W) : Prop := ∀ Γ : Set W, Γ ∉ I → ∃ T ⊆ Γ, T.Finite ∧ T ∉ I
 
-theorem obsComplete_of_finitary {I : Issue W} (hI : Finitary I) (Γ : Set W) : ObsComplete I Γ := by
-  intro T _ hTI
-  obtain ⟨T₀, hT₀, hf, hT₀I⟩ := hI T hTI
-  obtain ⟨S, hS, hob⟩ := obsComplete_of_finite I hf T₀ subset_rfl hT₀I
-  exact ⟨S, hS.trans hT₀, hob⟩
+theorem finitary_iff (I : Issue W) : Finitary I ↔ Compact Iᶜ := by
+  simp only [Finitary, Compact, Set.mem_compl_iff]
+
+theorem obsComplete_of_finitary {I : Issue W} (hI : Finitary I) (Γ : Set W) : ObsComplete I Γ :=
+  (obsComplete_iff I Γ).2 (Cascade.Withdrawal.minComplete_of_compact ((finitary_iff I).1 hI) Γ)
 
 /-! **T3, finitary issues, arbitrary families (no finiteness of `W` or of the families).**
 `rfut_iff_Obs_eq` applies to every pair of families of a finitary issue through
@@ -266,9 +235,9 @@ and `∅` have the same (empty) obstruction catalogue but different futures (ind
 reports).  One finite family (`∅`) does not suffice. -/
 theorem finIssue_Obs_eq_not_rfut :
     IsIssue finIssue ∧ Obs finIssue Set.univ = Obs finIssue ∅ ∧ (∅ : Set ℕ).Finite ∧
-      ¬ RFut finIssue Set.univ ∅ := by
+      ¬ SameFuture finIssue Set.univ ∅ := by
   refine ⟨isIssue_finIssue, by rw [Obs_finIssue, Obs_finIssue], Set.finite_empty, fun h => ?_⟩
-  have := (h.report).2 Set.finite_empty
+  have := h.mem_iff.2 Set.finite_empty
   exact Set.infinite_univ this
 
 /-! ### k-witnessed issues: small obstructions suffice -/
@@ -297,7 +266,7 @@ obstructions. -/
 theorem rfut_iff_smallObs_eq {I : Issue W} {k : ℕ} (hdown : ∀ s t, t ⊆ s → s ∈ I → t ∈ I)
     (hK : KWitnessed I k) (Γ Γ' : Set W) :
     (Obs I Γ ⊆ {S | S.encard ≤ k}) ∧
-      (RFut I Γ Γ' ↔ Obs I Γ ∩ {S | S.encard ≤ k} = Obs I Γ' ∩ {S | S.encard ≤ k}) := by
+      (SameFuture I Γ Γ' ↔ Obs I Γ ∩ {S | S.encard ≤ k} = Obs I Γ' ∩ {S | S.encard ≤ k}) := by
   have hsmall : ∀ Γ, Obs I Γ ⊆ {S | S.encard ≤ k} := fun _ S hS => hK.obstruction_encard_le hS.2
   refine ⟨hsmall Γ, ?_⟩
   rw [Set.inter_eq_left.2 (hsmall Γ), Set.inter_eq_left.2 (hsmall Γ')]
@@ -345,7 +314,7 @@ theorem Delta_eq_iff_Obs_eq {B : Type} [Nonempty B] (q : W → B) (Γ Γ' : Set 
 /-- **T2 recovered as a corollary of T3** (here with `Nonempty B`; the direct proof
 `rfut_partIssue_iff` needs no hypothesis). -/
 theorem rfut_partIssue_iff_via_Obs {B : Type} [Nonempty B] (q : W → B) (Γ Γ' : Set W) :
-    RFut (partIssue q) Γ Γ' ↔ Delta q Γ = Delta q Γ' :=
+    SameFuture (partIssue q) Γ Γ' ↔ Delta q Γ = Delta q Γ' :=
   (rfut_iff_Obs_eq (partIssue_down q) (obsComplete_of_finitary (partIssue_finitary q) Γ)
     (obsComplete_of_finitary (partIssue_finitary q) Γ')).trans
     (Delta_eq_iff_Obs_eq q Γ Γ').symm
@@ -362,8 +331,8 @@ variable {W B O : Type}
 def RFutRep (Rep : Set (Set W)) (I : Issue W) (Γ Γ' : Set W) : Prop :=
   ∀ l : List (Set W), (∀ E ∈ l, E ∈ Rep) → (restrictWord l Γ ∈ I ↔ restrictWord l Γ' ∈ I)
 
-/-- With the full repertoire, `RFutRep` is `RFut`. -/
-theorem rfutRep_univ (I : Issue W) (Γ Γ' : Set W) : RFutRep Set.univ I Γ Γ' ↔ RFut I Γ Γ' := by
+/-- With the full repertoire, `RFutRep` is `SameFuture`. -/
+theorem rfutRep_univ (I : Issue W) (Γ Γ' : Set W) : RFutRep Set.univ I Γ Γ' ↔ SameFuture I Γ Γ' := by
   rw [rfut_iff_words]
   exact ⟨fun h l => h l fun _ _ => trivial, fun h l _ => h l⟩
 

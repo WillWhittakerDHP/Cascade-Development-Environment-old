@@ -743,7 +743,7 @@ theorem single_dies_iff {α : Type} {U : Set (Set α)} (hU : IsUpperSet U) {C : 
   C \ {p} ∉ U ↔ ∀ S ∈ Grounds U C, p ∈ S
 ```
 
-<sub>`Cascade.Withdrawal.single_dies_iff` · maintained in the subject *Support, exclusion and withdrawal* (`withdrawal`) · `CascadeMemory/Withdrawal/Core.lean:90` · used here; its home is [*Support, exclusion and withdrawal* §criterion](../../withdrawal/views/mathematics.md#criterion) The survival criterion</sub>
+<sub>`Cascade.Withdrawal.single_dies_iff` · maintained in the subject *Support, exclusion and withdrawal* (`withdrawal`) · `CascadeMemory/Withdrawal/Core.lean:96` · used here; its home is [*Support, exclusion and withdrawal* §criterion](../../withdrawal/views/mathematics.md#criterion) The survival criterion</sub>
 
 A pair is necessary exactly when there is an admitted matching and withdrawing that one pair leaves none: the criterion, together with existence. A pair is possible exactly when it lies in some ground, which uses only the description of the grounds.
 

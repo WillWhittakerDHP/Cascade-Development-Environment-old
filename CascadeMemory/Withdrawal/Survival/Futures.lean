@@ -21,16 +21,20 @@ All statements are in the release's own terms (`Cascade.Support`): `Excludes bas
   `single_withdraw_iff_not_essential`, `essential_iff_mem_sInter`; irrelevant withdrawals change no
   support (`withdraw_irrelevant_supports`, `_relevant`, `_excludes`, `_essential`).
 * W4 `Realize`: every antichain is exactly the support family of an exclusion in the release semantics
-  (the exclusion of the family `Corpus.Withdrawal.Generated 𝒜` the antichain generates);
+  (the exclusion of the family `Cascade.Withdrawal.Generated 𝒜` the antichain generates);
   `hull_forgets`: two such with the same essential and relevant premises and the same single-withdrawal
   behaviour, separated by withdrawing `{0,1}`.
-* W5 `futureEquiv_iff_supports`: withdrawal-future equivalence of finite catalogues is equality of
-  their support families; `supports_coarsest`; the finiteness boundary `future_needs_finite`.
+* W5: "every withdrawal leaves `C₁` and `C₂` agreeing on whether the exclusion holds" is the general
+  relation `Cascade.Withdrawal.SameFuture` at the family `Excluding base prem q X`, read through
+  `sameFuture_iff_sdiff`.  `sameFuture_iff_supports`: for complete catalogues, finite ones among them, it is
+  equality of the support families; `supports_coarsest`; the boundary `future_needs_minComplete`.
 -/
 
 namespace Cascade.Withdrawal.Survival
 open Cascade.Support
-open Withdrawal (Generated isSupport_sdiff_iff excludes_sub_iff exclusion_survives_iff_finite minComplete_of_finite)
+open Withdrawal (Excluding Generated MinComplete SameFuture isSupport_sdiff_iff excludes_sub_iff
+  exclusion_survives_iff_finite isUpperSet_excluding minComplete_of_finite sameFuture_iff_grounds_eq
+  sameFuture_iff_sdiff)
 
 section General
 variable {M A P : Type} {base : Set M} {prem : P → M → Prop} {q : M → A} {X : Set A}
@@ -124,81 +128,65 @@ theorem withdraw_irrelevant_essential [DecidableEq P] (C Y : Finset P)
 
 /-! ## W5 — the withdrawal-future -/
 
-variable (base prem q X) in
-/-- **Withdrawal-future equivalence** of two catalogues: every withdrawal leaves them agreeing on
-whether the exclusion holds. -/
-def FutureEquiv (C₁ C₂ : Set P) : Prop :=
-  ∀ Y : Set P, Excludes base prem q X (C₁ \ Y) ↔ Excludes base prem q X (C₂ \ Y)
+/-- **W5.**  Two complete catalogues have the same future for an exclusion iff they have the same supports.
+Finite catalogues are complete (`minComplete_of_finite`), and so is every catalogue when finitely many
+situations answer in `X` (`Cascade.Withdrawal.compact_excluding_of_finite`).  That the same future gives the
+same supports needs no hypothesis (`Cascade.Withdrawal.SameFuture.grounds_eq`). -/
+theorem sameFuture_iff_supports {C₁ C₂ : Set P} (h₁ : MinComplete (Excluding base prem q X) C₁)
+    (h₂ : MinComplete (Excluding base prem q X) C₂) :
+    SameFuture (Excluding base prem q X) C₁ C₂ ↔
+      ∀ S, IsSupport base prem q X C₁ S ↔ IsSupport base prem q X C₂ S :=
+  (sameFuture_iff_grounds_eq isUpperSet_excluding h₁ h₂).trans Set.ext_iff
 
-/-- One half of W5, **with no finiteness**: future-equivalent catalogues have the same supports. -/
-theorem FutureEquiv.supports {C₁ C₂ : Set P} (h : FutureEquiv base prem q X C₁ C₂) (S : Set P) :
-    IsSupport base prem q X C₁ S → IsSupport base prem q X C₂ S := by
-  intro hS
-  set Y : Set P := (C₁ ∪ C₂) \ S
-  have h1 : Excludes base prem q X (C₁ \ Y) :=
-    hS.2.1.mono fun x hx => ⟨hS.1 hx, fun hy => hy.2 hx⟩
-  have h2 := (h Y).1 h1
-  have hT : C₂ \ Y ⊆ S := fun x hx => by
-    by_contra hxS; exact hx.2 ⟨Or.inr hx.1, hxS⟩
-  have hnot : ¬ (C₂ \ Y ⊂ S) := fun hlt => hS.2.2 _ hlt h2
-  have heq : C₂ \ Y = S := by
-    by_contra hne; exact hnot (Set.ssubset_iff_subset_ne.2 ⟨hT, hne⟩)
-  refine ⟨fun x hx => ?_, hS.2.1, hS.2.2⟩
-  rw [← heq] at hx; exact hx.1
+/-- The finite case, with the withdrawals written out. -/
+example (C₁ C₂ : Finset P) :
+    (∀ Y : Set P, Excludes base prem q X (↑C₁ \ Y) ↔ Excludes base prem q X (↑C₂ \ Y)) ↔
+      ∀ S, IsSupport base prem q X ↑C₁ S ↔ IsSupport base prem q X ↑C₂ S :=
+  sameFuture_iff_sdiff.symm.trans (sameFuture_iff_supports (minComplete_of_finite _ C₁.finite_toSet)
+    (minComplete_of_finite _ C₂.finite_toSet))
 
-/-- **W5.**  Two finite catalogues are withdrawal-future equivalent iff they have the same supports. -/
-theorem futureEquiv_iff_supports [DecidableEq P] (C₁ C₂ : Finset P) :
-    FutureEquiv base prem q X ↑C₁ ↑C₂ ↔
-      ∀ S, IsSupport base prem q X ↑C₁ S ↔ IsSupport base prem q X ↑C₂ S := by
-  constructor
-  · intro h S
-    exact ⟨h.supports S, FutureEquiv.supports (fun Y => (h Y).symm) S⟩
-  · intro h Y
-    rw [exclusion_survives_iff_finite C₁.finite_toSet Y, exclusion_survives_iff_finite C₂.finite_toSet Y]
-    exact exists_congr fun S => by rw [h S]
-
-/-- **W5, relative to a catalogue `C`**: for subcatalogues `C₁, C₂ ⊆ C`, future equivalence is equality
-of the families of supports *of `C`* contained in each. -/
-theorem futureEquiv_iff_restricted_supports [DecidableEq P] (C C₁ C₂ : Finset P)
+/-- **W5, relative to a complete catalogue `C`**: for subcatalogues `C₁, C₂ ⊆ C`, the same future is
+equality of the families of supports *of `C`* contained in each. -/
+theorem sameFuture_iff_restricted_supports {C C₁ C₂ : Set P} (hc : MinComplete (Excluding base prem q X) C)
     (h₁ : C₁ ⊆ C) (h₂ : C₂ ⊆ C) :
-    FutureEquiv base prem q X ↑C₁ ↑C₂ ↔
-      {S | IsSupport base prem q X ↑C S ∧ S ⊆ ↑C₁} = {S | IsSupport base prem q X ↑C S ∧ S ⊆ ↑C₂} := by
-  rw [futureEquiv_iff_supports, Set.ext_iff]
-  simp only [Set.mem_ofPred_eq, ← isSupport_sub_iff (Finset.coe_subset.2 h₁),
-    ← isSupport_sub_iff (Finset.coe_subset.2 h₂)]
+    SameFuture (Excluding base prem q X) C₁ C₂ ↔
+      {S | IsSupport base prem q X C S ∧ S ⊆ C₁} = {S | IsSupport base prem q X C S ∧ S ⊆ C₂} := by
+  rw [sameFuture_iff_supports (hc.mono h₁) (hc.mono h₂), Set.ext_iff]
+  simp only [Set.mem_ofPred_eq, ← isSupport_sub_iff h₁, ← isSupport_sub_iff h₂]
 
-/-- **W5 (coarsest).**  Any description `D` of the subcatalogues of a finite `C` that is
-withdrawal-stable (equal descriptions stay equal after any withdrawal) and answers the verdict (equal
-descriptions agree on exclusion) is at least as fine as the support family: equal descriptions have
-equal supports.  The support family itself has both properties (`Cascade.Withdrawal.isSupport_sdiff_iff`,
-`excludes_iff_exists_support`). -/
-theorem supports_coarsest [DecidableEq P] {β : Type} (C : Finset P) (D : Set P → β)
-    (hstable : ∀ C₁ C₂ : Set P, C₁ ⊆ ↑C → C₂ ⊆ ↑C → D C₁ = D C₂ → ∀ Y, D (C₁ \ Y) = D (C₂ \ Y))
-    (hans : ∀ C₁ C₂ : Set P, C₁ ⊆ ↑C → C₂ ⊆ ↑C → D C₁ = D C₂ →
+/-- **W5 (coarsest).**  Any description `D` of the subcatalogues of `C` that is withdrawal-stable (equal
+descriptions stay equal after any withdrawal) and answers the verdict (equal descriptions agree on
+exclusion) is at least as fine as the support family: equal descriptions have equal supports.  Nothing is
+assumed finite.  The support family is itself withdrawal-stable (`Cascade.Withdrawal.isSupport_sdiff_iff`);
+that it answers the verdict needs `C` complete (`Cascade.Withdrawal.excludes_sub_iff`). -/
+theorem supports_coarsest {β : Type} (C : Set P) (D : Set P → β)
+    (hstable : ∀ C₁ C₂ : Set P, C₁ ⊆ C → C₂ ⊆ C → D C₁ = D C₂ → ∀ Y, D (C₁ \ Y) = D (C₂ \ Y))
+    (hans : ∀ C₁ C₂ : Set P, C₁ ⊆ C → C₂ ⊆ C → D C₁ = D C₂ →
       (Excludes base prem q X C₁ ↔ Excludes base prem q X C₂))
-    {C₁ C₂ : Set P} (h₁ : C₁ ⊆ ↑C) (h₂ : C₂ ⊆ ↑C) (hD : D C₁ = D C₂) (S : Set P) :
+    {C₁ C₂ : Set P} (h₁ : C₁ ⊆ C) (h₂ : C₂ ⊆ C) (hD : D C₁ = D C₂) (S : Set P) :
     IsSupport base prem q X C₁ S ↔ IsSupport base prem q X C₂ S := by
-  have hF : FutureEquiv base prem q X C₁ C₂ := fun Y =>
+  have hF : SameFuture (Excluding base prem q X) C₁ C₂ := sameFuture_iff_sdiff.2 fun Y =>
     hans _ _ (Set.sdiff_subset.trans h₁) (Set.sdiff_subset.trans h₂) (hstable _ _ h₁ h₂ hD Y)
-  exact ⟨hF.supports S, FutureEquiv.supports (fun Y => (hF Y).symm) S⟩
+  exact Set.ext_iff.1 hF.grounds_eq S
 
 end General
 
-/-- **W5 needs finiteness** (converse direction): over the release's infinite countermodel, the whole
-catalogue `ℕ` and the empty catalogue have the same (empty) support family, but are not
-future-equivalent — `ℕ` excludes and `∅` does not. -/
-theorem future_needs_finite :
+/-- **W5 needs completeness** (converse direction): over the release's infinite countermodel, the whole
+catalogue `ℕ` and the empty catalogue have the same (empty) support family, but not the same future: `ℕ`
+excludes and `∅` does not.  Completeness of `ℕ` is what fails
+(`Cascade.Withdrawal.excluding_infinite_not_minComplete`); `∅` is finite, so one complete side is not
+enough.  Finiteness itself is not needed: infinite complete catalogues satisfy `sameFuture_iff_supports`. -/
+theorem future_needs_minComplete :
     (∀ S, IsSupport Set.univ Infinite.prem Infinite.q Set.univ (Set.univ : Set ℕ) S ↔
         IsSupport Set.univ Infinite.prem Infinite.q Set.univ (∅ : Set ℕ) S) ∧
-      ¬ FutureEquiv Set.univ Infinite.prem Infinite.q Set.univ (Set.univ : Set ℕ) ∅ := by
+      ¬ SameFuture (Excluding Set.univ Infinite.prem Infinite.q Set.univ) (Set.univ : Set ℕ) ∅ := by
   have hnot : ¬ Excludes Set.univ Infinite.prem Infinite.q Set.univ (∅ : Set ℕ) := fun h => by
     obtain ⟨n, hn, -⟩ := (Infinite.excludes_iff ∅).1 h 0; exact hn
   refine ⟨fun S => ⟨fun h => absurd h (Infinite.no_support S), fun h => ?_⟩, fun h => ?_⟩
   · exfalso
     have : S = ∅ := Set.subset_empty_iff.1 h.1
     subst this; exact hnot h.2.1
-  · have := (h ∅).1 (by rw [Set.sdiff_empty]; exact Infinite.catalogue_excludes)
-    rw [Set.sdiff_empty] at this; exact hnot this
+  · exact hnot (h.mem_iff.1 Infinite.catalogue_excludes)
 
 /-! ## W4 — realizing antichains, and the hull forgets -/
 

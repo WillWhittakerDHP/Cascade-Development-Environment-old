@@ -18,8 +18,8 @@ Three kinds of number appear, always written differently:
 |---|---|---|---|
 | [CE-37](#ce-37--commissions) | Commissions in a store of their own, recoverable without the card store | — | Production cutover done (#489). Remaining: its supporting interfaces and the backup follow-through below |
 | [CE-38](#ce-38--one-coherent-corpus) | The comparison engine, the permanent rename and relocation mechanism, and one corpus organized by mathematics | CE-36's final state | Done (see the steps) |
-| [CE-39](#ce-39--permanent-mechanisms) | Everything that replaces the cards in ordinary use, plus automatic migration assessment | CE-38's population interface (CE-38.4) | Authorized, continuing CE-38 |
-| [CE-40](#ce-40--transition) | Accounting against 1.0.1, switch and freeze, conversion, verification, removal of the inherited store | CE-38 and CE-39 complete for the switch; see its steps | Not issued |
+| [CE-39](#ce-39--permanent-mechanisms) | Everything that replaces the cards in ordinary use, plus automatic migration assessment | CE-38's population interface (CE-38.4) | Done, accepted 22 Dec 2026. [Follow-through](#ce-39-follow-through) below |
+| [CE-40](#ce-40--transition) | Accounting against 1.0.1, switch and freeze, conversion, verification, removal of the inherited store | CE-38 and CE-39 complete for the switch; see its steps | Not issued. Begins only when Will commissions it: no dry run, accounting, switch, freeze or conversion before that, and #533 stays unmerged |
 | [CE-41](#ce-41--edition-machinery) | One mathematical package in `Cascade` and the machinery to produce editions | CE-38, CE-39's events and comparison view, CE-40.2 | Not issued |
 | Phase C | Judges the first post-conversion edition | CE-40 conversion and verification complete, CE-41 machinery | Not issued |
 
@@ -250,6 +250,31 @@ If the questions expose a deficiency, report the specific failure, and investiga
 
 **Out of scope:** activating instructions or freezing cards; stopping card writes; new investigator procedures; specialist procedures attached to leads, orientation or currency.
 
+### CE-39 follow-through
+
+Will accepted CE-39 on 22 December 2026 with its limitations carried forward. Each has one disposition here.
+
+**Settled: do as ordinary engineering, in any session.**
+
+- **Live demonstrations** ([#504](https://github.com/WillWhittakerDHP/Cascade-Development-Environment/issues/504)). Blocked only by the workspace freeze. Once Will removes `/etc/sudoers.d/99-cascade-workspace-freeze`: run end-to-end tests twice and compare `cascade-job id-census` (the second run should add no account), create `cascade-research`, then run `migrate`, `workspace_sync` and acceptance F on it. Close #504 with the results.
+- **Regeneration records.** Traced: two regenerations give the same dump, families, population and views. The records beside them differ because they hold elapsed times and the checkout's absolute path, and the dump's directory names hash that path. Write the paths relative to the checkout and leave times out of hashed inputs, so that equality can be checked by digest.
+- **Abbreviations in the duplicate finder.** Add a lead kind to `families.py`, `same_after_unfolding`: a second digest, taken after unfolding reducible Cascade definitions, stored beside the present one and used only to propose candidates. The present digests, which decide preservation, stay as they are. A trial over 8,833 definitions joined 23 groups the present digest keeps apart, 7 of them outside examples, `RFut` with `MeetFut` among them.
+- **Shared sources** ([#309](https://github.com/WillWhittakerDHP/Cascade-Development-Environment/issues/309)). The field and the draw's warning exist. A banker tags the seven known families through reviewed label corrections, as Will ruled on 9 December.
+- **Toolchain** ([#528](https://github.com/WillWhittakerDHP/Cascade-Development-Environment/issues/528)). A trial build under the existing runbook, when an engineering session next has room. It decides nothing about an edition.
+
+- **Archives of end-to-end slots.** Reuse stops accounts from growing, not storage: each run still leaves about five retired checkouts with their Git directories, by the 13 December inventory's averages (59 MB and 30 MB) near half a gigabyte a run. With 413 GB free this is months away, not urgent. Keep the last few archives of each `e2e-pool-*` slot and delete older ones, after measuring one real run. Research and probe archives are untouched.
+
+**Belongs to CE-40.** #513 (old names in prose), #514 with `B007Bridge.lean` (it imports modules that no longer exist, and what it shows is now true by definition in the corpus: a removal, not a repair), the Atlas page's card vocabulary, and what is left of #455, which concerns cards and subjects and becomes moot at CE-40.6. The Atlas wording changes with the switch and not before, because until then the page does show cards.
+
+**Waits for a foundation change.** #516. #481 is a separate candidate and settles none of it.
+
+**Left visible, nothing to do.** Specialist routes and jury behaviour that no real question has exercised stay marked unexercised.
+
+**Proposed, for Will to decide.**
+
+- **The landscape names parts.** Replace each area's three most-used constructions with the names of its parts (the second level of the module tree), and put the wholly adopted software areas in one line. A generator change to `views.py`, with nothing written by hand. In a trial with 60 past commission questions, readers given such a page (5,900 characters) chose the right area among their first three as often as readers of the present page (25,700 characters), or somewhat more often, and could also choose the right part. Adding theorem names, or the commissions' own questions, did not help.
+- **Word search reads file headers.** Adding each file's opening description to the index at low weight, and answering by part of the corpus as well as by declaration, raised the share of those questions whose home was among the first three parts from 25% to 38%.
+
 ## CE-40 · Transition
 
 **Outcome.** Complete accounting against 1.0.1. The switch and freeze together. Every inherited record given an accountable disposition. Reasoning verified with fresh readers. The inherited store removed from the live environment, with a static archive for old links.
@@ -260,7 +285,7 @@ If the questions expose a deficiency, report the specific failure, and investiga
 
 **CE-40.2 · Account against 1.0.1** (decisions 58, 59, 95). Classify every declaration of the first comparison's population, or leave it unresolved with its reason, with coverage stated and σ composed from the foundation's σ plan and the corpus ledgers. Count attempted theorem-iff recoveries rejected and locally identical items affected upstream. Prepare no candidate and adopt nothing. This needs CE-38 and CE-39.10–13, not the switch, and CE-41 can begin once it is done.
 
-**CE-40.3 · Switch and freeze, together** (DESIGN §7; decisions 7, 96). Once CE-39.17 has passed and reversal is verified, without a further decision: merge the switch PR, have the server refuse card writes, tag the memory repository at the frozen head, and let a restore drill at that moment verify the bundle. Freeze subject accounts the same way. There is never a period in which the same mathematics is kept in two places.
+**CE-40.3 · Switch and freeze, together** (DESIGN §7; decisions 7, 96). Once Will has commissioned CE-40, CE-39.17 has passed and reversal is verified: merge the switch PR, have the server refuse card writes, tag the memory repository at the frozen head, and let a restore drill at that moment verify the bundle. Freeze subject accounts the same way. There is never a period in which the same mathematics is kept in two places.
 
 **CE-40.4 · Convert** (DESIGN §12, stages 8–11; decisions 9, 40, 90).
 
