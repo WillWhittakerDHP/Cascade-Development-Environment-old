@@ -13,8 +13,8 @@ and the objection semantics of `Revision` §4 ignored dependence.  The repair fo
 only an **environment** of asserted entries.  A node is *in* when it is asserted or when every
 antecedent of one of its justifications is in (`In`, the least fixed point).
 
-* **Alternative support is expressible** (`Alt.alternative_support`): a conclusion justified by `0` or
-  by `1` survives withdrawing either and falls when both go.
+* **Alternative support is expressible** (`Examples.Alternatives.alternative_support`): a conclusion
+  justified by `0` or by `1` survives withdrawing either and falls when both go.
 * **Acts are environment edits.**  Withdrawal is subtraction, admission is insertion; withdrawals
   compose by union (`withdraw_union`), re-admission restores everything (`readmit_restores`), and
   admitting one entry commutes with withdrawing others (`admit_withdraw_comm`).
@@ -29,9 +29,10 @@ antecedent of one of its justifications is in (`In`, the least fixed point).
   copy as a *derived* node rather than a filtered one.
 
 What the repair does not do.  Contents are still hard constraints, so independent agreement adds nothing
-until something is withdrawn; the critic's `RecordsProbe.corroboration_changes_present_answer` shows that a
-fault policy on sources makes corroboration matter at once.  Justifications are supplied, not derived from
-shared witnesses.  Correction of a derived node's content by re-derivation is not modelled here.
+until something is withdrawn; the critic's
+`Histories.Records.Counterexamples.corroboration_changes_present_answer` shows that a fault policy
+on sources makes corroboration matter at once.  Justifications are supplied, not derived from shared
+witnesses.  Correction of a derived node's content by re-derivation is not modelled here.
 -/
 
 set_option autoImplicit false
@@ -169,7 +170,7 @@ theorem in_two_iff (E : Set (Fin 3)) (h2 : (2 : Fin 3) ∉ E) : In J E 2 ↔ (0 
 
 /-- **Alternative support.**  With both sources asserted, the conclusion survives withdrawing either one
 and falls when both are withdrawn — which no dependence filter can express (critic's
-`RevisionProbe.no_rests_for_alternative_support`). -/
+`Counterexamples.no_rests_for_alternative_support`). -/
 theorem alternative_support :
     In J ({0, 1} \ {0}) 2 ∧ In J ({0, 1} \ {1}) 2 ∧ ¬ In J ({0, 1} \ {0, 1}) 2 := by
   refine ⟨(in_two_iff _ (by simp)).2 (Or.inr (by simp)), (in_two_iff _ (by simp)).2 (Or.inl (by simp)), ?_⟩

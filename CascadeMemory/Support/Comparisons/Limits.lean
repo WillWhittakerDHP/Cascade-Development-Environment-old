@@ -1,7 +1,7 @@
 import CascadeMemory.Support.Comparisons.Menus
 
 /-!
-# B010 critic-1: edge cases for `B010.Comparisons`
+# B010 critic-1: edge cases for `Cascade.Support.Comparisons`
 
 Claim under test (written before checking): `settles_upper_mem_iff` ("only K₀ itself settles
 `K₀ ∈ U`") depends on (a) antisymmetry and (b) the rival class being *all* upper sets; with the

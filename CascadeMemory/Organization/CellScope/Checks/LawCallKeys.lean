@@ -2,9 +2,9 @@ import Organization.CellScope
 import Cascade.AskScoped
 import CascadeMemory.Organization.CellScope.CallLocality
 
-/-! Critic probe (A002, critic-1): `ckeys` of Research/A002/CallLocality.lean (formal-a002-listing),
-tested on nested / quantified / self / out-of-range law calls.  The probe first copied `ckeys` and
-its two law-call equations verbatim; it now imports them. -/
+/-! Critic probe (A002, critic-1): `ckeys` of Organization/CellScope/CallLocality.lean
+(formal-a002-listing), tested on nested / quantified / self / out-of-range law calls.  The probe
+first copied `ckeys` and its two law-call equations verbatim; it now imports them. -/
 
 namespace Cascade.Organization.CellScope.Checks
 open Cascade Cascade.Reference _root_.Organization.CellGen

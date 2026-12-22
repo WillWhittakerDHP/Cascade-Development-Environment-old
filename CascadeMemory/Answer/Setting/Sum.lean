@@ -3,7 +3,7 @@ import Mathlib.Data.List.Nodup
 import Mathlib.Logic.Function.Basic
 
 /-!
-# Research.SettingSum — a finite sum of settings is a setting (B1-A06, formalizer-2)
+# CascadeMemory.Answer.Setting.Sum — a finite sum of settings is a setting (B1-A06, formalizer-2)
 
 Given an index type `ι : Type` listed by `is` (complete, without repetition) and settings
 `S : ι → Setting`, `SettingSum.sum` has questions `Σ i, (S i).Q`, answers `Σ i, (S i).A`, correctness
@@ -16,7 +16,7 @@ What transfers exactly: answers and route identifiers (tagged by the index), val
 functionality (iff), accounts (claim by claim, same kinds).  What does not: the trial log of a refusal
 after validation in the sum lists the routes of *every* summand (the foreign ones with
 `outsideClass`), because a setting's registry cannot depend on the question.  Catalogues and the
-scope report: `SettingSumScope.lean`.
+scope report: `Answer/Setting/SumScope.lean`.
 -/
 
 set_option linter.unusedSectionVars false

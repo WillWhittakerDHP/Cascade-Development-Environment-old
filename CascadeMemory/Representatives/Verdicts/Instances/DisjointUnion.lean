@@ -6,13 +6,13 @@ import CascadeMemory.Language.DisjointUnion.PositiveExistential
 
 Members are interpretations `Interp σ E`, questions are formulas read as sentences
 (`sentSat I φ := sat I Assign.empty φ`), the class is the positive existential formulas, and the
-representative is the disjoint union `B1A04.union Γ` (a constructed case: its verdict is
+representative is the disjoint union `union Γ` (a constructed case: its verdict is
 `sentSat (union Γ)`).  Requirements are again formulas, read as "positive existential and true as
-a sentence" (`posSat`).  Certificates come from `B1A04.split`.
+a sentence" (`posSat`).  Certificates come from `split`.
 
 * `unionDecides_iff`: B1A04's `UnionDecides Γ` is `Decides` for this instance.
 * `union_certified`: the union's verdict is certified (by `split`).
-* B1A04's substantive direction `B1A04.exists_of_union`, proved again from `poss_of_cert` and
+* B1A04's substantive direction `exists_of_union`, proved again from `poss_of_cert` and
   `joint_of_pairDirected` (an `example`: the statement has one name, B1A04's).
 * B1A04's `union_decides_iff`, proved again from (a), (c) and (d) (an `example`, likewise).
 
@@ -99,7 +99,7 @@ example (hne : Γ.Nonempty) (hD : DisjointUnion.Directed Γ) {φ : Formula σ} (
 
 /-- **B1A04's `union_decides_iff`, recovered from the criterion** (same statement, B1A04's own
 `UnionDecides` and `Directed`): `←` is (a) with jointness from (d); `→` is (c) with conjunction
-`.and` and top question `.tt`.  The proof does not use `B1A04.union_decides_iff`,
+`.and` and top question `.tt`.  The proof does not use `union_decides_iff`,
 `exists_of_union`, `joint`, `directed_of_decides` or `nonempty_of_decides`; it uses `split`,
 `proj_empty` and `union_of_exists`. -/
 example (hc : ∀ I ∈ Γ, ∀ c, I.const c = none) :

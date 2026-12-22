@@ -4,7 +4,7 @@ import CascadeMemory.RankedRuns.Field.TwoReport
 import CascadeMemory.RankedRuns.Field.SharedFaults
 import CascadeMemory.RankedRuns.Field.Parsimony
 
-/-! Axiom audit of the headline declarations of B028.Discrimination. -/
+/-! Axiom audit of the headline declarations of Cascade.RankedRuns.Field. -/
 
 open Cascade.RankedRuns.Field
 

@@ -44,7 +44,7 @@ Will refined the evidential rule on 17 December 2026 (DESIGN §9; `GUIDANCE/READ
 | `research_changes` | Card history (`cascade.changes/1`) | Facts digests across corpus commits (`memory.py changes` already does this per subject) | A |
 | `research_view` | Register, findings, objections, settlement candidates, exposed, preservation, unlinked, outrun | Generated lists (DESIGN §4). `preservation` moves with the commission store. | D / A |
 | `research_record`, `research_record_batch`, `research_relate`, `research_revise`, `research_maintain`, `research_rekey`, `research_schema`, `research_validate` | Card writes and format | Writing becomes Lean in a corpus revision plus `workspace_publish`. `attach_verify_receipts` and `_bridge_check`'s non-circularity logic are reusable. | D at freeze |
-| `research_settle` | Settlement and conclusions | A proof establishes its formal statement, and the environment computes that. Conclusions (both draws and independent review, unchanged) are recorded in the bank ledger, against the bank entry citing the declarations at their digests, with no separate conclusion store. The existing firm-rule checks (`verified_evidence()`) carry over. | X |
+| `research_settle` | Settlement and conclusions | A proof establishes its formal statement, and the environment computes that. Conclusions (both draws and independent review, unchanged) are recorded in the bank ledger, against the bank entry citing the declarations at their digests, with no separate conclusion store. The firm-rule checks carry over: `bank_apply(conclusion=…, scope=…, evidence=[draw ids])`, with `verified_evidence()` for the draws, `review_declaration(…, application=ID)` for the review and the service's independence check. `bank_applications` shows the computed standing. | X |
 | `research_review` | Reviews pinned to a card revision | Reviews keyed to statement, definition-closure and gloss digests | X |
 | `research_log`, `research_reuse` | Commit trailers; card reuse | Over the commission store and corpus publish history. Reuse becomes imports of existing declarations by a commission's Lean. | A |
 | `commission_*`, `participant_issue`, `handoff_post`, `return_file`, `return_mark`, `commission_transcript` | Commission registry in the card repository | An independent store, with a separate service only if needed. The `commission_status` text that says A and B mathematics is "in the current cards" changes. | A (first) |
@@ -136,7 +136,7 @@ Will refined the evidential rule on 17 December 2026 (DESIGN §9; `GUIDANCE/READ
 
 ## Documents
 
-Drafts under `staged/`, to reconcile with current live files, permissions and deployed tool parameters in CE-39: the agents, `.claude/specialists/*`, `GUIDANCE/*`, the phase skills, `CLAUDE.md`, `AGENTS.md`, `README.md`, and the destination note in `CascadeMemory/README.md`.
+The drafts once under `staged/` were reconciled with the live files, permissions and deployed tools in CE-39’s switch PR, which deletes them (last present at `7d48bf5d`).
 
 Still to revise when the mechanisms land:
 - `CascadeServer/research/FORMAT.md` (delete);

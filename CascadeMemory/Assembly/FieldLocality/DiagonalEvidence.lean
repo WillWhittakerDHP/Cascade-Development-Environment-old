@@ -62,6 +62,6 @@ theorem id_pointOut_diag_fails :
 /-! (FD) Both checks are the B1-A03 lead's theorems, stated there with `Resolves`, which unfolds to the
 dependency written here before: `Cascade.Observation.FibreConstancy.amalg_of_fd` (the FD interface → outside on Γ gives amalgamation) and
 `Cascade.Observation.FibreConstancy.amalg_without_fd` (the full product over a one-point interface amalgamates with no such dependency),
-in `RECOVERIES/B1-A03/Lead.lean`. The copies this file held were deleted (CE-36). -/
+in `Observation/FibreConstancy/Resolution.lean`. The copies this file held were deleted (CE-36). -/
 
 end Cascade.Assembly.FieldLocality.DiagonalEvidence

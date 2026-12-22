@@ -14,9 +14,9 @@ at `β = Bool` coincides with `MixClosed` (`mixClosed_iff_graft`; no finiteness 
 needed, since `MixClosed` mixes along finsets).  `MixClosed` is the one definition here; "graft-closed"
 below is `MixClosed` read through that characterization.
 
-(2) `Xor.Ixor`: two descriptions with candidates `[some 0, none]` each (as `Icoupled`) and the
-constraint "exactly one denotes".  For `inGas` the possible counts are exactly `{1}` (gap-free) and
-the realizable satisfaction set is not flip-connected.
+(2) `Realizable.Examples.ExclusiveOr.Ixor`: two descriptions with candidates `[some 0, none]` each
+(as `Icoupled`) and the constraint "exactly one denotes".  For `inGas` the possible counts are
+exactly `{1}` (gap-free) and the realizable satisfaction set is not flip-connected.
 -/
 
 namespace Cascade.DescriptionCount.Intervals

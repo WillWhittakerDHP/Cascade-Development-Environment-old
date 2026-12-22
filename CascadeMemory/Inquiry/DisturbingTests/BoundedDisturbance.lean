@@ -149,12 +149,9 @@ theorem answers_of_uniform_certificate [Nonempty Ans] {r : Θ → D → Ω} {F :
   exact hS _ h1 θ hθ (fun d hd => (List.map_eq_map_iff.mp h2 d hd).symm)
 
 end Cascade.Inquiry.DisturbingTests.BoundedDisturbance.Tree
-namespace BoundedDisturbance
-universe u v w x
 
 /-! ## B. The gentle family -/
 
-end BoundedDisturbance
 namespace Cascade.Inquiry.DisturbingTests.BoundedDisturbance.Gentle
 universe u v w x
 
@@ -491,12 +488,9 @@ theorem U_identify_in_limit {θ : ℝ} (hθ : θ ∈ admitted) :
   exact ⟨N, fun n hn => by rw [hN n hn, U_eq hθ.1]⟩
 
 end Cascade.Inquiry.DisturbingTests.BoundedDisturbance.Gentle
-namespace BoundedDisturbance
-universe u v w x
 
 /-! ## C. The affine source -/
 
-end BoundedDisturbance
 namespace Cascade.Inquiry.DisturbingTests.BoundedDisturbance.Affine
 universe u v w x
 
@@ -539,7 +533,3 @@ theorem one_reading_not_determine {I : K} (hI : I ≠ 0) :
 theorem reading_at_zero (E R : K) : Vaff E R 0 = E := by simp [Vaff]
 
 end Cascade.Inquiry.DisturbingTests.BoundedDisturbance.Affine
-namespace BoundedDisturbance
-universe u v w x
-
-end BoundedDisturbance

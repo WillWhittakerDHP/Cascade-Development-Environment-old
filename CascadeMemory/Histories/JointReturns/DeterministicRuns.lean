@@ -5,7 +5,7 @@ import CascadeMemory.Inquiry.Revision.Redesignation
 # B048 · Bridge to deterministic runs (A010 `JointReturns` / `CompReturns`)
 
 Nothing here is adopted.  The definitions of section `Sync` and the witness of
-`Research/A010/Designation.lean` (card nsg626nb; `Research.A010.Designation`) are imported (an
+`Inquiry/Revision/Redesignation.lean` (card nsg626nb; `Cascade.Inquiry.Revision`) are imported (an
 earlier version of this file restated them verbatim, from Dev-Env commit
 `e45ceb1838de90b2936fc513c55d8c8fb82c6112`, so as to be self-contained).  The bridge reads a deterministic run as
 state sequences `sA := present S u`, `sB := present T v` (values in `Option`).
@@ -153,11 +153,12 @@ theorem exists_jointReturns_iff_blocks (A B : L → Bool) (S : DLTS σ L) (T : D
 /-! **One shared occurrence, deterministic form.**  If `u` (over `A`) and `v` (over `B`) agree on
 shared letters, with exactly one shared occurrence, and each component returns (`CompReturns`),
 then some joint word has a joint return (`JointReturns`): `jointReturns_of_one_shared` in
-`Research/B048/OneSharedPartialRuns.lean`, which needs no full-run hypothesis. -/
+`Histories/JointReturns/PartialRuns.lean`, which needs no full-run hypothesis. -/
 
 /-! ## A010's witness, rederived by blocks
 
-`Lab`, `Sc`, `Tc`, `uS`, `vT`, `AS`, `BShared` are A010's (`Designation.lean`). -/
+`Lab`, `Sc`, `Tc`, `uS`, `vT`, `AS`, `BShared` are A010's (`Inquiry/Revision/Redesignation.lean`).
+-/
 
 namespace Examples.DesignatedReturn
 

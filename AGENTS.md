@@ -6,7 +6,7 @@ Start with [README.md](README.md), the advice for the phase, and the particular 
 
 Use the [research server](GUIDANCE/ENVIRONMENT.md) for ordinary mathematics, including Lean and corpus edits. On a continuation, find the existing work from the brief, returns and server workspaces before starting a new workspace. A new research workspace defaults to `main`. `research/book-iii` is frozen history.
 
-Start with `research_on` for the concepts involved. Follow `maintained` to the relevant passages and read the card for what stays with it. Use [where the work lives](GUIDANCE/README.md#where-a-phase-a-b-or-c-commissions-work-lives) to choose the editable home and check the edition or revision. The `research_*` tools require `memory`; `research_schema` describes card writes.
+Lean is the sole maintained source of Cascade's mathematics. Find what exists with `search_theorems` (`match="words"` for ordinary words; the default matches names only; also by statement or shape), `trace_dependencies` and the generated views; nobody edits or cites a generated view. Mathematics you establish or state precisely goes into the corpus through the commission's revision; your return may keep thinking you want kept; "not yet recordable" is a successful result. [Where the work lives](GUIDANCE/README.md#where-a-phase-a-b-or-c-commissions-work-lives) has the full table.
 
 For ChatGPT's discussion and commissioning work, use [ChatGPT companion](GUIDANCE/CHATGPT.md).
 

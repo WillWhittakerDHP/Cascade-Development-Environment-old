@@ -5,15 +5,16 @@ import Organization.Occurrence
 /-!
 # Bridges from the duty-assignment library to existing results (B056)
 
-* `factors_iff_of_exact_rule` : the statement of the release theorem
-  `Organization.Occurrence.factors_iff` derived from `Cascade.DutyAssignment.exact_rule_exists_iff` (take `L = univ`,
-  `V = P × P`, `G = {o | Φ o}`); the `example` checks the two statements are the same.  So
-  `exact_rule_exists_iff` generalizes `factors_iff` in two ways: any codomain `V`, and relative to
-  existing duties `L`.  Nothing in the release is used in the proof.
+* The release theorem `Organization.Occurrence.factors_iff` is a case of
+  `Cascade.DutyAssignment.exact_rule_exists_iff` (take `L = univ`, `V = P × P`, `G = {o | Φ o}`);
+  the `example` displays its statement.  So `exact_rule_exists_iff` generalizes `factors_iff` in two
+  ways: any codomain `V`, and relative to existing duties `L`.  Nothing in the release is used in
+  the proof.
 * `hull2_eq_H`, `separable_iff_relLocal` : for histories `∀ i, X i` and two windows
-  `u : Bool → Set ι`, the two-component hull `Duty.hull2 Γ C a b` with `a`, `b` the window
-  restrictions is the local hull `RR18.LocalHull.H u (C ∩ Γ)` of card am6vc59s, and
-  `Cascade.DutyAssignment.separable_iff_eq` becomes `Cascade.Form.Splits.LocalHull.relLocal_iff` with `J = Bool`.
+  `u : Bool → Set ι`, the two-component hull `Cascade.DutyAssignment.hull2 Γ C a b` with `a`, `b`
+  the window restrictions is the local hull `Cascade.Form.Splits.LocalHull.H u (C ∩ Γ)` of card
+  am6vc59s, and `Cascade.DutyAssignment.separable_iff_eq` becomes
+  `Cascade.Form.Splits.LocalHull.relLocal_iff` with `J = Bool`.
 -/
 
 set_option autoImplicit false
@@ -23,7 +24,7 @@ namespace Cascade.DutyAssignment.Bridges
 open DutyAssignment
 
 
-/-- The statement proved above is literally that of the release theorem. -/
+/-- The release theorem, for comparison with `exact_rule_exists_iff` at `L = univ`. -/
 example {O P : Type} (ends : O → P × P) (Φ : O → Prop) :
     ((∃ φ : P × P → Prop, ∀ o, Φ o ↔ φ (ends o)) ↔ ∀ o o', ends o = ends o' → (Φ o ↔ Φ o')) :=
   Organization.Occurrence.factors_iff ends Φ

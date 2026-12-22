@@ -136,8 +136,8 @@ end Examples.Pump
 
 /-! ## Two roles
 
-The configurations of the two-role examples (`Openings.lean`, and the target-trace witnesses of
-`Research/ReplacementTargetTrace.lean`). -/
+The configurations of the two-role examples (`Inquiry/ChangeVersusRevision/PresentSufficiency.lean`,
+and the target-trace witnesses of `Organization/Occupancy/TargetTraces.lean`). -/
 
 namespace Examples.TwoRoles
 

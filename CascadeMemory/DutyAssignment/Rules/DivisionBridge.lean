@@ -6,14 +6,15 @@ import Mathlib.Data.Set.Lattice.Indexed
 /-!
 # Bridge to B055's division theorem (B056, item 7)
 
-`B055.DutyDivision` (`WindowLocal`, `Sound`, `Clears`, `canon`, `division` and the lemmas between
-them) is `Research/DutyDivision.lean` (card je8trn4m), imported.
+`Cascade.DutyAssignment.Services.Division` (`WindowLocal`, `Sound`, `Clears`, `canon`, `division`
+and the lemmas between them) is `DutyAssignment/Services/Division.lean` (card je8trn4m), imported.
 
-The bridge (`Duty.DivisionBridge`): with one window `s` (`J = Unit`), admitted family `Γ = L`,
-service `W = G`, intended histories `Γ ∩ W`, and the new bearer judged on the window restriction
-`p = proj s`, `Cascade.DutyAssignment.exists_sound_clearing_iff_descends` and `Cascade.DutyAssignment.Services.Division.division` state the
-same thing (`single_window_division_iff`).  Item 1 is more general in allowing any `p`, not only a
-coordinate restriction; `division` is more general in allowing many windows and any intended `G`.
+The bridge (`Cascade.DutyAssignment.DivisionBridge`): with one window `s` (`J = Unit`), admitted
+family `Γ = L`, service `W = G`, intended histories `Γ ∩ W`, and the new bearer judged on the window
+restriction `p = proj s`, `Cascade.DutyAssignment.exists_sound_clearing_iff_descends` and
+`Cascade.DutyAssignment.Services.Division.division` state the same thing
+(`single_window_division_iff`).  Item 1 is more general in allowing any `p`, not only a coordinate
+restriction; `division` is more general in allowing many windows and any intended `G`.
 -/
 
 set_option autoImplicit false
@@ -47,7 +48,8 @@ theorem single_window_division_iff (s : Set ι) (Γ W : Set (∀ i, X i)) :
 
 /-- Critic-1's check (B056): the statement of `single_window_division_iff`, proved straight from
 `Cascade.DutyAssignment.Services.Division.division` without the B056 library.  (The check was written when this bridge was
-proved against an excerpt of `B055.DutyDivision`; here both import the real file.) -/
+proved against an excerpt of `Cascade.DutyAssignment.Services.Division`; here both import the real
+file.) -/
 example (s : Set ι) (Γ W : Set (∀ i, X i)) :
     (∃ A : Set (∀ i : s, X i), (∀ h ∈ Γ, Form.Glue.Windows.JoinDependency.res s h ∈ A → h ∈ W) ∧ Form.Glue.Windows.JoinDependency.res s '' (Γ ∩ W) ⊆ A) ↔
       ∃ D : Unit → Set (∀ i, X i), Services.Division.WindowLocal (fun _ => s) D ∧

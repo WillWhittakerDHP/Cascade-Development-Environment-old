@@ -18,11 +18,6 @@ Claim under review (P1): `org` well formed ↔ `bs.Nodup ∧ NoShare`, "NoShare 
 namespace Cascade.Organization.ProductMeaning.NestedComparison
 open Cascade Cascade.FinHigraph _root_.Organization.CellGen
 
-
-namespace NSpec
-variable (S : NSpec)
-end NSpec
-
 /-- Depth-one translation of a release classification: root aspect node `0`, class node `1 + p` per
 perspective, leaf `1 + np + k` per class `k`, hung below `1 + ks[k]`. -/
 def toN (S : Spec) : NSpec where

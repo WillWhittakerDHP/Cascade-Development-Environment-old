@@ -5,7 +5,8 @@ import CascadeMemory.DutyAssignment.Services.Division
 
 axp6q42f §5 argues that moving "deliver at the furnace" from the thermostat to the connection
 changes nothing that any result of §§1–5 or of je8trn4m can see beyond the window, and that "who
-is in breach" is not represented.  Against the real `B055.DutyDivision` (card je8trn4m):
+is in breach" is not represented.  Against the real `Cascade.DutyAssignment.Services.Division` (card
+je8trn4m):
 
 * `thermoOwes` : the thermostat (controller) bears `m → s` and `s → r`; the pump bears `r → d`.
 * `same_conjunction` : its conjunction is exactly that of je8trn4m's channel assignment `chain`:

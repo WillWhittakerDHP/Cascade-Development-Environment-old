@@ -1,5 +1,19 @@
 # CascadeLab changes
 
+## 1.21.0 — A conclusion states its scope and names its draws (2026-12-22; CE-40.3)
+
+A conclusion about the world was free text on an application. Nothing checked it once the research cards, whose
+settlement applied the rule for conclusions, stopped taking writes.
+
+- **`record(…, conclusion, scope, evidence)`** (`cascadelab/bank/applications.py`). A conclusion is refused without its
+  scope. `evidence` names draws by request id. Both are kept in the protected record; the ledger event is unchanged.
+- **`read` and `record`** say of each named draw whether it holds the applied case's own family, split families
+  included. The bank never says a conclusion is established: its server computes that from the ledger, the reviews and
+  the corpus (`CascadeServer/README.md`, Conclusions about the world).
+- **`cited(…)`**: what one application cites, for a reviewer who has read it. Withheld, unread, replaced and absent
+  applications are refused in the same words.
+- **Earlier records** are unchanged and read as before. One with a conclusion has no scope and no draws.
+
 ## 1.20.1 — An everyday bank command never guesses between two banks (2026-12-22)
 
 The index's bank examples make a synthetic bank and point `CASCADELAB_BANK_WD` at it, but the server variables were

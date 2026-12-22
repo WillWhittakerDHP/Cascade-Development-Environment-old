@@ -57,8 +57,9 @@ def Together (A : ι → L → Prop) : SimpleGraph L where
   loopless := ⟨fun _ h => h.1 rfl⟩
 
 /-- A circle of `n` kinds: each neighbouring pair is watched by a common observer, and nobody watches
-more of the circle than one neighbouring pair.  It is a triangle nobody watches whole, or an induced cycle
-of length at least 4 (`circuit_three_iff`, `circuit_iff_induced_cycle`). -/
+more of the circle than one neighbouring pair.  For `n ≥ 3` it is a triangle nobody watches whole, or an induced
+cycle of length at least 4 (`circuit_three_iff`, `circuit_iff_induced_cycle`).  Below 3 it is not a cycle of
+kinds: a circuit of length 2 is any two kinds watched together, one of length 1 any kind somebody watches. -/
 structure Circuit (A : ι → L → Prop) (n : ℕ) (c : ZMod n → L) : Prop where
   injective : Function.Injective c
   linked : ∀ t, ∃ i, A i (c t) ∧ A i (c (t + 1))
@@ -520,7 +521,8 @@ private theorem Circuit.counterexample [DecidableEq L] {n k : ℕ} {c : ZMod n �
     have hui : u i = [c (e i), c (e i + 1)] := by simp [u, proj, h1, h2]
     exact ⟨i, trivial, [c (e i)], by simp [hui], by simp, by simp [hne], by simp [hui]⟩
 
-/-- The criterion in terms of circuits; it includes groups of two. -/
+/-- The criterion in terms of circuits; it includes groups of two.  It fails for `k = 1`
+(`Examples.SameKind.two_le_needed`). -/
 theorem locally_common_suffices_iff_circuit [Finite ι] {k : ℕ} (hk : 2 ≤ k) :
     (∀ u, RecordsWithin A u → (∀ S : Finset ι, S.card ≤ k → HasCommonHistory A u S) →
       HasCommonHistory A u Set.univ) ↔
@@ -792,6 +794,31 @@ theorem agree_no_common : RecordsWithin Watches record ∧ PairwiseAgree Watches
     (((Relation.TransGen.single ⟨0, trivial, h0⟩).tail ⟨1, trivial, h1⟩).tail ⟨2, trivial, h2⟩)
 
 end Examples.ThreeRecords
+
+namespace Examples.SameKind
+
+/-- Two observers of one and the same kind. -/
+abbrev Watches (_ : Fin 2) (_ : Unit) : Prop := True
+
+/-- One recorded it once, the other never. -/
+def record : Fin 2 → List Unit := ![[()], []]
+
+/-- No circuit is longer than 1 and each single record has a history, but the two have none in common:
+`2 ≤ k` is needed in `locally_common_suffices_iff_circuit`. -/
+theorem two_le_needed : (∀ n > 1, ¬ ∃ c, Circuit Watches n c) ∧ RecordsWithin Watches record ∧
+    (∀ S : Finset (Fin 2), S.card ≤ 1 → HasCommonHistory Watches record S) ∧
+    ¬ HasCommonHistory Watches record Set.univ := by
+  refine ⟨fun n hn ⟨c, hc⟩ => ?_, fun _ _ _ => trivial, fun S hS => ?_, fun ⟨w, hw⟩ => ?_⟩
+  · have : Fact (1 < n) := ⟨hn⟩
+    exact absurd (hc.injective (Subsingleton.elim (c 0) (c 1))) zero_ne_one
+  · rcases Nat.le_one_iff_eq_zero_or_eq_one.1 hS with h | h
+    · obtain rfl := Finset.card_eq_zero.1 h
+      exact ⟨[], by simp⟩
+    · obtain ⟨i, rfl⟩ := Finset.card_eq_one.1 h
+      exact ⟨record i, by simp [proj]⟩
+  · exact absurd ((hw 0 trivial).symm.trans (hw 1 trivial)) (by simp [record])
+
+end Examples.SameKind
 
 namespace Examples.InfinitelyMany
 

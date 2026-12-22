@@ -17,7 +17,8 @@ The Integrated return of November 28 proved the family theorem for this compiler
 Only the namespace, placement of lexical variables, and imports are adapted here.
 The fixture and comparison after the flag definitions are retrospective; the fixture graph and its
 completeness are `Cascade.Form.LeafClaim.PortionFormulas.OneHolder.Gr`, `Cascade.Form.LeafClaim.PortionFormulas.OneHolder.Gr_completes` and the leaf valuations' type
-`Cascade.Form.LeafClaim.PortionFormulas.LVal`, from the excerpts in `RECOVERIES/RelevancePilot/HistoricalCounting.lean`. -/
+`Cascade.Form.LeafClaim.PortionFormulas.LVal`, from the excerpts in
+`Form/LeafClaim/PortionFormulas.lean`. -/
 namespace Cascade.Form.LeafClaim.FlagTranslation
 open _root_.Form _root_.Form.Pres
 def SomeSup (P : Pres) (G : Comp) (w : LVal) (a x : Nat) : Prop :=

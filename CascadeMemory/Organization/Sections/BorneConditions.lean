@@ -31,8 +31,9 @@ membership `m : Set B`; a **borne condition** of that organization is a dependen
   and does not route shared assignments (the replay's `valid3_iff_nested` is the substantive,
   wire-aware regrouping).  What a grouping changes is which criteria are conjunctions of group-local
   conditions.  Groupings are representational, but the *finest* conjunctive splitting of a criterion is
-  a fact about the criterion (`Grouping.exists_finest`) — so a non-splitting verdict along one chosen
-  grouping is not yet a fact about the whole.  (Reconciled after critic finding 10.)
+  a fact about the criterion (`Form.Splits.Closure.exists_finest`) — so a non-splitting verdict
+  along one chosen grouping is not yet a fact about the whole.  (Reconciled after critic finding
+  10.)
 * Not here: a gluing (sheaf) condition for borne conditions over overlapping memberships.  Its failure
   — compatible local conditions that do not glue into an admitted joint one — is where correlation lost
   by projecting first lives; N-r2's join trees give the positive case.

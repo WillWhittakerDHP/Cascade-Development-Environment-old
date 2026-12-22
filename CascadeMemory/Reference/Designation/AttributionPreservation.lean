@@ -60,8 +60,9 @@ attribution account below separates the two:
 8. *Absent bearers.*  On an admitted world an absent bearer carries nothing but its absence:
    its attributes and its organization are invisible to every formula
    (`absent_attribute_invisible`, `absent_organization_invisible`).  Claims about an absent
-   candidate must be stored elsewhere: the critic's anchor encoding (`CriticProbe.lean`) stores
-   them as attribute flags of an existing anchor bearer.
+   candidate must be stored elsewhere: the critic's anchor encoding
+   (`Reference/Designation/AnchorBearer.lean`) stores them as attribute flags of an existing anchor
+   bearer.
 9. *Simultaneous state.*  Two inquiries form the same joint state family; withdrawing the same
    source leaves one a product and the other a joint (non-rectangular) constraint
    (`withdraw_changes_rectangularity`).
@@ -239,8 +240,8 @@ theorem absence_becomes_nondenotation (A : Atoms) (W : World) (h : AdmissibleA A
 /-! ## 3. Policy polarity: existence through an auxiliary attribute
 
 A native rival for a *sourced* existence claim uses N-r2's reports.  This section attaches each
-claim to a description of its candidate; `CriticProbe.lean` gives a stronger rival that attaches
-claims to an existing anchor bearer instead.  Give each
+claim to a description of its candidate; `Reference/Designation/AnchorBearer.lean` gives a stronger
+rival that attaches claims to an existing anchor bearer instead.  Give each
 candidate `k ∈ {1, 2}` its own description `k - 1` with candidates `[some k, none]`, an
 auxiliary attribute `pres = 7`, and two coupling constraints per description:
 

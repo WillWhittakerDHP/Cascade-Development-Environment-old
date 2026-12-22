@@ -17,8 +17,9 @@ Commission A005, formalizer-1.
   realizable set is mix-closed, hence flip-connected; `possibleCount_ordConnected_of_free` recovers
   the gap-free part of `possibleCount_interval` without `choice_count_interval` and without the
   global guard.
-* `Coupled.realizable_coupled`: for `Icoupled`/`inGas` the realizable set is exactly `{00, 11}`;
-  `Coupled.coupled_not_flipConnected`: it is not flip-connected.
+* `Realizable.Examples.CoupledDescriptions.realizable_coupled`: for `Icoupled`/`inGas` the
+  realizable set is exactly `{00, 11}`;
+  `Realizable.Examples.CoupledDescriptions.coupled_not_flipConnected`: it is not flip-connected.
 -/
 
 namespace Cascade.DescriptionCount.Intervals.Realizable

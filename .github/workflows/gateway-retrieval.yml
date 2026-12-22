@@ -46,6 +46,13 @@ on:
       - 'CascadeServer/library/**'
       - 'CascadeServer/gateway/cascade_gateway/cited.py'
       - 'CascadeServer/tests/cited_test.py'
+      - 'CascadeServer/tests/freeze_test.py'
+      - 'CascadeServer/deploy/71-research-editions.sh'
+      - 'CascadeServer/deploy/74-card-freeze.sh'
+      - 'CascadeServer/deploy/apply.sh'
+      - 'CascadeServer/deploy/files/cascade-research.service'
+      - 'scripts/owner-recovery-check.sh'
+      - 'CascadeServer/deploy/lib.sh'
       - 'CascadeServer/gateway/cascade_gateway/questions.py'
       - 'CascadeServer/gateway/cascade_gateway/sync.py'
       - 'CascadeServer/gateway/cascade_gateway/migrate.py'
@@ -55,6 +62,10 @@ on:
       - 'CascadeServer/tests/named_population_test.py'
       - 'CascadeServer/tests/editions_route_test.py'
       - 'CascadeServer/tests/atlas_test.py'
+      - 'CascadeServer/tests/conclusions_test.py'
+      - 'CascadeServer/gateway/cascade_gateway/reviews.py'
+      - 'CascadeServer/bank/cascade_bank_service.py'
+      - 'CascadeLab/cascadelab/bank/**'
       - 'CascadeServer/tests/library_service_test.py'
       - 'CascadeMemory/consolidation/resolver.py'
       - 'CascadeMemory/consolidation/views.*'
@@ -109,6 +120,10 @@ jobs:
         run: '"$RUNNER_TEMP/gw/bin/python" CascadeServer/tests/editions_route_test.py'
       - name: Which declarations the server's records cite, for the integration check
         run: '"$RUNNER_TEMP/gw/bin/python" CascadeServer/tests/cited_test.py'
+      - name: Freezing the cards and lifting the freeze (every write tool by name, what goes on, deploy steps 71 and 74, apply.sh)
+        run: '"$RUNNER_TEMP/gw/bin/python" CascadeServer/tests/freeze_test.py'
+      - name: Conclusions about the world stand only with a qualifying draw and an independent review
+        run: '"$RUNNER_TEMP/gw/bin/python" CascadeServer/tests/conclusions_test.py'
       - name: The Atlas over the cards and over the corpus
         run: |
           "$RUNNER_TEMP/gw/bin/python" CascadeServer/tests/atlas_test.py

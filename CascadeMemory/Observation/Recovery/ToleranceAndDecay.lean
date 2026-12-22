@@ -16,9 +16,6 @@ set_option linter.deprecated false
 set_option linter.unusedSimpArgs false
 set_option linter.style.longLine false
 
-namespace RR18.ToleranceAndDecay
-
-end RR18.ToleranceAndDecay
 namespace Cascade.Observation.Recovery.ToleranceAndDecay.Closeness
 
 def Close (ε x y : ℝ) : Prop := |x - y| ≤ ε
@@ -39,9 +36,7 @@ theorem not_equivalence {ε : ℝ} (hε : 0 < ε) : ¬ Equivalence (Close ε) :=
   exact h3 (h.trans h1 h2)
 
 end Cascade.Observation.Recovery.ToleranceAndDecay.Closeness
-namespace RR18.ToleranceAndDecay
 
-end RR18.ToleranceAndDecay
 namespace Cascade.Observation.Recovery.ToleranceAndDecay.Decay
 
 /-- The state after `n` steps of halving. -/
@@ -87,6 +82,3 @@ theorem current_bounded (R : ℝ) (n : ℕ) :
     · rw [← mul_assoc, inv_pow, inv_mul_cancel₀ (by positivity), one_mul]
 
 end Cascade.Observation.Recovery.ToleranceAndDecay.Decay
-namespace RR18.ToleranceAndDecay
-
-end RR18.ToleranceAndDecay

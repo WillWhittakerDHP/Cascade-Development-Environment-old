@@ -7,7 +7,7 @@ open Cascade.Assembly.Ports.SeriesParallel (Law passive passive_parallel_hold)
 /-!
 # B018: ports, latent families, and what an allocation projection can translate
 
-Mathlib-only, with `Research/PortMeasurements.lean` (namespace `PortMeasurements`, from workspace
+Mathlib-only, with `Assembly/Ports/SeriesParallel.lean` (first written in workspace
 `port-measurement-fibres`) imported for `Law`, `passive` and `passive_parallel_hold`, which an
 earlier version of this file reproduced verbatim.
 -/

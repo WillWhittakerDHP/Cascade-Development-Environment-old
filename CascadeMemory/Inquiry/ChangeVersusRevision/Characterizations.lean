@@ -10,10 +10,11 @@ open Cascade.Inquiry.ChangeVersusRevision (before lawful present)
 # B3-A13 · Bridge: the critic's sharpened theorems on the modules' own definitions (RR-15)
 
 Added in RR-15 (retrospective recovery, Cascade 1.0.1, build 1.0.1+lean4.36.0).  Nothing here is
-adopted.  The B3-A13 critic probe (`critic/CriticProbe.lean`) restated the definitions it needed
-rather than importing the modules, so its theorems concerned copies.  This file proves the same
-statements about `B3A13.Change`, `B3A13.Views` and `B3A13.Replacement` themselves, so a record can
-cite one set of declarations.  Proofs follow the probe's.
+adopted.  The B3-A13 critic probe (`Inquiry/ChangeVersusRevision/Counterexamples.lean`) restated the
+definitions it needed rather than importing the modules, so its theorems concerned copies.  This
+file proves the same statements about `Cascade.Inquiry.ChangeVersusRevision`,
+`Cascade.Organization.Views` and `Cascade.Organization.Occupancy.Replacement` themselves, so a
+record can cite one set of declarations.  Proofs follow the probe's.
 -/
 
 set_option autoImplicit false
@@ -78,7 +79,7 @@ theorem present_sufficient_iff (τ : W → W → Prop) :
     exact Set.Subset.antisymm (key H H' hH hH' hp ψ) (key H' H hH' hH hp.symm ψ)
 
 /-- The book-and-magazine law is not backward-deterministic: this is exactly why
-`Table.present_forgets_past` can occur under it. -/
+`Examples.BookTable.present_forgets_past` can occur under it. -/
 theorem Table.onlyBook_not_backward :
     ¬ ∀ w v w' : Examples.BookTable.C, Examples.BookTable.onlyBook w w' → Examples.BookTable.onlyBook v w' → w = v := by
   intro h

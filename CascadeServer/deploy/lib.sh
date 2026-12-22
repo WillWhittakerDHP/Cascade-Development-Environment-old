@@ -43,6 +43,19 @@ print("restart interrupts %s running and %s queued job(s) (as of %s; by class ru
   ", ".join(sorted({j.get("commission") or "(none)" for j in r})) or "none"))' \
     "${CASCADE_ROOT:-/srv/cascade}/state/gateway/jobs-active.json" | while read -r l; do log "$l"; done
 }
+# The cards.state a step converges to, and a freeze record for a store whose service is not running (steps 71 and 74).
+cards_state() { sed -n 's/^cards=//p' "$DEPLOY_DIR/files/cards.state" 2>/dev/null | head -1 || true; }
+flag_cards() {  # flag_cards ROOT WHY: the store starts frozen at the head it has; nothing if it is already
+  [ ! -e "$1/cards-frozen" ] || return 0
+  sudo -u cascade-research python3 -I -c '
+import json, os, subprocess, sys, time
+root, why = sys.argv[1:]
+head = subprocess.run(["git", "-C", root + "/repo", "rev-parse", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
+new = root + "/cards-frozen.new"
+with open(new, "w") as f:
+    json.dump({"at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "head": head, "tag": None, "by": why}, f, indent=1)
+os.replace(new, root + "/cards-frozen")' "$1" "$2"
+}
 die() { log "ERROR: $*"; exit 1; }
 need_root() { [ "$(id -u)" = 0 ] || die "run as root (sudo)"; }
 

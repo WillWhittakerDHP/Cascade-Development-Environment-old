@@ -2,7 +2,7 @@ import Cascade.Family
 import Cascade.Observation
 
 /-!
-# Gen9Recovery.Discrimination — a record stated through an observation that does not vary keeps all or none
+# Cascade.Observation.Constancy — a record stated through an observation that does not vary keeps all or none
 
 Recovered lead (Gen 9 common research queue item 28(b), from 2March01; coverage rows B1-R24 / X-02): *"In Book I
 `Records`: a qualification that factors through an observation constant on the family keeps all of it or

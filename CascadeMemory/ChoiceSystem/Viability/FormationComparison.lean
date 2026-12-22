@@ -5,31 +5,35 @@ import CascadeMemory.Histories.Equivalence.SamePresent
 # B3-A11 · Formation — admitted conditions, enabled responses and continuation, as one system
 
 Nothing here is adopted.  This module imports locked N-r2 and two returned modules by their
-qualified identities: A08's `Formation.lean` (`Sys`, `formedTo`, `viabChoice`, `AInv`, …) and A10's
-`Ladder.lean` (`formed`, `Deadlocked`, `formed_at_iff`, `formed_conservative_iff`).  A10's own
-structure of admitted configurations and edges was A08's `Sys` under other field names; the two are
-now one (`Sys`, with `step`), so both constructions below are read on the same system.
+qualified identities: A08's `ChoiceSystem/Viability/FormedPresents.lean` (`Sys`, `formedTo`,
+`viabChoice`, `AInv`, …) and A10's `Histories/Equivalence/SamePresent.lean` (`formed`, `Deadlocked`,
+`formed_at_iff`, `formed_conservative_iff`).  A10's own structure of admitted configurations and
+edges was A08's `Sys` under other field names; the two are now one (`Sys`, with `step`), so both
+constructions below are read on the same system.
 
 The two returns used the same word for different constructions.  A08's formed present requires an
 **admitted successor**; A10's `formed` requires an **enabled edge** whose target need not be admitted.
-Both are one operator `formedTo T K x` (A08's `Formation.lean`): admitted, with a response at `x`
-into `K`.  A08's notion is `formedTo T T.adm x`; A10's formed presents at `x`, projected to their
-configuration, are `formedTo T Set.univ x` (`a10_formed_proj_eq`).  They coincide exactly when every enabled input of an
-admitted condition has an admitted response (`a08_eq_a10_iff`) — for instance when admission is closed
-under response (`a08_eq_a10_of_closed`).
+Both are one operator `formedTo T K x` (A08's `ChoiceSystem/Viability/FormedPresents.lean`):
+admitted, with a response at `x` into `K`.  A08's notion is `formedTo T T.adm x`; A10's formed
+presents at `x`, projected to their configuration, are `formedTo T Set.univ x`
+(`a10_formed_proj_eq`).  They coincide exactly when every enabled input of an admitted condition has
+an admitted response (`a08_eq_a10_iff`) — for instance when admission is closed under response
+(`a08_eq_a10_of_closed`).
 
 **Coverage is question-relative** (`formed_field_eq_iff`).  A10 proved that *every* configuration
 question survives restriction to formed presents iff no admitted condition is deadlocked.  For one
 fixed question, the field survives iff each answer value is realized by some non-deadlocked admitted
-condition.  A10's theorem is the identity-question instance (`a10_from_question`).
+condition.  A10's theorem is the identity-question instance; the `example` below displays it.
 
-**Quantifier patterns are not one chain** (`ainv_live_sub_viab`, `Example.deadlock_safe_not_viable`).
-"Every response stays admitted" (`AInv`) holds vacuously at a deadlock, so it is not contained in
-viability; adding liveness repairs exactly that.  A08 also proves `Inv ⊆ V (viabChoice T)` (the
-viability kernel) for nonempty inputs; the kernel and `AInv` are otherwise incomparable.  Passive persistence (a stutter) is viable (A08's
-`passive_viable`): passivity is not excluded by formation.  The pattern "I choose the input, nature
-chooses the response" (`∃x ∀s'`) is developed by the independent critic (`Critic.rviabChoice`,
-`Critic.Square.quantifier_square`): strictly inside viability and incomparable with A08's `Inv`.
+**Quantifier patterns are not one chain** (`ainv_live_sub_viab`,
+`FormedPresents.Comparison.Examples.AdmittedSuccessor.deadlock_safe_not_viable`). "Every response
+stays admitted" (`AInv`) holds vacuously at a deadlock, so it is not contained in viability; adding
+liveness repairs exactly that.  A08 also proves `Inv ⊆ V (viabChoice T)` (the viability kernel) for
+nonempty inputs; the kernel and `AInv` are otherwise incomparable.  Passive persistence (a stutter)
+is viable (A08's `passive_viable`): passivity is not excluded by formation.  The pattern "I choose
+the input, nature chooses the response" (`∃x ∀s'`) is developed by the independent critic
+(`rviabChoice`, `Counterexamples.QuantifierSquare.quantifier_square`): strictly inside viability and
+incomparable with A08's `Inv`.
 -/
 
 set_option autoImplicit false
@@ -126,7 +130,7 @@ theorem ainv_live_sub_viab (T : Sys S X) {D : Set S} (hD : AInvDomain T D)
 namespace Examples.AdmittedSuccessor
 
 /-! The system in which `false` steps to `true`, `true` is deadlocked and both are admitted is A10's
-`Toggle.F₂` (`COMMISSIONS/B3-A10/histories/Ladder.lean`). -/
+`Toggle.F₂` (`Histories/Equivalence/SamePresent.lean`). -/
 open Histories.Equivalence.Examples.Toggle (F₂)
 
 theorem true_ainv : true ∈ AInv F₂ :=

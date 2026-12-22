@@ -1,11 +1,13 @@
 import CascadeMemory.Language.Implication.RuleEmbedding
 
-/-! CE-18: named statements of the CE-17 lexicographer's anonymous bridges in `Bridges.lean` (the `example`s on
-Sandwich/Routes against `Form.Pres`), so research records can cite them by declaration.
+/-! CE-18: named statements of the CE-17 lexicographer's anonymous bridges in
+`Language/Implication/RuleEmbedding.lean` (the `example`s on Sandwich/Routes against `Form.Pres`),
+so research records can cite them by declaration.
 
 CE-36: four of the named bridges stated exactly an adopted lemma of `Cascade.Language.Completions` (each was
 checked against it by a `rfl` on the two types).  They are cited by the adopted name; the derivation each one
-gave is the corresponding `example` of `Bridges.lean`, which is unchanged:
+gave is the corresponding `example` of `Language/Implication/RuleEmbedding.lean`, which is
+unchanged:
 
 * `possNo_iff_via_sat` is `Cascade.Language.Completions.possNo_iff_of_hom`: it is `Form.Pres.possNo_iff` with its
   right side rewritten by `ans_iff_sat`.

@@ -1,7 +1,7 @@
 import Cascade.Answer.Field
 
 /-!
-# Gen9Coverage.ObservationCoverage — a negative observation with coverage and a detection limit
+# Cascade.Observation.Coverage — a negative observation with coverage and a detection limit
 
 Recovered from the pre-Gen 9 planning discussion (`Post_ASI_Pre_Gen9_Plan.md`, "Observation needs its own bridge to
 physical condition", in the material Will brought in): *"No water was visible at the observed discharge during this

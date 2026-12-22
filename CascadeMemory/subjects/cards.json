@@ -1112,7 +1112,7 @@
 {
 "card_revision": "54c24348c0dbe0b0",
 "disposition": "incorporated",
-"note": "Its criterion is `resolution_survives_iff` (statement identity checked in bridges/B007Bridge.lean, outside the corpus build) with finite case `resolution_survives_iff_finite`; its failure beyond completeness is shown on the same family of infinite sets (`survives_fails_infinite`) and for a demand by `responses_complete_resolution_not` instead of the inherited Uinf demand. Its `minDset_eq_needs_minComplete` is described, without Lean here, in labelled-grounds-need-response-completeness.",
+"note": "Its criterion is `resolution_survives_iff` (statement identity checked in bridges/B007Bridge.lean at 60086f4f, outside the corpus build; the demand-level form stands as `Cascade.Support.Grounds.Limits.Withdrawal.withdraw_resolves_iff_of_minComplete`) with finite case `resolution_survives_iff_finite`; its failure beyond completeness is shown on the same family of infinite sets (`survives_fails_infinite`) and for a demand by `responses_complete_resolution_not` instead of the inherited Uinf demand. Its `minDset_eq_needs_minComplete` is described, without Lean here, in labelled-grounds-need-response-completeness.",
 "sections": [
 {
 "id": "any-answer",

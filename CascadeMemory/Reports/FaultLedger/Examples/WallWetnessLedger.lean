@@ -8,10 +8,10 @@ import CascadeMemory.Reports.FaultLedger.Ledger
 * `perSource_eq_pcost`: Part 2's per-source rule is Part 3's `pcost` with base `d * changes`,
   source costs `Src.cost` and each report labelled by its own source (all logs, all `d`).
 * `ledger_AC_ne`: the ledgers of `[A, C]` and `[A', C]` differ (at `DDD` with only `L1` charged),
-  although their costs agree (`Wall.perSource_AC_eq`): the ledger keeps exactly what the cost
+  although their costs agree (`WallWetness.perSource_AC_eq`): the ledger keeps exactly what the cost
   forgot.
 * `perSource_order_invisible`: under the per-source rule, the delivery order never matters (from
-  `ledger_perm`), in contrast with the transmission rule (`Wall.order_matters_d6`).
+  `ledger_perm`), in contrast with the transmission rule (`WallWetness.order_matters_d6`).
 * `labelRuns`, `labelled`: reports labelled by (run index, source).  That the transmission rule is
   `pcost` of the labelled reports was first checked here by `decide`, on the logs of the brief only
   (`[C, A, B]`, `[A, C, B]`, `withdrawAt 1 [A, C, B, X]`, `deleteAt 1 [A, C, B, X]`); it is proved

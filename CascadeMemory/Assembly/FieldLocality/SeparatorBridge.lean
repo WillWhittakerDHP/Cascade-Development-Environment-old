@@ -13,14 +13,14 @@ theorem `Tree.cut_image`.  This file makes that common source explicit.
 * `iface_of_join`: for any family whose image under two readouts is a compatible join over an
   interface, the interface values the family realizes are exactly the values realized on both
   sides.  (The abstract separator.)
-* `amalg_of_image_join`: the same premise gives amalgamation.
+* `Cascade.Assembly.CutImage.amalg_of_image_eq_join`: the same premise gives amalgamation.
 * `feasible_append_of_cut_image`: the feasible root values of a tree whose subtrees are `F ++ G`
   are the values feasible for `F` and feasible for `G`; the root projection of `Tree.cut_image`.
 * `feasible_single`: one edge, by unfolding (`Tree.fits_edge_join`).
-* `separator_via_cut`, `separator_via_cut_eq`: `Tree.separator` re-derived from `Tree.cut_image`,
+* `separator_via_cut`: `Tree.separator` re-derived from `Tree.cut_image`,
   `Tree.fits_edge_join` and `Tree.mem_feasible`, peeling subtrees one at a time.
-* `fieldEq_cut_via_image`: `Tree.fieldEq_cut` re-derived from `Tree.cut_image` through
-  `amalg_of_image_join`; `separator_and_fieldEq_of_cut_image` puts the two consequences side by side.
+* `separator_and_fieldEq_of_cut_image`: the statement of `Tree.fieldEq_cut`, derived from
+  `Tree.cut_image` through the amalgamation above, side by side with the separator.
 -/
 
 namespace Cascade.Assembly.FieldLocality.SeparatorBridge

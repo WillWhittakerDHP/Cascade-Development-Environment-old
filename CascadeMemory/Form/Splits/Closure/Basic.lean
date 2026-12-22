@@ -7,7 +7,7 @@ Cards gbj7be7j and p7287gk3 (B3-A08).  The definitions `glue`, `Splits`, `Agree`
 `RelSplits` and the lemmas `glue_agree`, `splits_iff_conj`, `splits_meet`, `splits_of_ker`, `splitsS_inf`,
 `splitsS_top`, `relSplits_iff_of_splits` were first given in `B3A08.Grouping`
 (lab/rr15-a08 6507490, `COMMISSIONS/B3-A08/organized/Grouping.lean`); they are declared here, once, and
-`Grouping.lean` imports this file.
+`Form/Splits/Closure/Groupings.lean` imports this file.
 
 * `splitsS_iff_le_finest`: for nonempty `A` with finest splitting `r`, `A` splits along `s` iff `r ≤ s`.
 * `respecting_iff` (gbj7be7j): for nonempty `D = C ∩ Γ`, with `rΓ`, `rD` finest for `Γ` and `D`, a partition

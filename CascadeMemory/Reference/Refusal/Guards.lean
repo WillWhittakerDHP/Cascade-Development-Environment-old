@@ -39,9 +39,9 @@ def qDrain : Question := ⟨.denotes (.d 1), .attrIs 0 (.d 1) true⟩
 /-- "Does law 0 hold?" (no presupposition). -/
 def qLaw : Question := ⟨.tt, .law 0 []⟩
 
-/- The world used throughout is `Wat 0` of `B1A01/Tokens.lean` (description 0 denotes bearer 0 and
-nothing else denotes).  `Ione` is that file's `Iat 0`, so `Wat 0` is admissible for `Ione` by
-`adm_Wat A 0`. -/
+/- The world used throughout is `Wat 0` of `Reference/Tokens/Identification.lean` (description 0
+denotes bearer 0 and nothing else denotes).  `Ione` is that file's `Iat 0`, so `Wat 0` is admissible
+for `Ione` by `adm_Wat A 0`. -/
 
 theorem adm_I1 (A : Atoms) : AdmissibleA A I1 (Wat 0) := by
   refine ⟨fun d => ?_, fun d b hd _ => rfl, by simp [I1], by simp [I1]⟩

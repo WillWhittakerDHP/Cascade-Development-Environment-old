@@ -13,8 +13,8 @@ lab/critic-b007-referent @ e434d2f1): in the two-valve model the post-withdrawal
 * (1) `referent_yes_iff`, `referent_no_iff` (definitional): for `Q a = R(·, f a)` the follow-up
   reads the referent's warrant (`f a ∈ up R Γ`) and the referent's exclusion
   (`f a ∈ up (¬R) Γ`), not the reply's.
-* (2) `Three.*`: three valves, `f = next`, withdraw `tC`.  `Three.separation`,
-  `Three.followup_not_function_of_warrant_and_own_bits`.
+* (2) `Three.*`: three valves, `f = next`, withdraw `tC`.  `Examples.ThreeValves.separation`,
+  `Examples.ThreeValves.followup_not_function_of_warrant_and_own_bits`.
 * (3) `NoSide.*`: a model where the follow-up's No occurs and a withdrawal moves it to open while
   the reply stays warranted: `NoSide.no_to_open`.
 -/
@@ -132,12 +132,9 @@ theorem followup_not_function_of_warrant_and_own_bits :
   exact hnB (cast (congrArg Prod.fst (h1.trans h2.symm)) hyA)
 
 end Cascade.Withdrawal.FollowUps.Examples.ThreeValves
-namespace Cascade.Withdrawal.FollowUps.Referent
-open _root_.Organization.Incidence Cascade.Support Cascade.Support.Grounds
 
 /-! ## (3) The No side -/
 
-end Cascade.Withdrawal.FollowUps.Referent
 namespace Cascade.Withdrawal.FollowUps.Examples.NoSide
 open _root_.Organization.Incidence Cascade.Support Cascade.Support.Grounds
 
@@ -205,7 +202,3 @@ theorem no_is_referent_excluded :
     fun h => no_to_open.2.2.2 ((Referent.referent_no_iff R other .left _).2 h)⟩
 
 end Cascade.Withdrawal.FollowUps.Examples.NoSide
-namespace Cascade.Withdrawal.FollowUps.Referent
-open _root_.Organization.Incidence Cascade.Support Cascade.Support.Grounds
-
-end Cascade.Withdrawal.FollowUps.Referent

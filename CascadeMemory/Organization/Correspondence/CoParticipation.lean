@@ -12,7 +12,8 @@ relates two fine elements sharing a coarse element.
   it is transitive.  `shareW_eq_ker_iff_trans`: over a covering correspondence, `ShareW C` is
   literally `Cascade.Relational.ker h` for some `h` iff it is transitive.
 * `trans_of_difunctional` (A2), `difunctional_iff_cback_eq` (difunctional = `CBack C Eq`),
-  `NonDif.trans_not_difunctional` (A2 converse fails, on `Cascade.Assembly.NonDifunctional.K`).
+  `Examples.NonDifunctional.trans_not_difunctional` (A2 converse fails, on
+  `Cascade.Assembly.NonDifunctional.K`).
 * `exact_iff_exchangeInto` / `exact_iff_middleExchange` (A3): when co-participation is a
   (partial) kernel of `h`, composite exactness of `transR` is `ExchangeInto … h …`, and over a
   covering correspondence it is `MiddleExchange … h …`; the graph case gives Book I's

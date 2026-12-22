@@ -89,8 +89,9 @@ theorem pointSettleable_iff_settleable_of_card_le [Nonempty Y] (R : X → Y → 
       (settleable_of_pointSettleable R t A n Γ h),
     settleable_pointSettleable R t _ n Γ⟩
 
-/-- The `Gap` example of `Settle.lean` is consistent with free access: pointwise settleable with
-one reading, hence uniformly settleable with `card univ = 3` readings (in fact 2 suffice). -/
+/-- The `Gap` example of `Settling/Strategies/Settleability.lean` is consistent with free access:
+pointwise settleable with one reading, hence uniformly settleable with `card univ = 3` readings (in
+fact 2 suffice). -/
 example : Settleable Examples.PointVersusUniform.R Examples.PointVersusUniform.t (↑(Finset.univ : Finset (Fin 3)) : Set (Fin 3)) 3
     (Set.univ : Set (Fin 3)) := by
   have h := settleable_of_pointSettleable Examples.PointVersusUniform.R Examples.PointVersusUniform.t Finset.univ 1 Set.univ

@@ -9,13 +9,13 @@ import Mathlib.Tactic.DeriveFintype
 # A007: relational interface at a cut, withdrawal, reduced summaries (generic part)
 
 Research Lean, commission A007 (formalizer-1). Not part of any release.
-The starred triangle is in `Research/A007/Triangle.lean`.
+The starred triangle is in `Withdrawal/Windows/Examples/StarredTriangle.lean`.
 This file holds the whole generic part: the relational interface at a cut; windows and withdrawal
 (`J`, `J_mono`, `IsSupport`); reduced summaries and their withdrawal lemmas; the violated-window
 characterization of `J`; and the hitting forms of "`r` extends in `J(D)`". (Critic-1's copy from
 workspace a007-joint, sha256 23d871b9..., held section Interface and `J`, `J_mono`, `IsSupport`, so
-that the critic's witnesses in `Research/A007/Critic.lean` use the same `J` and `IsSupport`; the
-reduced summaries, the witness characterization and the supports come from the `lab/a007-joint`
+that the critic's witnesses in `Withdrawal/Windows/Limits.lean` use the same `J` and `IsSupport`;
+the reduced summaries, the witness characterization and the supports come from the `lab/a007-joint`
 version of this file.)
 -/
 

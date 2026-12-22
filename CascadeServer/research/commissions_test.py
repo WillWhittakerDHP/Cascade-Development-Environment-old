@@ -68,7 +68,7 @@ ok(not call("/commission/participant", {"commission": "B3-A14", "role": "lead"})
 r = call("/commission/return", {"commission": "B3-A14", "participant_id": "critic-9", "report_request_id": "crit-0001", "text": "x"})
 ok(not r["ok"] and "was not issued" in r["error"], "an unissued participant cannot file")
 r = call("/commission/handoff", {"commission": "B3-A14", "participant_id": "lead", "text": "# Handoff v1\n\nState."})
-ok(not r["ok"] and "no handoff" in r["error"] and "cards" in r["error"], "Phase A: the lead's handoff is refused", r)
+ok(not r["ok"] and "no handoff" in r["error"] and "corpus" in r["error"], "Phase A: the lead's handoff is refused", r)
 r = call("/commission/return", {"commission": "B3-A14", "participant_id": "lead", "report_request_id": "lead-ret-001",
                                 "text": "# Lead return\n\nWhat became intelligible."})
 ok(not r["ok"] and "not a report from the lead" in r["error"], "Phase A: a lead report through return_file is refused", r)
@@ -88,7 +88,7 @@ r = call("/commission/open", {"commission": "B3-A15", "text": "# Continue placem
 ok(r["ok"] and r["continues"] == "B3-A14", "a follow-on commission names the one it continues")
 st = call("/commission/status", {"commission": "B3-A15"})
 pred = st.get("predecessor", {})
-ok("handoff" not in pred and "handoff" not in st and "current cards" in st.get("cards", ""),
+ok("handoff" not in pred and "handoff" not in st and "landscape" in st.get("corpus", "") and "cards" not in st,
    "the new Phase A session is handed no handoff, and told where the mathematics is", st)
 ok([x["return_id"] for x in pred.get("unread_returns", [])] == ["001-critic-2-crit-0002"]
    and pred["unread_returns"][0]["unread"], "and the held return, unread", pred)

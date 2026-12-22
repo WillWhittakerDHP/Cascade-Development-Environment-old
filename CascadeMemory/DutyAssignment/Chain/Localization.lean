@@ -13,7 +13,7 @@ A chain of stages `P 0, P 1, …, P n` (propositions about one history); link `i
 * `exists_failing_link` : `P 0 ∧ ¬ P n` gives a failing link.
 * `localize` : if every assigned link holds, some unassigned link fails.
 * `all_assigned_breach` : if every link is assigned, a failure is a breach of some assigned duty.
-* `thermostat_of_localize` : the thermostat as a corollary of `localize`.
+* `thermoChain` : the thermostat as a chain of links, to which `localize` applies.
 * `subdivide_sound` : two sub-duties through an intermediate stage imply the composite duty.
 * `Subdivision.*` : a finite witness that, once a link is subdivided and only one sub-link is
   assigned, a failure of the composite need breach no assigned duty, although the undivided

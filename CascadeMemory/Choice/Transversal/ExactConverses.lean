@@ -3,7 +3,7 @@ import CascadeMemory.Support.Comparisons.Menus
 import CascadeMemory.Inquiry.Issues.ObstructionBreaking
 
 /-!
-# Choice.Beyond — exact converses, k-witness form, disturbing joint observations, comparison menus
+# Cascade.Choice.Transversal.ExactConverses — exact converses, k-witness form, disturbing joint observations, comparison menus
 
 Research Lean (not adopted), commission B011, participant formalizer-4, against Cascade 1.0.1.
 Built on `Research/Choice/Transversal.lean` (namespace `Choice.Transversal`, commit
@@ -25,9 +25,10 @@ Built on `Research/Choice/Transversal.lean` (namespace `Choice.Transversal`, com
    (c) `meetAt_iff_forall_iff`: `MeetAt tJ J Γ` holds iff the hitting characterization holds for
    every downward-closed issue (indeed two specific issues suffice).
    The original setting is the instance `ofTests` (`sufficient_ofTests_iff`, `meetAt_ofTests`).
-4. B010 comparison menus: for `Cascade.Support.Comparisons.Agree`, `Settles` (Research/B010/Comparisons.lean,
-   §1), `Comparisons.settles_iff_sufficient`: settling is sufficiency; with
-   `Cascade.Choice.Transversal.sufficient_partIssue_iff` it gives `Cascade.Support.Comparisons.settles_iff_separates`.
+4. B010 comparison menus: for `Cascade.Support.Comparisons.Agree`, `Settles`
+   (Support/Comparisons/Menus.lean, §1), `ComparisonMenus.settles_iff_sufficient`: settling is
+   sufficiency; with `Cascade.Choice.Transversal.sufficient_partIssue_iff` it gives
+   `Cascade.Support.Comparisons.settles_iff_separates`.
 -/
 
 namespace Cascade.Choice.Transversal.ExactConverses

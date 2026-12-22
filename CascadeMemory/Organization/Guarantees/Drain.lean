@@ -9,8 +9,8 @@ open Cascade.Inspection.HiddenConditions.SealAndCheckValve (Inside Org Part allP
 /-!
 # The drain model of mf6y7y54: organization decides what part-compliance guarantees (B059)
 
-Definitions are imported unchanged from `Research/B059/Redundant.lean`, a verbatim copy of
-`B3A05.Redundant` (COMMISSIONS/B3-A05/exterior/Redundant.lean at
+Definitions are imported unchanged from `Inspection/HiddenConditions/SealAndCheckValve.lean`, a
+verbatim copy of `B3A05.Redundant` (COMMISSIONS/B3-A05/exterior/Redundant.lean at
 exp:3559da1cc73d3a95e9812e4c0c7be7614f429560): configurations `Inside`, passage laws `passes`,
 organizations `orgOut` / `orgIn`, the whole condition `isolates`, and the local rule `allPartsOK`.
 

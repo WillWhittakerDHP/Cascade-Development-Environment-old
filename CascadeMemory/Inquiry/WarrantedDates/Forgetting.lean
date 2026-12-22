@@ -3,7 +3,7 @@ import CascadeMemory.Inquiry.WarrantedDates.Warranted
 /-!
 # Forgetting a report, expiry of a verdict, interval verdicts
 
-Builds on `Research.B045.WarrantedDates` (`warranted`, `horizons`, `needed`).
+Builds on `CascadeMemory.Inquiry.WarrantedDates.Warranted` (`warranted`, `horizons`, `needed`).
 
 1. **Forgetting criterion.**  `r` (whose withdrawal enlarges `HK` to `HKr`) is never needed
    at a date `t` after any learning `L` consistent with the retained reports exactly when

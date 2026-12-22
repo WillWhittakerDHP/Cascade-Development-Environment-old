@@ -55,6 +55,7 @@ if [ "$WANT" = separate ]; then
   /usr/local/sbin/cascade-backup run || log "WARNING: the backup after the move did not succeed; run it and read the journal"
   log "commissions: now in $CM (the card repository's copy is kept, read-only in practice, as the legacy archive)"
 else
+  [ ! -e "$R/cards-frozen" ] || die "the cards are frozen, so nothing may be replayed onto their repository: lift the freeze first (step 74)"
   pause true "move back to the research repository"
   trap 'pause false "aborted" || true' ERR
   migrate reverse

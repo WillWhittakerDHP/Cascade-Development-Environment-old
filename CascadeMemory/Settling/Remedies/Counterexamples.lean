@@ -53,7 +53,7 @@ theorem unlifted_test_settles :
 /-! ## 2. Singletons are settleable whenever any report suffices
 
 `Cascade.Settling.Remedies.singleton_of_reportSuffices`; `maxSettleableDisjoint_of_coarsest` is accordingly stated
-without the singleton hypothesis (`B050/LeastReport.lean`). -/
+without the singleton hypothesis (`Settling/Remedies/CoarsestReport.lean`). -/
 
 /-! ## 3. One-way destruction: order matters inside a strategy -/
 

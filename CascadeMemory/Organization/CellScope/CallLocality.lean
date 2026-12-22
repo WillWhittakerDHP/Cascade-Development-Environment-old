@@ -9,8 +9,8 @@ in `L.take i`: a law can call only laws of smaller index, and a law nobody calls
 The release's locality theorem `Cascade.Reference.semanticAnswerA_congr` nevertheless asks for
 agreement at the keys of *every* law (`lawKeys I.laws`).  Here:
 
-* `A002.ckeys L φ` — the keys `φ` reads when law calls are followed exactly as `fsemA` follows them
-  (positional lookup, then the prefix `L.take i`);
+* `Cascade.Organization.CellScope.Listing.ckeys L φ` — the keys `φ` reads when law calls are
+  followed exactly as `fsemA` follows them (positional lookup, then the prefix `L.take i`);
 * `Cascade.Organization.CellScope.Listing.fsemA_congrC` / `Cascade.Organization.CellScope.Listing.semanticAnswerA_congrC` — locality with these keys;
 * `Cascade.Organization.CellScope.Listing.ckeys_subset`, `Cascade.Organization.CellScope.Listing.relevantKeysC_subset` — the new key set is contained in the release's;
 * `Cascade.Organization.CellScope.Listing.cellScopeC` — the listing marker computed from the sharpened keys, and its soundness

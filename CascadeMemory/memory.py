@@ -3122,7 +3122,7 @@ def cmd_new(sid, args):
     dump("seed.json", {"cards": {}})
     with open(os.path.join(d, "account.md"), "w", encoding="utf-8") as f:
         f.write(f"# {title}\n\n## The objects {{#objects}}\n\nWhat is this subject about, and which constructions does it use?\n")
-    print(f"created subjects/{sid}/. Next: write the Lean under CascadeMemory/Corpus/, list its modules in subject.json,\n"
+    print(f"created subjects/{sid}/. Next: write the Lean under CascadeMemory/<Area>/, list its modules in subject.json,\n"
           f"`memory.py facts {sid}`, `memory.py seed {sid} --card ID ...`, write account.md, `memory.py build {sid}`.")
 
 
@@ -3334,6 +3334,9 @@ def write_shared(subjects):
             f.write(text)
 
 
+WRITES = ("facts", "build", "seed", "add", "amend", "answer", "review", "dispose", "new")   # and `revision`
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("command", choices=["facts", "build", "check", "verify", "show", "find", "impact", "changes", "seed",
@@ -3374,6 +3377,14 @@ def main():
     ap.add_argument("--dump", metavar="DIR", help="check corpus: read the facts from this dump instead of the record")
     a = ap.parse_intermixed_args()        # options may come before the text of an item (Python 3.12 needs this)
     a.origin, a.grounds, a.partial, a.by = flat(a.origin), flat(a.grounds), flat(a.partial), flat(a.by)
+    if os.path.isfile(os.path.join(HERE, "subjects", "FROZEN.json")) and (a.command in WRITES or a.command == "revision" and a.subject != "status"):
+        sys.exit(f"the subject accounts are frozen (subjects/FROZEN.json, CE-40): `{a.command}` would change them. "
+                 "Mathematics is maintained in the corpus Lean.")
+    if os.path.isfile(os.path.join(HERE, "subjects", "FROZEN.json")) and (a.command == "verify" or a.command == "check" and a.subject != "corpus"):
+        # frozen accounts record the corpus they were frozen with; the Lean goes on without them
+        print("subjects=\nneeds_lean=false" if a.plan else "the subject accounts are frozen: subjects_frozen.py checks that they "
+              "are unchanged, and nothing in them is compared with the Lean as it is now")
+        return
     if a.command == "new":
         return cmd_new(a.subject, a)
     if a.command == "revision":

@@ -21,7 +21,7 @@ they apply verbatim at `X = Set C` (where `≤` is `⊆`) and at `X = Finset C` 
 examples, where `decide` is available).
 
 Reuse: B003's completion lemma (`Cascade.Family.Expansion.Refinement.Confused`, `Cascade.Family.Expansion.Refinement.resolves_pair_iff`,
-`Research/B003/Refinement.lean`), over the adopted `Cascade.Observation.Resolves`.
+`Family/Expansion/ConsequentialRefinement.lean`), over the adopted `Cascade.Observation.Resolves`.
 -/
 
 namespace Cascade.Support.Comparisons

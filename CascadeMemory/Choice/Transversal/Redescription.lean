@@ -1,26 +1,27 @@
 import CascadeMemory.Choice.Transversal.ExactConverses
 
 /-!
-# Choice.Redescription — disturbing tests redescribed so the hitting theorem applies
+# Cascade.Choice.Transversal.Redescription — disturbing tests redescribed so the hitting theorem applies
 
 Research Lean (not adopted), commission B014, participant formalizer-3, against Cascade 1.0.1.
 Built on `Research/Choice/Beyond.lean` (commit a461e85cba39851ac65028620c58889e8637ddd2) and
-`Research/Choice/Transversal.lean` (`Sufficient`, `jointCell`, `Breaks`, `sufficient_iff_hits`,
+`Choice/Transversal/Basic.lean` (`Sufficient`, `jointCell`, `Breaks`, `sufficient_iff_hits`,
 `sufficient_mono`).
 
 1. **Compound tests.** The joint observation `tJ : Set ι → X → P` is itself a test family indexed
    by choices. Sufficiency of `J` for the joint observation is `Sufficient I tJ {J} Γ` (singleton
    menu; `Beyond` states it so), so the ordinary hitting theorem applies with one compound test. `MeetAt tJ J Γ` is exactly: the menus `{J}` and
-   `singles J = {{i} | i ∈ J}` have the same joint cells on `Γ`; and `Beyond.sufficient_compound_iff_hits`
-   is re-derived as an instance of `sufficient_iff_hits` for the menu `singles J`.
-   What is lost: menus of compound tests are not choices of original tests (`compoundMenu_*`).
+   `singles J = {{i} | i ∈ J}` have the same joint cells on `Γ`; and
+   `ExactConverses.sufficient_compound_iff_hits` is re-derived as an instance of
+   `sufficient_iff_hits` for the menu `singles J`. What is lost: menus of compound tests are not
+   choices of original tests (`compoundMenu_*`).
 2. **Histories.** States `S`, readings `r i : S → O`, effects `e i : S → S`. A history `(τ, i)`
    is the non-disturbing test `hist r e (τ, i) s = r i (run e τ s)`. Reading a sequence `σ` in order
    (`readSeq`) has the same cells as reading all histories of its nonempty prefixes (`prefSet σ`),
    so sequence sufficiency is an instance of `sufficient_iff_hits` over histories, and is monotone
-   under prefix extension. The `Beyond.tEx` example is the order `[b, a]`; the order `[a, b]` is
-   sufficient. Under non-disturbing effects, history tests depend only on the last test and every
-   ordered joint observation satisfies `MeetAt`.
+   under prefix extension. The `ExactConverses.tEx` example is the order `[b, a]`; the order
+   `[a, b]` is sufficient. Under non-disturbing effects, history tests depend only on the last test
+   and every ordered joint observation satisfies `MeetAt`.
 -/
 
 namespace Cascade.Choice.Transversal.Redescription
@@ -94,8 +95,8 @@ theorem meetAt_iff_compound_replaceable {tJ : Set ι → X → P} {J : Set ι} {
 
 /-- **1, what is lost.** In the compound family, sufficiency is monotone in the *menu*
 (`sufficient_mono`); but the menu `{{a}, {a, b}}` (perform compound `a` and, separately, compound
-`{a, b}`) is not the original choice `{a, b}`. In `Beyond.tEx`, that menu is sufficient while the
-choice `{a, b}` is not. -/
+`{a, b}`) is not the original choice `{a, b}`. In `ExactConverses.tEx`, that menu is sufficient
+while the choice `{a, b}` is not. -/
 theorem compoundMenu_not_original :
     Sufficient (partIssue (id : Bool → Bool)) tEx {({false} : Set Bool), {false, true}} Set.univ ∧
     ¬ Sufficient (partIssue (id : Bool → Bool)) tEx {{false, true}} Set.univ := by
@@ -292,7 +293,7 @@ theorem meetAt_ordered_iff (ord : Set ι → List ι) (hs : ∀ i, ord {i} = [i]
     simp only [jointCell, Set.mem_setOf_eq, hx, true_and] at e1
     rw [ordered, readSeq_eq_iff, e1, hfirst]
 
-/-! ### The `Beyond.tEx` example as two orders -/
+/-! ### The `ExactConverses.tEx` example as two orders -/
 
 /-- Two tests on `S = Bool`: `a = false` reads the state and leaves it; `b = true` reads `false`
 and resets the state to `false`. -/
@@ -333,8 +334,8 @@ theorem tEx_cells_eq_ba (x y : Bool) :
 
 /-- **2, the example packaged.** The unordered choice `{a, b}` is the set of tests of both orders;
 `[a, b]` is sufficient, `[b, a]` is not; and `tEx` at `{a, b}` has the cells of `[b, a]`. The
-non-monotonicity of `Beyond.disturbing_not_monotone` is the loss of order: `[a]` extends to the
-sufficient `[a, b]` (prefix monotonicity), but `[b, a]` does not extend `[a]`. -/
+non-monotonicity of `ExactConverses.disturbing_not_monotone` is the loss of order: `[a]` extends to
+the sufficient `[a, b]` (prefix monotonicity), but `[b, a]` does not extend `[a]`. -/
 theorem order_lost :
     {i | i ∈ [false, true]} = ({false, true} : Set Bool) ∧
     {i | i ∈ [true, false]} = ({false, true} : Set Bool) ∧

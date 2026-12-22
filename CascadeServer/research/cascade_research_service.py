@@ -10,7 +10,8 @@ memory's own private repository (branch CASCADE_RESEARCH_BRANCH). Git is the aud
 writer that enforces the record format (research/FORMAT.md): kinds, grades, relations, version pinning, what may
 change and what may not. Every write validates the COMPLETE record set before committing, regenerates the views
 under research/views/, commits, and pushes when a remote is configured. A write that would leave the set invalid
-is rolled back and refused.
+is rolled back and refused. While the cards are frozen (freeze(), set by deploy step 74) every card write is refused
+and the repository does not change; reads, atlas editions, commissions and reviews of declarations go on.
 
 Writes are idempotent by request id (journal in requests/). Requests are serialized: one writer.
 
@@ -608,6 +609,11 @@ def remote_sync(push=True):
     """Fetch, put local commits on top of the remote branch (or the base branch, the first time), push."""
     if not REMOTE:
         return {"remote": None, "pushed": False, "why": "no remote configured (records are local to this server)"}
+    if frozen() and not EDITION:                 # a frozen head is never rebased or fast-forwarded: push it as it is
+        p = git("push", "-q", "origin", f"HEAD:refs/heads/{BRANCH}", check=False)
+        res = {"remote": REMOTE, "branch": BRANCH, "pushed": p.returncode == 0, "head": head(), "frozen": True,
+               **({} if p.returncode == 0 else {"why": (p.stderr or "").strip()[-400:]})}
+        note_push(res); return res
     f = git("fetch", "-q", "origin", f"+refs/heads/{BRANCH}:refs/remotes/origin/{BRANCH}", check=False)
     on_remote = f.returncode == 0
     if not on_remote:
@@ -678,6 +684,7 @@ def init_repo():
                    check=False).returncode == 0:
                 git("reset", "-q", "--hard", f"origin/{ref}")
                 print(f"started from origin/{ref}")
+                _start_frozen()
                 break
         else:
             print("remote not reachable yet: starting local-only; `sync` will place the records on the remote later")
@@ -685,6 +692,8 @@ def init_repo():
 
 
 def ensure_skeleton():
+    if frozen():                 # a deploy or a restart leaves a frozen store exactly as it is
+        return
     changed = False
     (REPO / RECS).mkdir(parents=True, exist_ok=True)
     keep = REPO / RECS / ".gitkeep"
@@ -698,6 +707,191 @@ def ensure_skeleton():
         git("add", "-A", "research")
         if git("diff", "--cached", "--quiet", check=False).returncode or head() is None:
             git("commit", "-q", "--allow-empty", "-m", "CascadeResearch: record format and empty record set")
+
+
+# ------------------------------------------------------------------------------------------------ freeze
+# CE-40.3. The cards are frozen by a flag file in the store's root, beside the repository, so the frozen repository
+# itself does not change. deploy/files/cards.state says whether they should be; step 74 converges to it by calling
+# /cards/freeze on the server's own socket (the gateway forwards no such path). The service lock means every card
+# write already running has finished when the freeze is recorded, and every one after it is refused.
+FREEZE = ROOT / "cards-frozen"
+TAG, LIFTED = "cards-frozen-", "cards-lifted-"
+TRYING = ROOT / "cards-frozen.trying"
+CARD_WRITES = {"/create", "/batch", "/relate", "/maintain", "/rekey", "/settle", "/review", "/revise"}
+CORPUS_HOME = ("Cascade's mathematics is maintained in the Lean corpus alone. State a result, a limit with its witness or "
+               "an open question (a constant of type Cascade.Wanted) in a workspace, check it with lean_check and "
+               "publish it with workspace_publish. ")
+FROZEN_ROUTE = {"/review": "Review a declaration with review_declaration. ",
+                "/settle": "A proof settles a mathematical question; a conclusion about the world is recorded with "
+                           "bank_apply(conclusion=…, scope=…, evidence=[request ids of draws]) on the case it was applied to. It is "
+                           "provisional until a completed draw counts for it and a review from another line of work, "
+                           "review_declaration(…, application=ID), stands. "}
+
+
+class Frozen(Bad):
+    code = 409
+
+
+def frozen():
+    """The freeze record, or None while card writes are open. A flag that cannot be read still freezes."""
+    try:
+        text = FREEZE.read_text()
+    except FileNotFoundError:
+        return None
+    except OSError:
+        return {"at": None, "head": None}
+    try:
+        rec = json.loads(text)
+    except ValueError:
+        rec = None
+    return rec if isinstance(rec, dict) else {"at": None, "head": None}
+
+
+def refuse_if_frozen(path, b):
+    """Refuse a card write while the cards are frozen. A retry of a write that finished before the freeze still gets
+    its stored answer: nothing is written. Called under the service lock."""
+    fz = frozen()
+    if not fz:
+        return
+    rid, note = b.get("request_id"), ""
+    preview = path in ("/batch", "/rekey") and b.get("dry_run", True) is not False
+    if not preview and isinstance(rid, str) and REQ_RE.fullmatch(rid):
+        rf = REQ / f"{rid}.json"
+        stage = json.loads(rf.read_text()).get("stage") if rf.is_file() else None
+        if stage == "complete" or (path == "/batch" and (REPO / f"research/batches/{rid}.json").is_file()):
+            return
+        if stage == "accepted":
+            note = (" An earlier call with this request_id was accepted before the freeze and never finished: "
+                    "research_search or research_log shows whether its card was written.")
+    raise Frozen(f"the cards are frozen (since {fz.get('at') or 'an unreadable record'}, at {str(fz.get('head'))[:12]}): "
+                 "nothing was written. " + CORPUS_HOME + FROZEN_ROUTE.get(path, "") +
+                 "Thinking worth keeping that you cannot state goes in your return (return_file). "
+                 "The cards stay readable." + note)
+
+
+def _unlifted():
+    """{tag: commit} of the freezes the private repository records and nobody has lifted, by its own mark or by this
+    store's records: of a freeze it lifted, or of one it began and never finished (TRYING), after which writes went on."""
+    p = git("ls-remote", "--tags", "origin", f"{TAG}*", f"{LIFTED}*", check=False)
+    if p.returncode:
+        raise Bad(f"the private repository could not be asked for its freezes ({(p.stderr or '').strip()[-300:]}); "
+                  "nothing was frozen")
+    refs = {ref[len("refs/tags/"):]: sha for sha, ref in (x.split("\t") for x in p.stdout.splitlines())}
+    here = set()
+    for f in [*ROOT.glob("cards-frozen.lifted.*"), TRYING]:
+        try:
+            here.add(json.loads(f.read_text()).get("head"))
+        except (OSError, ValueError, AttributeError):
+            pass
+    return {t: c for t in refs if t.startswith(TAG) and not t.endswith("^{}") and LIFTED + t[len(TAG):] not in refs
+            and (c := refs.get(t + "^{}", refs[t])) not in here}
+
+
+def _mark_lifted(commit):
+    """Say on the private repository that the freeze of this commit ended, so that another clone knows. "" or why not."""
+    up = LIFTED + commit[:12]
+    git("tag", "-f", up, commit, check=False)
+    p = git("push", "-q", "-f", "origin", f"refs/tags/{up}", check=False)
+    return "" if p.returncode == 0 else f"{up} could not be pushed: {(p.stderr or '').strip()[-200:]}"
+
+
+def _start_frozen():
+    """A store cloned afresh from a frozen private repository starts frozen, before anything can be committed to it.
+    Its own record, from the backup, replaces this one."""
+    try:
+        tags = _unlifted()
+    except Bad as e:
+        print(e); return
+    tag = next((t for t, c in tags.items() if c == head()), None)
+    if tag:
+        atomic(FREEZE, json.dumps({"at": now(), "head": head(), "tag": None if EDITION else tag,
+                                   "by": "a clone of the frozen repository"}, indent=1) + "\n")
+        print(f"the private repository is frozen at {tag}: this store starts frozen")
+    elif tags:
+        print(f"WARNING: the private repository holds {', '.join(sorted(tags))}, never lifted, and this is not that head")
+
+
+def _freeze_tag(at):
+    """The annotated tag naming the head, made once per head, and on the private repository when there is one."""
+    tag = TAG + head()[:12]
+    if REMOTE:                                   # a store cloned afresh takes the tag that is there, never a second one
+        git("fetch", "-q", "origin", f"refs/tags/{tag}:refs/tags/{tag}", check=False)
+    if git("rev-parse", "-q", "--verify", f"refs/tags/{tag}", check=False).returncode:
+        git("-c", "user.name=CascadeResearch", "-c", "user.email=cascade-research@users.noreply.github.com",
+            "tag", "-a", tag, "-m", f"The cards as frozen {at} (CE-40.3)", "HEAD")
+    if git("rev-parse", f"{tag}^{{commit}}").stdout.strip() != head():
+        raise Bad(f"tag {tag} names another commit; nothing was frozen")
+    if REMOTE:
+        up = LIFTED + head()[:12]                # the same head frozen again is no longer a lifted one
+        if git("ls-remote", "--tags", "origin", up, check=False).stdout:
+            p = git("push", "-q", "origin", f":refs/tags/{up}", check=False)
+            if p.returncode:
+                raise Bad(f"the mark {up} could not be taken away: {(p.stderr or '').strip()[-300:]}")
+        git("tag", "-d", up, check=False)
+        p = git("push", "-q", "origin", f"refs/tags/{tag}", check=False)
+        if p.returncode:
+            raise Bad(f"tag {tag} could not be pushed: {(p.stderr or '').strip()[-300:]}")
+    return tag
+
+
+def freeze(b):
+    """Freeze the cards at this head, or lift the freeze (deploy step 74 only). Both may be repeated. Freezing first
+    puts the head on the private repository and tags it there; if either fails nothing is frozen. Lifting changes
+    nothing in the store: writes go on from the frozen head. A working edition keeps its commissions in its own card
+    repository, so its head may move on and it gets no tag."""
+    who = principal(b)
+    if not who.startswith("cutover:"):
+        raise Bad("only deploy step 74 freezes the cards or lifts the freeze")
+    fz = frozen()
+    if b.get("on") is True:
+        if fz and fz.get("head"):
+            if not EDITION and head() != fz["head"]:
+                raise Bad(f"the cards were frozen at {fz['head'][:12]} and the store is now at {str(head())[:12]}: something "
+                          "moved a frozen store. Restore the frozen head (RECOVERY.md, Frozen cards) before going on")
+            if not EDITION:
+                _freeze_tag(fz["at"])
+            return {"frozen": fz, "already": True, "head": head()}
+        if not CROOT and not EDITION:
+            raise Bad("commissions still live in the card repository: move them first (deploy step 72)")
+        if git("status", "--porcelain", "--", "research").stdout:
+            raise Bad("the card repository has uncommitted changes; nothing was frozen")
+        errs = validate_all()
+        if errs:
+            raise Bad("the record set is invalid; nothing was frozen: " + "; ".join(errs[:5]))
+        at, tag = now(), None
+        if REMOTE and not EDITION:               # before any sync: a store that is not the frozen one must not move it
+            other = {t: c for t, c in _unlifted().items() if c != head()}
+            if other:
+                raise Bad(f"the private repository holds {', '.join(sorted(other))}, a freeze nobody lifted, and this store is "
+                          f"at {str(head())[:12]}, not there. Nothing was synchronized or frozen: restore the frozen store "
+                          "first (RECOVERY.md, Frozen cards)")
+            try:                                 # a freeze begun here that died after its tag: writes went on, so it ended
+                tried = json.loads(TRYING.read_text()).get("head")
+            except (OSError, ValueError, AttributeError):
+                tried = None
+            if tried and tried != head() and (why := _mark_lifted(tried)):
+                raise Bad(f"an earlier freeze that did not finish could not be closed ({why}); nothing was frozen")
+        if REMOTE:
+            res = remote_sync()
+            if not res.get("pushed"):
+                raise Bad(f"the head is not on the private repository ({res.get('why')}); nothing was frozen")
+        if not EDITION:
+            atomic(TRYING, json.dumps({"at": at, "head": head()}) + "\n")
+            tag = _freeze_tag(at)
+        fz = {"at": at, "head": head(), "tag": tag, "by": who, "corpus": b.get("corpus"), "reason": b.get("reason")}
+        atomic(FREEZE, json.dumps(fz, indent=1) + "\n")
+        TRYING.unlink(missing_ok=True)
+        return {"frozen": fz, "already": False, "head": head()}
+    if b.get("on") is False:
+        if not FREEZE.exists():
+            return {"frozen": None, "lifted": None, "head": head()}
+        FREEZE.rename(ROOT / f"cards-frozen.lifted.{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}")
+        out = {"frozen": None, "lifted": fz, "head": head(), "head_unchanged": head() == fz.get("head")}
+        if REMOTE and fz.get("tag"):             # so that another clone knows this freeze ended
+            if why := _mark_lifted(fz["head"]):
+                out["warning"] = f"{why}. A store cloned from the private repository would start frozen until it is"
+        return out
+    raise Bad("on: true or false")
 
 
 # ------------------------------------------------------------------------------------------------ views
@@ -2213,7 +2407,7 @@ def status():
     if REMOTE and git("rev-parse", "--verify", "-q", f"origin/{BRANCH}", check=False).returncode == 0:
         ahead = int(git("rev-list", "--count", f"origin/{BRANCH}..HEAD").stdout.strip() or 0)
     return {"service": "cascade-research", "service_sha256": SERVICE_SHA256, "edition": EDITION, "head": head(), "branch": BRANCH, "remote": REMOTE or None,
-            "revision": revision_identity(),
+            "revision": revision_identity(), "cards_frozen": frozen(),
             "commissions": {"store": "separate" if CROOT else "embedded", "paused": PAUSE.exists(),
                             "head": cgit("rev-parse", "HEAD", check=False).stdout.strip() or None,
                             "archive": (_archive() or {}).get("card_head"),
@@ -2224,7 +2418,8 @@ def status():
 
 
 def schema():
-    return {"format": "research/FORMAT.md in the record repository", "kinds": KINDS,
+    return {**({"frozen": "Every card write is refused. " + CORPUS_HOME} if frozen() else {}),
+            "format": "research/FORMAT.md in the record repository", "kinds": KINDS,
             "graded_kinds": sorted(GRADED), "stateful_kinds": sorted(STATEFUL), "grades": GRADES,
             "states": STATES, "relations": RELATIONS,
             "preserved": list(PRESERVED) + ["body (title and claim)"],
@@ -2337,7 +2532,7 @@ def commit(paths_changed, op, rid, title, reason, who, push=True, bound=None):
     bound: the commission binding (bind()); recorded as commit trailers, so git log shows who wrote what under which
     commission."""
     recs, perr = load_all()
-    errs = validate_all(recs, perr)
+    errs = ["the cards are frozen"] if frozen() else validate_all(recs, perr)   # the routes refuse before this
     if errs:
         git("checkout", "-q", "--", RECS, check=False)
         git("clean", "-q", "-fd", "--", RECS, check=False)
@@ -3415,6 +3610,7 @@ def review(b):
 # A first reading is a reader's own account of what a statement says, given before any comment, gloss, claim or earlier
 # judgment is shown. It is opened, recorded once, and only then is the rest disclosed.
 DECL_REVIEWS = "declaration-reviews"
+APPLICATION_RE = re.compile(r"^app-[0-9a-f]{16}$")
 READINGS = "first-readings"
 DECL_RE = re.compile(r"^\S{1,400}$")
 DIGEST_RE = re.compile(r"^[0-9a-f]{16,64}$")
@@ -3544,6 +3740,9 @@ def decl_review(b):
     text = _text(b, "text", 20000)
     scope = _text(b, "scope", 2000, required=(verdict == "narrowed"))
     claim = _text(b, "claim", 8000, required=False)
+    app = b.get("application")
+    if app is not None and not (isinstance(app, str) and APPLICATION_RE.match(app)):
+        raise Bad("application: the id of an application in the case bank (app-…)")
     rows = b.get("declarations")
     if not isinstance(rows, list) or not 1 <= len(rows) <= 40:
         raise Bad("declarations: 1 to 40")
@@ -3563,6 +3762,8 @@ def decl_review(b):
                 raise Bad(f"answers: review {x} is not one this commission can see")
             if x not in have:
                 raise Bad(f"answers: there is no review {x}")
+            if have[x].get("application") != app:
+                raise Bad(f"answers: review {x} is not about " + (f"application {app}" if app else "a declaration alone"))
             if have[x]["commission"] == bound["commission"] and have[x]["participant_id"] == bound["participant_id"]:
                 continue
             if not {d["name"] for d in have[x]["declarations"]} & {d["name"] for d in decls} and \
@@ -3572,22 +3773,23 @@ def decl_review(b):
         name = f"{n:05d}-{bound['commission']}-{bound['participant_id']}"
         readings = [r["id"] for r in _store(READINGS) if r["commission"] == bound["commission"] and r.get("recorded_at")
                     and r["participant_id"] == bound["participant_id"] and r["declaration"] in {d["name"] for d in decls}]
-        meta = {"declarations": decls, "verdict": verdict, "scope": scope, "commission": bound["commission"],
+        meta = {"declarations": decls, "application": app, "verdict": verdict, "scope": scope, "commission": bound["commission"],
                 "participant_id": bound["participant_id"], "line": bound.get("line"), "filed_at": now(), "filed_by": who,
                 "claim": claim, "claim_source": _text(b, "claim_source", 400, required=False), "answers": answers,
                 "first_readings": readings, "revision": b.get("revision"), "foundation_build": b.get("foundation_build"),
                 **({"older_scope": True} if b.get("older_scope") else {})}
-        return {"review_id": name, "verdict": verdict, "declarations": decls,
+        return {"review_id": name, "verdict": verdict, "declarations": decls, **({"application": app} if app else {}),
                 **_write_evidence(DECL_REVIEWS, name, {k: v for k, v in meta.items() if v not in (None, [])}, text,
-                                  "decl_review", f"{verdict}: {decls[0]['name']}"[:120], bound["commission"], who)}
+                                  "decl_review", f"{verdict}: {app or decls[0]['name']}"[:120], bound["commission"], who)}
     return idempotent("decl_review", b, do)
 
 
 def decl_reviews(b):
     """Every review that names one of `names`, or judged one of the statements with a closure in `closures` under
-    another name; with who answered it. Recorded first readings of them too."""
+    another name; with who answered it. Recorded first readings of them too. A review of an application judges what
+    was concluded from a case, not the declaration, and the bank decides who may see that: it is not listed here."""
     names, closures = set(b.get("names") or ()), set(b.get("closures") or ())
-    rows = _evidence_for(b.get("viewer"), _store(DECL_REVIEWS), "filed_at")
+    rows = [r for r in _evidence_for(b.get("viewer"), _store(DECL_REVIEWS), "filed_at") if not r.get("application")]
     answered = {}
     for r in rows:
         for x in r.get("answers") or ():
@@ -3599,6 +3801,25 @@ def decl_reviews(b):
     return {"reviews": out, "first_readings": seen}
 
 
+def application_reviews(b):
+    """For each application {id, commission} the bank has just shown the caller: its commission's line of work, and
+    the reviews naming it, each marked independent or not. Independence runs both ways along a line: a commission
+    that continues the applying one is no more outside it than one it continues."""
+    apps = b.get("applications")
+    if not isinstance(apps, list) or len(apps) > 100 or not all(
+            isinstance(a, dict) and isinstance(a.get("id"), str) and isinstance(a.get("commission"), str) for a in apps):
+        raise Bad("applications: up to 100 of {id, commission}")
+    rows = [r for r in _evidence_for(b.get("viewer"), _store(DECL_REVIEWS), "filed_at") if r.get("application")]
+    out = {}
+    for a in apps:
+        cid = _cid(a)[0]
+        line, mine = chain(cid), [r for r in rows if r["application"] == a["id"]]
+        own = set(line) | {r["commission"] for r in mine if cid in chain(r["commission"])}
+        ids = {r["id"] for r in independent_of(mine, own)}
+        out[a["id"]] = {"line": line, "reviews": [dict(r, independent=r["id"] in ids) for r in mine]}
+    return {"applications": out}
+
+
 def decl_cites():
     """The names reviews and recorded first readings stand on: names alone, for the integration check."""
     out = {d["name"] for r in _store(DECL_REVIEWS) for d in r["declarations"]}
@@ -3607,6 +3828,11 @@ def decl_cites():
 
 
 CLAIM_TYPES = ("formal", "interpretive", "both")
+
+
+def independent_of(reviews, own):
+    """The reviews that come from outside one line of work: the only ones that count as independent examination."""
+    return [r for r in reviews if r.get("commission") not in own]
 
 
 def resolution(rid, fm, body, b, bound, conclusion=False):
@@ -3635,7 +3861,7 @@ def resolution(rid, fm, body, b, bound, conclusion=False):
     origin = creator_commission(rid)
     own = set(line) | ({origin} if origin else set())
     at_rev = [r for r in reviews_of(rid) if r.get("revision") == rev]
-    independent = [r for r in at_rev if r.get("commission") not in own]
+    independent = independent_of(at_rev, own)
     fails = [r["review_id"] for r in independent if r.get("verdict") == "fails"]
     good = [r for r in independent if r.get("verdict") in ("stands", "narrowed")]
     if conclusion:
@@ -3720,30 +3946,29 @@ PART_RE = re.compile(r"^(?:lead|[a-z][a-z-]{1,30}-\d{1,3})$")
 # Phase C (engineering tests of the C route), numbered apart so trials never take a live C number.
 PHASE_SKILL = {"A": "phase-a-investigator", "B": "phase-b-synthesizer", "C": "phase-c-consolidator", "E": None}
 COM_STATES = ("open", "stopped", "closed")
-CARDS_ONLY_PHASES = ("A", "B", "C")    # mathematical commissions: no lead handoff, no lead return
-CARDS_NOTE = ("Phase A and B keep their mathematics in the current cards. Start from the question in the brief: "
-              "research_on for its concepts; research_search(origin_commission=<id>) finds the current cards first "
-              "written under a commission. Specialist returns are listed for the lead to examine and use.")
-NO_LEAD_NARRATIVE = ("Phase A and B commissions keep no lead handoff or lead report: put findings, arguments, "
-                     "qualifications, objections and open questions in the relevant cards (research_record, "
-                     "research_revise, research_relate). At the end the lead may list, in its final message, the "
-                     "cards it created, compressed, revised or touched. A question or opening worth keeping that the "
-                     "lead can no longer put in a card goes to the archivist as an openings return "
-                     "(report_request_id openings-…); nothing else is filed.")
-# A lead's openings return (Phase A and B): questions, extensions, conjectures and limitations the lead could not
-# itself put into cards, addressed to the archivist. commission_status lists it for its own commission (its lead and its
-# archivist), marked for preservation, and never in a successor's view of its predecessor; PRESERVE turns it into cards,
-# and it counts as outstanding until a pass covers it. (Listed by default: archivists dispatched from sessions that
-# started before 9 Dec could not see a new parameter, and every PRESERVE pass of openings missed them.) It is not a report: the harm of a handoff was that successors read it.
+CORPUS_PHASES = ("A", "B", "C")    # mathematical commissions: no lead handoff, no lead return
+CORPUS_NOTE = ("Phase A, B and C keep their mathematics in the corpus Lean. Start from the question in the brief: landscape "
+               "shows the developments, development(name) opens one and search_theorems finds statements. The commission's "
+               "own changes are in its workspaces (workspace_list(commission=<id>)). Specialist returns are listed for "
+               "the lead to examine and use.")
+NO_LEAD_NARRATIVE = ("Phase A, B and C commissions keep no lead handoff or lead report: what is established or precisely "
+                     "stated goes into the commission's corpus revision, as Lean at its home. At the end the lead may "
+                     "name, in its final message, the declarations it placed or changed. Thinking worth keeping that "
+                     "cannot be stated yet goes to the archivist as an openings return (report_request_id openings-…); "
+                     "nothing else is filed.")
+# A lead's openings return (Phase A, B and C): questions, extensions, conjectures and limitations the lead could not
+# state in Lean, addressed to the archivist. commission_status lists it for its own commission (its lead and its
+# archivist), marked for preservation, and never in a successor's view of its predecessor; it counts as outstanding
+# until a pass covers it. It is not a report: the harm of a handoff was that successors read it.
 OPENINGS_PREFIX = "openings-"
 # Returns filed from this time on count as outstanding preservation even in a commission that never stopped; earlier
 # ones are history, for the recovery program rather than for every successor's startup note.
 UNCOVERED_SINCE = "2026-12-09T23:00:00Z"
 
 
-def cards_only(c):
-    """A Phase A or B mathematical commission (A001, B001, historical B3-A14): its record is the cards."""
-    return (c or {}).get("phase") in CARDS_ONLY_PHASES
+def in_corpus(c):
+    """A mathematical commission (A001, B001, C001, historical B3-A14): its record is the corpus."""
+    return (c or {}).get("phase") in CORPUS_PHASES
 
 
 def _lead_return(part):
@@ -3833,7 +4058,7 @@ def _writable(c, op):
     if c["state"] == "closed":
         raise Bad(f"commission {c['id']} is closed; nothing more can be written to it")
     if c["state"] == "stopped" and op not in ("handoff", "return", "participant:archivist"):
-        what = ("specialists' returns, the lead's openings return" if cards_only(c) else "the handoff, filed returns")
+        what = ("specialists' returns, the lead's openings return" if in_corpus(c) else "the handoff, filed returns")
         raise Bad(f"commission {c['id']} is stopped ({c.get('stopped_reason', '')[:200]}): only {what} "
                   "and an archivist for preservation may be written; start the continuing commission "
                   "for anything else")
@@ -3902,11 +4127,11 @@ def bind(b, op):
         role = participant["role"]
     if c["state"] == "closed":
         raise Bad(f"commission {cid} is closed; nothing more can be written under it")
-    if op == "handoff" and cards_only(c):
+    if op == "handoff" and in_corpus(c):
         raise Bad(f"commission {cid} is Phase {c['phase']}: no handoff. " + NO_LEAD_NARRATIVE)
     if c["state"] == "stopped" and part == "lead" and op not in LEAD_AFTER_STOP:
         may = ("file the returns of specialists already running, and its own openings return (openings-…)"
-               if cards_only(c)
+               if in_corpus(c)
                else "post the handoff and file returns")
         raise Bad(f"commission {cid} is stopped ({c.get('stopped_reason', '')[:200]}): its lead may only {may}; "
                   "running specialists finish and file theirs; anything new belongs to the continuing commission")
@@ -4045,7 +4270,7 @@ def handoff_post(b):
     def run():
         _paused()
         c = _cload(cid)
-        if cards_only(c):
+        if in_corpus(c):
             raise Bad(f"commission {cid} is Phase {c['phase']}: no handoff. " + NO_LEAD_NARRATIVE)
         _writable(c, "handoff"); part = _participant(c, b)
         hdr = f"<!-- handoff for {cid}, posted {now()} by {part} ({who}); earlier versions: git history -->\n"
@@ -4177,7 +4402,7 @@ def return_file(b):
     def run():
         _paused()
         c = _cload(cid); _writable(c, "return"); part = _participant(c, b)
-        if cards_only(c) and _lead_return(part) and not _openings(part, rq):
+        if in_corpus(c) and _lead_return(part) and not _openings(part, rq):
             raise Bad(f"commission {cid} is Phase {c['phase']}: return_file is for specialists' reports, filed "
                       "under their issued ids, and for the lead's openings for the archivist (report_request_id "
                       f"{OPENINGS_PREFIX}…), not a report from the lead. " + NO_LEAD_NARRATIVE)
@@ -4288,7 +4513,7 @@ def preservation_state(cid, full=False):
         # engineering reports, kept with the commission and in the PRs and issues they name.
         return {"commission": cid, "state": c["state"], "passes": 0, "interrupted_passes": 0, "outstanding": [],
                 "not_applicable": "engineering commission: no preservation of mathematics is owed"}
-    narrative_free = cards_only(c)
+    narrative_free = in_corpus(c)
     rets = []
     for f in _returns(cid):
         fm, body = parse(f.read_text(), f.name)
@@ -4389,7 +4614,7 @@ def preservation_covers(b):
     missing = [x for x in ids if x not in have]
     if missing:
         raise Bad("no such return in this commission: " + _few(missing))
-    handoff = None if cards_only(c) else _handoff_ids(cid)
+    handoff = None if in_corpus(c) else _handoff_ids(cid)
     hid = (handoff[0][:12] if handoff else "none") if ex.get("handoff") else "none"
     if ex.get("handoff") and not handoff:
         raise Bad("examined.handoff: this commission has no handoff")
@@ -4426,11 +4651,11 @@ def preservation_outstanding():
 
 def commission_status(b):
     """The commission, its brief, its filed returns (unread first) and, for a continuation, its predecessor's.
-    Phase A and B (cards_only): no handoff and no lead returns are presented, its own or a predecessor's; the brief
-    gives the question and the cards hold the mathematics. Other commissions keep the handoff and every return."""
+    Phase A, B and C (in_corpus): no handoff and no lead returns are presented, its own or a predecessor's; the brief
+    gives the question and the corpus holds the mathematics. Other commissions keep the handoff and every return."""
     cid, _ = _cid(b)
     c = _cload(cid)
-    return _status(cid, c, b.get("include_text") is True, narrative_free=cards_only(c), include_openings=True)
+    return _status(cid, c, b.get("include_text") is True, narrative_free=in_corpus(c), include_openings=True)
 
 
 _LEGACY = {"mtime": None, "data": {}}
@@ -4493,7 +4718,7 @@ def _status(cid, c, include_text, narrative_free, include_openings=False):
            "continued_by": sorted(x.parent.name for x in (CREPO / COMS).glob("*/commission.yaml")
                                   if (yaml.safe_load(x.read_text()) or {}).get("continues") == cid)}
     if narrative_free:
-        out["cards"] = CARDS_NOTE
+        out["corpus"] = CORPUS_NOTE
         if any(r.get("openings") for r in rets):
             out["openings_note"] = ("the lead's openings returns are listed for preservation: material for the "
                                     "cards, reconciled with what the cards now hold; not a brief for a successor")
@@ -4505,7 +4730,7 @@ def _status(cid, c, include_text, narrative_free, include_openings=False):
         pass
     if c.get("continues"):
         pc = _cload(c["continues"])
-        prev = _status(c["continues"], pc, include_text, narrative_free=narrative_free or cards_only(pc))
+        prev = _status(c["continues"], pc, include_text, narrative_free=narrative_free or in_corpus(pc))
         out["predecessor"] = {"commission": c["continues"],
                               "note": "background from the commission this continues; its brief was addressed to its "
                                       "own lead, not to you"
@@ -6577,7 +6802,7 @@ def predecessor_notice(cid):
         pc, reads = _cload(p), _reads(p)
     except Exception:  # noqa: BLE001 — a notice never fails the call it rides on
         return None
-    narrative_free = cards_only(pc)
+    narrative_free = in_corpus(pc)
     out = []
     for f in _returns(p):
         mm = re.match(r"^\d{3}-((?:lead|[a-z][a-z-]{1,30}-\d{1,3}))-", f.stem)
@@ -6694,7 +6919,9 @@ class Handler(BaseHTTPRequestHandler):
                                                                        record=b.get("id"))}),
             "/validate": lambda: validate(b), "/create": lambda: create(b), "/batch": lambda: create_batch(b), "/relate": lambda: relate(b),
             "/maintain": lambda: maintain(b), "/rekey": lambda: rekey(b), "/settle": lambda: settle(b), "/review": lambda: review(b),
-            "/sync": lambda: remote_sync(push=b.get("push", True)), "/status": status, "/schema": schema,
+            "/sync": lambda: remote_sync(push=b.get("push", True)), "/status": status,
+            "/schema": schema,
+            "/cards/freeze": lambda: freeze(b),
             "/commission/open": lambda: commission_open(b), "/commission/status": lambda: commission_status(b),
             "/commission/participant": lambda: participant_issue(b), "/commission/handoff": lambda: handoff_post(b),
             "/commission/return": lambda: return_file(b), "/commission/mark": lambda: return_mark(b),
@@ -6711,12 +6938,15 @@ class Handler(BaseHTTPRequestHandler):
                                                                               "head": head()},
             "/reuse": lambda: reuse(b),
             "/decl/review": lambda: decl_review(b), "/decl/reviews": lambda: decl_reviews(b), "/decl/cites": decl_cites,
+            "/decl/application-reviews": lambda: application_reviews(b),
             "/decl/reading/open": lambda: reading_open(b), "/decl/reading/record": lambda: reading_record(b),
             "/decl/reading/state": lambda: reading_state(b),
             "/history/search": lambda: history_search(b),
             "/commission/list": lambda: commission_list(b)}
         if self.path in routes:
             fn = routes[self.path]
+            if self.path in CARD_WRITES:
+                fn = (lambda f: lambda: (refuse_if_frozen(self.path, b), f())[1])(fn)       # under the service lock
             if former:
                 fn = (lambda f: lambda: dict(f(), resolved_from={
                     "former_id": former, "id": b["id"],
@@ -6726,9 +6956,6 @@ class Handler(BaseHTTPRequestHandler):
                 fn = (lambda f, s: lambda: _with_predecessor_notice(f(), s))(fn, succ)
             return self.handle_one(fn)
         self.reply(404, {"ok": False, "error": "not found"})
-
-
-CARD_WRITES = {"/create", "/batch", "/relate", "/maintain", "/rekey", "/settle", "/review", "/revise"}
 
 
 class Server(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
@@ -6744,6 +6971,8 @@ def main():
         br = sys.argv[2] if len(sys.argv) > 2 else ""
         if not re.fullmatch(r"pilot/[a-z0-9-]{1,40}", br):
             print("usage: merge pilot/<name>"); sys.exit(2)
+        if frozen():
+            print("the cards are frozen: nothing is merged into them"); sys.exit(1)
         print(json.dumps(remote_sync(push=True)))
         if git("fetch", "-q", "origin", f"+refs/heads/{br}:refs/remotes/origin/{br}", check=False).returncode:
             print(f"no branch {br} on the remote"); sys.exit(1)

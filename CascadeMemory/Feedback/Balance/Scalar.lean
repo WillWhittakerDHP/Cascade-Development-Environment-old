@@ -21,9 +21,9 @@ excerpt: the header options, `SlopeAgg` and `Fibre`), and the `Contraction`, `Ze
 * `Contraction.*` (x527arm2): with `p` of lower slope `m > 0`, `t` `Λ`-Lipschitz, `h ≥ 0`, `Λ h < m`,
   `Φ s = p⁻¹ (t (u - h s))` is a `Λ h / m`-contraction whose fixed points are exactly the balances,
   and `|Φ^[n] s₀ - s*| ≤ (Λ h / m)^n |s₀ - s*|` at a balance `s*`.  That there is exactly one balance
-  is `Cascade.Form.Splits.Closure.Counterexamples.small_gain_nonlinear_pool` (`COMMISSIONS/B3-A08/organized/CriticProbe.lean`), which
-  needs no sign condition on `Λ`; the Banach proof this file had of the same conclusion under
-  `0 ≤ Λ` was a special case of it.
+  is `Cascade.Form.Splits.Closure.Counterexamples.small_gain_nonlinear_pool`
+  (`Form/Splits/Closure/Counterexamples.lean`), which needs no sign condition on `Λ`; the Banach
+  proof this file had of the same conclusion under `0 ≤ Λ` was a special case of it.
 * `ZeroMargin.*`, `NegMargin.*` (hdrgc9p4): `p s = s + s³` (lower slope 1), `t y = -y`, `h = 1`: a unique
   balance at every drive, but the response is not bounded by any `L |u|` near `0`; `p s = s`, `t y = -2y`:
   unique balance `s = 2u`.
@@ -57,14 +57,8 @@ theorem abs_le (h : SlopeAgg F m) (s t : ℝ) : m * |s - t| ≤ |F s - F t| := b
 
 end Cascade.Feedback.Balance.SlopeAgg
 
-namespace RR18.FeedbackBalance
-
-noncomputable section
-
 /-! ## The drive-fibre criterion (snsqw6x9) -/
 
-end
-end RR18.FeedbackBalance
 namespace Cascade.Feedback.Balance.Scalar.Fibre
 noncomputable section
 
@@ -144,13 +138,9 @@ theorem existsUnique_iff_bijective :
 
 end
 end Cascade.Feedback.Balance.Scalar.Fibre
-namespace RR18.FeedbackBalance
-noncomputable section
 
 /-! ## Two-sided small gain: a convergent iteration (x527arm2) -/
 
-end
-end RR18.FeedbackBalance
 namespace Cascade.Feedback.Balance.Scalar.Contraction
 noncomputable section
 
@@ -218,13 +208,9 @@ theorem iterate_rate (hS : SlopeAgg p m) (hL : ∀ x y, |t x - t y| ≤ Λ * |x 
 
 end
 end Cascade.Feedback.Balance.Scalar.Contraction
-namespace RR18.FeedbackBalance
-noncomputable section
 
 /-! ## Unique balances on and beyond the slope boundary (hdrgc9p4) -/
 
-end
-end RR18.FeedbackBalance
 namespace Cascade.Feedback.Balance.Scalar.Examples.ZeroMargin
 noncomputable section
 
@@ -299,11 +285,7 @@ theorem not_lipschitz_at_zero :
 
 end
 end Cascade.Feedback.Balance.Scalar.Examples.ZeroMargin
-namespace RR18.FeedbackBalance
-noncomputable section
 
-end
-end RR18.FeedbackBalance
 namespace Cascade.Feedback.Balance.Scalar.Examples.NegativeMargin
 noncomputable section
 
@@ -323,13 +305,9 @@ theorem lipschitz (u u' s s' : ℝ) (hs : s = -2 * (u - 1 * s)) (hs' : s' = -2 *
 
 end
 end Cascade.Feedback.Balance.Scalar.Examples.NegativeMargin
-namespace RR18.FeedbackBalance
-noncomputable section
 
 /-! ## One balance, opposite evolution laws (y4wak78q) -/
 
-end
-end RR18.FeedbackBalance
 namespace Cascade.Feedback.Balance.Scalar.Evolution
 noncomputable section
 
@@ -412,9 +390,3 @@ theorem relax_unique (u : ℝ) (s : ℝ → ℝ) (hs : ∀ τ, HasDerivAt s (2 *
 
 end
 end Cascade.Feedback.Balance.Scalar.Evolution
-namespace RR18.FeedbackBalance
-noncomputable section
-
-end
-
-end RR18.FeedbackBalance

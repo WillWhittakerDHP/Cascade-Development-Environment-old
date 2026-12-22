@@ -14,8 +14,8 @@ Nothing here is adopted.  Builds on `Research/B048/OrderedCuts.lean` (lab/formal
   (`CrossReturn`).
 * `joint_return_of_one_shared`: with exactly one shared occurrence, part-wise returns always give
   a possible joint return.
-* `Witness2.two_shared_no_joint_return`: with two shared occurrences, each part can return while
-  no realizing word has a joint return.
+* `Examples.SharedOccurrences.two_shared_no_joint_return`: with two shared occurrences, each part
+  can return while no realizing word has a joint return.
 -/
 
 set_option autoImplicit false

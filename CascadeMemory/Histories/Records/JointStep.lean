@@ -7,9 +7,9 @@ open Cascade.Histories.Records (D D' P R adm typeOf StepDet stepDet_finite_iff_m
 /-!
 # B027 · critic-1: when the joint-satisfiability record survives a physical step
 
-Definitions `D`, `D'`, `typeOf` are those of `Research/B027/HistoryRecords.lean` (namespace
-`B027.HistoryRecords`); the step condition is `Cascade.Histories.Records.StepDet` of
-`Research/B027/HistoryRecords2.lean`, which this file first stated on its own.
+Definitions `D`, `D'`, `typeOf` are those of `Histories/Records/Retention.lean` (namespace
+`Cascade.Histories.Records`); the step condition is `Cascade.Histories.Records.StepDet` of
+`Histories/Records/StepDetermination.lean`, which this file first stated on its own.
 
 * The critic's exact step condition (finite `Ψ`): equal old records give equal new records **iff**
   the set of next readings is monotone in the `Ψ`-type among histories of equal reading.  It is now
@@ -19,8 +19,10 @@ Definitions `D`, `D'`, `typeOf` are those of `Research/B027/HistoryRecords.lean`
   necessity through the families `{h, h'}` and `{h'}` is the proof of `stepDet_finite_iff_monotone`.
 * `mono_of_lumpable`: the candidate's reading-level lumpability (`∃ T, Next z ↔ T (w z)`) is the
   special case in which the type is ignored; its "richness" hypothesis is what forces that.
-* `InfEx.mono_not_sufficient`: for infinite `Ψ` monotonicity is not sufficient (compactness); a
-  second witness beside `Cascade.Histories.Records.Examples.InfiniteTypeChain.monotone_not_enough`, with two next readings.
+* `Examples.InfiniteTypes.mono_not_sufficient`: for infinite `Ψ` monotonicity is not sufficient
+  (compactness); a second witness beside
+  `Cascade.Histories.Records.Examples.InfiniteTypeChain.monotone_not_enough`, with two next
+  readings.
 * `MarkovEx`: setup-A exactness depends on the attribution domain: on the family of "full"
   attributions `lawful ∩ before A` the reading is exact for a ground that is *not* constant on a
   predecessor set.

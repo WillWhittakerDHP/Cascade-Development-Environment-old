@@ -1,16 +1,12 @@
-name: Mathematical memory (maintained subjects)
-# Three jobs.  `memory` is cheap and runs on every change under CascadeMemory: no revision in progress is in the tree,
-# every reference resolves against the committed facts, one home per statement across all subjects, every inherited
-# card has a disposition, the committed views are current, and the tool's own behaviours hold.  `lean` runs only when a subject's Lean (or
-# what its facts are generated from) differs from the base: it elaborates those subjects afresh on the adopted
-# foundation, regenerates their facts and fails when a module does not elaborate or the committed facts.json is
-# not what the sources give.  Run it by hand (workflow_dispatch) to verify every subject.
+name: The research corpus
+# Three jobs.  `memory` is cheap and runs on every change under CascadeMemory: what the files alone decide about the
+# corpus, and the consolidation tools' own behaviours.
 # `assessment` compares the whole corpus before and after the change (DESIGN §14): what vanished, changed or no longer
 # compiles, whether anything outside the corpus cites it, and what the comparison could not settle; and checks the
 # integrity of the whole corpus as it then reads.
-# The corpus integrity check (`memory.py check corpus`, DESIGN §6) runs for pull requests into main and pushes to
-# main; a push to a lab/* branch alone runs nothing here (lab branch isolation): such a branch is checked when it is
-# proposed for main.
+# The frozen subjects (CascadeMemory/README.md) are history: no change edits them, and a change to the Lean is not held
+# to their committed facts or views.  `frozen` runs the commands of `memory` after such a change.
+# A push to a lab/* branch alone runs nothing here: such a branch is checked when it is proposed for main.
 on:
   pull_request:
     branches: [main]
@@ -43,58 +39,35 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
+          fetch-depth: 2                       # a pull request's base is HEAD^1
           persist-credentials: false
-      - name: No revision in progress reaches main
-        # A revision (CascadeMemory/revisions/) is provisional work.  This workflow runs only on pull requests to main,
-        # so a lab/* branch carries one freely; enact and close it before the branch is proposed for main.
-        if: github.event_name == 'pull_request'
-        run: python3 -I -B CascadeMemory/memory.py revision status --require-none
-      - name: Check every subject
-        run: python3 -I -B CascadeMemory/memory.py check all
+      - name: The frozen subject accounts are as frozen (subjects/FROZEN.json)
+        run: |
+          python3 -I -B CascadeMemory/subjects_frozen.py check ${{ github.event_name == 'pull_request' && '--base HEAD^1' || '' }}
+          python3 -I -B CascadeMemory/tools/subjects_frozen_test.py
       - name: Corpus integrity (sorry, axioms, duplicate homes, final names, commission labels)
         # What the files alone decide (no Lean). `assessment` runs every check on the reading it makes. Each check is
         # enforced or reported per CascadeMemory/consolidation/integrity.json.
         run: python3 -I -B CascadeMemory/memory.py check corpus
-      - name: Tool behaviours and current views
-        run: python3 -I -B CascadeMemory/tools/selftest.py
       - name: Consolidation index is the one its META describes, and the consolidation tools' own behaviours hold
         # The Lean-dependent tests of these tools run on the research server (they skip here); see the tools' README.
         run: |
           python3 -I -B CascadeMemory/consolidation/index.py check --index-only
-          for test in assess existing leads runtime sources candidate consolidate integrity population compare relocate refresh resolver sync views; do
+          for test in accounting assess existing leads runtime sources candidate consolidate integrity population compare relocate refresh resolver sync views; do
             python3 -I -B "CascadeMemory/consolidation/tests/${test}_test.py"
           done
-  lean:
-    name: Lean and facts (affected subjects)
+  frozen:
+    name: The memory job on frozen accounts
+    # Every command of `memory` on a copy whose accounts are frozen, and again after Lean they cite is edited.
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    env:
-      GH_TOKEN: ${{ github.token }}          # downloads the pinned runtime release assets
-      # a pull request compares with its base; a push to main with the commit before it
-      BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          fetch-depth: 0
           persist-credentials: false
-      - name: Which subjects does this change touch?
-        id: plan
-        run: |
-          if [ -z "$BASE" ]; then
-            printf 'subjects=all\nneeds_lean=true\n' | tee -a "$GITHUB_OUTPUT"
-          else
-            python3 -I -B CascadeMemory/memory.py verify all --changed "$BASE" --plan | tee -a "$GITHUB_OUTPUT"
-          fi
-      - name: Provision the adopted foundation (verified runtime and compiled build; no compilation)
-        if: steps.plan.outputs.needs_lean == 'true'
-        run: |
-          export CASCADE_HOME="$RUNNER_TEMP/cascade"; . scripts/env.sh
-          scripts/provision-session.sh --no-directory --by "memory verification (CI)"
-      - name: Elaborate afresh, regenerate the facts, compare with the committed facts
-        if: steps.plan.outputs.needs_lean == 'true'
-        run: |
-          export CASCADE_HOME="$RUNNER_TEMP/cascade"; . scripts/env.sh
-          python3 -I -B CascadeMemory/memory.py verify all ${BASE:+--changed "$BASE"}
+      - run: |
+          python3 -I -c "import yaml" 2>/dev/null || sudo apt-get -y -qq install python3-yaml
+          python3 -I -B CascadeMemory/tools/frozen_job_test.py
   assessment:
     name: What the change does to the existing mathematics
     runs-on: ubuntu-24.04

@@ -8,8 +8,9 @@ adopted. Reads B3-A13's own definitions (`Replacement`, `Views`) unchanged.
 
 kz6qmyn9 classifies repair-vs-replacement as "a projection forgets something inside one component
 (occupancy inside the organization)" and correlated-vs-uncorrelated attributions as "two components
-conflated (condition with organization)". Replacement.lean labels `repair` as acting on the subject
-(`cond`) and `install` on the organization (`occ`). Against that labelling:
+conflated (condition with organization)".
+Organization/Occupancy/Replacement/RepairVersusReplacement.lean labels `repair` as acting on the
+subject (`cond`) and `install` on the organization (`occ`). Against that labelling:
 
 * `pump_differs_in_both`: the pump's repaired and replaced configurations, which role-level
   observation identifies, differ in BOTH components (occupancy and constituent conditions).
@@ -52,7 +53,8 @@ theorem repairs_loss_is_subject_only :
   · intro w
     exact shelf_invisible_under_repairs a b rfl (fun r => rfl) w
 
-/-! The two coordinate views on two Boolean constituents are `Views.coord` (`Openings.lean`). -/
+/-! The two coordinate views on two Boolean constituents are `Views.coord`
+(`Inquiry/ChangeVersusRevision/PresentSufficiency.lean`). -/
 
 def Gsame : Set (Fin 2 → Bool) := {![false, false], ![true, true]}
 def Gdiff : Set (Fin 2 → Bool) := {![false, true], ![true, false]}

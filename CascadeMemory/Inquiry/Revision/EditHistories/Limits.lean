@@ -1,7 +1,7 @@
 import CascadeMemory.Histories.Edits.EditTargets
 
 /-!
-# B007 critic-4 · probes of `B007.EditTargets`
+# B007 critic-4 · probes of `Cascade.Histories.Edits`
 
 Nothing here is adopted.  Witnesses for the review of Research/B007/EditTargets.lean @ 80e651e.
 -/

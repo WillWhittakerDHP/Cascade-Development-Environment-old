@@ -11,10 +11,11 @@ list of routes* with local passage meanings.  Here the routes are not listed: th
 stated as reachability — **no gas route from the sewer to the room** — in a directed organization
 graph, and the organization supplies local passage meanings: each part passes gas between its two ports
 through its own hidden interior or does not.  The criterion is then a theorem (`isolates_iff`), and the
-independent critic proves it coincides with A05's route-list form (`Critic.Drain.isolates_iff_cutset`).
-What is gained is that no route can be silently omitted; what is still supplied is the graph, edge
-directions, passage meanings, the choice of reachability (not flow) as the target, and coverage, which
-this module does not touch (A05 review's required correction).
+independent critic proves it coincides with A05's route-list form
+(`Excursion.Hiding.Counterexamples.Drain.isolates_iff_cutset`). What is gained is that no route can
+be silently omitted; what is still supplied is the graph, edge directions, passage meanings, the
+choice of reachability (not flow) as the target, and coverage, which this module does not touch (A05
+review's required correction).
 
 ```
           trap(4)        valve(5)
@@ -37,7 +38,8 @@ Finally the **interface theorems apply to the drain** (`trap_substitution`): rep
 two-step interior by a direct passage of the same Boolean port behaviour changes no reachability
 answer between endpoints outside the trap, in particular not isolation.  Those endpoints include the
 pipe junction `1`; with only sewer, room and outdoors accessible, even the trap's dry/wet condition is
-concealed behind a closing valve (`Critic.Drain.drain_accessible_conceals_trap`).
+concealed behind a closing valve
+(`Excursion.Hiding.Counterexamples.Drain.drain_accessible_conceals_trap`).
 -/
 
 set_option autoImplicit false

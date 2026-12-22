@@ -7,7 +7,7 @@ open Cascade.Support.Comparisons (Settles)
 
 
 /-!
-# Choice.TransversalCritique — instance bridges and boundary witnesses for a83cgxg4
+# Cascade.Choice.Transversal.BoundaryWitnesses — instance bridges and boundary witnesses for a83cgxg4
 
 Research Lean (not adopted), commission B011, participant critic-1.
 
@@ -21,7 +21,7 @@ Research Lean (not adopted), commission B011, participant critic-1.
 * `cantor_*`: finite outcomes and a closed profile image do NOT make a sufficient access have a
   finite sufficient sub-choice.
 * `nat_*`: the ℕ infinite-access example.
-Bounded allowance and adaptive witnesses: TransversalCritiqueDepth.lean.
+Bounded allowance and adaptive witnesses: Choice/Transversal/BoundedAllowance.lean.
 -/
 
 namespace Cascade.Choice.Transversal.BoundaryWitnesses

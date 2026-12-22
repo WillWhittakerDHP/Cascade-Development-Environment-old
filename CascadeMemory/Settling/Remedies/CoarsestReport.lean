@@ -165,8 +165,8 @@ theorem answer_maxSettleableDisjoint {R : X → Y → Prop} {t : ι → X → O}
   maxSettleableDisjoint_of_coarsest (answer_coarsestSufficient hf)
 
 /-- Parity (one reading, full access) fails the disjointness condition, as it must by
-`Parity.no_coarsest_sufficient_report`: `{x = 0}` and `{y = 0}` are distinct maximal settleable
-sets meeting at `(0,0)`. Derived here from the general theorem. -/
+`Examples.TwoSwitchParity.no_coarsest_sufficient_report`: `{x = 0}` and `{y = 0}` are distinct
+maximal settleable sets meeting at `(0,0)`. Derived here from the general theorem. -/
 theorem Parity.not_maxSettleableDisjoint :
     ¬ MaxSettleableDisjoint Examples.TwoSwitchParity.R Examples.TwoSwitchParity.t Set.univ 1 (Set.univ : Set Examples.TwoSwitchParity.Case) := by
   intro h

@@ -295,7 +295,7 @@ end Cascade.Organization.Incidence.ExistentialSignatures
 
 
 /-!
-# BookIIS.Witness — the small-witness bound for existential signatures
+# Cascade.Organization.Incidence.ExistentialSignatures — the small-witness bound for existential signatures
 
 **Status: Book II Phase A research (commission of 29 Nov 2026).  It extends
 `BookIIR.Realize` (imported unmodified) with new theorems; nothing there is changed.**

@@ -6,9 +6,9 @@ import CascadeMemory.Inspection.HiddenConditions.DrainFixture
 /-!
 # Revised model after critique: a seal and a check valve in series (B3-A05, on N-r2)
 
-Nothing here is adopted.  Books I–II are unchanged; this file only imports them.  `Drain.lean`
-keeps the first construction; this file answers the critic's findings 1, 3, 4 and 5 (see
-`CRITIC.md` and the README).
+Nothing here is adopted.  Books I–II are unchanged; this file only imports them.
+`Inspection/HiddenConditions/DrainFixture.lean` keeps the first construction; this file answers the
+critic's findings 1, 3, 4 and 5 (see `CRITIC.md` and the README).
 
 **Change of model.**  The fixture route now holds two members in series: the trap (a retained
 water seal, a *quantity* `Depth = Fin 4`) and a backwater check valve (a *directional passage
@@ -24,7 +24,7 @@ organization comparison.  Context: whether the sewer side carries gas on the occ
   `orgOut` it is `(trap sealed ∨ valve closes) ∧ plug seated`, which no conjunction of separately
   stated part predicates expresses (`isolates_not_partwise`).
 * Readout `odor`, test act `test`, interface `gasAtFixture`, the two laws and the tolerance
-  criterion as in `Drain.lean`, with a valve criterion `closes`.
+  criterion as in `Inspection/HiddenConditions/DrainFixture.lean`, with a valve criterion `closes`.
 
 **Fault classes.**  Every part fault and combination is admitted (`every_inside_admitted`).
 Excluded by supply, and named as such: a failed test charge (charge law), a missed odor (exact
@@ -37,7 +37,8 @@ namespace Cascade.Inspection.HiddenConditions.SealAndCheckValve
 open Cascade.Answer Cascade.Family Cascade.Assembly
 
 /- `Depth`, `Plug`, `Vent`, `Sewer`, the exterior side `Outside` and the decidability of
-membership in `restrict` are `Drain.lean`'s (`B3A05.*`), used here unchanged. -/
+membership in `restrict` are `Inspection/HiddenConditions/DrainFixture.lean`'s
+(`Cascade.Inspection.HiddenConditions.Drain.*`), used here unchanged. -/
 
 inductive Check | closes | stuck
   deriving DecidableEq, Repr
@@ -287,7 +288,7 @@ theorem no_single_valued_interface_actOutside {I : Type}
   exact absurd hm (by decide)
 
 /- The charge law across that split is native `NonDifunctional.K`: `Cascade.Inspection.HiddenConditions.Drain.charge_law_is_K`
-(`Drain.lean`). -/
+(`Inspection/HiddenConditions/DrainFixture.lean`). -/
 
 /-! ## 6. Evidence on one occasion, a question on a later one -/
 

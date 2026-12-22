@@ -12,11 +12,13 @@ open Cascade.Organization.Occupancy.Replacement (Config install repair repairRol
 Nothing here is adopted.  Provisional research on B3-A13's Replacement setting.
 
 **Provenance of the definitions.**  The statements below are about the objects of three
-published files, in their namespace `B3A13.Replacement`, which this module imports:
+published files, in their namespace `Cascade.Organization.Occupancy.Replacement`, which this module
+imports:
 
 * `Config`, `roleState`, `repair`, `install`, `repairRole` —
-  `COMMISSIONS/B3-A13/state/Replacement.lean`;
-* `runInstalls`, `RIOp`, `RIOp.act`, `runRI` — `COMMISSIONS/B3-A13/state/OpeningsBoundaries.lean`.
+  `Organization/Occupancy/Replacement/RepairVersusReplacement.lean`;
+* `runInstalls`, `RIOp`, `RIOp.act`, `runRI` —
+  `Organization/Occupancy/Replacement/InstallBoundaries.lean`.
 
 (This module first reproduced them byte-identically, because the commission modules then imported
 each other by bare module names; in this tree they are imported.)
@@ -29,7 +31,7 @@ each other by bare module names; in this tree they are imported.)
 ## Results
 
 1. Total occupancy, `{install}` alone: `installs_future_equiv_iff`
-   (`COMMISSIONS/B3-A13/state/ChangeReplacementBoundaries.lean`), with its step `install_preserves`.
+   (`Inquiry/ChangeVersusRevision/Boundaries.lean`), with its step `install_preserves`.
 2. Evicting partial occupancy (a proposal, `Evicting.ECfg`; not Book II's μ verbatim):
    (a) two roles: `Evicting.installs_future_equiv_iff` (equality);
    (b) one role: `Evicting.one_role_installs_future_equiv_iff`, witness
@@ -74,7 +76,7 @@ theorem install_preserves [DecidableEq R] (σ σ' : Config R K V) (hc : σ.cond 
 /-! **Target 1.**  With total occupancy and at least one role, two configurations are
 future-equivalent under installation words iff they have the same constituent conditions and the
 same role state.  (Occupancy beyond what the role state shows is forgotten.)  This is
-`installs_future_equiv_iff` of `COMMISSIONS/B3-A13/state/ChangeReplacementBoundaries.lean`, proved
+`installs_future_equiv_iff` of `Inquiry/ChangeVersusRevision/Boundaries.lean`, proved
 there first; `install_preserves` above is its inductive step. -/
 
 /-! ## 3. Monoid identities under total occupancy

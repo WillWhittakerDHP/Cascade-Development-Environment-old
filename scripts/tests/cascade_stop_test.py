@@ -60,8 +60,8 @@ ok("error" in st["filed"]["transcript"] and "error" in st["filed"]["commission_s
 rc, o, _ = hook({"hook_event_name": "SessionStart", "source": "compact", "session_id": "lead1", "transcript_path": lead_t})
 ctx = (o or {}).get("hookSpecificOutput", {}).get("additionalContext", "")
 ok("CASCADE STOP" in ctx and "NOT filed to the lab" in ctx and "Mode: PRESERVE" in ctx, "compact notice injected", ctx[:200])
-ok("handoff_post" not in ctx and "no handoff, no lead report" in ctx and "cards you created" in ctx,
-   "Phase A/B notice: no handoff, no report; the lead may list the cards it touched", ctx)
+ok("handoff_post" not in ctx and "no handoff, no lead report" in ctx and "You may name the revision" in ctx and "card" not in ctx,
+   "Phase A/B notice: no handoff, no report; the lead may name the revision", ctx)
 ok("report_request_id openings-1" in ctx and ctx.index("openings-1") < ctx.index("Mode: PRESERVE")
    and "successors never see it" in ctx, "Phase A/B notice: openings go to the archivist before the PRESERVE dispatch", ctx)
 for tool, want in (("Bash", "deny"), ("Edit", "deny"), ("Agent", "deny"), ("mcp__Cascade_Lab__bank_draw", "deny"),
@@ -149,9 +149,9 @@ ok(o is None, "only once per session")
 for cid, skill in (("A008", "phase-a-investigator"), ("B007", "phase-b-synthesizer")):
     rc, o, err = hook({"hook_event_name": "UserPromptSubmit", "session_id": f"fp-{cid}", "prompt": f"Commission: {cid}\n\nGo."})
     ctx = (o or {}).get("hookSpecificOutput", {}).get("additionalContext", "")
-    ok(rc == 0 and skill in ctx and f"Phase {cid[0]}" in ctx and "current cards" in ctx and "handoff" in ctx
-       and "read it with commission_status" not in ctx, f"first prompt {cid}: phase skill and cards (no crash)", (rc, err[-300:], ctx))
-    ok("`maintained`" in ctx and "what stays with it" in ctx, f"first prompt {cid}: says what `maintained` on a card means", ctx)
+    ok(rc == 0 and skill in ctx and f"Phase {cid[0]}" in ctx and "in the corpus" in ctx and "handoff" in ctx
+       and "read it with commission_status" not in ctx, f"first prompt {cid}: phase skill and the corpus (no crash)", (rc, err[-300:], ctx))
+    ok("landscape" in ctx and "card" not in ctx, f"first prompt {cid}: starts from the landscape, not from cards", ctx)
 rc, o, _ = hook({"hook_event_name": "UserPromptSubmit", "session_id": "fp-ce", "prompt": "Commission: CE-04\n\nGo."})
 ctx = (o or {}).get("hookSpecificOutput", {}).get("additionalContext", "")
 ok("skill" not in ctx and "engineering" in ctx, "CE commission: no phase skill named", ctx)
@@ -162,9 +162,9 @@ ok(o is None, "a prompt without a commission line: nothing")
 for cid, canon in (("C001", "C001"), ("CT-01", "CT-01"), ("CT07", "CT-07")):
     rc, o, err = hook({"hook_event_name": "UserPromptSubmit", "session_id": f"fp-{cid}", "prompt": f"Commission: {cid}\n\nGo."})
     ctx = (o or {}).get("hookSpecificOutput", {}).get("additionalContext", "")
-    ok(rc == 0 and "phase-c-consolidator" in ctx and "Phase C" in ctx and canon in ctx and "working edition" in ctx
-       and ("trial" in ctx) == cid.startswith("CT"), f"first prompt {cid}: Phase C skill, edition, trial said iff CT", (rc, err[-300:], ctx))
-    ok("`maintained`" in ctx and "memory.py revision status" in ctx, f"first prompt {cid}: names the subject revision as well as the cards", ctx)
+    ok(rc == 0 and "phase-c-consolidator" in ctx and "Phase C" in ctx and canon in ctx and "corpus revision" in ctx
+       and ("trial" in ctx) == cid.startswith("CT"), f"first prompt {cid}: Phase C skill, corpus revision, trial said iff CT", (rc, err[-300:], ctx))
+    ok("never production" in ctx and "card" not in ctx, f"first prompt {cid}: reads its own revision, and no cards", ctx)
 rc, o, _ = hook({"hook_event_name": "SessionStart", "source": "startup", "session_id": "c-env", "transcript_path": eng_t},
                 env=dict(ENV, CASCADE_COMMISSION="CT-02"))
 ok("phase-c-consolidator" in (o or {}).get("hookSpecificOutput", {}).get("additionalContext", ""), "startup: Phase C via env")
@@ -176,9 +176,9 @@ ok(mk.exists() and json.loads(mk.read_text())["commission"] == "CT-03", "C lead 
 rc, o, _ = hook({"hook_event_name": "SessionStart", "source": "compact", "session_id": "clead", "transcript_path": c_lead})
 ctx = (o or {}).get("hookSpecificOutput", {}).get("additionalContext", "")
 ok("STOPPED" in ctx and "openings-1" in ctx and "never enacts" in ctx and "handoff_post" not in ctx,
-   "C stop notice: cards-only stop, PRESERVE never enacts", ctx)
-ok("at its passage" in ctx and "subject's revision" in ctx and "can no longer write" in ctx,
-   "C stop notice: a subject revision is in the workspace; what is not at its passage goes in the openings return", ctx)
+   "C stop notice: no handoff, PRESERVE never enacts", ctx)
+ok("already in the commission's workspace" in ctx and "longer write" in ctx and "card" not in ctx,
+   "C stop notice: the revision is in the workspace and can be read, not written", ctx)
 for tool, ti, want in (("Bash", {}, "deny"), ("mcp__Cascade_Lab__file_edit", {}, "deny"),
                        ("mcp__Cascade_Lab__handoff_post", {}, "deny"), ("mcp__Cascade_Lab__return_file", {}, None),
                        ("mcp__Cascade_Lab__participant_issue", {"role": "archivist"}, None),

@@ -4,7 +4,7 @@ import Mathlib.Data.Fintype.Pigeonhole
 import Mathlib.Basic.Finite.Prod
 
 /-!
-# CascadeCompanion.Refinement — coarsest stable refinement and bisimilarity
+# Cascade.Dynamics.Bisimulation — coarsest stable refinement and bisimilarity
 
 Companion formalization for CascadeLibrary (commission LIB-P01). **This file never imports canonical
 Cascade**; it imports only Mathlib, at the revision pinned in `COMMISSIONS/LIB-P01/lakefile.toml`
@@ -41,10 +41,11 @@ It renders three external notions on a labelled transition system `T` over state
    each `a`), any state space: the intersection of the ω-many iterates is it.
 7. `Counter.omegaApprox_ne_csr` — without image-finiteness the intersection of the iterates can be
    strictly coarser: two states agree at every finite stage and are not bisimilar.
-8. Deterministic systems (`Det`): the coarsest stable refinement of the kernel of the output is the
-   kernel of the behaviour map `beh : S → (List L → O)` (`Det.csr_iff_beh`), and `beh` is the unique
-   map satisfying the coinductive equations (`Det.beh_unique`) — the concrete content, for Moore
-   automata, of "the kernel of the unique map to the final coalgebra".
+8. Deterministic systems (`Deterministic`): the coarsest stable refinement of the kernel of the
+   output is the kernel of the behaviour map `beh : S → (List L → O)` (`Deterministic.csr_iff_beh`),
+   and `beh` is the unique map satisfying the coinductive equations (`Deterministic.beh_unique`) —
+   the concrete content, for Moore automata, of "the kernel of the unique map to the final
+   coalgebra".
 -/
 
 namespace Cascade.Dynamics.Bisimulation

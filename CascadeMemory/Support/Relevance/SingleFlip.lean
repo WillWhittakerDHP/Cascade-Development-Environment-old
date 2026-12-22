@@ -19,9 +19,10 @@ the shape of that notion on a full product `ι → β` and proves four things ab
    iff it lies in the contract box at every coordinate of `E`" is sound for **every** inhabited contract
    box iff `E` contains the relevant coordinates.  So the §14.5 standard is the least gate that is sound
    without consulting contracts.
-3. `Or2.no_exact_gate`: for a fixed contract box, **no** per-coordinate gate is exact.  With two
-   coordinates both fixed `true` by contract and the contribution `σ 0 ∨ σ 1`, a reading outside the box
-   at one coordinate is harmless and outside at both is not: the alternatives of Book I §9.4 one level up.
+3. `Examples.OrBox.no_exact_gate`: for a fixed contract box, **no** per-coordinate gate is exact.
+   With two coordinates both fixed `true` by contract and the contribution `σ 0 ∨ σ 1`, a reading
+   outside the box at one coordinate is harmless and outside at both is not: the alternatives of
+   Book I §9.4 one level up.
 4. `flip_relevant_iff_relevant`: for exclusion over a finite premise catalogue, single-flip sensitivity
    over all subcatalogues (the §14.3 notion) is exactly §9.4 **relevance** (in some support), not §9.4
    essentiality (removal from the full catalogue alone).
@@ -37,7 +38,8 @@ variable {ι β γ : Type}
 /-! Single-flip relevance of a coordinate `i` on the full product `ι → β` (two readings differing
 only at `i` give different values) is `Flip Set.univ f i`, and "`E` determines `f`" (readings
 agreeing on `E` give the same value) is `Determines Set.univ f E`: the case `D = Set.univ` of the
-family-relative notions of `Research/B1B90/Relevance.lean`.  The product theorems are there:
+family-relative notions of `Support/Relevance/QuestionRelevance.lean`.  The product theorems are
+there:
 
 * every determining set contains every flip coordinate: `flip_mem_of_determines`;
 * **least determining set**, given a finite determining set: `flip_least_of_finite`;

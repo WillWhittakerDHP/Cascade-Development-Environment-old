@@ -1,7 +1,7 @@
 import CascadeMemory.Answer.Setting.Sum
 
 /-!
-# Research.SettingSumScope — catalogues and the scope report through a sum of settings
+# CascadeMemory.Answer.Setting.SumScope — catalogues and the scope report through a sum of settings
 (B1-A06, formalizer-2)
 
 `sumCatalogue` numbers the premises of a question of summand `i` as summand `i`'s catalogue does.

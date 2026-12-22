@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Bring the host to the configuration recorded at a repository commit.
-#   sudo /opt/cascade/src/CascadeServer/deploy/apply.sh [--by NAME] [--unmerged REASON] [--rollback REASON] COMMIT [STEP ...]
+#   sudo /opt/cascade/src/CascadeServer/deploy/apply.sh [--by NAME] [--unmerged REASON] [--rollback REASON [--lift-cards-freeze]] COMMIT [STEP ...]
 #   sudo /opt/cascade/src/CascadeServer/deploy/apply.sh --log [N]      the last N deploys (default 20)
 # Fetches COMMIT into /opt/cascade/src (root-owned), checks it out detached, then runs the named steps
 # (default: every numbered step from 20 on; 00/10 are one-time access steps run explicitly).
@@ -10,6 +10,7 @@
 #   * COMMIT must be on origin/main. Anything else needs --unmerged "REASON" (an emergency fix, a test).
 #   * COMMIT must contain the commit deployed now, so a deploy never silently removes someone else's change.
 #     Going back needs --rollback "REASON".
+#   * While the cards are frozen, a rollback whose files/cards.state would lift the freeze needs --lift-cards-freeze too.
 #   * Every attempt is appended to /var/log/cascade/deploy.log: time, who, commit, previous commit, steps,
 #     overrides and result. /etc/cascade/DEPLOYED_COMMIT records the commit only after every step succeeded.
 set -euo pipefail
@@ -20,11 +21,12 @@ install -d -m 755 "$(dirname "$LOG")"
 
 if [ "${1:-}" = --log ]; then tail -n "${2:-20}" "$LOG" 2>/dev/null || echo "(no deploys logged yet)"; exit 0; fi
 
-by=${SUDO_USER:-root}; unmerged=""; rollback=""
+by=${SUDO_USER:-root}; unmerged=""; rollback=""; lift=""
 while [ $# -gt 0 ]; do case "$1" in
   --by) by="$2 (${SUDO_USER:-root})"; shift 2 ;;
   --unmerged) unmerged=${2:?--unmerged needs a reason}; shift 2 ;;
   --rollback) rollback=${2:?--rollback needs a reason}; shift 2 ;;
+  --lift-cards-freeze) lift=yes; shift ;;
   --*) echo "unknown option $1" >&2; exit 1 ;;
   *) break ;;
 esac; done
@@ -75,6 +77,19 @@ fi
 if [ -f "${CASCADE_COMMISSIONS_ROOT:-/srv/cascade-commissions}/ACTIVE" ] && \
    ! git -C "$src" cat-file -e "$sha:CascadeServer/research/commissions_migrate.py" 2>/dev/null; then
   refuse "the Commissions store is active and $sha cannot use it; reverse the move first (set store=embedded in deploy/files/commissions.state on a commit that has step 72)"
+fi
+
+# The same for the frozen cards (CE-40.3): a commit whose research service does not know the freeze would write them. What
+# says that a commit knows it is files/cards.state, not step 74, so the step itself can go once nothing writes cards:
+# keep the file, saying cards=archived. A rollback never lifts the freeze by the way, only when told to.
+if [ -e "${CASCADE_MEMORY_ROOT:-/srv/cascade-research}/cards-frozen" ]; then
+  cards=$(git -C "$src" show "$sha:CascadeServer/deploy/files/cards.state" 2>/dev/null | sed -n 's/^cards=//p' | head -1) || cards=""
+  if [ -z "$cards" ] || { [ "$cards" != archived ] && ! git -C "$src" cat-file -e "$sha:CascadeServer/deploy/74-card-freeze.sh" 2>/dev/null; }; then
+    refuse "the cards are frozen and $sha would write them again; lift the freeze first (set cards=open in deploy/files/cards.state on a commit that has step 74)"
+  fi
+  if [ -n "$rollback" ] && [ "$cards" = open ] && [ -z "$lift" ] && { [ ${#steps[@]} = 0 ] || [[ " ${steps[*]}" = *" 74"* ]]; }; then
+    refuse "the cards are frozen and rolling back to $sha would lift the freeze (its cards.state says open); leave step 74 out, or add --lift-cards-freeze"
+  fi
 fi
 
 record started

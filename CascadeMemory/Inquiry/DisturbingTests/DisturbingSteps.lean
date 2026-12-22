@@ -307,8 +307,8 @@ end Examples.Panel
 /-! ## 2. The valve model made sequential
 
 Carrier `Bool × (Bool × Bool)`: organization (`true` = series) and two valve positions, as in
-`B3A09.Experiments` (`COMMISSIONS/B3-A09/inquiry/Experiments.lean` §4), whose `flow`, `VExp` and `vObs`
-are imported.
+`Cascade.Inquiry.DisturbingTests` (`Inquiry/DisturbingTests/ExperimentPlans.lean` §4), whose `flow`,
+`VExp` and `vObs` are imported.
 New: effects. Forcing `(a, b)` sets the positions to `(a, b)` and keeps the organization; passive
 has no effect. -/
 
