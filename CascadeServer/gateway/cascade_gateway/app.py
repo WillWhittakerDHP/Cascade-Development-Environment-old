@@ -689,7 +689,7 @@ mcp = RecordedMCP("cascade-lab", instructions=(
     "trace_dependencies used_by and transitive=true show where a result is used and what it rests on, proofs "
     "included); to learn whether a definition or statement already exists under another name, in adopted or "
     "research Lean, and where its family of equivalents stands, call existing "
-    "(name=DECL, or workspace with files for what you are writing); migrate merges, "
+    "(read-only: name=DECL, or workspace with files for what you are writing); migrate merges, "
     "renames and moves mathematics in a workspace (a call plans; apply=true does it); "
     "for a question in ordinary words, search_theorems match=\"words\"; "
     "run CascadeLab with lab, and use the living case bank: bank_catalogue (its casebooks: collections on measurement, "
