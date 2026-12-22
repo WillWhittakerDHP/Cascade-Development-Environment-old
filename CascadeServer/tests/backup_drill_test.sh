@@ -124,7 +124,7 @@ negative "the last part missing (short, manifest unchanged)" "rm \$(ls library/$
 negative "a corrupt part" "echo x >> library/$BN.part000"
 negative "a truncated part" "head -c 1000 library/$BN.part000 > t && mv t library/$BN.part000"
 negative "a manifest that undercounts its parts" "sed -i 's/^parts .*/parts 1/' library/$BN.parts"
-negative "a manifest that lies about the digest" "sed -i 's/^sha256 ./sha256 0/' library/$BN.parts"
+negative "a manifest that lies about the digest" "sed -i '/^sha256 /{s/ 0/ 1/;t;s/ ./ 0/}' library/$BN.parts"
 negative "parts without any manifest" "rm library/$BN.parts library/$BN.part001"
 oc2; rc=$?
 check "after restoring the snapshot the Owner's check passes again" "[ $rc = 0 ] && grep -q 'RESULT ok' $T/mac2/last-check.txt && grep -q \"^library: $BN decrypts\" $T/mac2/last-check.txt"
