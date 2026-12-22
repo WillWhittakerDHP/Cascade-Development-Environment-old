@@ -114,10 +114,14 @@ jobs:
           case "$GITHUB_EVENT_NAME" in
             pull_request) base=$(git rev-parse HEAD^1); extra=;;
             push) base=${{ github.event.before }}; extra=--reader;;
-            *) base=$(git merge-base HEAD origin/main); extra=--reader;;
+            *) base=$(git merge-base HEAD origin/main); extra=;;
           esac
           echo "base=$base" >> "$GITHUB_OUTPUT"
-          python3 -I -B CascadeMemory/consolidation/assess.py plan --base "$base" $extra | tee -a "$GITHUB_OUTPUT"
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then          # asked for by hand: read and compare whatever changed
+            echo "needs=true" | tee -a "$GITHUB_OUTPUT"
+          else
+            python3 -I -B CascadeMemory/consolidation/assess.py plan --base "$base" $extra | tee -a "$GITHUB_OUTPUT"
+          fi
           echo "reader=$(cat CascadeMemory/consolidation/{Dump.lean,tree.py,finder.py} VERSIONS.json | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
       - name: Provision the adopted foundation (verified runtime and compiled build; no compilation)
         if: steps.plan.outputs.needs == 'true'
