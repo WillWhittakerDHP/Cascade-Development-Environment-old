@@ -523,7 +523,8 @@ def problems(index, index_only=False, data=None):
         bad.append(f"the digest tools changed since the index was built ({', '.join(changed)}): digests are not "
                    "comparable; rebuild the dump, the families and the index")
     build_id = tree.selected_build()        # a candidate's own ID when `candidate.py run` started this
-    if build_id and build_id != meta["source"]["foundation"]:
+    # the refresh names the build by its content; the server's own name for the same build stands beside it
+    if build_id and build_id not in (meta["source"]["foundation"], meta["source"].get("foundation_build")):
         bad.append(f"this workspace is on foundation build {build_id}; the index was built on "
                    f"{meta['source']['foundation']}")
     compared = ["the index's files", "the digest tools"] + (["the foundation build"] if build_id else [])

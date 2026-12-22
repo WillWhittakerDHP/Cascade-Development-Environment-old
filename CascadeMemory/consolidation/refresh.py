@@ -41,7 +41,7 @@ DATA = tree.DATA
 REPO = tree.REPO
 TRACE = "CascadeLab/cascadelab/directory/DeclTrace.body.lean"
 TOOLS = "CascadeMemory/consolidation/"
-FACTS = ("facts.jsonl", "wanted.json", "FACTS.json")
+FACTS = ("facts.jsonl", "wanted.json", "headers.json", "FACTS.json")
 LISTS = ("settings.json", "negative_controls.json")
 
 # stage -> (the code that makes it, the settings and committed records it reads, the stages it reads)
@@ -255,6 +255,9 @@ def build(out, revision, jobs=3, foundation_build=None, log=lambda *a: print(*a,
     shutil.copytree(DATA / "tool" / dump["tool"], out / "tool" / dump["tool"], ignore=shutil.ignore_patterns("Dump.*"))
     if foundation_build:                                    # the server's own name of the build read
         pop["foundation"] = foundation_build
+        meta = tree.read_json(out / "index" / "META.json")  # so a workspace on that build can be answered from it
+        meta["source"]["foundation_build"] = foundation_build
+        tree.write_json(out / "index" / "META.json", meta)
     pop["revision"] = revision
     tree.write_json(out / "population" / "POPULATION.json", pop)
     doc = {"schema": SCHEMA, "revision": revision, "tree_root": tree.SETTINGS["tree_root"],

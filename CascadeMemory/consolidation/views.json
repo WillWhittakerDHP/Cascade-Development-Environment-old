@@ -1,8 +1,5 @@
 {
  "chars_per_token": 3.2,
- "landscape_central": 3,
- "landscape_gloss_chars": 60,
- "landscape_links": 3,
  "landscape_extended_central": 8,
  "development_tokens": 8000,
  "gloss_chars": 110,

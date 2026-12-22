@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Facts and status over the whole corpus (DESIGN §9; CE-39.4): one row per declaration somebody wrote.
 
-    facts.py build [--out DIR]     from the dump now present; writes facts.jsonl, wanted.json and FACTS.json
+    facts.py build [--out DIR]     from the dump now present; writes facts.jsonl, wanted.json, headers.json and FACTS.json
     facts.py show NAME             one declaration's row
 
 Everything here is computed from the compiled declarations.  Nothing is set by hand and no name or text is
@@ -38,12 +38,15 @@ Roles, all read from the shape of the statement or proof:
 
 wanted.json: every constant of type `Cascade.Wanted` with `state` (proved, refuted, open, undecided), the theorems that
 settle it, those that assume it or its negation, those that hold it under further hypotheses, and the proved equivalences.  Only a
-proof with standard axioms and no `sorry` settles.  A refutation leaves the results that assume the statement valid."""
+proof with standard axioms and no `sorry` settles.  A refutation leaves the results that assume the statement valid.
+
+headers.json: file -> the text of its first module comment (`/-! … -/`), as its author wrote it; word search reads it."""
 import argparse
 import hashlib
 import json
 import os
 import pathlib
+import re
 import subprocess
 import sys
 import time
@@ -244,6 +247,7 @@ def build(out=DEFAULT_OUT, dump=POP.DUMP, env=None, log=print):
             fh.write(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n")
     tmp.replace(out / "facts.jsonl")
     tree.write_json(out / "wanted.json", dict(sorted(wanted.items())))
+    tree.write_json(out / "headers.json", headers({r["file"] for r in rows if r["file"]}))
     count = {}
     for row in rows:
         for x in [f"kind:{row['kind']}", f"tier:{row['tier']}", *(f"role:{r}" for r in row.get("roles", ()))]:
@@ -253,11 +257,22 @@ def build(out=DEFAULT_OUT, dump=POP.DUMP, env=None, log=print):
             "wanted": {s: sum(1 for w in wanted.values() if w["state"] == s) for s in ("open", "proved", "refuted", "undecided")},
             "glossed_primitives": len(glosses),
             "unglossed_primitives": sorted(r["name"] for r in rows if r["kind"] in PRIMITIVE and not r.get("doc")),
-            "files": {n: tree.file_sha(out / n) for n in ("facts.jsonl", "wanted.json")},
+            "files": {n: tree.file_sha(out / n) for n in ("facts.jsonl", "wanted.json", "headers.json")},
             "secs": {"lean": lean_secs, "all": round(time.time() - t0, 1)}}
     tree.write_json(out / "FACTS.json", meta)
     log(json.dumps({k: meta[k] for k in ("declarations", "counts", "wanted", "glossed_primitives", "secs")}))
     return meta
+
+
+def headers(files, repo=tree.REPO):
+    """file -> the text of its first module comment, for the files of this repository that open with one."""
+    out = {}
+    for f in sorted(files):
+        p = pathlib.Path(repo) / f
+        m = re.search(r"/-!(.*?)-/", p.read_text(encoding="utf-8"), re.S) if p.is_file() else None
+        if m:
+            out[f] = m.group(1).strip()
+    return out
 
 
 def development(module):

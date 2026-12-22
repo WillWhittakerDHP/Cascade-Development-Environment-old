@@ -19,8 +19,9 @@ _CACHE: dict = {}
 
 
 class Facts:
-    def __init__(self, path: Path, meta: dict, rows: dict, wanted: dict):
+    def __init__(self, path: Path, meta: dict, rows: dict, wanted: dict, headers: dict | None = None):
         self.path, self.meta, self.rows, self.wanted = path, meta, rows, wanted
+        self.headers = headers or {}                # file -> its opening comment; none in an edition made before them
 
     def get(self, name):
         return self.rows.get(name)
@@ -108,7 +109,8 @@ def load(directory=None):
         meta = json.loads((d / "FACTS.json").read_text(encoding="utf-8"))
         if meta.get("schema") != SCHEMA:
             return None, f"the facts at {d} have schema {meta.get('schema')!r}, not {SCHEMA}"
-        raw = {n: (d / n).read_bytes() for n in ("facts.jsonl", "wanted.json")}
+        raw = {n: (d / n).read_bytes() for n in ("facts.jsonl", "wanted.json", "headers.json")
+               if n != "headers.json" or n in meta["files"]}
         bad = [n for n, b in raw.items() if hashlib.sha256(b).hexdigest() != meta["files"].get(n)]
         if bad:
             return None, f"{bad[0]} is not the file FACTS.json describes"
@@ -119,10 +121,10 @@ def load(directory=None):
         for line in raw.pop("facts.jsonl").splitlines():
             r = json.loads(line, object_pairs_hook=keep)
             rows.setdefault(r["name"], r)
-        wanted = json.loads(raw["wanted.json"])
+        wanted, headers = json.loads(raw["wanted.json"]), json.loads(raw.get("headers.json", "{}"))
     except (OSError, ValueError, KeyError) as e:
         return None, f"the edition's facts cannot be read: {e}"
-    f = Facts(d, meta, rows, wanted)
+    f = Facts(d, meta, rows, wanted, headers)
     while len(_CACHE) > 1:                      # the served edition, and a pinned revision's while a trial reads it
         _CACHE.pop(next(iter(_CACHE)))
     _CACHE[str(d)] = f

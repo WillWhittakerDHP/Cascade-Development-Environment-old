@@ -270,10 +270,10 @@ Will accepted CE-39 on 22 December 2026 with its limitations carried forward. Ea
 
 **Left visible, nothing to do.** Specialist routes and jury behaviour that no real question has exercised stay marked unexercised.
 
-**Proposed, for Will to decide.**
+**Orientation, adopted by Will on 22 December.**
 
-- **The landscape names parts.** Replace each area's three most-used constructions with the names of its parts (the second level of the module tree), and put the wholly adopted software areas in one line. A generator change to `views.py`, with nothing written by hand. In a trial with 60 past commission questions, readers given such a page (5,900 characters) chose the right area among their first three as often as readers of the present page (25,700 characters), or somewhat more often, and could also choose the right part. Adding theorem names, or the commissions' own questions, did not help.
-- **Word search reads file headers.** Adding each file's opening description to the index at low weight, and answering by part of the corpus as well as by declaration, raised the share of those questions whose home was among the first three parts from 25% to 38%.
+- **The landscape names parts.** Each area is given with the names of its parts (the second level of the module tree) in place of its three most-used constructions, and the wholly adopted areas share one line. `views.py` generates it, with nothing written by hand. In a trial with 60 past commission questions, readers given such a page (5,900 characters) chose the right area among their first three as often as readers of the earlier page (25,700 characters), or somewhat more often, and could also choose the right part. Adding theorem names, or the commissions' own questions, did not help. Constructions, sizes and links are in the extended landscape.
+- **Word search reads file headers.** Each file's opening comment is in the index at low weight, and an answer names the best parts of the corpus as well as declarations. On the same questions the home was among the first three parts for 38%, against 25% without the headers, and among the first three parts met in the list of declarations for 35%, against 23%.
 
 ## CE-40 · Transition
 

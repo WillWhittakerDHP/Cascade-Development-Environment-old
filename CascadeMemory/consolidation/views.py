@@ -231,27 +231,44 @@ def glossary(c, names, n):
     return out
 
 
+def parts(c, area):
+    """The names of a development's parts, the second level of the module tree, those with most declarations first."""
+    size = {}
+    for n in c.dev[area]:
+        p = [x for x in c.rows[n]["module"].split(".") if x not in ("CascadeMemory", "Cascade")][1:2]
+        if p:
+            size[p[0]] = size.get(p[0], 0) + 1
+    return [re.sub(r"(?<=[a-z])(?=[A-Z])", " ", p) for p, _ in sorted(size.items(), key=lambda x: (-x[1], x[0]))]
+
+
+def adopted_only(c, area):
+    return all(c.rows[n]["tier"] == "foundation" for n in c.dev[area])
+
+
 def landscape(c):
     """The compact entries: area -> text."""
     out = {}
     for a in sorted(c.dev):
-        cen = c.central(a, c.cfg["landscape_central"])
-        gl = {x: one_line(c.rows[x].get("doc"), c.cfg["landscape_gloss_chars"]) for x in cen if c.rows[x].get("doc")}
-        text = f"**{a}** ({counts_line(c, a)})."
-        if cen:
-            text += " " + "; ".join(short(x, a) + (f": {gl[x].rstrip('.')}" if x in gl else "") for x in cen) + "."
-        ln = links_line(c, a, c.cfg["landscape_links"])
-        out[a] = text + (f" *{ln}*" if ln else "")
+        k = c.counts(a)["open"]
+        out[a] = (f"**{a}**" + (f" ({k} open)" if k else "") + (": " + ", ".join(parts(c, a)) if parts(c, a) else "")
+                  + (" (adopted foundation only)" if adopted_only(c, a) else ""))
     return out
 
 
+COMPACT_HOW = ("Each entry is a development: a first-level area of the module tree, the adopted foundation and the research "
+               "corpus together. After it, the names of its parts, largest first. `development(name)` opens one; "
+               '`landscape(detail="extended")` adds its main constructions, what it rests on and what uses it; '
+               '`search_theorems(match="words")` takes a question in ordinary words.\n')
 HOW = ("Each entry is a development: a first-level area of the module tree, the adopted foundation and the research "
        "corpus together. Its constructions are those most of it is stated with. Numbers beside a development are "
        "references between the two. `development(name)` opens one; `inspect_definition(name)` opens a declaration.\n")
 
 
 def landscape_md(c, entries):
-    return "# Landscape\n\n" + HOW + aside_line(c) + "\n" + "\n".join(f"- {t}" for _, t in sorted(entries.items())) + "\n"
+    adopted = [a for a in sorted(entries) if adopted_only(c, a)]
+    return ("# Landscape\n\n" + COMPACT_HOW + aside_line(c) + "\n"
+            + "\n".join(f"- {t}" for a, t in sorted(entries.items()) if a not in adopted) + "\n"
+            + (f"- Adopted foundation only: {', '.join(adopted)}\n" if adopted else ""))
 
 
 def landscape_extended(c):

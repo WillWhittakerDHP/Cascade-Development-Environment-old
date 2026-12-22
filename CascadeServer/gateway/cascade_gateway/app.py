@@ -902,8 +902,9 @@ async def search_theorems(query: str, build: str | None = None, limit: int = 20,
     shape. match="name" (default): exact, prefix and substring matches on fully qualified names, Cascade and all of
     Mathlib. match="statement" or "docstring": every query word in a Cascade declaration's statement or docstring
     (e.g. "Icc count"), from the build's served reference index. match="words": ranked search in ordinary words over
-    names (split into words), docstrings and the constants statements mention, the research corpus included; the one
-    to use for a question. match="shape": one index lookup for declarations
+    names (split into words), docstrings, the constants statements mention and files' opening comments, the research
+    corpus included; the one to use for a question. `parts` names the parts of the corpus the best results lie in.
+    match="shape": one index lookup for declarations
     whose statements, as Lean prints them, have the same form once every bound-variable and constant name is replaced
     by a placeholder; query is a Cascade declaration name (e.g. "Cascade.FinHigraph.walkLen_of_rankF") or a statement
     as Lean prints it (fully qualified names). Shape covers this build's own theorems and definitions (a definition's
@@ -1390,9 +1391,9 @@ async def inspect_definition(name: str, build: str | None = None, release: str |
 @mcp.tool(annotations=RO)
 async def landscape(detail: str = "compact", commission: str | None = None, participant_id: str | None = None) -> dict:
     """What mathematics there is: every development of the corpus (the adopted foundation and the research tree) with
-    its size, limits and open statements, the constructions most of it is stated with and what each says, and its
-    strongest links to the others. Generated from the compiled corpus. detail="extended" adds the signatures of the
-    central constructions, every link and the glosses of all types. Open one with development(name)."""
+    the names of its parts and its open statements. Generated from the compiled corpus. detail="extended" gives sizes,
+    limits, the signatures of the central constructions, every link and the glosses of all types. Open one with
+    development(name)."""
     C.require(me(), "inspect")
     return await asyncio.to_thread(OR.landscape, detail)
 

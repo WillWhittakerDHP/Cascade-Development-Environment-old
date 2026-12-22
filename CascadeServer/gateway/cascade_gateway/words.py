@@ -1,9 +1,10 @@
 """Ranked word search over the served edition's facts (DESIGN §4, decision 24; CE-39.5): search_theorems(match="words").
 
 A declaration is found by the words of its own name, its docstring, the names of the constants its statement mentions
-and the area it lives in, in that order of weight.  Names are split where Lean's conventions join words (dots,
-underscores, capitals).  Ranking is BM25 over those words, times how many of the query's words were found.  Nothing is
-read or written by a model; the index is computed from the edition in memory and goes with it.
+and the area it lives in, in that order of weight, and faintly by the opening comment of its file.  Names are split
+where Lean's conventions join words (dots, underscores, capitals).  Ranking is BM25 over those words, times how many of
+the query's words were found; the parts of the corpus (the second level of the module tree) are ranked from the same
+scores.  Nothing is read or written by a model; the index is computed from the edition in memory and goes with it.
 """
 from __future__ import annotations
 
@@ -15,6 +16,8 @@ from . import core as C, edition as ED, facts as F
 
 WEIGHTS = {"name": 3.0, "doc": 2.0, "constants": 1.0, "area": 1.0}
 ASIDE = {"Controls", "History", "Inherited", "Pinned", "Tooling", "bridges"}      # kept, not maintained: ranked behind
+HEADER, HEADER_LENGTH = 0.5, 0.15     # a word of the file's opening comment, once; every declaration in the file shares it
+LABEL = re.compile(r"\b[A-Z]{1,2}-?\d{2,3}\b")               # a commission's number in a header says nothing of its mathematics
 K, B = 1.2, 0.5
 WORD = re.compile(r"[A-Z]+(?![a-z])|[A-Z]?[a-z]+|\d+|[^\W\d_a-zA-Z]+")
 STOP = set("a an and any are as at be been but by can could did do does every for from had has have how i if in into is it its "
@@ -41,6 +44,8 @@ def words(text):
 class Index:
     def __init__(self, facts):
         self.names, self.aside, self.lengths, post, last = [], [], array("f"), {}, {}
+        self.parts = []
+        opening = {f: set(words(LABEL.sub(" ", t))) for f, t in getattr(facts, "headers", {}).items()}
         for n, r in facts.rows.items():
             if r["kind"] == "opaque" or n.startswith("_private."):
                 continue
@@ -52,10 +57,15 @@ class Index:
                               ("area", set(words(head)) | set(words((r["module"] or "").replace("CascadeMemory", ""))))):
                 for w in ws:
                     count[w] = count.get(w, 0.0) + WEIGHTS[field]
+            total = sum(count.values())
+            for w in opening.get(r["file"], ()):
+                count[w] = count.get(w, 0.0) + HEADER
+                total += HEADER_LENGTH
             i = len(self.names)
+            self.parts.append("/".join([p for p in (r["module"] or "").split(".") if p not in ("CascadeMemory", "Cascade")][:2]))
             self.aside.append(any(p in ASIDE for p in (r["module"] or "").split(".")[:2]))
             self.names.append(n)
-            self.lengths.append(sum(count.values()))
+            self.lengths.append(total)
             for w, c in count.items():
                 ids, cs = post.setdefault(w, (array("I"), array("f")))
                 ids.append(i)
@@ -80,6 +90,14 @@ class Index:
         return [(-s, n, ws) for s, n, ws in out], [w for s, w in want.items() if s not in self.post], list(want.values())
 
 
+def by_part(hits, part, best=3, among=400):
+    """The parts the best hits lie in, each scored by its own best declarations, the first counting most."""
+    got: dict = {}
+    for score, n, _ in hits[:among]:
+        got.setdefault(part[n], []).append(score)
+    return sorted((p for p in got if p), key=lambda p: (-sum(s / (i + 1) for i, s in enumerate(got[p][:best])), p))
+
+
 def search(query, limit=20):
     f, why = F.load()
     if f is None:
@@ -97,7 +115,10 @@ def search(query, limit=20):
             "name": n, "kind": r["kind"], "module": r["module"], "tier": r["tier"], "file": r["file"], "line": r["line"],
             "statement": (r.get("sig") or "")[:600], "doc": (r.get("doc") or "")[:300], "roles": r.get("roles"),
             "words": ws, "score": round(score, 2)}.items() if v})
-    return {"query": query, "match": "words", "results": rows, "matched": len(hits), "searched": len(ix.names),
+    part = {n: "" if a else p for n, a, p in zip(ix.names, ix.aside, ix.parts)}
+    return {"query": query, "match": "words", "parts": by_part(hits, part)[:5], "results": rows,
+            "matched": len(hits), "searched": len(ix.names),
             **({"words_nothing_has": unknown} if unknown else {}), "population": ED.stamp(),
-            "note": "ranked by the words of names, docstrings and the constants a statement mentions. An empty or poor result "
+            "note": "ranked by the words of names, docstrings, the constants a statement mentions and, faintly, its file's opening "
+                    "comment; `parts` are the parts of the corpus the best results lie in, best first. An empty or poor result "
                     "says only that these words are not used there: try the landscape's own terms, or a pattern"}
