@@ -4,12 +4,13 @@ import Mathlib.Logic.Function.Basic
 import Mathlib.Data.Fin.Basic
 import Mathlib.Tactic.FinCases
 import Cascade.Assembly
+import CascadeMemory.Form.Glue.Windows.JoinDependency
 
 /-!
 # B3-A12 · Attachment — state of a bearer versus state of its organizations
 
-Nothing here is adopted.  Imports Mathlib and locked N-r2 (`Cascade.Assembly`, for its cyclic
-marginals example).
+Nothing here is adopted.  Imports Mathlib, locked N-r2 (`Cascade.Assembly`, for its cyclic
+marginals example) and the restriction maps of `Form/Glue/Windows/JoinDependency.lean`.
 
 Will's question keeps three attachments live: state attributed **directly to the bearer**, state
 attributed **to an organization** (blob, grouping) of the bearer, and state attached to a
@@ -72,18 +73,15 @@ variable {P : Type} {V : P → Type}
 /-- A local condition on organization `U`. -/
 abbrev Local (V : P → Type) (U : Set P) := ∀ p : U, V p
 
-/-- Restriction of a complete condition to an organization. -/
-def res (U : Set P) (g : ∀ p, V p) : Local V U := fun p => g p
+/-! Restriction of a complete condition to an organization is `Windows.JoinDependency.res`; restriction
+between organizations is `Windows.JoinDependency.resSub`. -/
 
-/-- Restriction between organizations. -/
-def resTo {U W : Set P} (h : U ⊆ W) (s : Local V W) : Local V U := fun p => s ⟨p, h p.2⟩
+open Windows.JoinDependency (res resSub)
 
 theorem res_eq_iff {U : Set P} {g g' : ∀ p, V p} : res U g = res U g' ↔ ∀ p ∈ U, g p = g' p := by
   constructor
   · intro h p hp; exact congrFun h ⟨p, hp⟩
   · intro h; funext p; exact h p p.2
-
-theorem resTo_res {U W : Set P} (h : U ⊆ W) (g : ∀ p, V p) : resTo h (res W g) = res U g := rfl
 
 /-- The organization-level attribution induced by a bearer-level one. -/
 def familyOf (G : Set (∀ p, V p)) (U : Set P) : Set (Local V U) := res U '' G
@@ -113,8 +111,8 @@ theorem realizable_iff_canon {C : Set (Set P)} {e : ∀ U : Set P, Set (Local V 
 /-- Agreement on overlaps. -/
 def Compatible (C : Set (Set P)) (e : ∀ U : Set P, Set (Local V U)) : Prop :=
   ∀ U ∈ C, ∀ W ∈ C,
-    resTo (Set.inter_subset_left : U ∩ W ⊆ U) '' e U =
-      resTo (Set.inter_subset_right : U ∩ W ⊆ W) '' e W
+    resSub (Set.inter_subset_left : U ∩ W ⊆ U) '' e U =
+      resSub (Set.inter_subset_right : U ∩ W ⊆ W) '' e W
 
 /-- **Realisable families are compatible.** -/
 theorem compat_mono {C C' : Set (Set P)} {e : ∀ U : Set P, Set (Local V U)} (h : C' ⊆ C)
@@ -139,25 +137,25 @@ theorem glue_left [∀ p, Nonempty (V p)] (U W : Set P) (s : Local V U) (t : Loc
   funext p; simp [res, glue, p.2]
 
 theorem glue_right [∀ p, Nonempty (V p)] (U W : Set P) (s : Local V U) (t : Local V W)
-    (agree : resTo (Set.inter_subset_left : U ∩ W ⊆ U) s =
-      resTo (Set.inter_subset_right : U ∩ W ⊆ W) t) :
+    (agree : resSub (Set.inter_subset_left : U ∩ W ⊆ U) s =
+      resSub (Set.inter_subset_right : U ∩ W ⊆ W) t) :
     res W (glue U W s t) = t := by
   funext p
   by_cases hU : (p : P) ∈ U
   · have := congrFun agree ⟨p, hU, p.2⟩
-    simp only [resTo] at this
+    simp only [resSub] at this
     simp [res, glue, hU, this]
   · simp [res, glue, hU, p.2]
 
 /-- A local condition on `X` that the overlap admits extends to a complete condition attributed
 on both organizations. -/
 theorem extend_side [∀ p, Nonempty (V p)] (X Y : Set P) (e : ∀ U : Set P, Set (Local V U))
-    (hc : resTo (Set.inter_subset_left : X ∩ Y ⊆ X) '' e X =
-      resTo (Set.inter_subset_right : X ∩ Y ⊆ Y) '' e Y) :
+    (hc : resSub (Set.inter_subset_left : X ∩ Y ⊆ X) '' e X =
+      resSub (Set.inter_subset_right : X ∩ Y ⊆ Y) '' e Y) :
     e X ⊆ res X '' {g | res X g ∈ e X ∧ res Y g ∈ e Y} := by
   intro s hs
-  have hmem : resTo (Set.inter_subset_left : X ∩ Y ⊆ X) s ∈
-      resTo (Set.inter_subset_right : X ∩ Y ⊆ Y) '' e Y := by
+  have hmem : resSub (Set.inter_subset_left : X ∩ Y ⊆ X) s ∈
+      resSub (Set.inter_subset_right : X ∩ Y ⊆ Y) '' e Y := by
     rw [← hc]; exact ⟨s, hs, rfl⟩
   obtain ⟨t, ht, hst⟩ := hmem
   refine ⟨glue X Y s t, ⟨?_, ?_⟩, glue_left X Y s t⟩
@@ -206,11 +204,14 @@ noncomputable def e (U : Set Q) : Set (Local (fun _ : Q => Bool) U) :=
   else if U = U20 then res U '' differ 2 0 else ∅
 
 theorem U01_ne_U12 : U01 ≠ U12 := by
-  intro h; have : (0 : Q) ∈ U12 := h ▸ (by simp [U01]); simp [U12] at this
+  intro h; have : (0 : Q) ∈ U12 := h ▸ Or.inl rfl
+  exact absurd this (by unfold U12; rintro (h | h) <;> exact absurd h (by decide))
 theorem U01_ne_U20 : U01 ≠ U20 := by
-  intro h; have : (1 : Q) ∈ U20 := h ▸ (by simp [U01]); simp [U20] at this
+  intro h; have : (1 : Q) ∈ U20 := h ▸ Or.inr rfl
+  exact absurd this (by unfold U20; rintro (h | h) <;> exact absurd h (by decide))
 theorem U12_ne_U20 : U12 ≠ U20 := by
-  intro h; have : (1 : Q) ∈ U20 := h ▸ (by simp [U12]); simp [U20] at this
+  intro h; have : (1 : Q) ∈ U20 := h ▸ Or.inl rfl
+  exact absurd this (by unfold U20; rintro (h | h) <;> exact absurd h (by decide))
 
 theorem e01 : e U01 = res U01 '' differ 0 1 := by simp [e]
 theorem e12 : e U12 = res U12 '' differ 1 2 := by simp [e, U01_ne_U12.symm]
@@ -252,7 +253,7 @@ theorem inter_single : ∀ U ∈ cover, ∀ W ∈ cover, U ≠ W → ∃ c : Q, 
 condition. -/
 theorem overlap_full (D U : Set Q) (hD : D ⊆ U) (a b : Q) (hab : a ≠ b)
     (hUe : e U = res U '' differ a b) (c : Q) (hc : D ⊆ {c}) :
-    resTo hD '' e U = Set.univ := by
+    resSub (V := fun _ : Q => Bool) hD '' e U = Set.univ := by
   apply Set.eq_univ_of_forall
   intro r
   let v : Bool := if h : c ∈ D then r ⟨c, h⟩ else false
@@ -262,7 +263,7 @@ theorem overlap_full (D U : Set Q) (hD : D ⊆ U) (a b : Q) (hab : a ≠ b)
   have hp : (p : Q) = c := hc p.2
   have hcm : c ∈ D := hp ▸ p.2
   have hpe : p = ⟨c, hcm⟩ := Subtype.ext hp
-  simp only [resTo, res]
+  simp only [resSub, res]
   rw [hp, hv, hpe]
   simp [v, hcm]
 

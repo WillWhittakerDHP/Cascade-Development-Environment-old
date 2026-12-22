@@ -137,7 +137,8 @@ end Examples.Pump
 /-! ## Two roles
 
 The configurations of the two-role examples (`Inquiry/ChangeVersusRevision/PresentSufficiency.lean`,
-and the target-trace witnesses of `Organization/Occupancy/TargetTraces.lean`). -/
+the contrast of total and evicting occupancy in `Organization/Occupancy/Replacement.lean`, and the
+target-trace witnesses of `Organization/Occupancy/TargetTraces.lean`). -/
 
 namespace Examples.TwoRoles
 
@@ -149,6 +150,9 @@ def shared : Cfg := ⟨fun _ => 0, fun _ => false⟩
 
 /-- Each role has its own constituent (`0` for `false`, `1` for `true`); all conditions `false`. -/
 def separate : Cfg := ⟨fun r => if r then 1 else 0, fun _ => false⟩
+
+/-- `separate` with the two occupants exchanged (`1` for `false`, `0` for `true`); all conditions `false`. -/
+def swapped : Cfg := ⟨fun r => if r then 0 else 1, fun _ => false⟩
 
 end Examples.TwoRoles
 

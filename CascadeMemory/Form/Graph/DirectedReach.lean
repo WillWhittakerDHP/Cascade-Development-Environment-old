@@ -28,6 +28,8 @@ namespace Cascade.Form.Graph.DirectedReach
 variable {V : Type*}
 
 abbrev Graph (V : Type*) := V → V → Prop
+/-- `G` with the arc `u → v` added.  For a free internal step between two ports this is port
+contraction (`Form/Graph/Certificates/TranslatedObservation.lean`, D4). -/
 def add (G : Graph V) (u v : V) : Graph V := fun i j => G i j ∨ i = u ∧ j = v
 abbrev reach (G : Graph V) := ReflTransGen G
 def together (G : Graph V) (x y : V) := reach G x y ∧ reach G y x
