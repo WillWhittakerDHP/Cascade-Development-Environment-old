@@ -338,6 +338,24 @@ that leaves the exclusion recorded. Tests: `tests/compare_test.py`. The classifi
 Release rule 1 tests take about 6 s without Lean. The Lean-backed recovery and boundary fixtures take about 80 s
 and skip when Lean is absent.
 
+### Before a change joins main (`assess.py`)
+
+Every pull request that touches Lean is compared with the base it would join (`memory.yml`, job `assessment`), and so is every push to `main`. The job reads both revisions with one reader, compares them with the engine and the ledger entries the change adds, and keeps the comparison as an artifact.
+
+It refuses a change when:
+
+- a file that compiled before no longer does;
+- a declaration that a review, a Library record, a bank application or a Laboratory instrument cites is gone or renamed, and the ledger doesn't say so. If the server can't say whether it is cited, that is refused too;
+- the comparison of the change itself is unresolved;
+- it changes adopted mathematics outside a candidate (M2 or M3), until the edition arrangements are activated;
+- it brings in an axiom the corpus doesn't accept.
+
+Everything else is shown: other changes in meaning, uncited removals, attributes, computability, reused names. Make a rename with `relocate.py` and it records itself. Record a removal with `assess.py remove NAME --reason TEXT`.
+
+`assess.py pair --base COMMIT` runs the same check here. `judge` compares two dumps, or two files made by `compare.py pack`. What the comparison could not settle becomes a question with a key and the expertise it asks for. The key stays the same while the evidence does.
+
+The server answers one thing for this check, without a token: `POST /status/cited {"names": […]}` returns those names that a record cites, and nothing about which record. Memory cards are not counted.
+
 ## Population and search interface
 
 The canonical searches read **one current population** (DESIGN §4): the adopted foundation's own modules, every
@@ -568,6 +586,7 @@ checkout without them has the tools and the read-only part above.
 | `account.py`, `ACCOUNT.md`, `RESIDUALS.md`, `mapping.json`, `residuals.json` | The before/after account; every family the finder still reports with where it stands; every deleted declaration with its survivor. |
 | `facts.py`, `Status.lean`, `views.py` | [Facts](#status-over-the-whole-corpus-factspy) about every written declaration, and the [views](#generated-views-viewspy) made from them. |
 | `resolver.py` | [The shared resolver](#the-shared-resolver-resolverpy): what a declaration cited earlier is now. The bank, the Library, the research service and the gateway read its table. |
+| `assess.py` | [What a change does to the existing mathematics](#before-a-change-joins-main-assesspy), and whether it may join `main`. |
 | `leads.py` | [Opening leads](#opening-leads-leadspy) for the Architect and the Lexicographer. |
 | `refresh.py` | [One coherent edition](#refresh) of the index, population, facts, resolver and views from one build; what the server serves. |
 | `index.py`, `index/` | The stored index an ordinary question reads, generated from the dump, families and account, with its provenance. |

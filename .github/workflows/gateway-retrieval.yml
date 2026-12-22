@@ -44,6 +44,8 @@ on:
       - 'CascadeServer/gateway/cascade_gateway/atlas.py'
       - 'CascadeServer/gateway/cascade_gateway/library.py'
       - 'CascadeServer/library/**'
+      - 'CascadeServer/gateway/cascade_gateway/cited.py'
+      - 'CascadeServer/tests/cited_test.py'
       - 'CascadeServer/tests/editions_route_test.py'
       - 'CascadeServer/tests/atlas_test.py'
       - 'CascadeServer/tests/library_service_test.py'
@@ -98,6 +100,8 @@ jobs:
         run: '"$RUNNER_TEMP/gw/bin/python" CascadeServer/tests/orientation_test.py'
       - name: Phase C and trials stay in their edition or corpus revision
         run: '"$RUNNER_TEMP/gw/bin/python" CascadeServer/tests/editions_route_test.py'
+      - name: Which declarations the server's records cite, for the integration check
+        run: '"$RUNNER_TEMP/gw/bin/python" CascadeServer/tests/cited_test.py'
       - name: The Atlas over the cards and over the corpus
         run: |
           "$RUNNER_TEMP/gw/bin/python" CascadeServer/tests/atlas_test.py

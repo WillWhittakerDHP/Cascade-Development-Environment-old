@@ -21,7 +21,7 @@ from mcp.server.transport_security import TransportSecuritySettings
 from mcp.types import TextContent, ToolAnnotations
 
 from . import atlas as AT, checks, core as C, inspect as I, lessons as LS, library as L, oauth as O, ops as OPS, release as RL, research as R
-from . import candidates as CA, consolidation as CO, edition as ED, expindex as EX, leads as LE, maintained as MT, orientation as OR, pointofuse as PU, reviews as RV, trials as TR, usage as U, words as W
+from . import candidates as CA, cited as CI, consolidation as CO, edition as ED, expindex as EX, leads as LE, maintained as MT, orientation as OR, pointofuse as PU, reviews as RV, trials as TR, usage as U, words as W
 
 RO = ToolAnnotations(read_only_hint=True, destructive_hint=False, open_world_hint=False)
 
@@ -2465,7 +2465,7 @@ class Auth:
         self.app = app
 
     async def __call__(self, scope, receive, send):
-        if scope["type"] != "http" or scope["path"] in ("/atlas", "/status/alerts") or \
+        if scope["type"] != "http" or scope["path"] in ("/atlas", "/status/alerts", "/status/cited") or \
                 scope["path"].startswith(O.PUBLIC_PREFIXES + (LS.PUBLIC_PREFIX, AT.PUBLIC_PREFIX)):
             return await self.app(scope, receive, send)
         hdr = dict(scope["headers"]).get(b"authorization", b"").decode()
@@ -2555,6 +2555,6 @@ async def _lifespan(app):
     finally:
         sweeper.cancel(); warming.cancel(); holds.cancel(); expindex.cancel(); edition.cancel()
 
-inner = Starlette(routes=[Route("/healthz", healthz), Route("/status/alerts", status_alerts), *O.ROUTES, *LS.ROUTES, *AT.ROUTES, Route("/api/v1/{op}", rest, methods=["GET", "POST"]),
+inner = Starlette(routes=[Route("/healthz", healthz), Route("/status/alerts", status_alerts), Route("/status/cited", CI.route, methods=["POST"]), *O.ROUTES, *LS.ROUTES, *AT.ROUTES, Route("/api/v1/{op}", rest, methods=["GET", "POST"]),
                           Mount("/ops", app=ops_app), Mount("/", app=mcp_app)], lifespan=_lifespan)
 app = Auth(inner)

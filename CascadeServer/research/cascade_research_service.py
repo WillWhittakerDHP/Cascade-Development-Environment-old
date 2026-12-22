@@ -3599,6 +3599,13 @@ def decl_reviews(b):
     return {"reviews": out, "first_readings": seen}
 
 
+def decl_cites():
+    """The names reviews and recorded first readings stand on: names alone, for the integration check."""
+    out = {d["name"] for r in _store(DECL_REVIEWS) for d in r["declarations"]}
+    out |= {r["digests"]["name"] for r in _store(READINGS) if r.get("recorded_at")}
+    return {"names": sorted(out)}
+
+
 CLAIM_TYPES = ("formal", "interpretive", "both")
 
 
@@ -6688,7 +6695,7 @@ class Handler(BaseHTTPRequestHandler):
             "/atlas/card": lambda: atlas_card(b), "/atlas/editions": lambda: {"editions": _atlas_editions(),
                                                                               "head": head()},
             "/reuse": lambda: reuse(b),
-            "/decl/review": lambda: decl_review(b), "/decl/reviews": lambda: decl_reviews(b),
+            "/decl/review": lambda: decl_review(b), "/decl/reviews": lambda: decl_reviews(b), "/decl/cites": decl_cites,
             "/decl/reading/open": lambda: reading_open(b), "/decl/reading/record": lambda: reading_record(b),
             "/decl/reading/state": lambda: reading_state(b),
             "/history/search": lambda: history_search(b),

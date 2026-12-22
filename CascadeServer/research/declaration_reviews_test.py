@@ -82,6 +82,8 @@ ok(by[r1["review_id"]]["answered_by"] == [r2["review_id"]] and by[r1["review_id"
 ok(len(got["first_readings"]) == 1 and got["first_readings"][0]["text"] == "It says trees have roots.", "recorded readings come with them", got)
 ok(len(call("/decl/reviews", {"names": ["Moved.t"], "closures": ["c" * 32]})["reviews"]) == 2, "found by closure under another name")
 ok(call("/decl/reviews", {"names": ["X.other"]})["reviews"] == [], "nothing for another declaration")
+cites = call("/decl/cites", {})
+ok("X.t" in cites["names"] and set(cites) <= {"ok", "names"}, "the integration check gets the reviewed names and nothing else", cites)
 f = m.CREPO / m.DECL_REVIEWS / f"{r1['review_id']}.md"
 ok(f.exists() and "X.t" in f.read_text() and not m.cgit("status", "--porcelain").stdout.strip(), "kept as a committed file")
 
