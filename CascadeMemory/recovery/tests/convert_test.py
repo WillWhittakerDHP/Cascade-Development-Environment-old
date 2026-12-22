@@ -176,7 +176,7 @@ class Accounts(unittest.TestCase):
 class Held(unittest.TestCase):
     batch = {"records": [{"id": "a", "parts": [{"n": 0, "kind": "title"}, {"n": 1, "kind": "para"}, {"n": 2, "kind": "item"}]}]}
     good = {"records": [{"id": "a", "parts": [
-        {"blocks": [1], "disposition": "expressed", "content": "x", "targets": ["X"]},
+        {"blocks": [1], "disposition": "expressed", "content": "x", "targets": ["X"], "missing": ""},
         {"blocks": [2], "disposition": "none", "content": "y", "reason": "duplicate", "of": "b", "why": "same sentence"}]}]}
 
     def bad(self, change):
@@ -198,6 +198,10 @@ class Held(unittest.TestCase):
                 "a block it does not have": part(0, blocks=[1, 9]),
                 "a target that does not exist": part(0, targets=["Nope"]),
                 "expressed by nothing": part(0, targets=[]),
+                "nothing said about what is missing": lambda r: r[0]["parts"][0].pop("missing"),
+                "a gap without a home": part(0, missing="only finite C"),
+                "a gap whose home extracts nothing": part(0, missing="only finite C", missing_in=1),
+                "a gap admitted in the note": part(0, note="The caveat is not in the docstring."),
                 "no content": part(0, content=" "),
                 "an unknown disposition": part(0, disposition="done"),
                 "extract without a statement": part(0, disposition="extract", form="theorem"),

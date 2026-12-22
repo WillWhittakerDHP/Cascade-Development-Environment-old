@@ -14,14 +14,14 @@ module, signature, docstring; search it with `grep -i`).
 ```json
 {"batch": "KEY", "records": [{"id": "…", "parts": [
   {"blocks": [3, 4], "content": "what these blocks say, in one mathematical sentence", "disposition": "expressed",
-   "targets": ["Cascade.…"], "note": "…"}]}]}
+   "targets": ["Cascade.…"], "missing": ""}]}]}
 ```
 
 Group consecutive blocks only when they say one thing. Titles and headings need no entry.
 
 | `disposition` | When | Also give |
 | --- | --- | --- |
-| `expressed` | A present declaration states this content, at least as generally, in a reading you checked against its signature. For an argument: the construction or steps are in the Lean, not only the conclusion. | `targets` |
+| `expressed` | A present declaration states this content, at least as generally, in a reading you checked against its signature. For an argument: the construction or steps are in the Lean, not only the conclusion. | `targets`; `missing`: what these blocks say that the targets do not (`""` for nothing), and then `missing_in`: the index of the part that extracts it |
 | `extract` | The content is not in the corpus and can be stated | `form`: `theorem`, `definition`, `limit` (a counterexample or impossibility), or `wanted` (an open question or unproved claim); `statement`: the exact mathematics with every hypothesis; `argument`: the proof idea or witness if the record has one; `near`: closest declarations |
 | `route` | A case, a source, or a computation | `to`: `bank`, `library` or `laboratory`; `what` |
 | `none` | Nothing mathematical would be lost | `reason`, `why`, and `of` for a duplicate or superseded passage |
@@ -35,6 +35,12 @@ Group consecutive blocks only when they say one thing. Titles and headings need 
 - **A counterexample or explicit construction** inside a paragraph about something else. Always extract it.
 - **A qualification**: "only when", "at finite horizons", "this does not give". If the present statement omits it and is
   still true without it, say so in `note`. If it is a separate limit, extract it.
+- **One clause among several.** Give each clause of a block its own target or its own extraction. Split the block into
+  several parts if it says several things. Matching the main clause does not cover the rest.
+- **"This can fail", "this is load-bearing", a number that comes out differently.** That is a `limit`. Look for the
+  small witness, in the record or by trying one. Do not turn it into a question.
+- **Facts in passing**: in parentheses, in reports of computations, in the text of a `relation:` line.
+- **An objection to adopted wording** stays `wanted` until the wording has changed, even if the mathematics is settled.
 - **The reason two notions are kept apart.** A separating case is a `limit`.
 - **An open question or objection**, including one attached to a finished result. It is `wanted`, unless you name the
   declaration that answers it.
@@ -42,6 +48,22 @@ Group consecutive blocks only when they say one thing. Titles and headings need 
   it, that is `expressed`. If not, use `extract` with `form: definition` or `limit`, `near` the declaration, and say
   that a gloss is what is missing.
 - **A second proof** by a different method. Extract it when the method is reusable.
+
+## Before you finish
+
+A trial on six batches lost about three things in each, nearly all in these ways. Go through every `expressed` and
+`none` part again and ask:
+
+1. Do the targets say **every** clause of the blocks? For an interpretation, quote the docstring line that gives it. If
+   you cannot, it is missing.
+2. For a `wanted`: search by concept and synonym across all of `decls.txt`, outside the record's own area. Is it already
+   answered? Does your own `argument` compose two present declarations? Then it is a `theorem`.
+3. For an extracted statement: try it on the smallest example in the batch, and on the record's own example. Does it
+   hold? Do its hypotheses still include the case the passage is about?
+4. For a `duplicate`: does the other passage carry every value and caveat, including the failing one?
+
+An argued claim with a complete proof idea is a `theorem`. An argued claim whose proof has a gap is `wanted`, with the
+gap named.
 
 ## Rules
 

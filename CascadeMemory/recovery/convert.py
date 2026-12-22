@@ -4,6 +4,7 @@
     convert.py stage8 --snapshot ID --resolver TABLE [--out DIR]   what each citation is now; exposure; the blocks
     convert.py group  --snapshot ID --resolver TABLE --facts FILE  families, and batches read together
     convert.py returns --snapshot ID --resolver TABLE --returns DIR  the historical returns, as a source
+    convert.py index  --facts FILE --out DIR                       the present declarations, as the readers search them
     convert.py check  BATCH RESULT --names FILE --ids FILE         refuse a batch result that leaves a part out
     convert.py tally  --snapshot ID --results DIR ...              coverage of the whole population
 
@@ -34,6 +35,9 @@ import resolver as RS        # noqa: E402
 DISPOSITIONS = ("expressed", "extract", "route", "none", "loss")
 ROUTES = ("bank", "library", "laboratory")
 REASONS = ("duplicate", "superseded", "vacuous", "historical", "not-statable", "incorrect", "withdrawn")
+ADMITS = re.compile(r"\b(?:not (?:stated|restated|in the (?:docstring|Lean|corpus)|given|recorded|covered|extracted|said)|"
+                    r"no (?:docstring|declaration) (?:says|states|gives)|only (?:partly|loosely|partially)|"
+                    r"does(?: not|n't) (?:say|state|cover|mention|give))\b", re.I)
 CASE = re.compile(r"\b(?:CP\d\d-[A-Z]\d+-\d+|[A-Z]{2}\d\d-[A-Z]\d-\d{3})\b")
 
 
@@ -452,16 +456,24 @@ def group(a):
             (d / f"{key}.md").write_text(f"# Batch {key} · {home}\n\n" + "\n".join(text[i] for i in ids), encoding="utf-8")
             index.append({"batch": key, "area": home, "records": len(ids), "chars": sum(size[i] for i in ids)})
     common.write_json(out / "batches.json", index)
-    common.write_json(out / "names.json", sorted(decls))
+    write_index(a.facts, out)
     common.write_json(out / "ids.json", sorted(recs))
-    flat = lambda t: " ".join(str(t or "").split())                                               # noqa: E731
-    (out / "decls.txt").write_text("".join(
-        f"{n} | {d.get('kind')} | {d.get('module')} | {flat(d.get('sig'))[:700]} | {flat(d.get('doc'))[:400]}\n"
-        for n, d in sorted(decls.items()) if d.get("tier") != "generated"), encoding="utf-8")
     print(json.dumps({"areas": len(fam), "batches": len(index), "records": sum(b["records"] for b in index),
                       "chars": sum(b["chars"] for b in index), "unplaced": sum(place[i] == "unplaced" for i in recs),
                       "disposed_by_retirement": len(rows) - len(recs)}))
     return 0
+
+
+def write_index(facts, out):
+    """names.json and decls.txt: what a target may name, and the text the readers search."""
+    decls = statements(facts)
+    def flat(t):
+        return " ".join(str(t or "").split())
+    common.write_json(out / "names.json", sorted(decls))
+    (out / "decls.txt").write_text("".join(
+        f"{n} | {d.get('kind')} | {d.get('module')} | {flat(d.get('sig'))[:700]} | {flat(d.get('doc'))[:400]}\n"
+        for n, d in sorted(decls.items())), encoding="utf-8")
+    return len(decls)
 
 
 # --------------------------------------------------------------------------------- stages 10-11: holding a result
@@ -493,6 +505,18 @@ def problems(batch, result, names, record_ids):
                 bad = [t for t in p.get("targets") or () if t not in names]
                 if not p.get("targets") or bad:
                     out.append(f"{at}: expressed by {bad or 'nothing'}: not declarations of the corpus")
+                if p.get("missing") not in ("", None) and not p.get("missing_in"):
+                    out.append(f"{at}: its `missing` content has no home: name in `missing_in` the part that extracts it")
+                elif p.get("missing") is None:
+                    out.append(f"{at}: say in `missing` what of these blocks the targets do not say (\"\" for nothing)")
+                elif p.get("missing"):
+                    k2 = p["missing_in"]
+                    got = seen[i]["parts"][k2] if isinstance(k2, int) and 0 <= k2 < len(seen[i]["parts"]) else {}
+                    if got.get("disposition") not in ("extract", "loss", "route"):
+                        out.append(f"{at}: part {k2!r} does not extract what is missing here")
+                elif ADMITS.search(str(p.get("note") or "")):
+                    out.append(f"{at}: the note admits a gap ({ADMITS.search(p['note']).group(0)!r}); put it in `missing`, "
+                               "or reword the note if nothing is missing")
             elif d == "extract" and not (str(p.get("statement") or "").strip() and p.get("form")
                                          in ("theorem", "definition", "limit", "wanted")):
                 out.append(f"{at}: extract needs `statement` and `form`")
@@ -558,12 +582,17 @@ def main(argv=None):
     r.add_argument("--returns", required=True); r.add_argument("--out")
     for x in (s, g, r):
         x.add_argument("--subjects", default=str(HERE.parent / "subjects"))
+    n = sub.add_parser("index")
+    n.add_argument("--facts", required=True); n.add_argument("--out", required=True)
     c = sub.add_parser("check")
     c.add_argument("batch"); c.add_argument("result"); c.add_argument("--names", required=True); c.add_argument("--ids", required=True)
     t = sub.add_parser("tally")
     t.add_argument("--snapshot", required=True); t.add_argument("--results", required=True)
     t.add_argument("--names", required=True); t.add_argument("--ids", required=True); t.add_argument("--out")
     a = ap.parse_args(argv)
+    if a.cmd == "index":
+        print(write_index(a.facts, pathlib.Path(a.out)))
+        return 0
     return {"stage8": stage8, "returns": returns, "group": group, "check": check, "tally": tally}[a.cmd](a)
 
 
