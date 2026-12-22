@@ -28,7 +28,7 @@ PINS = C.STATE / "editions" / "corpus-pins.json"
 MAY = frozenset("""
     commission_open commission_status commission_preservation commission_covers commission_stop commission_close
     commission_transcript participant_issue handoff_post return_file return_mark lab_status lab_usage status
-    landscape development inspect_definition decl_lookup search_theorems trace_dependencies existing first_reading review_declaration
+    landscape development opening_leads inspect_definition decl_lookup search_theorems trace_dependencies existing first_reading review_declaration
     compare_unfolded compare_versions inspect_proof_goals goals evaluate_expression provenance find_related_mathlib_results
     get_active_foundation source_list source_read search fetch
     beam beam_tools lab lake lean_check lean_snippet lean_verify python python_script job_cancel experiment_with_histories

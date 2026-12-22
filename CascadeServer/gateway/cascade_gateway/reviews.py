@@ -159,6 +159,14 @@ async def state(commission, participant):
     return _OPEN[key]
 
 
+async def reading_open(args):
+    """Whether the caller of these arguments has a first reading open (unknown counts as open)."""
+    try:
+        return R.is_commission_number(args.get("commission")) and bool(await state(args["commission"], args["participant_id"]))
+    except (R.Unrouted, R.Unavailable):
+        return True
+
+
 async def gate(tool, args):
     """Refuse a call that could show a reader more than the statement while their first reading is open."""
     a = args if isinstance(args, dict) else {}

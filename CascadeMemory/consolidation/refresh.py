@@ -12,6 +12,7 @@ DIR then holds one subdirectory per artifact and EDITION.json, which is written 
     facts/       one row per written declaration: digests, references, status, roles, open statements (facts.py)
     resolver/    what every declaration cited earlier is now (resolver.py)
     views/       the landscape and one page per development, rendered from the facts (views.py)
+    leads/       what an Architect or a Lexicographer might look at first (leads.py)
     reader/      this code and the key of the compiled reader (`tool/`): what a Lean check uses to look up what it accepted
 
 EDITION.json names the source revision and foundation build, and for each stage the digests of the code and settings
@@ -56,6 +57,8 @@ STAGES = {
     "facts": (["facts.py", "Status.lean", "families.py", "population.py", "/" + TRACE], list(LISTS), ["dump"]),
     "resolver": (["resolver.py", "compare.py"], ["ledger", "mapping.json"], ["facts"]),
     "views": (["views.py"], ["views.json"], ["facts"]),
+    "leads": (["leads.py", "integrity.py", "/CascadeServer/research/commission_labels.py"],
+              ["integrity.json", "/ci/commission-labels.json"], ["dump", "index", "facts", "resolver"]),
 }
 
 
@@ -156,13 +159,14 @@ def build(out, revision, jobs=3, foundation_build=None, log=lambda *a: print(*a,
     index_tmp, pop_dir = DATA / "refresh" / "index", DATA / "population"
     facts_dir, views_dir = DATA / "facts", DATA / "views"
     resolver = DATA / "resolver" / "resolver.json"
+    leads = DATA / "leads" / "leads.json"
     judgment = DATA / "refresh" / "judgment.json"
     account = DATA / "account"
     results = {"tree": [tree.OUT / "BUILD.json"], "dump": [DATA / "dump" / "INDEX.json"],
                "families": [DATA / "families" / "families.json"],
                "residuals": [account / "residuals.json", account / "mapping.json", account / "withdrawals.json"], "index": [index_tmp],
                "population": [pop_dir / "structure.jsonl", pop_dir / "POPULATION.json"],
-               "facts": [facts_dir / n for n in FACTS], "resolver": [resolver], "views": [views_dir]}
+               "facts": [facts_dir / n for n in FACTS], "resolver": [resolver], "views": [views_dir], "leads": [leads]}
 
     def build_index():
         shutil.rmtree(index_tmp, ignore_errors=True)
@@ -181,7 +185,9 @@ def build(out, revision, jobs=3, foundation_build=None, log=lambda *a: print(*a,
             "population": lambda: run("population.py", "build", "--no-foundation", log=log),
             "facts": lambda: run("facts.py", "build", log=log),
             "resolver": lambda: run("resolver.py", "build", "--facts", facts_dir, "--out", resolver, log=log),
-            "views": lambda: run("views.py", "build", "--facts", facts_dir, "--out", views_dir, log=log)}
+            "views": lambda: run("views.py", "build", "--facts", facts_dir, "--out", views_dir, log=log),
+            "leads": lambda: run("leads.py", "build", "--index", index_tmp, "--facts", facts_dir, "--resolver", resolver,
+                                 "--out", leads, log=log)}
     stages, outputs = {}, {}
     began = time.time()
     for stage, (_, _, reads) in STAGES.items():
@@ -224,6 +230,8 @@ def build(out, revision, jobs=3, foundation_build=None, log=lambda *a: print(*a,
     (out / "resolver").mkdir()
     shutil.copyfile(resolver, out / "resolver" / "resolver.json")
     shutil.copytree(views_dir, out / "views")
+    (out / "leads").mkdir()
+    shutil.copyfile(leads, out / "leads" / "leads.json")
     # what a finished check needs to look its declarations up here (`existing.py compiled`): the code that made the
     # digests, and the compiled reader, whose key the server uses to keep one copy for all editions
     reader = out / "reader" / TOOLS
