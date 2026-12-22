@@ -149,8 +149,7 @@ The comparison was rerun with one Loogle index of that module (`pattern_compare.
   (refused). Pattern search reached 1 everywhere except h1 (0.067), m1 (0.996) and m6 (0.974).
 - **Latency.** Loogle was ready 15.7 s after start. Warm queries took 0.000–2.8 s, except c1 (31.5 s, heartbeats) and
   h2 (34.9 s). Pattern search answered in 0.001–0.9 s.
-- **Cost.** The index was built in 290 s at a 10.3 GiB peak and is 420 MB. It runs as one process. The compiled
-  corpus it reads beside the foundation is a few hundred MB.
+- **Cost.** The index was built in 290 s at a 10.3 GiB peak and is 420 MB. It runs as one process. Beside the foundation it reads the compiled corpus, 258 MB. A rebuild from a kept tree build took 376 s end to end: 88 s to check the tree (all 745 modules reused), 9 s for the import-all module and 276 s to index.
 
 ## Recommendation and its grounds
 
