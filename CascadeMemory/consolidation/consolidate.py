@@ -1735,7 +1735,8 @@ def changed_elsewhere(rdir, hashes):
     then = tree.read_json(rdir / "tree-before.json")
     if not then:
         return []
-    here = {rel: tree.file_sha(tree.ROOT / rel) for rel in tree.files()}
+    # `then` also holds the files outside the population that the tree imports (Inherited/, Pinned/)
+    here = {rel: tree.file_sha(tree.ROOT / rel) for rel in {*tree.files(), *then} if (tree.ROOT / rel).is_file()}
     return sorted(rel for rel in set(then) | set(here) if rel not in hashes and then.get(rel) != here.get(rel))
 
 

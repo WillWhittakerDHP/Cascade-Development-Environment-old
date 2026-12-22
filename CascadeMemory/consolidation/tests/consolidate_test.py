@@ -355,6 +355,23 @@ class PartsTest(unittest.TestCase):
             self.assertTrue((root / "Pinned" / "New.lean").is_file())
             self.assertEqual(elsewhere, ["Pinned/New.lean", "T/C.lean", "T/Hand.lean"])               # and they are named
 
+    def test_an_imported_file_outside_the_population_is_not_reported_as_changed_when_it_is_not(self):
+        """The round's start records what the graph reads, `Inherited/` and `Pinned/` files included, which
+        `tree.files` leaves out."""
+        r = self.routine
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            for rel in ("T/A.lean", "Pinned/K.lean", "Pinned/L.lean", "Pinned/M.lean"):
+                (root / rel).parent.mkdir(parents=True, exist_ok=True)
+                (root / rel).write_text(rel)
+            tree.write_json(root / "tree-before.json", {rel: tree.file_sha(root / rel) for rel in
+                                                        ("T/A.lean", "Pinned/K.lean", "Pinned/L.lean", "Pinned/M.lean")})
+            (root / "Pinned/L.lean").write_text("changed by hand")
+            (root / "Pinned/M.lean").unlink()
+            with unittest.mock.patch.object(tree, "ROOT", root), \
+                 unittest.mock.patch.object(tree, "files", lambda: ["T/A.lean"]):
+                self.assertEqual(r.changed_elsewhere(root, {}), ["Pinned/L.lean", "Pinned/M.lean"])
+
     def test_the_engine_writes_nothing_when_a_pinned_file_would_change(self):
         import migrate
         with tempfile.TemporaryDirectory() as tmp:
