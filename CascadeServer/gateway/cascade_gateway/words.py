@@ -1,0 +1,98 @@
+"""Ranked word search over the served edition's facts (DESIGN §4, decision 24; CE-39.5): search_theorems(match="words").
+
+A declaration is found by the words of its own name, its docstring, the names of the constants its statement mentions
+and the area it lives in, in that order of weight.  Names are split where Lean's conventions join words (dots,
+underscores, capitals).  Ranking is BM25 over those words, times how many of the query's words were found.  Nothing is
+read or written by a model; the index is computed from the edition in memory and goes with it.
+"""
+from __future__ import annotations
+
+import math
+import re
+from array import array
+
+from . import core as C, edition as ED, facts as F
+
+WEIGHTS = {"name": 3.0, "doc": 2.0, "constants": 1.0, "area": 1.0}
+K, B = 1.2, 0.5
+WORD = re.compile(r"[A-Z]+(?![a-z])|[A-Z]?[a-z]+|\d+|[^\W\d_a-zA-Z]+")
+STOP = set("a an and any are as at be been but by can could did do does every for from had has have how i if in into is it its "
+           "just let may no nor not of on one only or our out over same should so some such than that the their them then there "
+           "these they this those to under up was we were what when where which while who why will with would you your "
+           "cascade iff eq mk of two each both between same way".split())
+SUFFIXES = ("ations", "ation", "encies", "ency", "ences", "ence", "ents", "ent", "ities", "ity", "ings", "ing", "ions", "ion",
+            "ables", "able", "ively", "ive", "ally", "ly", "ied", "ies", "ed", "es", "s", "e", "y")
+
+
+def stem(w):
+    """Enough to join the forms of one English word; both sides pass through it, so only consistency matters."""
+    for s in SUFFIXES:
+        if w.endswith(s) and len(w) - len(s) >= 4 - (s == "s"):
+            w = w[:-len(s)]
+            break
+    return w[:-1] if len(w) > 4 and w[-1] == w[-2] else w
+
+
+def words(text):
+    return [stem(w) for w in (m.lower() for m in WORD.findall(text or "")) if len(w) > 1 and w not in STOP]
+
+
+class Index:
+    def __init__(self, facts):
+        self.names, self.lengths, post, last = [], array("f"), {}, {}
+        for n, r in facts.rows.items():
+            if r["kind"] == "opaque" or n.startswith("_private."):
+                continue
+            head, _, own = n.rpartition(".")
+            count: dict = {}
+            for field, ws in (("name", words(own)), ("doc", words(r.get("doc"))),
+                              ("constants", [w for x in r["refs"]["statement"] for w in
+                                             last.setdefault(x, words(x.rpartition(".")[2]))]),
+                              ("area", set(words(head)) | set(words((r["module"] or "").replace("CascadeMemory", ""))))):
+                for w in ws:
+                    count[w] = count.get(w, 0.0) + WEIGHTS[field]
+            i = len(self.names)
+            self.names.append(n)
+            self.lengths.append(sum(count.values()))
+            for w, c in count.items():
+                ids, cs = post.setdefault(w, (array("I"), array("f")))
+                ids.append(i)
+                cs.append(c)
+        self.post, self.mean = post, (sum(self.lengths) / len(self.names) if self.names else 1.0)
+
+    def search(self, query):
+        """[(score, name, the query's words found)], best first, and the words no declaration has."""
+        want = {stem(w): w for w in (m.lower() for m in WORD.findall(query)) if len(w) > 1 and w not in STOP}
+        got, total = {}, len(self.names)
+        for s, w in want.items():
+            ids, cs = self.post.get(s, ((), ()))
+            idf = math.log(1 + (total - len(ids) + 0.5) / (len(ids) + 0.5))
+            for i, c in zip(ids, cs):
+                e = got.setdefault(i, [0.0, []])
+                e[0] += idf * c * (K + 1) / (c + K * (1 - B + B * self.lengths[i] / self.mean))
+                e[1].append(w)
+        out = sorted((-e[0] * len(e[1]) / len(want), self.names[i], e[1]) for i, e in got.items())
+        return [(-s, n, ws) for s, n, ws in out], [w for s, w in want.items() if s not in self.post], list(want.values())
+
+
+def search(query, limit=20):
+    f, why = F.load()
+    if f is None:
+        raise C.GatewayError(f"word search reads the served edition's facts: {why}")
+    ix = f.__dict__.get("_words")
+    if ix is None:
+        ix = f.__dict__["_words"] = Index(f)
+    hits, unknown, want = ix.search(query)
+    if not want:
+        raise C.GatewayError("query: give the words of your question that carry meaning")
+    rows = []
+    for score, n, ws in hits[:limit]:
+        r = f.get(n)
+        rows.append({k: v for k, v in {
+            "name": n, "kind": r["kind"], "module": r["module"], "tier": r["tier"], "file": r["file"], "line": r["line"],
+            "statement": (r.get("sig") or "")[:600], "doc": (r.get("doc") or "")[:300], "roles": r.get("roles"),
+            "words": ws, "score": round(score, 2)}.items() if v})
+    return {"query": query, "match": "words", "results": rows, "matched": len(hits), "searched": len(ix.names),
+            **({"words_nothing_has": unknown} if unknown else {}), "population": ED.stamp(),
+            "note": "ranked by the words of names, docstrings and the constants a statement mentions. An empty or poor result "
+                    "says only that these words are not used there: try the landscape's own terms, or a pattern"}

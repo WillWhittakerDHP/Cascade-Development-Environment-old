@@ -31,7 +31,7 @@ member = some["members"][0]["name"]
 got = CO.for_name(member)
 row = next(r for r in got["families"] if r["id"] == some["id"])
 check(row["class"] == some["class"] and row["standing"] == some["standing"]["status"]
-      and row["survivor"] == some["survivor"]["name"] and "existing.py" in got["next"],
+      and row["survivor"] == some["survivor"]["name"] and "existing(name=" in got["next"],
       "inspect_definition: the family, its standing and survivor, and where to read more", got)
 gone = json.loads((INDEX / "survivors.json").read_text())
 if gone:
@@ -57,8 +57,8 @@ check(CO.status() is None and CO.for_name(member) is None, "an index of another 
 C.REPO_SNAPSHOT = REPO
 check(CO.for_name(member) is not None, "the index is read again when the checkout has it")
 instr = A.mcp.instructions
-check("existing.py" in instr and "read-only" in instr, "the server instructions name the route")
-check('consolidate.py beside it (["plan", TARGET]' in instr, "and the call to make after a change")
+check("call existing" in instr and "read-only" in instr, "the server instructions name the route")
+check('CascadeMemory/consolidation/consolidate.py (["plan", TARGET]' in instr, "and the call to make after a change")
 tools = {t.name: t.description for t in A.mcp._tool_manager.list_tools()}
 check("existing.py" in tools["python_script"] and 'consolidate.py with args ["plan", TARGET]' in tools["python_script"]
       and "consolidation" in tools["search_theorems"]

@@ -1,0 +1,217 @@
+"""Reviews of declarations, and first readings of their statements (DESIGN §9; CE-39.5).
+
+The memory service keeps them (`declaration-reviews/`, `first-readings/` beside the commissions). This module says
+what they mean today, by comparing the digests each was read at with the facts of the served edition:
+
+    current   the closure and the gloss of every declaration it judged are what they were
+    outrun    one of them changed; the review is kept and shown as outrun, never carried forward
+    gone      no declaration here has that name or that closure
+
+A review follows a rename by itself: the closure digest does not contain names, so a statement whose definitions only
+moved or were renamed is found again and still judged. Filing is atomic against the digests the reviewer read: if the
+statement changed since, the review is refused, or kept for exactly the older version when the reviewer says so.
+
+A first reading is an account of a statement given before anything but the statement is seen. While one is open for a
+participant, every other tool that could show a comment, gloss, claim, lead or earlier judgment is refused to calls
+that name that participant; recording it discloses the rest.
+"""
+from __future__ import annotations
+
+from . import core as C, edition as ED, facts as F, research as R
+
+VERDICTS = ("stands", "narrowed", "fails")
+DURING_READING = {"first_reading", "lab_status"}         # what a participant may call with a first reading open
+CLOSURE_SHOWN = 60
+_OPEN: dict = {}                                         # (commission, participant) -> the open reading or None
+
+
+def _facts():
+    f, why = F.load()
+    if f is None:
+        raise C.GatewayError(f"the corpus facts are not served, so nothing can be read or judged against them: {why}")
+    return f
+
+
+def digests(name, f=None):
+    f = f or _facts()
+    r = f.get(name)
+    if r is None:
+        raise C.NotFound(f"{name} is not a declaration somebody wrote in the served edition (search_theorems finds names)")
+    return {"name": name, **{k: r["digests"].get(k) for k in ("statement", "closure", "gloss")}}
+
+
+def standing(review, f):
+    """How a review stands against the facts now: its state, and each declaration's own."""
+    rows, state = [], "current"
+    for d in review["declarations"]:
+        now = f.get(d["name"])
+        if now is None or now["digests"]["closure"] != d["closure"]:
+            same = [n for n in f.closures.get(d["closure"], ()) if n != d["name"]]
+        else:
+            same = []
+        if now and now["digests"]["closure"] == d["closure"]:
+            here, name = now, d["name"]
+        elif same:
+            here, name = f.get(sorted(same)[0]), sorted(same)[0]
+        else:
+            rows.append({"name": d["name"], "state": "outrun" if now else "gone",
+                         **({"changed": ["statement or a definition under it"]} if now else {})})
+            state = "outrun"
+            continue
+        if here["digests"].get("gloss") != d.get("gloss"):
+            rows.append({"name": name, "state": "outrun", "changed": ["gloss"]})
+            state = "outrun"
+        else:
+            rows.append({"name": name, "state": "current", **({"read_as": d["name"]} if name != d["name"] else {})})
+    return {"state": state, "declarations": rows}
+
+
+def _shown(r, f):
+    st = standing(r, f)
+    open_ = r["verdict"] != "stands" and not r.get("answered_by") and st["state"] == "current"
+    return {k: v for k, v in {
+        "id": r["id"], "verdict": r["verdict"], "scope": r.get("scope"), "by": f"{r['participant_id']} of {r['commission']}",
+        "filed_at": str(r.get("filed_at")), "state": st["state"], "declarations": st["declarations"],
+        "unanswered_objection": open_ or None, "answers": r.get("answers"), "answered_by": r.get("answered_by"),
+        "claim": r.get("claim"), "claim_source": r.get("claim_source"), "first_readings": r.get("first_readings"),
+        "revision": r.get("revision"), "text": r["text"]}.items() if v not in (None, [], "")}
+
+
+async def of(principal, names, text=True):
+    """Reviews bearing on these declarations, objections nobody answered first; None when the caller may not read
+    them or the store cannot be reached (a note never fails an inspection)."""
+    f, _ = F.load()
+    if f is None or not C.has(principal, R.SCOPE):
+        return None
+    rows = [r for r in (f.get(n) for n in names) if r]
+    try:
+        res = await R.call(principal, "/decl/reviews", {"names": list(names), "closures": [r["digests"]["closure"] for r in rows]})
+    except Exception:  # noqa: BLE001
+        return None
+    out = [_shown(r, f) for r in res["reviews"]]
+    out.sort(key=lambda r: (not r.get("unanswered_objection"), r["state"] != "current", r["id"]))
+    if not text:
+        out = [{k: v for k, v in r.items() if k not in ("text", "claim")} for r in out]
+    return out
+
+
+async def file(principal, declarations, verdict, text, commission, participant_id, scope=None, claim=None,
+               claim_source=None, answers=None, older_scope=False, request_id=None):
+    """`declarations`: names, or {name, statement, closure, gloss} as read. Names alone are refused: a review says
+    which version it judged."""
+    f = _facts()
+    want = []
+    for d in declarations if isinstance(declarations, list) else []:
+        if not isinstance(d, dict) or not d.get("name"):
+            raise C.GatewayError("declarations: each {name, statement, closure, gloss}, the digests inspect_definition or "
+                                 "first_reading showed you")
+        r = f.get(d["name"])
+        now = r["digests"] if r else None
+        have = {k: d.get(k) for k in ("statement", "closure", "gloss")}
+        if now != have and not older_scope:
+            what = "it is no longer in the served edition" if now is None else \
+                "changed since: " + ", ".join(k for k in have if now.get(k) != have[k])
+            raise C.GatewayError(f"{d['name']}: {what}. Nothing was filed. Read it again, or pass older_scope=true to "
+                                 "keep your judgment for exactly the version you read")
+        want.append({"name": d["name"], **have})
+    stamp = ED.stamp()
+    res = await R.call(principal, "/decl/review", {
+        "declarations": want, "verdict": verdict, "text": text, "scope": scope, "claim": claim,
+        "claim_source": claim_source, "answers": answers, "older_scope": older_scope or None,
+        "revision": stamp.get("revision"), "foundation_build": stamp.get("foundation_build"),
+        "commission": commission, "participant_id": participant_id, "request_id": request_id}, write=True)
+    return res
+
+
+# ---------------------------------------------------------------- first readings
+
+def bare(name, f):
+    """The statement and everything it is stated with, as Lean prints them and nothing else: no docstring, comment,
+    role, digest-keyed judgment or lead."""
+    def text(r):
+        out = r.get("sig") or r["name"]
+        if r.get("value"):
+            out += " :=\n  " + r["value"].replace("\n", "\n  ")
+        return out + "".join("\n  | " + p.replace("\n", "\n    ") for p in r.get("parts") or ())
+    r = f.get(name)
+    order = f.stated_with(name)
+    shown = order[:CLOSURE_SHOWN]
+    long = [n for n in [name, *shown] if f.get(n)["kind"] in ("definition", "abbrev") and not f.get(n).get("value")]
+    return {"statement": text(r), "stated_with": [text(f.get(n)) for n in shown],
+            **({"not_shown": len(order) - len(shown)} if len(order) > len(shown) else {}),
+            **({"bodies_too_long_to_print": long} if long else {})}
+
+
+async def state(commission, participant):
+    """The participant's open first reading, or None. Readings are opened and recorded only through this process, so
+    what it last heard stands; after a restart the service is asked again."""
+    key = (R.canonical(commission), participant)
+    if key not in _OPEN:
+        code, res = await R._request("POST", "/decl/reading/state", {"commission": commission, "participant_id": participant},
+                                     sock=await R.commission_sock(commission))
+        if code != 200:
+            return None                  # not a commission or participant of this lab: the tool itself says so
+        if len(_OPEN) > 5000:
+            _OPEN.clear()
+        _OPEN[key] = res.get("open")
+    return _OPEN[key]
+
+
+async def gate(tool, args):
+    """Refuse a call that could show a reader more than the statement while their first reading is open."""
+    a = args if isinstance(args, dict) else {}
+    com, part = a.get("commission"), a.get("participant_id")
+    if tool in DURING_READING or not R.is_commission_number(com) or not isinstance(part, str):
+        return
+    try:
+        r = await state(com, part)
+    except (R.Unrouted, R.Unavailable):
+        return          # nothing opens while the memory is down; an outage of it does not stop the rest of the laboratory
+    if r:
+        raise C.Forbidden(f"{part} has a first reading of {r['declaration']} open: until it is recorded, only the statement "
+                          "is shown. Call first_reading(declaration=…) for the statement, then first_reading(declaration=…, "
+                          "account=\"what it says, in your words\") to record it; everything else opens then")
+
+
+async def first_reading(principal, declaration, commission, participant_id, reader=None, account=None, claim=None,
+                        claim_source=None, request_id=None):
+    f = _facts()
+    who = reader or participant_id
+    key = (R.canonical(commission) if R.is_commission_number(commission) else commission, who)
+    if account is None:
+        have = await state(commission, who) if R.is_commission_number(commission) else None
+        if have is None:
+            d = digests(declaration, f)
+            stamp = ED.stamp()
+            res = await R.call(principal, "/decl/reading/open", {
+                "declaration": d, "reader": reader, "claim": claim, "claim_source": claim_source,
+                "revision": stamp.get("revision"), "foundation_build": stamp.get("foundation_build"),
+                "commission": commission, "participant_id": participant_id, "request_id": request_id}, write=True)
+            _OPEN[key] = have = {"id": res["reading"], "declaration": declaration}
+        elif have["declaration"] != declaration:
+            raise C.GatewayError(f"{who} has a first reading of {have['declaration']} open; record that one first")
+        if reader and reader != participant_id:
+            return {"reading": have["id"], "reader": reader, "declaration": declaration,
+                    "next": f"dispatch {reader} with the declaration's name and nothing about what it is meant to say; "
+                            "until the reading is recorded, calls naming that participant show the statement alone"}
+        return {"reading": have["id"], "declaration": declaration, **bare(declaration, f),
+                "next": "say what it claims, for whom and under what conditions, from this alone, and record it with "
+                        "account=…; comments, glosses, the intended claim and earlier reviews are shown after that"}
+    if reader and reader != participant_id:
+        raise C.GatewayError("a reader records their own account")
+    have = await state(commission, participant_id)
+    if have and have["declaration"] != declaration:
+        raise C.GatewayError(f"the open first reading is of {have['declaration']}")
+    res = await R.call(principal, "/decl/reading/record", {"text": account, "commission": commission,
+                                                           "participant_id": participant_id, "request_id": request_id}, write=True)
+    _OPEN[(R.canonical(commission), participant_id)] = None
+    r = f.get(declaration)
+    glosses = {n: f.get(n)["doc"] for n in [declaration, *f.stated_with(declaration)] if f.get(n) and f.get(n).get("doc")}
+    changed = r is None or r["digests"] != {k: v for k, v in res["digests"].items() if k != "name"}
+    return {"recorded": res["reading"], "declaration": res["digests"],
+            **({"changed_since": "the statement, a definition or a gloss changed after you opened it; your account is of "
+                                 "the version named"} if changed else {}),
+            "intended_claim": res.get("claim"), "claim_source": res.get("claim_source"), "glosses": glosses,
+            "reviews": await of(principal, [declaration]) or [],
+            "next": "compare your account with the claim and the glosses; review_declaration files a judgment, with the "
+                    "digests in `declaration`"}

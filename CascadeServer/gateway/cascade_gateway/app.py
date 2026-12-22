@@ -21,7 +21,7 @@ from mcp.server.transport_security import TransportSecuritySettings
 from mcp.types import ToolAnnotations
 
 from . import atlas as AT, checks, core as C, inspect as I, lessons as LS, library as L, oauth as O, ops as OPS, release as RL, research as R
-from . import candidates as CA, consolidation as CO, edition as ED, expindex as EX, maintained as MT, usage as U
+from . import candidates as CA, consolidation as CO, edition as ED, expindex as EX, maintained as MT, orientation as OR, reviews as RV, usage as U, words as W
 
 RO = ToolAnnotations(read_only_hint=True, destructive_hint=False, open_world_hint=False)
 
@@ -50,9 +50,12 @@ def tool_scope(name: str) -> str:
                           ("source_", "source"), ("fetch", "inspect"), ("lab_status", "any"), ("lab_usage", "any"), ("atlas_info", "any"),
                           ("atlas_accept", "lean"),
                           ("lab", "experiment"), ("python_script", "experiment"), ("experiment_", "experiment"),
-                          ("job_cancel", "lean"), ("search", "inspect"), ("inspect_definition", "inspect"),
+                          ("job_cancel", "lean"), ("search_history", "memory"), ("search", "inspect"), ("inspect_definition", "inspect"),
                           ("trace_", "inspect"), ("compare_", "inspect"), ("find_related", "inspect"),
-                          ("get_active", "inspect"), ("sweep_candidates", "inspect"), ("sweep_mark", "memory")):
+                          ("get_active", "inspect"), ("landscape", "inspect"), ("development", "inspect"),
+                          ("existing", "inspect"),
+                          ("first_reading", "memory"), ("review_declaration", "memory"),
+                          ("sweep_candidates", "inspect"), ("sweep_mark", "memory")):
         if name.startswith(prefix):
             return scope
     return "lean"
@@ -576,6 +579,7 @@ class RecordedMCP(MCPServer):
         t0, outcome, err = time.time(), "ok", None
         _set_call(name, arguments)
         try:
+            await RV.gate(name, arguments)
             # Validate the original keys before SDK argument conversion can discard extra fields.
             if name in CARD_WRITES:
                 R.check_card_fields(REST[name][0], arguments)
@@ -594,7 +598,9 @@ class RecordedMCP(MCPServer):
 
 
 mcp = RecordedMCP("cascade-lab", instructions=(
-    "Cascade's persistent mathematical laboratory. Start with lab_status, then workspace_create (or "
+    "Cascade's persistent mathematical laboratory. landscape shows what mathematics there is, development(name) opens "
+    "one part of it and inspect_definition one declaration, all from the current corpus. For work, start with "
+    "lab_status, then workspace_create (or "
     "workspace_list to resume). Edit with file_write, elaborate with lean_check, interact with Lean through "
     "beam (Lean Beam operations; list them with beam_tools); search and read mathematics with search_theorems, "
     "inspect_definition, trace_dependencies, compare_versions, source_read and find_related_mathlib_results "
@@ -602,10 +608,10 @@ mcp = RecordedMCP("cascade-lab", instructions=(
     "match=\"shape\" finds statements of the same form, match=\"loogle\" runs Loogle over Cascade's own statements; "
     "trace_dependencies used_by and transitive=true show where a result is used and what it rests on, proofs "
     "included); to learn whether a definition or statement already exists under another name, in adopted or "
-    "research Lean, and where its family of equivalents stands, run python_script with "
-    "CascadeMemory/consolidation/existing.py ([\"name\", DECL] or [\"file\", PATH.lean]; read-only, lab_status "
-    "says what its index covers), and after changing a definition or a file there, consolidate.py beside it "
-    "([\"plan\", TARGET]; read-only: what stands and what would merge); "
+    "research Lean, and where its family of equivalents stands, call existing "
+    "(name=DECL, or workspace with files for what you are writing); after changing a definition or a file of the "
+    "corpus, run python_script with CascadeMemory/consolidation/consolidate.py ([\"plan\", TARGET]; read-only: what "
+    "stands and what would merge); for a question in ordinary words, search_theorems match=\"words\"; "
     "run CascadeLab with lab, and use the living case bank: bank_catalogue (its casebooks: collections on measurement, "
     "inquiry and more, alongside the whole bank), bank_find (search, or read a few cases at random from a casebook, "
     "to think with), bank_open, bank_draw (independent families, from the whole bank or one casebook), bank_add "
@@ -810,7 +816,9 @@ async def search_theorems(query: str, build: str | None = None, limit: int = 20,
     know: search a Cascade build (default: the active release's ordinary build) by name, wording, docstring or printed
     shape. match="name" (default): exact, prefix and substring matches on fully qualified names, Cascade and all of
     Mathlib. match="statement" or "docstring": every query word in a Cascade declaration's statement or docstring
-    (e.g. "Icc count"), from the build's served reference index. match="shape": one index lookup for declarations
+    (e.g. "Icc count"), from the build's served reference index. match="words": ranked search in ordinary words over
+    names (split into words), docstrings and the constants statements mention, the research corpus included; the one
+    to use for a question. match="shape": one index lookup for declarations
     whose statements, as Lean prints them, have the same form once every bound-variable and constant name is replaced
     by a placeholder; query is a Cascade declaration name (e.g. "Cascade.FinHigraph.walkLen_of_rankF") or a statement
     as Lean prints it (fully qualified names). Shape covers this build's own theorems and definitions (a definition's
@@ -851,10 +859,61 @@ async def search_theorems(query: str, build: str | None = None, limit: int = 20,
             raise C.GatewayError("match=\"loogle\" reads Loogle's index of the current corpus; no other population "
                                  "applies")
         return await I.poll_loogle(me().name, query, limit, build, corpus="cascade")
+    if match == "words":
+        if build or population not in (None, "current"):
+            raise C.GatewayError('match="words" reads the current corpus; no other population applies')
+        res = await asyncio.to_thread(W.search, query, min(max(limit, 1), 100))
+        CO.for_results(res)
+        return res
     res = I.search_theorems(query, build, None, min(max(limit, 1), 200), match=match, population=population)
     if not build:
         CO.for_results(res)
     return res
+
+
+@mcp.tool(annotations=RO)
+async def existing(name: str | None = None, workspace: str | None = None, files: list[str] | None = None,
+                   family: str | None = None, residuals: bool = False, coverage: bool = False,
+                   family_class: str | None = None, standing: str | None = None, callers: bool = False,
+                   limit: int = 20, offset: int = 0, commission: str | None = None,
+                   participant_id: str | None = None) -> dict:
+    """Does this already exist? Whether a declaration, or what you are writing, is already in Cascade under another
+    name. One question at a time: `name`, a declaration (or its last components): its copies, the families of equal
+    and proved-equivalent declarations it belongs to, where each stands and its survivor, or the survivor of a deleted
+    name; callers=true adds who uses them. `workspace` with `files`: every declaration of those files that the corpus
+    already holds (only they are elaborated). `family`, an id from another answer. residuals=true: the families not
+    yet settled, filtered by `family_class` and `standing`. coverage=true: what the index covers and leaves out.
+    Every answer names its revision and build. A name it does not hold may be unpublished, not compiled or newer than
+    the index: that is not evidence that the mathematics is new."""
+    asked = [x for x in (name, files, family, residuals, coverage) if x]
+    if len(asked) != 1 or bool(files) != bool(workspace):
+        raise C.GatewayError("ask one thing: name, workspace with files, family, residuals=true or coverage=true")
+    if files:
+        res = await op_python(workspace, CO.SCRIPT, ["file", *files, "--summary"], 1800)
+        return {**res, "population": "the workspace's files against the index committed in its checkout"}
+    C.require(me(), "inspect")
+    limit, offset = str(min(max(limit, 1), 100)), str(max(offset, 0))
+    if name:
+        return await CO.ask("name", [f"--limit={limit}", *(["--callers"] if callers else []), "--", name])
+    if family:
+        return await CO.ask("family", ["--", family])
+    if coverage:
+        return await CO.ask("coverage", [])
+    return await CO.ask("residuals", [f"--limit={limit}", f"--offset={offset}", *([f"--class={family_class}"] if family_class else []),
+                                      *([f"--standing={standing}"] if standing else [])])
+
+
+@mcp.tool(annotations=RO)
+async def search_history(query: str, commission: str | None = None, participant_id: str | None = None,
+                         limit: int = 10) -> dict:
+    """Earlier exploratory thought: ranked word search over commissions' briefs, handoffs and filed returns. History,
+    never established mathematics (search_theorems for that), and only when you ask for it. Each result names its
+    commission, author and date with the passage that matched; commission_status(include_text=true) has the rest.
+    Leads' openings returns are left out for a commission that continues theirs and for a call that names no
+    commission, and counted when they are."""
+    C.require(me(), "memory")
+    return await R.call(me(), "/history/search", {"query": query, "commission": commission,
+                                                  "participant_id": participant_id, "limit": limit})
 
 
 @mcp.tool()
@@ -1146,9 +1205,22 @@ async def inspect_definition(name: str, build: str | None = None, release: str |
     Use inspect_experimental for a declaration in a Git or archive source. With research access, `research` names
     up to three records that cite this declaration exactly, with their developments (superseded, objected to…).
     `consolidation`, when present, names the families of equal or proved-equivalent declarations it belongs to in
-    the consolidation index (class, standing, survivor), or the survivor of a name the consolidation deleted."""
+    the consolidation index (class, standing, survivor), or the survivor of a name the consolidation deleted.
+    `corpus` is the declaration's view in the current corpus, the research mathematics included: statement, home, what
+    it is stated with and used by, open statements it assumes, roles, limits, digests and `reviews` (each with
+    whether it still speaks of today's statement). A research declaration has only that view."""
     C.require(me(), "inspect")
-    res = await I.inspect_definition(name, build, release)
+    view = None if build or release else await asyncio.to_thread(OR.declaration, name)
+    try:
+        res = await I.inspect_definition(name, build, release)
+    except C.NotFound:
+        if view is None:
+            raise
+        res = {"name": name}
+    if view:
+        if rv := await RV.of(me(), [name]):
+            view["reviews"] = rv
+        res["corpus"] = view
     if isinstance(res, dict) and (rn := await R.note(me(), name)) is not None:
         res["research"] = rn
     if isinstance(res, dict) and not build and not release and (leads := CA.for_names([name])):
@@ -1156,6 +1228,56 @@ async def inspect_definition(name: str, build: str | None = None, release: str |
     if isinstance(res, dict) and not build and not release and (cons := CO.for_name(name)) is not None:
         res["consolidation"] = cons
     return res
+
+
+@mcp.tool(annotations=RO)
+async def landscape(detail: str = "compact", commission: str | None = None, participant_id: str | None = None) -> dict:
+    """What mathematics there is: every development of the corpus (the adopted foundation and the research tree) with
+    its size, limits and open statements, the constructions most of it is stated with and what each says, and its
+    strongest links to the others. Generated from the compiled corpus. detail="extended" adds the signatures of the
+    central constructions, every link and the glosses of all types. Open one with development(name)."""
+    C.require(me(), "inspect")
+    return await asyncio.to_thread(OR.landscape, detail)
+
+
+@mcp.tool(annotations=RO)
+async def development(name: str, detail: str = "budgeted", group: str | None = None, commission: str | None = None,
+                      participant_id: str | None = None) -> dict:
+    """One development in reading order: its constructions, limits with their witnesses, open statements, the results
+    used elsewhere and those nothing rests on, in full within a size budget; the rest by name. `group`: one of its
+    constructions, for every statement about it in full. detail="full" gives the whole development (large)."""
+    C.require(me(), "inspect")
+    return await asyncio.to_thread(OR.development, name, detail, group)
+
+
+@mcp.tool()
+async def first_reading(declaration: str, commission: str, participant_id: str, account: str | None = None,
+                        reader: str | None = None, claim: str | None = None, claim_source: str | None = None,
+                        request_id: str | None = None) -> dict:
+    """Read a statement before anything said about it. Without `account`: opens your first reading and returns the
+    statement and the definitions it is stated with, as Lean prints them, with no comment, gloss or claim. With
+    `account` (what the statement says, in your words): records it once, then discloses the intended claim, the
+    glosses and earlier reviews. Until then every other tool is refused to calls naming your participant. The lead can
+    open one for a reader about to be dispatched (`reader`), with the `claim` the statement is meant to express and
+    where that is from (`claim_source`); the reader is shown these only after recording."""
+    C.require(me(), "memory")
+    return await RV.first_reading(me(), declaration, commission, participant_id, reader, account, claim, claim_source, request_id)
+
+
+@mcp.tool()
+async def review_declaration(declarations: list[dict], verdict: str, text: str, commission: str, participant_id: str,
+                             scope: str | None = None, claim: str | None = None, claim_source: str | None = None,
+                             answers: list[str] | None = None, older_scope: bool = False,
+                             request_id: str | None = None) -> dict:
+    """File your judgment of one or more declarations, at the digests you read: each {name, statement, closure, gloss}
+    from inspect_definition (`corpus.digests`) or first_reading. verdict: stands, narrowed (give the `scope` it stands
+    at) or fails. `claim` and `claim_source`: the version of the intended claim a fidelity review compared with.
+    `answers`: ids of earlier reviews this one answers. Refused when a statement, a definition under it or a gloss has
+    changed since you read it, unless older_scope=true, which keeps the judgment for exactly what you read. Never
+    edited afterwards; shown with the declaration, as outrun once it changes."""
+    C.require(me(), "memory")
+    return await RV.file(me(), declarations, verdict, text, commission, participant_id, scope, claim, claim_source, answers,
+                         older_scope, request_id)
 
 
 @mcp.tool(annotations=RO)
@@ -1870,11 +1992,14 @@ async def commission_open(commission: str, text: str, title: str | None = None, 
     if not store and isinstance(res, dict) and (leads := CA.for_text(text, limit=8)):
         res["structural_leads"] = {"leads": leads, "next": "sweep_candidates(query=…) for the full candidates; "
                                    "leads are syntactic matches to read, never findings"}
+    if not store and isinstance(res, dict) and (o := await asyncio.to_thread(OR.delivery, R.canonical(commission), "lead")):
+        res["orientation"] = o
     return res
 
 
 @mcp.tool(annotations=RO)
-async def commission_status(commission: str, include_text: bool = False, include_openings: bool = False) -> dict:
+async def commission_status(commission: str, include_text: bool = False, include_openings: bool = False,
+                            participant_id: str | None = None) -> dict:
     """Start here when taking up a commission: its record (phase, phase_skill, state, participants), its brief (the
     commission as registered: the questions asked) and its specialists' filed returns, unread first; for a continuing
     commission, the predecessor's brief and the returns no later commission has taken up. Phase A and B keep their
@@ -1884,7 +2009,8 @@ async def commission_status(commission: str, include_text: bool = False, include
     In Phase A and B the commission's own status also lists the lead's openings returns, marked `openings`: questions
     the lead could not put into cards itself, for an archivist's PRESERVE pass to give homes in the cards. They are
     never shown in a successor's view of its predecessor. include_openings is accepted for compatibility and changes
-    nothing."""
+    nothing. participant_id="lead" adds `orientation`: the compact landscape the first time, later only the
+    developments that changed since, or nothing."""
     if commission.strip().lower() == "list":
         res = await R.call(me(), "/commission/list", {})
         ids = res.get("ids") or []
@@ -1892,8 +2018,12 @@ async def commission_status(commission: str, include_text: bool = False, include
             used = [int(i[1:]) for i in ids if re.fullmatch(rf"{ph}\d{{3}}", i)]
             res[f"next_{ph}"] = f"{ph}{(max(used) if used else 0) + 1:03d}"
         return res
-    return await R.call(me(), "/commission/status", {"commission": commission, "include_text": include_text,
-                                                      "include_openings": include_openings})
+    res = await R.call(me(), "/commission/status", {"commission": commission, "include_text": include_text,
+                                                     "include_openings": include_openings})
+    is_open = isinstance(res, dict) and "store" not in res and (res.get("commission") or {}).get("state") == "open"
+    if participant_id == "lead" and is_open and (o := await asyncio.to_thread(OR.delivery, R.canonical(commission), "lead")):
+        res["orientation"] = o
+    return res
 
 
 @mcp.tool(annotations=RO)
@@ -2084,10 +2214,13 @@ REST = {
     "publish": (op_publish, True), "sync": (op_sync, True),
     "job_cancel": (lambda job: (C.require(me(), "research"), C.cancel_job(job))[1], True),
     "bank_draw": (op_bank_draw, True), "bank_status": (op_bank_status, True), "bank_close": (op_bank_close, True),
-    "search_theorems": (lambda query, build=None, limit=20, match="name": (C.require(me(), "inspect"), I.search_theorems(query, build, None, limit, match=match))[1], False),
+    "search_theorems": (search_theorems, True), "search_history": (search_history, True),
+    "existing": (existing, True),
+    "landscape": (landscape, True), "development": (development, True),
+    "first_reading": (first_reading, True), "review_declaration": (review_declaration, True),
     "sweep_candidates": (sweep_candidates, False), "sweep_mark": (sweep_mark, False),
     "inspect_experimental": (inspect_experimental, True),
-    "inspect_definition": (lambda name, build=None, release=None: (C.require(me(), "inspect"), I.inspect_definition(name, build, release))[1], True),
+    "inspect_definition": (inspect_definition, True),
     "compare_unfolded": (compare_unfolded, True),
     "find_related_mathlib_results": (find_related_mathlib_results, True),
     "trace_dependencies": (lambda name, direction="uses", build=None, release=None, limit=200, transitive=False, method="auto": (C.require(me(), "inspect"), I.trace_dependencies(name, direction, build, release, limit, transitive, method))[1], True),
@@ -2140,6 +2273,7 @@ async def rest(request: Request):
             raise C.GatewayError("body must be a JSON object")
         call = dict(args)
         _set_call(name, args)
+        await RV.gate(name, args)
         if name in CARD_WRITES:
             R.check_card_fields(fn, args)
         try:                                   # attribution fields are recorded; an operation that has no use for them
