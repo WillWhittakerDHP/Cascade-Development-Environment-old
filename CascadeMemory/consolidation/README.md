@@ -600,6 +600,7 @@ checkout without them has the tools and the read-only part above.
 | `negative_controls.json` | Optional. Tree files that are meant to fail, each with the error it must fail with; the routine counts them apart. |
 | `ledger/*.json` | What each run or engineer merged, deleted, took back or left, with reasons. |
 | `baseline.build.json`, `baseline.declarations.json` | Build status and written declarations of the tree as first assembled. |
+| `baseline.stats.json` | The file and line counts of that tree (`account.py base-stats --base 0c710500`), so that a workspace without git can make the account. |
 | `account.py`, `ACCOUNT.md`, `RESIDUALS.md`, `mapping.json`, `residuals.json` | The before/after account; every family the finder still reports with where it stands; every deleted declaration with its survivor. |
 | `facts.py`, `Status.lean`, `views.py` | [Facts](#status-over-the-whole-corpus-factspy) about every written declaration, and the [views](#generated-views-viewspy) made from them. |
 | `resolver.py` | [The shared resolver](#the-shared-resolver-resolverpy): what a declaration cited earlier is now. The bank, the Library, the research service and the gateway read its table. |
@@ -630,7 +631,7 @@ Run it with the Lab's `python_script` in a research workspace that holds the tre
 The other options of `plan` and `apply`: `"-j", "N"` compiles N files at a time (default 4); `"--fresh"` does not
 reuse a recorded clean result. Of `apply` only: `"--out", "DIR"` writes the account and the index under DIR
 instead (never inside the live directories for a build that is not the adopted one); `"--workspace", "NAME"`
-records the Lab workspace in the index; `"--base-stats", "FILE"` gives the saved baseline figures the
+records the Lab workspace in the index; `"--base-stats", "FILE"` gives other saved baseline figures than `baseline.stats.json`, which the
 before/after account needs where there is no git; `"--include-unpublished"` is passed to `index.py build` and
 keeps in the index what the lists of [unpublished sources](#the-index-and-how-it-is-refreshed) would withhold, so
 use it only for an index that is not published.
