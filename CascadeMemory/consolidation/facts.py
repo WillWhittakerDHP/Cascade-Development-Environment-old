@@ -15,6 +15,8 @@ facts.jsonl, by name (a declaration Lean generated for another is folded into th
              closure    the same with every definition it unfolds through, by content: a rename does not change it
              gloss      the docstrings of the primitives it is stated with, or absent when none has one
     doc                                     its docstring
+    sig value parts                         its signature as Lean prints it, a short definition's body, and a
+                                            structure's fields or a type's constructors
     size     [statement, body or proof]     in nodes
     binders  [[info, is_prop], ...]         the leading binders: d explicit, i implicit, s strict, c instance
     refs     {statement, proof}             the written declarations of this population it names, in each place
@@ -67,9 +69,9 @@ def digest(*parts):
     return hashlib.sha256(json.dumps(parts, ensure_ascii=False, sort_keys=True).encode()).hexdigest()[:32]
 
 
-def lean_status(out, dump, env=None, log=print):
+def lean_status(out, dump, written, env=None, log=print):
     """Run Status.lean over one import of every compiled module of the dump: its declaration rows and its open
-    statements, by name.  `env` finds the modules (default: the tools' own build)."""
+    statements, by name.  `written`: the names whose signatures are printed.  `env` finds the modules (default: the tools' own build)."""
     index, _ = POP.read_index(dump)
     units, _ = POP.coverage(index)
     env = dict(env or POP.lean_setup()[0])
@@ -78,6 +80,7 @@ def lean_status(out, dump, env=None, log=print):
     env["LEAN_PATH"] = os.pathsep.join([str(work / "olean"), env["LEAN_PATH"]])
     body = "\n".join(x for x in POP.BODY.read_text(encoding="utf-8").splitlines() if not x.startswith("#cascadelab_trace"))
     decls, wanted, left = {}, {}, []
+    (work / "modules.names").write_text("\n".join(sorted(written)) + "\n", encoding="utf-8")
     pending = [sorted({u["module"] for u in units})]
     while pending:
         k = len(left)
@@ -139,10 +142,11 @@ def build(out=DEFAULT_OUT, dump=POP.DUMP, env=None, log=print):
     t0 = time.time()
     out = pathlib.Path(out)
     out.mkdir(parents=True, exist_ok=True)
-    said, wanted = lean_status(out, pathlib.Path(dump), env, log)
-    lean_secs = round(time.time() - t0, 1)
     an = families.Analysis(dump)
     pop, D = an.pop, an.pop.decls
+    t1 = time.time()
+    said, wanted = lean_status(out, pathlib.Path(dump), {d["name"] for d in D if an.top(d)}, env, log)
+    lean_secs = round(time.time() - t1, 1)
     docs = {n: r["doc"] for n, r in said.items() if r.get("doc")}
     reach, glosses = primitives(an, docs)
     gloss_of = {}
@@ -199,8 +203,9 @@ def build(out=DEFAULT_OUT, dump=POP.DUMP, env=None, log=print):
         if d.get("private"):
             row["private"] = True
         s = said.get(name) or {}
-        if s.get("doc"):
-            row["doc"] = s["doc"]
+        row.update({k: s[k] for k in ("doc", "sig", "value", "parts") if s.get(k)})
+        if s.get("body"):
+            row["body_key"] = digest(s["body"])
         ax = [a for a in d.get("axioms") or [] if a not in STANDARD]
         if "sorryAx" in ax:
             row["sorry"] = True

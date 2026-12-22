@@ -113,7 +113,8 @@ def _with_facts(decls):
         r = f.get(d["name"])
         d["written"] = r is not None
         if r:
-            d.update(props="".join(str(p) for _, p in r["binders"]), body=r["size"][1], denies=r.get("denies"))
+            d.update(props="".join(str(p) for _, p in r["binders"]), body=r["size"][1], denies=r.get("denies"),
+                     body_keys=[k for k in (r["digests"]["closure"], r.get("body_key")) if k])
     return decls, f.meta["files"]["facts.jsonl"]
 
 

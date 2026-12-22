@@ -3,7 +3,8 @@
 facts.py puts this after `import` lines and the definitions of DeclTrace.body.lean (for `stree`), so the statement
 trees here are the ones search and the sweep match against.  One JSON line per declaration that has something to say:
 
-    {"record": "decl", "name", "module", "doc"?, "form"?, "denies"?, "proof_head"?}
+    {"record": "decl", "name", "module", "doc"?, "sig"?, "parts"?, "value"?, "body"?, "form"?, "denies"?, "proof_head"?}
+        sig, parts, value  how it reads (`shown`), and body: a definition's body as a statement tree
         form        not | not_forall | separation: the conclusion is `¬ X`, `¬ ∀ …`, or `∃ …, A ∧ ¬ B`
         denies      the statement it denies, as a tree (`∀ …, A → B` for a separation)
         proof_head  the theorem a proof is a direct application of
@@ -70,12 +71,18 @@ def heads (env : Environment) (e : Expr) : NameSet := Id.run do
 inductive Verdict | yes | no | unknown
   deriving BEq
 
+/-- `x` within its own budget, or `none`: running out of heartbeats or recursion depth is caught too, which an ordinary
+`catch` lets through. -/
+def limited (thousands : Nat) (x : MetaM α) : MetaM (Option α) :=
+  tryCatchRuntimeEx
+    (withCurrHeartbeats <| withTheReader Core.Context (fun c => { c with maxHeartbeats := thousands * 1000 }) <|
+      some <$> x)
+    fun _ => pure none
+
 def same (a b : Expr) : MetaM Verdict := do
-  try
-    let r ← withCurrHeartbeats <| withTheReader Core.Context (fun c => { c with maxHeartbeats := 20000 * 1000 }) <|
-      withNewMCtxDepth (allowLevelAssignments := true) <| isDefEq a b
-    return if r then .yes else .no
-  catch _ => return .unknown
+  match ← limited 20000 (withNewMCtxDepth (allowLevelAssignments := true) <| isDefEq a b) with
+  | some r => return if r then .yes else .no
+  | none => return .unknown
 
 structure Want where
   name : Name
@@ -120,16 +127,51 @@ def relations (env : Environment) (ws : Array Want) (ty : Expr) (hit : String �
 def treeOf (cache : IO.Ref (Std.HashMap Name (Array BinderInfo))) (e : Expr) : MetaM Json := do
   stree (← getEnv) cache (← IO.mkRef 4000) (← instantiateMVars e)
 
+/-- How a declaration reads: its signature as Lean prints it from its own namespace, with a structure's fields, a
+type's constructors, or a definition's body when that is short. -/
+def shown (c : Name) (ci : ConstantInfo) : MetaM (List (String × Json)) :=
+  withTheReader Core.Context (fun x => { x with currNamespace := c.getPrefix }) do
+  withOptions (fun o => (o.set `format.width (100 : Nat)).setBool `pp.proofs false) do
+    let env ← getEnv
+    let text (f : Format) : String := f.pretty 100
+    let sig ← PrettyPrinter.ppSignature c
+    let mut out := [("sig", Json.str (text sig.fmt))]
+    match ci with
+    | .inductInfo i =>
+      if let some info := getStructureInfo? env c then
+        if let [k] := i.ctors then
+          let fields ← forallTelescope (← getConstInfo k).type fun xs _ => do
+            (xs.extract i.numParams xs.size).mapM fun x => do
+              let d ← x.fvarId!.getDecl
+              return Json.str s!"{d.userName.eraseMacroScopes} : {text (← ppExpr d.type)}"
+          if info.fieldNames.size == fields.size then return ("parts", Json.arr fields) :: out
+      let ctors ← i.ctors.toArray.mapM fun k => return Json.str (text (← PrettyPrinter.ppSignature k).fmt)
+      out := ("parts", Json.arr ctors) :: out
+    | .defnInfo d =>
+      let b := d.value
+      if b.approxDepth < 40 && b.sizeWithoutSharing ≤ 400 then
+        -- the arguments the signature names are free in the body; any others stay as `fun … =>`
+        let mut k : Nat := 0
+        let mut t := ci.type
+        while t.isForall && (t.bindingInfo!.isInstImplicit || !t.bindingName!.hasMacroScopes) do t := t.bindingBody!; k := k + 1
+        let v ← forallBoundedTelescope ci.type (some k) fun xs _ => return text (← ppExpr (b.beta xs))
+        if v.length ≤ 500 then out := ("value", Json.str v) :: out
+    | _ => pure ()
+    return out
+
 elab "#cascade_status" : command => Elab.Command.liftTermElabM do
+  withTheReader Core.Context (fun c => { c with maxHeartbeats := 0 }) do      -- each declaration has its own budget
   let env ← getEnv
   let some out ← IO.getEnv "CASCADE_STATUS_OUT" | throwError "CASCADE_STATUS_OUT unset"
   let some list ← IO.getEnv "CASCADE_STATUS_MODULES" | throwError "CASCADE_STATUS_MODULES unset"
   let mods : NameSet := (← IO.FS.lines list).foldl (fun s l => s.insert l.toName) {}
+  let written : NameSet := (← IO.FS.lines (System.FilePath.mk (list ++ ".names"))).foldl (fun s l => s.insert l.toName) {}
   let cache ← IO.mkRef ({} : Std.HashMap Name (Array BinderInfo))
   let h ← IO.FS.Handle.mk out .write
   let mut ws : Array Want := #[]
   let mut thms : Array (Name × ConstantInfo) := #[]
   let mut n : Nat := 0
+  let mut unshown : Nat := 0
   for i in [0:env.header.moduleNames.size] do
     let m := env.header.moduleNames[i]!
     if !mods.contains m then continue
@@ -137,6 +179,14 @@ elab "#cascade_status" : command => Elab.Command.liftTermElabM do
       let some ci := env.find? c | continue
       let mut row : List (String × Json) := []
       if let some d ← findDocString? env c then row := ("doc", Json.str d) :: row
+      if written.contains c then
+        match ← limited 200000 (shown c ci) with
+        | some r => row := r ++ row
+        | none => unshown := unshown + 1
+        if let .defnInfo d := ci then          -- two definitions say the same when these agree (universes aside)
+          let budget ← IO.mkRef 4000
+          let t ← stree env cache budget d.value
+          if (← budget.get) > 0 then row := ("body", t) :: row
       if ci.type.isConstOf wantedType && !ci.isCtor then
         let p := mkApp (mkConst statementFn) (mkConst c (ci.levelParams.map mkLevelParam))
         let v := match ci.value? with
@@ -145,13 +195,11 @@ elab "#cascade_status" : command => Elab.Command.liftTermElabM do
         ws := ws.push ⟨c, v, heads env v⟩
       if let .thmInfo t := ci then
         thms := thms.push (c, ci)
-        let extra ← try
-            forallTelescope t.type fun xs concl => do
-              match ← denied? concl with
-              | some (form, x) => return [("form", Json.str form), ("denies", ← treeOf cache (← mkForallFVars xs x))]
-              | none => return []
-          catch _ => pure []
-        row := extra ++ row
+        let extra ← limited 200000 <| forallTelescope t.type fun xs concl => do
+          match ← denied? concl with
+          | some (form, x) => return [("form", Json.str form), ("denies", ← treeOf cache (← mkForallFVars xs x))]
+          | none => return []
+        row := extra.getD [] ++ row
         let mut b := t.value
         while b.consumeMData.isLambda do b := b.consumeMData.bindingBody!
         if let .const k _ := b.consumeMData.getAppFn then
@@ -165,6 +213,7 @@ elab "#cascade_status" : command => Elab.Command.liftTermElabM do
     for (c, ci) in thms do
       let us ← mkFreshLevelMVars ci.levelParams.length
       let ty := ci.type.instantiateLevelParams ci.levelParams us
+      -- under no limit of its own: `same` limits each comparison
       relations env ws ty fun rel w => hits.modify fun m =>
         let old := m.getD (w, rel) #[]
         if old.contains (Json.str c.toString) then m else m.insert (w, rel) (old.push (Json.str c.toString))
@@ -178,7 +227,7 @@ elab "#cascade_status" : command => Elab.Command.liftTermElabM do
         ["proves", "refutes", "assumes", "assumes_not", "conditional", "conditional_not", "equivalent",
          "equivalent_not", "undecided"].map rel)).compress
   h.flush
-  logInfo m!"cascade status: {n} declarations, {ws.size} open statements, {thms.size} theorems"
+  logInfo m!"cascade status: {n} declarations, {ws.size} open statements, {thms.size} theorems, {unshown} not printed"
 
 end CascadeStatus
 

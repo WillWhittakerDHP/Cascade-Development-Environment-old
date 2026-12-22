@@ -1934,9 +1934,12 @@ def loogle_result(d, state, limit, note=LOOGLE_NOTE):
         raise C.GatewayError("Loogle's output could not be read; nothing is concluded from this query")
     labels = {k: v for k, v in state.items() if k not in ("state", "index_key")}
     if "error" in d:
-        return {**labels, "outcome": "query_error", "error": str(d["error"])[:600],
+        gave_up = "heartbeats" in str(d["error"])
+        return {**labels, "outcome": "gave_up" if gave_up else "query_error", "error": str(d["error"])[:600],
                 "suggestions": [str(x)[:200] for x in (d.get("suggestions") or [])[:10]],
-                "note": "Loogle could not read this pattern (the query was not run). " + note}
+                "note": ("Loogle ran out of heartbeats before finishing, so this says nothing about what matches; "
+                         "match=\"pattern\" answers patterns this general. " if gave_up else
+                         "Loogle could not read this pattern (the query was not run). ") + note}
     hits = d.get("hits")
     if not isinstance(hits, list) or not isinstance(d.get("count"), int):
         raise C.GatewayError("Loogle's answer is malformed; nothing is concluded from this query")

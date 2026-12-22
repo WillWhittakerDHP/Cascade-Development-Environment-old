@@ -4,18 +4,21 @@ Input: declaration records as the served reference index and the experimental ca
 type, doc, type_refs, value_refs, and the structural fields `stree`/`unused` of CASCADE-STREE-1), each with a
 `corpus` label: "adopted:<build_id>", "research", "maintained" or "experimental:<commit>:<path>", and, where the
 corpus facts are served, `written` (whether somebody wrote it: from Lean's own records, not its name), `props` (which
-leading binders are propositions, one "0"/"1" each), `body` (the size of its body or proof) and `denies` (the statement a
+leading binders are propositions, one "0"/"1" each), `body` (the size of its body or proof), `body_keys` (digests of what
+a definition says: equal ones say the same) and `denies` (the statement a
 limit denies, as a tree). Output: ranked candidates, each with a fingerprint that does not change while the statements involved do not change, so a candidate already examined or
 rejected is recognized in later runs.
 
 Kinds (all read off the trees and reference lists; none is a mathematical judgement):
-  duplicate            two declarations with the same statement up to binder names and instances
+  duplicate            two declarations with the same statement up to binder names and instances; for definitions, the
+                       same signature and the same body
   equivalent           each statement follows from the other by instantiation (same up to renaming/reordering)
   generalization       S follows from G by instantiation; `extra` lists S's binders G does without
   unused_assumption    a theorem's proof never uses an explicit hypothesis (a proposition; never an instance argument
                        or a binder its author marked unused with `_`)
   shared_proof         two theorems in different modules whose proofs cite the same set of results (≥ 4)
-  repeated_construction  two definitions in different modules whose bodies cite the same set of constants (≥ 5) and are not small
+  repeated_construction  two definitions in different modules whose bodies cite the same set of constants (≥ 5) and are not small, not one value of a type,
+                       where the signatures agree or two of those constants are Cascade's own
   already_adopted      a research statement that is an instance of (or equal to) an adopted one
   limit_on_hypothesis  a proved limit denies a statement S follows from once S's extra hypotheses are dropped: the
                        limit may show that S needs them
@@ -45,6 +48,7 @@ KIND_WEIGHT = {"duplicate": 10, "equivalent": 9, "already_adopted": 9, "answers_
                "generalization": 7, "unused_assumption": 6, "shared_proof": 4, "repeated_construction": 3,
                "mathlib_shaped": 2}
 MIN_NODES = 8          # statements smaller than this are too generic to report (x = x, True, ...)
+RELATION_ERASED = {"Setoid.r", "HasEquiv.Equiv"}     # which relation is meant is an instance argument, and those are erased
 MIN_BODY = 40          # a definition's body smaller than this is not a construction worth reporting as repeated
 
 
@@ -71,6 +75,27 @@ def is_aux(name):
 
 def own(name):
     return not GENERATED.search(name) and not is_aux(name)
+
+
+def grouped(names, by_name):
+    """Definitions with one signature, grouped by what they say: by `body_keys` where the facts give them, and by the
+    constants their bodies cite otherwise."""
+    root = {n: n for n in names}
+
+    def find(x):
+        while root[x] != x:
+            x = root[x]
+        return x
+    first = {}
+    for n in names:
+        d = by_name[n]
+        for k in d.get("body_keys") or [tuple(sorted(set(d.get("value_refs") or []) - {n[1]}))]:
+            a, b = find(n), find(first.setdefault(k, n))
+            root[max(a, b)] = min(a, b)
+    out = defaultdict(list)
+    for n in names:
+        out[find(n)].append(n)
+    return list(out.values())
 
 
 def top(module):
@@ -108,7 +133,14 @@ def run(decls, own_roots, limit_per_kind=2000, log=print, questions=()):
                                    "type": by_name[(c, n)].get("type")} for c, n in members],
                       "detail": detail})
 
-    big = {k for k, st in idx.stmts.items() if size(by_name[k]["stree"]) >= MIN_NODES}
+    def example_data(k):
+        """A definition of a closed type that names nothing of Cascade's: a value some example works with."""
+        st = idx.stmts[k]
+        return by_name[k]["kind"] == "def" and not any(top(c) in own_roots for c in st.consts) and \
+            not any(d[:1] == ("T",) for _, d in st.binders)
+
+    big = {k for k, st in idx.stmts.items() if size(by_name[k]["stree"]) >= MIN_NODES
+           and st.head not in RELATION_ERASED and not example_data(k)}
     thm = {k for k in big if by_name[k]["kind"] == "theorem"}
 
     # duplicates: same statement key. An experimental statement identical to an adopted one is already in the
@@ -120,24 +152,18 @@ def run(decls, own_roots, limit_per_kind=2000, log=print, questions=()):
         exp = [n for n in names if not n[0].startswith("adopted")]
         if adopted and exp:
             if all(by_name[n]["kind"] == "def" for n in names):   # definitions: a signature is not a body
-                body = lambda n: tuple(sorted(set(by_name[n].get("value_refs") or []) - {n[1]}))
-                same = {body(a) for a in adopted} & {body(e) for e in exp}
-                if not same:
-                    continue
-                ns = [n for n in adopted + exp if body(n) in same]
-                add("already_adopted", ns, {"statement_key": key, "exact": True, "same_body_constants": True}, bonus=1.0)
+                for ns in grouped(names, by_name):
+                    if len({n[0].startswith("adopted") for n in ns}) > 1:
+                        add("already_adopted", ns, {"statement_key": key, "exact": True, "same_body": True}, bonus=1.0)
                 continue
             add("already_adopted", adopted + exp, {"statement_key": key, "exact": True}, bonus=1.0)
             continue
         if len({n for _, n in names}) < 2:   # one declaration (possibly in several experimental commits)
             continue
         if all(by_name[n]["kind"] == "def" for n in names):
-            groups = defaultdict(list)
-            for n in names:
-                groups[tuple(sorted(set(by_name[n].get("value_refs") or []) - {n[1]}))].append(n)
-            for vr, ns in groups.items():
+            for ns in grouped(names, by_name):
                 if len({x for _, x in ns}) > 1:
-                    add("duplicate", ns, {"statement_key": key, "same_body_constants": True})
+                    add("duplicate", ns, {"statement_key": key, "same_body": True})
             continue
         add("duplicate", names, {"statement_key": key})
     log(f"sweep: duplicates done {time.time() - t0:.1f}s")
@@ -200,10 +226,16 @@ def run(decls, own_roots, limit_per_kind=2000, log=print, questions=()):
         vr = tuple(sorted(set(d.get("value_refs") or []) - {k[1]}))
         if d["kind"] == "theorem" and len(vr) >= 4:
             by_refs[("shared_proof", vr)].append(k)
-        elif d["kind"] == "def" and len(vr) >= 5 and (d.get("body") is None or d["body"] >= MIN_BODY):
+        elif d["kind"] == "def" and idx.stmts[k].nb and len(vr) >= 5 and (d.get("body") is None or d["body"] >= MIN_BODY):
             by_refs[("repeated_construction", vr)].append(k)
     for (kind, vr), ks in by_refs.items():
         if len({by_name[k]["module"] for k in ks}) > 1 and len(ks) <= 12:
+            if kind == "repeated_construction" and sum(top(c) in own_roots for c in vr) < 2 and \
+                    len({idx.stmts[k].key for k in ks}) == len(ks):
+                continue
+            keys = [set(by_name[k].get("body_keys") or ()) for k in ks]
+            if kind == "repeated_construction" and keys[0] and all(x & keys[0] for x in keys):
+                continue                                    # the same definition: reported as a duplicate
             add(kind, sorted(ks), {"common_refs": list(vr)})
 
     def instances(tree, known, me=None):

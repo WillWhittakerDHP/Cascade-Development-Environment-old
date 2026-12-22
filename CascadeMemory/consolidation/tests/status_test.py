@@ -116,6 +116,12 @@ class Status(unittest.TestCase):
     def tearDownClass(cls):
         cls.tmp.cleanup()
 
+    def test_how_a_declaration_reads(self):
+        self.assertIn("(b : Box)", self.rows["Load.heavy"]["sig"])
+        self.assertEqual(self.rows["Load.heavy"]["value"], "3 < b.w")
+        self.assertEqual(self.rows["Load.Box"]["parts"], ["w : Nat"])
+        self.assertTrue(all(r.get("sig") for r in self.rows.values()))
+
     def test_only_a_whole_proof_settles(self):
         state = {n[2:]: (w["state"], w["settled_by"]) for n, w in self.wanted.items()}
         self.assertEqual(state, {

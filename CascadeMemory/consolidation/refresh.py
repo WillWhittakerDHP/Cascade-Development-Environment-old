@@ -10,6 +10,7 @@ DIR then holds one subdirectory per artifact and EDITION.json, which is written 
     index/       families, standings, deleted names and coverage (index.py; read by `existing`)
     population/  one row per declaration with its statement tree (population.py; pattern and related search, sweep)
     facts/       one row per written declaration: digests, references, status, roles, open statements (facts.py)
+    views/       the landscape and one page per development, rendered from the facts (views.py)
 
 EDITION.json names the source revision and foundation build, and for each stage the digests of the code and settings
 that made it, the digest of what it read, its time and whether an earlier result was reused.  Nothing in DIR is an
@@ -50,6 +51,7 @@ STAGES = {
               ["settings.json", "population.workspaces.json", "alternates.json", "index"], ["residuals"]),
     "population": (["population.py", "/" + TRACE], list(LISTS), ["dump"]),
     "facts": (["facts.py", "Status.lean", "families.py", "population.py", "/" + TRACE], list(LISTS), ["dump"]),
+    "views": (["views.py"], ["views.json"], ["facts"]),
 }
 
 
@@ -148,14 +150,14 @@ def build(out, revision, jobs=3, foundation_build=None, log=lambda *a: print(*a,
     memo_path.parent.mkdir(parents=True, exist_ok=True)
     memo = tree.read_json(memo_path)
     index_tmp, pop_dir = DATA / "refresh" / "index", DATA / "population"
-    facts_dir = DATA / "facts"
+    facts_dir, views_dir = DATA / "facts", DATA / "views"
     judgment = DATA / "refresh" / "judgment.json"
     account = DATA / "account"
     results = {"tree": [tree.OUT / "BUILD.json"], "dump": [DATA / "dump" / "INDEX.json"],
                "families": [DATA / "families" / "families.json"],
                "residuals": [account / "residuals.json", account / "mapping.json"], "index": [index_tmp],
                "population": [pop_dir / "structure.jsonl", pop_dir / "POPULATION.json"],
-               "facts": [facts_dir / n for n in FACTS]}
+               "facts": [facts_dir / n for n in FACTS], "views": [views_dir]}
 
     def build_index():
         shutil.rmtree(index_tmp, ignore_errors=True)
@@ -172,7 +174,8 @@ def build(out, revision, jobs=3, foundation_build=None, log=lambda *a: print(*a,
             "dump": lambda: run("finder.py", "dump", "-j", min(jobs, 3), log=log),
             "families": lambda: run("finder.py", "families", log=log), "residuals": residuals, "index": build_index,
             "population": lambda: run("population.py", "build", "--no-foundation", log=log),
-            "facts": lambda: run("facts.py", "build", log=log)}
+            "facts": lambda: run("facts.py", "build", log=log),
+            "views": lambda: run("views.py", "build", "--facts", facts_dir, "--out", views_dir, log=log)}
     stages, outputs = {}, {}
     began = time.time()
     for stage, (_, _, reads) in STAGES.items():
@@ -212,6 +215,7 @@ def build(out, revision, jobs=3, foundation_build=None, log=lambda *a: print(*a,
     (out / "facts").mkdir()
     for name in FACTS:
         shutil.copyfile(facts_dir / name, out / "facts" / name)
+    shutil.copytree(views_dir, out / "views")
     if foundation_build:                                    # the server's own name of the build read
         pop["foundation"] = foundation_build
     pop["revision"] = revision
