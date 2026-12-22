@@ -2,7 +2,7 @@
 
 Input: declaration records as the served reference index and the experimental cache hold them (name, kind, module,
 type, doc, type_refs, value_refs, and the structural fields `stree`/`unused` of CASCADE-STREE-1), each with a
-`corpus` label: "adopted:<build_id>" or "experimental:<commit>:<path>". Output: ranked candidates, each with a
+`corpus` label: "adopted:<build_id>", "research", "maintained" or "experimental:<commit>:<path>". Output: ranked candidates, each with a
 fingerprint that does not change while the statements involved do not change, so a candidate already examined or
 rejected is recognized in later runs.
 
@@ -167,7 +167,7 @@ def run(decls, own_roots, limit_per_kind=2000, log=print, questions=()):
             # already reused: the specific one's proof cites the general one (or vice versa for equivalents)
             if gk[1] in (sd.get("value_refs") or []) or (back and sk[1] in (gd.get("value_refs") or [])):
                 continue
-            exp_g, exp_s = gk[0].startswith("experimental"), sk[0].startswith("experimental")
+            exp_g, exp_s = (not k[0].startswith("adopted") for k in (gk, sk))
             if exp_s and not exp_g:
                 kind = "experimental_in_adopted"
             elif exp_g and not exp_s:

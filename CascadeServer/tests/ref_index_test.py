@@ -225,7 +225,7 @@ with tempfile.TemporaryDirectory() as tmp:
     run(EX.build_unit(gident | {"name": "9.9.9+lean4.36.0"}, "eng-expindex-x", "exp:" + "c" * 40,
                       "COMMISSIONS/CE-01/Gone.lean", [], body="BODY", ext="e1"))
     EX.bump_generation()
-    st = EX.status(BID)
+    st = EX.status(BID, failures=True)
     check(st["units_indexed"] == 2 and st["units_not_compiled"] == 2 and st["units_to_retry"] == 1,
           "expindex: Lean refusals and oversized closures are results; an unreachable commit is retried later")
     fl = st["failures"]

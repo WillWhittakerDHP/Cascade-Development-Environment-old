@@ -25,7 +25,7 @@ Profiles (argv is fixed here; ARGs are passed to the fixed program, never interp
   python   python3 /work/SCRIPT ARG…               a script inside the workspace
   lake     lake ARG…                                in /lab/foundation (the workspace's overlay)
   loogle   KEY MAX                                  the staged Loogle binary (shared/loogle/current.json), Mathlib index
-                                                    (step 47) or, for a corpus-- KEY, Cascade's corpus index (step 73)
+                                                    (step 47) or, for a corpus-- KEY, Cascade's corpus index (corpus refresh)
                                                     KEY, at most MAX hits; one query on stdin (never in argv or logs)
 """
 import grp, hashlib, json, os, pwd, re, shutil, subprocess, sys, time
@@ -43,7 +43,7 @@ BUILD_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9.+-]{0,90}$")
 SEL_RE = re.compile(r"^leanprover/lean4:v[0-9]+\.[0-9]+\.[0-9]+(-rc[0-9]+)?$")
 SHELF_RE = re.compile(r"^lean4\.[0-9]+\.[0-9]+(-rc[0-9]+)?--[0-9a-f]{40}$")
 LOOGLE_KEY_RE = re.compile(r"^lean4\.[0-9]+\.[0-9]+(-rc[0-9]+)?--[0-9a-f]{40}--loogle-[0-9a-f]{12}$")
-# The Cascade corpus index (deploy step 73): corpus--<build id>--<CascadeMemory tree id, 12>--loogle-<commit 12>
+# The Cascade corpus index (corpus refresh): corpus--<build id>--<digest of its sources, 12>--loogle-<commit 12>
 LOOGLE_CORPUS_KEY_RE = re.compile(r"^corpus--[0-9A-Za-z.+_-]{1,80}-[0-9a-f]{16}--[0-9a-f]{12}--loogle-[0-9a-f]{12}$")
 PROFILES = ("elab", "beam", "lab", "python", "lake", "loogle")
 DIRECT = os.environ.get("CASCADE_JOB_DIRECT") == "1"   # tests without systemd only; refused when sudo'ed

@@ -1,0 +1,245 @@
+#!/usr/bin/env python3
+"""One coherent edition of everything generated from the corpus (DESIGN §6; CE-39.2).
+
+    refresh.py build --out DIR --source-revision SHA [-j N] [--foundation-build ID]
+                        build the tree, then make every stage below from that one build and dump; writes DIR
+    refresh.py key      the identity of what an edition would be made from here (JSON): sources, code, settings
+
+DIR then holds one subdirectory per artifact and EDITION.json, which is written last:
+
+    index/       families, standings, deleted names and coverage (index.py; read by `existing`)
+    population/  one row per declaration with its statement tree (population.py; pattern and related search, sweep)
+
+EDITION.json names the source revision and foundation build, and for each stage the digests of the code and settings
+that made it, the digest of what it read, its time and whether an earlier result was reused.  Nothing in DIR is an
+edition until EDITION.json is there, so a run that stops leaves nothing a server could serve by mistake.
+
+The scratch directory (`CASCADE_CONSOLIDATION_DATA`) is kept between runs: the tree build and the dump redo only what
+changed, and a later stage is redone only when its own inputs, code or settings changed.  No model is called and
+nothing in the checkout is written.  The corpus Loogle index is made beside this by `loogle_corpus.py` from the same
+build (CascadeServer/sbin/cascade-corpus-refresh runs both)."""
+import argparse
+import json
+import pathlib
+import re
+import shutil
+import subprocess
+import sys
+import time
+
+HERE = pathlib.Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import tree  # noqa: E402
+
+SCHEMA = "CASCADE-CORPUS-EDITION-1"
+DATA = tree.DATA
+REPO = tree.REPO
+TRACE = "CascadeLab/cascadelab/directory/DeclTrace.body.lean"
+TOOLS = "CascadeMemory/consolidation/"
+LISTS = ("settings.json", "negative_controls.json")
+
+# stage -> (the code that makes it, the settings and committed records it reads, the stages it reads)
+STAGES = {
+    "tree": (["tree.py"], ["settings.json"], []),
+    "dump": (["finder.py", "Dump.lean", "tree.py"], ["settings.json"], ["tree"]),
+    "families": (["families.py", "equivalences.py", "finder.py"], ["settings.json"], ["dump"]),
+    "residuals": (["account.py", "migrate.py", "families.py"], ["settings.json", "ledger", "index"], ["families"]),
+    "index": (["index.py", "families.py", "equivalences.py"],
+              ["settings.json", "population.workspaces.json", "alternates.json", "index"], ["residuals"]),
+    "population": (["population.py", "/" + TRACE], list(LISTS), ["dump"]),
+}
+
+
+def path_of(name):
+    return REPO / name[1:] if name.startswith("/") else HERE / name
+
+
+def digest_path(path):
+    """A file's SHA-256, or one digest over a directory's files (names and contents); None when it is absent."""
+    if path.is_file():
+        return tree.file_sha(path)
+    if path.is_dir():
+        return tree.digest_obj([[p.relative_to(path).as_posix(), tree.file_sha(p)]
+                                for p in sorted(path.rglob("*")) if p.is_file() and "__pycache__" not in p.parts])
+    return None
+
+
+def made_by(stage):
+    code, config, _ = STAGES[stage]
+    return {"code": {n.lstrip("/"): digest_path(path_of(n)) for n in code},
+            "config": {n: digest_path(path_of(n)) for n in config}}
+
+
+def sources():
+    """One digest of every Lean file a build reads here: the tree and the material outside it that it compiles."""
+    import finder
+    rows = [[tree.TREE_PREFIX + r, tree.file_sha(tree.ROOT / r)] for r in tree.files()]
+    rows += [[r, tree.file_sha(REPO / r)] for r in finder.maintained_files()]
+    return tree.digest_obj(sorted(rows))
+
+
+def key():
+    """What an edition made here depends on, without building anything."""
+    parts = {"sources": sources(), "stages": {s: made_by(s) for s in STAGES}}
+    return {**parts, "digest": tree.digest_obj(parts)}
+
+
+class Failed(SystemExit):
+    pass
+
+
+def run(tool, *args, ok_codes=(0,), log=print):
+    """One tool of this directory as its own process, its output to the log; raises on another exit code."""
+    p = subprocess.run([sys.executable, "-I", "-B", str(HERE / tool), *map(str, args)], text=True,
+                       stdout=subprocess.PIPE, stderr=subprocess.STDOUT, cwd=REPO)
+    for line in p.stdout.splitlines()[-12:]:
+        log(f"  {line[:300]}")
+    if p.returncode not in ok_codes:
+        raise Failed(f"{tool} {args[0] if args else ''} failed (exit {p.returncode}): " + p.stdout.strip()[-1500:])
+    return p.stdout
+
+
+def seed_judgment(index, dest):
+    """The engine's recorded reasons for leaving a family (`left by the engine`), carried from the committed index:
+    they are found by the family's digest, so a family that changed since is not given an old reason."""
+    rows = []
+    for f in sorted(pathlib.Path(index).glob("families.*.json")):
+        for fam in json.loads(f.read_text(encoding="utf-8")).values():
+            s = fam.get("standing") or {}
+            if s.get("status") == "left by the engine" and fam.get("digest"):
+                rows.append({"digest": fam["digest"], "why": s.get("why") or "left by the engine"})
+    tree.write_json(dest, rows)
+
+
+def output_digest(stage, paths):
+    return tree.digest_obj([[p.name, digest_path(p)] for p in paths])
+
+
+def not_the_sources(status):
+    """Files whose failure says nothing about the Lean in them: the foundation or Mathlib they import is not there,
+    or the compiler was stopped (time, memory). An edition made from such a build would quietly be missing them."""
+    _, external, _ = tree.graph()
+    absent = re.compile(r"of module (\S+) does not exist|unknown module prefix '([^']+)'")
+    bad = {}
+    for rel, row in status.items():
+        if row.get("ok") or row.get("state") in ("blocked", "cycle"):
+            continue
+        text = " ".join(m.get("data", "") for m in row.get("errors") or [])
+        m = absent.search(text)
+        name = m and (m.group(1) or m.group(2))
+        if name and any(x == name or x.startswith(name + ".") for x in external.get(rel, ())):
+            bad[rel] = f"{name} is not installed"
+        elif row.get("exit") not in (0, 1):
+            bad[rel] = f"the compiler was stopped (exit {row.get('exit')})"
+    return bad
+
+
+def build(out, revision, jobs=3, foundation_build=None, log=lambda *a: print(*a, flush=True), stop_after=None):
+    out = pathlib.Path(out).resolve()
+    if (out / "EDITION.json").exists():
+        raise SystemExit(f"{out} already holds an edition; build into a new directory")
+    if out.exists():
+        shutil.rmtree(out)
+    out.mkdir(parents=True)
+    memo_path = DATA / "refresh" / "STAGES.json"
+    memo_path.parent.mkdir(parents=True, exist_ok=True)
+    memo = tree.read_json(memo_path)
+    index_tmp, pop_dir = DATA / "refresh" / "index", DATA / "population"
+    judgment = DATA / "refresh" / "judgment.json"
+    account = DATA / "account"
+    results = {"tree": [tree.OUT / "BUILD.json"], "dump": [DATA / "dump" / "INDEX.json"],
+               "families": [DATA / "families" / "families.json"],
+               "residuals": [account / "residuals.json", account / "mapping.json"], "index": [index_tmp],
+               "population": [pop_dir / "structure.jsonl", pop_dir / "POPULATION.json"]}
+
+    def build_index():
+        shutil.rmtree(index_tmp, ignore_errors=True)
+        run("index.py", "build", "--source-revision", revision, "--out", index_tmp, log=log)
+        run("index.py", "check", "--index", index_tmp, log=log)
+
+    def residuals():
+        seed_judgment(tree.INDEX, judgment)
+        run("account.py", "residuals", "--judgment", judgment, log=log)
+
+    # a file of the tree that does not compile is left out and named, so tree.py's own exit code is not a failure
+    # of the refresh; an unfinished build has no complete receipt and the dump refuses it
+    todo = {"tree": lambda: run("tree.py", "build", "-j", jobs, "--quiet", ok_codes=(0, 1), log=log),
+            "dump": lambda: run("finder.py", "dump", "-j", min(jobs, 3), log=log),
+            "families": lambda: run("finder.py", "families", log=log), "residuals": residuals, "index": build_index,
+            "population": lambda: run("population.py", "build", "--no-foundation", log=log)}
+    stages, outputs = {}, {}
+    began = time.time()
+    for stage, (_, _, reads) in STAGES.items():
+        t0 = time.time()
+        by = made_by(stage)
+        inputs = {r: outputs[r] for r in reads}
+        # the index and the population name the revision they were made at, so a new revision writes them again
+        named = {"revision": revision} if stage in ("index", "population") else {}
+        want = tree.digest_obj([by, inputs, named])
+        old = memo.get(stage) or {}
+        reuse = (stage not in ("tree", "dump")              # these two decide file by file what to redo
+                 and old.get("want") == want and all(p.exists() for p in results[stage])
+                 and old.get("output") == output_digest(stage, results[stage]))
+        if not reuse:
+            log(f"{stage}: running")
+            todo[stage]()
+        if stage == "tree":
+            bad = not_the_sources(tree.read_json(tree.OUT / "STATUS.json"))
+            if bad:
+                raise Failed(f"{len(bad)} files could not be compiled for a reason outside their sources; no edition "
+                             "is made: " + "; ".join(f"{r}: {w}" for r, w in sorted(bad.items())[:5]))
+        outputs[stage] = output_digest(stage, results[stage])
+        memo[stage] = {"want": want, "output": outputs[stage]}
+        tree.write_json(memo_path, memo)
+        stages[stage] = {**by, "inputs": inputs, "output": outputs[stage], "secs": round(time.time() - t0, 1),
+                         "reused": reuse}
+        log(f"{stage}: {'reused' if reuse else 'done'} in {stages[stage]['secs']}s")
+        if stage == stop_after:
+            return None
+    status = tree.read_json(tree.OUT / "STATUS.json")
+    dump = tree.read_json(DATA / "dump" / "INDEX.json")
+    pop = tree.read_json(pop_dir / "POPULATION.json")
+    shutil.copytree(index_tmp, out / "index")
+    (out / "population").mkdir()
+    for name in ("POPULATION.json", "structure.jsonl"):
+        shutil.copyfile(pop_dir / name, out / "population" / name)
+    if foundation_build:                                    # the server's own name of the build read
+        pop["foundation"] = foundation_build
+    pop["revision"] = revision
+    tree.write_json(out / "population" / "POPULATION.json", pop)
+    doc = {"schema": SCHEMA, "revision": revision, "tree_root": tree.SETTINGS["tree_root"],
+           "foundation_build": foundation_build or dump["foundation"], "foundation": dump["foundation"],
+           "lean": dump["lean"], "built_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+           "secs": round(time.time() - began, 1), "sources": sources(), "stages": stages,
+           "coverage": {"files": len(status), "compiled": sum(1 for r in status.values() if r.get("ok")),
+                        "not_compiled": sorted(r for r, row in status.items() if not row.get("ok")),
+                        "left_out": pop["coverage"]["left_out_count"], "population_units": pop["coverage"]["units"],
+                        "population_records": pop["structure"]["records"]}}
+    tree.write_json(out / "EDITION.json", doc)
+    log(json.dumps({"edition": str(out), "secs": doc["secs"], "coverage": {k: v for k, v in doc["coverage"].items()
+                                                                          if k != "not_compiled"}}))
+    return doc
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    b = sub.add_parser("build")
+    b.add_argument("--out", required=True)
+    b.add_argument("--source-revision", required=True, help="the full commit the sources are at")
+    b.add_argument("--foundation-build", help="the server's name of the foundation build")
+    b.add_argument("-j", type=int, default=3)
+    b.add_argument("--stop-after", choices=list(STAGES), help="stop after this stage, writing no edition")
+    sub.add_parser("key")
+    a = ap.parse_args(argv)
+    if a.cmd == "key":
+        print(json.dumps(key(), indent=1, sort_keys=True))
+        return 0
+    if not re.fullmatch(r"[0-9a-f]{40}", a.source_revision):
+        raise SystemExit("--source-revision takes a full 40-character commit")
+    build(a.out, a.source_revision, a.j, a.foundation_build, stop_after=a.stop_after)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

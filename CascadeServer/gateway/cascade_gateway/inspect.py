@@ -10,7 +10,7 @@ from __future__ import annotations
 import asyncio, difflib, hashlib, importlib.util, json, os, re, subprocess, time, zipfile
 from pathlib import Path
 
-from . import archives as A, checks, core as C, expindex as EX, population as PO, shapes as SH, structure as ST, sweep as SW
+from . import archives as A, checks, core as C, edition as ED, expindex as EX, population as PO, shapes as SH, structure as ST, sweep as SW
 
 NAME_RE = re.compile(r"^[^\s`«»\x00-\x1f]{1,300}$")
 PACKAGE_DIRS = {"mathlib": "mathlib", "batteries": "batteries", "aesop": "aesop", "Qq": "Qq",
@@ -716,27 +716,67 @@ async def trace_dependencies(name: str, direction: str = "uses", build: str | No
 
 def search_theorems(query, build=None, release=None, limit=20, package=None, match="name", population=None):
     bname, ident = resolve_build(build, release)
-    if population is not None and match not in ("pattern", "related"):
-        raise C.GatewayError('population applies to match="pattern" and "related"')
-    if match in ("statement", "docstring"):
-        return search_statements(query, bname, ident, limit, match)
-    if match == "shape":
-        return search_shapes(query, bname, ident, limit)
+    explicit = bool(build or release)
     if match in ("pattern", "related"):
-        return search_structure(query, bname, ident, limit, match, population=population,
-                                explicit_build=bool(build or release))
-    if match != "name":
+        return search_structure(query, bname, ident, limit, match, population=population, explicit_build=explicit)
+    if match not in ("name", "statement", "docstring", "shape"):
         raise C.GatewayError('match is "name", "statement", "docstring", "shape", "pattern", "loogle" or "related"')
-    res = C.directory_lookup(query, ident["build_id"], 2000 if package else limit)
-    rows = res["results"]
-    if package:
-        rows = [r for r in rows if r.get("package") == package]
-    return {"build": bname, "release": ident.get("release"), "results": rows[:limit]}
+    pop, label = (None, None) if package else choose_population(population, bname, ident, explicit)
+    if match in ("statement", "docstring"):
+        res = search_statements(query, bname, ident, limit, match, pop)
+    elif match == "shape":
+        res = search_shapes(query, bname, ident, limit, pop)
+    else:
+        rows = C.directory_lookup(query, ident["build_id"], 2000 if package else limit)["results"]
+        if package:
+            rows = [r for r in rows if r.get("package") == package]
+        if pop is not None:
+            rows = _merge_named(query, rows, pop, limit)
+        res = {"build": bname, "release": ident.get("release"), "results": rows[:limit]}
+    if label:
+        res["population"] = label
+    return res
 
 
-def search_statements(query, bname, ident, limit, match):
+def choose_population(population, bname, ident, explicit_build=False):
+    """(Population | None, label) for a search: the current population when it is served and no build was named, else
+    the adopted build, with the reason. population="current" refuses instead of falling back."""
+    try:
+        PO.check_name(population)
+    except ValueError as e:
+        raise C.GatewayError(str(e))
+    adopted = {"name": "adopted", "describes": f"the adopted build {bname}", "foundation": ident["build_id"],
+               "current": False}
+    if population == "adopted":
+        return None, adopted
+    if explicit_build and population is None:
+        return None, {**adopted, "why": "a build was named, so its own index was searched"}
+    pop, label = PO.state(population_dir(), ident["build_id"], ED.stamp(ident["build_id"]))
+    if pop is None:
+        if population == "current":
+            raise C.GatewayError(f"population current: {label['why']}")
+        return None, {**adopted, "current_population": label}
+    label["coverage"] = {k: v for k, v in label["coverage"].items() if k != "left_out"}
+    return pop, label
+
+
+def _merge_named(query, rows, pop, limit):
+    """The build's own name matches and the research corpus's in one ranking (exact, prefix or suffix, substring)."""
+    q = query.lower()
+
+    def rank(name):
+        low = name.lower()
+        return 0 if low == q else 1 if low.startswith(q) or low.endswith("." + q) else 2
+    mine = [(i, 0, PO.row((pop.rows()[n]["corpus"], n), pop.rows()[n])) for i, n in pop.named(query, limit)]
+    have = {r["name"] for _, _, r in mine}
+    theirs = [(rank(r["name"]), 1, r) for r in rows if r["name"] not in have]
+    return [r for _, _, r in sorted(mine + theirs, key=lambda x: x[:2])]
+
+
+def search_statements(query, bname, ident, limit, match, pop=None):
     """Every word of the query in a declaration's statement (as Lean prints it, fully qualified) or its docstring's
-    first line, over this library's own declarations in the served reference index."""
+    first line, over this library's own declarations in the served reference index and, given the current population,
+    the research corpus's."""
     words = (query or "").split()
     if not words or len(query) > 200:
         raise C.GatewayError("query: 1-200 characters")
@@ -746,14 +786,19 @@ def search_statements(query, bname, ident, limit, match):
                              f"{state['state']} for {bname}: {state['why']}")
     field = "type" if match == "statement" else "doc"
     pats = [re.compile(r"(?<![A-Za-z0-9])" + re.escape(w), re.I) for w in words]   # each word starts a token
-    hits = [d for d in idx.decls.values() if not d.get("aux") and all(p.search(d.get(field) or "") for p in pats)]
+    match_all = lambda d: all(p.search(d.get(field) or "") for p in pats)
+    hits = [d for d in idx.decls.values() if not d.get("aux") and match_all(d)]
+    if pop is not None:
+        hits += [d for n, d in pop.rows().items() if n not in idx.decls and match_all(d)]
     hits.sort(key=lambda d: (len(d.get(field) or ""), d["name"]))
-    rows = [{"name": d["name"], "kind": d["kind"], "module": d["module"], "book": d.get("book"),
-             "statement": (d.get("type") or "")[:400], "doc": d.get("doc") or None} for d in hits[:limit]]
+    rows = [{**(PO.row((d["corpus"], d["name"]), d) if d.get("corpus") else
+                {"name": d["name"], "kind": d["kind"], "module": d["module"], "book": d.get("book"),
+                 "statement": (d.get("type") or "")[:400]}), "doc": d.get("doc") or None} for d in hits[:limit]]
     return {"build": bname, "release": ident.get("release"), "match": match, "results": rows, "count": len(hits),
             "index": state, "note": f"every query word begins a word or name component of the "
             f"{'statement' if field == 'type' else 'docstring'} (case-insensitive; `Icc` matches `Set.Icc` and "
-            "`Icc_add`, not `acyclic`); this library's own declarations only, not Mathlib (use find_related_mathlib_results "
+            f"`Icc_add`, not `acyclic`); {'the adopted foundation and the research corpus' if pop else 'this library'}'s "
+            "own declarations only, not Mathlib (use find_related_mathlib_results "
             "or a Lean search tactic). A string match is a lead to open; no match is not evidence that a result is "
             "absent."}
 
@@ -830,7 +875,7 @@ def shape_leads(cards):
         return {"state": "unavailable", "why": f"{type(e).__name__}"}
 
 
-def search_shapes(query, bname, ident, limit):
+def search_shapes(query, bname, ident, limit, pop=None):
     """query: a declaration of this build (its statement's shape is used), or a Lean statement as Lean would print it
     (fully qualified names; any names: they are abstracted the same way)."""
     q = (query or "").strip()
@@ -841,21 +886,30 @@ def search_shapes(query, bname, ident, limit):
         raise C.GatewayError(f"shape search needs the served reference index, which is {state['state']} for "
                              f"{bname}: {state['why']}")
     t0 = time.time()
-    of = idx.shapes["of"]
+    of, decls, by = idx.shapes["of"], idx.decls, idx.shapes["by"]
+    if pop is not None:                              # the research corpus beside the build, one row per name
+        mine = {n: sh for n, sh in pop.shapes().items() if n not in decls}
+        of, decls = {**of, **mine}, {**pop.rows(), **decls}
     me = None
-    if q in idx.decls:
+    if q in decls:
         if q not in of:
-            raise C.GatewayError(f"{q} is a {idx.decls[q].get('kind')} or a generated declaration: shapes cover this "
-                                 "build's own theorems and definitions")
-        me = idx.decls[q]
+            raise C.GatewayError(f"{q} is a {decls[q].get('kind')} or a generated declaration: shapes cover "
+                                 "theorems and definitions")
+        me = decls[q]
         s, n = of[q]
     else:
         s, n = SH.shape(q)
-    mates = [m for m in idx.shapes["by"].get(s, []) if m != q]
+    mates = [m for m in by.get(s, []) if m != q] + \
+        ([n for n, sh in mine.items() if sh[0] == s and n != q] if pop is not None else [])
     th = (me or {}).get("typeHash")
-    rows = sorted(({"name": m, "kind": idx.decls[m]["kind"], "module": idx.decls[m]["module"],
-                    "book": idx.decls[m].get("book"), "statement": (idx.decls[m].get("type") or "")[:400],
-                    **({"same_type": idx.decls[m].get("typeHash") == th} if me else {})} for m in mates),
+
+    def shown(m):
+        d = decls[m]
+        base = PO.row((d["corpus"], m), d) if d.get("corpus") else \
+            {"name": m, "kind": d["kind"], "module": d["module"], "book": d.get("book"),
+             "statement": (d.get("type") or "")[:400]}
+        return {**base, **({"same_type": d.get("typeHash") == th} if th and d.get("typeHash") else {})}
+    rows = sorted((shown(m) for m in mates),
                   key=lambda r: (r["module"], r["name"]))
     mods = {r["module"] for r in rows} | ({me["module"]} if me else set())
     return {"build": bname, "release": ident.get("release"), "match": "shape", "query_kind": "declaration" if me
@@ -911,8 +965,17 @@ def _resolver(si):
     return PO.resolver(si)
 
 
+def warm_population():
+    """Load the served population and build its structural index, so that the first search does not wait for them."""
+    _, ident = resolve_build(None, None)
+    idx, _ = ref_index(ident)
+    pop, _ = PO.state(population_dir(), ident["build_id"])
+    if pop is not None and idx is not None:
+        pop.index(() if pop.has_foundation() else idx._struct_recs or ())
+
+
 def population_dir():
-    return PO.default_dir(C.ROOT / "state")
+    return PO.default_dir(ED.served()[0])
 
 
 def search_structure(query, bname, ident, limit, match, experimental=True, population=None, explicit_build=False):
@@ -931,9 +994,9 @@ def search_structure(query, bname, ident, limit, match, experimental=True, popul
         if explicit_build and population is None:
             label = {"name": "adopted", "why": "a build was named, so its own index was searched"}
         else:
-            pop, label = PO.state(population_dir(), ident["build_id"])
+            pop, label = PO.state(population_dir(), ident["build_id"], ED.stamp(ident["build_id"]))
             if pop is not None:
-                return search_population(q, pop, idx, state, bname, ident, limit, match)
+                return search_population(q, pop, idx, state, bname, ident, limit, match, label)
             if population == "current":
                 raise C.GatewayError(f"population current: {label['why']}")
             label = {"name": "adopted", "current_population": label}
@@ -1005,7 +1068,7 @@ POPULATION_NOTE = ("Searched the one current population (`population`): the adop
                    "of it (population=\"adopted\" searches the adopted build and the experimental index).")
 
 
-def search_population(q, pop, idx, state, bname, ident, limit, match):
+def search_population(q, pop, idx, state, bname, ident, limit, match, label):
     """search_structure over the current population (population.py): pattern or related, labelled."""
     extra = ()
     if not pop.has_foundation():
@@ -1022,7 +1085,7 @@ def search_population(q, pop, idx, state, bname, ident, limit, match):
 
     base = {"build": bname, "release": ident.get("release"), "match": match, "index": state,
             "comparison": "structural (elaborated statements, modulo binder names and instances)",
-            "population": pop.label()}
+            "population": label}
     if match == "pattern":
         try:
             shown, hits = PO.pattern(si, q, limit)
@@ -1800,7 +1863,7 @@ def loogle_state(ident, bname, need_index=True):
     return {**out, "state": "available", "index_key": index_key}
 
 
-LOOGLE_CORPUS = LOOGLE_DIR / "corpus"                # deploy step 73: Loogle's index of Cascade itself
+LOOGLE_CORPUS = LOOGLE_DIR / "corpus"                # the corpus refresh's Loogle index of Cascade itself
 LOOGLE_CORPUS_NOTE = ("Loogle unifies the pattern against every statement of the adopted Cascade foundation and the "
                       "whole compiling research corpus (CascadeMemory) at the indexed commit, together with what they "
                       "import of Mathlib and its dependencies; each declaration once, at its home module. Workspaces "
@@ -1830,13 +1893,13 @@ def loogle_corpus_state(ident, bname):
             return None
     cur, wanted, failed = read("current.json"), read("wanted.json"), read("last-failure.json")
     if not cur or not isinstance(cur.get("key"), str) or "/" in cur["key"]:
-        why = "Cascade has not been indexed yet (deploy step 73 builds it after a deploy)"
+        why = "Cascade has not been indexed yet (the corpus refresh builds it)"
         if failed:
             why += f"; the last build ({failed.get('at')}) failed"
         return unavailable(why + "; match=\"pattern\" searches the same corpus meanwhile")
     meta = read(cur["key"] + "/index.json")
     if not meta or not (LOOGLE_CORPUS / cur["key"] / "CascadeLoogle.loogle-index").is_file():
-        return unavailable("the Cascade index's files are missing; deploy step 73 rebuilds it")
+        return unavailable("the Cascade index's files are missing; the corpus refresh rebuilds it")
     if meta.get("foundation_build") != ident.get("build_id"):
         return unavailable(f"the Cascade index was built against {meta.get('foundation_build')}, not {bname}")
     current = bool(wanted) and wanted.get("key") == cur["key"]
@@ -1845,8 +1908,7 @@ def loogle_corpus_state(ident, bname):
                     "bytes": (meta.get("bytes") or {}).get("index"), "current": current}
     if not current:
         out["index"]["newer_commit"] = (wanted or {}).get("source_revision")
-        out["index"]["note"] = ("CascadeMemory changed since this index was built; the new index is being built "
-                                "(or was deferred" + (", or failed" if failed else "") + ")")
+        out["index"]["why"] = "the corpus or the tools that index it changed since; " + ED.refresh_state()
     return {**out, "state": "available", "index_key": cur["key"]}
 
 
