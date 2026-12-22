@@ -258,7 +258,7 @@ def markdown(doc):
             L.append(f"- `{u['file']}` — blocked by {', '.join(u.get('blocked_by') or [])}")
         elif u["state"] == "failed":
             e = u.get("first_error") or {}
-            text = " ".join(str(e.get("text", "")).split())[:160]
+            text = " ".join(str(e.get("text", "")).replace(str(tree.DATA) + "/", "").split())[:160]
             L.append(f"- `{u['file']}` — failed, line {e.get('line')}: {text}")
         else:
             L.append(f"- `{u['file']}` — {u['state']}: {' '.join(str(u.get('read_error', '')).split())[:160]}")

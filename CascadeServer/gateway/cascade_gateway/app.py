@@ -21,7 +21,7 @@ from mcp.server.transport_security import TransportSecuritySettings
 from mcp.types import ToolAnnotations
 
 from . import atlas as AT, checks, core as C, inspect as I, lessons as LS, library as L, oauth as O, ops as OPS, release as RL, research as R
-from . import candidates as CA, consolidation as CO, edition as ED, expindex as EX, maintained as MT, orientation as OR, reviews as RV, trials as TR, usage as U, words as W
+from . import candidates as CA, consolidation as CO, edition as ED, expindex as EX, maintained as MT, orientation as OR, pointofuse as PU, reviews as RV, trials as TR, usage as U, words as W
 
 RO = ToolAnnotations(read_only_hint=True, destructive_hint=False, open_world_hint=False)
 
@@ -225,7 +225,11 @@ async def op_publish(workspace: str, message: str, commission: str, participant_
     b = await bound(commission, participant_id, "workspace_publish")
     res = C.publish(me(), workspace, message, push, bound=b)
     EX.kick()          # the experimental structural index picks up the published Lean on its next pass, now
-    return res
+    try:
+        notice = await asyncio.to_thread(PU.after_publish, me(), workspace, res.get("files") or [])
+    except Exception:  # noqa: BLE001 — the publication is done; a notice never makes it look otherwise
+        notice = None
+    return {**res, **({"corpus": notice} if notice else {})}
 
 
 async def op_sync(workspace: str, commission: str | None = None, participant_id: str | None = None):
@@ -239,9 +243,18 @@ async def op_lean_check(workspace: str, files: list[str], connected: bool = Fals
     if not isinstance(files, list) or not 1 <= len(files) <= 64 or not all(isinstance(f, str) for f in files):
         raise C.GatewayError("give 1-64 workspace .lean paths")
 
+    release = (C.get_ws(workspace).get("kind") or "research") == "release"
+    look = None if release else PU.edition()
+
     async def elaborate(ticket=None):
-        rec, out, err = await C.run_job(workspace, "elab", ["build" if connected else "check", *files], ticket=ticket)
-        return C.stamp_currency(workspace, {"job": rec, "report": C.parse_json_tail(out) or {"raw_stdout": out[-4000:]},
+        rec, out, err = await C.run_job(workspace, "elab", ["build" if connected else "check",
+                                                            *(["--corpus", look] if look else []), *files], ticket=ticket)
+        report = C.parse_json_tail(out) or {"raw_stdout": out[-4000:]}
+        try:
+            notice = PU.after_check(me(), workspace, files, report)
+        except Exception as e:  # noqa: BLE001 — a notice never costs anyone their check
+            notice = {"not_looked_up": f"{type(e).__name__}: {e}"[:300]}
+        return C.stamp_currency(workspace, {"job": rec, "report": report, **({"corpus": notice} if notice else {}),
                                             "stderr_tail": err[-2000:]})
 
     if poll or check_id is not None:
@@ -765,7 +778,8 @@ async def lean_check(workspace: str, files: list[str], connected: bool = False,
                      poll: bool | None = None, check_id: str | None = None, commission: str | None = None, participant_id: str | None = None) -> dict:
     """Freshly elaborate research Lean files (and their local imports) against the workspace's foundation, with the
     research admission audit (no sorryAx). connected=true also checks every workspace module importing them.
-    Returns per-module diagnostics, axioms and timings. If the workspace's build is no longer the ordinary one, the
+    Returns per-module diagnostics, axioms and timings, and, when something new to you is found, `corpus`: which of the
+    declarations you wrote or changed the corpus already has under another name (matches to read, never findings). If the workspace's build is no longer the ordinary one, the
     result carries `build_currency`. A check is never refused because the server is busy: it is accepted with a
     check_id and waits its turn. Each call waits up to 40 s for the result, so short checks complete in one call. If
     the reply's state is `queued` (with its position) or `running`, call again with the same inputs and the check_id

@@ -334,6 +334,8 @@ def bwrap_argv(ws, ident, merged, cwd):
         a += ["--ro-bind", str(BEAM), str(BEAM)]
     if LOOGLE.is_dir():
         a += ["--ro-bind", str(LOOGLE), str(LOOGLE)]
+    if (SHARED / "corpus/editions").is_dir():           # the generated corpus editions, for a check's lookup (elab.py)
+        a += ["--ro-bind", str(SHARED / "corpus"), "/lab/corpus"]
     a += ["--chdir", cwd, "--clearenv",
           "--setenv", "PATH", f"{tc_bin(ident)}:{ELAN}/bin:/usr/bin:/bin", "--setenv", "ELAN_HOME", str(ELAN),
           "--setenv", "HOME", "/home/lab", "--setenv", "TMPDIR", "/tmp", "--setenv", "LANG", "C.UTF-8",

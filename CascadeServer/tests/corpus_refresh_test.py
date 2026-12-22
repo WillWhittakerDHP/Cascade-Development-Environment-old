@@ -46,6 +46,8 @@ state = json.load(open(os.environ["HOME"] + "/../../../corpus/refresh.json"))
 assert "build-pinned" in os.environ["HOME"] or state["state"] == "running" and state["stage"] in ("edition", "tree"), state
 out = pathlib.Path(a.out); (out / "population").mkdir(parents=True); (out / "index").mkdir()
 (out / "population/partial").write_text(text)
+(out / "reader").mkdir(); (out / "reader/TOOL").write_text("tool-1\\n")
+(out / "tool/tool-1").mkdir(parents=True); (out / "tool/tool-1/dump").write_text("x")
 if "BROKEN" in text:
     print("A.lean: no edition is made"); sys.exit(1)
 json.dump({"schema": "CASCADE-CORPUS-EDITION-1", "revision": a.source_revision, "foundation_build": a.foundation_build,
@@ -137,6 +139,8 @@ st = ED.stamp(BID)
 check(code == 0 and st["current"] and st["revision"] == fixed, "the next run after a repair serves the new edition", (out, st))
 kept = {d.name for d in (CORPUS / "editions").iterdir()}
 check(kept == {ED.key(), k2}, "the served edition and the one before it are kept", kept)
+check([p.name for p in (CORPUS / "tool").iterdir()] == ["tool-1"] and not list((CORPUS / "editions").glob("*/tool/*")),
+      "they share one copy of the compiled reader", list((CORPUS / "tool").iterdir()))
 
 # Phase C on a corpus revision: its own edition beside the served one, never `current`, never answered by production
 main = ED.key()
