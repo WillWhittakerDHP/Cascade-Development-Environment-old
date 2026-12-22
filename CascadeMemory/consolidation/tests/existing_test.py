@@ -114,6 +114,18 @@ class OrganizationTest(unittest.TestCase):
 
 
 class PartsTest(unittest.TestCase):
+    def test_the_servers_name_for_the_build_read_is_that_build(self):
+        """The refresh reads a build by its content and is told the server's name for it: a workspace on that build
+        is answered, and one on any other is refused."""
+        source = {"foundation": "portable-aa", "foundation_build": "1.0.1-bb"}
+        with tempfile.TemporaryDirectory() as tmp:
+            ix = pathlib.Path(tmp)
+            (ix / "META.json").write_text(json.dumps({"schema": index.SCHEMA, "files": {}, "source": source,
+                                                      "tools": index.tool_hashes()}))
+            for build, refused in ((None, 0), ("portable-aa", 0), ("1.0.1-bb", 0), ("1.0.1-cc", 1)):
+                with unittest.mock.patch.object(tree, "selected_build", lambda build=build: build):
+                    self.assertEqual(len(index.problems(ix, index_only=True)[1]), refused, build)
+
     def test_withhold_lists(self):
         with tempfile.TemporaryDirectory() as tmp:
             tmp = pathlib.Path(tmp)
