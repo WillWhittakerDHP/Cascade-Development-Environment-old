@@ -7,5 +7,6 @@
  "runtime_max_secs": 7200,
  "jobs_max": 4,
  "retry_failed_after_secs": 21600,
- "keep_editions": 2
+ "keep_editions": 2,
+ "keep_pinned": 3
 }

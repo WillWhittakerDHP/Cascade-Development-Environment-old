@@ -43,7 +43,7 @@ src = pathlib.Path(__file__).resolve().parents[2]
 text = (src / "CascadeMemory/A.lean").read_text()
 print("tree: running", flush=True)
 state = json.load(open(os.environ["HOME"] + "/../../../corpus/refresh.json"))
-assert state["state"] == "running" and state["stage"] in ("edition", "tree"), state
+assert "build-pinned" in os.environ["HOME"] or state["state"] == "running" and state["stage"] in ("edition", "tree"), state
 out = pathlib.Path(a.out); (out / "population").mkdir(parents=True); (out / "index").mkdir()
 (out / "population/partial").write_text(text)
 if "BROKEN" in text:
@@ -137,6 +137,33 @@ st = ED.stamp(BID)
 check(code == 0 and st["current"] and st["revision"] == fixed, "the next run after a repair serves the new edition", (out, st))
 kept = {d.name for d in (CORPUS / "editions").iterdir()}
 check(kept == {ED.key(), k2}, "the served edition and the one before it are kept", kept)
+
+# Phase C on a corpus revision: its own edition beside the served one, never `current`, never answered by production
+main = ED.key()
+git("checkout", "-q", "-b", "trial"); trial = commit({"CascadeMemory/A.lean": "theorem a : 2 = 2 := rfl\n"})
+bad = commit({"CascadeMemory/A.lean": "BROKEN too"}); git("checkout", "-q", "main")
+pins = T / "gw/editions/corpus-pins.json"; pins.parent.mkdir(parents=True)
+pins.write_text(json.dumps({trial: {"commissions": ["CT-01"], "at": "2"}}))
+ENV["CASCADE_GW_STATE"] = str(T / "gw")
+ED.PIN.set(trial)
+st = ED.stamp(BID)
+check(ED.served() == (None, None) and not st["current"] and "not on the server yet" in st["why"]
+      and "not read in its place" in st["why"], "before it is made: absent, and production is not read", st)
+code, out = run()
+st = ED.stamp(BID)
+check(code == 0 and st["current"] and st["revision"] == trial and ED.key() != main, "the pinned revision's edition", (out, st))
+ED.PIN.set(bad)
+pins.write_text(json.dumps({trial: {"commissions": ["CT-01"], "at": "2"}, bad: {"commissions": ["CT-02"], "at": "3"}}))
+code, out = run()
+st = ED.stamp(BID)
+check(code == 0 and "could not be made" in st["why"] and ED.served() == (None, None), "one that does not build says why", (out, st))
+ED.PIN.set(None)
+st = ED.stamp(BID)
+check(ED.key() == main and st["current"], "production is served and current throughout", st)
+commit({TOOLS + "population.py": "# again"}); run(); commit({TOOLS + "population.py": "# and again"}); run()
+ED.PIN.set(trial)
+check(ED.stamp(BID)["current"], "later production editions do not prune it", ED.stamp(BID))
+ED.PIN.set(None)
 
 st = ED.stamp("another-build")
 check(st["current"] is False and "not the active another-build" in st["why"], "another active foundation build: not current", st)

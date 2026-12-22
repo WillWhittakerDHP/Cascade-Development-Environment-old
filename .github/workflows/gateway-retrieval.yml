@@ -37,6 +37,14 @@ on:
       - 'CascadeServer/gateway/cascade_gateway/expindex.py'
       - 'CascadeServer/tests/corpus_refresh_test.py'
       - 'CascadeServer/tests/orientation_test.py'
+      - 'CascadeServer/gateway/cascade_gateway/trials.py'
+      - 'CascadeServer/gateway/cascade_gateway/atlas.py'
+      - 'CascadeServer/gateway/cascade_gateway/library.py'
+      - 'CascadeServer/library/**'
+      - 'CascadeServer/tests/editions_route_test.py'
+      - 'CascadeServer/tests/atlas_test.py'
+      - 'CascadeServer/tests/library_service_test.py'
+      - 'CascadeMemory/consolidation/resolver.py'
       - 'CascadeMemory/consolidation/views.*'
       - 'CascadeServer/sbin/cascade-corpus-refresh'
       - 'CascadeServer/config/corpus.json'
@@ -85,5 +93,12 @@ jobs:
         run: '"$RUNNER_TEMP/gw/bin/python" CascadeServer/tests/corpus_refresh_test.py'
       - name: Orientation, word search, first readings and reviews of declarations
         run: '"$RUNNER_TEMP/gw/bin/python" CascadeServer/tests/orientation_test.py'
+      - name: Phase C and trials stay in their edition or corpus revision
+        run: '"$RUNNER_TEMP/gw/bin/python" CascadeServer/tests/editions_route_test.py'
+      - name: The Atlas over the cards and over the corpus
+        run: |
+          "$RUNNER_TEMP/gw/bin/python" CascadeServer/tests/atlas_test.py
+      - name: The Library cites declarations through the shared resolver
+        run: python3 CascadeServer/tests/library_service_test.py CascadeServer/library/cascade_library_service.py
       - name: Loogle pattern search over Mathlib and over Cascade (states, job path, sandbox profile)
         run: '"$RUNNER_TEMP/gw/bin/python" CascadeServer/tests/loogle_test.py'

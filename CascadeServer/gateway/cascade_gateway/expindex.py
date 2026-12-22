@@ -11,6 +11,7 @@ retried for the same key.
 
     STATE/expindex/units/<key>.json      one compiled unit: closure, records (CASCADE-STREE-1 trees), or the failure
     STATE/expindex/pointers.json         "<build_id> <source> <path>" -> {key | error, at}
+    STATE/expindex/worklist.json         every unit this index was ever asked for, and by whom: its own list
     STATE/expindex/status.json           the worker's last pass
 
 Provenance is never blurred: every declaration served from here is labelled corpus "experimental:<commit>:<path>" and
@@ -32,6 +33,7 @@ ROOT = C.STATE / "expindex"
 UNITS = ROOT / "units"
 POINTERS = ROOT / "pointers.json"
 STATUS = ROOT / "status.json"
+WORK = ROOT / "worklist.json"
 GENERATION = ROOT / "generation.json"      # bumped at the end of a pass and every GEN_EVERY units: the overlay's key
 GEN_EVERY = 20
 RETRY_SECS = 6 * 3600                      # a transient failure (unreachable commit, killed job) is retried after this
@@ -90,6 +92,29 @@ async def cited_units():
     if code != 200:
         return []
     return [(u["source"], u["path"], u.get("records") or []) for u in res.get("units") or []]
+
+
+def work_list(cited, published):
+    """The units to serve, newest published work first: what is asked for now, then everything asked for before.
+
+    The list is this index's own (decision 38). Research memory's citations and published workspaces only add to it,
+    so experimental Lean an earlier citation needs stays compiled when the cards that named it are gone, and nothing
+    has to be read from them again. A unit is a commit and a path, so it cannot go stale."""
+    try:
+        had = json.loads(WORK.read_text())["units"]
+    except (OSError, ValueError, KeyError):
+        had = []
+    units, order = {}, []
+    for source, path, by in [*cited, *published, *((u["source"], u["path"], u["by"]) for u in had)]:
+        if (source, path) not in units:
+            units[source, path] = []
+            order.append((source, path))
+        units[source, path] = list(dict.fromkeys(units[source, path] + list(by)))[:5]
+    rows = [{"source": s, "path": p, "by": units[s, p]} for s, p in order]
+    if rows != had:
+        ROOT.mkdir(parents=True, exist_ok=True)
+        C.atomic_json(WORK, {"schema": SCHEMA, "units": rows})
+    return [(r["source"], r["path"], r["by"]) for r in rows]
 
 
 def _phase_c(cid) -> bool:
@@ -229,11 +254,7 @@ async def run_pass(log=print):
     bname, ident = await asyncio.to_thread(I.resolve_build, None, None)
     ws = await asyncio.to_thread(ensure_ws, ident)
     body, ext = await asyncio.to_thread(extractor)
-    units, seen = [], set()
-    for u in await cited_units() + await asyncio.to_thread(published_units):
-        if (u[0], u[1]) not in seen:
-            seen.add((u[0], u[1]))
-            units.append(u)
+    units = work_list(await cited_units(), await asyncio.to_thread(published_units))
     ptrs, now = load_pointers(), time.time()
 
     def due(u):

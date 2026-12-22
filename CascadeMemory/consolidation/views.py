@@ -11,6 +11,7 @@
     developments/N.md       one development within a budget: definitions, headline statements, limits, open statements
     developments/N.full.md  the same without the budget
     developments/N.groups.json   for each of its constructions, the statements about it in full
+    atlas.json              the same corpus as a map: its modules, what each rests on, and where each is drawn
     open.md                 every open statement with its state and what bears on it
 
 A development is a first-level area of the module tree, the adopted foundation's modules and the corpus's together.
@@ -20,6 +21,7 @@ an open statement.  The same facts and settings (views.json) give the same bytes
 import argparse
 import hashlib
 import json
+import math
 import pathlib
 import re
 import shutil
@@ -373,12 +375,109 @@ def open_md(c):
     return "\n".join(out)
 
 
+# -- the map
+
+def spiral(k, spacing):
+    """The k-th place of a sunflower: even density, no direction favoured, the same every time."""
+    r, t = spacing * math.sqrt(k + 0.5), k * math.pi * (3 - math.sqrt(5))
+    return r * math.cos(t), r * math.sin(t)
+
+
+def places(sizes, links, rounds=240):
+    """A centre for each development's disc: linked ones drawn together, none overlapping. Starts from a spiral in
+    size order and takes a fixed number of steps, so the same facts give the same map."""
+    names = sorted(sizes, key=lambda a: (-sizes[a], a))
+    rad = {a: math.sqrt(sizes[a]) + 1 for a in names}
+    step = 1.6 * math.sqrt(sum(r * r for r in rad.values()) / max(1, len(names)))
+    pos = {a: list(spiral(i, step)) for i, a in enumerate(names)}
+    pull = {}
+    for a, bs in links.items():
+        for b, k in bs.items():
+            pull[tuple(sorted((a, b)))] = pull.get(tuple(sorted((a, b))), 0) + k
+    for n in range(rounds):
+        heat = 0.06 * (1 - n / rounds)
+        for (a, b), k in sorted(pull.items()):
+            dx, dy = pos[b][0] - pos[a][0], pos[b][1] - pos[a][1]
+            f = heat * min(1.0, math.log1p(k) / 8)
+            for x, s in ((a, f), (b, -f)):
+                pos[x][0] += s * dx * rad[a if x == b else b] / (rad[a] + rad[b])
+                pos[x][1] += s * dy * rad[a if x == b else b] / (rad[a] + rad[b])
+        for _ in range(3 if n < rounds - 1 else 60):                      # the last step only separates
+            moved = False
+            for i, a in enumerate(names):
+                for b in names[i + 1:]:
+                    dx, dy = pos[b][0] - pos[a][0], pos[b][1] - pos[a][1]
+                    d, want = math.hypot(dx, dy) or 1e-6, (rad[a] + rad[b]) * 1.12
+                    if d < want:
+                        push = (want - d) / 2 / d
+                        pos[a][0] -= dx * push; pos[a][1] -= dy * push
+                        pos[b][0] += dx * push; pos[b][1] += dy * push
+                        moved = True
+            if not moved:
+                break
+    return pos, rad
+
+
+def atlas(c):
+    """Modules as the Atlas page draws them: `cards` (a place each), `arcs` (what rests on what), one neighbourhood per
+    development. The page needs no more; the statements are read from the facts when a module is opened."""
+    at, per = {}, {}
+    for a in sorted(c.dev):
+        for n in c.dev[a]:
+            at[n] = c.rows[n]["module"]
+            per.setdefault((a, at[n]), []).append(n)
+    mods = sorted(per)
+    ix = {m: i for i, (_, m) in enumerate(mods)}
+    refs, touched = {}, set()
+    for n, m in at.items():
+        for x in c.uses[n]:
+            if at.get(x, m) != m:
+                refs[m, at[x]] = refs.get((m, at[x]), 0) + 1
+                touched |= {m, at[x]}
+    size = {a: sum(1 for d, _ in mods if d == a) for a in c.dev}
+    pos, rad = places(size, c.links)
+    # within a development, the modules most rested on are at its centre
+    weight = {m: sum(k for (_, b), k in refs.items() if b == m) for _, m in mods}
+    where = {}
+    for a in size:
+        for k, m in enumerate(sorted((m for d, m in mods if d == a), key=lambda m: (-weight[m], m))):
+            dx, dy = spiral(k, 1.0)
+            where[m] = pos[a][0] + dx, pos[a][1] + dy
+    areas = sorted(size)
+    cards, bridges = [], {}
+    for a, m in mods:
+        rows = [c.rows[n] for n in per[a, m]]
+        main = [short(n, a) for n in sorted((r["name"] for r in rows if r["kind"] in DEFS and r["kind"] != "instance"),
+                                            key=lambda n: (-len(c.users.get(n, ())), n))[:8]]
+        still = [r["name"] for r in rows if r["kind"] == "wanted" and c.wanted[r["name"]]["state"] in ("open", "undecided")]
+        cards.append({"id": m, "t": m.split(".", 1)[-1].replace(".", " · "), "k": "adopted" if rows[0]["tier"] == "foundation"
+                      else "research", "g": None, "s": "open" if still else None, "v": "", "f": None, "o": None, "c": [f"{a} development", *main],
+                      "x": round(where[m][0], 2), "y": round(where[m][1], 2), "n": areas.index(a),
+                      "declarations": len(rows)})
+    dev = {m: a for a, m in mods}
+    for (m, b), k in refs.items():
+        x, y = sorted((areas.index(dev[m]), areas.index(dev[b])))
+        if x != y:
+            bridges[x, y] = bridges.get((x, y), 0) + k
+    return {"schema": "cascade.atlas-corpus/1",
+            "counts": {"cards": len(mods), "relations": len(refs), "neighbourhoods": len(areas),
+                       "isolated": sum(1 for _, m in mods if m not in touched), "declarations": len(at)},
+            "cards": cards,
+            "arcs": [[ix[m], ix[b], "rests on", {"references": k}] for (m, b), k in sorted(refs.items())],
+            "neighbourhoods": [{"label": a, "size": size[a], "x": round(pos[a][0], 2), "y": round(pos[a][1], 2),
+                                "r": round(rad[a], 2), "isolated": False} for a in areas],
+            "bridges": [[x, y, k] for (x, y), k in sorted(bridges.items())],
+            "reading": "Every module of the adopted foundation and the research corpus, in its development. An arc says that "
+                       "declarations of the first module name declarations of the second, and how often."}
+
+
 def render(facts_dir, settings=SETTINGS):
     """name -> text of every view."""
     cfg = json.loads(pathlib.Path(settings).read_text(encoding="utf-8"))
     c = Corpus(facts_dir, cfg)
     entries = landscape(c)
     files = {"landscape.md": landscape_md(c, entries), "landscape-extended.md": landscape_extended(c), "open.md": open_md(c),
+             "atlas.json": json.dumps(atlas(c), ensure_ascii=False, separators=(",", ":"), sort_keys=True) + "\n",
              "landscape.json": json.dumps({a: {"text": t, "digest": sha(t)[:16]} for a, t in sorted(entries.items())},
                                           ensure_ascii=False, indent=1, sort_keys=True) + "\n"}
     for a in sorted(c.dev):

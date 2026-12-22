@@ -85,7 +85,9 @@ async def of(principal, names, text=True):
         return None
     rows = [r for r in (f.get(n) for n in names) if r]
     try:
-        res = await R.call(principal, "/decl/reviews", {"names": list(names), "closures": [r["digests"]["closure"] for r in rows]})
+        res = await R.call(principal, "/decl/reviews", {
+            "names": list(names), "closures": [r["digests"]["closure"] for r in rows],
+            "viewer": (C.CALL.get() or (None, None, None))[2]})
     except Exception:  # noqa: BLE001
         return None
     out = [_shown(r, f) for r in res["reviews"]]

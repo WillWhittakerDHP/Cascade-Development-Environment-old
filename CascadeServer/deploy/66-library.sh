@@ -19,6 +19,7 @@ command -v pdftotext >/dev/null || { NEEDRESTART_MODE=l DEBIAN_FRONTEND=noninter
 
 log "service code, unit and CLI"
 install -D -m 755 "$SERVER_DIR/library/cascade_library_service.py" "$CASCADE_OPT/library/cascade_library_service.py"
+install -m 644 "$REPO_DIR/CascadeMemory/consolidation/resolver.py" "$CASCADE_OPT/library/cascade_resolver.py"
 chown -R root:root "$CASCADE_OPT/library"; chmod -R go-w "$CASCADE_OPT/library"
 install -m 755 "$SERVER_DIR/sbin/cascade-library" /usr/local/sbin/cascade-library
 install -m 644 "$DEPLOY_DIR/files/cascade-library.service" /etc/systemd/system/

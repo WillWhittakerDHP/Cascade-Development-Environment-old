@@ -88,6 +88,8 @@ def _ledger_view() -> dict:
 
 
 def latest_run():
+    if ED.PIN.get():
+        return None                              # the sweep is of the production corpus (trials.py)
     lt = _cached_json(LATEST)
     return _cached_json(RUNS / f"{lt['run']}.json") if lt and lt.get("run") else None
 

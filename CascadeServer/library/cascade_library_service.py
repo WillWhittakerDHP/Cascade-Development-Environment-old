@@ -17,6 +17,9 @@ Principles enforced here, not just documented:
     `assessment`, which must cite its evidence.
   * Fidelity reviews are scoped (named cards at a named revision), by a critic other than the author, and are
     reported void once the formalization's revision moves.
+  * A bridge or formalization cites existing declarations wherever they establish it (`declarations`, kept as
+    Name@statement digest), and names Lean of its own only for mathematics nothing else states. Citations are never
+    rewritten: what each is now comes from the corpus's shared resolver, read from the served edition (CE-39.6).
 
 The gateway passes the authenticated caller as `_caller` = {principal, scopes, owner}; the socket's group
 permission is what makes that trustworthy. Endpoints (JSON over HTTP/1.1): GET /status; POST /register, /search,
@@ -32,6 +35,13 @@ REC, RESTRICTED, INBOX, REQ = ROOT / "records", ROOT / "restricted", ROOT / "inb
 JOURNAL = ROOT / "journal.jsonl"
 IDS = ROOT / "ids.json"            # per-type high-water mark: record numbers are never reused
 LOCK = threading.Lock()
+sys.path.append(str(Path(__file__).resolve().parent))      # cascade_resolver.py, installed beside this file (-I)
+try:
+    from cascade_resolver import CITED, Served
+    SERVED = Served(os.environ.get("CASCADE_RESOLVER_TABLE", "/srv/cascade/shared/corpus/current/resolver/resolver.json"),
+                    lambda m: print(f"library: {m}", file=sys.stderr))
+except ImportError:
+    CITED = SERVED = None
 
 TYPES = {"source": "SRC", "card": "CARD", "formalization": "FRM", "bridge": "BRG", "question": "OQ"}
 PREFIX_TYPE = {v: k for k, v in TYPES.items()}
@@ -307,7 +317,60 @@ def reproduction_check(card):
                       f"own words and notation, or declare it under `quotations` with a justification (R3).")
 
 
+def table():
+    return SERVED.get() if SERVED else None
+
+
+def cited(r, k="declarations"):
+    """Existing declarations a record cites, as Name@statement digest. A bare name gets the digest it has now."""
+    out = []
+    for x in strs(r, k, 60, 340):
+        m = CITED.match(x) if CITED else None
+        if not m:
+            raise Bad(f"{k}: each is a Lean declaration, as Name or Name@statement digest (got {x!r:.100})")
+        if not m["digest"]:
+            t = table()
+            try:
+                if t is None:
+                    raise ValueError("the library has no resolver table")
+                x = t.cite(x)
+            except ValueError as e:
+                raise Bad(f"{k}: {x} does not name one declaration of the served corpus ({e}); give Name@digest") from None
+        if x not in out:
+            out.append(x)
+    return out
+
+
+def standing_of(refs):
+    """What each cited declaration is now. `statement`: whether it is still the one cited."""
+    t, out = table(), []
+    for x in refs:
+        m = CITED.match(x) if CITED and isinstance(x, str) else None
+        if not m:
+            continue
+        got = t.resolve(m["name"], digests=m["digest"]) if t else {"status": "unresolved", "why": "no resolver table"}
+        here = got.get("now") or {}
+        out.append({"cited": x, "status": got["status"],
+                    **({"now": here["name"], "file": here.get("file"), "statement": here["statement"]} if here else
+                       {"why": got.get("why"), **({"candidates": got["candidates"]} if got.get("candidates") else {})})})
+    return out
+
+
+def outrun(rec):
+    """Cited declarations that no longer state what they did, so a judgment made on them is of earlier mathematics."""
+    return [x["cited"] for x in standing_of(rec.get("declarations") or [])
+            if x["status"] == "correspondence" or x.get("statement") == "changed"]
+
+
+def form_revision(f):
+    """What a fidelity review was of: the Lean file's commit, or the cited declarations at their digests."""
+    return (f.get("lean") or {}).get("revision") or \
+        "d-" + hashlib.sha256(canon(sorted(f.get("declarations") or [])).encode()).hexdigest()[:12]
+
+
 def lean_ref(r, k="lean", need_revision=True):
+    if r.get(k) is None and r.get("declarations"):
+        return None                                        # the declarations cited are the Lean
     l = r.get(k) or {}
     if not isinstance(l, dict):
         raise Bad(f"{k} must be an object")
@@ -325,7 +388,7 @@ def v_formalization(r, c, old):
     f = r.get("fidelity") or {}
     if not isinstance(f, dict):
         raise Bad("fidelity must be an object")
-    out = {"renders": renders, "lean": lean_ref(r), "build": r.get("build") or {},
+    out = {"renders": renders, "lean": lean_ref(r), "declarations": cited(r), "build": r.get("build") or {},
            "fidelity": {"headline_results": ids(f, "headline_results", "card"),
                         "examples_reproduced": ids(f, "examples_reproduced", "card"),
                         "counterexamples_reproduced": ids(f, "counterexamples_reproduced", "card"),
@@ -358,9 +421,13 @@ def v_bridge(r, c, old):
         raise Bad("endpoints must list exactly two {ref, revision}, each pinned exactly")
     out = {"kind": enum(r, "kind", ("representation", "correspondence", "common-generalization", "obstruction")),
            "endpoints": [endpoint(e) for e in eps], "statement": s(r, "statement", 8000),
-           "lean": lean_ref(r, need_revision=False), "build": r.get("build") or {},
+           "lean": lean_ref(r, need_revision=False) if r.get("lean") else None, "declarations": cited(r),
+           "build": r.get("build") or {},
            "status": enum(r, "status", ("conjectured", "kernel-checked", "reviewed"), "conjectured"),
            "events": (old or {}).get("events", [])}
+    if out["status"] != "conjectured" and not out["lean"] and not out["declarations"]:
+        raise Bad(f"status: {out['status']} needs the Lean that establishes it: `declarations` already in the corpus, or "
+                  "`lean` where none exists")
     if out["kind"] == "obstruction":
         o = r.get("obstruction") or {}
         out["obstruction"] = {"translation_class": s(o, "translation_class", 4000),
@@ -495,8 +562,8 @@ def review(r, part, c, bnd):
           "scope": scope,
           "verdict": enum(r, "verdict", ("faithful", "faithful-with-noted-deviations", "unfaithful")),
           "declarations_compared": decls, "method": s(r, "method", 4000), "findings": s(r, "findings", 12000)}
-    if rev != f["lean"]["revision"]:
-        raise Conflict(f"review is of revision {rev}, but {fid} is now at {f['lean']['revision']}; review the "
+    if rev != form_revision(f):
+        raise Conflict(f"review is of revision {rev}, but {fid} is now at {form_revision(f)}; review the "
                        f"current revision (or update the formalization record first)")
     f["reviews"].append(rv)
     f["updated_at"] = now()
@@ -562,6 +629,9 @@ def record_build(b):
     rec = load(rid)
     if rec["type"] not in ("bridge", "formalization"):
         raise Bad("builds are recorded for bridges and formalizations")
+    if not rec.get("lean"):
+        raise Bad(f"{rid} has no Lean of its own to build: "
+                  + ("it cites declarations of the corpus" if rec.get("declarations") else "it is a proposal"))
     env = b.get("environment")
     if not isinstance(env, dict) or not env.get("commit") or not env.get("build_id"):
         raise Bad("environment must give the exact commit and build")
@@ -602,7 +672,8 @@ def claim_revision(br):
     translation class and property) and its implementation (Lean path, revision, main theorems). Endpoints are
     pinned separately. Routine metadata (status, build, branch, namespace) is outside it."""
     lean = br.get("lean") or {}
-    x = {"claim": {k: br.get(k) for k in CLAIM_FIELDS}, "lean": {k: lean.get(k) for k in IMPLEMENTATION_FIELDS}}
+    x = {"claim": {k: br.get(k) for k in CLAIM_FIELDS}, "lean": {k: lean.get(k) for k in IMPLEMENTATION_FIELDS},
+         **({"declarations": sorted(br["declarations"])} if br.get("declarations") else {})}
     return "c-" + hashlib.sha256(canon(x).encode()).hexdigest()[:12]
 
 
@@ -647,7 +718,15 @@ def bridge_state(br):
     unassessed = (bool(lb) or ia is not None) and ica is None
     after = [e for e in ev[(ica + 1 if ica is not None else 0):] if is_cur_build(e)] if ica is not None else []
     lab = after[-1] if after else None
+    moved = outrun(br)
     return {"claim_revision": claim,
+            "stage": "proposal" if not br.get("lean") and not br.get("declarations") else
+                     "cites existing declarations" if br.get("declarations") else
+                     "built" if any(e["type"] == "build" and e.get("result") == "compiled" for e in ev)
+                     or br.get("status") != "conjectured" else "proposal with Lean not yet built",
+            "assessment": ("none" if ia is None else "earlier claim or endpoints" if ica is None else
+                           "earlier mathematics: a cited declaration has changed" if moved else "current"),
+            **({"declarations_changed": moved} if moved else {}),
             "latest_build": lb and {k: lb.get(k) for k in ("at", "result", "environment", "claim_revision")},
             "latest_assessment": pick(la),
             "latest_assessment_at_current_revisions": pick(lca),
@@ -658,10 +737,11 @@ def bridge_state(br):
 
 
 def review_state(f):
-    cur = f["lean"]["revision"]
-    valid = [r for r in f.get("reviews", []) if r["revision"] == cur]
+    cur, moved = form_revision(f), outrun(f)
+    valid = [] if moved else [r for r in f.get("reviews", []) if r["revision"] == cur]
     covered = sorted({x for r in valid for x in r["scope"]})
     return {"current_revision": cur, "valid_reviews": len(valid),
+            **({"declarations_changed": moved} if moved else {}),
             "void_reviews": len(f.get("reviews", [])) - len(valid),
             "cards_reviewed_at_current_revision": covered,
             "cards_not_reviewed": [x for x in f["renders"] if x not in covered],
@@ -674,6 +754,17 @@ def decorate(r):
         r["derived"] = bridge_state(r)
     elif r["type"] == "formalization":
         r["derived"] = review_state(r)
+    # every declaration the record names, as it is now; one that is still what was cited needs no line of its own
+    lean = r.get("lean") or {}
+    names = list(dict.fromkeys(
+        list(r.get("declarations") or [])
+        + [n if "." in n or not lean.get("namespace") else f"{lean['namespace']}.{n}" for n in lean.get("main_theorems") or []]
+        + [n for x in r.get("reviews", []) for n in x.get("declarations_compared", [])]
+        + [n.rsplit(":", 1)[-1] for x in r.get("events", []) for n in x.get("evidence_lean") or []]))
+    now_ = [x for x in standing_of(names) if x.get("now")
+            and not (x["now"] == x["cited"].split("@")[0] and x["statement"] != "changed")]
+    if now_:
+        r["derived"]["now"] = now_
     return r
 
 
@@ -816,14 +907,15 @@ def brief(r):
                  statement=short(r.get("statement")))
     elif t == "formalization":
         d = r.get("derived") or {}
-        e.update(renders=r.get("renders"), lean=(r.get("lean") or {}).get("path"),
-                 revision=(r.get("lean") or {}).get("revision"), status=r.get("status"),
+        e.update(renders=r.get("renders"), lean=(r.get("lean") or {}).get("path"), declarations=r.get("declarations") or [],
+                 revision=form_revision(r), status=r.get("status"),
                  reviewed_cards=d.get("cards_reviewed_at_current_revision"), unreviewed_cards=d.get("cards_not_reviewed"))
     elif t == "bridge":
         d = r.get("derived") or {}
         la = d.get("latest_assessment_at_current_revisions") or {}
         e.update(kind=r.get("kind"), endpoints=[x.get("ref") for x in r.get("endpoints") or []],
                  statement=short(r.get("statement")), status=r.get("status"), claim_revision=d.get("claim_revision"),
+                 stage=d.get("stage"), assessment=d.get("assessment"),
                  verdict=la.get("judgment"), awaiting_assessment=d.get("unassessed_at_current_revisions"))
         if r.get("obstruction"):
             e["obstruction"] = {k: short(v, 160) for k, v in r["obstruction"].items()}

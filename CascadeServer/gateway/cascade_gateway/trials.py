@@ -1,0 +1,82 @@
+"""Phase C and trial commissions that work on a corpus revision (CE-39.5; DESIGN §7).
+
+A Phase C commission (C001, CT-01) opens in a place of its own. Until the cards are retired that can be a working
+edition of the card memory (`store="edition:<name>"`, research.py); without cards it is a corpus revision:
+
+    commission_open("CT-01", …, store="corpus:<full commit>")
+
+Its record sits in the commission registry with that revision in it. From then on every call that names it reads the
+corpus edition made from that revision and nothing newer: `edition.served` answers with it, so facts, views, search,
+`existing`, first readings and reviews all follow. While that edition is not on the server they say so; none of them
+falls back to the production corpus. Anything that reads or writes a store the revision does not hold (cards, the sweep's
+ledger, Loogle's index, the experimental index, the Library, bank draws) is refused rather than answered from production.
+
+`state/gateway/editions/corpus-pins.json` tells the refresh job (sbin/cascade-corpus-refresh) which revisions to make
+and keep; `shared/corpus/pinned.json` is what it says about each.
+"""
+from __future__ import annotations
+
+import json
+import re
+
+from . import core as C, edition as ED
+
+STORE_RE = re.compile(r"^corpus:([0-9a-f]{40})$")
+PINS = C.STATE / "editions" / "corpus-pins.json"
+
+# What such a commission may call. A tool added later is refused until somebody decides it cannot answer from production.
+MAY = frozenset("""
+    commission_open commission_status commission_preservation commission_covers commission_stop commission_close
+    commission_transcript participant_issue handoff_post return_file return_mark lab_status lab_usage status
+    landscape development inspect_definition decl_lookup search_theorems trace_dependencies existing first_reading review_declaration
+    compare_unfolded compare_versions inspect_proof_goals goals evaluate_expression provenance find_related_mathlib_results
+    get_active_foundation source_list source_read search fetch
+    beam beam_tools lab lake lean_check lean_snippet lean_verify python python_script job_cancel experiment_with_histories
+    file_edit file_list file_read file_write workspace_create workspace_list workspace_publish workspace_retire
+    workspace_status workspace_sync ws_create ws_list ws_retire publish sync
+    bank_find bank_open bank_status bank_catalogue
+""".split())
+
+
+def store_of(name):
+    """The revision in "corpus:<commit>", or None."""
+    m = STORE_RE.match(name) if isinstance(name, str) else None
+    return m[1] if m else None
+
+
+def pin(revision, commission):
+    """Ask the refresh job for this revision's edition, and to keep it."""
+    try:
+        pins = json.loads(PINS.read_text())
+    except (OSError, ValueError):
+        pins = {}
+    row = pins.setdefault(revision, {"commissions": [], "at": C.now()})
+    if commission not in row["commissions"]:
+        row["commissions"].append(commission)
+    PINS.parent.mkdir(parents=True, exist_ok=True)
+    C.atomic_json(PINS, pins)
+
+
+async def gate(tool, args):
+    """Where a call reads from: sets the pinned revision for a commission that has one, and refuses what would leave
+    it. Runs before every tool, on both transports."""
+    from . import research as R
+    ED.PIN.set(None)
+    a = args if isinstance(args, dict) else {}
+    cid = a.get("commission")
+    if not R.is_phase_c(cid) or tool == "commission_open":
+        return
+    rev = store_of(R._registry().get(R.canonical(cid)))
+    if rev is None:
+        return                                  # a working edition of the cards, or nowhere: research.py decides
+    ED.PIN.set(rev)
+    why = None
+    if tool not in MAY:
+        why = f"{tool} reads or writes outside that revision"
+    elif tool == "search_theorems" and a.get("match") == "loogle":
+        why = "Loogle's index is of the production corpus; match=\"shape\" or \"words\" searches the revision"
+    elif tool == "search_theorems" and (a.get("population") == "adopted" or a.get("build")):
+        why = "the adopted build's search adds the experimental index, which is production's"
+    if why:
+        raise R.Unrouted(f"{R.canonical(cid)} works on corpus revision {rev[:12]} alone, and {why}. Nothing was read "
+                         "from or sent to production")

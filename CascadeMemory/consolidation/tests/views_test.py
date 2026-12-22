@@ -55,6 +55,16 @@ class Views(unittest.TestCase):
         self.assertIn("rests on Pan 2", t["Stove"])
         self.assertIn("Controls (1)", views.landscape_md(self.c, t))
 
+    def test_atlas(self):
+        a = views.atlas(self.c)
+        ids = [x["id"] for x in a["cards"]]
+        self.assertEqual(ids, ["CascadeMemory.Pan.Basic", "CascadeMemory.Stove.Basic"])
+        self.assertEqual(a["arcs"], [[1, 0, "rests on", {"references": 2}]])
+        self.assertEqual([h["label"] for h in a["neighbourhoods"]], ["Pan", "Stove"])
+        self.assertEqual(a["cards"][0]["s"], "open")
+        p, q = a["neighbourhoods"]
+        self.assertGreater(((p["x"] - q["x"]) ** 2 + (p["y"] - q["y"]) ** 2) ** 0.5, p["r"] + q["r"])
+
     def test_development(self):
         t = views.development(self.c, "Pan")
         self.assertIn("Cascade.Pan.full : Stated :=\n  3 < p.w", t)
