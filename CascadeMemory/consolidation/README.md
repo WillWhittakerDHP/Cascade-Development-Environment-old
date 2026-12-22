@@ -355,7 +355,9 @@ It refuses a change when:
 
 Everything else is shown: other changes in meaning, uncited removals, attributes, computability, reused names. Make a rename with `relocate.py` and it records itself. Record a removal with `assess.py remove NAME --reason TEXT`.
 
-`assess.py pair --base COMMIT` runs the same check here. `judge` compares two dumps, or two files made by `compare.py pack`. What the comparison could not settle becomes a question with a key and the expertise it asks for. The key stays the same while the evidence does.
+`relocate.py` renames declarations where they stand and moves whole modules. To move one declaration into another existing module, move it by hand, build, and record it: `assess.py moved OLD=NEW --reason TEXT`. The entry only says which is which; the comparison decides whether the statement is the same, and shows a changed proof. Anything that cites the old name is then led to the new one.
+
+`assess.py pair --base COMMIT [-j N]` runs the same check here. `judge` compares two dumps, or two files made by `compare.py pack`. What the comparison could not settle becomes a question with a key and the expertise it asks for. The key stays the same while the evidence does.
 
 The server answers one thing for this check, without a token: `POST /status/cited {"names": […]}` returns those names that a record cites, and nothing about which record. Memory cards are not counted.
 

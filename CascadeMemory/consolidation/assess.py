@@ -189,10 +189,10 @@ def judge(a, b, evidence=(), cited=None, activated=False, historical=lambda modu
     if hit:
         refused.append({"why": "cited outside the corpus, and gone or renamed with no ledger entry", **names(hit),
                         "cited_by": {r["name"]: who[r["name"]] for r in hit[:CAP]},
-                        "remedy": "make the rename with migrate (or relocate.py), or record the removal: assess.py remove NAME --reason …"})
+                        "remedy": "make the rename with migrate (or relocate.py), record a declaration moved by hand with assess.py moved OLD=NEW --reason …, or record the removal: assess.py remove NAME --reason …"})
     elif unknown and at_stake:
         refused.append({"why": f"{len(at_stake)} name(s) vanished with no ledger entry, and whether anything cites them is not known: {unknown}",
-                        **names(gone + renamed), "remedy": "run the check again when the server answers, or record them in the ledger"})
+                        **names(gone + renamed), "remedy": "record a rename or a move with assess.py moved OLD=NEW, so that whatever cites the old name is led to the new one; for a removal, run the check again when the server answers"})
     qs = questions(res, a, b)
     if qs:
         refused.append({"why": "the comparison of this change is unresolved", "count": sum(q["count"] for q in qs),
@@ -291,7 +291,7 @@ def historical_module():
 
 # ---------------------------------------------------------------- both revisions, read here
 
-def read_revision(root, data, out, tools):
+def read_revision(root, data, out, tools, jobs=None):
     """Build and read the tree under `root` with the tools in `tools`, and pack what is compared."""
     env = {**os.environ, "CASCADE_CONSOLIDATION_DATA": str(data)}
     here = pathlib.Path(root) / "CascadeMemory/consolidation"
@@ -300,7 +300,7 @@ def read_revision(root, data, out, tools):
         for p in pathlib.Path(tools).iterdir():
             if p.suffix in (".py", ".lean") or p.name == "settings.json":
                 shutil.copyfile(p, here / p.name)
-    for args, codes in ((["tree.py", "build", "-j", str(os.cpu_count() or 2), "--quiet"], (0, 1)), (["finder.py", "dump", "-j", "3"], (0,))):
+    for args, codes in ((["tree.py", "build", "-j", str(jobs or os.cpu_count() or 2), "--quiet"], (0, 1)), (["finder.py", "dump", "-j", str(jobs or 3)], (0,))):
         t0 = time.time()
         p = subprocess.run([sys.executable, "-I", "-B", str(here / args[0]), *args[1:]], cwd=root, env=env, text=True,
                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
@@ -310,7 +310,7 @@ def read_revision(root, data, out, tools):
     C.pack(pathlib.Path(data) / "dump", out)
 
 
-def pair(base, data, url, out, repo):
+def pair(base, data, url, out, repo, jobs=None):
     out.mkdir(parents=True, exist_ok=True)
     git = lambda *a: subprocess.run(["git", "-C", str(repo), *a], check=True, capture_output=True, text=True).stdout.strip()  # noqa: E731
     base = git("rev-parse", "--verify", base + "^{commit}")
@@ -328,9 +328,9 @@ def pair(base, data, url, out, repo):
         shutil.copytree(tree / "CascadeMemory/consolidation/ledger", ledger_a)
         if not a.is_file():
             print(f"base {base[:12]}", flush=True)
-            read_revision(tree, data, a, HERE)
+            read_revision(tree, data, a, HERE, jobs)
         print("head", flush=True)
-        read_revision(repo, data, b, HERE)
+        read_revision(repo, data, b, HERE, jobs)
     finally:
         git("worktree", "remove", "--force", str(tree))
     return judge(a, b, evidence_between(ledger_a, HERE / "ledger"), lambda n: cited_by(n, repo, url), historical=historical_module())
@@ -347,6 +347,22 @@ def plan(base, repo, reader=False):
                                                               "ci/commission-labels.json")
             or n.startswith("CascadeMemory/") and n.endswith(".lean") and not n.startswith(tools)
             or reader and n in (tools + "tree.py", tools + "finder.py", tools + "Dump.lean")]
+
+
+def moved(pairs, reason, commission, path):
+    """Record declarations moved from one existing module to another (or renamed) by hand.  The entry only says which
+    is which; the comparison decides whether the statement is the same."""
+    decls = []
+    for x in pairs:
+        old, eq, new = x.partition("=")
+        if not (eq and old and new) or old == new:
+            raise SystemExit(f"{x!r}: write OLD=NEW, two different full names")
+        decls.append({"old": old, "new": new})
+    e = C.ledger_entry("move", None, None, mapping={"declarations": decls, "modules": {}},
+                       authority={"commission": commission} if commission else {}, evidence={"reason": reason})
+    with open(path, "a", encoding="utf-8") as f:
+        f.write(json.dumps(e, sort_keys=True, ensure_ascii=False) + "\n")
+    return e
 
 
 def release_of(text_):
@@ -370,6 +386,7 @@ def main(argv=None):
     p.add_argument("--base", required=True)
     p.add_argument("--data", type=pathlib.Path, default=None)
     p.add_argument("--summary", type=pathlib.Path)
+    p.add_argument("-j", type=int, help="processes at once (default: every core to build, 3 to read)")
     for q in (j, p):
         q.add_argument("--cited-url"); q.add_argument("--out", type=pathlib.Path); q.add_argument("--json", action="store_true")
     q = sub.add_parser("published")
@@ -380,7 +397,13 @@ def main(argv=None):
     q.add_argument("--base", required=True); q.add_argument("--reader", action="store_true")
     r = sub.add_parser("remove")
     r.add_argument("names", nargs="+"); r.add_argument("--reason", required=True); r.add_argument("--commission")
+    m = sub.add_parser("moved", help="record declarations moved or renamed by hand")
+    m.add_argument("pairs", nargs="+", metavar="OLD=NEW"); m.add_argument("--reason", required=True); m.add_argument("--commission")
     a = ap.parse_args(argv)
+    if a.cmd == "moved":
+        e = moved(a.pairs, a.reason, a.commission, HERE / "ledger" / "relocations.jsonl")
+        print(f"recorded {len(e['mapping']['declarations'])} declaration(s) as {e['id']}; the comparison checks that each is the same")
+        return 0
     if a.cmd == "remove":
         path = HERE / "ledger" / REMOVALS
         doc = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {"schema": "CASCADE-REMOVALS-1", "removals": []}
@@ -405,7 +428,7 @@ def main(argv=None):
     else:
         import tree
         out = a.out or tree.DATA / "assess"
-        doc, res = pair(a.base, a.data or tree.DATA, a.cited_url, out.resolve(), tree.REPO)
+        doc, res = pair(a.base, a.data or tree.DATA, a.cited_url, out.resolve(), tree.REPO, a.j)
     if a.out:
         write(doc, res, a.out)
     print(json.dumps(doc, indent=1, ensure_ascii=False, default=str) if a.json else text(doc))
