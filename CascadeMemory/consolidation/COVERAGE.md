@@ -7,9 +7,8 @@ Foundation: portable-b5e28f7f3d028ad4170cb4c30a786ea757ae7ad1a79f95a4065c2f164db
 | source | state | units |
 |---|---|---:|
 | foundation | ok | 284 |
-| maintained | failed | 1 |
-| maintained | ok | 17 |
-| research | ok | 732 |
+| maintained | ok | 14 |
+| research | ok | 743 |
 
 The research population pins 767 paths; 43 alternate versions of 37 of them are not in the tree and are not read.
 
@@ -32,16 +31,15 @@ Groups excluded from the tree (the maintained subjects among them are read in pl
 | source | declarations | written by someone | generated |
 |---|---:|---:|---:|
 | foundation | 31964 | 10276 | 21688 |
-| maintained | 1080 | 428 | 652 |
-| research | 30916 | 15782 | 15134 |
+| maintained | 982 | 382 | 600 |
+| research | 31329 | 15977 | 15352 |
 
-Written declarations by kind: foundation: abbrev 172, definition 3816, inductive 161, instance 28, opaque 2, structure 163, theorem 5934; maintained: abbrev 10, definition 108, inductive 8, instance 3, structure 10, theorem 289; research: abbrev 225, definition 4693, inductive 181, instance 133, opaque 3, structure 90, theorem 10457
+Written declarations by kind: foundation: abbrev 172, definition 3816, inductive 161, instance 28, opaque 2, structure 163, theorem 5934; maintained: abbrev 10, definition 89, inductive 8, instance 3, structure 8, theorem 264; research: abbrev 227, definition 4742, inductive 183, instance 135, opaque 3, structure 91, theorem 10596
 
 Units with a direct `sorry`: 0.
 
 ## Units not read
 
-- `CascadeMemory/bridges/B007Bridge.lean` — failed, line 1: unknown module prefix 'Research' No directory 'Research' or file 'Research.olean' in the search path entries: view build maintained-build /root/.cascade/lab-wor
 
 ## Reconciliation against the server's structural sweep
 

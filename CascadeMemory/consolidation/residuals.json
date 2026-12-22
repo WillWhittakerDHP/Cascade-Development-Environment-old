@@ -225,23 +225,6 @@
 "why": "merged on the foundation candidate, which is not adopted; this dump reads the released foundation, where the members still stand: acyclic_of_check and check_of_acyclic were the two halves from which acyclicCheck_iff was assembled. They are folded into its proof; callers use acyclicCheck_iff.1 / .2. (p2-foundation)"
 },
 {
-"class": "converse_implications",
-"id": "C-dc61c46ec067a0d2",
-"member_count": 2,
-"members": [
-{
-"file": "CascadeMemory/Inherited/A001/RegionRoute.lean",
-"name": "A001.RegionRoute.zoomRel_onRegions"
-},
-{
-"file": "CascadeMemory/Inherited/A001/RegionRoute.lean",
-"name": "A001.RegionRoute.onRegions_zoomRel"
-}
-],
-"status": "justified-difference",
-"why": "pinned history: The research members were merged by earlier ledgers (one iff for the RegionRoute pair; the four MatchingHall recovery theorems now sit on the Corpus theorems). The members the finder still reports are in CascadeMemory/Inherited/A001/, the pinned copy that is not edited. Nothing remains in the research tree. (p2-r1)"
-},
-{
 "class": "definitional_copy",
 "id": "D-00382398ac392ec9",
 "member_count": 2,
@@ -261,7 +244,7 @@
 {
 "class": "definitional_copy",
 "id": "D-00437334d15a9969",
-"member_count": 4,
+"member_count": 5,
 "members": [
 {
 "file": "CascadeMemory/Form/Splits/PromiseCut.lean",
@@ -274,6 +257,10 @@
 {
 "file": "CascadeMemory/Organization/Correspondence/Counterexamples.lean",
 "name": "Cascade.Organization.Correspondence.Counterexamples.Exact3NotBinary.K"
+},
+{
+"file": "CascadeMemory/Organization/Incidence/TwoSortedRoutes.lean",
+"name": "Cascade.Organization.Incidence.TwoSortedRoutes.Examples.Swapped.I₁"
 },
 {
 "file": "CascadeMemory/Withdrawal/Partners/Equivalence.lean",
@@ -572,23 +559,6 @@
 ],
 "status": "merged on the foundation candidate",
 "why": "merged on the foundation candidate, which is not adopted; this dump reads the released foundation, where the members still stand: Relational composition defined three times (the finder listed two; Organization.Grain.comp was a third copy found in the source). Organization.Lift and Organization.Grain now import Cascade.Relational and open its comp. Mathlib's Relation.Comp is the same relation; replacing the foundation's name by it was left out of this commission's scope (see report). (foundation)"
-},
-{
-"class": "definitional_copy",
-"id": "D-10936a99d71fb5d0",
-"member_count": 2,
-"members": [
-{
-"file": "CascadeMemory/Inherited/A001/LiftVisibility.lean",
-"name": "A001.LiftVisibility.Twin.toSmall"
-},
-{
-"file": "CascadeMemory/Organization/Lift/Visibility.lean",
-"name": "Cascade.Organization.Lift.Visibility.Examples.TwinWholes.toSmall"
-}
-],
-"status": "pinned history",
-"why": "the other members are pinned: copies of research sources (Inherited/, bridges/) or pinned material of the tree, kept as history"
 },
 {
 "class": "definitional_copy",
@@ -1132,6 +1102,23 @@
 },
 {
 "class": "definitional_copy",
+"id": "D-42e6b25a51597f3f",
+"member_count": 2,
+"members": [
+{
+"file": "CascadeMemory/Answer/Readings/CoherentReadings.lean",
+"name": "Cascade.Answer.Readings.CoherentReadings.Examples.SharedLabel.opposite"
+},
+{
+"file": "CascadeMemory/DutyAssignment/Services/WarrantedComparison.lean",
+"name": "Cascade.DutyAssignment.Services.WarrantedComparison.reversedOutlet"
+}
+],
+"status": "merged in part",
+"why": "a ledger merged this family and the finder still reports members: Research/InvestigatorCopy.lean was a narrowed verbatim copy of Research/WarrantedComparison.lean (a strict subset, imported by nothing); the file is deleted (m4)"
+},
+{
+"class": "definitional_copy",
 "id": "D-43b4858fa4fbd578",
 "member_count": 3,
 "members": [
@@ -1242,20 +1229,20 @@
 },
 {
 "class": "definitional_copy",
-"id": "D-4c33b949e55b3407",
+"id": "D-4a12cde414c92997",
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Inherited/A001/LiftVisibility.lean",
-"name": "A001.LiftVisibility.Weak.small"
+"file": "CascadeMemory/Matching/Capacities.lean",
+"name": "Cascade.Matching.Capacities.Examples.Corner.T"
 },
 {
-"file": "CascadeMemory/Organization/Lift/Visibility.lean",
-"name": "Cascade.Organization.Lift.Visibility.Examples.WeakWholes.small"
+"file": "CascadeMemory/Reference/Bearing/BearerLaws.lean",
+"name": "Cascade.Reference.Bearing.Examples.Dependent.Q"
 }
 ],
-"status": "pinned history",
-"why": "the other members are pinned: copies of research sources (Inherited/, bridges/) or pinned material of the tree, kept as history"
+"status": "not examined",
+"why": "no ledger names this family"
 },
 {
 "class": "definitional_copy",
@@ -1564,20 +1551,20 @@
 },
 {
 "class": "definitional_copy",
-"id": "D-5f4a5173d5b300d4",
+"id": "D-5fad134347fb6a08",
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Inherited/A001/LiftVisibility.lean",
-"name": "A001.LiftVisibility.inc3"
+"file": "CascadeMemory/Organization/Incidence/TwoSortedRoutes.lean",
+"name": "Cascade.Organization.Incidence.TwoSortedRoutes.Examples.Swapped.I₂"
 },
 {
-"file": "CascadeMemory/Organization/Lift/Visibility.lean",
-"name": "Cascade.Organization.Lift.Visibility.inc3"
+"file": "CascadeMemory/Withdrawal/Partners/Equivalence.lean",
+"name": "Cascade.Withdrawal.Partners.L2"
 }
 ],
-"status": "pinned history",
-"why": "the other members are pinned: copies of research sources (Inherited/, bridges/) or pinned material of the tree, kept as history"
+"status": "not examined",
+"why": "no ledger names this family"
 },
 {
 "class": "definitional_copy",
@@ -1646,23 +1633,6 @@
 ],
 "status": "merged on the foundation candidate",
 "why": "merged on the foundation candidate, which is not adopted; this dump reads the released foundation, where the members still stand: The same request defined again in a case module that imports the first. (foundation)"
-},
-{
-"class": "definitional_copy",
-"id": "D-6f0f320aac337758",
-"member_count": 2,
-"members": [
-{
-"file": "CascadeMemory/Inherited/A001/LiftVisibility.lean",
-"name": "A001.LiftVisibility.Weak.toBig"
-},
-{
-"file": "CascadeMemory/Organization/Lift/Visibility.lean",
-"name": "Cascade.Organization.Lift.Visibility.Examples.WeakWholes.toBig"
-}
-],
-"status": "pinned history",
-"why": "the other members are pinned: copies of research sources (Inherited/, bridges/) or pinned material of the tree, kept as history"
 },
 {
 "class": "definitional_copy",
@@ -2043,40 +2013,6 @@
 },
 {
 "class": "definitional_copy",
-"id": "D-7e2a5a3d482298c1",
-"member_count": 2,
-"members": [
-{
-"file": "CascadeMemory/Inherited/A001/LiftVisibility.lean",
-"name": "A001.LiftVisibility.IncRel.covLift"
-},
-{
-"file": "CascadeMemory/Organization/Lift/Visibility.lean",
-"name": "Cascade.Organization.Lift.Visibility.IncRel.covLift"
-}
-],
-"status": "pinned history",
-"why": "the other members are pinned: copies of research sources (Inherited/, bridges/) or pinned material of the tree, kept as history"
-},
-{
-"class": "definitional_copy",
-"id": "D-7ebd09e587a40901",
-"member_count": 2,
-"members": [
-{
-"file": "CascadeMemory/Inherited/A001/LiftVisibility.lean",
-"name": "A001.LiftVisibility.inc2"
-},
-{
-"file": "CascadeMemory/Organization/Lift/Visibility.lean",
-"name": "Cascade.Organization.Lift.Visibility.inc2"
-}
-],
-"status": "pinned history",
-"why": "the other members are pinned: copies of research sources (Inherited/, bridges/) or pinned material of the tree, kept as history"
-},
-{
-"class": "definitional_copy",
 "id": "D-829fb1c89a9f8a1c",
 "member_count": 4,
 "members": [
@@ -2203,23 +2139,6 @@
 ],
 "status": "justified-difference",
 "why": "coinciding example values. The engine-left group, read member by member. What recurs is a small closed term that many examples write down, not a notion defined twice. (a) Abbreviations for a small carrier: `Fin 3` (Indispensable.OverlappingZones.Por, Clocks.E3, Triangle.Rc, CrossedCuts.Sharp.Digit), `Fin 3 → Fin 3` (Examples.Listed.Pat, UnderCapacity.Cfg), `ℕ × Bool` (Listed.BWorld, Radiator.Sit), `Array Bool` (Ops.BM, CriticCensus.Mat). (b) Primitive data on Bool, Unit, ℕ or Fin n: the constant map `Bool → Unit` (ten members), equality on Bool as a relation (BinCounter.K, D5.K, Partner.L1, PromiseCut.Γ), the singletons `{false}` and `{true}` of `Set Bool` (Support.Synergy.X, Support.Alternatives.X and the Γ₁, Γ₂, ψ, E, H₁ of seven examples), `Set.univ` on `Fin 2` (Support.Alternatives.C, Critic1.Pair.Γ), the empty relation on `Fin 4` (Lift.HarelEdge.R₃, Pooling.Through.Ein), `a ≤ q` on ℕ (LexTrial.LeC, Representatives natSat), `decide (n = 0)` (Substitution.Cofinite.isZero, Trap.passes), membership `i ∈ A` (Obstruct.NatWitness.prem, B007 premN), a function on Bool (Chain.unitB, PartialWitness.Bb), the third coordinate of a tuple (Wall.wed, Obstructed.deliver). (c) One-line literals of an example's own data: the question `⟨.tt, .tt⟩` (Inquiry.guardQ, CriticPlacement.qTT), an atom table (Examples.Supplied.Tqual, B1A06F1.Supplied.T), a world (Adjacency.W01, A005.Transfer.Witness.W0), a `Space Unit Bool Bool` (B1A07.exOne, RR91.A1.exLower). In every family the members belong to different examples; where a release member appears it is another example's datum (a support example's family, the Harel edge's relation), not a concept the research file is about, so no research member is an adopted declaration under another name in its own subject. The closest case is inside one line of work: A003.AssemblyOrder.BinCounter, EmptyCounter and the critic's A003Critic.D5 are three counterexamples about exactness of assembly, each a tuple (f, g, Γ₁, Γ₂, K) in its own namespace, sharing the constant map, `{false}` and equality; D5 already imports AssemblyOrder. I kept them apart: they are three different counterexamples (they differ in Γ₂ and K, and that difference is the point of each), and a tuple that borrowed BinCounter.f and BinCounter.Γ₁ would no longer show its data where its theorem is read; this is a judgement the lead may reverse, at the price of five one-line definitions (EmptyCounter.f, EmptyCounter.Γ₁, D5.f, D5.Γ₁, D5.K). Concrete loss of merging the rest: an example would take its carrier or data from an unrelated example (a pump configuration named as a co-reference pattern; a critic's probe family named as a support example), files of different commissions and of the two recovery trees would import each other, and a reader could no longer see an example's data in its file. Nothing is saved in the mathematics: each is one line. (p2-r2)"
-},
-{
-"class": "definitional_copy",
-"id": "D-8c58b1858c1af9fb",
-"member_count": 2,
-"members": [
-{
-"file": "CascadeMemory/Inherited/A001/LiftVisibility.lean",
-"name": "A001.LiftVisibility.Hom"
-},
-{
-"file": "CascadeMemory/Organization/Lift/Visibility.lean",
-"name": "Cascade.Organization.Lift.Visibility.Hom"
-}
-],
-"status": "pinned history",
-"why": "the other members are pinned: copies of research sources (Inherited/, bridges/) or pinned material of the tree, kept as history"
 },
 {
 "class": "definitional_copy",
@@ -2350,23 +2269,6 @@
 },
 {
 "class": "definitional_copy",
-"id": "D-9708fd77a3523d17",
-"member_count": 2,
-"members": [
-{
-"file": "CascadeMemory/Inherited/A001/LiftVisibility.lean",
-"name": "A001.LiftVisibility.IncRel.contents"
-},
-{
-"file": "CascadeMemory/Organization/Lift/Visibility.lean",
-"name": "Cascade.Organization.Lift.Visibility.IncRel.contents"
-}
-],
-"status": "pinned history",
-"why": "the other members are pinned: copies of research sources (Inherited/, bridges/) or pinned material of the tree, kept as history"
-},
-{
-"class": "definitional_copy",
 "id": "D-97841cb6b597f0a7",
 "member_count": 2,
 "members": [
@@ -2381,23 +2283,6 @@
 ],
 "status": "justified-difference",
 "why": "coinciding example values: EntryLedger.famS2 and EntryLedger.Critic.famT2 are the second members of two different pairs (famS1, famS2) and (famT1, famT2); the critic's pair differs from the subject's in its first member, and the critic's theorems are about its own pair. Replacing famT2 by famS2 would leave the critic's pair half-borrowed; nothing would be shared but the value. (p2-r1)"
-},
-{
-"class": "definitional_copy",
-"id": "D-9798ee2511931819",
-"member_count": 2,
-"members": [
-{
-"file": "CascadeMemory/Inherited/A001/LiftVisibility.lean",
-"name": "A001.LiftVisibility.Twin.twin"
-},
-{
-"file": "CascadeMemory/Organization/Lift/Visibility.lean",
-"name": "Cascade.Organization.Lift.Visibility.Examples.TwinWholes.twin"
-}
-],
-"status": "pinned history",
-"why": "the other members are pinned: copies of research sources (Inherited/, bridges/) or pinned material of the tree, kept as history"
 },
 {
 "class": "definitional_copy",
@@ -2419,23 +2304,6 @@
 ],
 "status": "already-done",
 "why": "End state: adopted declarations only. The three members are cmap, cmap2 and cmap3 of the adopted Organization/Redescription.lean; the research copies (Bipartite.cm, A003Critic.cm) were deleted by p2-r2 and the only research user (Research/A003/Bipartite.lean) uses cmap, the survivor in both the release and the candidate. No research file uses cmap2 or cmap3. (s2-partials)"
-},
-{
-"class": "definitional_copy",
-"id": "D-9b9ce0ae190c8c21",
-"member_count": 2,
-"members": [
-{
-"file": "CascadeMemory/Inherited/A001/LiftAlgebra.lean",
-"name": "A001.LiftAlgebra.SameOcc"
-},
-{
-"file": "CascadeMemory/Organization/Lift/SameSite.lean",
-"name": "Cascade.Organization.Lift.SameSite.SameOcc"
-}
-],
-"status": "pinned history",
-"why": "the other members are pinned: copies of research sources (Inherited/, bridges/) or pinned material of the tree, kept as history"
 },
 {
 "class": "definitional_copy",
@@ -2461,6 +2329,23 @@
 ],
 "status": "justified-difference",
 "why": "coinciding example values: engine-left group, decided once: a small closed value (a predicate, relation, function or finite set on Bool, Fin 2, Fin 3, Fin 4 or their products; the list [0, 1, 2]; a world literal) written as the data of worked examples in files of different commissions that do not import one another: `fun w _ => w = false`; the diagonal and the antidiagonal of Bool² as sets of functions or of pairs; `fun _ => {true}`; the parity of Fin 4; the full relation on Bool; `(· = true)`; `s = false ∨ t = true`; [0, 1, 2]; the world referring description 1 to bearer 0; `(p.1, false)`; `decide (x = i)` on Fin 3. In each family the shared construction is a Mathlib term of a few tokens, not a notion of Cascade's. Merging any of them makes one commission's example import another's (the dependency the Owner asked us not to create), or needs a new module of unnamed literals. (One pair is related by a transitive import, B032/Critic/HullClosureGap.lean over B027/HistoryRecords.lean; the critic's `agree`, the agreement family of the Boolean square for its hull-against-closure probe, has nothing to do with B027's Ex5 and Ex8.) Members inside one file (B027 Ex5.Hpar and Ex8.E₁par; Gen9 Fex and qex; ElementField.Indispensable.R₁ and R₂) are components of different examples or the two coordinates' records of one rectangular example; see the next entry for that kind. (p2-r3)"
+},
+{
+"class": "definitional_copy",
+"id": "D-9c587818af5730d6",
+"member_count": 2,
+"members": [
+{
+"file": "CascadeMemory/Excursion/Pooling/PooledReach.lean",
+"name": "Cascade.Excursion.Pooling.PooledStep"
+},
+{
+"file": "CascadeMemory/Form/Graph/Certificates/CutsAndBundles.lean",
+"name": "Cascade.Form.Graph.Certificates.CutsAndBundles.pooled"
+}
+],
+"status": "not examined",
+"why": "no ledger names this family"
 },
 {
 "class": "definitional_copy",
@@ -2532,23 +2417,6 @@
 ],
 "status": "justified-difference",
 "why": "coinciding example values. The engine-left group, read member by member. What recurs is a small closed term that many examples write down, not a notion defined twice. (a) Abbreviations for a small carrier: `Fin 3` (Indispensable.OverlappingZones.Por, Clocks.E3, Triangle.Rc, CrossedCuts.Sharp.Digit), `Fin 3 → Fin 3` (Examples.Listed.Pat, UnderCapacity.Cfg), `ℕ × Bool` (Listed.BWorld, Radiator.Sit), `Array Bool` (Ops.BM, CriticCensus.Mat). (b) Primitive data on Bool, Unit, ℕ or Fin n: the constant map `Bool → Unit` (ten members), equality on Bool as a relation (BinCounter.K, D5.K, Partner.L1, PromiseCut.Γ), the singletons `{false}` and `{true}` of `Set Bool` (Support.Synergy.X, Support.Alternatives.X and the Γ₁, Γ₂, ψ, E, H₁ of seven examples), `Set.univ` on `Fin 2` (Support.Alternatives.C, Critic1.Pair.Γ), the empty relation on `Fin 4` (Lift.HarelEdge.R₃, Pooling.Through.Ein), `a ≤ q` on ℕ (LexTrial.LeC, Representatives natSat), `decide (n = 0)` (Substitution.Cofinite.isZero, Trap.passes), membership `i ∈ A` (Obstruct.NatWitness.prem, B007 premN), a function on Bool (Chain.unitB, PartialWitness.Bb), the third coordinate of a tuple (Wall.wed, Obstructed.deliver). (c) One-line literals of an example's own data: the question `⟨.tt, .tt⟩` (Inquiry.guardQ, CriticPlacement.qTT), an atom table (Examples.Supplied.Tqual, B1A06F1.Supplied.T), a world (Adjacency.W01, A005.Transfer.Witness.W0), a `Space Unit Bool Bool` (B1A07.exOne, RR91.A1.exLower). In every family the members belong to different examples; where a release member appears it is another example's datum (a support example's family, the Harel edge's relation), not a concept the research file is about, so no research member is an adopted declaration under another name in its own subject. The closest case is inside one line of work: A003.AssemblyOrder.BinCounter, EmptyCounter and the critic's A003Critic.D5 are three counterexamples about exactness of assembly, each a tuple (f, g, Γ₁, Γ₂, K) in its own namespace, sharing the constant map, `{false}` and equality; D5 already imports AssemblyOrder. I kept them apart: they are three different counterexamples (they differ in Γ₂ and K, and that difference is the point of each), and a tuple that borrowed BinCounter.f and BinCounter.Γ₁ would no longer show its data where its theorem is read; this is a judgement the lead may reverse, at the price of five one-line definitions (EmptyCounter.f, EmptyCounter.Γ₁, D5.f, D5.Γ₁, D5.K). Concrete loss of merging the rest: an example would take its carrier or data from an unrelated example (a pump configuration named as a co-reference pattern; a critic's probe family named as a support example), files of different commissions and of the two recovery trees would import each other, and a reader could no longer see an example's data in its file. Nothing is saved in the mathematics: each is one line. (p2-r2)"
-},
-{
-"class": "definitional_copy",
-"id": "D-a0ba51f9a8f0b241",
-"member_count": 2,
-"members": [
-{
-"file": "CascadeMemory/Inherited/A001/LiftVisibility.lean",
-"name": "A001.LiftVisibility.fold"
-},
-{
-"file": "CascadeMemory/Organization/Lift/Visibility.lean",
-"name": "Cascade.Organization.Lift.Visibility.fold"
-}
-],
-"status": "pinned history",
-"why": "the other members are pinned: copies of research sources (Inherited/, bridges/) or pinned material of the tree, kept as history"
 },
 {
 "class": "definitional_copy",
@@ -2759,23 +2627,6 @@
 },
 {
 "class": "definitional_copy",
-"id": "D-afb23269053a9167",
-"member_count": 2,
-"members": [
-{
-"file": "CascadeMemory/Inherited/A001/LiftVisibility.lean",
-"name": "A001.LiftVisibility.IncRel.allLift"
-},
-{
-"file": "CascadeMemory/Organization/Lift/Visibility.lean",
-"name": "Cascade.Organization.Lift.Visibility.IncRel.allLift"
-}
-],
-"status": "pinned history",
-"why": "the other members are pinned: copies of research sources (Inherited/, bridges/) or pinned material of the tree, kept as history"
-},
-{
-"class": "definitional_copy",
 "id": "D-b21853ac30ef5272",
 "member_count": 2,
 "members": [
@@ -2790,23 +2641,6 @@
 ],
 "status": "justified-difference",
 "why": "coinciding example values. The engine-left group, read member by member. What recurs is a small closed term that many examples write down, not a notion defined twice. (a) Abbreviations for a small carrier: `Fin 3` (Indispensable.OverlappingZones.Por, Clocks.E3, Triangle.Rc, CrossedCuts.Sharp.Digit), `Fin 3 → Fin 3` (Examples.Listed.Pat, UnderCapacity.Cfg), `ℕ × Bool` (Listed.BWorld, Radiator.Sit), `Array Bool` (Ops.BM, CriticCensus.Mat). (b) Primitive data on Bool, Unit, ℕ or Fin n: the constant map `Bool → Unit` (ten members), equality on Bool as a relation (BinCounter.K, D5.K, Partner.L1, PromiseCut.Γ), the singletons `{false}` and `{true}` of `Set Bool` (Support.Synergy.X, Support.Alternatives.X and the Γ₁, Γ₂, ψ, E, H₁ of seven examples), `Set.univ` on `Fin 2` (Support.Alternatives.C, Critic1.Pair.Γ), the empty relation on `Fin 4` (Lift.HarelEdge.R₃, Pooling.Through.Ein), `a ≤ q` on ℕ (LexTrial.LeC, Representatives natSat), `decide (n = 0)` (Substitution.Cofinite.isZero, Trap.passes), membership `i ∈ A` (Obstruct.NatWitness.prem, B007 premN), a function on Bool (Chain.unitB, PartialWitness.Bb), the third coordinate of a tuple (Wall.wed, Obstructed.deliver). (c) One-line literals of an example's own data: the question `⟨.tt, .tt⟩` (Inquiry.guardQ, CriticPlacement.qTT), an atom table (Examples.Supplied.Tqual, B1A06F1.Supplied.T), a world (Adjacency.W01, A005.Transfer.Witness.W0), a `Space Unit Bool Bool` (B1A07.exOne, RR91.A1.exLower). In every family the members belong to different examples; where a release member appears it is another example's datum (a support example's family, the Harel edge's relation), not a concept the research file is about, so no research member is an adopted declaration under another name in its own subject. The closest case is inside one line of work: A003.AssemblyOrder.BinCounter, EmptyCounter and the critic's A003Critic.D5 are three counterexamples about exactness of assembly, each a tuple (f, g, Γ₁, Γ₂, K) in its own namespace, sharing the constant map, `{false}` and equality; D5 already imports AssemblyOrder. I kept them apart: they are three different counterexamples (they differ in Γ₂ and K, and that difference is the point of each), and a tuple that borrowed BinCounter.f and BinCounter.Γ₁ would no longer show its data where its theorem is read; this is a judgement the lead may reverse, at the price of five one-line definitions (EmptyCounter.f, EmptyCounter.Γ₁, D5.f, D5.Γ₁, D5.K). Concrete loss of merging the rest: an example would take its carrier or data from an unrelated example (a pump configuration named as a co-reference pattern; a critic's probe family named as a support example), files of different commissions and of the two recovery trees would import each other, and a reader could no longer see an example's data in its file. Nothing is saved in the mathematics: each is one line. (p2-r2)"
-},
-{
-"class": "definitional_copy",
-"id": "D-b50269a5944485bc",
-"member_count": 2,
-"members": [
-{
-"file": "CascadeMemory/Inherited/A001/LiftVisibility.lean",
-"name": "A001.LiftVisibility.IncRel.exLift"
-},
-{
-"file": "CascadeMemory/Organization/Lift/Visibility.lean",
-"name": "Cascade.Organization.Lift.Visibility.IncRel.exLift"
-}
-],
-"status": "pinned history",
-"why": "the other members are pinned: copies of research sources (Inherited/, bridges/) or pinned material of the tree, kept as history"
 },
 {
 "class": "definitional_copy",
@@ -3136,7 +2970,7 @@
 {
 "class": "definitional_copy",
 "id": "D-cc7b01f508831a78",
-"member_count": 4,
+"member_count": 5,
 "members": [
 {
 "file": "Cascade:NATIVE/LEAN/Cascade/Agreement.lean",
@@ -3145,6 +2979,10 @@
 {
 "file": "Cascade:NATIVE/LEAN/Cascade/Assembly.lean",
 "name": "Cascade.Assembly.diag"
+},
+{
+"file": "CascadeMemory/Answer/Readings/CoherentReadings.lean",
+"name": "Cascade.Answer.Readings.CoherentReadings.Examples.SharedLabel.same"
 },
 {
 "file": "CascadeMemory/DutyAssignment/Services/WarrantedComparison.lean",
@@ -3295,23 +3133,6 @@
 },
 {
 "class": "definitional_copy",
-"id": "D-d5954417d933a267",
-"member_count": 2,
-"members": [
-{
-"file": "CascadeMemory/Inherited/A001/LiftAlgebra.lean",
-"name": "A001.LiftAlgebra.SameFit"
-},
-{
-"file": "CascadeMemory/Organization/Lift/SameSite.lean",
-"name": "Cascade.Organization.Lift.SameSite.SameFit"
-}
-],
-"status": "pinned history",
-"why": "the other members are pinned: copies of research sources (Inherited/, bridges/) or pinned material of the tree, kept as history"
-},
-{
-"class": "definitional_copy",
 "id": "D-d5a988c50d63c733",
 "member_count": 2,
 "members": [
@@ -3364,23 +3185,6 @@
 ],
 "status": "justified-difference",
 "why": "coinciding example values (one recurring group, 43 families): in each family the members are small closed values or small inductive types (a Boolean question on Fin 3, a coordinate projection, a two- or three-constructor type, a short list, a product abbreviation, a two-point relation) that happen to have the same term in examples of unrelated subjects, or in a critic probe and a foundation example. They are not one named notion declared several times in one line of work: the files do not import one another, the names carry each example's own reading (e.g. D-057331d20774da35 vsH/vsR are two examples' variable lists; D-0687e06cbdc3b00d and D-6d0ce53faad82dcb are coordinate projections of the A06 example with dynamics (x₂,0,x₃) and the A09 example with the shift (x₂,x₃,0); D-0ba7a48579764486's two Pump types sit in files importing B027 and DutyDivision respectively; D-a20b7bca865a5b0e's question literals coincide with the foundation's Cascade.Examples.Inference.qCo, whose module imports the inquiry countermodels). The concrete loss of merging: unrelated example files and critic probes would import one another, or a foundation examples module, for a one- to three-line literal, and each example's constructor and field names, which its proofs case on, would be replaced by another example's. Members I read in source: all D-, E- and U- families and the three closed-example items; the eight engine-* judgments other than engine-94ad04c678ac1eeb (merged separately) were re-checked against their recorded member names and notes, not re-derived. Within this group I looked for the opposite case (same notion in one line of work) and merged those separately: D-d46006aa5288d422, D-ef3daf83d5a4c27f, D-3b7ee518ee7c0e09, D-2232478791958860, D-b26acf2d4eb7db22, engine-94ad04c678ac1eeb. (p2-r4)"
-},
-{
-"class": "definitional_copy",
-"id": "D-d8cb89a04b0aad22",
-"member_count": 2,
-"members": [
-{
-"file": "CascadeMemory/Inherited/A001/LiftAlgebra.lean",
-"name": "A001.LiftAlgebra.SameWit"
-},
-{
-"file": "CascadeMemory/Organization/Lift/SameSite.lean",
-"name": "Cascade.Organization.Lift.SameSite.SameWit"
-}
-],
-"status": "pinned history",
-"why": "the other members are pinned: copies of research sources (Inherited/, bridges/) or pinned material of the tree, kept as history"
 },
 {
 "class": "definitional_copy",
@@ -3485,23 +3289,6 @@
 },
 {
 "class": "definitional_copy",
-"id": "D-e27d3039e1ebba18",
-"member_count": 2,
-"members": [
-{
-"file": "CascadeMemory/Inherited/A001/LiftVisibility.lean",
-"name": "A001.LiftVisibility.Weak.toSmall"
-},
-{
-"file": "CascadeMemory/Organization/Lift/Visibility.lean",
-"name": "Cascade.Organization.Lift.Visibility.Examples.WeakWholes.toSmall"
-}
-],
-"status": "pinned history",
-"why": "the other members are pinned: copies of research sources (Inherited/, bridges/) or pinned material of the tree, kept as history"
-},
-{
-"class": "definitional_copy",
 "id": "D-e2c6c48b93c5edbf",
 "member_count": 2,
 "members": [
@@ -3516,23 +3303,6 @@
 ],
 "status": "justified-difference",
 "why": "coinciding example values: engine-left group, decided once: a small closed value (a predicate, relation, function or finite set on Bool, Fin 2, Fin 3, Fin 4 or their products; the list [0, 1, 2]; a world literal) written as the data of worked examples in files of different commissions that do not import one another: `fun w _ => w = false`; the diagonal and the antidiagonal of Bool² as sets of functions or of pairs; `fun _ => {true}`; the parity of Fin 4; the full relation on Bool; `(· = true)`; `s = false ∨ t = true`; [0, 1, 2]; the world referring description 1 to bearer 0; `(p.1, false)`; `decide (x = i)` on Fin 3. In each family the shared construction is a Mathlib term of a few tokens, not a notion of Cascade's. Merging any of them makes one commission's example import another's (the dependency the Owner asked us not to create), or needs a new module of unnamed literals. (One pair is related by a transitive import, B032/Critic/HullClosureGap.lean over B027/HistoryRecords.lean; the critic's `agree`, the agreement family of the Boolean square for its hull-against-closure probe, has nothing to do with B027's Ex5 and Ex8.) Members inside one file (B027 Ex5.Hpar and Ex8.E₁par; Gen9 Fex and qex; ElementField.Indispensable.R₁ and R₂) are components of different examples or the two coordinates' records of one rectangular example; see the next entry for that kind. (p2-r3)"
-},
-{
-"class": "definitional_copy",
-"id": "D-e3ff46d6a2044d21",
-"member_count": 2,
-"members": [
-{
-"file": "CascadeMemory/Inherited/A001/LiftVisibility.lean",
-"name": "A001.LiftVisibility.IncRel.matchLift"
-},
-{
-"file": "CascadeMemory/Organization/Lift/Visibility.lean",
-"name": "Cascade.Organization.Lift.Visibility.IncRel.matchLift"
-}
-],
-"status": "pinned history",
-"why": "the other members are pinned: copies of research sources (Inherited/, bridges/) or pinned material of the tree, kept as history"
 },
 {
 "class": "definitional_copy",
@@ -3690,23 +3460,6 @@
 },
 {
 "class": "definitional_copy",
-"id": "D-e7aa75ab3c81ae95",
-"member_count": 2,
-"members": [
-{
-"file": "CascadeMemory/Inherited/A001/LiftVisibility.lean",
-"name": "A001.LiftVisibility.Weak.big"
-},
-{
-"file": "CascadeMemory/Organization/Lift/Visibility.lean",
-"name": "Cascade.Organization.Lift.Visibility.Examples.WeakWholes.big"
-}
-],
-"status": "pinned history",
-"why": "the other members are pinned: copies of research sources (Inherited/, bridges/) or pinned material of the tree, kept as history"
-},
-{
-"class": "definitional_copy",
 "id": "D-e8caa608ceb4a3b4",
 "member_count": 2,
 "members": [
@@ -3758,23 +3511,6 @@
 },
 {
 "class": "definitional_copy",
-"id": "D-ebabba116a2e50e3",
-"member_count": 2,
-"members": [
-{
-"file": "CascadeMemory/Inherited/A001/LiftVisibility.lean",
-"name": "A001.LiftVisibility.IncRel"
-},
-{
-"file": "CascadeMemory/Organization/Lift/Visibility.lean",
-"name": "Cascade.Organization.Lift.Visibility.IncRel"
-}
-],
-"status": "pinned history",
-"why": "the other members are pinned: copies of research sources (Inherited/, bridges/) or pinned material of the tree, kept as history"
-},
-{
-"class": "definitional_copy",
 "id": "D-ecdca63f7ae071ec",
 "member_count": 2,
 "members": [
@@ -3823,23 +3559,6 @@
 ],
 "status": "justified-difference",
 "why": "coinciding example values: `fun a : Fin 3 => a ≠ 2` (with its decidability instance) is the alphabet of system S in JointReturn's Witness2, where label 0 is shared and 1 is private to S, and the alphabet A3 of OrderedCuts' cut example, where 1 is shared and 0 is private (its partner B3 is `a ≠ 0`, not Witness2.B). Each is one component of its own pair of alphabets; with one name OrderedCuts' pair would be (Witness2.A, B3), half of another example's data. No theorem is involved. (p2-r3)"
-},
-{
-"class": "definitional_copy",
-"id": "D-f04b2a51922161af",
-"member_count": 2,
-"members": [
-{
-"file": "CascadeMemory/Inherited/A001/LiftVisibility.lean",
-"name": "A001.LiftVisibility.Twin.fromSmall"
-},
-{
-"file": "CascadeMemory/Organization/Lift/Visibility.lean",
-"name": "Cascade.Organization.Lift.Visibility.Examples.TwinWholes.fromSmall"
-}
-],
-"status": "pinned history",
-"why": "the other members are pinned: copies of research sources (Inherited/, bridges/) or pinned material of the tree, kept as history"
 },
 {
 "class": "definitional_copy",
@@ -3895,23 +3614,6 @@
 ],
 "status": "justified-difference",
 "why": "coinciding example values (one recurring group, 43 families): in each family the members are small closed values or small inductive types (a Boolean question on Fin 3, a coordinate projection, a two- or three-constructor type, a short list, a product abbreviation, a two-point relation) that happen to have the same term in examples of unrelated subjects, or in a critic probe and a foundation example. They are not one named notion declared several times in one line of work: the files do not import one another, the names carry each example's own reading (e.g. D-057331d20774da35 vsH/vsR are two examples' variable lists; D-0687e06cbdc3b00d and D-6d0ce53faad82dcb are coordinate projections of the A06 example with dynamics (x₂,0,x₃) and the A09 example with the shift (x₂,x₃,0); D-0ba7a48579764486's two Pump types sit in files importing B027 and DutyDivision respectively; D-a20b7bca865a5b0e's question literals coincide with the foundation's Cascade.Examples.Inference.qCo, whose module imports the inquiry countermodels). The concrete loss of merging: unrelated example files and critic probes would import one another, or a foundation examples module, for a one- to three-line literal, and each example's constructor and field names, which its proofs case on, would be replaced by another example's. Members I read in source: all D-, E- and U- families and the three closed-example items; the eight engine-* judgments other than engine-94ad04c678ac1eeb (merged separately) were re-checked against their recorded member names and notes, not re-derived. Within this group I looked for the opposite case (same notion in one line of work) and merged those separately: D-d46006aa5288d422, D-ef3daf83d5a4c27f, D-3b7ee518ee7c0e09, D-2232478791958860, D-b26acf2d4eb7db22, engine-94ad04c678ac1eeb. (p2-r4)"
-},
-{
-"class": "definitional_copy",
-"id": "D-f6e5965ab990aebb",
-"member_count": 2,
-"members": [
-{
-"file": "CascadeMemory/Inherited/B005/WithdrawalSurvival.lean",
-"name": "B005.WithdrawalSurvival.FutureEquiv"
-},
-{
-"file": "CascadeMemory/Withdrawal/Survival/Futures.lean",
-"name": "Cascade.Withdrawal.Survival.FutureEquiv"
-}
-],
-"status": "pinned history",
-"why": "the other members are pinned copies of research sources (Inherited/, bridges/), kept as history; m1 had recorded it as blocked"
 },
 {
 "class": "definitional_copy",
@@ -4089,20 +3791,20 @@
 },
 {
 "class": "definitional_copy_loose",
-"id": "M-6e19f432f0742964",
+"id": "M-b8678a863be93c73",
 "member_count": 2,
 "members": [
 {
-"file": "CascadeMemory/Inherited/A001/RegionRoute.lean",
-"name": "A001.RegionRoute.fibres"
+"file": "CascadeMemory/Excursion/Confinement/ConfinedRoutes.lean",
+"name": "Cascade.Excursion.Confinement.Within"
 },
 {
-"file": "CascadeMemory/Family/Fibres/FibreFamily.lean",
-"name": "Cascade.Family.Fibres.fibres"
+"file": "CascadeMemory/Organization/Lift/Passage.lean",
+"name": "Cascade.Organization.Lift.Passage.restrict"
 }
 ],
-"status": "justified-difference",
-"why": "End state: pinned history only. The live tree has one definition, fibres (Research/Fibres.lean, p2-x), used by A001/RegionRoute.lean and Research/B032/Interface.lean; the only other member is the pinned copy under Inherited/. Not live duplication. Checked as a Mathlib lead: Mathlib has no declaration for the family {f ⁻¹' {m}} over all values m (Function.Fiber ranges over points of the domain; Setoid.classes (Setoid.ker f) omits the empty fibres), so the definition stays. (s2-partials)"
+"status": "not examined",
+"why": "no ledger names this family"
 },
 {
 "class": "definitional_copy_loose",
@@ -4263,40 +3965,6 @@
 },
 {
 "class": "duplicate_statement",
-"id": "S-0662e61e3db6d786",
-"member_count": 2,
-"members": [
-{
-"file": "CascadeMemory/Inherited/A001/LiftAlgebra.lean",
-"name": "A001.LiftAlgebra.sameOcc_iff_comp"
-},
-{
-"file": "CascadeMemory/Organization/Lift/SameSite.lean",
-"name": "Cascade.Organization.Lift.SameSite.sameOcc_iff_comp"
-}
-],
-"status": "pinned history",
-"why": "the other members are pinned: copies of research sources (Inherited/, bridges/) or pinned material of the tree, kept as history"
-},
-{
-"class": "duplicate_statement",
-"id": "S-0a0a61717ae8ab2b",
-"member_count": 2,
-"members": [
-{
-"file": "CascadeMemory/Inherited/A001/LiftVisibility.lean",
-"name": "A001.LiftVisibility.Twin.twin_cov"
-},
-{
-"file": "CascadeMemory/Organization/Lift/Visibility.lean",
-"name": "Cascade.Organization.Lift.Visibility.Examples.TwinWholes.twin_cov"
-}
-],
-"status": "pinned history",
-"why": "the other members are pinned: copies of research sources (Inherited/, bridges/) or pinned material of the tree, kept as history"
-},
-{
-"class": "duplicate_statement",
 "id": "S-0ad8ff57a4c2c921",
 "member_count": 2,
 "members": [
@@ -4328,23 +3996,6 @@
 ],
 "status": "pinned history",
 "why": "the other members are pinned copies of research sources (Inherited/, bridges/), kept as history; m4 had recorded it as blocked"
-},
-{
-"class": "duplicate_statement",
-"id": "S-0fec71079317d3cc",
-"member_count": 2,
-"members": [
-{
-"file": "CascadeMemory/Inherited/A001/RegionRoute.lean",
-"name": "A001.RegionRoute.all_of_rtc_lift"
-},
-{
-"file": "CascadeMemory/Organization/Lift/RegionRoutes.lean",
-"name": "Cascade.Organization.Lift.RegionRoutes.all_of_rtc_lift"
-}
-],
-"status": "pinned history",
-"why": "the other members are pinned: copies of research sources (Inherited/, bridges/) or pinned material of the tree, kept as history"
 },
 {
 "class": "duplicate_statement",
@@ -4399,40 +4050,6 @@
 },
 {
 "class": "duplicate_statement",
-"id": "S-1ec6b4054828227e",
-"member_count": 2,
-"members": [
-{
-"file": "CascadeMemory/Inherited/B005/WithdrawalSurvival.lean",
-"name": "B005.WithdrawalSurvival.futureEquiv_iff_restricted_supports"
-},
-{
-"file": "CascadeMemory/Withdrawal/Survival/Futures.lean",
-"name": "Cascade.Withdrawal.Survival.futureEquiv_iff_restricted_supports"
-}
-],
-"status": "pinned history",
-"why": "the other members are pinned copies of research sources (Inherited/, bridges/), kept as history; m1 had recorded it as blocked"
-},
-{
-"class": "duplicate_statement",
-"id": "S-20a2973f914757b7",
-"member_count": 2,
-"members": [
-{
-"file": "Cascade:NATIVE/LEAN/Organization/Lift.lean",
-"name": "Organization.Lift.tc_of_tc_lift"
-},
-{
-"file": "CascadeMemory/Inherited/A001/RegionRoute.lean",
-"name": "A001.RegionRoute.tc_of_tc_lift'"
-}
-],
-"status": "pinned history",
-"why": "the other members are pinned: copies of research sources (Inherited/, bridges/) or pinned material of the tree, kept as history"
-},
-{
-"class": "duplicate_statement",
 "id": "S-26abfe9970ba82e7",
 "member_count": 2,
 "members": [
@@ -4464,57 +4081,6 @@
 ],
 "status": "justified-difference",
 "why": "pinned history: The research members were merged by earlier ledgers (one iff for the RegionRoute pair; the four MatchingHall recovery theorems now sit on the Corpus theorems). The members the finder still reports are in CascadeMemory/Inherited/A001/, the pinned copy that is not edited. Nothing remains in the research tree. (p2-r1)"
-},
-{
-"class": "duplicate_statement",
-"id": "S-3063084071051640",
-"member_count": 2,
-"members": [
-{
-"file": "CascadeMemory/Inherited/B005/WithdrawalSurvival.lean",
-"name": "B005.WithdrawalSurvival.supports_coarsest"
-},
-{
-"file": "CascadeMemory/Withdrawal/Survival/Futures.lean",
-"name": "Cascade.Withdrawal.Survival.supports_coarsest"
-}
-],
-"status": "pinned history",
-"why": "the other members are pinned copies of research sources (Inherited/, bridges/), kept as history; m1 had recorded it as blocked"
-},
-{
-"class": "duplicate_statement",
-"id": "S-30f3c0c66b81147f",
-"member_count": 2,
-"members": [
-{
-"file": "CascadeMemory/Inherited/B005/WithdrawalSurvival.lean",
-"name": "B005.WithdrawalSurvival.futureEquiv_iff_supports"
-},
-{
-"file": "CascadeMemory/Withdrawal/Survival/Futures.lean",
-"name": "Cascade.Withdrawal.Survival.futureEquiv_iff_supports"
-}
-],
-"status": "pinned history",
-"why": "the other members are pinned copies of research sources (Inherited/, bridges/), kept as history; m1 had recorded it as blocked"
-},
-{
-"class": "duplicate_statement",
-"id": "S-399484448fa2a006",
-"member_count": 2,
-"members": [
-{
-"file": "CascadeMemory/Inherited/A001/RegionRoute.lean",
-"name": "A001.RegionRoute.ends_nonempty"
-},
-{
-"file": "CascadeMemory/Organization/Lift/RegionRoutes.lean",
-"name": "Cascade.Organization.Lift.RegionRoutes.ends_nonempty"
-}
-],
-"status": "pinned history",
-"why": "the other members are pinned: copies of research sources (Inherited/, bridges/) or pinned material of the tree, kept as history"
 },
 {
 "class": "duplicate_statement",
@@ -4570,23 +4136,6 @@
 ],
 "status": "pinned history",
 "why": "the other members are pinned copies of research sources (Inherited/, bridges/), kept as history; m4 had recorded it as blocked"
-},
-{
-"class": "duplicate_statement",
-"id": "S-517d2d5effd3ac18",
-"member_count": 2,
-"members": [
-{
-"file": "CascadeMemory/Inherited/B005/WithdrawalSurvival.lean",
-"name": "B005.WithdrawalSurvival.FutureEquiv.supports"
-},
-{
-"file": "CascadeMemory/Withdrawal/Survival/Futures.lean",
-"name": "Cascade.Withdrawal.Survival.FutureEquiv.supports"
-}
-],
-"status": "pinned history",
-"why": "the other members are pinned copies of research sources (Inherited/, bridges/), kept as history; m1 had recorded it as blocked"
 },
 {
 "class": "duplicate_statement",
@@ -4675,23 +4224,6 @@
 },
 {
 "class": "duplicate_statement",
-"id": "S-6583dcc57a16e10f",
-"member_count": 2,
-"members": [
-{
-"file": "CascadeMemory/Inherited/A001/LiftAlgebra.lean",
-"name": "A001.LiftAlgebra.sameWit_iff_comp"
-},
-{
-"file": "CascadeMemory/Organization/Lift/SameSite.lean",
-"name": "Cascade.Organization.Lift.SameSite.sameWit_iff_comp"
-}
-],
-"status": "pinned history",
-"why": "the other members are pinned: copies of research sources (Inherited/, bridges/) or pinned material of the tree, kept as history"
-},
-{
-"class": "duplicate_statement",
 "id": "S-6af8db828cce435e",
 "member_count": 2,
 "members": [
@@ -4740,40 +4272,6 @@
 ],
 "status": "justified-difference",
 "why": "distinct mathematics: amalg_cut_of_cut_image has the statement of the adopted Tree.amalg_cut and a different derivation (from Tree.cut_image through the abstract characterization). The result of the file is that derivation's independence, checked by name: `#b002_scan Research.B002.amalg_cut_of_cut_image Cascade.TreeFamily.Tree.amalg_cut` and B002/CriticProbe's `#critic_scan` walk the constants under the named theorem. As an `example` it has no name to scan; merged into the adopted name the scan is vacuous. Listed in ledger/kept.json. (p2-r3)"
-},
-{
-"class": "duplicate_statement",
-"id": "S-6fe93d324520ef1b",
-"member_count": 2,
-"members": [
-{
-"file": "CascadeMemory/Inherited/A001/LiftVisibility.lean",
-"name": "A001.LiftVisibility.Weak.big_not_all"
-},
-{
-"file": "CascadeMemory/Organization/Lift/Visibility.lean",
-"name": "Cascade.Organization.Lift.Visibility.Examples.WeakWholes.big_not_all"
-}
-],
-"status": "pinned history",
-"why": "the other members are pinned: copies of research sources (Inherited/, bridges/) or pinned material of the tree, kept as history"
-},
-{
-"class": "duplicate_statement",
-"id": "S-70e4fa26d21ea496",
-"member_count": 2,
-"members": [
-{
-"file": "CascadeMemory/Inherited/A001/LiftVisibility.lean",
-"name": "A001.LiftVisibility.Twin.small_match"
-},
-{
-"file": "CascadeMemory/Organization/Lift/Visibility.lean",
-"name": "Cascade.Organization.Lift.Visibility.Examples.TwinWholes.small_match"
-}
-],
-"status": "pinned history",
-"why": "the other members are pinned: copies of research sources (Inherited/, bridges/) or pinned material of the tree, kept as history"
 },
 {
 "class": "duplicate_statement",
@@ -4845,40 +4343,6 @@
 },
 {
 "class": "duplicate_statement",
-"id": "S-86ae4dc4c5c0347b",
-"member_count": 2,
-"members": [
-{
-"file": "CascadeMemory/Inherited/A001/LiftAlgebra.lean",
-"name": "A001.LiftAlgebra.sameFit_imp"
-},
-{
-"file": "CascadeMemory/Organization/Lift/SameSite.lean",
-"name": "Cascade.Organization.Lift.SameSite.sameFit_imp"
-}
-],
-"status": "pinned history",
-"why": "the other members are pinned: copies of research sources (Inherited/, bridges/) or pinned material of the tree, kept as history"
-},
-{
-"class": "duplicate_statement",
-"id": "S-8847ec0725393133",
-"member_count": 2,
-"members": [
-{
-"file": "Cascade:NATIVE/LEAN/Cascade/Abstraction.lean",
-"name": "Cascade.Abstraction.zoom_exact"
-},
-{
-"file": "CascadeMemory/Inherited/A001/RegionRoute.lean",
-"name": "A001.RegionRoute.zoom_exact_of_regions"
-}
-],
-"status": "pinned history",
-"why": "the other members are pinned: copies of research sources (Inherited/, bridges/) or pinned material of the tree, kept as history"
-},
-{
-"class": "duplicate_statement",
 "id": "S-8d5f07343ff965f0",
 "member_count": 2,
 "members": [
@@ -4910,40 +4374,6 @@
 ],
 "status": "pinned history",
 "why": "the other members are pinned copies of research sources (Inherited/, bridges/), kept as history; m4 had recorded it as blocked"
-},
-{
-"class": "duplicate_statement",
-"id": "S-96d0eb2d51a427b6",
-"member_count": 2,
-"members": [
-{
-"file": "CascadeMemory/Inherited/A001/LiftVisibility.lean",
-"name": "A001.LiftVisibility.Weak.big_not_cov"
-},
-{
-"file": "CascadeMemory/Organization/Lift/Visibility.lean",
-"name": "Cascade.Organization.Lift.Visibility.Examples.WeakWholes.big_not_cov"
-}
-],
-"status": "pinned history",
-"why": "the other members are pinned: copies of research sources (Inherited/, bridges/) or pinned material of the tree, kept as history"
-},
-{
-"class": "duplicate_statement",
-"id": "S-9808b41d38968e78",
-"member_count": 2,
-"members": [
-{
-"file": "CascadeMemory/Inherited/A001/LiftAlgebra.lean",
-"name": "A001.LiftAlgebra.sameFit_iff_diag"
-},
-{
-"file": "CascadeMemory/Organization/Lift/SameSite.lean",
-"name": "Cascade.Organization.Lift.SameSite.sameFit_iff_diag"
-}
-],
-"status": "pinned history",
-"why": "the other members are pinned: copies of research sources (Inherited/, bridges/) or pinned material of the tree, kept as history"
 },
 {
 "class": "duplicate_statement",
@@ -5019,23 +4449,6 @@
 },
 {
 "class": "duplicate_statement",
-"id": "S-a5994f37b0de2712",
-"member_count": 2,
-"members": [
-{
-"file": "CascadeMemory/Inherited/A001/LiftVisibility.lean",
-"name": "A001.LiftVisibility.Twin.twin_not_match"
-},
-{
-"file": "CascadeMemory/Organization/Lift/Visibility.lean",
-"name": "Cascade.Organization.Lift.Visibility.Examples.TwinWholes.twin_not_match"
-}
-],
-"status": "pinned history",
-"why": "the other members are pinned: copies of research sources (Inherited/, bridges/) or pinned material of the tree, kept as history"
-},
-{
-"class": "duplicate_statement",
 "id": "S-a5cdc97aed455a8d",
 "member_count": 2,
 "members": [
@@ -5050,23 +4463,6 @@
 ],
 "status": "merged on the foundation candidate",
 "why": "merged on the foundation candidate, which is not adopted; this dump reads the released foundation, where the members still stand: The same statement with the two families renamed L and U; no Lean caller. (foundation)"
-},
-{
-"class": "duplicate_statement",
-"id": "S-a9516b534ce8baac",
-"member_count": 2,
-"members": [
-{
-"file": "CascadeMemory/Inherited/B005/WithdrawalSurvival.lean",
-"name": "B005.WithdrawalSurvival.future_needs_finite"
-},
-{
-"file": "CascadeMemory/Withdrawal/Survival/Futures.lean",
-"name": "Cascade.Withdrawal.Survival.future_needs_finite"
-}
-],
-"status": "pinned history",
-"why": "the other members are pinned copies of research sources (Inherited/, bridges/), kept as history; m1 had recorded it as blocked"
 },
 {
 "class": "duplicate_statement",
@@ -5104,23 +4500,6 @@
 },
 {
 "class": "duplicate_statement",
-"id": "S-affc69c175c934fc",
-"member_count": 2,
-"members": [
-{
-"file": "CascadeMemory/Inherited/A001/RegionRoute.lean",
-"name": "A001.RegionRoute.all_of_tc_lift"
-},
-{
-"file": "CascadeMemory/Organization/Lift/RegionRoutes.lean",
-"name": "Cascade.Organization.Lift.RegionRoutes.all_of_tc_lift"
-}
-],
-"status": "pinned history",
-"why": "the other members are pinned: copies of research sources (Inherited/, bridges/) or pinned material of the tree, kept as history"
-},
-{
-"class": "duplicate_statement",
 "id": "S-b51f22545c0b5cc8",
 "member_count": 2,
 "members": [
@@ -5155,23 +4534,6 @@
 },
 {
 "class": "duplicate_statement",
-"id": "S-bce6a04c0c61d712",
-"member_count": 2,
-"members": [
-{
-"file": "CascadeMemory/Inherited/A001/LiftVisibility.lean",
-"name": "A001.LiftVisibility.Twin.twin_all"
-},
-{
-"file": "CascadeMemory/Organization/Lift/Visibility.lean",
-"name": "Cascade.Organization.Lift.Visibility.Examples.TwinWholes.twin_all"
-}
-],
-"status": "pinned history",
-"why": "the other members are pinned: copies of research sources (Inherited/, bridges/) or pinned material of the tree, kept as history"
-},
-{
-"class": "duplicate_statement",
 "id": "S-be4d8cbb59bc077c",
 "member_count": 2,
 "members": [
@@ -5186,23 +4548,6 @@
 ],
 "status": "pinned history",
 "why": "the other members are pinned copies of research sources (Inherited/, bridges/), kept as history; m1 had recorded it as blocked"
-},
-{
-"class": "duplicate_statement",
-"id": "S-bec3764dec0afdbd",
-"member_count": 2,
-"members": [
-{
-"file": "CascadeMemory/Inherited/A001/RegionRoute.lean",
-"name": "A001.RegionRoute.all_transGen_of_tc_lift"
-},
-{
-"file": "CascadeMemory/Organization/Lift/RegionRoutes.lean",
-"name": "Cascade.Organization.Lift.RegionRoutes.all_transGen_of_tc_lift"
-}
-],
-"status": "pinned history",
-"why": "the other members are pinned: copies of research sources (Inherited/, bridges/) or pinned material of the tree, kept as history"
 },
 {
 "class": "duplicate_statement",
@@ -5254,23 +4599,6 @@
 ],
 "status": "justified-difference",
 "why": "distinct mathematics: as S-6f31c519c2ebf723, for amalg_at_of_cut_image_at against the adopted Tree.amalg_at (scanned by name). (p2-r3)"
-},
-{
-"class": "duplicate_statement",
-"id": "S-c8cd6f5f9e50f42a",
-"member_count": 2,
-"members": [
-{
-"file": "CascadeMemory/Inherited/A001/RegionRoute.lean",
-"name": "A001.RegionRoute.ex_of_all"
-},
-{
-"file": "CascadeMemory/Organization/Lift/RegionRoutes.lean",
-"name": "Cascade.Organization.Lift.RegionRoutes.ex_of_all"
-}
-],
-"status": "pinned history",
-"why": "the other members are pinned: copies of research sources (Inherited/, bridges/) or pinned material of the tree, kept as history"
 },
 {
 "class": "duplicate_statement",
@@ -5376,23 +4704,6 @@
 },
 {
 "class": "duplicate_statement",
-"id": "S-e2b9f7b4d989d06f",
-"member_count": 2,
-"members": [
-{
-"file": "CascadeMemory/Inherited/A001/LiftVisibility.lean",
-"name": "A001.LiftVisibility.Weak.small_all"
-},
-{
-"file": "CascadeMemory/Organization/Lift/Visibility.lean",
-"name": "Cascade.Organization.Lift.Visibility.Examples.WeakWholes.small_all"
-}
-],
-"status": "pinned history",
-"why": "the other members are pinned: copies of research sources (Inherited/, bridges/) or pinned material of the tree, kept as history"
-},
-{
-"class": "duplicate_statement",
 "id": "S-e4453e16a91909b5",
 "member_count": 2,
 "members": [
@@ -5407,57 +4718,6 @@
 ],
 "status": "justified-difference",
 "why": "pinned history: as S-6bd8381b85cdfa42, for rr13_determined_sub_iff_support against RR13.determined_sub_iff_support in the pin. (p2-r3)"
-},
-{
-"class": "duplicate_statement",
-"id": "S-e6c70796eb0f03aa",
-"member_count": 2,
-"members": [
-{
-"file": "CascadeMemory/Inherited/A001/LiftAlgebra.lean",
-"name": "A001.LiftAlgebra.all_iff_subset_down"
-},
-{
-"file": "CascadeMemory/Organization/Lift/SameSite.lean",
-"name": "Cascade.Organization.Lift.SameSite.all_iff_subset_down"
-}
-],
-"status": "pinned history",
-"why": "the other members are pinned: copies of research sources (Inherited/, bridges/) or pinned material of the tree, kept as history"
-},
-{
-"class": "duplicate_statement",
-"id": "S-ec2a1c3b9e2f1beb",
-"member_count": 2,
-"members": [
-{
-"file": "CascadeMemory/Inherited/A001/LiftVisibility.lean",
-"name": "A001.LiftVisibility.Weak.small_cov"
-},
-{
-"file": "CascadeMemory/Organization/Lift/Visibility.lean",
-"name": "Cascade.Organization.Lift.Visibility.Examples.WeakWholes.small_cov"
-}
-],
-"status": "pinned history",
-"why": "the other members are pinned: copies of research sources (Inherited/, bridges/) or pinned material of the tree, kept as history"
-},
-{
-"class": "duplicate_statement",
-"id": "S-f519fbac201561a8",
-"member_count": 2,
-"members": [
-{
-"file": "CascadeMemory/Inherited/A001/RegionRoute.lean",
-"name": "A001.RegionRoute.all_of_rtc_lift_iff"
-},
-{
-"file": "CascadeMemory/Organization/Lift/RegionRoutes.lean",
-"name": "Cascade.Organization.Lift.RegionRoutes.all_of_rtc_lift_iff"
-}
-],
-"status": "pinned history",
-"why": "the other members are pinned: copies of research sources (Inherited/, bridges/) or pinned material of the tree, kept as history"
 },
 {
 "class": "duplicate_statement",
@@ -5496,23 +4756,6 @@
 ],
 "status": "justified-difference",
 "why": "distinct mathematics. Audit.aliasAgree and Audit.opaqueAgree are the audit's planted controls: duplicates of mentioned_agree placed so that the audit's route check has something it must detect. Removing them removes the test. (p2-foundation)"
-},
-{
-"class": "duplicate_statement",
-"id": "S-fe38e71d56a7b5e0",
-"member_count": 2,
-"members": [
-{
-"file": "CascadeMemory/Inherited/A001/LiftVisibility.lean",
-"name": "A001.LiftVisibility.exLift_hom"
-},
-{
-"file": "CascadeMemory/Organization/Lift/Visibility.lean",
-"name": "Cascade.Organization.Lift.Visibility.exLift_hom"
-}
-],
-"status": "pinned history",
-"why": "the other members are pinned: copies of research sources (Inherited/, bridges/) or pinned material of the tree, kept as history"
 },
 {
 "class": "duplicate_statement_loose",
@@ -5754,6 +4997,23 @@
 },
 {
 "class": "duplicate_statement_reordered",
+"id": "O-69cc2d86bcaf8c69",
+"member_count": 2,
+"members": [
+{
+"file": "CascadeMemory/Histories/JointReturns/CommonHistory.lean",
+"name": "Cascade.Histories.JointReturns.CommonHistory.Before.left"
+},
+{
+"file": "CascadeMemory/Histories/JointReturns/CommonHistory.lean",
+"name": "Cascade.Histories.JointReturns.CommonHistory.Before.right"
+}
+],
+"status": "not examined",
+"why": "no ledger names this family"
+},
+{
+"class": "duplicate_statement_reordered",
 "id": "O-71698e3b13f418bc",
 "member_count": 2,
 "members": [
@@ -5789,7 +5049,7 @@
 {
 "class": "duplicate_statement_reordered",
 "id": "O-8a02d989de67c2a7",
-"member_count": 3,
+"member_count": 2,
 "members": [
 {
 "file": "Cascade:NATIVE/LEAN/Cascade/Abstraction.lean",
@@ -5798,10 +5058,6 @@
 {
 "file": "Cascade:NATIVE/LEAN/Cascade/Relational.lean",
 "name": "Cascade.Relational.zoom_exact_via_exchange"
-},
-{
-"file": "CascadeMemory/Inherited/A001/RegionRoute.lean",
-"name": "A001.RegionRoute.zoom_exact_of_regions"
 }
 ],
 "status": "justified-difference",
@@ -6417,11 +5673,15 @@
 {
 "class": "equivalence_proof",
 "id": "E-7bd25181103ee457",
-"member_count": 4,
+"member_count": 5,
 "members": [
 {
 "file": "Cascade:NATIVE/LEAN/Cascade/Agreement.lean",
 "name": "Cascade.Agreement.Separating.anti"
+},
+{
+"file": "CascadeMemory/Answer/Readings/CoherentReadings.lean",
+"name": "Cascade.Answer.Readings.CoherentReadings.Examples.SharedLabel.opposite"
 },
 {
 "file": "CascadeMemory/DutyAssignment/Services/WarrantedComparison.lean",
@@ -7928,6 +7188,520 @@
 "why": "distinct mathematics. Types with the same shape once names are erased but different vocabularies: each constructor names a different thing (which route answered in a given setting, which outcome a given procedure returned), and no function or theorem relates the members. One shared enumeration would let a value of one setting be passed where another is expected. (p2-foundation)"
 },
 {
+"class": "same_after_unfolding",
+"id": "W-061acc8a4b37f1e7",
+"member_count": 2,
+"members": [
+{
+"file": "CascadeMemory/Histories/Records/JointStep.lean",
+"name": "Cascade.Histories.Records.JointStep.Examples.InfiniteTypes.ψ"
+},
+{
+"file": "CascadeMemory/Histories/Time/Durations.lean",
+"name": "Cascade.Histories.Time.Durations.silentUpTo"
+}
+],
+"status": "justified-difference",
+"why": "In Durations the set is what an observer knows after watching to time c with no response, and silentUpTo is that notion. In JointStep it is the n-th test of an infinite family chosen so that every finite part is satisfiable and the whole is not. The first is about time and the second is not. (ce40-unfolded)"
+},
+{
+"class": "same_after_unfolding",
+"id": "W-0be73909bbbcf525",
+"member_count": 3,
+"members": [
+{
+"file": "CascadeMemory/DutyAssignment/Services/FiniteSeparations.lean",
+"name": "Cascade.DutyAssignment.Services.PumpDuties.Obstructed.deliver"
+},
+{
+"file": "CascadeMemory/Reports/FaultLedger/Examples/WallWetness.lean",
+"name": "Cascade.Reports.FaultLedger.Examples.WallWetness.wed"
+},
+{
+"file": "CascadeMemory/Support/Relevance/Instances.lean",
+"name": "Cascade.Support.Relevance.Examples.Menu.g"
+}
+],
+"status": "justified-difference",
+"why": "Coinciding example values: the third of three Booleans. It is requirement B of a pump duty, Wednesday's answer about a wall, and the third menu value; no theorem is shared. (ce40-unfolded)"
+},
+{
+"class": "same_after_unfolding",
+"id": "W-15eec86b7d1b7a7d",
+"member_count": 2,
+"members": [
+{
+"file": "CascadeMemory/DutyAssignment/Rules/TwoRoutes.lean",
+"name": "Cascade.DutyAssignment.TwoRoutes.G"
+},
+{
+"file": "CascadeMemory/DutyAssignment/Services/Selection.lean",
+"name": "Cascade.DutyAssignment.Services.Selection.Examples.TwoPumps.Owed"
+}
+],
+"status": "justified-difference",
+"why": "Coinciding example values: the pairs with a true coordinate. One is the service that some route delivered; the other is the readiness states in which a selection is owed. A duty about outcomes and a premise about readiness. (ce40-unfolded)"
+},
+{
+"class": "same_after_unfolding",
+"id": "W-178c8c7860e6ea26",
+"member_count": 5,
+"members": [
+{
+"file": "CascadeMemory/Causation/HalpernPearl/FlatModel.lean",
+"name": "Cascade.Causation.HalpernPearl.Examples.IdleRoots.act"
+},
+{
+"file": "CascadeMemory/DutyAssignment/Services/FiniteSeparations.lean",
+"name": "Cascade.DutyAssignment.Services.PumpDuties.Obstructed.hObs"
+},
+{
+"file": "CascadeMemory/Form/Splits/Closure/Counterexamples.lean",
+"name": "Cascade.Causation.HalpernPearl.Counterexamples.Redundant.act"
+},
+{
+"file": "CascadeMemory/Form/Splits/RelativeSplits.lean",
+"name": "Cascade.Form.Splits.RelativeSplit.Ternary.L3"
+},
+{
+"file": "CascadeMemory/Reports/FaultLedger/Examples/WallWetness.lean",
+"name": "Cascade.Reports.FaultLedger.Examples.WallWetness.WWD"
+}
+],
+"status": "untouched",
+"why": "Coinciding example values: the triple (1,1,0) as an actual configuration, an observation, a ledger and a splitting witness. Two of the five are one example: HalpernPearl.Examples.IdleRoots and HalpernPearl.Counterexamples.Redundant both study x₁ ∨ (x₀ ∧ x₂) at (1,1,0), one with a Boolean condition and one with a set. Uniting those two is a merge of the examples, condition included, and is not done here. (ce40-unfolded)"
+},
+{
+"class": "same_after_unfolding",
+"id": "W-192e7add2334afa7",
+"member_count": 4,
+"members": [
+{
+"file": "CascadeMemory/Histories/Records/Retention.lean",
+"name": "Cascade.Histories.Records.Examples.Separation.B"
+},
+{
+"file": "CascadeMemory/Inquiry/ChangeVersusRevision/PresentSufficiency.lean",
+"name": "Cascade.Inquiry.ChangeVersusRevision.Examples.MagazineTable.magOn"
+},
+{
+"file": "CascadeMemory/State/Present/FreeBeyondOrganization.lean",
+"name": "Cascade.State.Present.adjacentThenConnected"
+},
+{
+"file": "CascadeMemory/Support/Additivity/ClassesOfGrounds.lean",
+"name": "Cascade.Support.Additivity.CX"
+}
+],
+"status": "justified-difference",
+"why": "Coinciding example values: the pairs with second coordinate true: a retained record, a magazine on a table, a later connection, a conclusion Q. Each file names its own situation. (ce40-unfolded)"
+},
+{
+"class": "same_after_unfolding",
+"id": "W-2145ae2bfa3ca34c",
+"member_count": 4,
+"members": [
+{
+"file": "Cascade:NATIVE/LEAN/Cascade/Agreement.lean",
+"name": "Cascade.Agreement.Separating.anti"
+},
+{
+"file": "CascadeMemory/DutyAssignment/Services/WarrantedComparison.lean",
+"name": "Cascade.DutyAssignment.Services.WarrantedComparison.crossed"
+},
+{
+"file": "CascadeMemory/Form/Splits/Recoding/XorRecoding.lean",
+"name": "Cascade.Form.Splits.Recoding.XorRecoding.A"
+},
+{
+"file": "CascadeMemory/Inquiry/ChangeVersusRevision/Change.lean",
+"name": "Cascade.Inquiry.ChangeVersusRevision.Examples.BookTable.A"
+}
+],
+"status": "justified-difference",
+"why": "Coinciding example values: the pairs with unequal coordinates, one of them in the adopted Agreement: a separating pair, a crossed route, a recoded set, exactly one book on a table. (ce40-unfolded)"
+},
+{
+"class": "same_after_unfolding",
+"id": "W-2418fe35b23c3327",
+"member_count": 2,
+"members": [
+{
+"file": "Cascade:NATIVE/LEAN/Combined/Public.lean",
+"name": "Combined.Public.runAdmitted"
+},
+{
+"file": "Cascade:NATIVE/LEAN/Inquiry/Schema.lean",
+"name": "Inquiry.polarSolver"
+}
+],
+"status": "justified-difference",
+"why": "Two roles of one computation in the adopted release. polarSolver is a value of the interface Solver, with its soundness theorem; runAdmitted is the public route's step after admission, with the theorem that it equals the checked run on admitted questions. (ce40-unfolded)"
+},
+{
+"class": "same_after_unfolding",
+"id": "W-47d6c44757b4eb04",
+"member_count": 2,
+"members": [
+{
+"file": "Cascade:NATIVE/LEAN/Organization/Indispensable.lean",
+"name": "Organization.Indispensable.OverlappingZones.xs"
+},
+{
+"file": "CascadeMemory/Support/DeletionFilter/Reachability.lean",
+"name": "Cascade.Support.DeletionFilter.Examples.DuplicatePremise.bs"
+}
+],
+"status": "justified-difference",
+"why": "Coinciding example values: the list 0, 1, 2: possible landings of a part, and premises in the order a filter deletes them. (ce40-unfolded)"
+},
+{
+"class": "same_after_unfolding",
+"id": "W-5a4858d15a722ad2",
+"member_count": 2,
+"members": [
+{
+"file": "Cascade:NATIVE/LEAN/Cascade/Relations.lean",
+"name": "Cascade.qDen"
+},
+{
+"file": "Cascade:NATIVE/LEAN/Inquiry/Countermodels.lean",
+"name": "Inquiry.Examples.qDen"
+}
+],
+"status": "foundation",
+"why": "inside the foundation used by this dump (portable)"
+},
+{
+"class": "same_after_unfolding",
+"id": "W-5c074a5ed36fba2e",
+"member_count": 2,
+"members": [
+{
+"file": "CascadeMemory/RankedRuns/ChangeVersusError/PresentReadings.lean",
+"name": "Cascade.RankedRuns.TwoReport.Examples.BookMagazine.bookOff"
+},
+{
+"file": "CascadeMemory/Withdrawal/Partners/BoundaryEdits.lean",
+"name": "Cascade.Withdrawal.Partners.Pipeline.RA"
+}
+],
+"status": "justified-difference",
+"why": "Coinciding example values: the pairs with first coordinate false: the book is off the table (beside bookOn), and A's route is closed. (ce40-unfolded)"
+},
+{
+"class": "same_after_unfolding",
+"id": "W-6cdc05053627c8c2",
+"member_count": 2,
+"members": [
+{
+"file": "Cascade:NATIVE/LEAN/Ops/Certified.lean",
+"name": "Ops.vK_eq"
+},
+{
+"file": "Cascade:NATIVE/LEAN/Ops/Counted.lean",
+"name": "Ops.knownC_val"
+}
+],
+"status": "justified-difference",
+"why": "Adopted. knownC_val is the lemma about the counted computation; vK_eq is the rewriting equation for the abbreviation vK that the certified file writes its bounds with. (ce40-unfolded)"
+},
+{
+"class": "same_after_unfolding",
+"id": "W-6ebd11a11e133f79",
+"member_count": 2,
+"members": [
+{
+"file": "CascadeMemory/Family/Expansion/ConsequentialRefinement.lean",
+"name": "Cascade.Family.Expansion.Examples.XorAxis.q"
+},
+{
+"file": "CascadeMemory/Observation/Views/JointImageMarginals.lean",
+"name": "Cascade.Observation.Views.JointImageMarginals.parity"
+}
+],
+"status": "justified-difference",
+"why": "Coinciding example values: exclusive or of a pair, as the axis a family is expanded along and as a view of a joint state. (ce40-unfolded)"
+},
+{
+"class": "same_after_unfolding",
+"id": "W-753fab1d8e78686d",
+"member_count": 2,
+"members": [
+{
+"file": "CascadeMemory/Histories/Edits/MissingInformation.lean",
+"name": "Cascade.Histories.Edits.Examples.MissingB2.dQ"
+},
+{
+"file": "CascadeMemory/Inquiry/DisturbingTests/DestructiveSettling.lean",
+"name": "Cascade.Inquiry.DisturbingTests.DestructiveSettling.w"
+}
+],
+"status": "untouched",
+"why": "One question of one example, b if a else c in the destructive triple of A09, which each file restates as a self-contained model: three numbered tests with step maps in one, an inductive type of tests acting on knowledge cells in the other. Sharing the question alone would leave the tests and their effects stated twice; the merge to consider is of the two models. (ce40-unfolded)"
+},
+{
+"class": "same_after_unfolding",
+"id": "W-789741b73340353d",
+"member_count": 2,
+"members": [
+{
+"file": "CascadeMemory/Form/Splits/CrossedCuts.lean",
+"name": "Cascade.Form.Splits.CrossedCuts.Sharp.Test"
+},
+{
+"file": "CascadeMemory/Reference/Kinds/DegreesOfFreedom.lean",
+"name": "Cascade.Reference.Kinds.DegreesOfFreedom.Flags"
+}
+],
+"status": "justified-difference",
+"why": "A small shape under two names: a test of two ternary digits, and the pair flags of a relation among three handles. The second is a presentation of a relation (merged, updated, compared for faithfulness); the first is an arbitrary table. (ce40-unfolded)"
+},
+{
+"class": "same_after_unfolding",
+"id": "W-79d6712417ceab8b",
+"member_count": 2,
+"members": [
+{
+"file": "Cascade:NATIVE/LEAN/Cascade/Examples/Listed.lean",
+"name": "Cascade.Examples.Listed.same"
+},
+{
+"file": "CascadeMemory/Reference/Kinds/DegreesOfFreedom.lean",
+"name": "Cascade.Reference.Kinds.DegreesOfFreedom.ofLabels"
+}
+],
+"status": "justified-difference",
+"why": "The adopted same asks of a world whether two descriptions co-refer. ofLabels passes from one presentation of an identification to another, from labels to pair flags, and the file's theorems are about that passage (labels_not_faithful, merge_R01). They agree because a world of Listed is given by labels. (ce40-unfolded)"
+},
+{
+"class": "same_after_unfolding",
+"id": "W-8f33932448d6f5f7",
+"member_count": 6,
+"members": [
+{
+"file": "Cascade:NATIVE/LEAN/Cascade/Agreement.lean",
+"name": "Cascade.Agreement.Separating.diag"
+},
+{
+"file": "Cascade:NATIVE/LEAN/Cascade/Assembly.lean",
+"name": "Cascade.Assembly.diag"
+},
+{
+"file": "CascadeMemory/Answer/Readings/CoherentReadings.lean",
+"name": "Cascade.Answer.Readings.CoherentReadings.Examples.SharedLabel.same"
+},
+{
+"file": "CascadeMemory/DutyAssignment/Services/WarrantedComparison.lean",
+"name": "Cascade.DutyAssignment.Services.WarrantedComparison.sameOutlet"
+},
+{
+"file": "CascadeMemory/Family/Restriction/CoordinateRestriction.lean",
+"name": "Cascade.Family.Restriction.Examples.Correlated.Γ"
+},
+{
+"file": "CascadeMemory/Inquiry/DisturbingTests/ClearingReads.lean",
+"name": "Cascade.Inquiry.DisturbingTests.ClearingReads.Gab"
+}
+],
+"status": "justified-difference",
+"why": "Coinciding example values: the pairs with equal coordinates, two of them adopted: a separating pair, the failure of amalgamation, an outlet as specified, a correlated record, a ground a = b. The adopted pair is the foundation's to judge. (ce40-unfolded)"
+},
+{
+"class": "same_after_unfolding",
+"id": "W-970c9a6f33fec2c4",
+"member_count": 2,
+"members": [
+{
+"file": "CascadeMemory/Records/MenuPreservation/FiniteMenus.lean",
+"name": "Cascade.Records.MenuPreservation.FaultLog.wasIt"
+},
+{
+"file": "CascadeMemory/Records/PoolingCertificates/Certificates.lean",
+"name": "Cascade.Records.PoolingCertificates.Mark.e"
+}
+],
+"status": "justified-difference",
+"why": "The argument has different roles: wasIt j is a question about which fault occurred, a function of the fault; e j is the case whose only survivor is bay j, a function of the bay. (ce40-unfolded)"
+},
+{
+"class": "same_after_unfolding",
+"id": "W-9ee20f248f401710",
+"member_count": 3,
+"members": [
+{
+"file": "CascadeMemory/Agreement/Rejoining/AnswerPreservation.lean",
+"name": "Cascade.Agreement.Rejoining.Examples.Diagonal.A"
+},
+{
+"file": "CascadeMemory/Form/Splits/Hull/LocalHull.lean",
+"name": "Cascade.Form.Splits.LocalHull.Examples.OverlappingWindows.D"
+},
+{
+"file": "CascadeMemory/LawTransport/Descent/Basic.lean",
+"name": "Cascade.LawTransport.endsAgree"
+}
+],
+"status": "justified-difference",
+"why": "Coinciding example values: the Boolean triples whose ends agree: a diagonal that rejoins, a set with overlapping windows, a set for descent. (ce40-unfolded)"
+},
+{
+"class": "same_after_unfolding",
+"id": "W-a9968730542fe999",
+"member_count": 2,
+"members": [
+{
+"file": "Cascade:NATIVE/LEAN/Cascade/Agreement.lean",
+"name": "Cascade.Agreement.Separating.coord"
+},
+{
+"file": "CascadeMemory/Settling/Remedies/ReportSufficiency.lean",
+"name": "Cascade.Settling.Remedies.Examples.TwoSwitchParity.t"
+}
+],
+"status": "justified-difference",
+"why": "Coinciding example values: the coordinate of a pair of bits chosen by a bit: a question language in the adopted Agreement, and the test of one of two switches. (ce40-unfolded)"
+},
+{
+"class": "same_after_unfolding",
+"id": "W-aca311a3f9262b82",
+"member_count": 5,
+"members": [
+{
+"file": "CascadeMemory/FutureTests/Calculus/HullClosureGap.lean",
+"name": "Cascade.FutureTests.Calculus.HullClosureGap.agree"
+},
+{
+"file": "CascadeMemory/Histories/Records/Retention.lean",
+"name": "Cascade.Histories.Records.Examples.Separation.Hpar"
+},
+{
+"file": "CascadeMemory/Histories/Records/Retention.lean",
+"name": "Cascade.Histories.Records.Examples.CompositionWitness.E₁par"
+},
+{
+"file": "CascadeMemory/Inquiry/RestrictionFutures/RestrictionFutures.lean",
+"name": "Cascade.Inquiry.RestrictionFutures.Γ₁"
+},
+{
+"file": "CascadeMemory/Observation/Views/JointImageMarginals.lean",
+"name": "Cascade.Observation.Views.JointImageMarginals.P"
+}
+],
+"status": "justified-difference",
+"why": "Coinciding example values: the two equal pairs. Within Retention, Hpar is a family of situations and E₁par is the relation of a joint step; elsewhere a base set, an image and a closure gap. (ce40-unfolded)"
+},
+{
+"class": "same_after_unfolding",
+"id": "W-b8b5a72e9e07a9e0",
+"member_count": 2,
+"members": [
+{
+"file": "Cascade:NATIVE/LEAN/Cascade/Language/Identifications.lean",
+"name": "Cascade.Language.Completions.TwoLoops.struct_P"
+},
+{
+"file": "Cascade:NATIVE/LEAN/Cascade/Language/Identifications.lean",
+"name": "Cascade.Language.Completions.OneHolder.struct_P"
+}
+],
+"status": "foundation",
+"why": "inside the foundation used by this dump (portable)"
+},
+{
+"class": "same_after_unfolding",
+"id": "W-b8bbe732c8dbeebb",
+"member_count": 3,
+"members": [
+{
+"file": "Cascade:NATIVE/LEAN/Cascade/Examples/Alternatives.lean",
+"name": "Cascade.Examples.Alternatives.qEn"
+},
+{
+"file": "Cascade:NATIVE/LEAN/Cascade/Examples/Inference.lean",
+"name": "Cascade.Examples.Inference.qT"
+},
+{
+"file": "Cascade:NATIVE/LEAN/Inquiry/Countermodels.lean",
+"name": "Inquiry.Examples.qE"
+}
+],
+"status": "foundation",
+"why": "inside the foundation used by this dump (portable)"
+},
+{
+"class": "same_after_unfolding",
+"id": "W-c2c14427c6a3a731",
+"member_count": 3,
+"members": [
+{
+"file": "CascadeMemory/Histories/Records/Retention.lean",
+"name": "Cascade.Histories.Records.Examples.Separation.Hcross"
+},
+{
+"file": "CascadeMemory/Histories/Records/Retention.lean",
+"name": "Cascade.Histories.Records.Examples.CompositionWitness.E₁cross"
+},
+{
+"file": "CascadeMemory/Observation/Views/JointImageMarginals.lean",
+"name": "Cascade.Observation.Views.JointImageMarginals.Q"
+}
+],
+"status": "justified-difference",
+"why": "Coinciding example values: the two unequal pairs, the other halves of the examples just named, in Retention and JointImageMarginals. (ce40-unfolded)"
+},
+{
+"class": "same_after_unfolding",
+"id": "W-e6b26fe83402500a",
+"member_count": 2,
+"members": [
+{
+"file": "CascadeMemory/Histories/Records/Retention.lean",
+"name": "Cascade.Histories.Records.Examples.Separation.A"
+},
+{
+"file": "CascadeMemory/Inquiry/ChangeVersusRevision/Change.lean",
+"name": "Cascade.Inquiry.ChangeVersusRevision.Examples.BookTable.bookOn"
+}
+],
+"status": "justified-difference",
+"why": "Coinciding example values: the pairs with first coordinate true: the book is on the table, and one of two record types. (ce40-unfolded)"
+},
+{
+"class": "same_after_unfolding",
+"id": "W-f363e55850858881",
+"member_count": 2,
+"members": [
+{
+"file": "CascadeMemory/RankedRuns/Field/TwoReport.lean",
+"name": "Cascade.RankedRuns.Field.TwoReport.past"
+},
+{
+"file": "CascadeMemory/State/Present/Stages.lean",
+"name": "Cascade.State.Present.Stages.earlierSubject"
+}
+],
+"status": "justified-difference",
+"why": "Coinciding example values: the first coordinate of a pair: the past state in a two-report field, and the receiver a record referred to at the earlier stage. (ce40-unfolded)"
+},
+{
+"class": "same_after_unfolding",
+"id": "W-f8957f10a53f9308",
+"member_count": 2,
+"members": [
+{
+"file": "CascadeMemory/State/Present/FourAccounts.lean",
+"name": "Cascade.State.Present.Accounts.Examples.UnrealizedTriangle.sem3"
+},
+{
+"file": "CascadeMemory/Support/Resolution/ObstructionCatalogue.lean",
+"name": "Cascade.Support.Resolution.Examples.TriangleObstructions.prem"
+}
+],
+"status": "justified-difference",
+"why": "Coinciding example values: inequality on three elements: world i satisfies every record but i, and premise p rules out situation p. One example is about joint coherence of records, the other about a catalogue of obstructions. (ce40-unfolded)"
+},
+{
 "class": "special_case",
 "id": "G-1c99cfb979f7d1cc",
 "member_count": 3,
@@ -7964,6 +7738,31 @@
 ],
 "status": "merged on the foundation candidate",
 "why": "merged on the foundation candidate, which is not adopted; this dump reads the released foundation, where the members still stand: Issue #472 §1, confirmed by the r1 engineer. shrink_minimal held without its hypothesis `test C = true` (research RR14C3.shrink_minimal_unconditional): when the test fails on C the shrunk list is empty (new lemma shrink_all_false). The adopted theorem now states the unconditional result; four callers drop the argument. (p2-foundation)"
+},
+{
+"class": "special_case",
+"id": "G-3b056d16edbcc6e8",
+"member_count": 4,
+"members": [
+{
+"file": "CascadeMemory/Histories/JointReturns/PossibleRecords.lean",
+"name": "Cascade.Histories.JointReturns.PossibleRecords.possiblePairsSuffice_of_runningIntersection"
+},
+{
+"file": "CascadeMemory/Histories/JointReturns/PossibleRecords.lean",
+"name": "Cascade.Histories.JointReturns.PossibleRecords.possiblePairsSuffice_of_hub"
+},
+{
+"file": "CascadeMemory/Histories/JointReturns/PossibleRecords.lean",
+"name": "Cascade.Histories.JointReturns.PossibleRecords.Examples.possiblePairsSuffice_of_isEmpty"
+},
+{
+"file": "CascadeMemory/Histories/JointReturns/PossibleRecords.lean",
+"name": "Cascade.Histories.JointReturns.PossibleRecords.Examples.possiblePairsSuffice_of_disjoint"
+}
+],
+"status": "not examined",
+"why": "no ledger names this family"
 },
 {
 "class": "special_case",
