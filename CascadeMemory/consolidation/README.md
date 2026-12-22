@@ -484,28 +484,28 @@ the research Lean moves to another root, that one entry changes and the index is
 `memory.py check corpus` (run by `memory.yml` on pull requests into main and pushes to main, never on a `lab/*`
 push alone) runs `integrity.py check` over the tree root above and the maintained subjects' directories:
 
-| Check | Refuses | Decided from |
+| Check | Refuses | Without Lean |
 |---|---|---|
-| `sorry` | a declaration whose transitive axioms include `sorryAx` | record or dump |
-| `axioms` | an axiom outside the standard three, with one dependency path to it | record or dump |
-| `duplicates` | a declaration name with two home modules; a module name (any letter case) with two files | files; record or dump |
-| `final_names` | a corpus module or declaration whose `Cascade.` final name collides with the foundation plan's (`relocate.final_name_check`, plan `foundation-plan.json`) | record or dump |
-| `labels` | a module path or namespace component that is a registered commission label in any spelling, or one followed by a non-digit (`ci/commission-labels.json`, `COMMISSIONS`, `RECOVERIES`) | files; record or dump |
+| `sorry` | a declaration whose transitive axioms include `sorryAx` | left |
+| `axioms` | an axiom outside the standard three, with one dependency path to it | left |
+| `duplicates` | a declaration name with two home modules; a module name (any letter case) with two files | module names |
+| `final_names` | a corpus module or declaration whose `Cascade.` final name collides with the foundation plan's (`relocate.final_name_check`, plan `foundation-plan.json`) | left |
+| `labels` | a module path or namespace component that is a registered commission label in any spelling, or one followed by a non-digit (`ci/commission-labels.json`, `COMMISSIONS`, `RECOVERIES`) | module paths |
+
+The checks run twice in `memory.yml`. The quick job has no Lean: it decides what the files alone can, and says the
+rest is left. The job that compares the corpus before and after a change has just read all of it, so it runs every
+check on that reading (`integrity.py check --dump`), whenever the change touches corpus Lean, these settings, the
+labels, the foundation plan or the release. Nobody regenerates or commits anything for them.
 
 `integrity.json` says which checks are enforced; a reported check never fails the run, an enforced one fails on a
-finding or when it could not run. *Could not run* covers a stale or missing record, a labels file that lacks a
+finding or when it could not run. *Could not run* covers a dump that is not current, a labels file that lacks a
 commission whose `COMMISSIONS/<ID>` directory the check can see, a missing plan and an absent
 `relocate.final_name_check`; a file that did not compile leaves the declaration checks *incomplete*. Role words
 (`role_words`) are listed as Lexicographer leads, never refused.
 
-The record (`integrity.record.json` and its shards) holds each corpus file's sha256, its declarations and the
-non-standard axioms with their paths, and the foundation's names; CI reads it without Lean. Where Lean is, after a
-build and dump of the current sources:
-
 ```
-integrity.py record --dump .work/consolidation/dump          # refuses a dump that is not current; commit the result
-integrity.py check --dump .work/consolidation/dump --compare-record
-integrity.py labels [--accept-stale-labels] [--report-out FILE]   # labelled components grouped by label
+integrity.py check [--dump .work/consolidation/dump]
+integrity.py labels [--dump DIR] [--accept-stale-labels] [--report-out FILE]   # labelled components grouped by label
 ```
 
 ## Rename and relocation (`relocate.py`, `migrate.py rename|move`)

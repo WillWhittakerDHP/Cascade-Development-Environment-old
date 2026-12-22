@@ -337,12 +337,14 @@ def pair(base, data, url, out, repo):
 
 
 def plan(base, repo, reader=False):
-    """What in the change could alter the corpus as it is read: a Lean file, what is read as the corpus, or the
-    release beneath it.  `reader`: count the reading tools too (their output is kept from one run to the next)."""
+    """What in the change could alter the corpus as it is read, or what is checked over all of it: a Lean file, what
+    is read as the corpus, the integrity checks' settings, or the release beneath it.  `reader`: count the reading tools too (their output is kept from one run to the next)."""
     names = subprocess.run(["git", "-C", str(repo), "diff", "--name-only", "--no-renames", base, "HEAD"], check=True,
                            capture_output=True, text=True).stdout.splitlines()
     tools = "CascadeMemory/consolidation/"
-    return [n for n in names if n == "VERSIONS.json" or n in (tools + "settings.json", tools + "integrity.json")
+    return [n for n in names if n == "VERSIONS.json" or n in (tools + "settings.json", tools + "integrity.json",
+                                                              tools + "foundation-plan.json", tools + "negative_controls.json",
+                                                              "ci/commission-labels.json")
             or n.startswith("CascadeMemory/") and n.endswith(".lean") and not n.startswith(tools)
             or reader and n in (tools + "tree.py", tools + "finder.py", tools + "Dump.lean")]
 

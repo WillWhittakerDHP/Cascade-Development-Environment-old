@@ -6,7 +6,8 @@ name: Mathematical memory (maintained subjects)
 # foundation, regenerates their facts and fails when a module does not elaborate or the committed facts.json is
 # not what the sources give.  Run it by hand (workflow_dispatch) to verify every subject.
 # `assessment` compares the whole corpus before and after the change (DESIGN §14): what vanished, changed or no longer
-# compiles, whether anything outside the corpus cites it, and what the comparison could not settle.
+# compiles, whether anything outside the corpus cites it, and what the comparison could not settle; and checks the
+# integrity of the whole corpus as it then reads.
 # The corpus integrity check (`memory.py check corpus`, DESIGN §6) runs for pull requests into main and pushes to
 # main; a push to a lab/* branch alone runs nothing here (lab branch isolation): such a branch is checked when it is
 # proposed for main.
@@ -51,9 +52,8 @@ jobs:
       - name: Check every subject
         run: python3 -I -B CascadeMemory/memory.py check all
       - name: Corpus integrity (sorry, axioms, duplicate homes, final names, commission labels)
-        # From the checked-in record (no Lean): a stale record or labels file is "could not run". Each check is
-        # enforced or reported per CascadeMemory/consolidation/integrity.json; the research server re-derives the
-        # record from a fresh dump (`integrity.py check --dump DIR --compare-record`).
+        # What the files alone decide (no Lean). `assessment` runs every check on the reading it makes. Each check is
+        # enforced or reported per CascadeMemory/consolidation/integrity.json.
         run: python3 -I -B CascadeMemory/memory.py check corpus
       - name: Tool behaviours and current views
         run: python3 -I -B CascadeMemory/tools/selftest.py
@@ -147,6 +147,14 @@ jobs:
           export PATH="$(ls -d "$CASCADE_HOME"/runtime-home/toolchains/*/bin):$PATH"
           python3 -I -B CascadeMemory/consolidation/assess.py pair --base "${{ steps.plan.outputs.base }}" \
             --cited-url https://api.cascadelab.dev/status/cited --out "$RUNNER_TEMP/assessment" --summary "$GITHUB_STEP_SUMMARY"
+      - name: Corpus integrity over the whole reading (sorry, axioms, duplicate homes, final names, commission labels)
+        # the comparison read the changed corpus last, so .reading/dump is it; a dump of anything else is refused
+        if: ${{ !cancelled() && steps.reading.outcome == 'success' }}
+        run: |
+          export CASCADE_HOME="$RUNNER_TEMP/cascade"; . scripts/env.sh
+          export CASCADE_FOUNDATION=$(ls -d "$CASCADE_HOME"/lab-work/foundations/*/NATIVE/LEAN) CASCADE_CONSOLIDATION_PORTABLE=1
+          export PATH="$(ls -d "$CASCADE_HOME"/runtime-home/toolchains/*/bin):$PATH"
+          python3 -I -B CascadeMemory/consolidation/integrity.py check --dump .reading/dump
       - name: Synchronizing a workspace, and the boundary of a check (their tests need Lean)
         if: steps.plan.outputs.needs == 'true'
         run: |

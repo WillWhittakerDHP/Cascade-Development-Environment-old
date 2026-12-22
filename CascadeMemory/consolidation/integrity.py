@@ -1,11 +1,9 @@
 #!/usr/bin/env python3
 """The corpus integrity checks of DESIGN §6, over the whole research Lean corpus (CE-38 step 6).
 
-    integrity.py check [--dump DIR] [--record FILE] [--enforce] [--json] [--report-out FILE]
-                                     run every check; without --dump the facts come from the checked-in record
-                                     (no Lean needed), with --dump from a fresh dump of the current sources
-    integrity.py record --dump DIR [--out FILE]
-                                     write the checked-in record from a dump that is current for these sources
+    integrity.py check [--dump DIR] [--enforce] [--json] [--report-out FILE]
+                                     with --dump, every check, from a fresh dump of the current sources; without it,
+                                     what the files alone decide (no Lean needed)
     integrity.py labels [--json]     the commission-label report alone: every offending module path and namespace,
                                      grouped by label
 
@@ -29,16 +27,15 @@ settings, so the check follows the reorganization) and the maintained subjects' 
 
 Each check is enforced or reported, per `enforce` in `integrity.json` (`--enforce` enforces all of them).  A
 reported check never fails the run; an enforced check fails it when it finds something or could not run.  A check
-that could not run (missing or stale record or dump, a labels file older than a commission the check can see, the
-plan or `relocate.final_name_check` absent) is never a pass (decision 72; Release rule 1).
+that could not run (a stale dump, a labels file older than a commission the check can see, the plan or
+`relocate.final_name_check` absent) is never a pass (decision 72; Release rule 1).
 
 Where the facts come from.  Module paths are read from the files themselves, so the label check on module paths and
 the module half of `duplicates` always run without Lean.  Declarations, their modules and their transitive axioms
-come from a dump (`finder.py dump`: Lean, on the research server) or from the checked-in record that `record` writes
-from such a dump.  The record holds every corpus file's sha256 and the tool digests it was made with; a file whose
-text differs, a file missing from it, or a changed extractor makes it stale, and every declaration check is then
-*could not run*.  Reading the record decides sorry, axioms, duplicates, final names and namespace labels without
-Lean; the Lean-backed run (`--dump`) re-derives them, and with `--record` refuses a record that differs.
+come from a dump (`finder.py dump`), which needs Lean.  Without one, sorry, axioms, declaration homes, final names
+and namespace labels are *left to the check with Lean*: said so, and neither passed nor failed.  CI makes that dump
+whenever a change could alter the corpus (memory.yml, "What the change does to the existing mathematics") and runs
+every check on it, so nobody commits a record of the corpus.
 
 Registry privacy: the label check reads only the labels file and the names of directories already in this
 repository; a refusal names the component, the label it matches and the file, nothing else.
@@ -59,7 +56,6 @@ import tree  # noqa: E402
 
 REPO = tree.REPO
 SCHEMA = "CASCADE-CORPUS-INTEGRITY-1"
-RECORD_SCHEMA = "CASCADE-CORPUS-INTEGRITY-RECORD-1"
 STANDARD = frozenset({"propext", "Classical.choice", "Quot.sound"})
 CHECKS = ("sorry", "axioms", "duplicates", "final_names", "labels")
 SETTINGS_FILE = HERE / "integrity.json"
@@ -68,16 +64,12 @@ DEFAULTS = {
     "labels": "ci/commission-labels.json",
     "labels_tool": "CascadeServer/research/commission_labels.py",
     "foundation_plan": "CascadeMemory/consolidation/foundation-plan.json",
-    "record": "CascadeMemory/consolidation/integrity.record.json",
     "negative_controls": "CascadeMemory/consolidation/negative_controls.json",
     "role_words": [],
     "historical_dirs": [],
     "enforce": {c: False for c in CHECKS},
 }
-RECORD_TOOLS = ("Dump.lean", "tree.py")     # what a record's content depends on, beside RECORD_FORMAT
-RECORD_FORMAT = 2                          # bump whenever make_record or read_dump changes what a record holds
-SHARD_BYTES = 1_500_000
-
+LEFT = "left to the check with Lean"
 
 # -- settings and inputs
 
@@ -366,116 +358,16 @@ def dependency_path(rows, ax, start, axiom):
     return path
 
 
-def tool_digests():
-    out = {n: tree.file_sha(HERE / n) for n in RECORD_TOOLS if (HERE / n).is_file()}
-    out["record_format"] = RECORD_FORMAT
-    return out
-
-
-def make_record(facts, files):
-    rows, ax, have_axioms = axiom_closure(facts)
-    corpus = {}
-    for f, (sha, module) in sorted(files.items()):
-        e = facts["corpus"].get(f)
-        entry = {"sha256": sha, "module": module, "state": e["state"] if e else "absent"}
-        if e:
-            entry["decls"] = []
-            for r in e["decls"]:
-                bad = sorted(set(ax.get(r["name"], ())) - STANDARD)
-                row = [r["name"], r["kind"], r["own"], r["parent"]]
-                if bad:
-                    row.append({x: dependency_path(rows, ax, r["name"], x) for x in bad})
-                entry["decls"].append(row)
-        corpus[f] = entry
-    foundation = {f: {"module": e["module"], "decls": [[r["name"], r["kind"], r["own"], r["parent"]] for r in e["decls"]]}
-                  for f, e in sorted(facts["foundation"].items())}
-    return {"schema": RECORD_SCHEMA, "dump": facts["identity"], "axioms_from": "dump" if have_axioms else
-            "sorry flags and axiom declarations (the dump has no per-declaration axioms)",
-            "tools": tool_digests(), "corpus": corpus, "foundation": foundation}
-
-
-def write_record(record, out):
-    """The record as one file, or as shards `NAME.NNN.json` listed in `NAME` when larger than the Lab reads."""
-    out = pathlib.Path(out)
-    text = json.dumps(record, sort_keys=True, separators=(",", ":"))
-    for old in out.parent.glob(out.stem + ".[0-9][0-9][0-9].json"):
-        old.unlink()
-    if len(text) <= SHARD_BYTES:
-        out.write_text(text + "\n")
-        return [out]
-    head = {k: v for k, v in record.items() if k not in ("corpus", "foundation")}
-    shards, cur, size, written = [], {"corpus": {}, "foundation": {}}, 0, []
-    for side in ("corpus", "foundation"):
-        for f, e in record[side].items():
-            n = len(json.dumps({f: e}, sort_keys=True, separators=(",", ":")))
-            if size and size + n > SHARD_BYTES:
-                shards.append(cur); cur, size = {"corpus": {}, "foundation": {}}, 0
-            cur[side][f] = e; size += n
-    shards.append(cur)
-    names = []
-    for i, s in enumerate(shards):
-        p = out.parent / f"{out.stem}.{i:03d}.json"
-        b = (json.dumps(s, sort_keys=True, separators=(",", ":")) + "\n").encode()
-        p.write_bytes(b); written.append(p)
-        names.append({"file": p.name, "sha256": sha_bytes(b)})
-    head["shards"] = names
-    out.write_text(json.dumps(head, sort_keys=True, indent=1) + "\n")
-    return [out] + written
-
-
-def read_record(path):
-    """(record, None) or (None, reason)."""
-    path = pathlib.Path(path)
-    if not path.is_file():
-        return None, f"the record {path.name} is missing: run `integrity.py record --dump DIR` where Lean is"
-    rec = json.loads(path.read_text())
-    if rec.get("schema") != RECORD_SCHEMA:
-        return None, f"{path.name} is not a {RECORD_SCHEMA} record"
-    if "shards" in rec:
-        rec.setdefault("corpus", {}); rec.setdefault("foundation", {})
-        for s in rec["shards"]:
-            p = path.parent / s["file"]
-            if not p.is_file() or sha_bytes(p.read_bytes()) != s["sha256"]:
-                return None, f"record shard {s['file']} is missing or is not the one {path.name} lists"
-            part = json.loads(p.read_text())
-            rec["corpus"].update(part["corpus"]); rec["foundation"].update(part["foundation"])
-    return rec, None
-
-
-def record_staleness(rec, files):
-    """Why the record does not describe these sources and tools; empty when it does."""
-    why = []
-    tools = tool_digests()
-    changed = sorted(n for n in tools if rec.get("tools", {}).get(n) != tools.get(n))
-    if changed:
-        why.append(f"made with other versions of {', '.join(changed)}")
-    rc = rec.get("corpus", {})
-    differ = sorted(f for f in files if f in rc and rc[f]["sha256"] != files[f][0])
-    new = sorted(f for f in files if f not in rc)
-    gone = sorted(f for f in rc if f not in files)
-    for what, fs in (("changed since", differ), ("not in", new), ("gone but still in", gone)):
-        if fs:
-            why.append(f"{len(fs)} file(s) {what} the record (first: {fs[0]})")
-    return why
-
-
-def decl_of(row):
-    return {"name": row[0], "kind": row[1], "own": row[2], "parent": row[3], "authored": row[2] != "generated"}
-
-
-def facts_from_record(rec):
-    facts = {"corpus": {}, "foundation": {}, "identity": rec.get("dump", {})}
+def bad_axioms(facts):
+    """{declaration: {non-standard axiom: one dependency path to it}} over the corpus, and where the axioms are from."""
+    rows, ax, have = axiom_closure(facts)
     paths = {}
-    for f, e in rec["corpus"].items():
-        entry = {"module": e["module"], "state": e["state"], "decls": []}
-        for row in e.get("decls", []):
-            entry["decls"].append(decl_of(row))
-            if len(row) > 4:
-                paths[row[0]] = row[4]
-        facts["corpus"][f] = entry
-    for f, e in rec["foundation"].items():
-        facts["foundation"][f] = {"module": e["module"], "state": "ok", "decls": [decl_of(x) for x in e["decls"]]}
-    return facts, paths
+    for e in facts["corpus"].values():
+        for r in e["decls"]:
+            bad = sorted(set(ax.get(r["name"], ())) - STANDARD)
+            if bad:
+                paths[r["name"]] = {x: dependency_path(rows, ax, r["name"], x) for x in bad}
+    return paths, "dump" if have else "sorry flags and axiom declarations (the dump has no per-declaration axioms)"
 
 
 # -- the checks
@@ -659,17 +551,16 @@ ACTION = {
 }
 
 
-def run(repo=REPO, cfg=None, dump=None, record=None, enforce_all=False, final_fn=None, plan=None, compare=False,
-        check_dump=True, accept_stale_labels=False):
+def run(repo=REPO, cfg=None, dump=None, enforce_all=False, final_fn=None, plan=None, check_dump=True,
+        accept_stale_labels=False):
     cfg = cfg or settings()
     repo = pathlib.Path(repo)
     enforced = {c: enforce_all or cfg["enforce"].get(c, False) for c in CHECKS}
     files = corpus_files(repo, cfg)
     excluded = excluded_files(repo, cfg)
-    record = pathlib.Path(record) if record else repo / cfg["record"]
     inputs = {"tree_root": cfg["tree_root"], "maintained_dirs": cfg["maintained_dirs"], "files": len(files),
               "sources_sha256": sha_bytes("\n".join(f"{f} {s}" for f, (s, _) in sorted(files.items())).encode()),
-              "tools": {**tool_digests(), "integrity.py": tree.file_sha(pathlib.Path(__file__))},
+              "tools": {"integrity.py": tree.file_sha(pathlib.Path(__file__))},
               "settings_sha256": sha_bytes(json.dumps(cfg, sort_keys=True).encode())}
     facts, paths, why_facts = None, {}, None
     stale_dump = dump_staleness(dump, cfg) if dump and check_dump else []
@@ -677,47 +568,34 @@ def run(repo=REPO, cfg=None, dump=None, record=None, enforce_all=False, final_fn
         why_facts = "the dump is not current: " + "; ".join(stale_dump)
     elif dump:
         facts = read_dump(dump)
-        inputs["facts"] = {"from": "dump", "dump": str(dump), **facts["identity"]}
-        rec = make_record(facts, files)
-        inputs["facts"]["axioms_from"] = rec["axioms_from"]
-        _, paths = facts_from_record(rec)
-        if compare:
-            old, why = read_record(record)
-            inputs["record_compared"] = record.name
-            if why or {k: old[k] for k in ("corpus", "foundation")} != {k: rec[k] for k in ("corpus", "foundation")}:
-                why_facts = why or f"the checked-in record {record.name} is not what this dump gives: regenerate it"
-    else:
-        rec, why = read_record(record)
-        if why:
-            why_facts = why
-        else:
-            stale = record_staleness(rec, files)
-            inputs["facts"] = {"from": "record", "record": cfg["record"], "dump": rec.get("dump"),
-                               "axioms_from": rec.get("axioms_from")}
-            if stale:
-                why_facts = f"the record {record.name} is stale: " + "; ".join(stale)
-            else:
-                facts, paths = facts_from_record(rec)
-    have = facts is not None and why_facts is None
+        paths, axioms_from = bad_axioms(facts)
+        inputs["facts"] = {"from": "dump", "dump": str(dump), **facts["identity"], "axioms_from": axioms_from}
+    have = facts is not None
     labels, linputs, why_labels = load_labels(repo, cfg, files, accept_stale_labels)
     inputs["labels"] = linputs
     out = {}
+    def undecided(c):
+        res = result(c, enforced[c])
+        return could_not_run(res, why_facts) if dump else {**res, "execution": {"state": LEFT}}
     if have:
         out.update(check_axioms(facts, paths, coverage(files, facts, excluded), enforced))
     else:
-        for c in ("sorry", "axioms"):
-            out[c] = could_not_run(result(c, enforced[c]), why_facts)
+        out.update({c: undecided(c) for c in ("sorry", "axioms")})
     out["duplicates"] = check_duplicates(files, facts, have, enforced["duplicates"])
-    if not have:
+    if dump and not have:
         out["duplicates"]["execution"] = {"state": "incomplete", "reason": "module files checked; declaration "
                                           f"homes need the facts ({why_facts})"}
     out["final_names"] = (check_final_names(repo, cfg, files, facts, enforced["final_names"], final_fn, plan)
-                          if have else could_not_run(result("final_names", enforced["final_names"]), why_facts))
+                          if have else undecided("final_names"))
     out["labels"] = check_labels(labels, why_labels, files, facts, have, cfg, enforced["labels"],
                                  historical_files(repo, cfg))
+    if not dump:
+        for c in ("duplicates", "labels"):
+            if out[c]["execution"]["state"] != "could not run":
+                out[c]["execution"] = {"state": "completed", "reason": "module paths; declarations are " + LEFT}
     failed = []
     for c, res in out.items():
-        ran = res["execution"]["state"] == "completed"
+        ran = res["execution"]["state"] in ("completed", LEFT)
         found = res["finding"]["count"] > 0
         res["action"] = ("none" if ran and not found else
                          ACTION[c] if found else "make the inputs current and run the check again (the lead)")
@@ -727,6 +605,8 @@ def run(repo=REPO, cfg=None, dump=None, record=None, enforce_all=False, final_fn
     verdict = ("fail" if failed else "pass" if len(enforced_now) == len(out) else
                "report only: no check is enforced" if not enforced_now else
                f"pass ({', '.join(enforced_now)} enforced; the others reported)")
+    if not dump and not failed:
+        verdict = "nothing refused by the files alone; declarations are " + LEFT
     return {"schema": SCHEMA, "inputs": inputs, "checks": out, "failed": failed, "verdict": verdict}
 
 
@@ -778,37 +658,15 @@ def main(argv=None):
     sub = ap.add_subparsers(dest="cmd", required=True)
     for name in ("check", "labels"):
         p = sub.add_parser(name)
-        p.add_argument("--dump"); p.add_argument("--record"); p.add_argument("--json", action="store_true")
+        p.add_argument("--dump"); p.add_argument("--json", action="store_true")
         p.add_argument("--enforce", action="store_true"); p.add_argument("--report-out")
         if name == "labels":
             p.add_argument("--accept-stale-labels", action="store_true",
                            help="list labelled components even when the labels file is stale, adding the commissions "
                                 "it lacks (a listing for the reorganization, never a check result)")
-        p.add_argument("--compare-record", action="store_true",
-                       help="with --dump: refuse a checked-in record that differs from what the dump gives")
-    p = sub.add_parser("record")
-    p.add_argument("--dump", required=True); p.add_argument("--out")
-    p.add_argument("--build", help="the tree build the dump was made from (default: beside the dump)")
     a = ap.parse_args(argv)
     cfg = settings()
-    if a.cmd == "record":
-        files = corpus_files(REPO, cfg)
-        stale = dump_staleness(a.dump, cfg, a.build)
-        if stale:
-            print("record not written: the dump is not current: " + "; ".join(stale), file=sys.stderr)
-            return 1
-        facts = read_dump(a.dump)
-        dumped = {f for f in facts["corpus"]}
-        missing = sorted(set(files) - dumped - set(excluded_files(REPO, cfg)))
-        rec = make_record(facts, files)
-        written = write_record(rec, a.out or REPO / cfg["record"])
-        print(f"record: {len(files)} corpus files, {sum(len(e.get('decls', [])) for e in rec['corpus'].values())} "
-              f"declarations, {len(rec['foundation'])} foundation modules -> "
-              + ", ".join(str(p.relative_to(REPO)) if p.is_relative_to(REPO) else str(p) for p in written))
-        if missing:
-            print(f"note: {len(missing)} corpus file(s) have no unit in the dump (first: {missing[0]})")
-        return 0
-    r = run(cfg=cfg, dump=a.dump, record=a.record, enforce_all=a.enforce, compare=a.compare_record,
+    r = run(cfg=cfg, dump=a.dump, enforce_all=a.enforce,
             accept_stale_labels=getattr(a, "accept_stale_labels", False))
     if r["inputs"]["labels"].get("stale_accepted"):
         r["checks"]["labels"]["execution"] = {"state": "could not run", "reason": "listing only: the labels file "

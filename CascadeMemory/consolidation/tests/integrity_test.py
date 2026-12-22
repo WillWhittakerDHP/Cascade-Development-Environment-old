@@ -330,74 +330,40 @@ class FactsTest(unittest.TestCase):
         self.assertIn("sorry", r["failed"])
 
 
-class RecordTest(unittest.TestCase):
-    """The checked-in record decides without Lean, and a stale or missing one is could-not-run, never a pass."""
+class WithoutLeanTest(unittest.TestCase):
+    """Without a dump the files decide what they can, and the rest is left to the check with Lean, never passed."""
 
     def setUp(self):
-        self.f = Fixture(FactsTest.FILES)
-        self.units = FactsTest.units(None, True)
-        files = integrity.corpus_files(self.f.repo, self.f.cfg)
-        rec = integrity.make_record(integrity.read_dump(self.f.dump(self.units)), files)
-        self.path = self.f.tmp / "record.json"
-        integrity.write_record(rec, self.path)
+        self.f = Fixture([S + "Order/Chains.lean", S + "Order/A0011.lean"])
 
     def tearDown(self):
         self.f.close()
 
-    def test_record_gives_the_same_findings_as_the_dump(self):
-        a = self.f.run(dump=self.f.tmp / "dump", enforce_all=True)
-        b = self.f.run(record=self.path, enforce_all=True)
-        for c in ("sorry", "axioms", "duplicates"):
-            self.assertEqual(a["checks"][c]["finding"], b["checks"][c]["finding"], c)
-        self.assertEqual(b["inputs"]["facts"]["from"], "record")
+    def test_declaration_checks_are_left_and_an_ordinary_edit_needs_nothing_regenerated(self):
+        for text in ("-- fixture\n", "-- edited\n"):
+            (self.f.repo / S / "Order/Chains.lean").write_text(text)
+            r = self.f.run(enforce_all=True)
+            self.assertEqual(r["failed"], [])
+            for c in ("sorry", "axioms", "final_names"):
+                self.assertEqual(r["checks"][c]["execution"]["state"], integrity.LEFT, c)
+            self.assertIn("left to the check with Lean", integrity.human(r).splitlines()[-1])
+            self.assertNotIn("VERDICT: pass", integrity.human(r))
 
-    def test_sharded_record_reads_back(self):
-        old = integrity.SHARD_BYTES
-        integrity.SHARD_BYTES = 400
+    def test_what_the_files_decide_is_still_refused(self):
+        f = Fixture([S + "Order/Chain.lean", S + "order/chain.lean", S + "B023Bridge/Core.lean"])
         try:
-            files = integrity.corpus_files(self.f.repo, self.f.cfg)
-            rec = integrity.make_record(integrity.read_dump(self.f.tmp / "dump"), files)
-            written = integrity.write_record(rec, self.path)
-            self.assertGreater(len(written), 2)
-            back, why = integrity.read_record(self.path)
-            self.assertIsNone(why)
-            self.assertEqual(back["corpus"], rec["corpus"])
+            self.assertEqual(set(f.run(enforce_all=True)["failed"]), {"duplicates", "labels"})
         finally:
-            integrity.SHARD_BYTES = old
+            f.close()
 
-    def test_an_edited_source_makes_the_record_stale(self):
-        (self.f.repo / S / "Use/Clean.lean").write_text("-- edited\n")
-        r = self.f.run(record=self.path, enforce_all=True)
-        for c in ("sorry", "axioms", "final_names"):
-            self.assertEqual(r["checks"][c]["execution"]["state"], "could not run", c)
-            self.assertIn("changed since the record", r["checks"][c]["execution"]["reason"])
+    def test_a_labels_file_that_lacks_a_commission_still_fails(self):
+        (self.f.repo / "COMMISSIONS/CE-39").mkdir(parents=True)
+        self.assertEqual(self.f.run(enforce_all=True)["failed"], ["labels"])
+
+    def test_a_dump_that_is_not_current_could_not_run(self):
+        r = self.f.run(dump=self.f.dump({}), check_dump=True, enforce_all=True)
+        self.assertEqual(r["checks"]["sorry"]["execution"]["state"], "could not run")
         self.assertTrue({"sorry", "axioms", "final_names", "duplicates"} <= set(r["failed"]))
-
-    def test_a_new_file_makes_the_record_stale(self):
-        (self.f.repo / S / "Use/New.lean").write_text("-- new\n")
-        r = self.f.run(record=self.path)
-        self.assertIn("not in the record", r["checks"]["sorry"]["execution"]["reason"])
-
-    def test_missing_record_could_not_run(self):
-        r = self.f.run(record=self.f.tmp / "absent.json", enforce_all=True)
-        self.assertEqual(r["checks"]["sorry"]["execution"]["state"], "could not run")
-        self.assertIn("sorry", r["failed"])
-
-    def test_record_from_another_extractor_is_stale(self):
-        rec = json.loads(self.path.read_text())
-        if "shards" not in rec:
-            rec["tools"]["Dump.lean"] = "0" * 64
-            self.path.write_text(json.dumps(rec))
-            r = self.f.run(record=self.path)
-            self.assertIn("other versions of Dump.lean", r["checks"]["sorry"]["execution"]["reason"])
-
-    def test_dump_that_differs_from_the_record_is_refused_with_compare(self):
-        units = dict(self.units)
-        units[S + "Use/Clean.lean"] = ("research", "Use.Clean", "ok", [row("Clean.other", axioms=[])])
-        d = self.f.dump(units)
-        r = self.f.run(dump=d, record=self.path, compare=True, enforce_all=True)
-        self.assertEqual(r["checks"]["sorry"]["execution"]["state"], "could not run")
-        self.assertIn("is not what this dump gives", r["checks"]["sorry"]["execution"]["reason"])
 
 
 class FinalNamesTest(unittest.TestCase):
