@@ -14,6 +14,7 @@ HOME = "CascadeMemory/consolidation/"
 ACTIONS = ("consolidate", "rename", "move", "prepare", "status", "assess")
 NAME = re.compile(r"[^\s\"\\]{1,300}")
 SHOWN = 14000
+ACTIONABLE = 10                 # how a plan that would change something exits (consolidate.py EXIT)
 
 
 def command(action, targets, names, namespaces, modules, apply, b, label, ws=None, head=None):
@@ -62,6 +63,6 @@ async def run(ws, action, targets=None, names=None, namespaces=None, modules=Non
         doc["next"] = 'migrate(action="prepare") compiles and reads the corpus in this workspace first; most of an hour the first time'
     elif apply and not rec["exit"]:
         doc["next"] = 'migrate(action="assess") says what the check before a merge would say; workspace_publish sends it'
-    elif action in ("consolidate", "rename", "move") and not rec["exit"]:
+    elif not apply and action in ("consolidate", "rename", "move") and rec["exit"] == ACTIONABLE:
         doc["next"] = "This was a plan. The same call with apply=true does it, in this workspace alone."
     return doc
