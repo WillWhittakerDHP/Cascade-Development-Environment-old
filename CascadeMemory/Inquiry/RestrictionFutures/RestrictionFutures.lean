@@ -163,12 +163,6 @@ variable {W : Type}
 /-- The obstructions of `I` lying inside `Γ`. -/
 def Obs (I : Issue W) (Γ : Set W) : Set (Set W) := {S | S ⊆ Γ ∧ IsObstruction I S}
 
-/-- **T3.** Restriction acts on the obstruction catalogue by keeping those inside the evidence. -/
-theorem Obs_inter (I : Issue W) (Γ E : Set W) : Obs I (Γ ∩ E) = Obs I Γ ∩ {S | S ⊆ E} := by
-  ext S
-  simp only [Obs, Set.mem_inter_iff, Set.mem_ofPred_eq, Set.subset_inter_iff]
-  tauto
-
 /-- Every non-resolving part of `Γ` contains an obstruction. -/
 def ObsComplete (I : Issue W) (Γ : Set W) : Prop :=
   ∀ T ⊆ Γ, T ∉ I → ∃ S ⊆ T, IsObstruction I S
@@ -185,6 +179,10 @@ theorem isObstruction_iff_isGround (I : Issue W) (S : Set W) :
 
 theorem Obs_eq_grounds (I : Issue W) (Γ : Set W) : Obs I Γ = Grounds Iᶜ Γ := by
   ext S; simp only [Obs, Grounds, Set.mem_ofPred_eq, isObstruction_iff_isGround]
+
+/-- **T3.** Restriction acts on the obstruction catalogue by keeping those inside the evidence. -/
+theorem Obs_inter (I : Issue W) (Γ E : Set W) : Obs I (Γ ∩ E) = Obs I Γ ∩ {S | S ⊆ E} := by
+  rw [Obs_eq_grounds, Obs_eq_grounds, Cascade.Withdrawal.grounds_inter]
 
 theorem obsComplete_iff (I : Issue W) (Γ : Set W) : ObsComplete I Γ ↔ MinComplete Iᶜ Γ := by
   simp only [ObsComplete, MinComplete, isObstruction_iff_isGround, Set.mem_compl_iff]
@@ -206,14 +204,8 @@ theorem rfut_iff_Obs_eq {I : Issue W} (hdown : ∀ s t, t ⊆ s → s ∈ I → 
     ((obsComplete_iff I Γ').1 hc')
 
 /-- A finite family is obstruction-complete, for any issue. -/
-theorem obsComplete_of_finite (I : Issue W) {Γ : Set W} (hΓ : Γ.Finite) : ObsComplete I Γ := by
-  intro T hT hTI
-  have hTf : T.Finite := hΓ.subset hT
-  obtain ⟨S, ⟨hST, hSI⟩, hmin⟩ :=
-    (measure (Set.ncard (α := W))).wf.has_min {S | S ⊆ T ∧ S ∉ I} ⟨T, subset_rfl, hTI⟩
-  refine ⟨S, hST, hSI, fun U hU => ?_⟩
-  by_contra hUI
-  exact hmin U ⟨hU.subset.trans hST, hUI⟩ (Set.ncard_lt_ncard hU (hTf.subset hST))
+theorem obsComplete_of_finite (I : Issue W) {Γ : Set W} (hΓ : Γ.Finite) : ObsComplete I Γ :=
+  (obsComplete_iff I Γ).2 (Cascade.Withdrawal.minComplete_of_finite _ hΓ)
 
 /-! **T3, finite families; finitely many situations.**  `rfut_iff_Obs_eq` applies to finite
 families through `obsComplete_of_finite` (with `Set.toFinite` when `W` is finite). -/
@@ -224,11 +216,8 @@ def Finitary (I : Issue W) : Prop := ∀ Γ : Set W, Γ ∉ I → ∃ T ⊆ Γ, 
 theorem finitary_iff (I : Issue W) : Finitary I ↔ Compact Iᶜ := by
   simp only [Finitary, Compact, Set.mem_compl_iff]
 
-theorem obsComplete_of_finitary {I : Issue W} (hI : Finitary I) (Γ : Set W) : ObsComplete I Γ := by
-  intro T _ hTI
-  obtain ⟨T₀, hT₀, hf, hT₀I⟩ := hI T hTI
-  obtain ⟨S, hS, hob⟩ := obsComplete_of_finite I hf T₀ subset_rfl hT₀I
-  exact ⟨S, hS.trans hT₀, hob⟩
+theorem obsComplete_of_finitary {I : Issue W} (hI : Finitary I) (Γ : Set W) : ObsComplete I Γ :=
+  (obsComplete_iff I Γ).2 (Cascade.Withdrawal.minComplete_of_compact ((finitary_iff I).1 hI) Γ)
 
 /-! **T3, finitary issues, arbitrary families (no finiteness of `W` or of the families).**
 `rfut_iff_Obs_eq` applies to every pair of families of a finitary issue through

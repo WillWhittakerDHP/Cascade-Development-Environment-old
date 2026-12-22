@@ -1,5 +1,4 @@
 import CascadeMemory.Inquiry.RestrictionFutures.RestrictionFutures
-import CascadeMemory.Withdrawal.Survival.Futures
 import CascadeMemory.Withdrawal.Core
 import CascadeMemory.Withdrawal.Infinite
 
@@ -10,8 +9,7 @@ open Cascade.Withdrawal (IsGround Grounds SameFuture infSets isUpperSet_infSets 
 # B005 — one theorem behind restriction futures and withdrawal futures
 
 Research Lean (not adopted), commission B005, participant formalizer-4, against Cascade 1.0.1
-(build 1.0.1+lean4.36.0).  Imports `Research/B005/RestrictionFutures.lean` (formalizer-1) and
-`Research/B005/WithdrawalSurvival.lean` (copied unchanged from commit d8c33d4a), both unchanged.
+(build 1.0.1+lean4.36.0).
 
 On the powerset of a type `α`, take a family `U : Set (Set α)` and the operations "meet with `E`".  The one
 theorem is now in `CascadeMemory/Withdrawal/Core.lean`: the relation `SameFuture U Γ Γ'` (every meet leaves
@@ -23,7 +21,6 @@ the converse for upward-closed families on complete sets (`sameFuture_iff_ground
 (`Withdrawal/Survival/Futures.lean`).  This file keeps the boundary cases and the duality.
 
 * G3, boundary: `grounds_eq_not_sameFuture_of_no_ground`, `infSets_counterexample`, `upper_needed`.
-* G4 `min_inter`.
 * G5 (duality) `mem_iff_forall_maxOut`, `not_mem_iff_forall_min`, `min_eq_iff_maxOut_eq`, with
   `IsMaxOut U M`: `M ∉ U` and every proper superset of `M` is in `U`.
 -/
@@ -44,14 +41,6 @@ theorem isGround_iff_minimal (U : Set (Set α)) (S : Set α) :
     exact hmin T (Set.ssubset_iff_subset_ne.2 ⟨hTS, fun e => hST (e ▸ subset_rfl)⟩) hT
   · rintro ⟨hS, hmin⟩
     exact ⟨hS, fun T hT hTU => hT.2 (hmin hTU hT.1)⟩
-
-/-! ## G4. Meets act on `Grounds` by keeping what lies inside -/
-
-/-- **G4.** No hypothesis on `U`. -/
-theorem min_inter (U : Set (Set α)) (Γ E : Set α) : Grounds U (Γ ∩ E) = Grounds U Γ ∩ {S | S ⊆ E} := by
-  ext S
-  simp only [Grounds, Set.mem_inter_iff, Set.mem_ofPred_eq, Set.subset_inter_iff]
-  tauto
 
 /-- General shape of every finiteness counterexample: if `U` has no minimal element inside `Γ` or
 `Γ'`, and `Γ ∈ U`, `Γ' ∉ U`, then `Grounds` agrees but `SameFuture` fails. -/

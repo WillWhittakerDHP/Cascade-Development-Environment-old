@@ -43,6 +43,12 @@ theorem grounds_sub (U : Set (Set α)) {C C' : Set α} (h : C' ⊆ C) :
   simp only [Grounds, Set.mem_ofPred_eq]
   exact ⟨fun hS => ⟨⟨hS.1.trans h, hS.2⟩, hS.1⟩, fun hS => ⟨hS.2, hS.1.2⟩⟩
 
+/-- The grounds left after a restriction are the grounds that lie inside it. -/
+theorem grounds_inter (U : Set (Set α)) (C E : Set α) : Grounds U (C ∩ E) = Grounds U C ∩ {S | S ⊆ E} := by
+  ext S
+  simp only [Grounds, Set.mem_inter_iff, Set.mem_ofPred_eq, Set.subset_inter_iff]
+  tauto
+
 /-- A ground that avoids the withdrawal keeps membership.  Only upward closure is used. -/
 theorem survives_of_ground {U : Set (Set α)} (hU : IsUpperSet U) {C Y S : Set α}
     (hS : S ∈ Grounds U C) (hY : Disjoint S Y) : C \ Y ∈ U :=

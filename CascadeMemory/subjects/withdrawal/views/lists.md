@@ -3,7 +3,7 @@
 
 [Mathematics](mathematics.md) · [Investigation](investigation.md) · [Evidence and recovery](evidence.md) · **Lists** · [explorer](index.html)
 
-<sub>Build `1.0.1+lean4.36.0` · 198 declarations elaborated · source of this text: `subjects/withdrawal/account.md`</sub>
+<sub>Build `1.0.1+lean4.36.0` · 199 declarations elaborated · source of this text: `subjects/withdrawal/account.md`</sub>
 
 ## Open questions
 
@@ -84,6 +84,7 @@ A corpus declaration belongs to the passage that embeds it with `{{lean …}}`. 
 - `compact_excluding_of_finite`
 - `exists_ground_of_finset`
 - `future_le_iff_grounds_subset` (mentioned in §beyond)
+- `grounds_inter`
 - `grounds_subset_of_future`
 - `infinite_of_mem_tails` (mentioned in §infinite-recognizing)
 - `isUpperSet_infSets`
