@@ -77,6 +77,12 @@ if [ -f "${CASCADE_COMMISSIONS_ROOT:-/srv/cascade-commissions}/ACTIVE" ] && \
   refuse "the Commissions store is active and $sha cannot use it; reverse the move first (set store=embedded in deploy/files/commissions.state on a commit that has step 72)"
 fi
 
+# The same for the frozen cards (CE-40.3): a commit whose research service does not know the freeze would write them.
+if [ -e "${CASCADE_MEMORY_ROOT:-/srv/cascade-research}/cards-frozen" ] && \
+   ! git -C "$src" cat-file -e "$sha:CascadeServer/deploy/74-card-freeze.sh" 2>/dev/null; then
+  refuse "the cards are frozen and $sha would write them again; lift the freeze first (set cards=open in deploy/files/cards.state on a commit that has step 74)"
+fi
+
 record started
 trap 'record "failed (step ${cur:-setup})"' ERR
 git -C "$src" checkout -q --detach "$sha"

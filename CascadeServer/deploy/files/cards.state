@@ -1,0 +1,7 @@
+# Whether the research memory's cards may be written (CE-40.3). Step 74 converges the server to this file; merging a
+# change to it IS the decision. Either way nothing in the store is edited: the same head is served before and after.
+#   open    card writes are accepted
+#   frozen  card writes are refused, naming where mathematics goes now; the head is tagged cards-frozen-<head> on the
+#           private memory repository. Reads, atlas editions, commissions, returns and backups go on.
+# To reverse a freeze, set open again: writes resume on the frozen head and the step lists what the corpus gained since.
+cards=open

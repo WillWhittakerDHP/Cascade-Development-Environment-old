@@ -4,8 +4,8 @@ name: The research corpus
 # `assessment` compares the whole corpus before and after the change (DESIGN §14): what vanished, changed or no longer
 # compiles, whether anything outside the corpus cites it, and what the comparison could not settle; and checks the
 # integrity of the whole corpus as it then reads.
-# The frozen subjects (CascadeMemory/README.md) are history: a change to the Lean is not held to their committed facts
-# or views.  `memory.py check all` and `memory.py verify` still read them, by hand.
+# The frozen subjects (CascadeMemory/README.md) are history: no change edits them, and a change to the Lean is not held
+# to their committed facts or views.  `memory.py check all` and `memory.py verify` still read them, by hand.
 # A push to a lab/* branch alone runs nothing here: such a branch is checked when it is proposed for main.
 on:
   pull_request:
@@ -39,7 +39,12 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
+          fetch-depth: 2                       # a pull request's base is HEAD^1
           persist-credentials: false
+      - name: The frozen subject accounts are as frozen (subjects/FROZEN.json)
+        run: |
+          python3 -I -B CascadeMemory/subjects_frozen.py check ${{ github.event_name == 'pull_request' && '--base HEAD^1' || '' }}
+          python3 -I -B CascadeMemory/tools/subjects_frozen_test.py
       - name: Corpus integrity (sorry, axioms, duplicate homes, final names, commission labels)
         # What the files alone decide (no Lean). `assessment` runs every check on the reading it makes. Each check is
         # enforced or reported per CascadeMemory/consolidation/integrity.json.

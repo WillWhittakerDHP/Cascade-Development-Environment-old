@@ -3334,6 +3334,9 @@ def write_shared(subjects):
             f.write(text)
 
 
+WRITES = ("facts", "build", "seed", "add", "amend", "answer", "review", "dispose", "new")   # and `revision`
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("command", choices=["facts", "build", "check", "verify", "show", "find", "impact", "changes", "seed",
@@ -3374,6 +3377,9 @@ def main():
     ap.add_argument("--dump", metavar="DIR", help="check corpus: read the facts from this dump instead of the record")
     a = ap.parse_intermixed_args()        # options may come before the text of an item (Python 3.12 needs this)
     a.origin, a.grounds, a.partial, a.by = flat(a.origin), flat(a.grounds), flat(a.partial), flat(a.by)
+    if os.path.isfile(os.path.join(HERE, "subjects", "FROZEN.json")) and (a.command in WRITES or a.command == "revision" and a.subject != "status"):
+        sys.exit(f"the subject accounts are frozen (subjects/FROZEN.json, CE-40): `{a.command}` would change them. "
+                 "Mathematics is maintained in the corpus Lean.")
     if a.command == "new":
         return cmd_new(a.subject, a)
     if a.command == "revision":

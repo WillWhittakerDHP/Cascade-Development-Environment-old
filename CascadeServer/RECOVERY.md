@@ -58,6 +58,20 @@ Commission records are a repository of their own, apart from the card store. Wha
   `CASCADE_COMMISSIONS_ROOT` into `research.env`. `cascade-backup drill` fails if the archive holds no such bundle
   while the store is active.
 
+## Frozen cards (CE-40.3)
+
+- **What it is.** `deploy/files/cards.state` says `cards=open` or `cards=frozen`; step 74 converges production and every
+  working edition to it. Frozen, the research service refuses every card write (409, saying where mathematics goes now);
+  reads, atlas editions, commissions, returns, reviews of declarations and backups go on. The record is
+  `/srv/cascade-research/cards-frozen`, sealed with the research archive, and `research_status` shows it as `cards_frozen`.
+- **The frozen head** is tagged `cards-frozen-<head>` on the private `Cascade-Research-Memory`, before the first refusal,
+  by the service with its own key. `cascade-backup drill` then requires that head and that tag from the newest archive.
+- **Reversal.** Set `cards=open`, merge, deploy step 74. Writes go on from the frozen head; nothing is replayed. The step
+  lists the corpus changes since the freeze in the deploy log and in `/var/log/cascade/corpus-since-freeze-*.txt`.
+- **Software rollback.** `apply.sh` refuses a commit without step 74 while the cards are frozen: that code would write them.
+- **Restore on a fresh host.** Nothing extra: a full `apply.sh` ends in step 74, which freezes the restored head again and
+  keeps the tag that is there. The subject accounts are frozen in this repository (`CascadeMemory/subjects_frozen.py`).
+
 ## The Owner's copy (optional)
 
 Nothing requires the Owner to keep a copy or to run a drill: backups (daily), their checks and the monthly restore drill are

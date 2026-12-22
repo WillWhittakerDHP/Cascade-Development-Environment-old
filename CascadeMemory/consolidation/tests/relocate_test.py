@@ -746,6 +746,9 @@ class SubjectReferencesTest(unittest.TestCase):
         # without σ, nothing in an account changes
         texts, _ = relocate.subject_changes(state, {}, lambda ns: None, set())
         self.assertEqual(texts, {})
+        # frozen subjects follow nothing (CE-40.3)
+        (root / relocate.SUBJECTS / "FROZEN.json").write_text("{}")
+        self.assertEqual(relocate.subject_changes(state, {}, ns_new, set(), renamed=renamed), ({}, []))
 
 
 class FinalNamesTest(unittest.TestCase):
