@@ -5,10 +5,10 @@
 # `verify`, tested on the server), so this covers the off-server comparison, research, library, lessons, lab, the
 # freshness limit and DRILL.json, with negative controls for each kind of failure.
 set -uo pipefail
+has() { grep "$@" > /dev/null; }   # for pipes: grep -q leaves at the first match, and under pipefail the writer it cut off fails the check
 HERE=$(cd "$(dirname "$0")" && pwd); SRC=$HERE/../sbin/cascade-backup
 T=$(mktemp -d /tmp/drill-test-XXXX); P=0; F=0
-# Without pipefail: `… | grep -q` closes the pipe at its match, and whatever still wrote then fails with SIGPIPE.
-check() { if (set +o pipefail; eval "$2"); then P=$((P+1)); echo "PASS $1"; else F=$((F+1)); echo "FAIL $1"; fi; }
+check() { if eval "$2"; then P=$((P+1)); echo "PASS $1"; else F=$((F+1)); echo "FAIL $1"; fi; }
 for b in age age-keygen zstd sqlite3 git python3; do command -v $b >/dev/null || { echo "FAIL: $b is not installed (needed: age zstd sqlite3 git python3)"; exit 2; }; done   # sqlite3: the Owner's script
 
 sed -e "s#/srv/#$T/srv/#g" -e "s#/etc/cascade#$T/etc/cascade#g" -e "s#/var/lib/cascade-backup#$T/var/lib/cascade-backup#g" \
@@ -100,7 +100,7 @@ export CASCADE_BACKUP_MAX_FILE_MB=1 CASCADE_BACKUP_PART_MB=1
 sleep 1; "$T/cascade-backup" run > "$T/big.log" 2>&1; rc=$?
 check "an oversized newest archive no longer fails the run: it is sent in parts, named" "[ $rc = 0 ] && grep -q 'sent in parts (over 1 MB.*library/$BN' $T/big.log && grep -q 'pushed off-server' $T/big.log"
 check "the remote holds numbered parts and a manifest, and no whole file over the limit" \
-  "git -C $T/remote.git ls-tree -r --name-only main | grep -q 'library/$BN.part000' && git -C $T/remote.git ls-tree -r --name-only main | grep -q 'library/$BN.parts' && ! git -C $T/remote.git ls-tree -r --name-only main | grep -qx 'library/$BN'"
+  "git -C $T/remote.git ls-tree -r --name-only main | has 'library/$BN.part000' && git -C $T/remote.git ls-tree -r --name-only main | has 'library/$BN.parts' && ! git -C $T/remote.git ls-tree -r --name-only main | has -x 'library/$BN'"
 "$T/cascade-backup" drill > /dev/null 2>&1; rc=$?
 check "the drill rejoins the remote's parts and passes byte-identical" "[ $rc = 0 ] && offok 1 'byte-identical'"
 oc2; rc=$?
@@ -133,7 +133,7 @@ rm -f "$R/library/$BN"
 # An OLDER archive over the limit is also sent in parts now (it was left off), so the run succeeds and nothing is dropped.
 head -c 2200000 /dev/urandom > "$R/library/20000101T000000Z.tar.zst.age"; touch -d '2000-01-01' "$R/library/20000101T000000Z.tar.zst.age"
 sleep 1; CASCADE_BACKUP_OFFSITE_KEEP=100 CASCADE_BACKUP_MAX_FILE_MB=1 CASCADE_BACKUP_PART_MB=1 "$T/cascade-backup" run > "$T/old.log" 2>&1; rc=$?
-check "an older oversized archive is sent in parts too, and the push succeeds" "[ $rc = 0 ] && grep -q 'sent in parts.*library/20000101T000000Z' $T/old.log && git -C $T/remote.git ls-tree -r --name-only main | grep -q 'library/20000101T000000Z.tar.zst.age.parts'"
+check "an older oversized archive is sent in parts too, and the push succeeds" "[ $rc = 0 ] && grep -q 'sent in parts.*library/20000101T000000Z' $T/old.log && git -C $T/remote.git ls-tree -r --name-only main | has 'library/20000101T000000Z.tar.zst.age.parts'"
 rm -f "$R/library/20000101T000000Z.tar.zst.age"
 # A push the remote rejects: git's own error is logged and the run fails.
 cp "$T/etc/cascade/server.env" "$T/env.keep"; echo "CASCADE_BACKUP_REPO=$T/no-such-remote.git" > "$T/etc/cascade/server.env"
@@ -182,7 +182,7 @@ check "a write during the backup: the run succeeds" "[ $rc = 0 ]"
 check "a write during the backup: the archive is consistent and the drill passes" "[ $rc = 0 ] && python3 -I -c 'import json,sys;c=json.load(open(sys.argv[1]))[\"checks\"][\"research\"];sys.exit(0 if c[\"ok\"] else 1)' $J"
 f=$(ls -1t "$R"/research/*.age | head -1); X=$T/resx; mkdir -p "$X"
 age -d -i "$T/etc/cascade/secrets/backup-age-key" "$f" | zstd -dq | tar -C "$X" -xf -
-check "the recorded HEAD is the branch tip the bundle carries" "[ -s $X/refs ] && $GM rev-parse -q --verify \$(cat $X/HEAD)^{commit} >/dev/null && git bundle list-heads $X/records.bundle | grep -q \"^\$(cat $X/HEAD) refs/heads/research-memory\""
+check "the recorded HEAD is the branch tip the bundle carries" "[ -s $X/refs ] && $GM rev-parse -q --verify \$(cat $X/HEAD)^{commit} >/dev/null && git bundle list-heads $X/records.bundle | has \"^\$(cat $X/HEAD) refs/heads/research-memory\""
 # A ref the archive lists but the bundle lacks fails the drill (a bundle that is not the recorded state).
 python3 -I - "$T" "$X" <<'PY'
 import subprocess, sys
@@ -267,8 +267,8 @@ mkdir -p "$T/srv/cascade/state/usage" "$T/srv/cascade/state/jobs"; echo '{}' > "
 sleep 1; "$T/cascade-backup" run > "$T/ret.log" 2>&1
 f=$(ls -1t "$R"/retired/*.age | head -1); X=$T/retx; mkdir -p "$X"
 age -d -i "$T/etc/cascade/secrets/backup-age-key" "$f" | zstd -dq | tar -C "$X" -xf -
-check "the usage history and job logs are sealed with the gateway state" "f=\$(ls -1t $R/lab/*.age | head -1); age -d -i $T/etc/cascade/secrets/backup-age-key \$f | zstd -dq | tar -xOf - ./gateway-state.tar | tar -t | grep -q '^usage/u.jsonl$'"
-check "a retired workspace's unpublished commit and draft are sealed" "[ -s $X/ws-w3-20261201T000000Z.bundle ] && tar -tf $X/ws-w3-20261201T000000Z-changes.tar | grep -qx Draft.lean && [ \$(git --git-dir=$GD/w3.git bundle list-heads $X/ws-w3-20261201T000000Z.bundle | wc -l) -ge 1 ] && grep -q 'retired workspaces: 1 with unpublished commits, 1 with changed files' $T/ret.log"
+check "the usage history and job logs are sealed with the gateway state" "f=\$(ls -1t $R/lab/*.age | head -1); age -d -i $T/etc/cascade/secrets/backup-age-key \$f | zstd -dq | tar -xOf - ./gateway-state.tar | tar -t | has '^usage/u.jsonl$'"
+check "a retired workspace's unpublished commit and draft are sealed" "[ -s $X/ws-w3-20261201T000000Z.bundle ] && tar -tf $X/ws-w3-20261201T000000Z-changes.tar | has -x Draft.lean && [ \$(git --git-dir=$GD/w3.git bundle list-heads $X/ws-w3-20261201T000000Z.bundle | wc -l) -ge 1 ] && grep -q 'retired workspaces: 1 with unpublished commits, 1 with changed files' $T/ret.log"
 "$T/cascade-backup" drill > /dev/null 2>&1; rc=$?
 check "the drill reads the retired archive back" "[ $rc = 0 ] && python3 -I -c 'import json,sys;c=json.load(open(sys.argv[1]))[\"checks\"][\"retired\"];sys.exit(0 if c[\"ok\"] and \"1 bundles\" in c[\"detail\"] else 1)' $J"
 
@@ -278,7 +278,7 @@ head -c 3000000 /dev/urandom > "$W/.retired/w3-20261201T000000Z/repo/big.olean"
 sleep 1; "$T/cascade-backup" run > "$T/cap.log" 2>&1
 f=$(ls -1t "$R"/retired/*.age | head -1); X=$T/capx; mkdir -p "$X"
 age -d -i "$T/etc/cascade/secrets/backup-age-key" "$f" | zstd -dq | tar -C "$X" -xf -
-check "a retired file over the cap is listed with its size, not copied; the draft still is" "grep -qx '3000000 big.olean' $X/ws-w3-20261201T000000Z.uncopied && ! tar -tf $X/ws-w3-20261201T000000Z-changes.tar | grep -q big.olean && tar -tf $X/ws-w3-20261201T000000Z-changes.tar | grep -qx Draft.lean && grep -q '1 with files listed but not copied' $T/cap.log"
+check "a retired file over the cap is listed with its size, not copied; the draft still is" "grep -qx '3000000 big.olean' $X/ws-w3-20261201T000000Z.uncopied && ! tar -tf $X/ws-w3-20261201T000000Z-changes.tar | has big.olean && tar -tf $X/ws-w3-20261201T000000Z-changes.tar | has -x Draft.lean && grep -q '1 with files listed but not copied' $T/cap.log"
 sleep 1; CASCADE_BACKUP_RETIRED_FILE_MB=5 CASCADE_BACKUP_MAX_FILE_MB=1 "$T/cascade-backup" run > "$T/over.log" 2>&1; rc=$?
 check "a retired archive over the file limit is set aside, named, and the run fails" "[ $rc = 1 ] && ls $R/retired/*.over-limit >/dev/null 2>&1 && grep -q 'retired: archive over 1 MB set aside' $T/over.log && grep -q 'NOT consistent: retired(over 1 MB)' $T/over.log"
 rm -f "$R"/retired/*.over-limit "$W/.retired/w3-20261201T000000Z/repo/big.olean"; sleep 1; "$T/cascade-backup" run > /dev/null 2>&1
@@ -374,7 +374,7 @@ check "cards frozen since the newest archive, whose tag it lacks: the drill fail
 sleep 1; "$T/cascade-backup" run > /dev/null 2>&1; "$T/cascade-backup" drill > /dev/null 2>&1; rc=$?
 check "the backup after the freeze restores the frozen head under its tag" "[ $rc = 0 ] && cj research 1 'the frozen head under tag $ft'"
 f=$(ls -1t "$R"/research/*.age | head -1)
-check "the freeze itself is sealed with the memory" "age -d -i $T/etc/cascade/secrets/backup-age-key $f | zstd -dq | tar -xOf - ./state.tar | tar -t | grep -qx cards-frozen"
+check "the freeze itself is sealed with the memory" "age -d -i $T/etc/cascade/secrets/backup-age-key $f | zstd -dq | tar -xOf - ./state.tar | tar -t | has -x cards-frozen"
 $GM commit -q --allow-empty -m moved
 sleep 1; "$T/cascade-backup" run > /dev/null 2>&1; "$T/cascade-backup" drill > /dev/null 2>&1; rc=$?
 check "a frozen repository whose head moved fails the drill" "[ $rc = 1 ] && cj research 0 'does not restore as its HEAD'"
@@ -389,6 +389,6 @@ check "the same on a host that has never pushed" \
   "[ $rc != 0 ] && grep -q 'no archive of: historical' $T/gone2.log && [ \$(git -C $T/remote.git rev-parse main) = $was ]"
 sleep 1; CASCADE_BACKUP_DROP_KINDS="historical" "$T/cascade-backup" run > "$T/gone3.log" 2>&1
 check "control: named in CASCADE_BACKUP_DROP_KINDS, the kind is given up" \
-  "grep -q 'pushed off-server' $T/gone3.log && ! git -C $T/remote.git ls-tree --name-only main | grep -qx historical"
+  "grep -q 'pushed off-server' $T/gone3.log && ! git -C $T/remote.git ls-tree --name-only main | has -x historical"
 
 echo "== $P passed, $F failed"; [ -n "${KEEP_T:-}" ] || rm -rf "$T"; [ $F = 0 ]
