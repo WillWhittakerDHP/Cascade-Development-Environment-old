@@ -43,6 +43,42 @@ class Facts:
             out.setdefault(r["digests"]["closure"], []).append(n)
         return out
 
+    def trace(self, name, direction, transitive=False):
+        """What a written declaration names, or what names it, in the foundation and the corpus together, nearest first."""
+        def near(n):
+            if direction == "used_by":
+                u = self.users.get(n) or {"statement": (), "proof": ()}
+            else:
+                u = (self.rows.get(n) or {}).get("refs") or {"statement": (), "proof": ()}
+            return {x: [s for s in ("statement", "proof") if x in u[s]] for s in ("statement", "proof") for x in u[s]}
+        seen, level, far = {name}, [name], 0
+        out = []
+        while level and (transitive or not far):
+            far, after = far + 1, []
+            for n in level:
+                for x, places in sorted(near(n).items()):
+                    if x in seen:
+                        continue
+                    seen.add(x)
+                    after.append(x)
+                    r = self.rows.get(x) or {}
+                    out.append({"name": x, "in": places, **{k: r[k] for k in ("kind", "module", "tier") if r.get(k)},
+                                **({"distance": far, "through": n} if transitive else {})})
+            level = after
+        return out
+
+    def like(self, name, limit=5):
+        """Declarations a wrongly written full name may have meant: the same components with the root added or
+        dropped, else the longest matching ending."""
+        parts = [p for p in name.split(".") if p]
+        parts = parts[1:] if parts[:1] == ["Cascade"] else parts
+        for k in range(len(parts)):
+            end = ".".join(parts[k:])
+            hit = sorted(n for n in self.rows if n == end or n.endswith("." + end))
+            if hit:
+                return hit[:limit]
+        return []
+
     def stated_with(self, name):
         """Every written construction a statement unfolds through, nearest first."""
         seen, queue, out = {name}, list((self.rows.get(name) or {}).get("refs", {}).get("statement", ())), []

@@ -21,7 +21,7 @@ from mcp.server.transport_security import TransportSecuritySettings
 from mcp.types import TextContent, ToolAnnotations
 
 from . import atlas as AT, checks, core as C, inspect as I, lessons as LS, library as L, oauth as O, ops as OPS, release as RL, research as R
-from . import candidates as CA, cited as CI, consolidation as CO, edition as ED, expindex as EX, leads as LE, maintained as MT, orientation as OR, pointofuse as PU, migrate as MG, named as NP, questions as Q, sync as SY, reviews as RV, trials as TR, usage as U, words as W
+from . import candidates as CA, cited as CI, consolidation as CO, edition as ED, expindex as EX, facts as FA, leads as LE, maintained as MT, orientation as OR, pointofuse as PU, migrate as MG, named as NP, questions as Q, sync as SY, reviews as RV, trials as TR, usage as U, words as W
 
 RO = ToolAnnotations(read_only_hint=True, destructive_hint=False, open_world_hint=False)
 
@@ -1370,7 +1370,7 @@ async def inspect_definition(name: str, build: str | None = None, release: str |
         res = await I.inspect_definition(name, build, release)
     except C.NotFound:
         if view is None:
-            raise
+            raise await _unknown(name, build or release)
         res = {"name": name}
     if view:
         if rv := await RV.of(me(), [name]):
@@ -1480,6 +1480,27 @@ async def compare_unfolded(a: str, b: str, depth: int = 2, build: str | None = N
     return await I.poll_compare(me().name, a, b, depth, build, release, workspace, source, path)
 
 
+async def _unknown(name, named_build):
+    """The refusal of a name nothing has, with the names it may have meant."""
+    f, _ = (None, None) if named_build else await asyncio.to_thread(FA.load)
+    near = await asyncio.to_thread(f.like, name) if f else []
+    return C.NotFound(f"{name} is not a declaration of the active build" + (" or the current corpus" if f else "")
+                      + (". Did you mean: " + ", ".join(near) if near else ""))
+
+
+def _corpus_trace(name, direction, limit, transitive):
+    """The same question asked of the served corpus, or None when it does not hold the declaration."""
+    f, _ = FA.load()
+    if f is None or name not in f.rows or direction not in ("uses", "used_by"):
+        return None
+    limit = max(1, min(int(limit), 5000))
+    rows = f.trace(name, direction, transitive)
+    if direction == "used_by" and f.rows[name]["tier"] == "foundation":
+        rows = [r for r in rows if r.get("tier") != "foundation"]            # the release's own answer has the others
+    return {direction: rows[:limit], "count": len(rows), "truncated": len(rows) > limit, "from": ED.stamp(),
+            "note": "Written declarations only, in the foundation and the corpus; Mathlib is not listed."}
+
+
 @mcp.tool(annotations=RO)
 async def trace_dependencies(name: str, direction: str = "uses", build: str | None = None,
                              release: str | None = None, limit: int = 200, transitive: bool = False,
@@ -1496,9 +1517,21 @@ async def trace_dependencies(name: str, direction: str = "uses", build: str | No
     number of records citing it. experimental=true with "used_by" also searches the experimental index (commission
     Lean compiled against this build): `experimental.compiled` lists experimental declarations that refer to it,
     `experimental.textual` the files that name it with no compiled reference (anonymous examples, files that no
-    longer compile), to re-elaborate against a candidate. Use it before changing an inherited declaration."""
+    longer compile), to re-elaborate against a candidate. Use it before changing an inherited declaration.
+    A research declaration is traced in the current corpus and the foundation together (`answered_from`: "corpus").
+    For an adopted one the release cannot say who uses it in the corpus, so without build or release "used_by" adds
+    `corpus`: its research users, with how many there are."""
     C.require(me(), "inspect")
-    res = await I.trace_dependencies(name, direction, build, release, limit, transitive, method)
+    corpus = None if build or release else await asyncio.to_thread(_corpus_trace, name, direction, limit, transitive)
+    try:
+        res = await I.trace_dependencies(name, direction, build, release, limit, transitive, method)
+    except C.NotFound:
+        if corpus is None:
+            raise await _unknown(name, build or release)
+        res = {"name": name, "direction": direction, "transitive": bool(transitive), "answered_from": "corpus", **corpus}
+    else:
+        if corpus and direction == "used_by" and isinstance(res, dict):
+            res["corpus"] = corpus
     if not isinstance(res, dict):
         return res
     if experimental and direction == "used_by":

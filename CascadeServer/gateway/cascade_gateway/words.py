@@ -14,6 +14,7 @@ from array import array
 from . import core as C, edition as ED, facts as F
 
 WEIGHTS = {"name": 3.0, "doc": 2.0, "constants": 1.0, "area": 1.0}
+ASIDE = {"Controls", "History", "Inherited", "Pinned", "Tooling", "bridges"}      # kept, not maintained: ranked behind
 K, B = 1.2, 0.5
 WORD = re.compile(r"[A-Z]+(?![a-z])|[A-Z]?[a-z]+|\d+|[^\W\d_a-zA-Z]+")
 STOP = set("a an and any are as at be been but by can could did do does every for from had has have how i if in into is it its "
@@ -39,7 +40,7 @@ def words(text):
 
 class Index:
     def __init__(self, facts):
-        self.names, self.lengths, post, last = [], array("f"), {}, {}
+        self.names, self.aside, self.lengths, post, last = [], [], array("f"), {}, {}
         for n, r in facts.rows.items():
             if r["kind"] == "opaque" or n.startswith("_private."):
                 continue
@@ -52,6 +53,7 @@ class Index:
                 for w in ws:
                     count[w] = count.get(w, 0.0) + WEIGHTS[field]
             i = len(self.names)
+            self.aside.append(any(p in ASIDE for p in (r["module"] or "").split(".")[:2]))
             self.names.append(n)
             self.lengths.append(sum(count.values()))
             for w, c in count.items():
@@ -71,6 +73,9 @@ class Index:
                 e = got.setdefault(i, [0.0, []])
                 e[0] += idf * c * (K + 1) / (c + K * (1 - B + B * self.lengths[i] / self.mean))
                 e[1].append(w)
+        for i, e in got.items():
+            if self.aside[i]:
+                e[0] /= 3
         out = sorted((-e[0] * len(e[1]) / len(want), self.names[i], e[1]) for i, e in got.items())
         return [(-s, n, ws) for s, n, ws in out], [w for s, w in want.items() if s not in self.post], list(want.values())
 

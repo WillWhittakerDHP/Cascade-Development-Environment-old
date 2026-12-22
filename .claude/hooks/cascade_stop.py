@@ -786,7 +786,8 @@ def first_prompt(inp):
 # a call naming none would reach production (CE-23). Tools without a commission parameter are not listed.
 C_SCOPED = re.compile(r"__(?:research_(?!schema$|status$)\w+|sweep_\w+|bank_(?!status$)\w+|workspace_(?:create|publish|retire|sync)"
                       r"|file_(?:write|edit)|commission_(?:open|status|stop)|participant_issue|return_(?:file|mark)"
-                      r"|release_workspace_create)$")
+                      r"|release_workspace_create|landscape|development|opening_leads|residual_questions|existing|migrate"
+                      r"|search_theorems|search_history|inspect_definition|trace_dependencies|first_reading|review_declaration)$")
 
 
 CHAINS = STATE / "c-chains"
@@ -797,7 +798,8 @@ WALK_SECS = 6.0
 # probe is edited under the successor's own commission: the guard looks only at the commission named, not at whose
 # workspace it is.
 PRED_OK = re.compile(r"__(?:commission_status|return_mark|research_(?:on|search|get|history|between|partners|grounds"
-                     r"|changes|log|view|validate|reuse))$")
+                     r"|changes|log|view|validate|reuse)|landscape|development|existing|search_theorems|search_history"
+                     r"|inspect_definition|trace_dependencies)$")
 
 
 def c_chain(cid):
