@@ -52,21 +52,15 @@ theorem mem_proj (A : L → Prop) [DecidablePred A] {a : L} {w : List L} :
 
 /-! ## New: shared projections, realization, cuts -/
 
-theorem proj_congr (P Q : L → Prop) [DecidablePred P] [DecidablePred Q] (h : ∀ a, P a ↔ Q a)
-    (w : List L) : proj P w = proj Q w := by
-  unfold proj
-  exact List.filter_congr (fun a _ => by simp [h a])
+theorem proj_congr (P Q : L → Prop) [DecidablePred P] [DecidablePred Q] {w : List L}
+    (h : ∀ a ∈ w, P a ↔ Q a) : proj P w = proj Q w :=
+  List.filter_congr fun a ha => by simp [h a ha]
 
-theorem proj_proj_of_imp (P Q : L → Prop) [DecidablePred P] [DecidablePred Q]
-    (hPQ : ∀ a, P a → Q a) (w : List L) : proj P (proj Q w) = proj P w := by
-  induction w with
-  | nil => rfl
-  | cons a w ih =>
-    by_cases hP : P a
-    · rw [proj_cons_pos Q (hPQ a hP), proj_cons_pos P hP, proj_cons_pos P hP, ih]
-    · by_cases hQ : Q a
-      · rw [proj_cons_pos Q hQ, proj_cons_neg P hP, proj_cons_neg P hP, ih]
-      · rw [proj_cons_neg Q hQ, proj_cons_neg P hP, ih]
+theorem proj_proj_of_imp (P Q : L → Prop) [DecidablePred P] [DecidablePred Q] {w : List L}
+    (hPQ : ∀ a ∈ w, P a → Q a) : proj P (proj Q w) = proj P w := by
+  unfold proj
+  rw [List.filter_filter]
+  exact List.filter_congr fun a ha => by simpa using hPQ a ha
 
 section
 variable (A B : L → Prop) [DecidablePred A] [DecidablePred B]
@@ -93,7 +87,7 @@ theorem shared_eq_proj_right {x : List L} (hx : ∀ a ∈ x, A a) : proj (fun a 
 
 /-- For a word over `B`, the shared projection is the projection to `A`. -/
 theorem shared_eq_proj_left {x : List L} (hx : ∀ b ∈ x, B b) : proj (fun a => A a ∧ B a) x = proj A x := by
-  have e : proj (fun a => A a ∧ B a) x = proj (fun a => B a ∧ A a) x := proj_congr _ _ (fun a => and_comm) x
+  have e : proj (fun a => A a ∧ B a) x = proj (fun a => B a ∧ A a) x := proj_congr _ _ (fun _ _ => and_comm)
   rw [e, ← proj_proj_eq_shared B A, proj_of_all B hx]
 
 theorem shared_proj_left (x : List L) : proj (fun a => A a ∧ B a) (proj A x) = proj (fun a => A a ∧ B a) x := by
@@ -125,8 +119,8 @@ theorem exists_realizes {u v : List L} (hu : ∀ a ∈ u, A a) (hv : ∀ b ∈ v
   refine ⟨proj (fun a => A a ∨ B a) w, ?_, ?_, ?_⟩
   · intro a ha
     exact ((mem_proj _).1 ha).2
-  · rw [proj_proj_of_imp A _ (fun a h => Or.inl h), h1]
-  · rw [proj_proj_of_imp B _ (fun a h => Or.inr h), h2]
+  · rw [proj_proj_of_imp A _ (fun _ _ h => Or.inl h), h1]
+  · rw [proj_proj_of_imp B _ (fun _ _ h => Or.inr h), h2]
 
 end
 

@@ -1,42 +1,44 @@
 import Mathlib
-import CascadeMemory.Form.Glue.Windows.JoinDependency
-import CascadeMemory.Histories.JointReturns.SharedOccurrences
-import CascadeMemory.Inquiry.Wanted
+import CascadeMemory.Histories.JointReturns.OrderedCuts
 
 /-!
 # A common history for several records
 
 Finitely many observers `i`, each recording in order every occurrence of the kinds in `A i` and nothing
-else.  `exists_merge_iff` settles two records.  For any finite number, `common_iff` adds to pairwise
-agreement that the orders of the records, taken together, have no cycle.  `locally_common_suffices_iff`
-says for which alphabets a common history for every `k` of the records gives one for all of them, and
-`pairwise_suffices_iff` is the case of two.  `Examples.ThreeRecords` agree in pairs and have no common
-history.  `Examples.FourRecords` are watched so that agreement in pairs suffices, and yet sets of possible
-records that agree in pairs need not combine; `possibleRecordsCombine` asks when they do.
+else.  `exists_merge_iff` settles two records.  For any number, `hasCommonHistory_iff`: a common history
+exists exactly when observers of a kind recorded it equally often, finitely many kinds occur, and the orders
+of the records, taken together, have no cycle.
+
+**When is agreement in small groups enough?**  Join two kinds when some observer watches both
+(`Together`).  Agreement in pairs always gives a common history exactly when this graph has no induced cycle
+of length at least 4 and every triangle is watched by one observer (`pairwise_suffices_iff`).  For groups of
+`k ≥ 3` it is exactly that no induced cycle is longer than `k` (`locally_common_suffices_iff`).  The proofs
+treat triangles and longer cycles together, as `Circuit`s.
+
+`Examples.ThreeRecords` agree in pairs and have no common history.  The history need not be unique.
+`PossibleRecords` takes up sets of possible records.
 -/
 
 set_option autoImplicit false
 
 namespace Cascade.Histories.JointReturns.CommonHistory
 
-variable {L ι : Type}
+open OrderedCuts (mem_proj proj_congr proj_proj_of_imp)
 
-/-- Each record contains only kinds its observer watches.  With `Common`, the convention is that an
+variable {L : Type} {ι : Type*}
+
+/-- Each record contains only kinds its observer watches.  With `HasCommonHistory`, the convention is that an
 observer misses no occurrence of a kind it watches: what is absent from `u i` did not happen. -/
-def Over (A : ι → L → Prop) (u : ι → List L) : Prop := ∀ i, ∀ x ∈ u i, A i x
+def RecordsWithin (A : ι → L → Prop) (u : ι → List L) : Prop := ∀ i, ∀ x ∈ u i, A i x
 
 /-- One history from which every observer in `S` would have made its record. -/
-def Common (A : ι → L → Prop) [∀ i, DecidablePred (A i)] (u : ι → List L) (S : Set ι) : Prop :=
+def HasCommonHistory (A : ι → L → Prop) [∀ i, DecidablePred (A i)] (u : ι → List L) (S : Set ι) :
+    Prop :=
   ∃ w : List L, ∀ i ∈ S, proj (A i) w = u i
 
 /-- Each two records agree, in order, on the kinds both observers watch. -/
 def PairwiseAgree (A : ι → L → Prop) [∀ i, DecidablePred (A i)] (u : ι → List L) : Prop :=
   ∀ i j, proj (A j) (u i) = proj (A i) (u j)
-
-/-- `R i` holds the records observer `i` may have made.  Each of them agrees, on what both watch, with some
-record any other observer may have made. -/
-def PossiblePairwise (A : ι → L → Prop) [∀ i, DecidablePred (A i)] (R : ι → Set (List L)) : Prop :=
-  ∀ i j, ∀ u ∈ R i, ∃ v ∈ R j, proj (A j) u = proj (A i) v
 
 /-- The occurrence `(x, n)` is the `n`-th `x`, counted from `0`.  Both occur in `w`, `p` before `q`: some
 beginning of `w` contains `p` and not yet `q`. -/
@@ -46,8 +48,15 @@ def Before [DecidableEq L] (w : List L) (p q : L × ℕ) : Prop :=
 /-- Some record has `p` before `q`. -/
 def Precedes [DecidableEq L] (u : ι → List L) (p q : L × ℕ) : Prop := ∃ i, Before (u i) p q
 
+/-- Two kinds are joined when one observer watches both. -/
+def Together (A : ι → L → Prop) : SimpleGraph L where
+  Adj x y := x ≠ y ∧ ∃ i, A i x ∧ A i y
+  symm := ⟨fun _ _ ⟨h, i, a, b⟩ => ⟨h.symm, i, b, a⟩⟩
+  loopless := ⟨fun _ h => h.1 rfl⟩
+
 /-- A circle of `n` kinds: each neighbouring pair is watched by a common observer, and nobody watches
-more of the circle than one neighbouring pair. -/
+more of the circle than one neighbouring pair.  It is a triangle nobody watches whole, or an induced cycle
+of length at least 4 (`circuit_three_iff`, `circuit_iff_induced_cycle`). -/
 structure Circuit (A : ι → L → Prop) (n : ℕ) (c : ZMod n → L) : Prop where
   injective : Function.Injective c
   linked : ∀ t, ∃ i, A i (c t) ∧ A i (c (t + 1))
@@ -105,10 +114,12 @@ theorem before_or_before (hp : p.2 < w.count p.1) (hq : q.2 < w.count q.1) (hne 
         exact hne (Prod.ext rfl (by dsimp only; omega))
       all_goals omega
 
+theorem count_proj {P : L → Prop} [DecidablePred P] {x : L} (s : List L) (hx : P x) :
+    (proj P s).count x = s.count x := List.count_filter (by simpa using hx)
+
 theorem before_proj {P : L → Prop} [DecidablePred P] (hp : P p.1) (hq : P q.1) :
     Before (proj P w) p q ↔ Before w p q := by
-  have hc : ∀ {x} (s : List L), P x → (proj P s).count x = s.count x := fun s hx =>
-    List.count_filter (by simpa using hx)
+  have hc : ∀ {x} (s : List L), P x → (proj P s).count x = s.count x := count_proj
   constructor
   · rintro ⟨s, ⟨t, ht⟩, h1, h2, h3⟩
     obtain ⟨s', t', rfl, rfl, -⟩ := List.filter_eq_append_iff.1 ht.symm
@@ -122,30 +133,51 @@ theorem Before.cons (x : L) (h : Before w p q) :
   obtain ⟨s, hs, h1, h2, h3⟩ := h
   refine ⟨x :: s, (List.prefix_cons_inj x).2 hs, ?_, ?_, ?_⟩ <;> simp only [List.count_cons] <;> omega
 
+/-- Two words with the same occurrences, no two of them in opposite orders, are equal after a common
+beginning. -/
+theorem eq_of_count_of_before : ∀ {l m : List L} (s : List L),
+    (∀ x, (s ++ l).count x = (s ++ m).count x) →
+    (∀ p q, Before (s ++ l) p q → ¬ Before (s ++ m) q p) → l = m
+  | [], [], _, _, _ => rfl
+  | [], b :: m, s, h, _ => by have := h b; simp at this
+  | a :: l, [], s, h, _ => by have := h a; simp at this
+  | a :: l, b :: m, s, h, h' => by
+    by_cases e : a = b
+    · subst e
+      rw [eq_of_count_of_before (l := l) (m := m) (s ++ [a]) (by simpa using h) (by simpa using h')]
+    · exfalso
+      refine h' (a, s.count a) (b, s.count b) ⟨s ++ [a], ⟨l, by simp⟩, by simp, ?_, ?_⟩
+        ⟨s ++ [b], ⟨m, by simp⟩, by simp, ?_, ?_⟩
+      · simp [List.count_append, e]
+      · rw [h]; simp
+      · simp [List.count_append, Ne.symm e]
+      · rw [← h]; simp
+
 end Before
 
 variable {A : ι → L → Prop} [∀ i, DecidablePred (A i)] {u : ι → List L}
 
-theorem Common.mono {S T : Set ι} (h : S ⊆ T) : Common A u T → Common A u S :=
+theorem HasCommonHistory.mono {S T : Set ι} (h : S ⊆ T) :
+    HasCommonHistory A u T → HasCommonHistory A u S :=
   fun ⟨w, hw⟩ => ⟨w, fun i hi => hw i (h hi)⟩
 
-theorem common_pair_iff (hu : Over A u) (i j : ι) :
-    Common A u {i, j} ↔ proj (A j) (u i) = proj (A i) (u j) := by
+theorem hasCommonHistory_pair_iff (hu : RecordsWithin A u) (i j : ι) :
+    HasCommonHistory A u {i, j} ↔ proj (A j) (u i) = proj (A i) (u j) := by
   rw [← exists_merge_iff (A i) (A j) (u i) (u j) (hu i) (hu j)]
-  simp [Common]
+  simp [HasCommonHistory]
 
 section
 variable [DecidableEq L]
 
-theorem before_iff_of_agree (hu : Over A u) (ha : PairwiseAgree A u) {i j : ι} {p q : L × ℕ}
+theorem before_iff_of_agree (hu : RecordsWithin A u) (ha : PairwiseAgree A u) {i j : ι} {p q : L × ℕ}
     (h : Before (u i) p q) (hp : A j p.1) (hq : A j q.1) : Before (u j) p q := by
   have hpi := hu i _ (mem_of_lt_count h.left)
   have hqi := hu i _ (mem_of_lt_count h.right)
   rw [← before_proj hpi hqi, ← ha i j, before_proj hp hq]
   exact h
 
-theorem Common.not_transGen (hu : Over A u) {S : Set ι} (h : Common A u S) (p : L × ℕ) :
-    ¬ Relation.TransGen (fun p q => ∃ i ∈ S, Before (u i) p q) p p := by
+theorem HasCommonHistory.not_transGen (hu : RecordsWithin A u) {S : Set ι} (h : HasCommonHistory A u S)
+    (p : L × ℕ) : ¬ Relation.TransGen (fun p q => ∃ i ∈ S, Before (u i) p q) p p := by
   obtain ⟨w, hw⟩ := h
   refine fun hc => not_transGen_before (w := w) (Relation.TransGen.mono ?_ _ _ hc)
   rintro p q ⟨i, hi, h⟩
@@ -185,60 +217,117 @@ private theorem exists_next [Finite ι] (ha : PairwiseAgree A u)
     · simp [hzx]
     · exact List.count_pos_iff.2 hmem
 
-theorem common_iff [Finite ι] (hu : Over A u) :
-    Common A u Set.univ ↔ PairwiseAgree A u ∧ ∀ p, ¬ Relation.TransGen (Precedes u) p p := by
+/-- The criterion for finitely many observers whose records agree in pairs. -/
+private theorem exists_of_finite [Finite ι] (hu : RecordsWithin A u) (ha : PairwiseAgree A u)
+    (hc : ∀ p, ¬ Relation.TransGen (Precedes u) p p) : HasCommonHistory A u Set.univ := by
+  have := Fintype.ofFinite ι
+  induction hN : ∑ i, (u i).length using Nat.strong_induction_on generalizing u with
+  | _ N ih =>
+    by_cases hne : ∃ i, u i ≠ []
+    swap
+    · push Not at hne
+      exact ⟨[], fun i _ => (hne i).symm⟩
+    obtain ⟨x, ⟨i₀, t₀, h₀⟩, hx⟩ := exists_next ha hc hne
+    have hA₀ : A i₀ x := hu i₀ x (by simp [h₀])
+    let v : ι → List L := fun i => if A i x then (u i).tail else u i
+    have hv : ∀ i, A i x → u i = x :: v i := fun i hi => by
+      obtain ⟨t, ht⟩ := hx i hi
+      simp [v, hi, ht]
+    have hv' : ∀ i, ¬ A i x → u i = v i := fun i hi => by simp [v, hi]
+    have hvu : RecordsWithin A v := fun i y hy => hu i y (by
+      by_cases hi : A i x
+      · rw [hv i hi]; exact List.mem_cons_of_mem _ hy
+      · rwa [hv' i hi])
+    obtain ⟨w, hw⟩ := ih (∑ i, (v i).length) (by
+        rw [← hN]
+        refine Finset.sum_lt_sum (fun i _ => ?_) ⟨i₀, Finset.mem_univ _, ?_⟩
+        · by_cases hi : A i x
+          · rw [hv i hi]; simp
+          · rw [hv' i hi]
+        · rw [hv i₀ hA₀]; simp) hvu (fun i j => by
+        have h := ha i j
+        by_cases hi : A i x <;> by_cases hj : A j x
+        · rw [hv i hi, hv j hj, proj_cons_pos _ hj, proj_cons_pos _ hi] at h
+          exact (List.cons.inj h).2
+        · rwa [hv i hi, hv' j hj, proj_cons_neg _ hj] at h
+        · rwa [hv' i hi, hv j hj, proj_cons_neg _ hi] at h
+        · rwa [hv' i hi, hv' j hj] at h) (fun p hp => by
+        refine hc (p.1, p.2 + if x == p.1 then 1 else 0) ?_
+        refine Relation.TransGen.lift
+          (fun p : L × ℕ => (p.1, p.2 + if x == p.1 then 1 else 0)) ?_ _ _ hp
+        rintro p q ⟨i, h⟩
+        refine ⟨i, ?_⟩
+        by_cases hi : A i x
+        · rw [hv i hi]; exact h.cons x
+        · have hp' : x ≠ p.1 := fun e => hi (e ▸ hvu i _ (mem_of_lt_count h.left))
+          have hq' : x ≠ q.1 := fun e => hi (e ▸ hvu i _ (mem_of_lt_count h.right))
+          rw [hv' i hi]
+          simpa [hp', hq'] using h) rfl
+    refine ⟨x :: w, fun i _ => ?_⟩
+    by_cases hi : A i x
+    · rw [proj_cons_pos _ hi, hw i trivial, ← hv i hi]
+    · rw [proj_cons_neg _ hi, hw i trivial, ← hv' i hi]
+
+private theorem agree_of_count (hu : RecordsWithin A u)
+    (hn : ∀ i j x, A i x → A j x → (u i).count x = (u j).count x)
+    (hc : ∀ p, ¬ Relation.TransGen (Precedes u) p p) : PairwiseAgree A u := by
+  have hzero : ∀ i j x, ¬ (A i x ∧ A j x) → (proj (A j) (u i)).count x = 0 := fun i j x h =>
+    List.count_eq_zero.2 fun hx => h ⟨hu i x ((mem_proj _).1 hx).1, ((mem_proj _).1 hx).2⟩
+  refine fun i j => eq_of_count_of_before [] (fun x => ?_) (fun p q h1 h2 => ?_)
+  · by_cases h : A i x ∧ A j x
+    · simpa [count_proj _ h.1, count_proj _ h.2] using hn i j x h.1 h.2
+    · simpa [hzero i j x h] using (hzero j i x fun h' => h h'.symm).symm
+  · simp only [List.nil_append] at h1 h2
+    have m1 := (mem_proj _).1 (mem_of_lt_count h1.left)
+    have m2 := (mem_proj _).1 (mem_of_lt_count h1.right)
+    rw [before_proj m1.2 m2.2] at h1
+    rw [before_proj (hu i _ m2.1) (hu i _ m1.1)] at h2
+    exact hc p ((Relation.TransGen.single ⟨i, h1⟩).tail ⟨j, h2⟩)
+
+/-- **When records have a common history.**  Each contains only kinds its observer watches, finitely many
+kinds occur, observers of a kind recorded it equally often, and the orders of the records, taken together,
+have no cycle.  There may be infinitely many observers. -/
+theorem hasCommonHistory_iff : HasCommonHistory A u Set.univ ↔
+    RecordsWithin A u ∧ {x | ∃ i, x ∈ u i}.Finite ∧
+    (∀ i j x, A i x → A j x → (u i).count x = (u j).count x) ∧
+    ∀ p, ¬ Relation.TransGen (Precedes u) p p := by
+  classical
   constructor
   · intro h
-    refine ⟨fun i j => (common_pair_iff hu i j).1 (h.mono (Set.subset_univ _)), fun p hp => ?_⟩
-    exact h.not_transGen hu p (Relation.TransGen.mono (fun _ _ ⟨i, hi⟩ => ⟨i, trivial, hi⟩) _ _ hp)
-  · rintro ⟨ha, hc⟩
-    have := Fintype.ofFinite ι
-    induction hN : ∑ i, (u i).length using Nat.strong_induction_on generalizing u with
-    | _ N ih =>
-      by_cases hne : ∃ i, u i ≠ []
-      swap
-      · push Not at hne
-        exact ⟨[], fun i _ => (hne i).symm⟩
-      obtain ⟨x, ⟨i₀, t₀, h₀⟩, hx⟩ := exists_next ha hc hne
-      have hA₀ : A i₀ x := hu i₀ x (by simp [h₀])
-      let v : ι → List L := fun i => if A i x then (u i).tail else u i
-      have hv : ∀ i, A i x → u i = x :: v i := fun i hi => by
-        obtain ⟨t, ht⟩ := hx i hi
-        simp [v, hi, ht]
-      have hv' : ∀ i, ¬ A i x → u i = v i := fun i hi => by simp [v, hi]
-      have hvu : Over A v := fun i y hy => hu i y (by
-        by_cases hi : A i x
-        · rw [hv i hi]; exact List.mem_cons_of_mem _ hy
-        · rwa [hv' i hi])
-      obtain ⟨w, hw⟩ := ih (∑ i, (v i).length) (by
-          rw [← hN]
-          refine Finset.sum_lt_sum (fun i _ => ?_) ⟨i₀, Finset.mem_univ _, ?_⟩
-          · by_cases hi : A i x
-            · rw [hv i hi]; simp
-            · rw [hv' i hi]
-          · rw [hv i₀ hA₀]; simp) hvu (fun i j => by
-          have h := ha i j
-          by_cases hi : A i x <;> by_cases hj : A j x
-          · rw [hv i hi, hv j hj, proj_cons_pos _ hj, proj_cons_pos _ hi] at h
-            exact (List.cons.inj h).2
-          · rwa [hv i hi, hv' j hj, proj_cons_neg _ hj] at h
-          · rwa [hv' i hi, hv j hj, proj_cons_neg _ hi] at h
-          · rwa [hv' i hi, hv' j hj] at h) (fun p hp => by
-          refine hc (p.1, p.2 + if x == p.1 then 1 else 0) ?_
-          refine Relation.TransGen.lift
-            (fun p : L × ℕ => (p.1, p.2 + if x == p.1 then 1 else 0)) ?_ _ _ hp
-          rintro p q ⟨i, h⟩
-          refine ⟨i, ?_⟩
-          by_cases hi : A i x
-          · rw [hv i hi]; exact h.cons x
-          · have hp' : x ≠ p.1 := fun e => hi (e ▸ hvu i _ (mem_of_lt_count h.left))
-            have hq' : x ≠ q.1 := fun e => hi (e ▸ hvu i _ (mem_of_lt_count h.right))
-            rw [hv' i hi]
-            simpa [hp', hq'] using h) rfl
-      refine ⟨x :: w, fun i _ => ?_⟩
-      by_cases hi : A i x
-      · rw [proj_cons_pos _ hi, hw i trivial, ← hv i hi]
-      · rw [proj_cons_neg _ hi, hw i trivial, ← hv' i hi]
+    have hu : RecordsWithin A u := fun i x hx => by
+      obtain ⟨w, hw⟩ := h
+      rw [← hw i trivial] at hx
+      exact ((mem_proj _).1 hx).2
+    refine ⟨hu, ?_, fun i j x hi hj => ?_, fun p hp => h.not_transGen hu p
+      (Relation.TransGen.mono (fun _ _ ⟨i, hi⟩ => ⟨i, trivial, hi⟩) _ _ hp)⟩ <;> obtain ⟨w, hw⟩ := h
+    · refine (List.finite_toSet w).subset ?_
+      rintro x ⟨i, hx⟩
+      rw [← hw i trivial] at hx
+      exact ((mem_proj _).1 hx).1
+    · rw [← hw i trivial, ← hw j trivial, count_proj _ hi, count_proj _ hj]
+  · rintro ⟨hu, hf, hn, hc⟩
+    have ha := agree_of_count hu hn hc
+    -- observers who watch the same kinds among those that occur have the same record: keep one of each
+    let seen : Set L := {x | ∃ i, x ∈ u i}
+    let g : ι → Set L := fun i => {x | x ∈ seen ∧ A i x}
+    have : Finite (Set.range g) := hf.finite_subsets.subset (by
+      rintro _ ⟨i, rfl⟩; exact fun x hx => hx.1)
+    choose r hr using fun s : Set.range g => s.2
+    obtain ⟨w, hw⟩ := exists_of_finite (A := fun s => A (r s)) (u := fun s => u (r s))
+      (fun s => hu (r s)) (fun s t => ha _ _)
+      fun p hp => hc p (Relation.TransGen.mono (fun _ _ ⟨i, hi⟩ => ⟨r i, hi⟩) _ _ hp)
+    refine ⟨proj (· ∈ seen) w, fun i _ => ?_⟩
+    let s : Set.range g := ⟨g i, i, rfl⟩
+    have hs : ∀ x ∈ seen, (A i x ↔ A (r s) x) := fun x hx => by
+      have := congrArg (x ∈ ·) (hr s)
+      simp only [g, s, Set.mem_ofPred_eq, hx, true_and, eq_iff_iff] at this
+      exact this.symm
+    rw [proj_congr (A i) (A (r s)) fun x hx => hs x ((mem_proj _).1 hx).2, proj_proj, hw s trivial,
+      proj_of_all _ fun x hx => ⟨_, hx⟩]
+    calc u (r s) = proj (A i) (u (r s)) :=
+          (proj_of_all _ fun x hx => (hs x ⟨_, hx⟩).2 (hu _ x hx)).symm
+      _ = proj (A (r s)) (u i) := ha _ _
+      _ = u i := proj_of_all _ fun x hx => (hs x ⟨_, hx⟩).1 (hu _ x hx)
 
 end
 
@@ -356,12 +445,12 @@ private theorem Circuit.at_end {n : ℕ} (hn : 3 ≤ n) {t e : ZMod n}
 
 /-- Records on a circuit, each putting its pair in the order of the circle. -/
 private theorem Circuit.counterexample [DecidableEq L] {n k : ℕ} {c : ZMod n → L} (h : Circuit A n c)
-    (hn : 3 ≤ n) (hk : k < n) : ∃ u : ι → List L, Over A u ∧
-      (∀ S : Finset ι, S.card ≤ k → Common A u S) ∧ ¬ Common A u Set.univ := by
+    (hn : 3 ≤ n) (hk : k < n) : ∃ u : ι → List L, RecordsWithin A u ∧
+      (∀ S : Finset ι, S.card ≤ k → HasCommonHistory A u S) ∧ ¬ HasCommonHistory A u Set.univ := by
   have : NeZero n := ⟨by omega⟩
   choose e he using h.narrow
   let u : ι → List L := fun i => proj (A i) ([e i, e i + 1].map c)
-  have hu : Over A u := fun i x hx => by simpa using (List.mem_filter.1 hx).2
+  have hu : RecordsWithin A u := fun i x hx => by simpa using (List.mem_filter.1 hx).2
   have hend : ∀ i t, A i (c t) → A i (c (t + 1)) → t = e i := fun i t h1 h2 =>
     Circuit.at_end hn (he i _ h1) (he i _ h2)
   refine ⟨u, hu, fun S hS => ?_, fun hw => ?_⟩
@@ -429,8 +518,10 @@ private theorem Circuit.counterexample [DecidableEq L] {n k : ℕ} {c : ZMod n �
     have hui : u i = [c (e i), c (e i + 1)] := by simp [u, proj, h1, h2]
     exact ⟨i, trivial, [c (e i)], by simp [hui], by simp, by simp [hne], by simp [hui]⟩
 
-theorem locally_common_suffices_iff [Finite ι] {k : ℕ} (hk : 2 ≤ k) :
-    (∀ u, Over A u → (∀ S : Finset ι, S.card ≤ k → Common A u S) → Common A u Set.univ) ↔
+/-- The criterion in terms of circuits; it includes groups of two. -/
+theorem locally_common_suffices_iff_circuit [Finite ι] {k : ℕ} (hk : 2 ≤ k) :
+    (∀ u, RecordsWithin A u → (∀ S : Finset ι, S.card ≤ k → HasCommonHistory A u S) →
+      HasCommonHistory A u Set.univ) ↔
       ∀ n > k, ¬ ∃ c, Circuit A n c := by
   classical
   constructor
@@ -438,13 +529,13 @@ theorem locally_common_suffices_iff [Finite ι] {k : ℕ} (hk : 2 ≤ k) :
     obtain ⟨u, hu, h1, h2⟩ := hc.counterexample (by omega) hn
     exact h2 (h u hu h1)
   · intro hno u hu hloc
-    have ha : PairwiseAgree A u := fun i j => (common_pair_iff hu i j).1 <| by
+    have ha : PairwiseAgree A u := fun i j => (hasCommonHistory_pair_iff hu i j).1 <| by
       simpa using hloc {i, j} (Finset.card_le_two.trans hk)
     by_contra hcom
     obtain ⟨p, hp⟩ : ∃ p, Relation.TransGen (Precedes u) p p := by
       by_contra hcon
       push Not at hcon
-      exact hcom ((common_iff hu).2 ⟨ha, hcon⟩)
+      exact hcom (exists_of_finite hu ha hcon)
     obtain ⟨n, hn, f, hf, hshort⟩ := exists_shortest_cycle hp
     have : NeZero n := ⟨hn.ne'⟩
     choose o ho using hf
@@ -457,11 +548,7 @@ theorem locally_common_suffices_iff [Finite ι] {k : ℕ} (hk : 2 ≤ k) :
       refine (hloc _ hS).not_transGen hu (f 0) (transGen_of_cycle hn fun t => ?_)
       exact ⟨o t, by simp, ho t⟩
     have hcount : ∀ i t, A i (f t).1 → (f t).2 < (u i).count (f t).1 := fun i t hi => by
-      have h1 : (proj (A i) (u (o t))).count (f t).1 = (u (o t)).count (f t).1 :=
-        List.count_filter (by simpa using hi)
-      have h2 : (proj (A (o t)) (u i)).count (f t).1 = (u i).count (f t).1 :=
-        List.count_filter (by simpa using hA t)
-      rw [← h2, ← ha, h1]
+      rw [← count_proj _ (hA t), ← ha, count_proj _ hi]
       exact (ho t).left
     have hfar : ∀ i s (j : ℕ), 2 ≤ j → j + 2 ≤ n → A i (f s).1 → ¬ A i (f (s + j)).1 := by
       intro i s j h2 hj h h'
@@ -507,13 +594,14 @@ theorem locally_common_suffices_iff [Finite ι] {k : ℕ} (hk : 2 ≤ k) :
           · exact absurd ht (hfar i s j h2 hj hs)
       · exact ⟨0, fun t ht => absurd ⟨t, ht⟩ hs⟩
 
-theorem pairwise_suffices_iff [Finite ι] :
-    (∀ u, Over A u → PairwiseAgree A u → Common A u Set.univ) ↔
+theorem pairwise_suffices_iff_circuit [Finite ι] :
+    (∀ u, RecordsWithin A u → PairwiseAgree A u → HasCommonHistory A u Set.univ) ↔
       ∀ n ≥ 3, ¬ ∃ c, Circuit A n c := by
   classical
-  refine Iff.trans ?_ (locally_common_suffices_iff (A := A) le_rfl)
+  refine Iff.trans ?_ (locally_common_suffices_iff_circuit (A := A) le_rfl)
   refine forall_congr' fun u => forall_congr' fun hu => imp_congr_left ⟨fun ha S hS => ?_, fun h i j => ?_⟩
-  · have hpair : ∀ i j, Common A u {i, j} := fun i j => (common_pair_iff hu i j).2 (ha i j)
+  · have hpair : ∀ i j, HasCommonHistory A u {i, j} := fun i j =>
+      (hasCommonHistory_pair_iff hu i j).2 (ha i j)
     obtain h | h | h : S.card = 0 ∨ S.card = 1 ∨ S.card = 2 := by omega
     · obtain rfl := Finset.card_eq_zero.1 h
       exact ⟨[], by simp⟩
@@ -521,7 +609,165 @@ theorem pairwise_suffices_iff [Finite ι] :
       simpa using hpair i i
     · obtain ⟨i, j, -, rfl⟩ := Finset.card_eq_two.1 h
       simpa using hpair i j
-  · exact (common_pair_iff hu i j).1 (by simpa using h {i, j} Finset.card_le_two)
+  · exact (hasCommonHistory_pair_iff hu i j).1 (by simpa using h {i, j} Finset.card_le_two)
+
+/-! ### The graph of kinds watched together -/
+
+/-- From length 4 on, a circuit is an induced cycle of the graph of kinds watched together. -/
+theorem circuit_iff_induced_cycle (A : ι → L → Prop) {n : ℕ} (hn : 4 ≤ n) :
+    (∃ c, Circuit A n c) ↔ Nonempty (SimpleGraph.cycleGraph n ↪g Together A) := by
+  obtain ⟨m, rfl⟩ : ∃ m, n = m + 2 + 2 := ⟨n - 4, by omega⟩
+  have hadj0 : ∀ s t : Fin (m + 2 + 2),
+      (SimpleGraph.cycleGraph (m + 2 + 2)).Adj s t ↔ t = s + 1 ∨ s = t + 1 := by
+    intro s t
+    rw [SimpleGraph.cycleGraph_adj]
+    constructor
+    · rintro (h | h)
+      · exact Or.inr (sub_eq_iff_eq_add'.1 h)
+      · exact Or.inl (sub_eq_iff_eq_add'.1 h)
+    · rintro (h | h)
+      · exact Or.inr (sub_eq_iff_eq_add'.2 h)
+      · exact Or.inl (sub_eq_iff_eq_add'.2 h)
+  have hadj : ∀ s t : ZMod (m + 2 + 2),
+      (SimpleGraph.cycleGraph (m + 2 + 2)).Adj s t ↔ t = s + 1 ∨ s = t + 1 := hadj0
+  have : Fact (1 < m + 2 + 2) := ⟨by omega⟩
+  have ne1 : ∀ s : ZMod (m + 2 + 2), s ≠ s + 1 := fun s h => by simp at h
+  have small : ∀ j : ℕ, 0 < j → j < 4 → ((j : ℕ) : ZMod (m + 2 + 2)) ≠ 0 := fun j h0 h4 h => by
+    rw [ZMod.natCast_eq_zero_iff] at h
+    exact absurd (Nat.le_of_dvd h0 h) (by omega)
+  constructor
+  · rintro ⟨c, hc⟩
+    refine ⟨⟨⟨c, hc.injective⟩, fun {s t} => ?_⟩⟩
+    refine Iff.trans ?_ (hadj s t).symm
+    constructor
+    · rintro ⟨hne, i, h1, h2⟩
+      have hst : s ≠ t := fun e => hne (congrArg c e)
+      obtain ⟨e, he⟩ := hc.narrow i
+      rcases he s h1 with rfl | rfl <;> rcases he t h2 with rfl | rfl
+      · exact absurd rfl hst
+      · exact Or.inl rfl
+      · exact Or.inr rfl
+      · exact absurd rfl hst
+    · rintro (rfl | rfl)
+      · exact ⟨fun e => ne1 _ (hc.injective e), hc.linked s⟩
+      · obtain ⟨i, a, b⟩ := hc.linked t
+        exact ⟨fun e => ne1 _ (hc.injective e).symm, i, b, a⟩
+  · rintro ⟨φ₀⟩
+    let φ : ZMod (m + 2 + 2) ↪ L := φ₀.toEmbedding
+    have hφ : ∀ s t : ZMod (m + 2 + 2), (Together A).Adj (φ s) (φ t) ↔ t = s + 1 ∨ s = t + 1 :=
+      fun s t => (φ₀.map_rel_iff (a := s) (b := t)).trans (hadj s t)
+    refine ⟨fun t => φ t, φ.injective, fun t => ((hφ t (t + 1)).2 (Or.inl rfl)).2, fun i => ?_⟩
+    have near : ∀ s t : ZMod (m + 2 + 2), A i (φ s) → A i (φ t) → t = s ∨ t = s + 1 ∨ s = t + 1 := by
+      intro s t h1 h2
+      by_cases e : t = s
+      · exact Or.inl e
+      · exact Or.inr ((hφ s t).1 ⟨fun h => e (φ.injective h).symm, i, h1, h2⟩)
+    by_cases hs : ∃ s : ZMod (m + 2 + 2), A i (φ s) ∧ A i (φ (s + 1))
+    · obtain ⟨s, h0, h1⟩ := hs
+      refine ⟨s, fun t ht => ?_⟩
+      rcases near s t h0 ht with h | h | h
+      · exact Or.inl h
+      · exact Or.inr h
+      · subst h
+        rcases near _ _ h1 ht with h | h | h
+        · exact absurd (by push_cast; linear_combination -h) (small 2 (by omega) (by omega))
+        · exact absurd (by push_cast; linear_combination -h) (small 3 (by omega) (by omega))
+        · exact Or.inr (by exact absurd (by push_cast; linear_combination h) (small 1 (by omega) (by omega)))
+    · push Not at hs
+      by_cases h : ∃ s : ZMod (m + 2 + 2), A i (φ s)
+      · obtain ⟨s, h0⟩ := h
+        refine ⟨s, fun t ht => ?_⟩
+        rcases near s t h0 ht with h | h | h
+        · exact Or.inl h
+        · exact Or.inr h
+        · exact absurd (h ▸ h0) (hs t ht)
+      · exact ⟨0, fun t ht => absurd ⟨t, ht⟩ h⟩
+
+/-- A circuit of length 3 is a triangle that no observer watches whole. -/
+theorem circuit_three_iff (A : ι → L → Prop) :
+    (∃ c, Circuit A 3 c) ↔ ∃ x y z, (Together A).Adj x y ∧ (Together A).Adj y z ∧ (Together A).Adj z x ∧
+      ∀ i, ¬ (A i x ∧ A i y ∧ A i z) := by
+  constructor
+  · rintro ⟨c, hc⟩
+    have hd : ∀ s t, s ≠ t → c s ≠ c t := fun s t h e => h (hc.injective e)
+    refine ⟨c 0, c 1, c 2, ⟨hd _ _ (by decide), hc.linked 0⟩, ⟨hd _ _ (by decide), hc.linked 1⟩,
+      ⟨hd _ _ (by decide), hc.linked 2⟩, fun i ⟨h0, h1, h2⟩ => ?_⟩
+    obtain ⟨e, he⟩ := hc.narrow i
+    have a := he 0 h0; have b := he 1 h1; have d := he 2 h2
+    clear * - a b d
+    revert e; decide
+  · rintro ⟨x, y, z, ⟨xy, h1⟩, ⟨yz, h2⟩, ⟨zx, h3⟩, h⟩
+    let c : ZMod 3 → L := (![x, y, z] : Fin 3 → L)
+    have c0 : c 0 = x := rfl
+    have c1 : c 1 = y := rfl
+    have c2 : c 2 = z := rfl
+    have all : ∀ t : ZMod 3, t = 0 ∨ t = 1 ∨ t = 2 := by decide
+    refine ⟨c, fun s t e => ?_, fun t => ?_, fun i => ?_⟩
+    · rcases all s with rfl | rfl | rfl <;> rcases all t with rfl | rfl | rfl <;>
+        first
+          | rfl
+          | exact absurd e xy
+          | exact absurd e yz
+          | exact absurd e zx
+          | exact absurd e.symm xy
+          | exact absurd e.symm yz
+          | exact absurd e.symm zx
+    · rcases all t with rfl | rfl | rfl
+      · exact h1
+      · exact h2
+      · exact h3
+    · by_cases a : A i x
+      · by_cases b : A i y
+        · refine ⟨0, fun t ht => ?_⟩
+          rcases all t with rfl | rfl | rfl
+          · decide
+          · decide
+          · exact absurd ⟨a, b, ht⟩ (h i)
+        · refine ⟨2, fun t ht => ?_⟩
+          rcases all t with rfl | rfl | rfl
+          · decide
+          · exact absurd ht b
+          · decide
+      · refine ⟨1, fun t ht => ?_⟩
+        rcases all t with rfl | rfl | rfl
+        · exact absurd ht a
+        · decide
+        · decide
+
+/-- **When agreement in groups of `k ≥ 3` is enough.**  A common history for every `k` of the records
+always gives one for all of them exactly when the graph of kinds watched together has no induced cycle longer
+than `k`. -/
+theorem locally_common_suffices_iff [Finite ι] {A : ι → L → Prop} [∀ i, DecidablePred (A i)]
+    {k : ℕ} (hk : 3 ≤ k) :
+    (∀ u, RecordsWithin A u → (∀ S : Finset ι, S.card ≤ k → HasCommonHistory A u S) →
+      HasCommonHistory A u Set.univ) ↔
+      ∀ n > k, IsEmpty (SimpleGraph.cycleGraph n ↪g Together A) := by
+  rw [locally_common_suffices_iff_circuit (by omega)]
+  refine forall_congr' fun n => forall_congr' fun hn => ?_
+  rw [circuit_iff_induced_cycle A (by omega), not_nonempty_iff]
+
+/-- **When agreement in pairs is enough.**  Records that agree in pairs always have a common history exactly
+when the graph of kinds watched together has no induced cycle of length at least 4 and every triangle in it is
+watched by one observer. -/
+theorem pairwise_suffices_iff [Finite ι] {A : ι → L → Prop} [∀ i, DecidablePred (A i)] :
+    (∀ u, RecordsWithin A u → PairwiseAgree A u → HasCommonHistory A u Set.univ) ↔
+      (∀ n ≥ 4, IsEmpty (SimpleGraph.cycleGraph n ↪g Together A)) ∧
+      ∀ x y z, (Together A).Adj x y → (Together A).Adj y z → (Together A).Adj z x →
+        ∃ i, A i x ∧ A i y ∧ A i z := by
+  rw [pairwise_suffices_iff_circuit]
+  constructor
+  · refine fun h => ⟨fun n hn => ?_, fun x y z h1 h2 h3 => ?_⟩
+    · rw [← not_nonempty_iff, ← circuit_iff_induced_cycle A hn]; exact h n (by omega)
+    · by_contra hcon
+      push Not at hcon
+      exact h 3 le_rfl ((circuit_three_iff A).2 ⟨x, y, z, h1, h2, h3, fun i ⟨a, b, d⟩ => hcon i a b d⟩)
+  · rintro ⟨h, h'⟩ n hn hc
+    rcases Nat.lt_or_ge n 4 with h4 | h4
+    · obtain rfl : n = 3 := by omega
+      obtain ⟨x, y, z, h1, h2, h3, h5⟩ := (circuit_three_iff A).1 hc
+      obtain ⟨i, hi⟩ := h' x y z h1 h2 h3
+      exact h5 i hi
+    · exact (h n h4).false ((circuit_iff_induced_cycle A h4).1 hc).some
 
 namespace Examples.ThreeRecords
 
@@ -533,8 +779,9 @@ instance (i : Fin 3) : DecidablePred (Watches i) := fun x => inferInstanceAs (De
 /-- `1` before `2`, `2` before `0`, `0` before `1`. -/
 def record : Fin 3 → List (Fin 3) := ![[1, 2], [2, 0], [0, 1]]
 
-theorem agree_no_common : Over Watches record ∧ PairwiseAgree Watches record ∧ ¬ Common Watches record Set.univ := by
-  have hu : Over Watches record := by unfold Over Watches record; decide
+theorem agree_no_common : RecordsWithin Watches record ∧ PairwiseAgree Watches record ∧
+    ¬ HasCommonHistory Watches record Set.univ := by
+  have hu : RecordsWithin Watches record := by unfold RecordsWithin Watches record; decide
   refine ⟨hu, by unfold PairwiseAgree; decide, fun h => ?_⟩
   have h0 : Before (record 0) (1, 0) (2, 0) := ⟨[1], by decide⟩
   have h1 : Before (record 1) (2, 0) (0, 0) := ⟨[2], by decide⟩
@@ -544,102 +791,25 @@ theorem agree_no_common : Over Watches record ∧ PairwiseAgree Watches record �
 
 end Examples.ThreeRecords
 
-namespace Examples.FourRecords
+namespace Examples.InfinitelyMany
 
-/-- Of four kinds, observer `i` watches the three other than `i`. -/
-def Watches (i x : Fin 4) : Prop := x ≠ i
+/-- Observer `n` watches only `n` and recorded it once.  Any finitely many of these records have a common
+history and no two kinds are watched together, but all of them have none: `Finite ι` is needed in
+`locally_common_suffices_iff`. -/
+theorem finite_needed :
+    (∀ S : Finset ℕ, HasCommonHistory (fun i x => x = i) (fun i : ℕ => [i]) S) ∧
+    Together (fun i x : ℕ => x = i) = ⊥ ∧
+    ¬ HasCommonHistory (fun i x => x = i) (fun i : ℕ => [i]) Set.univ := by
+  refine ⟨fun S => ⟨S.toList, fun i hi => ?_⟩, ?_, fun h => ?_⟩
+  · have h : proj (fun x => x = i) S.toList = List.replicate (S.toList.count i) i := by
+      rw [← List.filter_beq]; exact List.filter_congr fun x _ => by simp [beq_eq_decide]
+    rw [h, List.count_eq_one_of_mem S.nodup_toList (by simpa using hi)]; rfl
+  · ext x y
+    simp only [Together, SimpleGraph.bot_adj, iff_false]
+    rintro ⟨hne, i, rfl, rfl⟩
+    exact hne rfl
+  · exact Set.infinite_univ ((hasCommonHistory_iff.1 h).2.1.subset fun i _ => ⟨i, by simp⟩)
 
-instance (i : Fin 4) : DecidablePred (Watches i) := fun x => inferInstanceAs (Decidable (x ≠ i))
-
-theorem pairwise_suffices (u : Fin 4 → List (Fin 4)) (hu : Over Watches u) (ha : PairwiseAgree Watches u) :
-    Common Watches u Set.univ := by
-  refine pairwise_suffices_iff.2 ?_ u hu ha
-  rintro n hn ⟨c, hc⟩
-  have : NeZero n := ⟨by omega⟩
-  have hcard : n ≤ 4 := by simpa [ZMod.card] using Fintype.card_le_of_injective c hc.injective
-  have hsurj : ∀ i, ∃ t, c t = i := fun i => by
-    by_contra hcon
-    push Not at hcon
-    obtain ⟨e, he⟩ := hc.narrow i
-    have : (Finset.univ : Finset (ZMod n)) ⊆ {e, e + 1} := fun t _ => by
-      simpa using he t (hcon t)
-    have := (Finset.card_le_card this).trans Finset.card_le_two
-    simp only [Finset.card_univ, ZMod.card] at this
-    omega
-  obtain rfl : n = 4 := by
-    have := Fintype.card_le_of_surjective c hsurj
-    simp only [Fintype.card_fin, ZMod.card] at this
-    omega
-  obtain ⟨e, he⟩ := hc.narrow (c 0)
-  have h1 := he 1 (fun h => absurd (hc.injective h) (by decide))
-  have h2 := he 2 (fun h => absurd (hc.injective h) (by decide))
-  have h3 := he 3 (fun h => absurd (hc.injective h) (by decide))
-  revert h1 h2 h3
-  clear * -
-  revert e
-  decide
-
-/-- Orders each observer may have recorded, each kind occurring once.  Observer `3` does not know which way
-round `0, 1, 2` came, nor observer `0` which way round `1, 2, 3`; observer `2` knows that `1` came first or
-last of `0, 1, 3`; observer `1` knows nothing. -/
-def possible : Fin 4 → List (List (Fin 4)) :=
-  ![[[1, 2, 3], [3, 2, 1]],
-    [[0, 2, 3], [0, 3, 2], [2, 0, 3], [2, 3, 0], [3, 0, 2], [3, 2, 0]],
-    [[0, 3, 1], [3, 0, 1], [1, 0, 3], [1, 3, 0]],
-    [[0, 1, 2], [2, 1, 0]]]
-
-theorem possible_pairwise_not_common :
-    PossiblePairwise Watches (fun i => {u | u ∈ possible i}) ∧
-      ¬ ∃ w, ∀ i, proj (Watches i) w ∈ possible i := by
-  refine ⟨by unfold PossiblePairwise; simp only [Set.mem_ofPred_eq]; decide, ?_⟩
-  rintro ⟨w, hw⟩
-  have key : ∀ i v x y, proj (Watches i) w = v → Watches i x → Watches i y → Before v (x, 0) (y, 0) →
-      Before w (x, 0) (y, 0) := fun i v x y h hx hy hb => (before_proj hx hy).1 (h ▸ hb)
-  have asymm : ∀ {x y : Fin 4}, Before w (x, 0) (y, 0) → ¬ Before w (y, 0) (x, 0) :=
-    fun h h' => not_before_self (h.trans h')
-  have h3 : (Before w (0, 0) (1, 0) ∧ Before w (1, 0) (2, 0)) ∨
-      (Before w (2, 0) (1, 0) ∧ Before w (1, 0) (0, 0)) := by
-    have := hw 3
-    simp only [possible, Matrix.cons_val, List.mem_cons, List.not_mem_nil, or_false] at this
-    rcases this with h | h
-    · exact Or.inl ⟨key 3 _ 0 1 h (by decide) (by decide) ⟨[0], by decide⟩,
-        key 3 _ 1 2 h (by decide) (by decide) ⟨[0, 1], by decide⟩⟩
-    · exact Or.inr ⟨key 3 _ 2 1 h (by decide) (by decide) ⟨[2], by decide⟩,
-        key 3 _ 1 0 h (by decide) (by decide) ⟨[2, 1], by decide⟩⟩
-  have h0 : (Before w (1, 0) (2, 0) ∧ Before w (1, 0) (3, 0)) ∨
-      (Before w (2, 0) (1, 0) ∧ Before w (3, 0) (1, 0)) := by
-    have := hw 0
-    simp only [possible, Matrix.cons_val, List.mem_cons, List.not_mem_nil, or_false] at this
-    rcases this with h | h
-    · exact Or.inl ⟨key 0 _ 1 2 h (by decide) (by decide) ⟨[1], by decide⟩,
-        key 0 _ 1 3 h (by decide) (by decide) ⟨[1], by decide⟩⟩
-    · exact Or.inr ⟨key 0 _ 2 1 h (by decide) (by decide) ⟨[3, 2], by decide⟩,
-        key 0 _ 3 1 h (by decide) (by decide) ⟨[3], by decide⟩⟩
-  have h2 : (Before w (0, 0) (1, 0) ∧ Before w (3, 0) (1, 0)) ∨
-      (Before w (1, 0) (0, 0) ∧ Before w (1, 0) (3, 0)) := by
-    have := hw 2
-    simp only [possible, Matrix.cons_val, List.mem_cons, List.not_mem_nil, or_false] at this
-    rcases this with h | h | h | h
-    · exact Or.inl ⟨key 2 _ 0 1 h (by decide) (by decide) ⟨[0], by decide⟩,
-        key 2 _ 3 1 h (by decide) (by decide) ⟨[0, 3], by decide⟩⟩
-    · exact Or.inl ⟨key 2 _ 0 1 h (by decide) (by decide) ⟨[3, 0], by decide⟩,
-        key 2 _ 3 1 h (by decide) (by decide) ⟨[3], by decide⟩⟩
-    · exact Or.inr ⟨key 2 _ 1 0 h (by decide) (by decide) ⟨[1], by decide⟩,
-        key 2 _ 1 3 h (by decide) (by decide) ⟨[1], by decide⟩⟩
-    · exact Or.inr ⟨key 2 _ 1 0 h (by decide) (by decide) ⟨[1], by decide⟩,
-        key 2 _ 1 3 h (by decide) (by decide) ⟨[1], by decide⟩⟩
-  rcases h3 with ⟨a, b⟩ | ⟨a, b⟩ <;> rcases h0 with ⟨c, d⟩ | ⟨c, d⟩ <;> rcases h2 with ⟨e, f⟩ | ⟨e, f⟩ <;>
-    first
-      | exact asymm a c | exact asymm b c | exact asymm a e | exact asymm b e | exact asymm d f
-
-end Examples.FourRecords
-
-/-- Which covers let possible records be combined pair by pair: an ordering in which each observer meets the
-earlier ones inside what a single earlier one watches would be the criterion. -/
-def possibleRecordsCombine : Cascade.Wanted where
-  statement := ∀ (L : Type) (n : ℕ) (A : Fin n → L → Prop) [∀ i, DecidablePred (A i)],
-    (∀ R : Fin n → Set (List L), (∀ i, ∀ u ∈ R i, ∀ x ∈ u, A i x) → PossiblePairwise A R →
-      ∀ i, ∀ u ∈ R i, ∃ w, proj (A i) w = u ∧ ∀ j, proj (A j) w ∈ R j) ↔
-    ∃ σ : Equiv.Perm (Fin n), Form.Glue.Windows.JoinDependency.RunningIntersection fun i => {x | A (σ i) x}
+end Examples.InfinitelyMany
 
 end Cascade.Histories.JointReturns.CommonHistory
