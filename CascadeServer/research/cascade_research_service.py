@@ -3946,30 +3946,29 @@ PART_RE = re.compile(r"^(?:lead|[a-z][a-z-]{1,30}-\d{1,3})$")
 # Phase C (engineering tests of the C route), numbered apart so trials never take a live C number.
 PHASE_SKILL = {"A": "phase-a-investigator", "B": "phase-b-synthesizer", "C": "phase-c-consolidator", "E": None}
 COM_STATES = ("open", "stopped", "closed")
-CARDS_ONLY_PHASES = ("A", "B", "C")    # mathematical commissions: no lead handoff, no lead return
-CARDS_NOTE = ("Phase A and B keep their mathematics in the current cards. Start from the question in the brief: "
-              "research_on for its concepts; research_search(origin_commission=<id>) finds the current cards first "
-              "written under a commission. Specialist returns are listed for the lead to examine and use.")
-NO_LEAD_NARRATIVE = ("Phase A and B commissions keep no lead handoff or lead report: put findings, arguments, "
-                     "qualifications, objections and open questions in the relevant cards (research_record, "
-                     "research_revise, research_relate). At the end the lead may list, in its final message, the "
-                     "cards it created, compressed, revised or touched. A question or opening worth keeping that the "
-                     "lead can no longer put in a card goes to the archivist as an openings return "
-                     "(report_request_id openings-…); nothing else is filed.")
-# A lead's openings return (Phase A and B): questions, extensions, conjectures and limitations the lead could not
-# itself put into cards, addressed to the archivist. commission_status lists it for its own commission (its lead and its
-# archivist), marked for preservation, and never in a successor's view of its predecessor; PRESERVE turns it into cards,
-# and it counts as outstanding until a pass covers it. (Listed by default: archivists dispatched from sessions that
-# started before 9 Dec could not see a new parameter, and every PRESERVE pass of openings missed them.) It is not a report: the harm of a handoff was that successors read it.
+CORPUS_PHASES = ("A", "B", "C")    # mathematical commissions: no lead handoff, no lead return
+CORPUS_NOTE = ("Phase A, B and C keep their mathematics in the corpus Lean. Start from the question in the brief: landscape "
+               "shows the developments, development(name) opens one and search_theorems finds statements. The commission's "
+               "own changes are in its workspaces (workspace_list(commission=<id>)). Specialist returns are listed for "
+               "the lead to examine and use.")
+NO_LEAD_NARRATIVE = ("Phase A, B and C commissions keep no lead handoff or lead report: what is established or precisely "
+                     "stated goes into the commission's corpus revision, as Lean at its home. At the end the lead may "
+                     "name, in its final message, the declarations it placed or changed. Thinking worth keeping that "
+                     "cannot be stated yet goes to the archivist as an openings return (report_request_id openings-…); "
+                     "nothing else is filed.")
+# A lead's openings return (Phase A, B and C): questions, extensions, conjectures and limitations the lead could not
+# state in Lean, addressed to the archivist. commission_status lists it for its own commission (its lead and its
+# archivist), marked for preservation, and never in a successor's view of its predecessor; it counts as outstanding
+# until a pass covers it. It is not a report: the harm of a handoff was that successors read it.
 OPENINGS_PREFIX = "openings-"
 # Returns filed from this time on count as outstanding preservation even in a commission that never stopped; earlier
 # ones are history, for the recovery program rather than for every successor's startup note.
 UNCOVERED_SINCE = "2026-12-09T23:00:00Z"
 
 
-def cards_only(c):
-    """A Phase A or B mathematical commission (A001, B001, historical B3-A14): its record is the cards."""
-    return (c or {}).get("phase") in CARDS_ONLY_PHASES
+def in_corpus(c):
+    """A mathematical commission (A001, B001, C001, historical B3-A14): its record is the corpus."""
+    return (c or {}).get("phase") in CORPUS_PHASES
 
 
 def _lead_return(part):
@@ -4059,7 +4058,7 @@ def _writable(c, op):
     if c["state"] == "closed":
         raise Bad(f"commission {c['id']} is closed; nothing more can be written to it")
     if c["state"] == "stopped" and op not in ("handoff", "return", "participant:archivist"):
-        what = ("specialists' returns, the lead's openings return" if cards_only(c) else "the handoff, filed returns")
+        what = ("specialists' returns, the lead's openings return" if in_corpus(c) else "the handoff, filed returns")
         raise Bad(f"commission {c['id']} is stopped ({c.get('stopped_reason', '')[:200]}): only {what} "
                   "and an archivist for preservation may be written; start the continuing commission "
                   "for anything else")
@@ -4128,11 +4127,11 @@ def bind(b, op):
         role = participant["role"]
     if c["state"] == "closed":
         raise Bad(f"commission {cid} is closed; nothing more can be written under it")
-    if op == "handoff" and cards_only(c):
+    if op == "handoff" and in_corpus(c):
         raise Bad(f"commission {cid} is Phase {c['phase']}: no handoff. " + NO_LEAD_NARRATIVE)
     if c["state"] == "stopped" and part == "lead" and op not in LEAD_AFTER_STOP:
         may = ("file the returns of specialists already running, and its own openings return (openings-…)"
-               if cards_only(c)
+               if in_corpus(c)
                else "post the handoff and file returns")
         raise Bad(f"commission {cid} is stopped ({c.get('stopped_reason', '')[:200]}): its lead may only {may}; "
                   "running specialists finish and file theirs; anything new belongs to the continuing commission")
@@ -4271,7 +4270,7 @@ def handoff_post(b):
     def run():
         _paused()
         c = _cload(cid)
-        if cards_only(c):
+        if in_corpus(c):
             raise Bad(f"commission {cid} is Phase {c['phase']}: no handoff. " + NO_LEAD_NARRATIVE)
         _writable(c, "handoff"); part = _participant(c, b)
         hdr = f"<!-- handoff for {cid}, posted {now()} by {part} ({who}); earlier versions: git history -->\n"
@@ -4403,7 +4402,7 @@ def return_file(b):
     def run():
         _paused()
         c = _cload(cid); _writable(c, "return"); part = _participant(c, b)
-        if cards_only(c) and _lead_return(part) and not _openings(part, rq):
+        if in_corpus(c) and _lead_return(part) and not _openings(part, rq):
             raise Bad(f"commission {cid} is Phase {c['phase']}: return_file is for specialists' reports, filed "
                       "under their issued ids, and for the lead's openings for the archivist (report_request_id "
                       f"{OPENINGS_PREFIX}…), not a report from the lead. " + NO_LEAD_NARRATIVE)
@@ -4514,7 +4513,7 @@ def preservation_state(cid, full=False):
         # engineering reports, kept with the commission and in the PRs and issues they name.
         return {"commission": cid, "state": c["state"], "passes": 0, "interrupted_passes": 0, "outstanding": [],
                 "not_applicable": "engineering commission: no preservation of mathematics is owed"}
-    narrative_free = cards_only(c)
+    narrative_free = in_corpus(c)
     rets = []
     for f in _returns(cid):
         fm, body = parse(f.read_text(), f.name)
@@ -4615,7 +4614,7 @@ def preservation_covers(b):
     missing = [x for x in ids if x not in have]
     if missing:
         raise Bad("no such return in this commission: " + _few(missing))
-    handoff = None if cards_only(c) else _handoff_ids(cid)
+    handoff = None if in_corpus(c) else _handoff_ids(cid)
     hid = (handoff[0][:12] if handoff else "none") if ex.get("handoff") else "none"
     if ex.get("handoff") and not handoff:
         raise Bad("examined.handoff: this commission has no handoff")
@@ -4652,11 +4651,11 @@ def preservation_outstanding():
 
 def commission_status(b):
     """The commission, its brief, its filed returns (unread first) and, for a continuation, its predecessor's.
-    Phase A and B (cards_only): no handoff and no lead returns are presented, its own or a predecessor's; the brief
-    gives the question and the cards hold the mathematics. Other commissions keep the handoff and every return."""
+    Phase A, B and C (in_corpus): no handoff and no lead returns are presented, its own or a predecessor's; the brief
+    gives the question and the corpus holds the mathematics. Other commissions keep the handoff and every return."""
     cid, _ = _cid(b)
     c = _cload(cid)
-    return _status(cid, c, b.get("include_text") is True, narrative_free=cards_only(c), include_openings=True)
+    return _status(cid, c, b.get("include_text") is True, narrative_free=in_corpus(c), include_openings=True)
 
 
 _LEGACY = {"mtime": None, "data": {}}
@@ -4719,7 +4718,7 @@ def _status(cid, c, include_text, narrative_free, include_openings=False):
            "continued_by": sorted(x.parent.name for x in (CREPO / COMS).glob("*/commission.yaml")
                                   if (yaml.safe_load(x.read_text()) or {}).get("continues") == cid)}
     if narrative_free:
-        out["cards"] = CARDS_NOTE
+        out["corpus"] = CORPUS_NOTE
         if any(r.get("openings") for r in rets):
             out["openings_note"] = ("the lead's openings returns are listed for preservation: material for the "
                                     "cards, reconciled with what the cards now hold; not a brief for a successor")
@@ -4731,7 +4730,7 @@ def _status(cid, c, include_text, narrative_free, include_openings=False):
         pass
     if c.get("continues"):
         pc = _cload(c["continues"])
-        prev = _status(c["continues"], pc, include_text, narrative_free=narrative_free or cards_only(pc))
+        prev = _status(c["continues"], pc, include_text, narrative_free=narrative_free or in_corpus(pc))
         out["predecessor"] = {"commission": c["continues"],
                               "note": "background from the commission this continues; its brief was addressed to its "
                                       "own lead, not to you"
@@ -6803,7 +6802,7 @@ def predecessor_notice(cid):
         pc, reads = _cload(p), _reads(p)
     except Exception:  # noqa: BLE001 — a notice never fails the call it rides on
         return None
-    narrative_free = cards_only(pc)
+    narrative_free = in_corpus(pc)
     out = []
     for f in _returns(p):
         mm = re.match(r"^\d{3}-((?:lead|[a-z][a-z-]{1,30}-\d{1,3}))-", f.stem)

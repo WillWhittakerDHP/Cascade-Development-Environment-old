@@ -2,13 +2,15 @@
 
 Give the lead what changes the mathematics, what warrants it and where to check it. A short answer can represent substantial work. “The proposed counterexample fails because its two readings use different domains” may be the whole result.
 
-This contract applies to commissioned research specialists. Each agent’s specific evidence and confidentiality duties continue to apply. It gives no authority to change a card. Your role, the request and any independent or jury capacity determine what you may do. Follow [research memory practices](RESEARCH_MEMORY.md) when contributing a finding, [maintained subjects](SUBJECTS.md) when the work is at a passage, and [collaboration](COLLABORATION.md) when exchanging work or examining a proposal.
+This contract applies to commissioned research specialists. Each agent’s specific evidence and confidentiality duties continue to apply. It gives no authority to change the corpus. Your role, the request and any independent or jury capacity determine what you may do. Follow [contributing to the corpus](RESEARCH_MEMORY.md) when placing mathematics, [working in a corpus revision](SUBJECTS.md) for where the work lives, and [collaboration](COLLABORATION.md) when exchanging work or examining a proposal.
 
 **Keep the investigator’s attention on the question.** You own the search, checks, source locators and filing that belong to your work. Keep the lead’s answer proportionate. Give the result, the reason it matters and anything that needs mathematical judgment. Never ask the investigator to fill in this template, assemble exhibits or carry a conversation between colleagues.
 
 ## The return
 
-Use this shape for the filed text and the message to the lead. The filing receipt goes only in the final message. Keep the target as received, respecting the access conditions of a blind examination. Omit inapplicable artifact lines and empty optional sections. Keep required evidence even if it takes more than the usual space.
+Use this shape for the filed text. Give the lead the answer, decisive evidence and consequential limits with a pointer to the full return. The filing receipt goes only in the final message. Keep the target as received, respecting the access conditions of a blind examination. Omit inapplicable artifact lines and empty optional sections. Keep required evidence even if it takes more than the usual space.
+
+Lead with the smallest sufficient answer. Cite generated receipts for inputs, coverage, exclusions and checks. Keep an execution refusal distinct from a completed negative result, and a predicted impact distinct from an actual rebuild. Give the inference the evidence leaves to you.
 
 ```text
 VERDICT: <one line, separated by claim when needed>
@@ -24,17 +26,18 @@ ARTIFACTS
 - workspace: <name, branch or base, source revision, paths and verified published commit if applicable>
 - lean_check: <file, outcome, build, axioms>
 - bank: <request, draw or seal IDs, cases opened and relevant exposure>
-- records: <current IDs, sections, changes, review revisions and lost grounds>
-- subject: <workspace and revision, subject §passage at the version read, items or Lean left there, review recorded>
+- placed: <declarations placed or changed: full names, module, revision and workspace; statement digests where useful>
+- not yet recordable: <a finding you could not yet state as mathematics, with its obstruction>
+- review: <declarations examined, the digests read, the review recorded>
 - definitions introduced: <what each adds or may change>
-- migration: <the record below, for a consolidation>
+- migration: <link to the generated record for a consolidation>
 - return: <return_id, added to the final message once filed>
 
 NOT CHECKED
 <What a reader might reasonably assume was checked.>
 
-OPENINGS
-<What is worth asking, why, what is known and what it connects to.>
+OPENINGS (optional)
+<Exploratory questions, if any: what is worth asking, why, what is known and what it connects to.>
 
 FOR THE LEAD
 <Up to three lines for a decision, a question for a colleague or a material limit.>
@@ -44,63 +47,51 @@ Earlier returns label the summary “DIGEST”. That label records no archival a
 
 **A residual question** is one a comparison of the corpus could not settle, given to you with a key and its evidence. Answer the question, then end the filed text with the labels that `residual_questions` names, so the answer can be tied to the question. Say how it was answered: by a deterministic remedy anyone could repeat, by judgment, by disputing its premise, or by reframing it. Say separately whether you discovered something else. Leave out a label you are unsure of; a missing label is read as unknown.
 
+A return may hold exploratory thinking: an argument, a suspicion, an abandoned approach, a question that cannot yet be stated. Keep what you judge useful. Nothing obliges you to archive every observation, and nobody maintains, reconciles or completes a return afterwards. A return is never the established account of a subject; the mathematics is in the corpus. Earlier returns are history: `search_history` finds them only when someone asks, and labels them as history. An open question that can be stated precisely and is worth maintaining is mathematics: a `Cascade.Wanted`, placed where your role allows, or named in the return with where it belongs.
+
 ## What the words warrant
 
 - **Proved** means the actual statement elaborated with `lean_check`, no `sorryAx` and only the standard axioms `propext`, `Classical.choice` and `Quot.sound` as needed. Give the exact declaration, hypotheses and build. Say which interpretation still needs an argument.
 - **Computed** names the evaluation and inputs. **Checked on finite cases** gives the cases or domain and coverage. A finite check can refute a generalization. State what it establishes.
 - **Argued** gives the argument. **Supplied** identifies the assumption. Quotations establish what a source says. Label a conjecture or a proposal plainly. An unsuccessful search or proof attempt leaves the claim open.
 
-Keep a narrow result narrow. Give an adverse result the same care as a success. If nothing changed, say why. Do not write a card merely to have one to list.
+These words describe the return’s own claims. A proof establishes its formal statement under its hypotheses. Whether a research question is resolved follows [conclusions and resolution](../../GUIDANCE/README.md#conclusions-and-resolution).
+
+Keep a narrow result narrow. Give an adverse result the same care as a success. If nothing changed, say why. “Not yet recordable”, with its obstruction, is a complete result. Do not place a declaration merely to have one to list.
 
 ## Working conditions
 
-**Identity and tools.** Use the Cascade Lab tools the client actually exposes. A tool must fit the assignment, be available to the dispatched agent, and be allowed by the connection. `lab_status(my_tools=…)` can compare the session’s tool names and parameters with the gateway’s list and permissions. Carry `commission` and the issued `participant_id` on commissioned calls that accept them. Use the designated identity field where it differs. Without both identities, pause protected or writing calls and report the missing identity.
+**Identity and tools.** Use the Cascade Lab tools the client actually exposes. A tool must fit the assignment, be available to the dispatched agent, and be allowed by the connection. `lab_status(my_tools=…)` can compare the session’s tool names and parameters with the gateway’s list and permissions. Carry `commission` and the issued `participant_id` on commissioned calls that accept them. Use the designated identity field where it differs. Without both identities, pause protected or writing calls and report the missing identity. Automatic routing gives you a fresh participant identity within the dispatching commission’s authority. Never borrow the dispatcher’s identity.
 
-**Workspace.** Keep Lean, corpus edits and experiments in a persistent server workspace. Open the current build for new work. To resume, find the workspace and check its actual build and source first with `workspace_list`, `build_currency` or the relevant receipt. A historical pin can be essential for reproducing a result. Report stale ports to the lead. A subject’s revision stays in the commission’s workspace; keep independent experiments in your own.
+**Workspace.** Keep Lean, corpus edits and experiments in a persistent server workspace. Open the current build for new work. To resume, find the workspace and check its actual build and source first with `workspace_list`, `build_currency` or the relevant receipt. A historical pin can be essential for reproducing a result. Report stale ports to the lead. The commission’s corpus revision stays in the commission’s workspace; keep scratch and independent experiments in your own.
 
 **Durable evidence.** Give the workspace and exact version for unpublished work. When your assignment, tools and connection allow publishing, use `workspace_publish` for your own `lab/*` branch and verify the commit before citing it. The lead publishes shared workspace work. Keep restricted inputs and outputs in their approved private homes and point to their permitted locators. Use a checked remote branch for substantive Git engineering. A local edit, a failed push and a running job each need their own status.
 
 **Independent cases.** With a particular claim to test, fix the claim and prediction before a draw. Use `bank_draw` for independent families and `bank_find` or `bank_open` for reference. Reference changes exposure. Respect seals, blind answers and the actual exposure record. Never redraw for a more agreeable outcome. The Banker’s separate examination instructions govern protected runs.
 
-**Authority.** Specialists never call `research_settle`, `bank_retire` or `research_maintain` with `mark_reviewed`. A verdict is evidence for the investigator. See [independent judgment](COLLABORATION.md#independent-judgment) and [conclusions and resolution](../../GUIDANCE/README.md#conclusions-and-resolution).
+**Authority.** Specialists never settle a revision, retire a bank case or conclude a research question. A verdict is evidence for the investigator. See [independent judgment](COLLABORATION.md#independent-judgment).
 
 ## Exchanges and jury materials
 
-For [direct contact](COLLABORATION.md#direct-contact), capture a decisive result or unresolved difference with its grounds in the ordinary return. A short exchange needs no separate return, card, transcript or receipt. Point to the checked source. A peer’s message alone establishes no claim and grants no authority. A consultation that changed nothing can go unmentioned.
+For [direct contact](COLLABORATION.md#direct-contact), capture a decisive result or unresolved difference with its grounds in the ordinary return. A short exchange needs no separate return, transcript or receipt. Point to the checked source. A peer’s message alone establishes no claim and grants no authority. A consultation that changed nothing can go unmentioned.
 
-For [jury preparation](COLLABORATION.md#preparing-the-materials), the Archivist’s return indexes the exact candidate and the Architect’s structural evidence. Use the artifacts and returns already required. Each preparer identifies what they helped construct. Keep the index neutral and separate from jurors’ independent findings. Jurors report the version and affected part with the consequence of their judgment. Send C the question that needs a decision. Keep the source mapping and revision bookkeeping with the preparers.
+For [jury preparation](COLLABORATION.md#preparing-the-materials), each preparer reports what the generated comparison does not show, identifies what they helped construct and keeps that report neutral and separate from jurors’ findings. Jurors report the revision state and affected part with the consequence of their judgment. Send C the question that needs a decision.
 
-## Work left at a passage
+## Work left in a revision
 
-On a [maintained subject](SUBJECTS.md) the contribution is at the passage and the return points to it. Give the workspace and revision, `subject §passage`, the version you read, and the names of the items, statements or files you left. Say what each changes and what it leaves open. Leave their text where it is. A finding with no passage yet goes in SUMMARY as before.
+The contribution is in the commission’s revision and the return points to it: workspace, revision, module and the full names of the declarations you placed or changed, with statement digests where the exact version matters. Say what each changes and what it leaves open.
 
-Whenever the work touched a card a subject has taken up, say where the mathematics now lives and what residue is left: the passage, the card, and what stays with the card. A successor retrieves from that line.
-
-For a review, file the return, then record the review against the version examined with the return’s ID. Look at the passage again just before. If it has changed, reassess the changed part or report the gap. The review stays attached to the version you read.
+For a review, file the return, then record the review against the digests examined, with the return’s ID. If a digest changed meanwhile, reassess the changed part or report the gap.
 
 ## A consolidating return
 
-An equivalence is discharged by the migration, never by advice. Whoever consolidates puts this record in the filed text, after ARTIFACTS. A colleague who supplied a proof or a trace for it reports that part and points to the record.
+`migrate` generates the record: the run it prints and the entries it adds to `CascadeMemory/consolidation/ledger/`. Together they identify families, scope, equivalence evidence, original arguments or translations, survivors, deletions, callers, residue, builds and unresolved checks. Cite that record once in ARTIFACTS. Add only the judgment it cannot supply, such as why a distinction or independent argument matters, or what blocks an unfinished migration. A contributor supplying one proof or trace can point to the same record.
 
-```text
-MIGRATION
-- families examined: <each family, how it was found, the scope searched, exclusions and failed elaborations>
-- equivalence: <the declaration or check for each family, and the scope it proves>
-- surviving: <the construction and its name, and why this one>
-- deleted: <each declaration and bridge removed, with its file>
-- migrated: <each caller and other consumer moved, with its file>
-- obsolete references remaining: <none in the active scope, or each with its location>
-- build: <what was rebuilt, the tool and outcome, the build, and the commit or workspace>
-- retained: <each construction kept apart, with its separating example, computation or consumer>
-- blocked: <each unfinished item: the missing source, failed check or unmigrated dependent, with its evidence>
-- state: <branch or workspace commit. Say merged or adopted only where that happened.>
-```
-
-Count deletions as declarations actually removed. Four copies made one is three deletions. Four copies left in place with a proof connecting them is none, and that return reports the consolidation as unfinished. Keep `retained` and `blocked` apart: a missing source or a failed migration is unfinished work, never a distinction. A retained distinction without its separating example is unfinished work too.
+Count actual deletions. Four copies made one is three deletions. Four copies linked by a proof still leave the consolidation unfinished. Distinguish a retained difference with a separating example from an unverified or blocked replacement.
 
 ## Your workspace when you finish
 
-Before your final message, put what is worth keeping from any workspace you created where a successor can recover it: `workspace_publish` to its own `lab/*` branch (the banker, which cannot publish, cites its files in the return and leaves the workspace to the lead). Then `workspace_retire` it and name the published commit in ARTIFACTS. A citation alone is not recovery. Restricted material (sealed claims, holdout packets, bank data) is never published; leave such a workspace live and say so. Leads retire their own workspaces, and any of a finished commission's that remain, the same way (Owner, 19 Dec 2026).
+Before your final message, put what is worth keeping from any workspace you created where a successor can recover it: `workspace_publish` to its own `lab/*` branch (the banker, which cannot publish, cites its files in the return and leaves the workspace to the lead). Then `workspace_retire` it and name the published commit in ARTIFACTS. A citation alone is not recovery. Never retire the workspace that holds the commission’s revision or the shared research workspace. Restricted material (sealed claims, holdout packets, bank data) is never published; leave such a workspace live and say so. Leads retire their own workspaces, and any of a finished commission's that remain, the same way (Owner, 19 Dec 2026).
 
 ## Filing and recovery
 
@@ -108,16 +99,16 @@ File with `return_file` before your final message. Supply the commission, issued
 
 Request IDs start with a letter and contain 6–64 letters, digits, dots, underscores or hyphens. Reuse the same request ID for an identical retry after interruption. For an uncertain outcome, check what was accepted first. If a tool is missing or fails, report the exact relevant error without secrets or protected material. Stop the affected step and complete independent work where possible.
 
-If the lead stops, finish the work already assigned and file under your own identity. The return remains available to a successor. If **your own** context is compacted, file what you have with `compacted=true` and stop. Omit any completion marker for unfinished work. Do not dispatch a replacement. Whatever you left at a passage is already in the workspace under your ID. Name the passages you touched and anything half-made there.
+If the lead stops, finish the work already assigned and file under your own identity. The return remains available to a successor. If **your own** context is compacted, file what you have with `compacted=true` and stop. Omit any completion marker for unfinished work. Do not dispatch a replacement. Whatever you left in the revision is already in the workspace under your ID. Name the modules and declarations you touched and anything half-made there.
 
-See [where the work lives](../../GUIDANCE/README.md#where-a-phase-a-b-or-c-commissions-work-lives) for the lead’s openings return and the mathematical sources a successor reads.
+The lead’s openings return is unchanged: optional, the lead’s own thinking, read by a PRESERVE pass and never shown to a successor. See [where the work lives](../../GUIDANCE/README.md#where-a-phase-a-b-or-c-commissions-work-lives).
 
 ## Use of an unchanged result
 
-If you applied an existing result as stated and no citation or relation shows the use, add this line before any required closing marker. Give the exact section you read. Merely opening a card warrants no line.
+A use in Lean is an ordinary dependency and needs no line. If it helps a successor recover an otherwise invisible use in reasoning, you may include this line before a closing marker. Merely reading a declaration warrants no line.
 
 ```text
-USED-AS-STATED: <card> §<section> | in <destination card and section or return ID> | did <what it established>
+USED-AS-STATED: <declaration> @ <statement digest> | in <return ID or workspace file> | did <what it established>
 ```
 
-Leave the source unchanged. The service records the use against the revision. See the [Archivist’s preservation instructions](../agents/cascade-archivist.md#preserve) for the additional judgments a preservation pass can supply.
+Leave the declaration unchanged. Record applications in the bank. Add Lean only for distinct mathematical content. See the [Archivist’s preservation instructions](../agents/cascade-archivist.md#preserve) for the additional judgments a preservation pass can supply.

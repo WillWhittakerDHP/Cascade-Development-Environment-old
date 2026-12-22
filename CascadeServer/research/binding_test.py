@@ -156,7 +156,7 @@ for op in ("bank_draw", "file_write", "workspace_publish", "library_register", "
 ok(rec("Critic after stop", commission="B3-A14", participant_id="critic-1")["ok"],
    "stopped: a running specialist still records")
 ok(not call("/commission/handoff", {"commission": "B3-A14", "participant_id": "lead", "text": "# H"})["ok"],
-   "stopped Phase A: no lead handoff (the mathematics is in the cards)")
+   "stopped Phase A: no lead handoff (the mathematics is in the corpus)")
 ok(not call("/commission/return", {"commission": "B3-A14", "participant_id": "lead", "report_request_id": "lead-transcript-1",
                                    "text": "lead's return"})["ok"], "stopped Phase A: no lead report")
 ok(call("/commission/return", {"commission": "B3-A14", "participant_id": "critic-1", "report_request_id": "crit1-after-stop",
