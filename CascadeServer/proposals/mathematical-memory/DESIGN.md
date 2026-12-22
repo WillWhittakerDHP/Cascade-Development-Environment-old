@@ -203,8 +203,8 @@ Searching helps someone who knows what to look for. Orientation gives the broade
 
 | Level | What it shows | Read through |
 | --- | --- | --- |
-| 1 · Landscape, compact | Each development (a module subtree of the corpus as CE-38 organizes it): its name, counts of definitions, theorems, conditional results, open statements and limits, the names of its central constructions, its strongest links to other developments, and the glossary of primitive glosses as name and one line | `landscape` |
-| 1 · Landscape, extended | Adds the signatures of the central constructions and every cross-development link with its edge counts | `landscape(detail="extended")` |
+| 1 · Landscape, compact | Each development (a module subtree of the corpus as CE-38 organizes it): its name, the names of its parts (the second level of the module tree), largest first, and its count of open statements | `landscape` |
+| 1 · Landscape, extended | Counts of definitions, theorems, conditional results, open statements and limits, the signatures of the central constructions, the glossary of primitive glosses as name and one line, and every cross-development link with its edge counts | `landscape(detail="extended")` |
 | 2 · Development | Every definition's signature. Headline statements in full: those used outside the development, those nothing inside uses, every limit with its witness and every `Wanted`. Other lemmas by name, grouped by the definition they concern. Related developments. All within a size budget. | `development(name)`, with `detail="full"` or a single group for the rest |
 | 3 · Declaration | The declaration view (statement, standing, hypotheses including assumed `Wanted`, dependencies, users, limits, reviews at the current digest, applications as below) | `inspect_definition` |
 | 4 · Lean | Source, proofs, detailed dependencies, verification | `source_read`, `trace_dependencies`, `inspect_proof_goals`, `lean_check` |

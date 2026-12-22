@@ -41,7 +41,7 @@ DATA = tree.DATA
 REPO = tree.REPO
 TRACE = "CascadeLab/cascadelab/directory/DeclTrace.body.lean"
 TOOLS = "CascadeMemory/consolidation/"
-FACTS = ("facts.jsonl", "wanted.json", "FACTS.json")
+FACTS = ("facts.jsonl", "wanted.json", "headers.json", "FACTS.json")
 LISTS = ("settings.json", "negative_controls.json")
 
 # stage -> (the code that makes it, the settings and committed records it reads, the stages it reads)

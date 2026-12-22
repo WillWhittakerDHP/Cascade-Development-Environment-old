@@ -49,11 +49,22 @@ class Views(unittest.TestCase):
     def test_landscape(self):
         t = views.landscape(self.c)
         self.assertEqual(sorted(t), ["Pan", "Stove"])
-        for want in ("2 definitions", "4 theorems", "1 conditional", "1 limit", "1 open", "1 adopted", "What holds: the soup",
-                     "used by Stove 2"):
-            self.assertIn(want, t["Pan"])
-        self.assertIn("rests on Pan 2", t["Stove"])
+        self.assertEqual(t["Pan"], "**Pan** (1 open): Basic")
         self.assertIn("Controls (1)", views.landscape_md(self.c, t))
+        full = views.landscape_extended(self.c)
+        for want in ("2 definitions", "4 theorems", "1 conditional", "1 limit", "1 open", "1 adopted", "What holds: the soup",
+                     "used by Stove 2", "rests on Pan 2"):
+            self.assertIn(want, full)
+
+    def test_parts_are_the_second_level_largest_first_and_adopted_areas_share_a_line(self):
+        for n, m in (("holds", "Pan.JointReturns.A"), ("step", "Pan.JointReturns.B"), ("given_asked", "Pan")):
+            self.c.rows["Cascade.Pan." + n]["module"] = "CascadeMemory." + m
+        self.c.rows["Cascade.Stove.heats"]["tier"] = "foundation"
+        t = views.landscape(self.c)
+        self.assertEqual(t["Pan"], "**Pan** (1 open): Basic, Joint Returns")
+        page = views.landscape_md(self.c, t)
+        self.assertIn("- Adopted foundation only: Stove\n", page)
+        self.assertNotIn("**Stove**", page)
 
     def test_atlas(self):
         a = views.atlas(self.c)

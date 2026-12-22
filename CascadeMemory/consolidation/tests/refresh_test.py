@@ -2,6 +2,7 @@
 that every file an edition is made by exists.  A full run is made where Lean is (README, Refresh)."""
 import pathlib
 import sys
+import tempfile
 import unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
@@ -37,6 +38,15 @@ class NotTheSources(unittest.TestCase):
     def test_ordinary_outcomes_pass(self):
         rows = {"A.lean": {"ok": True}, "B.lean": {"ok": False, "state": "blocked", "blocked_by": ["C.lean"]}}
         self.assertEqual(R.not_the_sources(rows), {})
+
+
+class Headers(unittest.TestCase):
+    def test_a_files_first_module_comment_is_its_header(self):
+        import facts
+        with tempfile.TemporaryDirectory() as d:
+            for n, t in (("a", "import X\n/-! # Merging\nTwo runs. -/\n/-! later -/"), ("b", "/-- a docstring -/\ntheorem t : True := trivial")):
+                (pathlib.Path(d) / f"{n}.lean").write_text(t)
+            self.assertEqual(facts.headers({"a.lean", "b.lean", "Elsewhere:c.lean"}, d), {"a.lean": "# Merging\nTwo runs."})
 
 
 class Provenance(unittest.TestCase):

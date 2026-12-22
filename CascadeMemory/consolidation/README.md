@@ -165,8 +165,8 @@ the baseline commit, where it was still at `CascadeMemory/Successor` (e.g. `git 
 ### Status over the whole corpus (`facts.py`)
 
 `facts.py build` reads the same dump, runs [Status.lean](Status.lean) once over every compiled module, and writes one
-row per declaration somebody wrote (`facts.jsonl`, schema `CASCADE-FACTS-1`), the open statements (`wanted.json`) and
-`FACTS.json`. `facts.py show NAME` prints one row. The module's docstring lists the fields and defines each role by the
+row per declaration somebody wrote (`facts.jsonl`, schema `CASCADE-FACTS-1`), the open statements (`wanted.json`), each
+file's opening comment (`headers.json`, which word search reads) and `FACTS.json`. `facts.py show NAME` prints one row. The module's docstring lists the fields and defines each role by the
 shape of the statement or proof it is read from. Nothing is set by hand.
 
 - **Digests.** `statement` is the statement as written. `closure` replaces every definition it unfolds through by its
@@ -209,11 +209,12 @@ term shows, and a statement in Mathlib's terms may still be new.
 development (compact and extended), one page per development (within a size budget, in full, and by construction) and the
 open statements. A development is a first-level area of the module tree, foundation and research together. Its
 constructions are ordered by how much is stated with them, with worked examples last. What a page has no room for is
-named or counted. `atlas.json` is the same corpus as a map: its modules in their developments, what each rests on, and
+named or counted. The compact landscape gives each development the names of its parts (the second level of the module
+tree), largest first; the extended one adds sizes, main constructions and links. `atlas.json` is the same corpus as a map: its modules in their developments, what each rests on, and
 a fixed place for each, drawn by the Atlas page at `/atlas/lean/`. The settings are in [views.json](views.json); the texts are never edited, and `views.py check DIR`
 reports any that differ from what the facts give.
 
-Measured on 26,484 written declarations in 83 developments: the compact landscape is 26,000 characters (about 8,000
+Measured on 26,484 written declarations in 83 developments: the compact landscape is 5,500 characters (about 1,700
 tokens) and the extended one 109,000. A development's page is at most 27,500; the full page of the largest is over
 500,000, which is why the budgeted page is the default.
 

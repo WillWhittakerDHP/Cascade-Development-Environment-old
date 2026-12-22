@@ -54,11 +54,12 @@ LEADS = [lead("import", "Pan imports Stove", [], "i1"), lead("family", "pot = ke
          lead("names", "pot, kettle", ["Cascade.Pan.Pot"], "n1"), lead("family", "heats = warms", ["Cascade.Stove.heats"], "f2", area="Stove")]
 
 
-def serve(key, rows, wanted=None, leads=LEADS, since=None):
+def serve(key, rows, wanted=None, leads=LEADS, since=None, headers=None):
     """Publish an edition of these rows and point `current` at it, as the refresh does."""
     d = T / "corpus/editions" / key
     (d / "facts").mkdir(parents=True)
-    raw = {"facts.jsonl": "".join(json.dumps(r) + "\n" for r in rows), "wanted.json": json.dumps(wanted or {})}
+    raw = {"facts.jsonl": "".join(json.dumps(r) + "\n" for r in rows), "wanted.json": json.dumps(wanted or {}),
+           **({"headers.json": json.dumps(headers)} if headers else {})}
     for n, t in raw.items():
         (d / "facts" / n).write_text(t)
     (d / "facts/FACTS.json").write_text(json.dumps(
@@ -145,6 +146,17 @@ async def main():
     r = await call("search_theorems", query="zeppelins", match="words")
     ok(r["results"] == [] and r["words_nothing_has"] == ["zeppelins"], "and names the words nothing has", r)
     ok("REFUSED" in str(await call("search_theorems", query="pot", match="words", population="adopted")), "it reads one population")
+    # a file's opening comment finds the file's declarations and the part they are in, behind a word of their own
+    f, _ = F.load()
+    with_header = F.Facts(f.path, f.meta, f.rows, f.wanted, {"CascadeMemory/Stove/Basic.lean": "# A griddle and a pot (B072)"})
+    ix = A.W.Index(with_header)
+    hits, unknown, _ = ix.search("griddle")
+    ok([n for _, n, _ in hits] == ["Cascade.Stove.heats"] and not unknown, "word search reads the opening comment of a file", hits)
+    ok(A.W.by_part(hits, dict(zip(ix.names, ix.parts))) == ["Stove/Basic"], "and names the part it is about")
+    ok(ix.search("pot")[0][0][1] == "Cascade.Pan.Pot", "a declaration's own words weigh more")
+    ok(ix.search("B072")[1] != [], "a commission's number is not a word of the mathematics")
+    r = await call("search_theorems", query="holding heat", match="words")
+    ok(r["parts"][:1] in (["Pan/Basic"], ["Stove/Basic"]), "the answer names the parts too, headers or none", r)
 
     # existing: the script's own answer (over the committed index here; no edition index in this fixture)
     ix = json.loads((REPO / "CascadeMemory/consolidation/index/survivors.json").read_text())[0]
@@ -159,7 +171,9 @@ async def main():
     r = await call("commission_open", commission="B1-A93", text="# Pots")
     ok("**Stove**" in r["orientation"]["landscape"], "opening a commission gives its lead the landscape", r)
     ok("orientation" not in await call("commission_status", commission="B1-A93", participant_id="lead"), "not twice")
-    serve("two", base(roles=["limit"]))
+    serve("counts", base(roles=["limit"]))
+    ok("orientation" not in await call("commission_status", commission="B1-A93", participant_id="lead"), "nor when only what a part holds changed")
+    serve("two", base(roles=["limit"]) + [row("Cascade.Stove.rings", module="CascadeMemory.Stove.Rings", closure="6")])
     ok("orientation" not in await call("commission_status", commission="B1-A93"), "a call that is not the lead's gets none")
     r = await call("commission_status", commission="B1-A93", participant_id="lead")
     r = r["orientation"]
