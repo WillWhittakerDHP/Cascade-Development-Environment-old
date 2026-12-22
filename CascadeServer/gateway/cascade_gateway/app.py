@@ -590,7 +590,7 @@ mcp = RecordedMCP("cascade-lab", instructions=(
     "beam (Lean Beam operations; list them with beam_tools); search and read mathematics with search_theorems, "
     "inspect_definition, trace_dependencies, compare_versions, source_read and find_related_mathlib_results "
     "(search_theorems match=\"statement\" or \"docstring\" searches Cascade's statements and docstrings, "
-    "match=\"shape\" finds statements of the same form; "
+    "match=\"shape\" finds statements of the same form, match=\"loogle\" runs Loogle over Cascade's own statements; "
     "trace_dependencies used_by and transitive=true show where a result is used and what it rests on, proofs "
     "included); to learn whether a definition or statement already exists under another name, in adopted or "
     "research Lean, and where its family of equivalents stands, run python_script with "
@@ -795,7 +795,7 @@ async def sweep_mark(fingerprint: str, state: str, note: str, commission: str | 
 
 
 @mcp.tool(annotations=RO)
-def search_theorems(query: str, build: str | None = None, limit: int = 20, match: str = "name", population: str | None = None, commission: str | None = None, participant_id: str | None = None) -> dict:
+async def search_theorems(query: str, build: str | None = None, limit: int = 20, match: str = "name", population: str | None = None, commission: str | None = None, participant_id: str | None = None) -> dict:
     """When you have a candidate statement and want earlier formulations of it, or a declaration whose name you half
     know: search a Cascade build (default: the active release's ordinary build) by name, wording, docstring or printed
     shape. match="name" (default): exact, prefix and substring matches on fully qualified names, Cascade and all of
@@ -811,7 +811,14 @@ def search_theorems(query: str, build: str | None = None, limit: int = 20, match
     "Cascade.Relational.comp ?R ?S" (anywhere in a statement, inside binders too), "Finset.card, Set.Finite"
     (constants alone: every statement mentioning them, as in Loogle); ?x variables, _ anything, constants by full
     name or unique suffix, implicit arguments omitted. Matching is first-order: ?P ?a matches an application whose
-    last argument is ?a (?P stands for the rest), never "any statement", so write _ for an arbitrary conclusion. match="related": query is a declaration; returns the statements it
+    last argument is ?a (?P stands for the rest), never "any statement", so write _ for an arbitrary conclusion.
+    match="loogle": the same kind of pattern, run by Loogle itself over its index of Cascade: the adopted foundation
+    and the whole compiling research corpus (CascadeMemory) at the deployed commit, with what they import of Mathlib
+    (Loogle's own syntax, e.g. "Cascade.Relational.comp ?R ?S", "|- Relation.ReflTransGen _ _ _", "Finset.card, _ ≤ _").
+    Loogle answers higher-order patterns pattern does not (e.g. ?P ?a as any predicate applied to ?a); it refuses
+    patterns with no constant and can run out of heartbeats on very general ones, which pattern answers. The reply's
+    `index` names the indexed commit and whether it is current; while state is running, repeat the same call.
+    match="related": query is a declaration; returns the statements it
     follows from by instantiation (generalizations), those that follow from it (specializations, with the extra
     hypotheses they carry), equivalent and identical statements, and the theorem's unused hypotheses. Pattern and
     related compare elaborated statements modulo binder names and instances, without unfolding definitions.
@@ -828,6 +835,10 @@ def search_theorems(query: str, build: str | None = None, limit: int = 20, match
     declarations that belong to a family of equal or proved-equivalent declarations in the consolidation index
     (research Lean included) and says how to read the family."""
     C.require(me(), "inspect")
+    if match == "loogle":
+        if population is not None:
+            raise C.GatewayError("match=\"loogle\" reads Loogle's index of Cascade; population does not apply")
+        return await I.poll_loogle(me().name, query, limit, build, corpus="cascade")
     res = I.search_theorems(query, build, None, min(max(limit, 1), 200), match=match, population=population)
     if not build:
         CO.for_results(res)
@@ -1223,7 +1234,7 @@ async def find_related_mathlib_results(query: str = "", limit: int = 20, pattern
     """Search Mathlib (as pinned by the active build). `query`: a declaration name fragment, e.g. "Finset.card_le".
     `pattern` (instead of query): a Loogle pattern, matched by unification against Mathlib's statements, e.g.
     "(?a + ?b = ?b + ?a)", "Real.sqrt, Real.pi" or "|- _ < _ → _". Pattern search covers Mathlib and its
-    dependencies only (not Cascade, workspaces or experimental sources); when the server cannot run it the reply says
+    dependencies only (for Cascade's own statements use search_theorems(match="loogle")); when the server cannot run it the reply says
     `unavailable` and why, never an empty match. A hit is a lead to read; no hit is not evidence of absence. While
     state is running, repeat the same call."""
     C.require(me(), "inspect")

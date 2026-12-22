@@ -25,6 +25,7 @@ Profiles (argv is fixed here; ARGs are passed to the fixed program, never interp
   python   python3 /work/SCRIPT ARG…               a script inside the workspace
   lake     lake ARG…                                in /lab/foundation (the workspace's overlay)
   loogle   KEY MAX                                  the staged Loogle binary (shared/loogle/current.json), Mathlib index
+                                                    (step 47) or, for a corpus-- KEY, Cascade's corpus index (step 73)
                                                     KEY, at most MAX hits; one query on stdin (never in argv or logs)
 """
 import grp, hashlib, json, os, pwd, re, shutil, subprocess, sys, time
@@ -42,6 +43,8 @@ BUILD_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9.+-]{0,90}$")
 SEL_RE = re.compile(r"^leanprover/lean4:v[0-9]+\.[0-9]+\.[0-9]+(-rc[0-9]+)?$")
 SHELF_RE = re.compile(r"^lean4\.[0-9]+\.[0-9]+(-rc[0-9]+)?--[0-9a-f]{40}$")
 LOOGLE_KEY_RE = re.compile(r"^lean4\.[0-9]+\.[0-9]+(-rc[0-9]+)?--[0-9a-f]{40}--loogle-[0-9a-f]{12}$")
+# The Cascade corpus index (deploy step 73): corpus--<build id>--<CascadeMemory tree id, 12>--loogle-<commit 12>
+LOOGLE_CORPUS_KEY_RE = re.compile(r"^corpus--[0-9A-Za-z.+_-]{1,80}-[0-9a-f]{16}--[0-9a-f]{12}--loogle-[0-9a-f]{12}$")
 PROFILES = ("elab", "beam", "lab", "python", "lake", "loogle")
 DIRECT = os.environ.get("CASCADE_JOB_DIRECT") == "1"   # tests without systemd only; refused when sudo'ed
 
@@ -386,7 +389,8 @@ def loogle_argv(ident, merged, args):
     key and a result limit, and the query arrives on stdin."""
     if ident.get("kind") == "release":
         die("loogle runs in a foundation workspace, not a release workspace")
-    if len(args) != 2 or not LOOGLE_KEY_RE.match(args[0]) or not re.match(r"^[0-9]{1,3}$", args[1]) \
+    corpus = len(args) == 2 and bool(LOOGLE_CORPUS_KEY_RE.match(args[0]))
+    if len(args) != 2 or not (corpus or LOOGLE_KEY_RE.match(args[0])) or not re.match(r"^[0-9]{1,3}$", args[1]) \
             or not 1 <= int(args[1]) <= 100:
         die("loogle profile needs INDEX_KEY MAX_RESULTS (1-100)")
     try:
@@ -400,14 +404,31 @@ def loogle_argv(ident, merged, args):
         die(f"Loogle was built with {cur.get('toolchain')}; this build uses {ident['toolchain']['elan']}")
     if not args[0].endswith("--loogle-" + cur.get("commit", "")[:12]):
         die("this index was built by another Loogle version")
-    index = LOOGLE / "index" / args[0] / "Mathlib.loogle-index"
-    if not index.is_file():
-        die("no Mathlib index " + args[0])
     pk = merged / ".lake" / "packages"
     libs = [f"/lab/foundation/.lake/packages/{d.name}/.lake/build/lib/lean"
             for d in sorted(pk.iterdir()) if (d / ".lake/build/lib/lean").is_dir()] if pk.is_dir() else []
     libs.append(str(tc_bin(ident).parent / "lib" / "lean"))
-    argv = [str(binary), "--json", "--interactive", "--module", "Mathlib", "--index-mode", "read",
+    if corpus:
+        # Cascade's own index: the corpus's compiled modules first, then this workspace's foundation build (the
+        # build the index was made against, checked here), its packages and Lean's library
+        d = LOOGLE / "corpus" / args[0]
+        index = d / "CascadeLoogle.loogle-index"
+        try:
+            meta = json.loads((d / "index.json").read_text())
+        except (OSError, ValueError):
+            die("no Cascade corpus index " + args[0])
+        if meta.get("foundation_build") != ident["build_id"]:
+            die(f"the Cascade corpus index was built against {meta.get('foundation_build')}, not {ident['build_id']}")
+        if not index.is_file() or not (d / "lib" / "CascadeLoogle.olean").is_file():
+            die("the Cascade corpus index is incomplete " + args[0])
+        libs = [str(d / "lib"), "/lab/foundation/.lake/build/lib/lean", *libs]
+        module = "CascadeLoogle"
+    else:
+        index = LOOGLE / "index" / args[0] / "Mathlib.loogle-index"
+        if not index.is_file():
+            die("no Mathlib index " + args[0])
+        module = "Mathlib"
+    argv = [str(binary), "--json", "--interactive", "--module", module, "--index-mode", "read",
             "--index-file", str(index), "--max-results", args[1]]
     return argv, ["--setenv", "LEAN_PATH", ":".join(libs)]
 

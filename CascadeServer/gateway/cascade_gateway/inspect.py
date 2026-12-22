@@ -726,7 +726,7 @@ def search_theorems(query, build=None, release=None, limit=20, package=None, mat
         return search_structure(query, bname, ident, limit, match, population=population,
                                 explicit_build=bool(build or release))
     if match != "name":
-        raise C.GatewayError('match is "name", "statement", "docstring", "shape", "pattern" or "related"')
+        raise C.GatewayError('match is "name", "statement", "docstring", "shape", "pattern", "loogle" or "related"')
     res = C.directory_lookup(query, ident["build_id"], 2000 if package else limit)
     rows = res["results"]
     if package:
@@ -1735,8 +1735,9 @@ def loogle_key(ident):
     return f"lean{sel.split(':v', 1)[1]}--{rev}"
 
 
-def loogle_state(ident, bname):
-    """Whether pattern search can run for this build, and the labels every answer carries. Never runs anything."""
+def loogle_state(ident, bname, need_index=True):
+    """Whether pattern search can run for this build, and the labels every answer carries. Never runs anything.
+    need_index=False stops after the binary checks (the Cascade index has its own, loogle_corpus_state)."""
     cfg = loogle_config()
     out = {"build": bname, "corpus": "Mathlib (with its dependencies) as pinned by " + bname, "kind": "Loogle pattern",
            "covers_cascade": False, "covers_workspaces": False}
@@ -1762,6 +1763,8 @@ def loogle_state(ident, bname):
     tc = (ident.get("toolchain") or {}).get("elan")
     if cur.get("toolchain") != tc:
         return unavailable(f"Loogle was built with {cur.get('toolchain')}; {bname} uses {tc}")
+    if not need_index:
+        return {**out, "state": "available"}
     key = loogle_key(ident)
     if not key:
         return unavailable(f"{bname} records no Mathlib revision")
@@ -1797,6 +1800,56 @@ def loogle_state(ident, bname):
     return {**out, "state": "available", "index_key": index_key}
 
 
+LOOGLE_CORPUS = LOOGLE_DIR / "corpus"                # deploy step 73: Loogle's index of Cascade itself
+LOOGLE_CORPUS_NOTE = ("Loogle unifies the pattern against every statement of the adopted Cascade foundation and the "
+                      "whole compiling research corpus (CascadeMemory) at the indexed commit, together with what they "
+                      "import of Mathlib and its dependencies; each declaration once, at its home module. Workspaces "
+                      "and experimental sources are not covered. Loogle refuses patterns with no constant (write one, "
+                      "or use match=\"pattern\") and can exhaust its heartbeats on very general ones; "
+                      "match=\"pattern\" answers those over the same corpus. A hit is a lead to read and check; no "
+                      "hit says only that nothing in this index matched this pattern.")
+
+
+def loogle_corpus_state(ident, bname):
+    """Whether Loogle over Cascade can run on this build, and its labels. Never runs anything."""
+    base = loogle_state(ident, bname, need_index=False)
+    out = {**{k: v for k, v in base.items() if k not in ("state", "reason", "index_key", "index", "mathlib_rev")},
+           "corpus": "Cascade: the adopted foundation and the research corpus (CascadeMemory), with what they "
+                     "import of Mathlib", "covers_cascade": True, "covers_workspaces": False}
+    def unavailable(why):
+        return {**out, "state": "unavailable", "reason": why}
+    if base["state"] != "available":
+        return unavailable(base["reason"])
+    if not (loogle_config() or {}).get("corpus_index"):
+        return unavailable("Loogle over Cascade is off on this server (config/loogle.json corpus_index); "
+                           "match=\"pattern\" searches the same corpus")
+    def read(name):
+        try:
+            return json.loads((LOOGLE_CORPUS / name).read_text())
+        except (OSError, ValueError):
+            return None
+    cur, wanted, failed = read("current.json"), read("wanted.json"), read("last-failure.json")
+    if not cur or not isinstance(cur.get("key"), str) or "/" in cur["key"]:
+        why = "Cascade has not been indexed yet (deploy step 73 builds it after a deploy)"
+        if failed:
+            why += f"; the last build ({failed.get('at')}) failed"
+        return unavailable(why + "; match=\"pattern\" searches the same corpus meanwhile")
+    meta = read(cur["key"] + "/index.json")
+    if not meta or not (LOOGLE_CORPUS / cur["key"] / "CascadeLoogle.loogle-index").is_file():
+        return unavailable("the Cascade index's files are missing; deploy step 73 rebuilds it")
+    if meta.get("foundation_build") != ident.get("build_id"):
+        return unavailable(f"the Cascade index was built against {meta.get('foundation_build')}, not {bname}")
+    current = bool(wanted) and wanted.get("key") == cur["key"]
+    out["index"] = {"key": cur["key"], "source_revision": meta.get("source_revision"), "built_at": meta.get("built_at"),
+                    "modules_indexed": meta.get("modules_indexed"), "left_out": meta.get("left_out"),
+                    "bytes": (meta.get("bytes") or {}).get("index"), "current": current}
+    if not current:
+        out["index"]["newer_commit"] = (wanted or {}).get("source_revision")
+        out["index"]["note"] = ("CascadeMemory changed since this index was built; the new index is being built "
+                                "(or was deferred" + (", or failed" if failed else "") + ")")
+    return {**out, "state": "available", "index_key": cur["key"]}
+
+
 LOOGLE_PATTERN_RE = re.compile(r"^[^\x00-\x1f\x7f]{1,500}$")
 
 
@@ -1813,7 +1866,7 @@ def parse_loogle(out: str):
     return None
 
 
-def loogle_result(d, state, limit):
+def loogle_result(d, state, limit, note=LOOGLE_NOTE):
     """A parsed Loogle answer as the tool's reply. Raises on anything that is not a well-formed answer."""
     if d is None:
         raise C.GatewayError("Loogle's output could not be read; nothing is concluded from this query")
@@ -1821,7 +1874,7 @@ def loogle_result(d, state, limit):
     if "error" in d:
         return {**labels, "outcome": "query_error", "error": str(d["error"])[:600],
                 "suggestions": [str(x)[:200] for x in (d.get("suggestions") or [])[:10]],
-                "note": "Loogle could not read this pattern (the query was not run). " + LOOGLE_NOTE}
+                "note": "Loogle could not read this pattern (the query was not run). " + note}
     hits = d.get("hits")
     if not isinstance(hits, list) or not isinstance(d.get("count"), int):
         raise C.GatewayError("Loogle's answer is malformed; nothing is concluded from this query")
@@ -1831,12 +1884,18 @@ def loogle_result(d, state, limit):
     return {**labels, "outcome": "matches" if d["count"] else "no_match", "count": d["count"],
             "shown": len(rows), "results": rows, "header": str(d.get("header") or "").strip()[:600],
             "heartbeats": d.get("heartbeats"),
-            "note": LOOGLE_NOTE + " `count` is Loogle's total; at most `limit` are shown."}
+            "note": note + " `count` is Loogle's total; at most `limit` are shown."}
 
 
-async def loogle_search(pattern, limit=20, build=None, release=None):
+def _loogle_state_for(corpus, ident, bname):
+    if corpus == "cascade":
+        return loogle_corpus_state(ident, bname)
+    return loogle_state(ident, bname)
+
+
+async def loogle_search(pattern, limit=20, build=None, release=None, corpus="mathlib"):
     bname, ident = resolve_build(build, release)
-    state = loogle_state(ident, bname)
+    state = _loogle_state_for(corpus, ident, bname)
     if state["state"] != "available":
         return state
     cfg = loogle_config() or {}
@@ -1847,19 +1906,22 @@ async def loogle_search(pattern, limit=20, build=None, release=None):
                                     timeout=float(cfg.get("query_timeout_secs", 120)))
     if rec.get("exit"):
         raise C.GatewayError(f"the Loogle job failed (exit {rec.get('exit')}): " + (err or out)[-600:])
-    return {**loogle_result(parse_loogle(out), state, n), "limit": n, "secs": rec.get("secs"),
+    note = LOOGLE_CORPUS_NOTE if corpus == "cascade" else LOOGLE_NOTE
+    return {**loogle_result(parse_loogle(out), state, n, note), "limit": n, "secs": rec.get("secs"),
             "queue_secs": rec.get("queue_secs")}
 
 
-async def poll_loogle(principal, pattern, limit=20, build=None, release=None):
+async def poll_loogle(principal, pattern, limit=20, build=None, release=None, corpus="mathlib"):
+    if corpus not in ("mathlib", "cascade"):
+        raise C.GatewayError("corpus: mathlib or cascade")
     if not isinstance(pattern, str) or not LOOGLE_PATTERN_RE.match(pattern) or not pattern.strip():
         raise C.GatewayError("pattern: one line of 1-500 characters")
     bname, ident = resolve_build(build, release)
-    state = loogle_state(ident, bname)
+    state = _loogle_state_for(corpus, ident, bname)
     if state["state"] != "available":
         return state                                   # answered at once; nothing is queued or run
-    key = ("loogle", principal, bname, pattern, limit)
-    return await _long_poll(key, lambda: loogle_search(pattern, limit, build, release), {"build": bname})
+    key = ("loogle", corpus, state.get("index_key"), principal, bname, pattern, limit)
+    return await _long_poll(key, lambda: loogle_search(pattern, limit, build, release, corpus), {"build": bname})
 
 def source_read(path, release=None, source=None, declaration=None, start_line=None, end_line=None):
     if source and source.startswith(A.PREFIX):

@@ -1,10 +1,19 @@
 # Pattern search over the current population, and the Loogle question (CE-38 step 4)
 
-**Finding.** Over the one current population, `search_theorems` pattern search finds what Loogle finds on a fixed set
-of 23 pattern queries, once two matcher limitations that this comparison exposed are corrected. It answers in
-milliseconds where Loogle takes seconds to a minute. It also answers two queries that Loogle cannot: one Loogle
-refuses and one where it runs out of heartbeats. The Loogle self-index is not needed, and is retired from the plan
-(IMPLEMENTATION.md, edited in the same change).
+**Finding (corrected 22 December 2026).** Loogle over Cascade finds more than pattern search does, so Cascade is
+indexed with Loogle and both are served. On a fixed set of 23 pattern queries over the one current population,
+Loogle found 1,047 of the 1,049 relevant declarations (0.998) and pattern search found 1,019 (0.971). Loogle reads a
+higher-order variable as any predicate (h1: 30 hits against pattern search's 2) and lists a constant's own
+definition (m1, m6). Pattern search answers the two queries Loogle cannot: one constant-free pattern Loogle refuses
+(h3, the real k7b4qheq question) and one generic pattern on which it runs out of heartbeats (h2). Each tool covers
+the other's misses, so neither replaces the other. Since CE-38 the corpus declares each name once, so the whole
+corpus is one Loogle index served by one process: 1,031 modules, a 420 MB index, built in 290 s at a 10.3 GiB peak.
+Deploy step 73 builds it from each deployed commit, and `search_theorems(match="loogle")` serves it.
+
+The first version of this finding recommended retiring the Loogle self-index. That recommendation was wrong. It
+treated Loogle's higher recall as a gap that a differently written pattern could close, and it counted the cost of
+three indexes, a cost that the one-corpus work then removed. The recommendation has been replaced. The measurements
+are unchanged.
 
 ## Population
 
@@ -128,23 +137,39 @@ one Lean process (two runs): 8–13 s to compile the import-all modules and 116�
   unfolds nothing. Loogle unifies at reducible transparency. On this query set, unfolding contributed only the
   `1 + 1 = 2` artifact.
 
+## One index over the whole corpus (22 December 2026)
+
+After CE-38's relocations, the 1,031 compiled modules (every one except the tree's executable `Main`, which
+declares a `main` of no mathematical content) import together into one module, `CascadeLoogle`, without a clash.
+The comparison was rerun with one Loogle index of that module (`pattern_compare.py run --population … --loogle
+"loogle --module CascadeLoogle --index-mode read --index-file … --interactive"`), on the same machine:
+
+- **Recall over the 23 pattern queries.** The union is 1,049 declarations: Loogle found 1,047 (0.998), pattern
+  search 1,019 (0.971). Loogle reached recall 1 on every query with hits except h2 (heartbeats, 35 s) and h3
+  (refused). Pattern search reached 1 everywhere except h1 (0.067), m1 (0.996) and m6 (0.974).
+- **Latency.** Loogle was ready 15.7 s after start. Warm queries took 0.000–2.8 s, except c1 (31.5 s, heartbeats) and
+  h2 (34.9 s). Pattern search answered in 0.001–0.9 s.
+- **Cost.** The index was built in 290 s at a 10.3 GiB peak and is 420 MB. It runs as one process. Beside the foundation it reads the compiled corpus, 258 MB. A rebuild from a kept tree build took 376 s end to end: 88 s to check the tree (all 745 modules reused), 9 s for the import-all module and 276 s to index.
+
 ## Recommendation and its grounds
 
-Retire the Loogle self-index. Pattern search, extended to the current population and corrected as above, recovers
-Loogle's recall on every query except one. That one, h1, is a difference in how a higher-order variable is read,
-and the written form `_` closes it. Pattern search also answers the generic and constant-free queries that Loogle
-cannot. On structural patterns it is two to three orders of magnitude faster, and on constant mentions the two are
-comparable. A self-index would need three Loogle indexes and
-three resident processes, because two files declaring one name cannot be imported together, and 0.9 GB of indexes
-rebuilt on every refresh. Every Loogle query would also cross Mathlib before its hits were filtered. Mathlib search
-stays with `find_related_mathlib_results`.
+Index Cascade with Loogle and serve both tools.
 
-**What would change this.** Three things would reopen the question:
+- **Loogle finds more.** Its pooled recall (0.998) is higher, and the difference is in kind. Higher-order
+  unification matches `?P ?a` against any conclusion, which is how people write these patterns. Unfolding at
+  reducible transparency can also find statements that pattern search, which unfolds nothing, cannot reach.
+- **Pattern search covers Loogle's refusals.** It answers patterns with no constant and generic patterns that exhaust
+  Loogle's heartbeats, and it is faster on structural patterns. It also offers `related`, which Loogle has no
+  counterpart for.
+- **The cost objection no longer applies.** It assumed three indexes and three processes because names collided.
+  The corpus now has one index and one process, rebuilt by a deploy step only when `CascadeMemory`, the ordinary
+  build or Loogle changes. Each rebuild takes about 5 minutes of indexing after the tree build.
 
-- a query set in which reducible unfolding or higher-order unification finds leads that matter and that pattern
-  search cannot express;
-- the real recorded calls, once read on the server, showing such queries;
-- the population growing to the point where the gateway's in-memory index costs more than a Loogle process.
+`find_related_mathlib_results(pattern=…)` keeps serving Loogle over Mathlib alone.
+
+**What would change this.** Loogle's index growing faster than the corpus does, so that each rebuild competes with
+research for memory (the build is capped by `index_memory_max` and deferred below `index_min_available_gib`).
+Another possibility is the recorded real queries showing that one tool's answers are never used.
 
 **Not measured.**
 
@@ -154,6 +179,13 @@ stays with `find_related_mathlib_results`.
 - Loogle's cold start with an evicted page cache, which OPERATIONS.md puts at 42–92 s on the server.
 
 ## What the server needs
+
+**Loogle over Cascade** is built by deploy step 73 (`CascadeServer/deploy/73-loogle-corpus.sh`), which runs
+`CascadeMemory/consolidation/loogle_corpus.py build` and writes `shared/loogle/corpus/<key>/` and its `current.json`.
+The `cascade-job` `loogle` profile reads it for a `corpus--` key, and `search_theorems(match="loogle")` serves it.
+When CascadeMemory changes, the previous index keeps serving, labelled not current, until the new index is built.
+
+**Pattern search's population:**
 
 The gateway serves the population from `$CASCADE_POPULATION_DIR`, else `/srv/cascade/state/population/current`, once
 a deploy installs this gateway (step 60). It refuses a population traced against a foundation build other than the
