@@ -2885,6 +2885,7 @@
 "Cascade.Support.Transversals.explain_noAdmissible_minimal_transversal",
 "Cascade.Support.Transversals.explain_underdetermined_minimal_transversal",
 "Cascade.Support.Transversals.isSupport_iff_minimal_transversal",
+"Cascade.Wanted",
 "Cascade.Withdrawal.Compact",
 "Cascade.Withdrawal.Cuts.Composition.Examples.StarredTriangle.admF_iff_composed",
 "Cascade.Withdrawal.Cuts.Composition.Limits.AdmV",
