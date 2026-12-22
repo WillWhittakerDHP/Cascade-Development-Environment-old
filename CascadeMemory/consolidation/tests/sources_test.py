@@ -11,13 +11,8 @@ import sys
 import tempfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
-# sources.py places workspace Lean into the population as CE-36 assembled it: the legacy layout, a module named by
-# its path under the tree root.  The fixtures are in that layout, so it is pinned here, not read from settings.json
-# (which gives CE-38's destination layout).
-import os  # noqa: E402
-os.environ["CASCADE_CONSOLIDATION_TREE"] = "CascadeMemory/Successor"
-os.environ["CASCADE_CONSOLIDATION_MODULE_ROOT"] = "CascadeMemory/Successor"
 import sources as S  # noqa: E402
+import tree as T  # noqa: E402
 
 P = F = 0
 
@@ -179,23 +174,47 @@ def declaration_tests():
           "another definition under one name is divergent", r)
 
 
+def fixture_tree(tmp, *ledger):
+    """A tree in the current layout (module root above it, a holding directory left out) with Core moved to its
+    subject and Old where it was assembled, and the relocation ledger that says so."""
+    root = tmp / "CascadeMemory"
+    T.set_layout(root, base=tmp, exclude=["Incoming", "History"])
+    (root / "Subject").mkdir(parents=True)
+    (root / "Subject" / "Core.lean").write_text(CORE)
+    (root / "Subject" / "Old.lean").write_text("namespace W\ntheorem o : True := trivial\nend W\n")
+    rows = [{"mapping": {"modules": {"Research.W.Core": "CascadeMemory.Subject.Core",
+                                     "Research.W.Old": "CascadeMemory.Subject.Old"}}}, *ledger]
+    (tmp / "relocations.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+    return root
+
+
+def organized(root):
+    """The organized files (everything but the holding directory) with their contents."""
+    return {p.relative_to(root).as_posix(): p.read_text() for p in root.rglob("*.lean")
+            if p.relative_to(root).parts[0] != "Incoming"}
+
+
 def placing_tests():
     check(S.beside("Research/A/B.lean", "ws", "critic-a003") == "Research/A/B__ws_critic_a003.lean" and
           S.beside("X.lean", "alt", "lab/formal-x") == "X__alt_lab_formal_x.lean", "a second file's name")
-    text, loose = S.rewrite_imports("import Mathlib\nimport Core\nimport Gone\n-- import Core\n", "research/W/New.lean",
-                                    {"research/W/Core.lean", "research/W/New.lean", "research/W/Gone.lean"},
-                                    lambda dep: "Research/W/Core.lean" if dep.endswith("Core.lean") else None)
-    check(text == "import Mathlib\nimport Research.W.Core\nimport Gone\n-- import Core\n" and loose == ["Gone"],
-          "a local import takes the file's one module name; an unplaced one is reported", (text, loose))
+    old = "namespace W\ntheorem o : True := trivial\nend W\n"
     with tempfile.TemporaryDirectory() as tmp:
         tmp = pathlib.Path(tmp)
-        root, sw = tmp / "Successor", tmp / "sweep"
-        (root / "Research" / "W").mkdir(parents=True)
-        (root / "Research" / "W" / "Core.lean").write_text(CORE)
-        (root / "Research" / "W" / "Old.lean").write_text("namespace W\ntheorem o : True := trivial\nend W\n")
-        core_blob = S.blob_id(CORE.encode())
+        root, sw, ledger = fixture_tree(tmp), tmp / "sweep", tmp / "relocations.jsonl"
+        text, loose = S.rewrite_imports("import Mathlib\nimport Core\nimport Gone\n-- import Core\n",
+                                        "research/W/New.lean",
+                                        {"research/W/Core.lean", "research/W/New.lean", "research/W/Gone.lean"},
+                                        lambda dep: "Subject/Core.lean" if dep.endswith("Core.lean") else None, root)
+        check(text == "import Mathlib\nimport CascadeMemory.Subject.Core\nimport Gone\n-- import Core\n"
+              and loose == ["Gone"],
+              "a local import takes the file's present module name; an unplaced one is reported", (text, loose))
+        check(S.homes(["Research/W/Core.lean", "Research/W/Never.lean"], root, ledger) ==
+              {"Research/W/Core.lean": "Subject/Core.lean", "Research/W/Never.lean": None},
+              "a recorded path's present home comes from the ledger, and only when the file is there")
+        before = organized(root)
+        core_blob, old_blob = S.blob_id(CORE.encode()), S.blob_id(old.encode())
         pop = {"files": {"research/W/Core.lean": {"blob": core_blob, "alternates": []},
-                         "research/W/Old.lean": {"blob": "0" * 40, "alternates": []}}}
+                         "research/W/Old.lean": {"blob": old_blob, "alternates": []}}}
         (tmp / "pop.json").write_text(json.dumps(pop))
         later = "namespace W\ntheorem o : True := trivial\ntheorem o2 : True := trivial\nend W\n"
         rival = NEW.replace("def two : Nat := 2", "def two : Nat := 3")
@@ -215,32 +234,35 @@ def placing_tests():
         lab = S.Lab(transport=FakeLab(ws, meta), pause=lambda s: None)
         listing = S.list_workspaces(lab)
         lift, kept = S.blob_id(b"def lift := 1\n"), S.blob_id(b"def kept := 1\n")
-        texts = {lift: "def lift := 1\n", kept: "def kept := 1\n"}
+        texts = {lift: "def lift := 1\n", kept: "def kept := 1\n", core_blob: CORE, old_blob: old}
         S.sweep(lab, listing, {core_blob, lift, kept}, out=sw, only=["w-one", "w-two", "w-three", "eng-w"], log=lambda *a, **k: None)
         (sw / "workspaces.json").write_text(json.dumps(listing))
-        doc = S.include(sweep_dir=sw, root=root, pop_path=tmp / "pop.json", out_path=tmp / "ws.json",
-                        cards={"w-one\tresearch/W/New.lean": ["card0001"]},
-                        paths_of={core_blob: {"research/W/Core.lean"}, lift: {"CascadeMemory/Inherited/A/Lift.lean"},
-                                  kept: {"CascadeMemory/Inherited/A/Kept.lean"}},
-                        roles={"CascadeMemory/Inherited/A/Kept.lean": "subject-k"}, read_blob=texts.get)
+        run = dict(sweep_dir=sw, root=root, pop_path=tmp / "pop.json", out_path=tmp / "ws.json", ledger=ledger,
+                   paths_of={core_blob: {"research/W/Core.lean"}, lift: {"CascadeMemory/Inherited/A/Lift.lean"},
+                             kept: {"CascadeMemory/Inherited/A/Kept.lean"}},
+                   roles={"CascadeMemory/Inherited/A/Kept.lean": "subject-k"}, read_blob=texts.get)
+        doc = S.include(cards={"w-one\tresearch/W/New.lean": ["card0001"]}, **run)
         by = {(e["workspace"], e["path"]): e for e in doc["files"]}
         new = by[("w-one", "research/W/New.lean")]
-        check(new["successor"] == "Research/W/New.lean" and new["cited_by"] == ["card0001"] and
-              (root / "Research/W/New.lean").read_text().startswith("import Research.W.Core\nimport Mathlib\n"),
-              "a workspace-only file takes its path, with the directory moved and its import made canonical", new)
-        check(by[("w-two", "research/W/New.lean")]["successor"] == "Research/W/New__ws_w_two.lean",
-              "a divergent version in another workspace is placed beside it", by[("w-two", "research/W/New.lean")])
+        check(new["successor"] == "Incoming/Research/W/New.lean" and new["beside"] is None and new["cited_by"] == ["card0001"] and
+              (root / new["successor"]).read_text().startswith("import CascadeMemory.Subject.Core\nimport Mathlib\n"),
+              "a new workspace-only file is held, with its import naming the present home", new)
+        check(by[("w-two", "research/W/New.lean")]["successor"] == "Incoming/Research/W/New__ws_w_two.lean",
+              "a divergent version in another workspace is held beside it", by[("w-two", "research/W/New.lean")])
         check(by[("w-three", "research/W/New.lean")]["successor"] is None and
               "earlier" in by[("w-three", "research/W/New.lean")]["why_not_copied"],
               "an earlier version in another workspace is listed, not copied")
         check(by[("w-one", "research/W/S.lean")]["successor"] is None and
               by[("w-one", "research/W/S.lean")]["why_not_copied"].startswith("no declarations"),
               "scratch with no declarations is listed, not copied")
-        old = by[("w-one", "research/W/Old.lean")]
-        check(old["successor"] == "Research/W/Old__ws_w_one.lean" and old["against_tree"]["only_in_other"] == ["W.o2"] and
-              (root / "Research/W/Old.lean").read_text().count("theorem") == 1,
-              "a later workspace version of a tree file is added beside it; the tree's file is untouched", old)
-        check(by[("w-one", "A/Lift.lean")]["successor"] == "A/Lift.lean" and
+        newer = by[("w-one", "research/W/Old.lean")]
+        check(newer["successor"] == "Incoming/Research/W/Old__ws_w_one.lean" and newer["beside"] == "Subject/Old.lean"
+              and newer["against_tree"]["only_in_other"] == ["W.o2"],
+              "a later workspace version of a tree file is held, naming the file it is a version of", newer)
+        check(organized(root) == before and not (root / "Successor").exists() and not (root / "Research").exists(),
+              "no organized file changes and no earlier tree path comes back", sorted(organized(root)))
+        check(T.files(root) == ["Subject/Core.lean", "Subject/Old.lean"], "held files are not in the tree", T.files(root))
+        check(by[("w-one", "A/Lift.lean")]["successor"] == "Incoming/A/Lift.lean" and
               by[("w-one", "A/Lift.lean")]["git_copies"] == ["CascadeMemory/Inherited/A/Lift.lean"],
               "bytes Git holds only in an excluded group are added, with the copy named")
         check(by[("w-one", "A/Kept.lean")]["successor"] is None and "subject-k" in by[("w-one", "A/Kept.lean")]["why_not_copied"],
@@ -252,31 +274,121 @@ def placing_tests():
               S.scratch("R/P.lean", []) and not S.scratch("R/P.lean", [{"kind": "example"}, {"kind": "def"}]),
               "scratch is told from a file with a named declaration")
         c = doc["counts"]
-        check(by[("eng-w", "research/W/Audit.lean")]["successor"] == "Research/W/Audit.lean" and
+        check(by[("eng-w", "research/W/Audit.lean")]["successor"] == "Incoming/Research/W/Audit.lean" and
               by[("eng-w", "eng/Gen.lean")]["successor"] is None and
               by[("eng-w", "eng/Gen.lean")]["why_not_copied"].startswith("engineering workspace (CE-04)"),
               "an engineering workspace's file is taken only beside research Lean the population holds")
-        check((c["examined"], c["not_reached"], c["added_to_tree"], c["not_copied"]) == (4, 1, 5, 4) and
+        check((c["examined"], c["not_reached"], c["added_to_tree"], c["held"], c["not_copied"]) == (4, 1, 0, 5, 4) and
               doc["not_reached"] == ["w-late"] and doc["retired"]["count"] == 1, "the counts say what was not reached", c)
         check(doc["workspaces"]["w-one"]["in_population"] == 1 and doc["workspaces"]["w-one"]["workspace_only"] == 3 and
               doc["workspaces"]["w-one"]["in_git_elsewhere"] == 2, "each workspace's files are accounted for",
               doc["workspaces"]["w-one"])
-        again = S.include(sweep_dir=sw, root=root, pop_path=tmp / "pop.json", out_path=tmp / "ws.json",
-                          paths_of={core_blob: {"research/W/Core.lean"}, lift: {"CascadeMemory/Inherited/A/Lift.lean"},
-                                    kept: {"CascadeMemory/Inherited/A/Kept.lean"}},
-                          roles={"CascadeMemory/Inherited/A/Kept.lean": "subject-k"}, read_blob=texts.get)
+        again = S.include(**run)
         check([e["successor"] for e in again["files"]] == [e["successor"] for e in doc["files"]],
-              "a rerun places every file where it was")
+              "a rerun holds every file where it was")
         user = "import W.New\nnamespace W\ntheorem uses : True := trivial\nend W\n"
         ws["w-three"]["research/W/User.lean"] = user
         (sw / "ws" / "w-three.json").unlink()
         S.sweep(lab, listing, {core_blob, lift, kept}, out=sw, only=["w-three"], log=lambda *a, **k: None)
-        common = dict(sweep_dir=sw, root=root, pop_path=tmp / "pop.json", out_path=tmp / "ws2.json", read_blob=texts.get,
-                      paths_of={core_blob: {"research/W/Core.lean"}}, roles={})
-        d1 = {(e["workspace"], e["path"]): e for e in S.include(**common)["files"]}
-        check((root / d1[("w-three", "research/W/User.lean")]["successor"]).read_text().startswith("import Research.W.New\n")
-              and d1[("w-three", "research/W/User.lean")]["imports_other_version"],
+        d1 = {(e["workspace"], e["path"]): e for e in S.include(**{**run, "out_path": tmp / "ws2.json"})["files"]}
+        held_user = d1[("w-three", "research/W/User.lean")]
+        check((root / held_user["successor"]).read_text().startswith("import CascadeMemory.Incoming.Research.W.New\n")
+              and held_user["imports_other_version"],
               "an import of a covered earlier copy goes to the covering file, and is recorded as another version")
+    replay_tests(old)
+    alternate_tests()
+
+
+def replay_tests(old):
+    """A source an earlier run placed, which the consolidation has since moved or merged, is never placed again."""
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp = pathlib.Path(tmp)
+        root, sw = fixture_tree(tmp, {"mapping": {"modules": {"Research.W.New": "CascadeMemory.Subject.New"}}}), tmp / "sweep"
+        ledger = tmp / "relocations.jsonl"
+        (root / "Subject" / "New.lean").write_text("-- organized since\n" + NEW)
+        core_blob, old_blob = S.blob_id(CORE.encode()), S.blob_id(old.encode())
+        (tmp / "pop.json").write_text(json.dumps({"files": {
+            "research/W/Core.lean": {"blob": core_blob, "alternates": []},
+            "research/W/Old.lean": {"blob": old_blob, "alternates": []}}}))
+        merged = "namespace W\ntheorem merged : True := trivial\nend W\n"
+        placed = [("w-one", "research/W/New.lean", NEW, "Research/W/New.lean"),
+                  ("w-one", "research/W/Merged.lean", merged, "Research/W/Merged.lean"),
+                  ("w-gone", "research/W/Lost.lean", "def lost := 1\n", "Research/W/Lost.lean")]
+        (tmp / "ws.json").write_text(json.dumps({"files": [
+            {"workspace": w, "path": p, "sha256": S.sha256(t.encode()), "successor": at, "declarations": 1,
+             "also_held_by": [], "build": {"state": "ok"}} for w, p, t, at in placed]}))
+        fresh = "import New\nnamespace W\ntheorem fresh : True := trivial\nend W\n"
+        ws = {"w-one": {"research/W/New.lean": NEW, "research/W/Merged.lean": merged, "research/W/Fresh.lean": fresh}}
+        lab = S.Lab(transport=FakeLab(ws, [{"ws": "w-one", "commission": "A001", "last_used_at": "2026-12-11T00:00:00Z"}]),
+                    pause=lambda s: None)
+        listing = S.list_workspaces(lab)
+        S.sweep(lab, listing, {core_blob}, out=sw, only=["w-one"], log=lambda *a, **k: None)
+        (sw / "workspaces.json").write_text(json.dumps(listing))
+        before = organized(root)
+        run = dict(sweep_dir=sw, root=root, pop_path=tmp / "pop.json", out_path=tmp / "ws.json", ledger=ledger,
+                   paths_of={}, roles={}, read_blob={core_blob: CORE, old_blob: old}.get)
+        doc = S.include(**run)
+        by = {(e["workspace"], e["path"]): e for e in doc["files"]}
+        a, b, c = (by[(w, p)] for w, p, _, _ in placed)
+        check(a["successor"] == "Research/W/New.lean" and a["now"] == "Subject/New.lean" and a["build"] == {"state": "ok"},
+              "a replayed source keeps its record and names its present home", a)
+        check(b["now"] is None and b["successor"] == "Research/W/Merged.lean", "one merged away has no home and is not restored", b)
+        check(c["in_sweep"] is False and c["now"] is None, "one whose workspace is gone keeps its record", c)
+        held = sorted(p.relative_to(root).as_posix() for p in (root / "Incoming").rglob("*.lean"))
+        check(held == ["Incoming/Research/W/Fresh.lean"] and
+              (root / held[0]).read_text().startswith("import CascadeMemory.Subject.New\n"),
+              "only the new source is written, importing the organized file", held)
+        check(organized(root) == before and not (root / "Successor").exists() and not (root / "Research").exists(),
+              "a replay leaves the organized tree as it was")
+        check((doc["counts"]["added_to_tree"], doc["counts"]["held"]) == (3, 1), "placed and held are counted apart", doc["counts"])
+        # the held file is organized and its copy removed by a later run once the source is gone
+        (sw / "ws" / "w-one.json").unlink()
+        ws["w-one"].pop("research/W/Fresh.lean")
+        S.sweep(lab, listing, {core_blob}, out=sw, only=["w-one"], log=lambda *a, **k: None)
+        S.include(**run)
+        check(not (root / held[0]).exists() and organized(root) == before, "a rerun removes only its own held files")
+
+
+def alternate_tests():
+    alt_old = "import Core\nnamespace W\ntheorem o : True := trivial\ntheorem alt1 : True := trivial\nend W\n"
+    alt_new = "import Core\nnamespace W\ntheorem o : True := trivial\ntheorem alt2 : True := trivial\nend W\n"
+    old = "namespace W\ntheorem o : True := trivial\nend W\n"
+    ids = {t: S.blob_id(t.encode()) for t in (CORE, old, alt_old, alt_new)}
+    texts = {v: k for k, v in ids.items()}
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp = pathlib.Path(tmp)
+        root = fixture_tree(tmp, {"mapping": {"modules": {
+            "Research.W.Old__alt_lab_one": "CascadeMemory.Subject.OldRival"}}})
+        (root / "Subject" / "OldRival.lean").write_text("-- organized since\n" + alt_old)
+        before = organized(root)
+        (tmp / "pop.json").write_text(json.dumps({"files": {
+            "research/W/Core.lean": {"blob": ids[CORE], "ref": "main", "written": 1, "alternates": []},
+            "research/W/Old.lean": {"blob": ids[old], "ref": "main", "written": 1, "alternates": [
+                {"blob": ids[alt_old], "refs": ["lab/one"], "written": 2},
+                {"blob": ids[alt_new], "refs": ["lab/two"], "written": 3}]}}}))
+        (tmp / "alt.json").write_text(json.dumps({"paths": {"research/W/Old.lean": {"alternates": [
+            {"blob": ids[alt_old], "successor": "Research/W/Old__alt_lab_one.lean", "build": {"state": "ok"}}]}}}))
+        kept = S.blob_text, S.ref_tree
+        S.blob_text = texts.__getitem__
+        S.ref_tree = lambda ref: {"research/W/Core.lean": ids[CORE],
+                                  "research/W/Old.lean": ids[alt_old if ref.endswith("one") else alt_new]}
+        try:
+            run = dict(root=root, pop_path=tmp / "pop.json", out_path=tmp / "alt.json", ws_path=tmp / "none.json",
+                       ledger=tmp / "relocations.jsonl")
+            doc = S.alternates(**run)
+            again = S.alternates(**run)
+        finally:
+            S.blob_text, S.ref_tree = kept
+        one, two = doc["paths"]["research/W/Old.lean"]["alternates"]
+        check(one["now"] == "Subject/OldRival.lean" and one["build"] == {"state": "ok"},
+              "an alternate placed earlier names its present home and is not written again", one)
+        held = sorted(p.relative_to(root).as_posix() for p in (root / "Incoming").rglob("*.lean"))
+        check(held == [two["successor"]] == ["Incoming/Research/W/Old__alt_lab_two.lean"] and
+              two["beside"] == "Subject/Old.lean" and
+              (root / held[0]).read_text().startswith("import CascadeMemory.Subject.Core\n"),
+              "a new divergent alternate is held, beside the chosen version's present home", (held, two))
+        check(organized(root) == before and not (root / "Successor").exists() and not (root / "Research").exists()
+              and again["paths"] == doc["paths"], "the organized tree is untouched and a replay changes nothing")
 
 
 if __name__ == "__main__":

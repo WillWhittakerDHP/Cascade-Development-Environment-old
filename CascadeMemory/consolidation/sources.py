@@ -4,20 +4,28 @@
     sources.py workspaces                    list every workspace the server knows (live and retired)
     sources.py sweep [--only WS ...]         walk each live workspace's files and read every research .lean file
                                              (resumable: one JSON per workspace under $CASCADE_CONSOLIDATION_SWEEP)
-    sources.py include [--cards FILE]        place workspace-only research Lean in the successor tree and write
+    sources.py include [--cards FILE]        hold workspace-only research Lean for the tree (below) and write
                                              population.workspaces.json
-    sources.py alternates                    classify every alternate version; add the divergent ones beside the
-                                             chosen file; write alternates.json
+    sources.py alternates                    classify every alternate version; hold the divergent ones; write
+                                             alternates.json
     sources.py results                       fold the workspace build's result for every added file into both JSON files
 
     sources.py citations --objects F --status F [--cards-out F]
                                              what the cards cite and what the server's experimental index could not
                                              compile, as coverage.inputs.json (from CE-35's objects.json for a memory
                                              snapshot and a saved `status` reply)
-    sources.py added                         the files this stage added to the tree
+    sources.py added                         the files this stage added, by where each is now
 
-To rerun: workspaces, sweep, citations --cards-out C, include --cards C, alternates,
-`tree.py build --only $(sources.py added)`, results, then coverage.py. `results` reads the build's STATUS.json
+Where a file goes. The tree is organized by mathematics (`settings.json`), so a source path says nothing about a
+home there. A file an earlier run placed has since been moved, renamed or merged by the ledger: it is recorded
+(`successor`, the path it was placed at; `now`, its present file, or null once merged away) and never written again.
+New material is written under the tree's holding directory (`settings.json` `holding`, excluded from the tree, its
+build and its checks) with `successor` naming it there and `beside` the present home of the file it is a version of.
+Organizing it is the consolidation routine's work (`existing.py file`, `relocate.py`), after which the holding copy
+goes.
+
+To rerun: workspaces, sweep, citations --cards-out C, include --cards C, alternates, `tree.py build`, results,
+then coverage.py. `results` reads the build's STATUS.json
 from $CASCADE_CONSOLIDATION_BUILD, as tree.py does.
 
 Only `workspaces` and `sweep` use the network, and they only read: workspace_list, file_list, file_read (and
@@ -54,7 +62,7 @@ import assemble  # noqa: E402
 import tree as T  # noqa: E402
 
 REPO = HERE.parents[1]
-ROOT = REPO / "CascadeMemory" / "Successor"
+ROOT = T.ROOT
 LAB_API = "https://api.cascadelab.dev/api/v1"
 API = os.environ.get("CASCADE_LAB_API", LAB_API)
 SWEEP = pathlib.Path(os.environ.get("CASCADE_CONSOLIDATION_SWEEP", T.DATA / "sweep"))
@@ -535,20 +543,60 @@ def beside(path, tag, name):
     return (p.parent / f"{p.stem}__{tag}_{slug(name)}.lean").as_posix()
 
 
-def rewrite_imports(text, rel, available, target_of):
+def source_file(rel, name, available):
+    """The file of the importing file's own source that an import names: the research runner's rule, whatever layout
+    the tree has (a workspace or ref names its files from any parent directory)."""
+    target = pathlib.PurePosixPath(*T.name_parts(name) or ("",))
+    target = target.with_name(target.name + ".lean")
+    directory = pathlib.PurePosixPath(rel).parent
+    return next((c for b in [directory, *directory.parents] for c in [(b / target).as_posix()] if c in available), None)
+
+
+def module_named(rel):
+    """The module name a recorded (pre-relocation) tree path had: its path, named from the tree root."""
+    return ".".join(p if T.IDENT.match(p) else f"«{p}»" for p in pathlib.PurePosixPath(rel).with_suffix("").parts)
+
+
+def homes(recorded, root=ROOT, ledger=None):
+    """Recorded tree path -> its present file relative to `root`, or None when it was merged away or set outside the
+    tree root. The relocation ledger is followed (`migrate.forward_modules`); nothing is guessed from a name."""
+    import migrate
+    names = {rel: module_named(rel) for rel in recorded}
+    now = migrate.forward_modules(sorted(set(names.values())), ledger)
+    base = T.layout(root).base
+    prefix = pathlib.Path(root).resolve().relative_to(base).as_posix()
+    out = {}
+    for rel, name in names.items():
+        path = "/".join(T.name_parts(now[name])) + ".lean"
+        inside = path if prefix == "." else path[len(prefix) + 1:] if path.startswith(prefix + "/") else None
+        out[rel] = inside if inside and (pathlib.Path(root) / inside).is_file() else None
+    return out
+
+
+def holding(root=ROOT):
+    """The holding directory, relative to `root`. It must be one the tree leaves out, or held files would be built
+    and checked as organized mathematics."""
+    stored = read_json(HERE / "settings.json") if (HERE / "settings.json").is_file() else {}
+    d = (stored.get("holding") or "Incoming").strip("/")
+    if d + "/" not in T.layout(root).exclude:
+        raise SystemExit(f"the holding directory {d}/ is not excluded from the tree at {root} (settings.json exclude)")
+    return d
+
+
+def rewrite_imports(text, rel, available, target_of, root=ROOT):
     """`text` with every local import replaced by the one module name of the file it resolves to. `available`: the
     paths of the importing file's own source (a workspace, a ref); `target_of(path)`: the successor path of that
     source's file, or None when the tree has no file for it. Returns (text, unresolved local imports)."""
     out, last, loose = [], 0, []
     for start, end, name in T.import_spans(text):
-        dep = T.resolve(rel, name, available)
+        dep = source_file(rel, name, available)
         if not dep:
             continue
         target = target_of(dep)
         if target is None:
             loose.append(name)
             continue
-        canon = T.module_of(target)
+        canon = T.module_of(target, root)
         if canon != name:
             out.append(text[last:start]); out.append(canon); last = end
     out.append(text[last:])
@@ -614,8 +662,8 @@ def inherited_roles(repo=REPO):
 
 
 def include(sweep_dir=SWEEP, root=ROOT, pop_path=POPULATION, out_path=WORKSPACES_JSON, cards=None, write=True,
-            paths_of=None, roles=None, read_blob=None):
-    """Place every workspace-only research Lean file in the tree and write population.workspaces.json."""
+            paths_of=None, roles=None, read_blob=None, ledger=None):
+    """Hold every workspace-only research Lean file the tree has not had, and write population.workspaces.json."""
     pop = read_json(pop_path)
     popblobs = population_blobs(pop)
     paths_of = blob_paths(pop) if paths_of is None else paths_of
@@ -624,9 +672,16 @@ def include(sweep_dir=SWEEP, root=ROOT, pop_path=POPULATION, out_path=WORKSPACES
     meta = {w["ws"]: w for w in listing["workspaces"]}
     docs = [read_json(p) for p in sorted((sweep_dir / "ws").glob("*.json"))]
     previous = read_json(out_path) if pathlib.Path(out_path).is_file() else {"files": []}
-    added_before = {f["successor"] for f in previous["files"] if f.get("successor")}
-    tree_files = set(T.files(root)) - added_before          # the tree as the Git population made it
-    origin_of = {T.moved(p): p for p in pop["files"]}      # successor path -> population path
+    hold = holding(root)
+    held_before = {f["successor"] for f in previous["files"] if f.get("successor", "") and
+                   f["successor"].startswith(hold + "/")}
+    # content an earlier run placed in the tree, since carried on by the ledger: recorded, never placed again
+    folded = {f["sha256"]: f["successor"] for f in previous["files"]
+              if f.get("successor") and f["successor"] not in held_before}
+    recorded = {f["sha256"]: f for f in previous["files"] if f["sha256"] in folded}
+    origin_of = {T.moved(p): p for p in pop["files"]}      # recorded tree path -> population path
+    tree_files = set(origin_of)                             # the paths the Git population was assembled at
+    home = homes(tree_files | set(folded.values()), root, ledger)
     tree_dirs = {str(pathlib.PurePosixPath(T.moved(p)).parent) for p in pop["files"]}
     cards = cards or {}
 
@@ -715,6 +770,14 @@ def include(sweep_dir=SWEEP, root=ROOT, pop_path=POPULATION, out_path=WORKSPACES
                      "declarations": len(c["decls"]), "successor": None}
             c["entry"] = entry
             files.append(entry)
+            if c["sha256"] in folded:                    # as the run that placed it recorded it, and where it is now
+                entry.update({k: v for k, v in recorded[c["sha256"]].items() if k not in entry})
+                entry["successor"], entry["now"] = folded[c["sha256"]], home[folded[c["sha256"]]]
+                if c["text"] is not None and target in tree_files:
+                    beside_tree.append(c)
+                elif c["text"] is not None:
+                    primary = primary or c
+                continue
             if c["where"] == "in_git_elsewhere":
                 entry["git_copies"] = c["git_paths"]
                 role = [roles[p[len("CascadeMemory/"):]] if p.startswith("CascadeMemory/") and
@@ -748,7 +811,7 @@ def include(sweep_dir=SWEEP, root=ROOT, pop_path=POPULATION, out_path=WORKSPACES
                 entry["why_not_copied"] = scratch(c["path"], c["decls"])
                 continue
             if target in tree_files:
-                rel = compare((root / target).read_text(encoding="utf-8"), c["text"])
+                rel = compare((read_blob or blob_text)(pop["files"][origin_of[target]]["blob"]), c["text"])
                 entry["against_tree"] = {"tree_path": target, **rel}
                 if rel["class"] != "divergent":
                     entry["why_not_copied"] = f"{rel['class']} to the tree's file at this path, by declarations"
@@ -777,10 +840,16 @@ def include(sweep_dir=SWEEP, root=ROOT, pop_path=POPULATION, out_path=WORKSPACES
                     entry["covered_by"] = primary["entry"]["successor"]
                     continue
                 dest = beside(target, "ws", c["ws"])
-            if dest in placed or dest in tree_files:
-                dest = beside(dest[:-len(".lean")] + ".lean", "v", c["sha256"][:8])
-            entry["successor"] = dest
+            dest = f"{hold}/{dest}"
+            if dest in placed:
+                dest = beside(dest, "v", c["sha256"][:8])
+            entry["successor"], entry["beside"] = dest, home.get(target)
             placed[dest] = c["sha256"]
+
+    # a placed source whose workspace is gone or edited since keeps its record: the tree still carries its content
+    for sha, e in recorded.items():
+        if sha not in contents:
+            files.append({**e, "now": home[e["successor"]], "in_sweep": False})
 
     # imports: each added file resolves in its own workspace, then to the tree
     ws_lean = {d["ws"]: {f["path"]: f for f in d.get("lean", [])} for d in docs}
@@ -791,8 +860,12 @@ def include(sweep_dir=SWEEP, root=ROOT, pop_path=POPULATION, out_path=WORKSPACES
     pop_successor = {}
     for path, f in pop["files"].items():
         pop_successor.setdefault(f["blob"], T.moved(path))
+
+    def present(target):
+        """The file a placed or recorded path is now: a held file itself, else its home through the ledger."""
+        return target if target and target.startswith(hold + "/") else home.get(target)
     for e in files:
-        if not e["successor"]:
+        if not e["successor"] or e["successor"] not in placed:
             continue
         ws, rel = e["workspace"], e["path"]
         avail = ws_lean[ws]
@@ -806,18 +879,19 @@ def include(sweep_dir=SWEEP, root=ROOT, pop_path=POPULATION, out_path=WORKSPACES
             if T.moved(dep) in tree_files:
                 return T.moved(dep)
             return pop_successor.get(f.get("blob"))
-        text, loose = rewrite_imports(contents[e["sha256"]]["text"], rel, set(avail), target_of)
+        text, loose = rewrite_imports(contents[e["sha256"]]["text"], rel, set(avail),
+                                      lambda dep, t=target_of: present(t(dep)), root)
         e["unresolved_imports"] = loose
         # imports that resolve to a tree file holding another version than the workspace's own copy of it
         other = []
         for _, _, name in T.import_spans(contents[e["sha256"]]["text"]):
-            dep = T.resolve(rel, name, set(avail))
+            dep = source_file(rel, name, set(avail))
             target = target_of(dep) if dep else None
             if not target:
                 continue
             held = placed.get(target) or (pop["files"].get(origin_of.get(target)) or {}).get("blob")
             if held not in (avail[dep].get("sha256"), avail[dep].get("blob")):
-                other.append({"import": T.module_of(target), "workspace_path": dep})
+                other.append({"import": T.module_of(present(target) or target, root), "workspace_path": dep})
         e["imports_other_version"] = other
         e["workspace_build"] = meta.get(ws, {}).get("build_id")
         e["successor_sha256"] = sha256(text.encode("utf-8"))
@@ -827,10 +901,12 @@ def include(sweep_dir=SWEEP, root=ROOT, pop_path=POPULATION, out_path=WORKSPACES
             dest.parent.mkdir(parents=True, exist_ok=True)
             dest.write_text(text, encoding="utf-8")
     if write:
-        for old in sorted(added_before - set(placed)):
+        for old in sorted(held_before - set(placed)):         # only this stage's own held files; never the tree
             if (root / old).is_file():
                 (root / old).unlink()
     for e in files:
+        if e.get("in_sweep") is False:
+            continue
         cited = sorted({c for w, p in [(e["workspace"], e["path"])] +
                         [(h["workspace"], h["path"]) for h in e["also_held_by"]]
                         for c in cards.get(f"{w}\t{p}", [])})
@@ -853,7 +929,8 @@ def include(sweep_dir=SWEEP, root=ROOT, pop_path=POPULATION, out_path=WORKSPACES
             "workspaces_with_added_lean": len({w for e in files if e["successor"]
                                                for w in [e["workspace"]] + [h["workspace"] for h in e["also_held_by"]]}),
             "distinct_files_outside_population": len(files),
-            "added_to_tree": sum(1 for e in files if e["successor"]),
+            "added_to_tree": sum(1 for e in files if e["successor"] and e["successor"] not in placed),
+            "held": len(placed),
             "not_copied": sum(1 for e in files if not e["successor"]),
         },
         "files": sorted(files, key=lambda e: (e["workspace"], e["path"], e["sha256"])),
@@ -914,13 +991,19 @@ def ref_tree(ref):
     return files
 
 
-def alternates(root=ROOT, pop_path=POPULATION, out_path=ALTERNATES_JSON, write=True, ws_path=None):
-    """Classify every alternate version against the chosen one; add each divergent alternate beside the chosen file.
+def alternates(root=ROOT, pop_path=POPULATION, out_path=ALTERNATES_JSON, write=True, ws_path=None, ledger=None):
+    """Classify every alternate version against the chosen one; hold each divergent alternate the tree has not had.
     Workspace versions of a tree path, which `include` compared and placed, are listed with them."""
     pop = read_json(pop_path)
     origin_of = {T.moved(p): p for p in pop["files"]}
     previous = read_json(out_path) if pathlib.Path(out_path).is_file() else {"paths": {}}
-    rows, added = {}, {}          # added: (path, blob) -> successor path
+    hold = holding(root)
+    folded = {(p, a["blob"]): a["successor"] for p, r in previous["paths"].items() for a in r["alternates"]
+              if a.get("successor") and not a["successor"].startswith(hold + "/")}
+    held_before = {a["successor"] for r in previous["paths"].values() for a in r["alternates"]
+                   if (a.get("successor") or "").startswith(hold + "/")}
+    home = homes({T.moved(p) for p in pop["files"]} | set(folded.values()), root, ledger)
+    rows, added = {}, {}          # added: (path, blob) -> the path it was placed at, or is held at
     for path in sorted(pop["files"]):
         f = pop["files"][path]
         if not f["alternates"]:
@@ -931,37 +1014,48 @@ def alternates(root=ROOT, pop_path=POPULATION, out_path=ALTERNATES_JSON, write=T
             rel = compare(chosen, blob_text(a["blob"]))
             ref = short_ref(a["refs"])
             row = {"blob": a["blob"], "refs": a["refs"], "ref": ref, "written": a["written"], **rel, "successor": None}
-            if rel["class"] == "divergent":
-                dest = beside(T.moved(path), "alt", ref)
+            if rel["class"] == "divergent" and (path, a["blob"]) in folded:
+                dest = folded[(path, a["blob"])]
+                row["successor"], row["now"] = dest, home[dest]
+                added[(path, a["blob"])] = dest
+            elif rel["class"] == "divergent":
+                dest = f"{hold}/{beside(T.moved(path), 'alt', ref)}"
                 if dest in added.values():
                     dest = beside(dest, "v", a["blob"][:8])
-                row["successor"] = dest
+                row["successor"], row["beside"] = dest, home[T.moved(path)]
                 added[(path, a["blob"])] = dest
             alts.append(row)
         rows[path] = {"chosen": {"blob": f["blob"], "ref": f["ref"], "written": f["written"],
                                  "successor": T.moved(path)}, "alternates": alts}
-    tree_files = set(T.files(root))
+    earlier = {(p, a["blob"]): a for p, r in previous["paths"].items() for a in r["alternates"]}
     for path, r in rows.items():
         for a in r["alternates"]:
             if not a["successor"]:
                 continue
+            if (path, a["blob"]) in folded:                  # as the run that placed it recorded it
+                a.update({k: v for k, v in earlier[(path, a["blob"])].items() if k not in a})
+                continue
             at_ref = ref_tree(a["ref"])
 
             def target_of(dep, at_ref=at_ref):
-                if (dep, at_ref[dep]) in added:
-                    return added[(dep, at_ref[dep])]
-                return T.moved(dep) if T.moved(dep) in tree_files and dep in pop["files"] else None
-            text, loose = rewrite_imports(blob_text(a["blob"]), path, set(at_ref), target_of)
+                at = added.get((dep, at_ref[dep]))
+                if at:
+                    return at if at.startswith(hold + "/") else home[at]
+                return home[T.moved(dep)] if dep in pop["files"] else None
+            text, loose = rewrite_imports(blob_text(a["blob"]), path, set(at_ref), target_of, root)
             a["unresolved_imports"] = loose
             a["imports_other_version"] = sorted(
                 dep for _, _, name in T.import_spans(blob_text(a["blob"]))
-                for dep in [T.resolve(path, name, set(at_ref))]
+                for dep in [source_file(path, name, set(at_ref))]
                 if dep and dep in pop["files"] and at_ref[dep] != pop["files"][dep]["blob"] and (dep, at_ref[dep]) not in added)
             a["successor_sha256"] = sha256(text.encode("utf-8"))
             if write:
                 dest = root / a["successor"]
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 dest.write_text(text, encoding="utf-8")
+    if write:
+        for old in sorted(held_before - set(added.values())):
+            (root / old).unlink(missing_ok=True)
     # workspace versions of a path the tree already holds (placed and compared by `include`)
     ws_versions = {}
     if pathlib.Path(ws_path or WORKSPACES_JSON).is_file():
@@ -980,7 +1074,7 @@ def alternates(root=ROOT, pop_path=POPULATION, out_path=ALTERNATES_JSON, write=T
                       "with the same statement), divergent (the alternate holds a declaration or a statement the "
                       "chosen file lacks; shape `superset` when the chosen file holds nothing the alternate lacks)"),
            "counts": {"paths": len(rows), "alternates": sum(len(r["alternates"]) for r in rows.values()), **counts,
-                      "added_to_tree": len(added),
+                      "added_to_tree": sum(1 for k in added if k in folded), "held": sum(1 for k in added if k not in folded),
                       "workspace_versions": _count(v["class"] for vs in ws_versions.values() for v in vs)},
            "paths": rows,
            "workspace_versions": dict(sorted(ws_versions.items()))}
@@ -993,15 +1087,30 @@ def alternates(root=ROOT, pop_path=POPULATION, out_path=ALTERNATES_JSON, write=T
 
 # ------------------------------------------------------------------------------------------------ build results
 
+def placed_entries(doc):
+    """The rows of population.workspaces.json or alternates.json whose source was placed or is held."""
+    rows = doc.get("files") or [a for r in doc.get("paths", {}).values() for a in r["alternates"]]
+    return [e for e in rows if e.get("successor")]
+
+
 def results(status_path=None):
     """Fold the current workspace build's result for added files into the two JSON files."""
     status_path = pathlib.Path(status_path or T.OUT / "STATUS.json")
     receipt, rows = T.checked_build(out=status_path.parent)
 
-    def one(rel):
-        r = rows.get(rel)
+    hold = holding()
+    docs = [read_json(p) for p in (WORKSPACES_JSON, ALTERNATES_JSON) if p.is_file()]
+    home = homes({e["successor"] for d in docs for e in placed_entries(d)
+                  if not e["successor"].startswith(hold + "/")})
+
+    def one(e):
+        """The build of the entry's present file. A file merged away keeps the result recorded when it was placed."""
+        rel = e["successor"]
+        if rel.startswith(hold + "/"):
+            return {"state": "held"}                       # outside the tree: `existing.py file` elaborates it
+        r = rows.get(home[rel])
         if not r:
-            return {"state": "not built"}
+            return e.get("build") or {"state": "not built"}
         out = {"state": r.get("state") or ("ok" if r["ok"] else "failed")}
         if out["state"] == "failed":
             e = (r.get("errors") or [{}])[0]
@@ -1018,7 +1127,7 @@ def results(status_path=None):
         doc = read_json(WORKSPACES_JSON)
         for e in doc["files"]:
             if e.get("successor"):
-                e["build"] = one(e["successor"])
+                e["build"] = one(e)
         doc["counts"]["build"] = _count(e["build"]["state"] for e in doc["files"] if e.get("successor"))
         doc["build_evidence"] = receipt
         write_json(WORKSPACES_JSON, doc)
@@ -1028,7 +1137,7 @@ def results(status_path=None):
         for r in doc["paths"].values():
             for a in r["alternates"]:
                 if a.get("successor"):
-                    a["build"] = one(a["successor"])
+                    a["build"] = one(a)
         doc["counts"]["build"] = _count(a["build"]["state"] for r in doc["paths"].values() for a in r["alternates"]
                                         if a.get("successor"))
         doc["build_evidence"] = receipt
@@ -1098,8 +1207,9 @@ def experimental_results(root=ROOT, status_path=None, pop_path=POPULATION, out_p
     receipt, rows = T.checked_build(root=root, out=pathlib.Path(status_path or T.OUT / "STATUS.json").parent)
     pop = read_json(pop_path)
     tree_files = set(T.files(root))
+    at = homes({T.moved(f["path"]) for f in doc["experimental_index"]["failures"]}, root)
     for f in doc["experimental_index"]["failures"]:
-        target = T.moved(f["path"])
+        target = at[T.moved(f["path"])]
         f["excluded_group"] = assemble.excluded(f["path"])
         f["tree_path"] = target if target in tree_files else None
         f["refused_by_path"] = "COMMISSIONS/, RECOVERIES/, Res" in f["error"]
@@ -1149,13 +1259,13 @@ def experimental_results(root=ROOT, status_path=None, pop_path=POPULATION, out_p
 
 
 def added_files():
+    """Where each file this stage added is now: its held path, or its present home; one merged away is not listed."""
     out = []
-    if WORKSPACES_JSON.is_file():
-        out += [e["successor"] for e in read_json(WORKSPACES_JSON)["files"] if e.get("successor")]
-    if ALTERNATES_JSON.is_file():
-        out += [a["successor"] for r in read_json(ALTERNATES_JSON)["paths"].values() for a in r["alternates"]
-                if a.get("successor")]
-    return sorted(out)
+    for path in (WORKSPACES_JSON, ALTERNATES_JSON):
+        if path.is_file():
+            out += [e["successor"] for e in placed_entries(read_json(path))]
+    now = homes([p for p in out if not p.startswith(holding() + "/")])
+    return sorted({now.get(p, p) for p in out} - {None})
 
 
 def main(argv=None):

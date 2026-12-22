@@ -239,8 +239,8 @@ async def jobs():
     try:
         await I.loogle_search("SLEEP", 5); ok = False
     except C.GatewayError as e:
-        ok = "cancelled" in str(e)
-    check(ok and not C.ADMISSION.running, "a query over the timeout is cancelled and releases its slot")
+        ok = "1 s limit" in str(e) and "cancelled" not in str(e)
+    check(ok and not C.ADMISSION.running, "a query over the time limit is stopped, says so, and releases its slot")
     check(any(a[0] == "cancel" for a in (json.loads(x) for x in (T / "argv.log").read_text().splitlines())),
           "the timed-out job is stopped with cascade-job cancel")
     # client disconnect while running: cancellation releases the slot
@@ -248,10 +248,12 @@ async def jobs():
     t = asyncio.create_task(I.loogle_search("SLEEP", 5))
     await asyncio.sleep(0.5)
     t.cancel()
+    said = ""
     try:
         await t
-    except (asyncio.CancelledError, C.GatewayError):
-        pass
+    except (asyncio.CancelledError, C.GatewayError) as e:
+        said = str(e)
+    check("limit" not in said, "a cancelled query is not reported as one that ran out of time", said)
     check(not C.ADMISSION.running and not C.ADMISSION.waiting, "a cancelled query leaves admission empty")
     # disabled: answered at once, nothing queued
     write_cfg(pattern_search=False)
@@ -386,6 +388,17 @@ check(refused(lambda: J.loogle_argv(IDENT, merged, [other, "7"])), "profile refu
 check(refused(lambda: J.loogle_argv(IDENT, merged, [f"lean4.36.0--{'b' * 40}--loogle-{COMMIT[:12]}", "7"])),
       "profile refuses a missing index")
 check(refused(lambda: J.loogle_argv({**IDENT, "kind": "release"}, merged, [IKEY, "7"])), "profile refuses release workspaces")
+# the memory figure in index.json is the indexing process's own (#518): a control of known size, after a larger child
+spec = importlib.util.spec_from_file_location("loogle_corpus", REPO / "CascadeMemory/consolidation/loogle_corpus.py")
+LC = importlib.util.module_from_spec(spec); spec.loader.exec_module(LC)
+hold = "import sys; b = bytearray(int(sys.argv[1]) << 20); b[::4096] = b'x' * len(b[::4096]); print('held')"
+LC.run_measured([sys.executable, "-c", hold, "300"], dict(os.environ))
+code, text, peak = LC.run_measured([sys.executable, "-c", hold, "120"], dict(os.environ))
+check(code == 0 and text.strip() == "held" and 120 << 20 <= peak < 200 << 20,
+      "the memory peak is that one process's, not the largest child so far", (code, text, peak >> 20))
+check(LC.run_measured([sys.executable, "-c", "raise SystemExit(3)"], dict(os.environ))[0] == 3, "its exit code is kept")
+step = (REPO / "CascadeServer/deploy/73-loogle-corpus.sh").read_text()
+check("grep -o 'Memory peak" not in step, "step 73 records no figure from systemd-run's summary")
 # the corpus profile: Cascade's own index, its corpus modules first on LEAN_PATH, the workspace build checked
 (lb / "current.json").write_text(json.dumps({"bin": str(lb / "x/bin/loogle"), "commit": COMMIT, "toolchain": SEL}))
 cd = lb / "corpus" / CKEY

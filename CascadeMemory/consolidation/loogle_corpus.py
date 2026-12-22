@@ -31,6 +31,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 
 SCHEMA = "CASCADE-LOOGLE-CORPUS-1"
@@ -102,6 +103,19 @@ def loogle_env(lib, paths, toolchain_lib):
     return os.pathsep.join([str(lib), *map(str, paths), str(toolchain_lib)])
 
 
+def run_measured(cmd, env):
+    """Run one process: (exit code, its output, the peak resident memory of that process in bytes). The peak is what
+    the kernel reports for this child when it is reaped (`wait4`), so no other process of the build is in it. It
+    counts resident pages of mapped files (the .olean files) as well as the process's own memory."""
+    with tempfile.TemporaryFile() as log:
+        child = subprocess.Popen(cmd, env=env, stdout=log, stderr=subprocess.STDOUT)
+        _, status, usage = os.wait4(child.pid, 0)
+        child.returncode = os.waitstatus_to_exitcode(status)
+        log.seek(0)
+        text = log.read().decode(errors="replace")
+    return child.returncode, text, usage.ru_maxrss * (1 if sys.platform == "darwin" else 1024)
+
+
 def build(out, loogle, jobs=3, foundation_build=None, source_revision=None, work=None, log=_log):
     out = pathlib.Path(out).resolve()
     # The tree's build directory. Kept between runs when named (`--work`): the tree build is keyed by content, so a
@@ -146,10 +160,11 @@ def build(out, loogle, jobs=3, foundation_build=None, source_revision=None, work
     index = out / f"{ROOT_MODULE}.loogle-index"
     log(f"{len(mods)} modules import together; building the Loogle index")
     t2 = time.time()
-    q = subprocess.run([str(loogle), "--module", ROOT_MODULE, "--index-mode", "write", "--index-file", str(index)],
-                       env={**env, "LEAN_PATH": loogle_env(lib, paths, toolchain_lib)}, capture_output=True, text=True)
-    if q.returncode or not index.is_file() or not index.stat().st_size:
-        raise SystemExit("Loogle did not write the index:\n" + (q.stdout + q.stderr)[-3000:])
+    code, text, peak = run_measured(
+        [str(loogle), "--module", ROOT_MODULE, "--index-mode", "write", "--index-file", str(index)],
+        {**env, "LEAN_PATH": loogle_env(lib, paths, toolchain_lib)})
+    if code or not index.is_file() or not index.stat().st_size:
+        raise SystemExit("Loogle did not write the index:\n" + text[-3000:])
     index_secs = round(time.time() - t2)
     if not work:
         shutil.rmtree(data, ignore_errors=True)                     # the oleans now live in lib/
@@ -169,6 +184,8 @@ def build(out, loogle, jobs=3, foundation_build=None, source_revision=None, work
         "left_out": ([{"file": r, "why": "does not compile"} for r in failed]
                      + [{"file": r, "why": "does not compile (maintained)"} for r in m_failed] + collided),
         "secs": {"build": build_secs, "import_all": round(t2 - t1), "index": index_secs},
+        "memory_peak": {"bytes": peak, "of": "the Loogle indexing process alone, resident set including mapped files "
+                                             "(wait4 ru_maxrss); the Lean builds before it are not measured"},
         "bytes": {"index": index.stat().st_size, "lib": sum(f.stat().st_size for f in lib.rglob("*") if f.is_file())},
         "covers": "the adopted foundation, every compiling module of the research tree and the maintained files, and "
                   "what they import of Mathlib and its dependencies",

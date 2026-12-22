@@ -13,6 +13,7 @@
  "index_memory_max": "14G",
  "index_runtime_max_secs": 7200,
  "index_drain_secs": 1800,
- "query_timeout_secs": 120,
+ "query_timeout_secs": 600,
+ "query_timeout_note": "A bound on a hung process, not on Loogle's search (it has its own heartbeat limit). A query on a cold page cache first reads the index and every module it imports: 91 s measured on 22 Dec 2026, 9 s warm; the 120 s limit stopped a cold one. The caller polls meanwhile.",
  "max_results_cap": 50
 }

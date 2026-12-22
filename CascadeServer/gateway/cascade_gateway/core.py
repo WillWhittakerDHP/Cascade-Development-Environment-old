@@ -889,7 +889,10 @@ async def run_job(ws, profile, args, stdin: str | None = None, timeout: float = 
                       "secs": round(time.time() - t0, 2), "queue_secs": waited, "class": t.klass,
                       "connection": t.connection, **_caller(t)}, args)
             await cancel_job(job)
-            raise GatewayError(f"job {job} cancelled (timeout or client disconnect)")
+            if stopped == "timeout":
+                raise GatewayError(f"job {job} ({profile}) was stopped at its {timeout:g} s limit; nothing is concluded "
+                                   "from it")
+            raise GatewayError(f"job {job} ({profile}) was cancelled before it finished")
         finally:
             JOBS.pop(job, None)
     finally:
