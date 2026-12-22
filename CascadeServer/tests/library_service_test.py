@@ -266,6 +266,7 @@ c, r = reg("bridge", dict(P0, declarations=["Nobody.knows"])); check(c == 400 an
 c, r = reg("bridge", dict(P0, declarations=["Old.fact"], status="kernel-checked"), id=pid)
 check(c == 200 and r["record"]["declarations"] == ["Cascade.New.fact@" + "d" * 32], "a cited name is kept at its digest", r)
 check(der(pid)["stage"] == "cites existing declarations" and "now" not in der(pid), "it cites, and builds nothing")
+c, r = call("/cites"); check(c == 200 and set(r) == {"ok", "names"} and "Cascade.New.fact" in r["names"], "the integration check gets the cited names and nothing else", r)
 ev = {"bridge": pid, "endpoint_revisions": [e["revision"] for e in eps], "claim_revision": cr(pid), "judgment": "survived",
       "evidence": "by the cited theorem", "evidence_lean": ["CascadeMemory/New.lean:Old.fact"]}
 c, r = reg("assessment", ev, part="lead"); check(c == 200, "assessed", r)

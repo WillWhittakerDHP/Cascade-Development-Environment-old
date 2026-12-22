@@ -374,6 +374,15 @@ def applications(body):
                    limit=body.get("limit", 10))
 
 
+def cites():
+    """The names applications cite, for the integration check. A sealed claim's declaration is not among them: that
+    one is cited is part of what the seal keeps."""
+    if AP is None:
+        return {"names": []}
+    with W._session(WD) as (_, led):
+        return {"names": sorted({CL.parse(r)["name"] for _, e in W.state(led)["applications"] for r in e["declarations"]})}
+
+
 def draw_id(body, k="request_id"):
     v = body.get(k, "")
     if not isinstance(v, str) or not ID_RE.match(v):
@@ -660,7 +669,7 @@ class Handler(BaseHTTPRequestHandler):
                   "/retrieve": lambda: retrieve(b), "/provenance": lambda: provenance(b),
                   "/checkpoint": lambda: {"head": W.head(W._ledger(WD))},
                   "/seal": lambda: seal(b), "/answers": lambda: answers(b), "/unseal": lambda: unseal(b),
-                  "/apply": lambda: apply_(b), "/applications": lambda: applications(b),
+                  "/apply": lambda: apply_(b), "/applications": lambda: applications(b), "/cites": cites,
                   "/amend": lambda: amend(b), "/find": lambda: find(b),
                   "/catalogue": lambda: catalogue(b), "/casebook": lambda: casebook(b), "/survey": lambda: survey(b)}
         if self.path in routes:

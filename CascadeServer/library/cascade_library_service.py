@@ -341,6 +341,11 @@ def cited(r, k="declarations"):
     return out
 
 
+def cites(_=None):
+    """The names of every declaration a record cites: names alone, for the integration check."""
+    return {"names": sorted({str(x).split("@")[0] for r in all_records(None) for x in r.get("declarations") or ()})}
+
+
 def standing_of(refs):
     """What each cited declaration is now. `statement`: whether it is still the one cited."""
     t, out = table(), []
@@ -1071,7 +1076,7 @@ class Handler(BaseHTTPRequestHandler):
         except ValueError as e:
             return self.reply(400, {"ok": False, "error": str(e)})
         writes = {"/register": register, "/record_build": record_build, "/ingest": ingest, "/withdraw": withdraw}
-        reads = {"/search": search, "/read": read, "/query": query, "/export": export}
+        reads = {"/search": search, "/read": read, "/query": query, "/export": export, "/cites": cites}
         if self.path in writes:
             return self.handle_one(lambda: writes[self.path](b), write=True)
         if self.path in reads:

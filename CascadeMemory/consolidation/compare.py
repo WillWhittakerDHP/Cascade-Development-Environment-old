@@ -25,6 +25,7 @@ Results have the shape of decision 72 (`CASCADE-COMPARISON-1`): `execution` (did
 authority).  Migration evidence is `CASCADE-MIGRATION-LEDGER-1`.  See README.md, "The comparison engine".
 """
 import argparse
+import gzip
 import hashlib
 import json
 import os
@@ -225,6 +226,7 @@ class Facts:
             self.failures[f["module"]] = {"reason": f.get("reason", "build_failed"), "diagnostic": f.get("diagnostic")}
         self.imports = imports or {}                # module -> modules it imports directly
         self._closure = {}
+        self.adopted = set()                        # modules of the adopted release, where the source says which
         self.identity = dict(identity or {})
         self.facts_digest = facts_digest or self._digest()
         self.identity.setdefault("facts_digest", self.facts_digest)
@@ -272,7 +274,7 @@ def load_facts(path, identity=None):
     """Facts from a dump directory (INDEX.json and what it lists), or from a JSON/JSONL file of rows."""
     path = pathlib.Path(path)
     if path.is_file():
-        text = path.read_text(encoding="utf-8")
+        text = gzip.open(path, "rt", encoding="utf-8").read() if path.suffix == ".gz" else path.read_text(encoding="utf-8")
         if path.suffix == ".jsonl":
             doc = {"rows": [json.loads(line) for line in text.splitlines() if line.strip()]}
         else:
@@ -281,8 +283,10 @@ def load_facts(path, identity=None):
                 doc = {"rows": doc}
         ident = dict(doc.get("identity") or {})
         ident.update(identity or {})
-        return Facts(doc.get("rows", ()), doc.get("externals"), doc.get("observations"), doc.get("failures"),
-                     doc.get("imports"), ident)
+        got = Facts(doc.get("rows", ()), doc.get("externals"), doc.get("observations"), doc.get("failures"),
+                    doc.get("imports"), ident, facts_digest=doc.get("facts_digest"))
+        got.adopted = set(doc.get("adopted") or ())
+        return got
     index_path = path / "INDEX.json"
     if not index_path.is_file():
         raise Refusal("no_facts", f"{path} holds no INDEX.json: not a dump directory")
@@ -321,8 +325,46 @@ def load_facts(path, identity=None):
         ident.update(json.loads(extra.read_text(encoding="utf-8")))
     ident.update(identity or {})
     shas = [file_sha(path / n) if (path / n).is_file() else None for n in ("externals.jsonl", "observations.jsonl")]
-    return Facts(rows, lines("externals.jsonl"), lines("observations.jsonl"), failures, imports, ident,
-                 facts_digest=digest_obj([index.get("schema"), index.get("tool"), keys, shas]), slimmed=True)
+    got = Facts(rows, lines("externals.jsonl"), lines("observations.jsonl"), failures, imports, ident,
+                facts_digest=digest_obj([index.get("schema"), index.get("tool"), keys, shas]), slimmed=True)
+    got.adopted = {module_of[u] for u in units if units[u].get("tier") == "foundation"}
+    return got
+
+
+# what `slim` reads of a dumped row; the rest of a dump (printed text, positions, hypotheses) is not compared
+COMPARED = ("name", "module", "kind", "failed", "own", "auxiliary", "parent", "projection", "private", "attrs", "reducibility",
+            "axioms", "comp", "bind", "levels", "unsafe", "partial", "params", "indices", "recursive", "class", "all", "ctors",
+            "struct_fields", "induct", "cidx", "fields")
+
+
+def pack(directory, out, identity=None):
+    """A dump as one compressed file holding only what is compared, with the dump's own facts digest: a comparison
+    with it is the comparison with the dump."""
+    directory, got = pathlib.Path(directory), load_facts(directory, identity)
+    index = json.loads((directory / "INDEX.json").read_text(encoding="utf-8"))
+    rows = []
+    for uid, u in sorted(index["units"].items()):
+        if u.get("state") != "ok" or not u.get("dump"):
+            continue
+        with open(directory / u["dump"], encoding="utf-8") as stream:
+            for line in stream:
+                r = json.loads(line)
+                row = {k: r[k] for k in COMPARED if r.get(k) is not None}
+                row["module"] = row.get("module") or u.get("module") or u.get("modpath", "").replace("/", ".")
+                for part in ("type", "value"):
+                    if r.get(part):
+                        row[part] = {k: r[part][k] for k in ("d", "c", "nl", "sl", "ns") if r[part].get(k)}
+                rows.append(row)
+    doc = {"schema": "CASCADE-COMPARISON-FACTS-1", "facts_digest": got.facts_digest, "identity": got.identity,
+           "adopted": sorted(got.adopted), "externals": None if got.externals is None else list(got.externals.values()),
+           "observations": [{"name": n, "expr": e, "value": v} for n, x in got.observations.items() for e, v in x.items()]
+           if got.observed else None,
+           "failures": [{"module": m, **f} for m, f in got.failures.items()], "imports": got.imports, "rows": rows}
+    tmp = pathlib.Path(str(out) + ".tmp")
+    with gzip.GzipFile(tmp, "wb", compresslevel=5, mtime=0) as f:
+        f.write(json.dumps(doc, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
+    tmp.replace(out)
+    return doc["facts_digest"]
 
 
 def as_facts(x):
@@ -1857,7 +1899,7 @@ def _run(A, B, sigma, cfg, result):
         level, why = max(level, 1), why + [f"{len(attr_changes)} attribute changes"]
     if classes["M2"] or classes["M3"]:
         level, why = 2, why + [f"{classes['M2']} M2 and {classes['M3']} M3 among A's declarations"]
-    final = n_unres == 0 and domain_complete and not any(
+    final = n_unres == 0 and (domain_complete or "unread_modules" in allow) and not any(
         e for e in blocking if e["what"] != "modules of A that could not be read")
     version = {"status": "proposed" if final else "lower_bound", "level": LEVELS[level], "because": why}
     if not final:
@@ -2786,10 +2828,16 @@ def main(argv=None):
     p.add_argument("--imports", nargs="+", required=True)
     p.add_argument("--lean-path", action="append", default=[])
     p.add_argument("--out", required=True)
+    p = sub.add_parser("pack", help="one dump as one compressed file of what is compared")
+    p.add_argument("--dump", required=True)
+    p.add_argument("--out", required=True)
     sub.add_parser("selftest")
     args = ap.parse_args(argv)
     if args.cmd == "selftest":
         return selftest()
+    if args.cmd == "pack":
+        print(pack(args.dump, args.out))
+        return 0
     if args.cmd in ("recover", "observe"):
         import finder
         env = finder.lean_setup(args.lean_path)[0]
