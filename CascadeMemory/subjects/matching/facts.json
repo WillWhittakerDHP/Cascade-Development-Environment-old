@@ -1562,9 +1562,9 @@
 ],
 "body": null,
 "doc": "**Single withdrawal.**  On a complete stock, the stock with `p` alone removed is not a member exactly\nwhen `p` lies in every ground inside the stock.",
-"endLine": 95,
+"endLine": 101,
 "kind": "theorem",
-"line": 90,
+"line": 96,
 "module": "CascadeMemory.Withdrawal.Core",
 "name": "Cascade.Withdrawal.single_dies_iff",
 "origin": "outside",
@@ -1985,7 +1985,7 @@
 "srefs": []
 }
 ],
-"digest": "004a5661704af263",
+"digest": "45f32495577eeff7",
 "format": "MEMORY-FACTS-2",
 "lean": "Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)",
 "release": "1.0.1",
@@ -1997,7 +1997,7 @@
 "CascadeMemory/Matching/Pairs.lean": "f04ba6320dc4ee634f72b13bf498cefb441f6360f4e6961158aff3bf4180667c",
 "CascadeMemory/Matching/StatementChecks.lean": "df9f8cfd4c85ee6691b16264e2031e45be476542406e39aefe07a40df986f485",
 "CascadeMemory/Tooling/SameStatement.lean": "879f68620183f7116248d66ae6c20e720be613e0c2e3577619f3eb7be7a679cf",
-"CascadeMemory/Withdrawal/Core.lean": "3c45d39a09a0dc5ef1209b1a5321f74e14c8a708dda2a0cb9940416a73023801",
+"CascadeMemory/Withdrawal/Core.lean": "bd346d10902ad46dbf7a7fa695c3aeefef572bd052f4ad8f326402ac098cc416",
 "CascadeMemory/Withdrawal/Generated.lean": "a453a501beeb5953129b5e01a9d4ffdf25406699535c54bc736966fee6e52327",
 "CascadeMemory/Withdrawal/Infinite.lean": "c041e08d1e51fec7ada1ca5c88ee250bcffdeaa85708567942406541eb2ace4c"
 },

@@ -173,7 +173,8 @@ end General
 
 /-- **W5 needs completeness** (converse direction): over the release's infinite countermodel, the whole
 catalogue `ℕ` and the empty catalogue have the same (empty) support family, but not the same future: `ℕ`
-excludes and `∅` does not.  Completeness of `ℕ` is what fails; `∅` is finite, so one complete side is not
+excludes and `∅` does not.  Completeness of `ℕ` is what fails
+(`Cascade.Withdrawal.excluding_infinite_not_minComplete`); `∅` is finite, so one complete side is not
 enough.  Finiteness itself is not needed: infinite complete catalogues satisfy `sameFuture_iff_supports`. -/
 theorem future_needs_minComplete :
     (∀ S, IsSupport Set.univ Infinite.prem Infinite.q Set.univ (Set.univ : Set ℕ) S ↔

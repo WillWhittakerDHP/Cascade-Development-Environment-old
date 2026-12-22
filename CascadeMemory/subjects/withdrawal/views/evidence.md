@@ -3,7 +3,7 @@
 
 [Mathematics](mathematics.md) · [Investigation](investigation.md) · **Evidence and recovery** · [Lists](lists.md) · [explorer](index.html)
 
-<sub>Build `1.0.1+lean4.36.0` · 198 declarations elaborated · source of this text: `subjects/withdrawal/account.md`</sub>
+<sub>Build `1.0.1+lean4.36.0` · 199 declarations elaborated · source of this text: `subjects/withdrawal/account.md`</sub>
 
 Each statement is shown with what it rests on and what uses it. Each section ends with the inherited cards it takes up. Recovered statements, bridge checks and missing material follow at the end.
 
@@ -121,7 +121,7 @@ def IsGround (U : Set (Set α)) (S : Set α) : Prop := S ∈ U ∧ ∀ T, T ⊂ 
 
 <sub>`Cascade.Withdrawal.IsGround` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Core.lean:18`</sub>
 
-<sub>used by: `isGround_carrying_iff`, `necessary_iff_single_withdrawal`, `possible_iff_mem_ground`, `Grounds`, `LabelLoss.ground_b`, `LabelLoss.grounds_resolving_withdraw_q`, `MinComplete`, `SameFuture.minComplete`, `excluding_infinite_not_minComplete`, `exists_ground_of_finite`, `exists_ground_of_finset`, `future_le_iff_grounds_subset`, `generated_survives_iff`, `ground_resolving_ground_response`, `grounds_infSets`, `grounds_sdiff`, `grounds_sub`, `grounds_subset_of_future`, `isAntichain_grounds`, `isGround_generated_iff`, `isGround_generated_of_minimal`, `isGround_tails`, `mem_iff_ground_sub`, `minComplete_generated`, `minComplete_generated_of_finite`, `minComplete_generated_of_minimal`, `minComplete_generated_univ_iff`, `minComplete_iff_grounds_determine_future`, `minComplete_iff_survives`, `minComplete_of_compact`, `minComplete_univ_iff_generated`, `not_isGround_infSets`, `parts_complete_union_not`, `survives_fails_infinite`, `survives_iff`, `survives_of_ground`, `union_complete_part_not`</sub>
+<sub>used by: `isGround_carrying_iff`, `necessary_iff_single_withdrawal`, `possible_iff_mem_ground`, `Grounds`, `LabelLoss.ground_b`, `LabelLoss.grounds_resolving_withdraw_q`, `MinComplete`, `SameFuture.minComplete`, `excluding_infinite_not_minComplete`, `exists_ground_of_finite`, `exists_ground_of_finset`, `future_le_iff_grounds_subset`, `generated_survives_iff`, `ground_resolving_ground_response`, `grounds_infSets`, `grounds_inter`, `grounds_sdiff`, `grounds_sub`, `grounds_subset_of_future`, `isAntichain_grounds`, `isGround_generated_iff`, `isGround_generated_of_minimal`, `isGround_tails`, `mem_iff_ground_sub`, `minComplete_generated`, `minComplete_generated_of_finite`, `minComplete_generated_of_minimal`, `minComplete_generated_univ_iff`, `minComplete_iff_grounds_determine_future`, `minComplete_iff_survives`, `minComplete_of_compact`, `minComplete_univ_iff_generated`, `not_isGround_infSets`, `parts_complete_union_not`, `survives_fails_infinite`, `survives_iff`, `survives_of_ground`, `union_complete_part_not`</sub>
 
 ```lean
 def Grounds (U : Set (Set α)) (C : Set α) : Set (Set α) := {S | S ⊆ C ∧ IsGround U S}
@@ -131,7 +131,7 @@ def Grounds (U : Set (Set α)) (C : Set α) : Set (Set α) := {S | S ⊆ C ∧ I
 
 <sub>rests on: `IsGround`</sub>
 
-<sub>used by: `necessary_iff_in_every_allowed_ground`, `necessary_iff_single_withdrawal`, `possible_iff_mem_ground`, `LabelLoss.ground_b`, `LabelLoss.grounds_resolving_withdraw_q`, `SameFuture.grounds_eq`, `dies_iff`, `essential_iff_forall_support'`, `future_le_iff_grounds_subset`, `generated_survives_iff`, `ground_resolving_ground_response`, `grounds_excluding_iff`, `grounds_infSets`, `grounds_sdiff`, `grounds_sub`, `grounds_subset_of_future`, `isSupport_sdiff_iff`, `mem_iff_ground_sub`, `minComplete_iff_grounds_determine_future`, `minComplete_iff_survives`, `not_minComplete_infSets`, `resolution_survives_iff`, `resolution_survives_iff_finite`, `response_survives_iff`, `sameFuture_iff_grounds_eq`, `sameFuture_iff_of_left_complete`, `single_dies_iff`, `survives_fails_infinite`, `survives_iff`, `survives_of_ground`</sub>
+<sub>used by: `necessary_iff_in_every_allowed_ground`, `necessary_iff_single_withdrawal`, `possible_iff_mem_ground`, `LabelLoss.ground_b`, `LabelLoss.grounds_resolving_withdraw_q`, `SameFuture.grounds_eq`, `dies_iff`, `essential_iff_forall_support'`, `future_le_iff_grounds_subset`, `generated_survives_iff`, `ground_resolving_ground_response`, `grounds_excluding_iff`, `grounds_infSets`, `grounds_inter`, `grounds_sdiff`, `grounds_sub`, `grounds_subset_of_future`, `isSupport_sdiff_iff`, `mem_iff_ground_sub`, `minComplete_iff_grounds_determine_future`, `minComplete_iff_survives`, `not_minComplete_infSets`, `resolution_survives_iff`, `resolution_survives_iff_finite`, `response_survives_iff`, `sameFuture_iff_grounds_eq`, `sameFuture_iff_of_left_complete`, `single_dies_iff`, `survives_fails_infinite`, `survives_iff`, `survives_of_ground`</sub>
 
 Two conditions on U are named because the results turn on them. A stock C is minimal-ground complete for U when every member of U inside C contains a ground. U is compact when every member contains a finite member. Neither is assumed anywhere unless stated.
 
@@ -233,7 +233,7 @@ theorem survives_of_ground {α : Type} {U : Set (Set α)} (hU : IsUpperSet U)
   {C Y S : Set α} (hS : S ∈ Grounds U C) (hY : Disjoint S Y) : C \ Y ∈ U
 ```
 
-<sub>`Cascade.Withdrawal.survives_of_ground` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Core.lean:46`</sub>
+<sub>`Cascade.Withdrawal.survives_of_ground` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Core.lean:52`</sub>
 
 <sub>rests on: `Grounds`, `IsGround`</sub>
 
@@ -268,7 +268,7 @@ theorem mem_iff_ground_sub {α : Type} {U : Set (Set α)} (hU : IsUpperSet U) {C
   T ∈ U ↔ ∃ S ∈ Grounds U C, S ⊆ T
 ```
 
-<sub>`Cascade.Withdrawal.mem_iff_ground_sub` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Core.lean:53`</sub>
+<sub>`Cascade.Withdrawal.mem_iff_ground_sub` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Core.lean:59`</sub>
 
 <sub>rests on: `Grounds`, `IsGround`, `MinComplete`</sub>
 
@@ -282,7 +282,7 @@ theorem survives_iff {α : Type} {U : Set (Set α)} (hU : IsUpperSet U) {C : Set
   C \ Y ∈ U ↔ ∃ S ∈ Grounds U C, Disjoint S Y
 ```
 
-<sub>`Cascade.Withdrawal.survives_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Core.lean:63`</sub>
+<sub>`Cascade.Withdrawal.survives_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Core.lean:69`</sub>
 
 <sub>rests on: `Grounds`, `IsGround`, `MinComplete`, `mem_iff_ground_sub`</sub>
 
@@ -294,7 +294,7 @@ theorem dies_iff {α : Type} {U : Set (Set α)} (hU : IsUpperSet U) {C : Set α}
   C \ Y ∉ U ↔ ∀ S ∈ Grounds U C, (S ∩ Y).Nonempty
 ```
 
-<sub>`Cascade.Withdrawal.dies_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Core.lean:71`</sub>
+<sub>`Cascade.Withdrawal.dies_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Core.lean:77`</sub>
 
 <sub>rests on: `Grounds`, `MinComplete`, `survives_iff`</sub>
 
@@ -308,7 +308,7 @@ theorem single_dies_iff {α : Type} {U : Set (Set α)} (hU : IsUpperSet U) {C : 
   C \ {p} ∉ U ↔ ∀ S ∈ Grounds U C, p ∈ S
 ```
 
-<sub>`Cascade.Withdrawal.single_dies_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Core.lean:90`</sub>
+<sub>`Cascade.Withdrawal.single_dies_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Core.lean:96`</sub>
 
 <sub>rests on: `Grounds`, `MinComplete`, `dies_iff`</sub>
 
@@ -355,7 +355,7 @@ theorem minComplete_iff_survives {α : Type} {U : Set (Set α)} (hU : IsUpperSet
     ∀ (Y : Set α), C \ Y ∈ U → ∃ S ∈ Grounds U C, Disjoint S Y
 ```
 
-<sub>`Cascade.Withdrawal.minComplete_iff_survives` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Core.lean:77`</sub>
+<sub>`Cascade.Withdrawal.minComplete_iff_survives` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Core.lean:83`</sub>
 
 <sub>rests on: `Grounds`, `IsGround`, `MinComplete`, `survives_iff`</sub>
 
@@ -376,7 +376,7 @@ theorem exists_ground_of_finite {α : Type} (U : Set (Set α)) {T : Set α}
   (hfin : T.Finite) (hT : T ∈ U) : ∃ S ⊆ T, IsGround U S
 ```
 
-<sub>`Cascade.Withdrawal.exists_ground_of_finite` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Core.lean:217`</sub>
+<sub>`Cascade.Withdrawal.exists_ground_of_finite` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Core.lean:223`</sub>
 
 <sub>rests on: `IsGround`, `exists_ground_of_finset`</sub>
 
@@ -387,7 +387,7 @@ theorem minComplete_of_finite {α : Type} (U : Set (Set α)) {C : Set α} (hC : 
   MinComplete U C
 ```
 
-<sub>`Cascade.Withdrawal.minComplete_of_finite` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Core.lean:224`</sub>
+<sub>`Cascade.Withdrawal.minComplete_of_finite` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Core.lean:230`</sub>
 
 <sub>rests on: `MinComplete`, `exists_ground_of_finite`</sub>
 
@@ -400,7 +400,7 @@ theorem minComplete_of_compact {α : Type} {U : Set (Set α)}
   (hU : Compact U) (C : Set α) : MinComplete U C
 ```
 
-<sub>`Cascade.Withdrawal.minComplete_of_compact` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Core.lean:228`</sub>
+<sub>`Cascade.Withdrawal.minComplete_of_compact` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Core.lean:234`</sub>
 
 <sub>rests on: `Compact`, `IsGround`, `MinComplete`, `exists_ground_of_finite`</sub>
 
@@ -409,7 +409,7 @@ theorem MinComplete.mono {α : Type} {U : Set (Set α)} {C C' : Set α}
   (hc : MinComplete U C) (h : C' ⊆ C) : MinComplete U C'
 ```
 
-<sub>`Cascade.Withdrawal.MinComplete.mono` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Core.lean:97`</sub>
+<sub>`Cascade.Withdrawal.MinComplete.mono` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Core.lean:103`</sub>
 
 <sub>rests on: `MinComplete`</sub>
 

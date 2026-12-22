@@ -1,5 +1,5 @@
 import CascadeMemory.Inquiry.RestrictionFutures.RestrictionFutures
-import Cascade.Support
+import CascadeMemory.Withdrawal.Exclusion
 import CascadeMemory.Inquiry.RestrictionFutures.Compression
 
 /-!
@@ -79,30 +79,16 @@ theorem obsComplete_not_necessary :
 
 /-! ## P4. Withdrawal futures are restriction futures (C8 is an instance of C3)
 
-Both are `Cascade.Withdrawal.SameFuture`: `nonEx` is the complement of `Cascade.Withdrawal.Excluding`
-(`sameFuture_compl`), and withdrawing `Y` is restricting to `Yᶜ` (`sameFuture_iff_sdiff`). -/
-
-section Bridge
-open Cascade.Support
-variable {M A P : Type} (base : Set M) (prem : P → M → Prop) (q : M → A) (X : Set A)
-
-/-- The issue of premise catalogues that do *not* establish the exclusion. -/
-def nonEx : Issue P := {S | ¬ Excludes base prem q X S}
-
-theorem nonEx_down : ∀ s t, t ⊆ s → s ∈ nonEx base prem q X → t ∈ nonEx base prem q X :=
-  fun _ _ hts hs ht => hs (ht.mono hts)
-
-/-- Supports within `C` are exactly the obstructions of `nonEx` inside `C`. -/
-theorem isSupport_iff_mem_Obs (C S : Set P) :
-    IsSupport base prem q X C S ↔ S ∈ Obs (nonEx base prem q X) C := by
-  simp only [IsSupport, Obs, IsObstruction, nonEx, Set.mem_ofPred_eq, not_not]
-
-end Bridge
+Both are `Cascade.Withdrawal.SameFuture`: the catalogues that do not establish an exclusion are the complement of
+`Cascade.Withdrawal.Excluding` (`sameFuture_compl`), withdrawing `Y` is restricting to `Yᶜ`
+(`sameFuture_iff_sdiff`), and supports are the obstructions of that complement (`grounds_excluding_iff`,
+`Obs_eq_grounds`). -/
 
 /-- The release's infinite countermodel is literally `finIssue`: its non-excluding catalogues are the
 finite sets of naturals.  So `future_needs_minComplete` and `finIssue_Obs_eq_not_rfut` are one example. -/
-theorem nonEx_infinite_eq_finIssue :
-    nonEx Set.univ Cascade.Support.Infinite.prem Cascade.Support.Infinite.q Set.univ = finIssue := by
+theorem excluding_infinite_compl_eq_finIssue :
+    (Cascade.Withdrawal.Excluding Set.univ Cascade.Support.Infinite.prem Cascade.Support.Infinite.q Set.univ)ᶜ =
+      finIssue := by
   ext S
   change (¬ Cascade.Support.Excludes _ _ _ _ S) ↔ S.Finite
   rw [Cascade.Support.Infinite.excludes_iff]

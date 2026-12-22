@@ -3,7 +3,7 @@
 
 **Mathematics** · [Investigation](investigation.md) · [Evidence and recovery](evidence.md) · [Lists](lists.md) · [explorer](index.html)
 
-<sub>Build `1.0.1+lean4.36.0` · 198 declarations elaborated · source of this text: `subjects/withdrawal/account.md`</sub>
+<sub>Build `1.0.1+lean4.36.0` · 199 declarations elaborated · source of this text: `subjects/withdrawal/account.md`</sub>
 
 A conclusion is drawn from a stock of premises. Later some of the premises are withdrawn. Does the conclusion still stand?
 
@@ -169,7 +169,7 @@ theorem survives_of_ground {α : Type} {U : Set (Set α)} (hU : IsUpperSet U)
   {C Y S : Set α} (hS : S ∈ Grounds U C) (hY : Disjoint S Y) : C \ Y ∈ U
 ```
 
-<sub>`Cascade.Withdrawal.survives_of_ground` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Core.lean:46`</sub>
+<sub>`Cascade.Withdrawal.survives_of_ground` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Core.lean:52`</sub>
 
 So which grounds remain needs no hypothesis, and that a remaining ground keeps membership needs no hypothesis on the stock, only upward closure. What is not free is the converse: if membership survives, must some ground have survived? That is the subject of the next section.
 
@@ -185,7 +185,7 @@ theorem mem_iff_ground_sub {α : Type} {U : Set (Set α)} (hU : IsUpperSet U) {C
   T ∈ U ↔ ∃ S ∈ Grounds U C, S ⊆ T
 ```
 
-<sub>`Cascade.Withdrawal.mem_iff_ground_sub` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Core.lean:53`</sub>
+<sub>`Cascade.Withdrawal.mem_iff_ground_sub` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Core.lean:59`</sub>
 
 Applied to T = C ∖ Y this is the criterion, in two forms: membership survives the withdrawal of Y exactly when some ground avoids Y, and is destroyed exactly when Y meets every ground.
 
@@ -195,7 +195,7 @@ theorem survives_iff {α : Type} {U : Set (Set α)} (hU : IsUpperSet U) {C : Set
   C \ Y ∈ U ↔ ∃ S ∈ Grounds U C, Disjoint S Y
 ```
 
-<sub>`Cascade.Withdrawal.survives_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Core.lean:63`</sub>
+<sub>`Cascade.Withdrawal.survives_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Core.lean:69`</sub>
 
 ```lean
 theorem dies_iff {α : Type} {U : Set (Set α)} (hU : IsUpperSet U) {C : Set α}
@@ -203,7 +203,7 @@ theorem dies_iff {α : Type} {U : Set (Set α)} (hU : IsUpperSet U) {C : Set α}
   C \ Y ∉ U ↔ ∀ S ∈ Grounds U C, (S ∩ Y).Nonempty
 ```
 
-<sub>`Cascade.Withdrawal.dies_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Core.lean:71`</sub>
+<sub>`Cascade.Withdrawal.dies_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Core.lean:77`</sub>
 
 For a single premise p the hitting form says that removing p alone destroys membership exactly when p lies in every ground.
 
@@ -213,7 +213,7 @@ theorem single_dies_iff {α : Type} {U : Set (Set α)} (hU : IsUpperSet U) {C : 
   C \ {p} ∉ U ↔ ∀ S ∈ Grounds U C, p ∈ S
 ```
 
-<sub>`Cascade.Withdrawal.single_dies_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Core.lean:90`</sub>
+<sub>`Cascade.Withdrawal.single_dies_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Core.lean:96`</sub>
 
 No hypothesis that C itself is a member is needed in `single_dies_iff`: if C is not a member then, by upward closure, neither is C ∖ {p} and C contains no ground, so both sides hold.
 
@@ -237,7 +237,7 @@ theorem minComplete_iff_survives {α : Type} {U : Set (Set α)} (hU : IsUpperSet
     ∀ (Y : Set α), C \ Y ∈ U → ∃ S ∈ Grounds U C, Disjoint S Y
 ```
 
-<sub>`Cascade.Withdrawal.minComplete_iff_survives` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Core.lean:77`</sub>
+<sub>`Cascade.Withdrawal.minComplete_iff_survives` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Core.lean:83`</sub>
 
 For an upward-closed U and a fixed stock C, the criterion holds for every withdrawal if and only if C is complete. The statement below carries only the forward half of the criterion (what survives contains a ground that the withdrawal avoids); the other half is free by `survives_of_ground`. The proof of the new direction withdraws a complement: given a member T ⊆ C, withdraw C ∖ T; what is left is T, and a ground of C that avoids C ∖ T lies inside T. So no weaker condition on the pair (U, C) gives the criterion for all withdrawals, and the remaining question is when completeness holds.
 
@@ -254,14 +254,14 @@ theorem exists_ground_of_finite {α : Type} (U : Set (Set α)) {T : Set α}
   (hfin : T.Finite) (hT : T ∈ U) : ∃ S ⊆ T, IsGround U S
 ```
 
-<sub>`Cascade.Withdrawal.exists_ground_of_finite` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Core.lean:217`</sub>
+<sub>`Cascade.Withdrawal.exists_ground_of_finite` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Core.lean:223`</sub>
 
 ```lean
 theorem minComplete_of_finite {α : Type} (U : Set (Set α)) {C : Set α} (hC : C.Finite) :
   MinComplete U C
 ```
 
-<sub>`Cascade.Withdrawal.minComplete_of_finite` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Core.lean:224`</sub>
+<sub>`Cascade.Withdrawal.minComplete_of_finite` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Core.lean:230`</sub>
 
 If U is compact, every member contains a finite member and so a ground; then every stock is complete, finite or not. Completeness also passes to smaller stocks, so the criterion can be applied again to what a withdrawal leaves.
 
@@ -270,14 +270,14 @@ theorem minComplete_of_compact {α : Type} {U : Set (Set α)}
   (hU : Compact U) (C : Set α) : MinComplete U C
 ```
 
-<sub>`Cascade.Withdrawal.minComplete_of_compact` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Core.lean:228`</sub>
+<sub>`Cascade.Withdrawal.minComplete_of_compact` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Core.lean:234`</sub>
 
 ```lean
 theorem MinComplete.mono {α : Type} {U : Set (Set α)} {C C' : Set α}
   (hc : MinComplete U C) (h : C' ⊆ C) : MinComplete U C'
 ```
 
-<sub>`Cascade.Withdrawal.MinComplete.mono` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Core.lean:97`</sub>
+<sub>`Cascade.Withdrawal.MinComplete.mono` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Core.lean:103`</sub>
 
 Compactness is sufficient and not necessary; the section on the infinite case gives a family that is complete and not compact.
 
