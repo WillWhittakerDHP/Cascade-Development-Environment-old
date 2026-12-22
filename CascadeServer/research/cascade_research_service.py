@@ -2344,7 +2344,8 @@ def status():
 
 
 def schema():
-    return {"format": "research/FORMAT.md in the record repository", "kinds": KINDS,
+    return {**({"frozen": "Every card write is refused. " + CORPUS_HOME} if frozen() else {}),
+            "format": "research/FORMAT.md in the record repository", "kinds": KINDS,
             "graded_kinds": sorted(GRADED), "stateful_kinds": sorted(STATEFUL), "grades": GRADES,
             "states": STATES, "relations": RELATIONS,
             "preserved": list(PRESERVED) + ["body (title and claim)"],
@@ -6813,7 +6814,8 @@ class Handler(BaseHTTPRequestHandler):
                                                                        record=b.get("id"))}),
             "/validate": lambda: validate(b), "/create": lambda: create(b), "/batch": lambda: create_batch(b), "/relate": lambda: relate(b),
             "/maintain": lambda: maintain(b), "/rekey": lambda: rekey(b), "/settle": lambda: settle(b), "/review": lambda: review(b),
-            "/sync": lambda: remote_sync(push=b.get("push", True)), "/status": status, "/schema": schema,
+            "/sync": lambda: remote_sync(push=b.get("push", True)), "/status": status,
+            "/schema": schema,
             "/cards/freeze": lambda: freeze(b),
             "/commission/open": lambda: commission_open(b), "/commission/status": lambda: commission_status(b),
             "/commission/participant": lambda: participant_issue(b), "/commission/handoff": lambda: handoff_post(b),

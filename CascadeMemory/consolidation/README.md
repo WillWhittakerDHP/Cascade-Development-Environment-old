@@ -565,7 +565,7 @@ and its auto-named instances are predicted from it. An `open F (a b)` whose name
 one `open` per target namespace; an `open F` of a namespace σ empties opens every namespace its members went to.
 When a batch changes modules, namespaces or sources a subject names, `subjects/*/subject.json` (`modules`,
 `namespaces`, `display_strip`) is rewritten in the same batch, and `memory.py facts SUBJECT --portable` and
-`memory.py check all` must pass or the batch rolls back. `negative_controls.json` follows file moves.
+`memory.py check all` must pass or the batch rolls back. Frozen subjects (`subjects/FROZEN.json`) are left as they are. `negative_controls.json` follows file moves.
 
 **Set-aside.** History, scratch, negative controls, pinned sources and tooling leave the population verbatim, each
 with its reason (`history`, `scratch`, `negative control`, `pinned`, `tooling`) and destination: an excluded
