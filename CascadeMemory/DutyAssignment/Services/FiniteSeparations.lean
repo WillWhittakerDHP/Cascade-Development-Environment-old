@@ -17,12 +17,13 @@ Nothing here is adopted.  Research module on release 1.0.1.  Small finite models
 * `Readings`: one figure read as requirement, claim or recommendation; acceptance as amendment vs as
   admission.
 
-The contribution notions (`OnlyAt`, `Pivotal`, `Equipped`, `CanMatterAt`) are `B3A08.Contribution`'s
-(card ntj9an97, exp:65074903006883cc580ad3e9325fe4514288df19,
-COMMISSIONS/B3-A08/organized/Contribution.lean), and `criterion_as_admission` is
-`Cascade.Reference.Kinds.ReadingFrames.criterion_as_admission` (exp:15058c290f0bb94524939b78cb622dda0d61288c,
-COMMISSIONS/B3-A07/attribution/Readings.lean); both are imported (an earlier version of this file
-restated them verbatim, when those modules were not importable from it).
+The contribution notions (`OnlyAt`, `Pivotal`, `Equipped`, `CanMatterAt`) are
+`Cascade.DutyAssignment.Contribution`'s (card ntj9an97,
+exp:65074903006883cc580ad3e9325fe4514288df19, COMMISSIONS/B3-A08/organized/Contribution.lean), and
+`criterion_as_admission` is `Cascade.Reference.Kinds.ReadingFrames.criterion_as_admission`
+(exp:15058c290f0bb94524939b78cb622dda0d61288c, COMMISSIONS/B3-A07/attribution/Readings.lean); both
+are imported (an earlier version of this file restated them verbatim, when those modules were not
+importable from it).
 -/
 
 set_option autoImplicit false
@@ -34,7 +35,7 @@ namespace Cascade.DutyAssignment.Services.PumpDuties
 
 open Cascade.Answer Cascade.Family
 
-/-! ## Two facts about `B3A08.Contribution`'s but-for contribution -/
+/-! ## Two facts about `Cascade.DutyAssignment.Contribution`'s but-for contribution -/
 
 namespace Contribution
 

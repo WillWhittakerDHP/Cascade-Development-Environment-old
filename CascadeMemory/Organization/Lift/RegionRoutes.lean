@@ -44,7 +44,7 @@ theorem all_of_tc_lift (hconn : Connected 𝒱 R) {U W : Set X} (hU : U ∈ 𝒱
   all_of_rtc_lift hconn hU h.to_reflTransGen
 
 /-- **Nonempty region routes are nonempty every-pair routes** (amendment after review critic-1):
-no membership premise on `U`; Book II's `tc_of_tc_lift` follows (`tc_of_tc_lift'`). -/
+no membership premise on `U`; Book II's `tc_of_tc_lift` follows (the `example` below). -/
 theorem all_transGen_of_tc_lift (hconn : Connected 𝒱 R) {U W : Set X}
     (h : Relation.TransGen (onRegions 𝒱 R) U W) :
     All (fun a c => Relation.TransGen R a c) U W := by
@@ -65,9 +65,11 @@ theorem ends_nonempty {U W : Set X} (h : Relation.TransGen (onRegions 𝒱 R) U 
   | single h => obtain ⟨-, -, a, ha, c, hc, -⟩ := h; exact ⟨⟨a, ha⟩, ⟨c, hc⟩⟩
   | tail _ h ih => obtain ⟨-, -, -, -, c, hc, -⟩ := h; exact ⟨ih.1, ⟨c, hc⟩⟩
 
-
+/-- Book II's `tc_of_tc_lift`, from the every-pair theorem. -/
 example (hconn : Connected 𝒱 R) {U W : Set X} (h : Relation.TransGen (onRegions 𝒱 R) U W) :
-    ∃ a ∈ U, ∃ c ∈ W, Relation.TransGen R a c := Organization.Lift.tc_of_tc_lift hconn h
+    ∃ a ∈ U, ∃ c ∈ W, Relation.TransGen R a c := by
+  obtain ⟨⟨a, ha⟩, ⟨c, hc⟩⟩ := ends_nonempty h
+  exact ⟨a, ha, c, hc, all_transGen_of_tc_lift hconn h a ha c hc⟩
 
 /-- With inhabited end regions, the every-pair form gives the some-pair form (at
 reflexive-transitive strength; `tc_of_tc_lift` gives a `TransGen` route, which this does not). -/
@@ -96,6 +98,13 @@ theorem connected_fibres_iff :
   · rintro h _ ⟨m, rfl⟩ x hx y hy
     exact h x y (by simp only [Set.mem_preimage, Set.mem_singleton_iff] at hx hy; rw [hx, hy])
 
+/-- Book I's `Cascade.Abstraction.zoom_exact`, from the region theorem at the fibres. -/
+example (hconn : ∀ u v, f u = f v → Relation.ReflTransGen E u v) {a b : N}
+    (h : Relation.ReflTransGen (Cascade.Abstraction.zoomRel E f) (f a) (f b)) :
+    Relation.ReflTransGen E a b := by
+  have h' : Relation.ReflTransGen (onRegions (Family.Fibres.fibres f) E) (f ⁻¹' {f a}) (f ⁻¹' {f b}) :=
+    Relation.ReflTransGen.lift (fun m => f ⁻¹' {m}) (fun _ _ e => (zoomRel_iff_onRegions E f).1 e) _ _ h
+  exact all_of_rtc_lift ((connected_fibres_iff E f).2 hconn) ⟨f a, rfl⟩ h' a rfl b rfl
 
 end Zoom
 

@@ -3,9 +3,9 @@ import CascadeMemory.Language.Identifications.CoherentAssignment
 /-!
 # Probes of card vp7t4e68 (B021, critic-2)
 
-* `count_statement_independent_of_sigma` : the statement of
-  `Triangle.twisted_preserves_constant_counts` does not mention `twisted`; it holds for any
-  pair of descriptions with the same cardinality.
+* The statement of
+  `CoherentAssignment.Examples.TwistedTriangle.twisted_preserves_constant_counts` does not mention
+  `twisted`; it holds for any pair of descriptions with the same cardinality.
 * `determinate_of_no_consistent` : `Determinate` holds vacuously for every pair when no
   choice is consistent.
 * `forall_ident_ne_iff` : under the criterion, a and b receive distinct identifiers under every

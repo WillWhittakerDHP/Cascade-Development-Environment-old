@@ -8,7 +8,8 @@ open Cascade.Organization.Occupancy.Replacement.Examples (TwoRoles.separate TwoR
 /-!
 # B029 · Dated resolution across admitted histories
 
-Nothing here is adopted.  Imports Mathlib and `Research.ReplacementTargetTrace` (card bvyg4nj2).
+Nothing here is adopted.  Imports Mathlib and `CascadeMemory.Organization.Occupancy.TargetTraces`
+(card bvyg4nj2).
 
 Model.  Worlds `W`, times `T`, occupancy history `h : W → T → R → K`, condition history
 `c : W → T → K → V`, admitted set `A : Set W`.  A report "the occupant of `r` at `t₀` has
@@ -20,11 +21,11 @@ constituent-resolved record of the same report keeps `constituentContent c k t�
   record `k` preserves the as-made content on `A` iff the occupant of `r` at `t₀` is `k` on all of
   `A`.  Existential form `exists_constituent_iff_rigid`.  Both are corollaries of
   `core_separation`.
-* F2(i) `asMade_eq_of_agree_upTo`, witness `Witness.later_replacement`.
+* F2(i) `asMade_eq_of_agree_upTo`, witness `Examples.Witnesses.later_replacement`.
 * F2(ii) correction is a change of admitted set: `datedRole_preserves`,
   `constituent_preserves_iff` at the corrected set, `constituent_survives_of_subset`; the uncertain-replacement-date
   family `rigid_replHist_iff`; jhp85bqx's interval result restated as
-  `correction_constituent_iff`; witness `Witness.correction`.
+  `correction_constituent_iff`; witness `Examples.Witnesses.correction`.
 * F3 operational embedding: worlds are initial configurations, times are positions, the occupancy
   history is `opHist w σ i r := occAfter (w.take i) σ.occ r`.  `opHist_rigid_iff` (local),
   `targetTrace_const_iff` (global, via `targetTrace_eq_iff`), the bridge
@@ -181,7 +182,7 @@ section Replacement
 variable [LinearOrder T]
 
 /-! One role, one replacement of `a` by `b` at date `d`: the single-replacement history
-`B022.OccupancyAttribution.repl a b d`. -/
+`Cascade.Organization.Occupancy.Attribution.repl a b d`. -/
 
 /-- Worlds are replacement dates; the single role is `()`. -/
 def replHist (a b : K) : T → T → Unit → K := fun d t _ => repl a b d t
@@ -367,9 +368,9 @@ theorem execution_resolves (w : List (Letter R K V)) (σ : Config R K V) :
   fun i r _ _ => rigidOn_singleton σ (opHist w) r i
 
 /-- Operational instance of the record side: two admitted initial configurations differing at a
-role repaired before installation (`TwoRoles.separate` of B3-A13 and `Witness.σ'` of the
-target-trace file) leave the first role repair's designation non-rigid, so no constituent record
-resolves it. -/
+role repaired before installation (`TwoRoles.separate` of B3-A13 and
+`TargetTraces.Examples.Witnesses.σ'` of the target-trace file) leave the first role repair's
+designation non-rigid, so no constituent record resolves it. -/
 theorem record_does_not_resolve :
     ¬ RigidOn ({Replacement.Examples.TwoRoles.separate, Examples.Witnesses.σ'} : Set Replacement.Examples.TwoRoles.Cfg)
       (opHist Examples.Witnesses.w) false 0 := by

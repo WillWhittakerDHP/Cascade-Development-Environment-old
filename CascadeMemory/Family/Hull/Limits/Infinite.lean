@@ -7,8 +7,8 @@ Research Lean (not adopted), commission B005, participant critic-3.
 
 * `excludes_realize_iff`: every upward-closed family `U` of premise sets is exactly the family of
   excluding catalogues of one exclusion model (situations = premise sets, `prem p m := p ∈ m`,
-  answer `m ∈ U`, excluded answer `False`).  So the withdrawal side (`ExU`) ranges over *all* upper
-  sets, as the restriction side (`Iᶜ`) does.
+  answer `m ∈ U`, excluded answer `False`).  So the withdrawal side (`Cascade.Withdrawal.Excluding`)
+  ranges over *all* upper sets, as the restriction side (`Iᶜ`) does.
 * `hullDecides_needs_finite`: over `P = ℕ`, `U = {S | 0 ∈ S ∨ S infinite}`, the (infinite) catalogue
   `univ` has the unique support `{0}`, yet the hull's rule fails at `Y = {0}`: withdrawing `0` keeps
   the exclusion (the infinite rest still excludes) although `Y` meets `⋂₀ supports = {0}`.

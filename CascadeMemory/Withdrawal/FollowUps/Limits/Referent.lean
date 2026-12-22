@@ -1,7 +1,7 @@
 import CascadeMemory.Withdrawal.FollowUps.Referent
 
 /-!
-# B007 critic-2: witnesses against / around `B007.Referent`
+# B007 critic-2: witnesses against / around `Cascade.Withdrawal.FollowUps.Referent`
 
 Not adopted.  Commission B007, participant critic-2, Cascade 1.0.1 (1.0.1+lean4.36.0).
 -/

@@ -6,8 +6,9 @@ import Mathlib
 
 Research Lean, not adopted.  Cascade 1.0.1.
 
-* `FieldEqQ` is the field equation for a question `q : X → A` (as `RR14.FieldEqQ` /
-  the statement of `Cascade.Sufficiency.PointDetermination.Ladder.fieldEq_q_iff_amalg`).
+* `FieldEqQ` is the field equation for a question `q : X → A` (as
+  `Cascade.Assembly.LocalAmalgamation.FieldEqQ` / the statement of
+  `Cascade.Sufficiency.PointDetermination.Ladder.fieldEq_q_iff_amalg`).
 * `Forces ι κ q 𝓘`: for every family (any `M`, any `Γ`, any `PreSurgery` with these readouts),
   field locality for `q`, every inside evidence in `𝓘` and every outside evidence implies `Amalg`.
 * `CritRecord`: the criterion exactly as worded in item (4) of the record.

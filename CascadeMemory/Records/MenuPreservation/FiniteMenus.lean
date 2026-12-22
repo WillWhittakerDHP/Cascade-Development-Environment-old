@@ -10,9 +10,6 @@ import Mathlib
 * `InfiniteGrouping`: drw24dg2 §4's coarsest-grouping criterion needs finiteness.
 -/
 
-namespace B053.MenuCritic
-
-end B053.MenuCritic
 namespace Cascade.Records.MenuPreservation.FaultLog
 
 /-- Record after the first verdict and one detail reading of channel `x`. -/
@@ -76,9 +73,7 @@ theorem three_menu_not_offered :
 theorem three_menu_offered_orig : ∀ j ∈ channels, SOrig (wasIt j) := by decide
 
 end Cascade.Records.MenuPreservation.FaultLog
-namespace B053.MenuCritic
 
-end B053.MenuCritic
 namespace Cascade.Records.MenuPreservation.TwoChannelLog
 
 /-- Two channels (1,2), 0 = no fault. -/
@@ -94,9 +89,7 @@ instance (x : Fin 3) (f : Fin 3 → Bool) : Decidable (Settles x f) := by
 theorem one_armed_settles_everything : ∀ f : Fin 3 → Bool, Settles 1 f := by decide
 
 end Cascade.Records.MenuPreservation.TwoChannelLog
-namespace B053.MenuCritic
 
-end B053.MenuCritic
 namespace Cascade.Records.MenuPreservation.DirectedUnion
 
 /-- D's menu family: S(r_n) = ℕ \ {n}. -/
@@ -138,9 +131,7 @@ theorem full_menu_not_offered : ¬ ∃ S ∈ fam, (Set.univ : Set ℕ) ⊆ S := 
   exact (h (Set.mem_univ n)) rfl
 
 end Cascade.Records.MenuPreservation.DirectedUnion
-namespace B053.MenuCritic
 
-end B053.MenuCritic
 namespace Cascade.Records.MenuPreservation.InfiniteGrouping
 
 /-- Selector values ℕ; a set of values has a common winning move iff it is finite
@@ -188,6 +179,3 @@ theorem no_coarsest :
   exact Set.infinite_univ hfin
 
 end Cascade.Records.MenuPreservation.InfiniteGrouping
-namespace B053.MenuCritic
-
-end B053.MenuCritic

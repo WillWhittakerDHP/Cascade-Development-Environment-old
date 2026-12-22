@@ -352,7 +352,7 @@ theorem pressure_fut_full_iff {L : Type*} [DecidableEq L] [Nonempty L]
 
 end Pressure
 
-/-! ## C. Item 5 of `B018.Ports` revisited -/
+/-! ## C. Item 5 of `Cascade.Assembly.Ports` revisited -/
 
 section Item5
 

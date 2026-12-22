@@ -12,7 +12,7 @@ retained record, iff either no retained history lies in a good cell, or every
 withdrawal-compatible history (in `HKr`) lying in a good cell satisfies `C` at `t`.
 The two histories that would make `r` needed may lie in *different* cells: a learning can
 be a union of cells.  With `O = id` this is the pair condition of
-`ForgettingAndExpiry.never_needed_consistent_iff`.
+`Forgetting.never_needed_consistent_iff`.
 -/
 
 namespace Cascade.Inquiry.WarrantedDates.ObservableForgetting

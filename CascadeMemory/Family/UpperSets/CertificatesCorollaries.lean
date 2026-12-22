@@ -2,7 +2,7 @@ import CascadeMemory.Family.UpperSets.Boundary
 import CascadeMemory.Family.UpperSets.Certificates
 
 /-!
-# B013 — `UpperSetCertificates` statements as corollaries of B012's `UpperBoundary`
+# B013 — `Cascade.Family.UpperSets.Certificates` statements as corollaries of B012's `UpperBoundary`
 
 Research Lean (not adopted), commission B013, participant formalizer-2, Cascade 1.0.1
 (build 1.0.1+lean4.36.0).
@@ -10,7 +10,7 @@ Research Lean (not adopted), commission B013, participant formalizer-2, Cascade 
 Each theorem below restates, word for word (same binders, same conclusion), a declaration of the
 B013 module `UpperSetCertificates` (workspace b013-certificates, commit 2f5f1163,
 `Research/UpperSetCertificates.lean`), and proves it from B012's
-`Research/B012/UpperBoundary.lean` by a one-step instantiation at the poset `Finset α`. That
+`Family/UpperSets/Boundary.lean` by a one-step instantiation at the poset `Finset α`. That
 module is not importable here, so agreement with it is textual.
 
 Not derived here: `eq_of_agree_on_boundary` (it does not assume `U` upper, while B012's
@@ -22,7 +22,7 @@ namespace Cascade.Family.UpperSets
 
 variable {α : Type*} [Fintype α] [DecidableEq α]
 
-/-- `UpperSetCertificates.boundary U` is B012's `boundary U` at the poset `Finset α`, by `rfl`. -/
+/-- `Certificates.boundary U` is B012's `boundary U` at the poset `Finset α`, by `rfl`. -/
 theorem boundary_eq (U : Set (Finset α)) :
     UpperSets.Boundary.boundary U = {K | Minimal (· ∈ U) K} ∪ {K | Maximal (· ∉ U) K} := rfl
 

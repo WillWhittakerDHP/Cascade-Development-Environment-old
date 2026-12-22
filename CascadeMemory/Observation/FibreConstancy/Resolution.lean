@@ -204,7 +204,8 @@ between the bounds** (for a view sufficient on `D`): for `SuffOn D q α q'` and 
 
 `updated_field_recoverable_iff` is the case in which this interval is a single point; this is
 `Cascade.Approximation.field_attained` in the view space.  The theorem is
-`Cascade.Sufficiency.PointDetermination.Ladder.updated_fields_eq_Icc` (`Research/Ladder.lean`), where it is the sufficient-view case of
+`Cascade.Sufficiency.PointDetermination.Ladder.updated_fields_eq_Icc`
+(`Sufficiency/PointDetermination/FixedImageLadder.lean`), where it is the sufficient-view case of
 the forced-answers interval; the direct proof that stood here went through `updated_field_view`,
 `survivors_between`, `survivors_attained` and `field_attained`. -/
 

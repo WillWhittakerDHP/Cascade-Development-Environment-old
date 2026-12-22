@@ -4,9 +4,9 @@ import Mathlib.Data.Set.Defs
 # The cell of an observation at an outcome
 
 `cell Γ u o` is the set of cases of `Γ` at which `u` reads `o`; it is empty when `o` is not realized on
-`Γ`.  `Research/B006/ExperimentOrder.lean` states its issue order of experiments through these cells and
-`Research/A005/SchemaResidual.lean` its relative completion; the definition is here so that the second
-does not import the first.  Nothing here is adopted.
+`Γ`.  `Inquiry/Issues/ExperimentOrder.lean` states its issue order of experiments through these
+cells and `Inquiry/Schema/Residual.lean` its relative completion; the definition is here so that the
+second does not import the first.  Nothing here is adopted.
 -/
 
 namespace Cascade.Inquiry.Schema.OutcomeCells

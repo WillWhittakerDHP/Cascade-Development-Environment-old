@@ -17,7 +17,7 @@ open Inquiry.Schema.Bridge.Residual (graph)
 
 variable {U T V : Type*}
 
-/-! The graph of a map `f`, as a left side, is `SchemaBridge.Residual.graph f`:
+/-! The graph of a map `f`, as a left side, is `Cascade.Inquiry.Schema.Bridge.Residual.graph f`:
 `fun u t => f u = t`. -/
 
 theorem hits_graph (f : U → T) (u : U) (S : Set T) : Hits (graph f) u S ↔ f u ∈ S :=

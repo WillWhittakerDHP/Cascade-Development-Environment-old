@@ -6,11 +6,11 @@ import CascadeMemory.AskScoped.ScopeReport.Collisions
 
 Research Lean (not adopted), commission B012, participant formalizer-2.
 
-Setting: `VersionNRecovery.ScopeCollision` (RECOVERIES/RR-11/ScopeCollision.lean @ exp:9e32001a).
-Its definitions `arity`, `atom`, `row`, `mk`, `one`, `two`, `allAdded`, `yesOn` are imported (an
-earlier version of this file restated them verbatim, so as to be self-contained); the original's
-`same_scope_report` is re-derived below (as an `example`) from the case `s = 0` of `witness_report`,
-and its `different_support_profiles` is `one_family` and `two_family`.
+Setting: `Cascade.AskScoped.ScopeReport.Collisions` (RECOVERIES/RR-11/ScopeCollision.lean @
+exp:9e32001a). Its definitions `arity`, `atom`, `row`, `mk`, `one`, `two`, `allAdded`, `yesOn` are
+imported (an earlier version of this file restated them verbatim, so as to be self-contained); the
+original's `same_scope_report` is re-derived below (as an `example`) from the case `s = 0` of
+`witness_report`, and its `different_support_profiles` is `one_family` and `two_family`.
 
 Retained premise sets `K ⊆ {0,1,2}` are coded by bitmasks `m < 8` (premise `j` kept iff
 `m.testBit j`), exactly as in the original `yesOn`.  An R₈ account is coded by `s < 8`, the set of

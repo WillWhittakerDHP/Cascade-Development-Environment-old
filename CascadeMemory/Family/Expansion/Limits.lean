@@ -154,11 +154,9 @@ theorem not_g3 : ¬ Limits.G3 Set.univ FirstBlock.s o q := by
 
 theorem not_g2 : ¬ Limits.G2 Set.univ FirstBlock.s o q := fun h => not_g3 (Limits.g2_g3 h)
 end Cascade.Family.Expansion.Examples.FirstBlock
-namespace Cascade.Family.Expansion.Limits
-open Cascade.Observation Cascade.Family Classical
 
 /-! ### G2 as worded (no nonemptiness) does not imply G3: constant o, empty sub-outcome. -/
-end Cascade.Family.Expansion.Limits
+
 namespace Cascade.Family.Expansion.Examples.SecondBareBlock
 open Cascade.Observation Cascade.Family Classical
 def s : Bool → Unit := fun _ => ()
@@ -176,11 +174,9 @@ theorem not_g3 : ¬ Limits.G3 Set.univ SecondBareBlock.s o q := by
   rintro ⟨x, y, -, ho⟩
   exact ho rfl
 end Cascade.Family.Expansion.Examples.SecondBareBlock
-namespace Cascade.Family.Expansion.Limits
-open Cascade.Observation Cascade.Family Classical
 
 /-! ### G2 does not imply G1 (even G1 as worded). -/
-end Cascade.Family.Expansion.Limits
+
 namespace Cascade.Family.Expansion.Examples.SecondBlock
 open Cascade.Observation Cascade.Family Classical
 def q : Fin 4 → Fin 3 := ![0, 1, 1, 2]
@@ -203,11 +199,9 @@ theorem not_g1 : ¬ Limits.G1 Set.univ s o q := by
   · have := hsub ⟨2, ⟨⟨trivial, rfl⟩, rfl⟩, rfl⟩ ⟨3, ⟨⟨trivial, rfl⟩, rfl⟩, rfl⟩
     exact absurd this (by decide)
 end Cascade.Family.Expansion.Examples.SecondBlock
-namespace Cascade.Family.Expansion.Limits
-open Cascade.Observation Cascade.Family Classical
 
 /-! ### C2: a coarsest completing o whose joint kernel is strictly finer than ker (s,q). -/
-end Cascade.Family.Expansion.Limits
+
 namespace Cascade.Family.Expansion.Examples.FinerJoint
 open Cascade.Observation Cascade.Family Classical
 def s : Fin 5 → Bool := ![false, false, false, true, true]

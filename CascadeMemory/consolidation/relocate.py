@@ -170,13 +170,13 @@ def lower_first(s):
     return s[:1].lower() + s[1:]
 
 
-def module_derived(name, old_mod, new_mod, kind=None, clash_root=None):
+def module_derived(name, old_mod, new_mod, kind=None, suffix=None):
     """A name Lean derives from the module it is declared in, under a module rename: macro-scope names
     (`…._@.M.<n>._hygCtx._hyg.<k>`), auxiliary macro and unexpander declarations (`_aux_M_mangled___…`, with a
-    private syntax kind's `_private_M_mangled_0_…` inside), and the suffix of an auto-named instance whose base
-    name was taken: Lean adds the module root (`instFoo_cOMMISSIONS`) when the declaration holding the base name
-    is under another root, `_1` when it is under the same one (`clash_root`: that declaration's root after the
-    rename, None when it is outside the tree).  The name itself if nothing in it derives from the module."""
+    private syntax kind's `_private_M_mangled_0_…` inside), and the suffix of an auto-named instance: Lean adds the
+    module root (`instFoo_cOMMISSIONS`) when nothing the instance's type names is declared under that root
+    (`suffix`: what ends the name after the rename, None for the new root).  The name itself if nothing in it
+    derives from the module."""
     if not old_mod or not new_mod or old_mod == new_mod:
         return name
     o, n = parts(old_mod), parts(new_mod)
@@ -191,7 +191,7 @@ def module_derived(name, old_mod, new_mod, kind=None, clash_root=None):
     if kind in ("instance", "theorem", "definition"):   # an instance of a Prop class is a theorem
         ps = parts(out)
         suf = "_" + lower_first(o[0])
-        nsuf = "_1" if clash_root == n[0] else "_" + lower_first(n[0])
+        nsuf = "_" + lower_first(n[0]) if suffix is None else suffix
         if ps and ps[-1].startswith("inst") and ps[-1].endswith(suf) and suf != nsuf:
             out = name_join(ps[:-1] + [ps[-1][:-len(suf)] + nsuf])
     return out
@@ -390,13 +390,19 @@ class Expansion:
         if embedded != nb:
             nb, how = embedded, (how + "; " if how != "identity" else "") + "embeds a renamed name"
             self.derived.add(name)
-        clash_root = None
+        suffix = None
         if r.get("module") and parts(base)[-1].startswith("inst"):
-            suf = "_" + lower_first(parts(r["module"])[0])
-            if base.endswith(suf) and base[:-len(suf)] in by_name:
-                clash_root = parts(self.module(by_name[base[:-len(suf)]]["module"]))[0]
+            suf, to = "_" + lower_first(parts(r["module"])[0]), parts(self.module(r["module"]))[0]
+            here = lambda n: n in by_name and parts(self.module(by_name[n]["module"]))[0] == to      # noqa: E731
+            if base.endswith(suf):
+                stem = base[:-len(suf)]
+                # no suffix once the type names something under the new root; `_1` when the bare name is taken there
+                if here(stem):
+                    suffix = "_1"
+                elif any(here(c) for c in r.get("tc") or ()):
+                    suffix = ""
         derived = module_derived(nb, r.get("module"), self.module(r["module"]) if r.get("module") else None,
-                                 r.get("kind"), clash_root)
+                                 r.get("kind"), suffix)
         if derived != nb:
             nb, how = derived, (how + "; " if how != "identity" else "") + "module-derived name"
             self.derived.add(name)
@@ -3031,7 +3037,9 @@ def plan_check(foundation_facts, plan, corpus_facts=None):
             p, pn = r["parent"], ex.new[r["parent"]]
             pb, nb = unmangle(p)[1], unmangle(pn)[1]
             cb, cn = unmangle(r["name"])[1], unmangle(ex.new[r["name"]])[1]
-            if under(cb, pb) and not (under(cn, nb) and cn[len(nb):] == cb[len(pb):]):
+            # a child's own suffix may hold its module (a hygienic name), which moves with it
+            if under(cb, pb) and not (under(cn, nb) and cn[len(nb):] == module_derived(
+                    cb[len(pb):], r["module"], ex.module(r["module"]))):
                 strays.append(f"{r['name']} -> {ex.new[r['name']]} (parent {p} -> {pn})")
         if r["private"]:
             mod = unmangle(r["name"])[0]

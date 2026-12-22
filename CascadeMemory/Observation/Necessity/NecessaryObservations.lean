@@ -2,7 +2,7 @@ import Cascade.Observation
 import Cascade.Agreement
 
 /-!
-# Gen9Recovery.NecessaryObservations — which observations a question needs
+# Cascade.Observation.Necessity — which observations a question needs
 
 Recovered lead (Gen 9 `FUTURE_PLANNING.md` §2, "Necessary observations"; inherited from the Gen 8 plan):
 *separating witnesses for each retained key, and the difference between inclusion-minimal and

@@ -175,12 +175,9 @@ theorem converse_fails :
   exact hlt.ne rfl
 
 end Cascade.Family.Expansion.Examples.FourPoint
-namespace Cascade.Family.Expansion.Refinement
-open Cascade.Observation Cascade.Family
 
 /-! ## 6. The completing new axis is not unique -/
 
-end Cascade.Family.Expansion.Refinement
 namespace Cascade.Family.Expansion.Examples.XorAxis
 open Cascade.Observation Cascade.Family
 
@@ -240,15 +237,12 @@ theorem not_unique :
   ⟨completes₁, completes₂, q_not_through_o₁, o₁_not_through_q, fun _ c => not_constant c⟩
 
 end Cascade.Family.Expansion.Examples.XorAxis
-namespace Cascade.Family.Expansion.Refinement
-open Cascade.Observation Cascade.Family
 
 /-! ## 7. Family dependence (an illustrative model, not physics)
 
 Situations `(b₁, b₂, m) : ℤ × ℤ × ℤ`; sample reading `s = b₂ + m`; control reading `o = b₁`;
 question `q = m`. -/
 
-end Cascade.Family.Expansion.Refinement
 namespace Cascade.Family.Expansion.Examples.Differential
 open Cascade.Observation Cascade.Family
 
@@ -340,7 +334,3 @@ theorem restriction_makes_unneeded :
   omega
 
 end Cascade.Family.Expansion.Examples.Differential
-namespace Cascade.Family.Expansion.Refinement
-open Cascade.Observation Cascade.Family
-
-end Cascade.Family.Expansion.Refinement

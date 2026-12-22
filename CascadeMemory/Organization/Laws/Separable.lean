@@ -113,7 +113,7 @@ theorem exLaw_not_separable : ¬ Separable (ExLaw (β := Bool) (P := Unit) (C :=
   exact hb
 
 /-- **The existential law is not separable on any bearer type with two distinct bearers** (any
-`P`, `C`).  Generalization due to critic-1 (`Critic.exLaw_not_separable_general`). -/
+`P`, `C`).  Generalization due to critic-1 (`SeparableLaws.exLaw_not_separable_general`). -/
 theorem exLaw_not_separable_general {b₁ b₂ : β} (hne : b₁ ≠ b₂) (p : P) (x : C) :
     ¬ Separable (ExLaw (β := β) p x) := by
   classical

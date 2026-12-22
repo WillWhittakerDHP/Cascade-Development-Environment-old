@@ -13,10 +13,10 @@ On adopted 1.0.1.  Independent re-check of the CT-03 witnesses and of the hypoth
 * `edgeOK_iff`: the probe's hypothesis (owners of endpoints are holders, connections licensed) is
   *exactly* "`toTop` is such a map into the top".  Hence `Cascade.Form.Pres.TopTransfer.EdgeConditions.ans_top_of_edgeOK` is the
   `toTop` instance of `ans_of_edgeHom` (the `example` after `edgeOK_iff` proves it that way).
-* Witness re-checks `LicW`, `OwnW`, `EdgesW`: the witnesses are `Research.CT03`'s own (the copies
-  made for the re-check, and the statements re-proved verbatim, were merged into them); what is
-  kept here is what the judge added: `wd`, the split of `own` into its point and holder clauses,
-  and the `EdgeOwn` readings.
+* Witness re-checks `LicW`, `OwnW`, `EdgesW`: the witnesses are
+  `Cascade.Form.Pres.TopTransfer.EdgeConditions.Witnesses`'s own (the copies made for the re-check,
+  and the statements re-proved verbatim, were merged into them); what is kept here is what the judge
+  added: `wd`, the split of `own` into its point and holder clauses, and the `EdgeOwn` readings.
 * `HomNotToTop`: the condition is not necessary for the transfer: a structure violating the holder
   clause whose routes still all transfer, along a homomorphism other than `toTop`.
 * `Vacuous`: not even a homomorphism into the top is necessary: a structure with an unlicensed

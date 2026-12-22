@@ -219,7 +219,7 @@ theorem merged_obeys_bound :
 
 /-! ## Lengthening instead of widening: a tight one-blocker description -/
 
-/-- The all-up binary chain of length `m` (`Direction.chain m (fun _ => true)`, report `r_j`
+/-- The all-up binary chain of length `m` (`Messages.chain m (fun _ => true)`, report `r_j`
 blocking link `j`'s change) is a one-blocker-set description with internal layers of size `2`
 satisfying H1–H3, whose availability is exactly that of the absorbed path under `ρ_j ↔ r_j`,
 and whose `m` minimal withdrawals meet `M m 2 = m` with equality. -/

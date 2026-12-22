@@ -1,7 +1,7 @@
 import CascadeMemory.Support.Additivity.ClassesOfGrounds
 
 /-!
-# Scope probes for the fault-unit model of `CascadeResearch.Additivity` (B046, critic-1)
+# Scope probes for the fault-unit model of `Cascade.Support.Additivity` (B046, critic-1)
 
 1. The fault bound is global over the unit type: learning that a unit with no present
    ground is faulty spends the bound and can establish a conclusion the present grounds

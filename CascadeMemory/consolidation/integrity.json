@@ -1,8 +1,7 @@
 {
- "about": "Settings of integrity.py (DESIGN §6 corpus checks). `enforce`: a check set to true fails `memory.py check corpus` when it finds something or could not run; false reports it. All five are enforced since CE-38 step 6, when the organized corpus passed each. `role_words` are reported as Lexicographer leads and never refused (DESIGN §6). `historical_dirs` hold material kept as it was (history and reading material identified for CE-40, inherited copies, bridges, pins): their labels are counted apart and never refused.",
+ "about": "Settings of integrity.py (DESIGN §6 corpus checks). `enforce`: a check set to true fails `memory.py check corpus` when it finds something or could not run; false reports it. All five are enforced since CE-38 step 6, when the organized corpus passed each. `role_words` are reported as Lexicographer leads and never refused (DESIGN §6). `historical_dirs` hold material kept as it was (the Gen 9 snapshot, the inherited copies the two subjects' statement checks import, pins): their labels are counted apart and never refused.",
  "maintained_dirs": [
-  "CascadeMemory/Inherited",
-  "CascadeMemory/bridges"
+  "CascadeMemory/Inherited"
  ],
  "labels": "ci/commission-labels.json",
  "labels_tool": "CascadeServer/research/commission_labels.py",
@@ -20,9 +19,8 @@
   "Copy"
  ],
  "historical_dirs": [
-  "CascadeMemory/History",
+  "CascadeMemory/History/RECOVERIES/gen9-recovery",
   "CascadeMemory/Inherited",
-  "CascadeMemory/bridges",
   "CascadeMemory/Pinned"
  ],
  "enforce": {

@@ -31,10 +31,10 @@ invariance kernel (∀ evolutions), which is `AInv`.  The replay treats inputs a
   physical totality).
 * `formedTo T K x`: admitted, with a response on `x` into `K`.  At `K = T.adm` it is the replay's notion,
   generically — admitted with an admitted response on `x`; at `K = Set.univ` it asks only for an enabled response.
-* `viabChoice T`: the system read as a choice system (`Research/ChoicePredecessor/Basic.lean`): a choice
-  is an input together with an admitted successor on it.  The predecessor, the graded family and the
-  kernel are that general construction at `viabChoice T`, and their order-theoretic facts are its
-  theorems (in namespace `B040.ChoicePredecessor`):
+* `viabChoice T`: the system read as a choice system (`ChoiceSystem/Predecessor/Basic.lean`): a
+  choice is an input together with an admitted successor on it.  The predecessor, the graded family
+  and the kernel are that general construction at `viabChoice T`, and their order-theoretic facts
+  are its theorems (in namespace `Cascade.ChoiceSystem.Predecessor`):
   - `P (viabChoice T) K`: admitted with *some* input leading to an admitted condition of `K`
     (`mem_P_viabChoice_iff`);
   - `iter (viabChoice T) n`: admitted and able to respond admissibly `n` times in succession
@@ -49,22 +49,24 @@ invariance kernel (∀ evolutions), which is `AInv`.  The replay treats inputs a
   - with finitely many conditions — more generally, finitely many admitted successors of each condition
     of the intersection — the kernel is the intersection of the chain: this is
     `Cascade.ChoiceSystem.Viability.viab_eq_iInter_of_finiteSucc`
-    (`Research/Organized/ViabilityFiniteSuccessors.lean`, which imports this file).
+    (`ChoiceSystem/Viability/FiniteSuccessors.lean`, which imports this file).
   - `adm_sub_P_iff`: admission is closed under some continuation iff it equals its kernel.
 * `Inv T`: the **discriminating kernel** — conditions that can respond admissibly to every input,
-  forever.  `inv_sub_viab` (with an input available) and `Example.inv_strict`.
+  forever.  `inv_sub_viab` (with an input available) and `Examples.AdmittedConditions.inv_strict`.
 * `AInv T`: Aubin's **invariance kernel** pattern — every response to every input stays admitted
   (existence of a response not required).  `ainv_domain`.
-* `Example.passive_viable`: a passive condition modelled by a stay-put (stutter) response is viable;
-  passivity is *not* deadlock.  (The first draft's gloss conflated them — critic finding 8.)
+* `Examples.AdmittedConditions.passive_viable`: a passive condition modelled by a stay-put (stutter)
+  response is viable; passivity is *not* deadlock.  (The first draft's gloss conflated them — critic
+  finding 8.)
 * Without finiteness that equality fails: the critic's `CriticProbe.Kernels.root_formed_not_viab`
   gives a condition formed to every finite depth and not viable.
-* **The choice changes answers** (`Example.field_changes`): with one deadlocked admitted condition,
-  the field of "which condition" over admitted conditions has two values, over formed presents one.
-  Making every condition predictive silently removes the deadlocked, passive or terminal conditions
-  from the family a whole question is asked over.
-* **Realized responses carry more than formed conditions** (`Example.response_not_function`): one
-  formed condition, two admissible responses — realized contribution needs its own carrier.
+* **The choice changes answers** (`Examples.AdmittedConditions.field_changes`): with one deadlocked
+  admitted condition, the field of "which condition" over admitted conditions has two values, over
+  formed presents one. Making every condition predictive silently removes the deadlocked, passive or
+  terminal conditions from the family a whole question is asked over.
+* **Realized responses carry more than formed conditions**
+  (`Examples.AdmittedConditions.response_not_function`): one formed condition, two admissible
+  responses — realized contribution needs its own carrier.
 
 So *admitted condition*, *enabled condition at an input*, *n-step formed*, *viable*, *discriminating*,
 *invariant* and *realized edge* are distinct carriers with explicit maps between them.  Which one a question should be

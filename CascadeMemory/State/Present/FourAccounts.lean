@@ -34,9 +34,10 @@ distinguished.  DERIVES candidate states as maximal coherent sets of records.
   one profile exactly when no record tells them apart: the derived states are observational classes.
 * `profile_maximal_of_negations`, `maximal_is_profile` — when the account keeps JOINT coherence and the record
   language has a contrary for each record, the maximal coherent sets are exactly the realized profiles.
-* `Triangle.pairwise_same_joint_differs` — with PAIRWISE distinctions only, two accounts with the same records
-  and the same pairwise incidences differ in joint coherence; the pairwise construction derives a candidate
-  state no world realizes (`Triangle.unrealized_candidate`).
+* `Accounts.Examples.UnrealizedTriangle.pairwise_same_joint_differs` — with PAIRWISE distinctions
+  only, two accounts with the same records and the same pairwise incidences differ in joint
+  coherence; the pairwise construction derives a candidate state no world realizes
+  (`Accounts.Examples.UnrealizedTriangle.unrealized_candidate`).
 * `sameBody_free_beyond_profile` — a question no record separates is free beyond the derived state.  What
   would license reading a profile as a physical state is exactly that the records separate the worlds of the
   family (`profile_injective_iff_separates`): a supplied completeness of the record language, not something the

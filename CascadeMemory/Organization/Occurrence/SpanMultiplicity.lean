@@ -4,7 +4,7 @@ import Mathlib.Data.Matrix.Mul
 import Mathlib.LinearAlgebra.Matrix.Permanent
 
 /-!
-# Research.SpanMult — the counting theorem for span composition (Commission A001)
+# CascadeMemory.Organization.Occurrence.SpanMultiplicity — the counting theorem for span composition (Commission A001)
 
 `Organization.Occurrence` proves that multiplicity (the cardinality of endpoint fibres) is the
 complete invariant of finite occurrence structures (`iso_iff_mult`) and that the image of the span

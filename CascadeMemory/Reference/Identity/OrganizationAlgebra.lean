@@ -13,14 +13,16 @@ import Mathlib.Data.Fintype.Pi
 The critic's strongest contribution is a class-relative irreducibility theorem: identity among three handles,
 with merge and common refinement, is not distributive, so no injective encoding into a distributive lattice
 (for instance, Boolean existence coordinates with pointwise operations) carries those operations
-(`Critic.no_distributive_encoding`).  The critic asked what the operations of the **organization** kind are, and
-whether its algebra differs from both identity's and existence's.  This module answers for one fragment.
+(`Presentations.Counterexamples.no_distributive_encoding`).  The critic asked what the operations of
+the **organization** kind are, and whether its algebra differs from both identity's and existence's.
+This module answers for one fragment.
 
 1. **Organization splits into two layers with different algebras.**  A *link layer* (which potential links
    between three parts exist) with union and intersection is a Boolean algebra: it is existence-shaped, an
    existence attribution on potential links, and encodes into Boolean coordinates with its operations
    (`links_boolean`).  A *grouping layer* (which parts belong to one connected whole) is an identification of
-   parts and inherits identity's non-distributivity (`grouping_not_existence_shaped`).
+   parts and inherits identity's non-distributivity
+   (`Presentations.Counterexamples.identity_not_existence_shaped`).
 2. **Connectivity couples the layers by a join-homomorphism that is not a meet-homomorphism.**  The grouping of a
    union of links is the merge-closure of the groupings (`comp_join`); the grouping of a common sub-arrangement is
    not the common refinement of the groupings (`comp_not_meet`); every grouping is realized by some links

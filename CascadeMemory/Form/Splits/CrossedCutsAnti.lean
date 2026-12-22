@@ -5,7 +5,7 @@ import CascadeMemory.Form.Splits.CrossedCuts
 
 This file was a verbatim copy (for independent re-check by B061 critic-1) of
 companion-crossed-cuts Research/CrossedCuts.lean, with one addition.  The copied
-declarations are those of `Research/CrossedCuts.lean`, which this file now imports;
+declarations are those of `Form/Splits/CrossedCuts.lean`, which this file now imports;
 what remains here is the critic's addition (`three_cases_anti`) and the axiom audit.
 -/
 namespace Cascade.Form.Splits.CrossedCuts

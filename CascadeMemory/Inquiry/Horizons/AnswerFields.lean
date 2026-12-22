@@ -10,13 +10,13 @@ open Cascade.ChoiceSystem.Viability (succSet viab_eq_iInter_of_finiteSucc)
 /-!
 # Answer fields along formation horizons, and completion promises (B040)
 
-`Sys` and its choice system `viabChoice` are those of `B3A08.Formation`
-(COMMISSIONS/B3-A08/organized/Formation.lean); the `n`-step formed sets `iter (viabChoice T) n`, their
-intersection `L (viabChoice T)` and the viability kernel `V (viabChoice T)` are the general
-construction of `Research/ChoicePredecessor/Basic.lean` at that system, written `iter n`, `L` and `V`
-(the system omitted) in the summaries below; `succSet` and
-`viab_eq_iInter_of_finiteSucc` are those of `RR18.ViabilityFiniteSuccessors`
-(Research/Organized/ViabilityFiniteSuccessors.lean).
+`Sys` and its choice system `viabChoice` are those of
+`Cascade.ChoiceSystem.Viability.FormedPresents` (ChoiceSystem/Viability/FormedPresents.lean); the
+`n`-step formed sets `iter (viabChoice T) n`, their intersection `L (viabChoice T)` and the
+viability kernel `V (viabChoice T)` are the general construction of
+`ChoiceSystem/Predecessor/Basic.lean` at that system, written `iter n`, `L` and `V` (the system
+omitted) in the summaries below; `succSet` and `viab_eq_iInter_of_finiteSucc` are those of
+`Cascade.ChoiceSystem.Viability` (ChoiceSystem/Viability/FiniteSuccessors.lean).
 
 ## Part A: answer fields
 For `q : S → A`:

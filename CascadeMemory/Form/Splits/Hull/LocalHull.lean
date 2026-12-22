@@ -9,7 +9,7 @@ import CascadeMemory.Form.Glue.Windows.JoinDependency
 Copy of `Research/Organized/LocalHull.lean` at exp:3b4f40628651b0b8d5038f1ba2b40792215af987
 (card am6vc59s), unchanged except the import line (`import Mathlib` replaced by narrow imports, as
 the umbrella module is not built on this foundation).  Imported only by the B056 bridge
-`Research/DutyAssignment/Bridges.lean`.
+`DutyAssignment/Rules/HullBridge.lean`.
 
 Card bb76fpct (B3-A08).  Complete assignments `x : ∀ i, X i`; windows `u j : Set ι` indexed by any type
 `J` (overlapping, noncovering, any number).  `H D = {x | ∀ j, ∃ d ∈ D, x and d agree on u j}`.

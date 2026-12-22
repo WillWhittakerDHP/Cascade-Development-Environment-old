@@ -45,15 +45,16 @@ def ok(cond, what, extra=""):
     print(("PASS " if cond else "FAIL ") + what + (f"  [{str(extra)[:500]}]" if not cond and extra != "" else ""))
 
 
-def start(root, sock, edition=None):
+def start(root, sock, edition=None, init=True, coms="commissions"):
     env = {**{k: v for k, v in os.environ.items() if not k.startswith("CASCADE_")},
            "CASCADE_RESEARCH_ROOT": str(root), "CASCADE_RESEARCH_SOCKET": sock, "CASCADE_VERSIONS_JSON": str(vj),
            "CASCADE_RESEARCH_REMOTE": "" if edition else str(BARE), "CASCADE_RESEARCH_ORGANIZATION": "1",
            "CASCADE_RESEARCH_FORMAT": str(fmt),
-           **({"CASCADE_RESEARCH_EDITION": edition} if edition else {"CASCADE_COMMISSIONS_ROOT": str(T / "commissions")})}
+           **({"CASCADE_RESEARCH_EDITION": edition} if edition else {"CASCADE_COMMISSIONS_ROOT": str(T / coms)})}
     Path(sock).parent.mkdir(parents=True, exist_ok=True)
     Path(sock).unlink(missing_ok=True)
-    subprocess.run([sys.executable, "-I", "-B", str(SVC), "init"], env=env, check=True, stdout=subprocess.DEVNULL)
+    if init:
+        subprocess.run([sys.executable, "-I", "-B", str(SVC), "init"], env=env, check=True, stdout=subprocess.DEVNULL)
     p = subprocess.Popen([sys.executable, "-I", "-B", str(SVC)], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     for _ in range(100):
         if Path(sock).exists():
@@ -258,6 +259,34 @@ try:
     ok(FROZE in tool("research_record", **dict(new, commission="CE-91", participant_id="lead")).get("error", ""), "a flag that cannot be read still freezes")
     (PROD / "cards-frozen").write_text(flag)
 
+    # A frozen store whose head moved is not "already frozen".
+    git("-c", "user.name=x", "-c", "user.email=x@x", "commit", "-q", "--allow-empty", "-m", "moved")
+    r = freeze(True)
+    ok(not r["ok"] and "moved a frozen store" in r["error"] and before[0][:12] in r["error"], "freezing again fails when the head is not the frozen one", r)
+    git("reset", "-q", "--hard", before[0])
+    ok(freeze(True).get("already") is True and store() == before, "and passes once it is again")
+
+    # ------------------------------------------------------------------------------ a fresh host, from the private repository
+    refs = lambda: git("for-each-ref", "--format=%(refname) %(objectname)", repo=BARE)  # noqa: E731
+    was = refs()
+    fmt.write_text(fmt.read_text() + "\nA fresh host's newer text.\n")
+    FSOCK = str(T / "run/f/research.sock")
+    procs["fresh"] = start(T / "fresh", FSOCK, coms="fresh-commissions")
+    ok(git("rev-parse", "HEAD", repo=T / "fresh/repo") == before[0] and json.loads((T / "fresh/cards-frozen").read_text())["tag"] == tag,
+       "a store cloned from the frozen repository starts frozen at its head, with nothing committed to it")
+    ok(FROZE in raw("/create", new, FSOCK).get("error", ""), "and takes no card")
+    r = freeze(True, FSOCK)
+    ok(r["ok"] and r["already"] and refs() == was, "step 74 there confirms the freeze and moves nothing on the private repository", r)
+    (T / "fresh/cards-frozen").write_text(flag)
+    ok(freeze(True, FSOCK).get("frozen") == json.loads(flag), "the record in the backup takes its place")
+    # a host as it was before this rule: a skeleton commit on top of the frozen head, and no flag
+    (T / "fresh/cards-frozen").unlink()
+    git("-c", "user.name=x", "-c", "user.email=x@x", "commit", "-q", "--allow-empty", "-m", "skeleton", repo=T / "fresh/repo")
+    r = freeze(True, FSOCK)
+    ok(not r["ok"] and tag in r["error"] and "Nothing was synchronized" in r["error"] and refs() == was and not (T / "fresh/cards-frozen").exists(),
+       "a store that is not at the frozen head is refused before any sync: branch and tags stay", r)
+    procs.pop("fresh").terminate()
+
     # ------------------------------------------------------------------------------ the working edition
     ok("error" not in tool("commission_open", commission="CT-01", text="# Trial", store="edition:c-trial-1"), "a trial opens in the edition")
     BT = {"commission": "CT-01", "participant_id": "lead"}
@@ -276,6 +305,12 @@ try:
        and len(list(PROD.glob("cards-frozen.lifted.*"))) == 1,
        "lifting changes nothing in the store and gives back the corpus revision of the freeze", r)
     ok(git("rev-parse", f"{tag}^{{commit}}", repo=BARE) == before[0], "the tag stays")
+    mark = tag.replace("frozen", "lifted")
+    ok(git("rev-parse", mark, repo=BARE) == before[0] and "warning" not in r, "and the private repository says that this freeze was lifted", r)
+    procs["after"] = start(T / "after", FSOCK, coms="after-commissions")
+    r = raw("/create", dict(new, request_id="after-lift-01"), FSOCK)
+    ok(not (T / "after/cards-frozen").exists() and r["ok"], "control: a store cloned after the lift starts open", r)
+    procs.pop("after").terminate(); git("update-ref", "refs/heads/research-memory", before[0], repo=BARE)
     B = {"commission": "CE-91", "participant_id": "lead"}
     r = tool("research_record", **new, **B)
     ok(r.get("id") and git("rev-parse", "HEAD~1") == before[0], "writes go on from the frozen head", (r, git("log", "--oneline", "-4")))
@@ -290,6 +325,18 @@ try:
     ok(freeze(False, ED_SOCK)["ok"] and "error" not in tool("research_record", **new, **BT), "and in the edition")
     r = freeze(True)
     ok(r["ok"] and not r["already"] and r["frozen"]["tag"] != tag, "a second freeze takes the new head under its own tag", r)
+    freeze(False)
+    r = freeze(True)
+    ok(r["ok"] and not git("tag", "-l", r["frozen"]["tag"].replace("frozen", "lifted"), repo=BARE), "the same head frozen again is no longer marked lifted", r)
+    freeze(False)
+    # a freeze that tagged the head and then died: writes go on, and the next freeze is not refused over its own tag
+    raw("/create", dict(new, title="Before a failed freeze", request_id="failed-f-01"))
+    h1 = git("rev-parse", "HEAD")
+    (PROD / "cards-frozen.trying").write_text(json.dumps({"head": h1}))
+    git("tag", f"cards-frozen-{h1[:12]}"); git("push", "-q", "origin", f"cards-frozen-{h1[:12]}")
+    raw("/create", dict(new, title="After a failed freeze", request_id="failed-f-02"))
+    r = freeze(True)
+    ok(r["ok"] and r["head"] != h1 and not (PROD / "cards-frozen.trying").exists(), "an unfinished freeze of this store does not stand in the way of the next", r)
     freeze(False)
 
     # ------------------------------------------------------------------------------ deploy step 74 itself
@@ -307,6 +354,7 @@ try:
     (dep / "74-card-freeze.sh").write_text(real)
     (dep / "lib.sh").write_text((REPO / "CascadeServer/deploy/lib.sh").read_text().replace("/etc/cascade/server.env", f"{T}/none"))
     (T / "editions").mkdir(); (T / "editions/c-trial-1").symlink_to(ED)
+    (dep / "files/editions.txt").write_text("c-trial-1   # listed\n")
     sg = lambda *a: subprocess.run(["git", "-C", str(src), "-c", "user.name=x", "-c", "user.email=x@x", *a], check=True, capture_output=True)  # noqa: E731
     sg("init", "-q")
 
@@ -332,11 +380,108 @@ try:
     ok(c == 0 and runs() == 1 and store() == h, "and once more, nothing", o)
     c, o = deploy("nonsense")
     ok(c != 0 and flags() == (True, True), "an unknown state fails and changes nothing", o)
+
+    # an edition that is not running: taken out of the list, its file is settled; still listed, the step fails
+    OLD = T / "editions/old"
+    subprocess.run(["git", "clone", "-q", str(ED / "repo"), str(OLD / "repo")], check=True)
+    c, o = deploy("frozen")
+    fl = json.loads((OLD / "cards-frozen").read_text()) if (OLD / "cards-frozen").exists() else {}
+    ok(c == 0 and fl.get("head") == git("rev-parse", "HEAD", repo=OLD / "repo") and "no longer listed" in o, "an edition taken out of the list and stopped does not fail the step, and would start frozen", (o, fl))
+    (OLD / "cards-frozen").unlink()
+    (dep / "files/editions.txt").write_text("c-trial-1\nold\n")
+    c, o = deploy("frozen")
+    ok(c != 0 and "listed edition(s) old" in o and not (OLD / "cards-frozen").exists(), "control: a listed one that is not running fails it, named", o)
+    (dep / "files/editions.txt").write_text("c-trial-1\n"); deploy("frozen")
     deploy("frozen", "b")
     c, o = deploy("open", "c")
     lst = "".join(p.read_text() for p in logd.glob("corpus-since-freeze-*"))
     ok(c == 0 and flags() == (False, False) and store() == h and "M\tCascadeMemory/A.lean" in lst and "corpus changes since the freeze" in o,
        "cards=open lifts both and lists what the corpus gained since the freeze", (o, lst))
+    ok(not (OLD / "cards-frozen").exists() and list(OLD.glob("cards-frozen.lifted.*")), "and the stopped edition's flag", o)
+
+    # ------------------------------------------------------------------------------ deploy step 71: an edition made while frozen
+    # Run as written over the real service, with systemctl a stand-in: what matters is the store its service would start on.
+    real = (REPO / "CascadeServer/deploy/71-research-editions.sh").read_text()
+    (T / "etc").mkdir(); (T / "units").mkdir(); (T / "opt/research").mkdir(parents=True); (T / "opt/src").mkdir()
+    for a, b_ in (("/etc/cascade/", f"{T}/etc/"), ("/etc/systemd/system/", f"{T}/units/"), ("/run/$U", f"{T}/run/$U"), ("need_root", ":"),
+                  ("-o cascade-research -g cascade-research ", ""), ("id cascade-research", "true"), ("env -i PATH=/usr/bin:/bin", f"env -i PATH={os.environ['PATH']}")):
+        ok(a in real, f"step 71 names {a}")
+        real = real.replace(a, b_)
+    (dep / "71-research-editions.sh").write_text(real)
+    (T / "opt/research/cascade_research_service.py").write_bytes(SVC.read_bytes()); (T / "opt/research/FORMAT.md").write_text(fmt.read_text())
+    (T / "opt/src/VERSIONS.json").write_text(vj.read_text())
+    (dep / "files/cascade-research.service").write_text((REPO / "CascadeServer/deploy/files/cascade-research.service").read_text())
+    (PROD / "secrets").mkdir(exist_ok=True)
+    for n in ("github-key", "github-key.pub", "known_hosts"):
+        (PROD / "secrets" / n).write_text("x")
+    # `systemctl enable` records whether the flag was there before the service could start
+    (T / "systemctl").write_text(f"""#!/bin/bash
+[ "$1" = enable ] && {{ n=${{3#cascade-research-edition-}}; [ -e {T}/ed71/$n/cards-frozen ] && echo "$n frozen" >> {T}/started || echo "$n open" >> {T}/started; }}
+exit 0
+"""); (T / "systemctl").chmod(0o755)
+
+    def editions(state, *names):
+        (T / "started").unlink(missing_ok=True)
+        (dep / "files/editions.txt").write_text("\n".join(names) + "\n")
+        (dep / "files/cards.state").write_text(f"cards={state}\n")
+        p = subprocess.run(["timeout", "60", "bash", str(dep / "71-research-editions.sh")], capture_output=True, text=True, env={
+            **os.environ, "PATH": f"{T}:{os.environ['PATH']}", "CASCADE_MEMORY_ROOT": str(PROD), "CASCADE_EDITIONS_ROOT": str(T / "ed71"),
+            "CASCADE_OPT": str(T / "opt"), "CASCADE_MEMORY_REMOTE": str(BARE), "CASCADE_MEMORY_BRANCH": "research-memory", "CASCADE_MEMORY_BASE": "main"})
+        return (T / "started").read_text().split("\n")[0] if (T / "started").exists() else "", p.stdout + p.stderr
+    raw("/sync")
+    s, o = editions("open", "c-one")
+    ok(s == "c-one open", "control: an edition made while the cards are open starts open", (s, o))
+    s, o = editions("frozen", "c-one")
+    ok(s == "c-one open", "one that is there already is left to step 74 at the first freeze", (s, o))
+    s, o = editions("frozen", "c-two")
+    ok(s == "c-two frozen", "one made when the state says frozen has its flag before its service starts", (s, o))
+    ok(freeze(True)["ok"], "production frozen")
+    s, o = editions("frozen", "c-one")
+    ok(s == "c-one frozen", "and with production frozen, one that was missed starts frozen", (s, o))
+
+    # ------------------------------------------------------------------------------ apply.sh over frozen cards
+    # The real script (its test overrides), over a small repository whose steps only say that they ran.
+    G = T / "apply"; (G / "work/CascadeServer/deploy/files").mkdir(parents=True); (G / "root").mkdir()
+    D = G / "work/CascadeServer/deploy"
+    wg = lambda *a: subprocess.run(["git", "-C", str(G / "work"), "-c", "user.name=x", "-c", "user.email=x@x", *a], check=True, capture_output=True, text=True).stdout.strip()  # noqa: E731
+    wg("init", "-q", "-b", "main")
+    (D / "60-services.sh").write_text("echo ran 60\n")
+
+    def version(state, step74=True):
+        (D / "files/cards.state").write_text(f"cards={state}\n") if state else (D / "files/cards.state").unlink(missing_ok=True)
+        (D / "74-card-freeze.sh").write_text("echo ran 74\n") if step74 else (D / "74-card-freeze.sh").unlink(missing_ok=True)
+        wg("add", "-A"); wg("commit", "-q", "--allow-empty", "-m", f"{state} {step74}")
+        return wg("rev-parse", "HEAD")
+    old, opened, froze = version("", False), version("open"), version("frozen")
+    bare74, archived = version("frozen", False), version("archived", False)
+    subprocess.run(["git", "clone", "-q", str(G / "work"), str(G / "src")], check=True)
+
+    def apply(*a, at=froze, flag=True):
+        (G / "deployed").write_text(at)
+        (G / "root/cards-frozen").write_text("{}") if flag else (G / "root/cards-frozen").unlink(missing_ok=True)
+        p = subprocess.run(["bash", str(REPO / "CascadeServer/deploy/apply.sh"), *a], capture_output=True, text=True, env={
+            **os.environ, "CASCADE_DEPLOY_SRC": str(G / "src"), "CASCADE_DEPLOY_LOG": str(G / "deploy.log"), "CASCADE_DEPLOYED_FILE": str(G / "deployed"),
+            "CASCADE_DEPLOY_LOCK": str(G / "lock"), "CASCADE_MEMORY_ROOT": str(G / "root"), "CASCADE_COMMISSIONS_ROOT": str(G / "none")})
+        return p.returncode, p.stdout + p.stderr
+    back = ("--rollback", "a test")
+    c, o = apply(froze)
+    ok(c == 0 and "ran 74" in o, "apply.sh: a commit that keeps the cards frozen deploys", o)
+    c, o = apply(*back, opened)
+    ok(c != 0 and "--lift-cards-freeze" in o and "ran" not in o, "a rollback to a commit whose cards.state says open is refused", o)
+    c, o = apply(*back, opened, "60", "74")
+    ok(c != 0 and "--lift-cards-freeze" in o, "also with step 74 named", o)
+    c, o = apply(*back, opened, "60")
+    ok(c == 0 and "ran 60" in o and "ran 74" not in o, "it deploys with step 74 left out: the freeze stays", o)
+    c, o = apply(*back, "--lift-cards-freeze", opened)
+    ok(c == 0 and "ran 74" in o, "and in full when told to lift the freeze", o)
+    c, o = apply(*back, opened, flag=False)
+    ok(c == 0, "control: with nothing frozen the rollback needs only its reason", o)
+    c, o = apply(*back, "--lift-cards-freeze", old)
+    ok(c != 0 and "would write them again" in o, "a commit from before the freeze existed is refused, whatever is said", o)
+    c, o = apply(bare74)
+    ok(c != 0 and "would write them again" in o, "one without step 74 that does not say archived is refused", o)
+    c, o = apply(archived)
+    ok(c == 0 and "ran 60" in o, "one without step 74 that says cards=archived deploys: how the step is removed later", o)
 finally:
     for p in procs.values():
         p.terminate()

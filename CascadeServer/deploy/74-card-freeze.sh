@@ -2,13 +2,17 @@
 # Freeze the research memory's cards, or lift the freeze (CE-40.3). Converges production and every working edition to
 # deploy/files/cards.state. The service does it under its own lock, on its own socket (/cards/freeze, which the
 # gateway never forwards), so no restart is needed and no write is cut off: one already running finishes first, and is
-# inside the tag. Repeating the step changes nothing. A failure leaves the store as it was, and the step fails.
+# inside the tag. Repeating the step changes nothing, and is the answer to every failure:
+#   a refusal, or a failure before "FROZEN"   writes go on; the head may already be pushed or tagged, which is harmless
+#   no answer in time                         the service may still finish: run the step again, and it says which
+#   the backup, or an edition, after "FROZEN" production stays frozen; the step fails until the rest is done too
 #   frozen  the head is pushed and tagged on the private repository, then writes are refused, then a backup is sealed
 #   open    writes resume on the frozen head; the corpus changes since the freeze go to the deploy log and /var/log/cascade
 . "$(dirname "$0")/lib.sh"; need_root
 : "${CASCADE_EDITIONS_ROOT:=/srv/cascade-research-editions}"
-WANT=$(sed -n 's/^cards=//p' "$DEPLOY_DIR/files/cards.state" | head -1)
+WANT=$(cards_state)
 case "$WANT" in open) ON=false;; frozen) ON=true;; *) die "files/cards.state: cards=open or cards=frozen";; esac
+listed() { sed -e 's/#.*//' -e 's/[[:space:]]//g' "$DEPLOY_DIR/files/editions.txt" 2>/dev/null | grep -qx -- "$1"; }
 CORPUS=$(git -C "$REPO_DIR" rev-parse HEAD)
 REPLY_DIR=$(mktemp -d); trap 'rm -rf "$REPLY_DIR"' EXIT
 
@@ -18,7 +22,7 @@ import json, socket, sys
 sock, on, corpus = sys.argv[1:4]
 b = json.dumps({"principal": "cutover:deploy", "on": on == "true", "corpus": corpus,
                 "reason": "deploy/files/cards.state"}).encode()
-s = socket.socket(socket.AF_UNIX); s.settimeout(300); s.connect(sock)
+s = socket.socket(socket.AF_UNIX); s.settimeout(1800); s.connect(sock)
 s.sendall(b"POST /cards/freeze HTTP/1.1\r\nHost: r\r\nContent-Type: application/json\r\nContent-Length: "
           + str(len(b)).encode() + b"\r\nConnection: close\r\n\r\n" + b)
 d = b""
@@ -35,7 +39,14 @@ for e in "$CASCADE_MEMORY_ROOT" "$CASCADE_EDITIONS_ROOT"/*/; do
   if [ "$e" = "$CASCADE_MEMORY_ROOT" ]; then n=production; sock=/run/cascade-research/research.sock
   else n=$(basename "$e"); sock="/run/cascade-research-edition-$n/research.sock"
     [ -d "$e/repo" ] || continue
-    [ -S "$sock" ] || { log "WARNING: edition $n is not running, so it was not asked"; stopped="$stopped $n"; continue; }; fi
+    if [ ! -S "$sock" ] && ! listed "$n"; then      # step 71 stopped it and kept its files: settle the file it starts from
+      if [ "$WANT" = frozen ]; then flag_cards "$e" "deploy step 74" || die "edition $n (no longer listed) could not be frozen"
+        log "$n: no longer listed and not running; it would start frozen"
+      elif [ -e "$e/cards-frozen" ]; then
+        mv "$e/cards-frozen" "$e/cards-frozen.lifted.$(date -u +%Y%m%dT%H%M%SZ)"; log "$n: no longer listed and not running; its freeze is lifted"; fi
+      continue
+    fi
+    [ -S "$sock" ] || { log "WARNING: edition $n is listed and not running, so it was not asked"; stopped="$stopped $n"; continue; }; fi
   freeze "$n" "$sock"
   if [ "$WANT" = frozen ]; then
     if [ "$(field "$n" 'r["already"]')" = True ]; then
@@ -45,6 +56,7 @@ for e in "$CASCADE_MEMORY_ROOT" "$CASCADE_EDITIONS_ROOT"/*/; do
     fi
   elif [ -n "$(field "$n" 'r["lifted"]')" ]; then
     log "$n: freeze lifted; writes go on from $(field "$n" 'r["head"]')"
+    w=$(field "$n" 'r.get("warning")'); [ -z "$w" ] || log "WARNING: $w"
     if [ "$n" = production ]; then
       [ "$(field "$n" 'r["head_unchanged"]')" = True ] || log "WARNING: the head is not the frozen $(field "$n" 'r["lifted"].get("head")')"
       since=$(field "$n" 'r["lifted"].get("corpus")'); out=/var/log/cascade/corpus-since-freeze-$(date -u +%Y%m%dT%H%M%SZ).txt
@@ -63,4 +75,4 @@ if [ "$WANT" = frozen ]; then
     echo "$head" > "$mark"; log "the frozen head is sealed in a backup; ops_backup_drill now restores and checks it"
   fi
 fi
-[ "$WANT" = open ] || [ -z "$stopped" ] || die "production is frozen and sealed, but not the stopped edition(s)$stopped: start them and run this step again, or remove them"
+[ "$WANT" = open ] || [ -z "$stopped" ] || die "production is frozen and sealed, but not the listed edition(s)$stopped, which are not running: run step 71 and then this step, or take them out of files/editions.txt"

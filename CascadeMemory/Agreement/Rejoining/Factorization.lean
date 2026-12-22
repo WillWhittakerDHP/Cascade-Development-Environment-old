@@ -6,11 +6,12 @@ import CascadeMemory.Agreement.Rejoining.Reconstruction
 # B026 — gluing factors into a carrier condition and a free-realization condition
 
 Nothing here is adopted.  Builds on `Research/WindowGluing.lean` (exp:ad4ef506…) and the abstract
-extraction/reconstruction connection `Research/B026/Recon.lean`.
+extraction/reconstruction connection `Agreement/Rejoining/Reconstruction.lean`.
 
-1. `canon` is the reconstruction `Recon.R` for the descriptions `res (U i)`, and `Field · (res (U i))`
-   is the extraction `Recon.E`.  Hence `exists_realized_iff_canon`: some `G` realizes `e` in `S` iff
-   `canon S U e` does; and the Galois connection `field_subset_iff_subset_canon`.
+1. `canon` is the reconstruction `Reconstruction.R` for the descriptions `res (U i)`, and
+   `Field · (res (U i))` is the extraction `Reconstruction.E`.  Hence `exists_realized_iff_canon`:
+   some `G` realizes `e` in `S` iff `canon S U e` does; and the Galois connection
+   `field_subset_iff_subset_canon`.
 2. `hullX S U := canon univ U (fun i => Field S (res (U i)))`.  For a cover, `JD S U ↔ hullX S U ⊆ S`
    (`jd_iff_hull_subset`).  Transfer (`realized_canon_of_realized_univ`, no cover needed): if `e` is
    locally attainable from `S` and `hullX S U ⊆ S`, realization in `univ` gives realization of `e` in
@@ -271,12 +272,7 @@ theorem real_univ_not_glue : ¬ Glue (V := fun _ : ℝ => ℕ) Set.univ Factoriz
   (univ_jd_not_glue (Q := ℝ) (not_countable)).2.1
 
 end Cascade.Agreement.Rejoining.Examples.Uncountable
-namespace Cascade.Agreement.Rejoining.Factorization
-open Cascade.Answer Cascade.Form.Glue.Windows.JoinDependency
-variable {P ι : Type} {V : P → Type}
-variable {S : Set (∀ p, V p)} {U : ι → Set P} {e : ∀ i, Set (∀ p : U i, V p)}
 
-end Cascade.Agreement.Rejoining.Factorization
 namespace Cascade.Agreement.Rejoining.Examples.CountableChain
 open Cascade.Answer Cascade.Form.Glue.Windows.JoinDependency
 variable {P ι : Type} {V : P → Type}
@@ -377,9 +373,3 @@ theorem glue_iff_jd [Countable Q] (S : Set (∀ p, V p)) : Glue S (Factorization
   exact ⟨fun h => h.1, fun h => ⟨h, free S⟩⟩
 
 end Cascade.Agreement.Rejoining.Examples.CountableChain
-namespace Cascade.Agreement.Rejoining.Factorization
-open Cascade.Answer Cascade.Form.Glue.Windows.JoinDependency
-variable {P ι : Type} {V : P → Type}
-variable {S : Set (∀ p, V p)} {U : ι → Set P} {e : ∀ i, Set (∀ p : U i, V p)}
-
-end Cascade.Agreement.Rejoining.Factorization

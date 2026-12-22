@@ -9,11 +9,11 @@ import CascadeMemory.Observation.Filtering.SetMembership
 Nothing here is adopted.  Provisional Phase A research; imports Mathlib only.
 
 The commission asks how a revision of accepted descriptions differs from a change in the subject
-itself.  A10 (`Bitemporal.lean`) separated "it changed" from "we were wrong" by a second time index
-over two Boolean valid times.  This module isolates the same distinction at the level of a *present
-attribution* — a set `A` of possible conditions of the subject — and connects it to the
-Katsuno–Mendelzon (1991) distinction between belief **revision** (new information about an unchanged
-world) and belief **update** (information that the world has changed).
+itself.  A10 (`Inquiry/Revision/Bitemporal.lean`) separated "it changed" from "we were wrong" by a
+second time index over two Boolean valid times.  This module isolates the same distinction at the
+level of a *present attribution* — a set `A` of possible conditions of the subject — and connects it
+to the Katsuno–Mendelzon (1991) distinction between belief **revision** (new information about an
+unchanged world) and belief **update** (information that the world has changed).
 
 * `revise A φ = A ∩ φ` — the accepted grounds now also include `φ`; the subject is as it was.
 * `update τ A φ = post τ A ∩ φ` — the subject has undergone a change admitted by the supplied law
@@ -29,25 +29,28 @@ world) and belief **update** (information that the world has changed).
 * **The two coincide exactly for the identity law** (`update_eq_revise_iff`).
 * **The book and the magazine** (Winslett; Katsuno–Mendelzon): "exactly one of book, magazine is on
   the table"; then "the book is on the table".  Read as revision, the magazine is inferred absent
-  (`Table.revise_eq`).  Read as a change in which only the book may have moved, the magazine is
-  undetermined (`Table.update_eq`).  The *same* present attribution and the *same* new description
-  give different attributions according to whether the subject or the grounds changed.  The
-  inference comes from the correlation *inside* each possible condition (book ≠ magazine) together
-  with the law, which moves conditions under update and leaves them in place under revision.
+  (`Examples.BookTable.revise_eq`).  Read as a change in which only the book may have moved, the
+  magazine is undetermined (`Examples.BookTable.update_eq`).  The *same* present attribution and the
+  *same* new description give different attributions according to whether the subject or the grounds
+  changed.  The inference comes from the correlation *inside* each possible condition (book ≠
+  magazine) together with the law, which moves conditions under update and leaves them in place
+  under revision.
 * **Present attributions underdetermine which happened** (`revision_explains_iff`,
-  `change_explains_iff`, `Table.both_explain`, `Table.only_change_explains`).
+  `change_explains_iff`, `Examples.BookTable.both_explain`,
+  `Examples.BookTable.only_change_explains`).
 * **Change is conditioning on a dated history, followed by hiding the past**
   (`update_eq_present`).  On two-time histories, a ground about the earlier time and a ground about
   the later time are both intersections, so they commute (`dated_past_then_present`), while the
   same undated description read as about the earlier or the later condition gives different results
-  (`Table.undated_order`).  An undated ground is ambiguous about its valid time.  Consistent dated
-  admissions commute; conflicting dated grounds under a recency policy do not (A10's "we were wrong",
-  critique `dated_conflict_order_dependent`), so this module covers admission, not correction.
+  (`Examples.BookTable.undated_order`).  An undated ground is ambiguous about its valid time.
+  Consistent dated admissions commute; conflicting dated grounds under a recency policy do not
+  (A10's "we were wrong", critique `dated_conflict_order_dependent`), so this module covers
+  admission, not correction.
 * **The present attribution forgets what a later revision of the past needs**
-  (`Table.present_forgets_past`): two history attributions with the same present projection respond
-  differently when a ground about the earlier time is accepted.  The rival uses a different law; the
-  exact statement with the law fixed is the critique's `present_sufficient_iff`: the present
-  determines every later revision of the past iff the law is backward-deterministic.
+  (`Examples.BookTable.present_forgets_past`): two history attributions with the same present
+  projection respond differently when a ground about the earlier time is accepted.  The rival uses a
+  different law; the exact statement with the law fixed is the critique's `present_sufficient_iff`:
+  the present determines every later revision of the past iff the law is backward-deterministic.
 
 Precedent.  `update_eq_present` is the two-time, possibilistic case of Friedman and Halpern's
 treatment of revision and update as conditioning over runs (JAIR 1999).
@@ -144,9 +147,10 @@ def after (φ : Set W) : Set (W × W) := {h | h.2 ∈ φ}
 /-- The present attribution of a history attribution: the past is hidden. -/
 def present (H : Set (W × W)) : Set W := Prod.snd '' H
 
-/-- The possible predecessors of `w'` under the law `τ`.  (Introduced by RR-15's `Openings.lean`;
-kept here beside `lawful`, `before` and `present` so that B027's `HistoryRecords.lean`, which
-specializes its reading theorems to this vocabulary, needs only this module.) -/
+/-- The possible predecessors of `w'` under the law `τ`.  (Introduced by RR-15's
+`Inquiry/ChangeVersusRevision/PresentSufficiency.lean`; kept here beside `lawful`, `before` and
+`present` so that B027's `Histories/Records/Retention.lean`, which specializes its reading theorems
+to this vocabulary, needs only this module.) -/
 def pred (τ : W → W → Prop) (w' : W) : Set W := {w | τ w w'}
 
 /-- A ground is constant on a set (wholly contains it or misses it) iff membership agrees

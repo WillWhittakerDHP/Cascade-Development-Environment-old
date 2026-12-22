@@ -4,18 +4,13 @@ import CascadeMemory.DutyAssignment.Services.FiniteSeparations
 # Critique of sqh5mj9m (B055 critic-1): where the separations come from
 
 Research module, nothing adopted.  Each theorem isolates which modelling choice a separation in
-`CascadeResearch.B055` rests on.
+`Cascade.DutyAssignment.Services` rests on.
 -/
 
 set_option autoImplicit false
 
-namespace Cascade.DutyAssignment.Services.PumpDuties.Critique
-
-open Cascade.Answer Cascade.Family PumpDuties
-
 /-! ## 1. Non-locality of "deliver" is a property of the family, not of the duty -/
 
-end Cascade.DutyAssignment.Services.PumpDuties.Critique
 namespace Cascade.DutyAssignment.Services.PumpDuties.Obstructed
 open Cascade.Answer Cascade.Family Cascade.DutyAssignment.Services.PumpDuties
 open Obstructed
@@ -110,12 +105,9 @@ theorem acceptance_without_determined_miss :
    ⟨⟨actual, actual_tol⟩, fun h ⟨_, hm⟩ => by simp [acceptedDev, hm]⟩⟩
 
 end Cascade.DutyAssignment.Services.PumpDuties.Readings
-namespace Cascade.DutyAssignment.Services.PumpDuties.Critique
-open Cascade.Answer Cascade.Family Cascade.DutyAssignment.Services.PumpDuties
 
 /-! ## 3. Standby: the drill settles readiness only because the disposition is one fixed function -/
 
-end Cascade.DutyAssignment.Services.PumpDuties.Critique
 namespace Cascade.DutyAssignment.Services.PumpDuties.Standby
 open Cascade.Answer Cascade.Family Cascade.DutyAssignment.Services.PumpDuties
 open Standby
@@ -130,7 +122,3 @@ theorem drill_open_two_occasions : Field.Underdetermined (drillThenStorm true) (
   ⟨(id, id), rfl, (id, fun _ => false), rfl, by decide⟩
 
 end Cascade.DutyAssignment.Services.PumpDuties.Standby
-namespace Cascade.DutyAssignment.Services.PumpDuties.Critique
-open Cascade.Answer Cascade.Family Cascade.DutyAssignment.Services.PumpDuties
-
-end Cascade.DutyAssignment.Services.PumpDuties.Critique

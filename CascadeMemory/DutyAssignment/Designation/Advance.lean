@@ -19,7 +19,8 @@ routes `R`, each with a duty `duty r : Set H` ("route `r` delivers").  A designa
 
 Instance (`OrService`): histories `I × Bool × Bool`, routes `A`, `B`, the OR-service.
 * `or_designation_sufficient` (6a), `or_clearing_iff` (6b),
-* `Witness.no_clearing_designation`, `Witness.every_success_has_carrier` (6c),
+* `Examples.AdvanceDesignationWitness.no_clearing_designation`,
+  `Examples.AdvanceDesignationWitness.every_success_has_carrier` (6c),
 * `or_afterwards_clears` (6d).
 -/
 
@@ -144,11 +145,3 @@ theorem every_success_has_carrier : ∀ h ∈ (OrService.G : Set (OrService.Hist
   · exact ⟨OrService.Route.B, h⟩
 
 end Cascade.DutyAssignment.Designation.Examples.AdvanceDesignationWitness
-namespace Cascade.DutyAssignment.Designation
-variable {H I R : Type*}
-namespace Examples.OrService
-variable {I : Type*}
-
-end Examples.OrService
-
-end Cascade.DutyAssignment.Designation

@@ -74,7 +74,8 @@ end Rival
 namespace Examples.RcStrict
 
 /-! The fine and coarse points and the correspondence `C` are those of the subject's own example
-`A003.CorrClosure.NoCover` (`m` participates nowhere); the fine steps `R` here differ. -/
+`Cascade.Organization.Correspondence.ClosureLaw.Examples.NonCoveringCorrespondence` (`m`
+participates nowhere); the fine steps `R` here differ. -/
 open Examples.NonCoveringCorrespondence (Fine Coarse C)
 open Examples.NonCoveringCorrespondence.Fine Examples.NonCoveringCorrespondence.Coarse
 

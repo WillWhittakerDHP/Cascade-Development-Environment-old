@@ -8,7 +8,7 @@ import CascadeMemory.ChoiceSystem.Viability.Robust
 
 The choice systems, their predecessor `P D = {s ∈ adm | ∃ c, en s c ∧ resp s c ⊆ D}`, the iterates
 `iter`, the limit `L` and the greatest post-fixed point `V` are those of
-`Research/ChoicePredecessor/Basic.lean`, which this file imports.
+`ChoiceSystem/Predecessor/Basic.lean`, which this file imports.
 
 `U` *defeats* `s` when every enabled choice at `s` has a response in `U`.  The *finite-witness
 condition* at `s` (`FW`) says that every set defeating `s` contains a finite subset defeating `s`.
@@ -28,9 +28,9 @@ Main results.
   commutes with every ℕ-indexed intersection at the state); `fw_iff_chain` (countable state type:
   ℕ-chain co-continuity at `s` implies `FW s`).
 
-`Sys` and `viabChoice` are those of `B3A08.Formation`, `succSet` is that of
-`RR18.ViabilityFiniteSuccessors`, and `rviabChoice` is that of `B3A11.Critic`
-(`Research/Organized/RobustViability.lean`); this file imports them.
+`Sys` and `viabChoice` are those of `Cascade.ChoiceSystem.Viability.FormedPresents`, and `succSet`
+and `rviabChoice` are those of `Cascade.ChoiceSystem.Viability`
+(`ChoiceSystem/Viability/Robust.lean`); this file imports them.
 -/
 
 set_option autoImplicit false

@@ -10,9 +10,10 @@ Builds on `Research/B007/EditTargets.lean` (commit 80e651e7, unchanged).  Not ad
   (`mode d = true`: re-derive; `false`: keep).  `tcorrect` replaces the content of exactly the reached
   entries by the policy's recomputed contents `new` (the rule that computes `new` is abstracted).
 * (a) `reach_iff`, `reach_sub_down`, `reach_rederive_all`, `reach_keep_all`, `keep_not_reach`,
-  `changed_eq`, `changed_sub_down`; `rederive_all_eq_fresh`, `withdraw_fresh_eq_iff`, `Alt3.fresh_differs`.
+  `changed_eq`, `changed_sub_down`; `rederive_all_eq_fresh`, `withdraw_fresh_eq_iff`,
+  `Examples.ThreeAlternatives.fresh_differs`.
 * (b) `condChanged_sub_changed`, `Reading.content_changes_family_does_not`.
-* (c) `in_diff_iff`, `withdraw_reach_sub_down`, `Alt3.alternative_support`.
+* (c) `in_diff_iff`, `withdraw_reach_sub_down`, `Examples.ThreeAlternatives.alternative_support`.
 * Computed vs stored (critic-4): `Consistent`, `determined`, `consistent_outside_reach`,
   `changed_sub_computed_reach`, `computed_eq_tcorrect`, `reach_eq_down_of_computed`,
   `computed_correction_eq_fresh`, `ChainComputed.stored_stops`; nonempty families:
@@ -250,13 +251,9 @@ theorem content_changes_family_does_not :
   · rw [fam_eq s1 (by decide) 9 c1 rfl (by norm_num), fam_eq s0 (by decide) 7 rfl rfl (by norm_num)]
 
 end Cascade.Histories.Edits.Examples.Reading
-namespace Cascade.Histories.Edits.CorrectionReach
-open Cascade.Histories.Edits Classical
-variable {M E C : Type} [DecidableEq E]
 
 /-! ## A keep-entry stops the reach -/
 
-end Cascade.Histories.Edits.CorrectionReach
 namespace Cascade.Histories.Edits.Examples.Chain
 open Cascade.Histories.Edits Classical
 variable {M E C : Type} [DecidableEq E]
@@ -336,7 +333,7 @@ theorem in_two (D : Set (Fin 3)) : In S D 2 ↔ 2 ∈ D ∨ 0 ∈ D ∨ 1 ∈ D 
       rcases hB with rfl | rfl <;> simp_all [S]
     · simp [S, ht] at hB
 
-/-- **A10 `Alt.alternative_support`, restated.** -/
+/-- **A10 `Inquiry.Revision.Justification.Examples.Alternatives.alternative_support`, restated.** -/
 theorem alternative_support :
     In S ({0, 1} \ {0}) 2 ∧ In S ({0, 1} \ {1}) 2 ∧ ¬ In S ({0, 1} \ {0, 1}) 2 := by
   simp [in_two]

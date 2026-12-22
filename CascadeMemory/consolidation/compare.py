@@ -1462,8 +1462,9 @@ def _run(A, B, sigma, cfg, result):
     witness_of = {}
     for i in range(nA):
         t = tgt[i]
-        if t in (AMBIG, FAILED) or dangling[i]:
-            own_unv[i] = True
+        if t in (AMBIG, FAILED) or dangling[i] or \
+                (cfg["proposals"] != "verify" and (info[i] or {}).get("how") == "proposed"):
+            own_unv[i] = True                        # a match only reported settles nothing stated with it either
         elif t < 0:
             own_chg[i] = True
         else:

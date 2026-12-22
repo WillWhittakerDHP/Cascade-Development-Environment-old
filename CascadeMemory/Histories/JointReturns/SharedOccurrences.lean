@@ -27,12 +27,14 @@ stage supplies it (`Swap.endpoints_agree_no_joint`).
 that some joint history projects to form a strict subset of the product of the two component fields.
 Reasoning from each system's possibilities separately admits impossible combinations (PA-B03).
 
-**Unrecorded occurrences** (`postObs`, `Hidden.hidden_steps_grow`): when only some occurrences are
-recorded, even deterministic dynamics entered from a known beginning can leave several presents open.
+**Unrecorded occurrences** (`postObs`, `Examples.HiddenSteps.hidden_steps_grow`): when only some
+occurrences are recorded, even deterministic dynamics entered from a known beginning can leave
+several presents open.
 
 What this does not do.  It is untimed: the clock-aligned joint histories of the Dynamics18 replay
 (`TimedInput/Joint.lean`) remain historical, unproved on N-r2.  It takes the alphabets, and so the
-identification of shared occurrences, as supplied (`Records.lean` studies supplied alignments).
+identification of shared occurrences, as supplied (`Histories/Records/Alignments.lean` studies
+supplied alignments).
 -/
 
 set_option autoImplicit false
@@ -187,7 +189,7 @@ occurrences satisfying `Obs` are recorded. -/
 def postObs (S : Dynamics.Runs.LTS X L) (Obs : L → Prop) [DecidablePred Obs] (A : Set X) (u : List L) : Set X :=
   {z | ∃ x ∈ A, ∃ w, proj Obs w = u ∧ Dynamics.Runs.Run S x w z}
 
-/-- With every occurrence recorded, this is the post-image of `Runs.lean`. -/
+/-- With every occurrence recorded, this is the post-image of `Dynamics/Runs/Returns.lean`. -/
 theorem postObs_all (S : Dynamics.Runs.LTS X L) (A : Set X) (u : List L) :
     postObs S (fun _ => True) A u = Dynamics.Runs.post S A u := by
   ext z

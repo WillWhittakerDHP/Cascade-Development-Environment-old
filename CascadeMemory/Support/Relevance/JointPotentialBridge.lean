@@ -10,7 +10,7 @@ constraints fail, else `some` of the answer); its kernel is the adopted `Form.Jo
 (`sameOut_iff`).  The finite determining set is the adopted read list `readInsts`
 (`Form.Joint.JInput.sameOut_of_read`).  Nothing here uses `Form.Joint.JInput.sameOut_of_agree_essential`
 or `Form.Joint.JInput.essential_mem`; they are re-derived from the general theory.
-(Imports `Research/B1B90/Relevance.lean`, module name `Relevance` under lean_check.)
+(Imports `Support/Relevance/QuestionRelevance.lean`.)
 -/
 
 namespace Cascade.Support.Relevance.JointPotentialBridge

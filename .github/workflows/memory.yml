@@ -1,11 +1,11 @@
 name: The research corpus
-# Two jobs.  `memory` is cheap and runs on every change under CascadeMemory: what the files alone decide about the
+# Three jobs.  `memory` is cheap and runs on every change under CascadeMemory: what the files alone decide about the
 # corpus, and the consolidation tools' own behaviours.
 # `assessment` compares the whole corpus before and after the change (DESIGN §14): what vanished, changed or no longer
 # compiles, whether anything outside the corpus cites it, and what the comparison could not settle; and checks the
 # integrity of the whole corpus as it then reads.
 # The frozen subjects (CascadeMemory/README.md) are history: no change edits them, and a change to the Lean is not held
-# to their committed facts or views.  `memory.py check all` and `memory.py verify` still read them, by hand.
+# to their committed facts or views.  `frozen` runs the commands of `memory` after such a change.
 # A push to a lab/* branch alone runs nothing here: such a branch is checked when it is proposed for main.
 on:
   pull_request:
@@ -53,9 +53,21 @@ jobs:
         # The Lean-dependent tests of these tools run on the research server (they skip here); see the tools' README.
         run: |
           python3 -I -B CascadeMemory/consolidation/index.py check --index-only
-          for test in assess existing leads runtime sources candidate consolidate integrity population compare relocate refresh resolver sync views; do
+          for test in accounting assess existing leads runtime sources candidate consolidate integrity population compare relocate refresh resolver sync views; do
             python3 -I -B "CascadeMemory/consolidation/tests/${test}_test.py"
           done
+  frozen:
+    name: The memory job on frozen accounts
+    # Every command of `memory` on a copy whose accounts are frozen, and again after Lean they cite is edited.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -I -c "import yaml" 2>/dev/null || sudo apt-get -y -qq install python3-yaml
+          python3 -I -B CascadeMemory/tools/frozen_job_test.py
   assessment:
     name: What the change does to the existing mathematics
     runs-on: ubuntu-24.04

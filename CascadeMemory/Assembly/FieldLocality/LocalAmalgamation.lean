@@ -38,8 +38,8 @@ variable {M X Y I A : Type} {Γ : Set M}
 
 /-- The field equation for the question `q ∘ ins` under evidences `i`, `o`
 (first stated as RR-14's `RR14.FieldEqQ`, and restated by the RR-13 and RR-14 critics; those files,
-`RECOVERIES/RR-14/AnyQuestion.lean`, `RECOVERIES/RR-14/Critic2.lean` and `CriticRR13/Ch10.lean`,
-now import this one). -/
+`Assembly/FieldLocality/SingleQuestion.lean`, `Assembly/FieldLocality/Dependencies.lean` and
+`Assembly/FieldLocality/DiagonalEvidence.lean`, now import this one). -/
 def FieldEqQ (S : PreSurgery Γ X Y I) (q : X → A) (i : X → Prop) (o : Y → Prop) : Prop :=
   Field (restrict Γ (fun m => i (S.ins m) ∧ o (S.out m))) (q ∘ S.ins) =
     ⋃ v ∈ {v | ∃ m ∈ Γ, o (S.out m) ∧ S.κ (S.out m) = v},

@@ -10,7 +10,7 @@ open Cascade.ChoiceSystem.Predecessor (iter L V V_sub_iter)
 Card pc3ewn6a (B3-A08), boundary cases for `viab_eq_iInter_of_finiteSucc`.
 
 The `n`-step formed sets are `iter (viabChoice T) n`, their intersection `L (viabChoice T)` and the
-viability kernel `V (viabChoice T)` (`Research/ChoicePredecessor/Basic.lean` at A08's `viabChoice`).
+viability kernel `V (viabChoice T)` (`ChoiceSystem/Predecessor/Basic.lean` at A08's `viabChoice`).
 
 * `Countdown.*`: disjoint finite countdown chains of every length (state `(c, k)`, `k ≤ c`, stepping to
   `(c, k-1)`; at most one successor per state).  The formed sets never stabilize
@@ -25,11 +25,6 @@ set_option linter.deprecated false
 set_option linter.unusedSimpArgs false
 set_option linter.style.longLine false
 
-namespace RR18.ViabilityCountdown
-
-open Cascade.ChoiceSystem.Viability
-
-end RR18.ViabilityCountdown
 namespace Cascade.ChoiceSystem.Viability.Examples.Countdown
 open Cascade.ChoiceSystem.Viability
 
@@ -84,10 +79,7 @@ theorem finiteSucc : ∀ s ∈ T.adm, (succSet T s).Finite := by
   omega
 
 end Cascade.ChoiceSystem.Viability.Examples.Countdown
-namespace RR18.ViabilityCountdown
-open Cascade.ChoiceSystem.Viability
 
-end RR18.ViabilityCountdown
 namespace Cascade.ChoiceSystem.Viability.Examples.InfiniteBranching
 open Cascade.ChoiceSystem.Viability
 
@@ -147,7 +139,3 @@ theorem viab_ne_iInter : V (viabChoice T) ≠ L (viabChoice T) := by
   exact Set.mem_iInter.2 root_in_all
 
 end Cascade.ChoiceSystem.Viability.Examples.InfiniteBranching
-namespace RR18.ViabilityCountdown
-open Cascade.ChoiceSystem.Viability
-
-end RR18.ViabilityCountdown

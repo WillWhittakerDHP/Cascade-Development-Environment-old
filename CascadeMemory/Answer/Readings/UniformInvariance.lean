@@ -165,7 +165,7 @@ def outputs {M : Type} (R : M → Set A) (G : Set M) : Set A := {a | ∃ m ∈ G
 
 
 /-- **Completion-relative invariance is uniqueness of the outcome union over all subfamilies of the
-RR91.A1.D with the full stratum as retained image** (view = first projection). -/
+pairs with the full stratum as retained image** (view = first projection). -/
 theorem invariant_iff_fixedImage (S : Space X Sig A) :
     S.Invariant ↔ ∀ G ⊆ Supply.RetainedImage.ForcedFields.D S, ∀ H ⊆ Supply.RetainedImage.ForcedFields.D S,
       Prod.fst '' G = {x | S.base x} → Prod.fst '' H = {x | S.base x} →
@@ -209,7 +209,7 @@ theorem invariant_iff_fixedImage (S : Space X Sig A) :
     rw [← a3, ← b3]; exact hf _ a1 _ b1 a2 b2
 
 /-- The forcing side of the same bridge: an answer is forced in the reading-space sense iff some
-stratum member's whole fibre of RR91.A1.D outputs it. -/
+stratum member's whole fibre of pairs outputs it. -/
 theorem forced_iff_fibre (S : Space X Sig A) (a : A) :
     S.Forced a ↔ ∃ x, S.base x ∧ ∀ p ∈ Supply.RetainedImage.ForcedFields.D S, p.1 = x → a ∈ Supply.RetainedImage.ForcedFields.R S p := by
   constructor

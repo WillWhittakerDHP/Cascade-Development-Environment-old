@@ -5,7 +5,8 @@ under subjects/ as they were when frozen; while it is there none of them may cha
     subjects_frozen.py freeze --at COMMIT   write FROZEN.json from the files as they stand (COMMIT: the revision of main
                                             that last changed them, or later)
     subjects_frozen.py check [--base REF]   exit 1 naming what changed; with --base, also when FROZEN.json is not the
-                                            one REF has, so a change cannot bring its own digests
+                                            one REF has, so a change cannot bring its own digests; and when
+                                            REF has one and this tree has none, the accounts must be as REF froze them
 
 Taking accounts away is allowed, as CE-40 converts them to Lean: a whole subject, any shared file beside them, or all of
 subjects/.  Part of a subject is not.  To reverse the freeze, remove FROZEN.json alone: the accounts are then as frozen
@@ -35,9 +36,8 @@ def overall(files):
     return hashlib.sha256(json.dumps(files, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
-def problems(subjects):
+def problems(subjects, rec):
     """What differs from the frozen record; [] when nothing does."""
-    rec = json.loads((subjects / NAME).read_text(encoding="utf-8"))
     want, have = rec["files"], digests(subjects)
     out = [] if overall(want) == rec["sha256"] else [f"{NAME} does not carry the digest of its own file list"]
     out += [f"changed: {f}" for f in sorted(want) if f in have and have[f] != want[f]]
@@ -70,10 +70,15 @@ def main(argv=None):
         if was.returncode == 0 and f.is_file() and f.read_bytes() != was.stdout:
             print(f"the frozen accounts: {NAME} differs from {a.base}'s; it is written once, and removed to reverse the freeze")
             return 1
+        if was.returncode == 0 and not f.is_file():
+            bad = problems(a.subjects, json.loads(was.stdout)) if a.subjects.is_dir() else []
+            print(f"{NAME} is removed, and the accounts are " + ("not as it froze them:\n  " + "\n  ".join(bad)
+                  + "\nReverse the freeze in one change and edit the accounts in a later one." if bad else "as it froze them"))
+            return 1 if bad else 0
     if not f.is_file():
         print("the subject accounts are not frozen")
         return 0
-    bad = problems(a.subjects)
+    bad = problems(a.subjects, json.loads(f.read_text(encoding="utf-8")))
     if bad:
         print("the subject accounts are frozen (CE-40.3) and this tree changes them:\n  " + "\n  ".join(bad)
               + "\nMathematics is maintained in the corpus Lean. A whole subject may be removed once it is converted.")

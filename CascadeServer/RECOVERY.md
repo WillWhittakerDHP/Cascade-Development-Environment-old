@@ -67,10 +67,23 @@ Commission records are a repository of their own, apart from the card store. Wha
 - **The frozen head** is tagged `cards-frozen-<head>` on the private `Cascade-Research-Memory`, before the first refusal,
   by the service with its own key. `cascade-backup drill` then requires that head and that tag from the newest archive.
 - **Reversal.** Set `cards=open`, merge, deploy step 74. Writes go on from the frozen head; nothing is replayed. The step
-  lists the corpus changes since the freeze in the deploy log and in `/var/log/cascade/corpus-since-freeze-*.txt`.
-- **Software rollback.** `apply.sh` refuses a commit without step 74 while the cards are frozen: that code would write them.
-- **Restore on a fresh host.** Nothing extra: a full `apply.sh` ends in step 74, which freezes the restored head again and
-  keeps the tag that is there. The subject accounts are frozen in this repository (`CascadeMemory/subjects_frozen.py`).
+  lists the corpus changes since the freeze in the deploy log and in `/var/log/cascade/corpus-since-freeze-*.txt`, and
+  marks the freeze lifted on the private repository (`cards-lifted-<head>`; the `cards-frozen-` tag stays).
+- **Software rollback.** While the cards are frozen `apply.sh` refuses a commit that would write them. It also refuses a
+  rollback whose `cards.state` says `open`, because step 74 would lift the freeze: leave step 74 out of the rollback, or
+  say `--lift-cards-freeze`.
+- **Taking the freeze machinery away (CE-40.6).** `apply.sh` accepts a commit without step 74 once its
+  `deploy/files/cards.state` says `cards=archived`: nothing in that commit writes cards. So the commit that removes step 74
+  sets that and keeps the file, for as long as `/srv/cascade-research/cards-frozen` exists, and deploys through Cascade Ops.
+  The deployed `apply.sh` judges the next commit, so the rule must be live before that commit is.
+- **An edition made or restarted while the cards are frozen** starts frozen (step 71). One taken out of
+  `files/editions.txt` is stopped, and step 74 settles the flag it would start from.
+- **Restore on a fresh host.** A store cloned from the private repository while it is frozen starts frozen, so nothing is
+  committed on top of the frozen head. Unpacking `state.tar` puts the original record back. Step 74 comes last, after the
+  data ([below](#restoring-on-a-fresh-host-the-server-is-gone)): it refuses, before it synchronizes anything, a store that
+  is not at the head of a freeze nobody lifted, and one whose head has moved since it was frozen. The answer to either is
+  to put `/srv/cascade-research/repo` back at the tagged head from the private repository or the archive. The subject
+  accounts are frozen in this repository (`CascadeMemory/subjects_frozen.py`).
 
 ## The Owner's copy (optional)
 
@@ -83,10 +96,10 @@ schedule. Its results never gate anything, and no issue is opened asking for the
 ## Restoring on a fresh host (the server is gone)
 
 1. Ubuntu 24.04. Create the admin key login, clone this repository to `/opt/cascade/src`, and restore `/etc/cascade` from the newest `lab/` archive (`etc-cascade.tar`). That restores `server.env`, the backup recipients and the secrets, including the server's own age key. Without that archive, decrypt everything with the Owner's key and create new service keys.
-2. Run `apply.sh` (steps 20–70). This rebuilds toolchains, foundations, Mathlib, Loogle, the directory, Beam and the lesson site, and clones the research memory from GitHub.
-3. Stop the services, then restore the data:
+2. Run `apply.sh` with steps 20 to 70 named, not the whole list: `apply.sh COMMIT 20 30 40 45 46 47 50 52 55 60 65 66 67 68 69 70`. Steps 71–74 work on the data (editions, commissions, the corpus refresh, the card freeze and its backup) and come after it. This rebuilds toolchains, foundations, Mathlib, Loogle, the directory, Beam and the lesson site, and clones the research memory from GitHub.
+3. Stop the services and `cascade-backup.timer`, then restore the data. First put the archives of the off-server snapshot in `/var/lib/cascade-backup/repo/<kind>/` (join any `.partNNN` files with `cat`): each backup replaces that snapshot whole, and one that would drop a kind it holds is refused (`CASCADE_BACKUP_DROP_KINDS="kind …"` gives a kind up on purpose).
    - **Bank.** Decrypt `bank/`. Run `cascadelab bank validate-snapshot` and then `bank restore snapshot.json /srv/cascade-bank/wd --protected protected --archive inputs/<…>.zip --trust <HEAD.txt head>` as `cascade-bank`; this is the same pair `cascade-backup verify` runs every drill. Copy `requests`, `packets` and `inputs` back. [ledger/README.md](../ledger/README.md) says which copy is writable and how the writer's authority passes. Before any draw, compare the restored head with `HEAD.txt` and with the Owner's last check.
-   - **Research.** Decrypt `research/`. If its `HEAD` is not on GitHub (unpushed writes), run `git fetch records.bundle 'refs/heads/*:refs/remotes/backup/*'` in `/srv/cascade-research/repo` and fast-forward. Unpack `state.tar` into `/srv/cascade-research`.
+   - **Research.** Decrypt `research/`. If its `HEAD` is not on GitHub (unpushed writes), run `git fetch records.bundle 'refs/heads/*:refs/remotes/backup/*'` in `/srv/cascade-research/repo` and fast-forward. Unpack `state.tar` into `/srv/cascade-research`; if the cards were frozen it holds `cards-frozen`, and the repository must be at the head that names.
    - **Atlas.** Decrypt `atlas/`; verify `SHA256SUMS` over all `editions/*.json` before restoring. Copy the exact immutable editions to `/srv/cascade-research/atlas/editions/` with `cascade-research` ownership before starting services. Do not recalculate their layouts: historical permalinks must return the same edition bytes.
    - **Library.** Unpack `library.tar` into `/srv/cascade-library`.
    - **Lessons.** Copy `lessons.db` into `/srv/cascade-lessons/state/`.
@@ -94,7 +107,7 @@ schedule. Its results never gate anything, and no issue is opened asking for the
 
    In every case, `chown` to the service's user.
 4. Workspaces: their published branches are on GitHub. Cards cite workspace Lean by workspace and path, so the unpublished work is the evidence behind those citations; the drill's `workspaces` check shows every live workspace's unpublished branch heads and uncommitted files come back from `lab/`, by name (`workspaces` in DRILL.json). Unpublished commits are in `ws-<name>.bundle` and changed files in `ws-<name>-changes.tar` (`lab/`; retired workspaces in `retired/`, named with their retirement stamp). Recreate a workspace and fetch or unpack into it when its owner needs it.
-5. Start the services; run e2e and `ops_backup_drill`; repoint DNS.
+5. Start the services and the timer; run `apply.sh COMMIT 65 71 72 73 74`, which starts the memory with its restored commissions and the editions, refreshes the corpus and, if the cards were frozen, confirms the freeze and seals a backup. Then run e2e and `ops_backup_drill`; repoint DNS.
 
 ## Moving to a new or resized host (planned)
 

@@ -8,7 +8,7 @@ import CascadeMemory.ChoiceSystem.Viability.Robust
 
 Independent critic's probe.  Nothing here is adopted; nothing in the investigator's modules is edited.
 Imports locked N-r2, the returned A08/A10 modules (through the investigator's modules), and B3-A11's
-`Passage`, `Interfaces`, `Retention`, `Whole`, `Formation`.
+passage, port-testing, retention, route-isolation and formation modules.
 
 1. **Full abstraction is relative to the experimenter's context class** (`dominateW`,
    `restricted_bounded_full_abstraction`, `bypass_conceals_passage`, `empty_ctx_suffices`).
@@ -21,8 +21,8 @@ Imports locked N-r2, the returned A08/A10 modules (through the investigator's mo
 2. **Accessible endpoints in the actual drain** (`drain_accessible_conceals_trap`): with the house
    fixed and the experimenter restricted to sewer, room and outdoors, a dry and a wet trap behind a
    closing valve give identical walks of every length, while their port behaviours differ.
-3. **What A05 already derived** (`isolates_iff_cutset`): `Whole.isolates_iff` coincides with A05's
-   own route-list (cut-set) criterion on the same four parts.
+3. **What A05 already derived** (`isolates_iff_cutset`): `Form.Graph.RouteIsolation.isolates_iff`
+   coincides with A05's own route-list (cut-set) criterion on the same four parts.
 4. **Concealment is single-time** (`run_evap`, `trap_fut_iff`): under the declared evaporation law,
    repeated exterior observation recovers the trap's depth exactly; the "threshold class `≥ 2`" is
    a horizon-one artefact.
@@ -30,7 +30,7 @@ Imports locked N-r2, the returned A08/A10 modules (through the investigator's mo
    relational operations the retained record depends on a chosen semantics (may/must/branching).
 6. **The missing quantifier pattern** (`rviabChoice`, `rviab_sub_viab`, `Square.*`): controller-input /
    nature-response viability `∃x ∀s'` — the kernel `V (rviabChoice T)` of the general choice-system
-   construction (`Research/ChoicePredecessor/Basic.lean`) — is strictly inside the viability kernel
+   construction (`ChoiceSystem/Predecessor/Basic.lean`) — is strictly inside the viability kernel
    `V (viabChoice T)` and incomparable with `Inv`.
 -/
 
@@ -135,7 +135,8 @@ namespace Bypass
 open Examples.BenchTest
 
 /- The fixed surrounding organization, a one-step bypass `0 → 1` around the part, is the relation
-`Interfaces.Example.short` (there a part, here a context that every admissible context extends). -/
+`Interfaces.Examples.BenchTest.short` (there a part, here a context that every admissible context
+extends). -/
 
 theorem bypass_ctx : CtxOf short In := by
   rintro j x y ⟨-, rfl, rfl⟩; simp [In]
@@ -263,11 +264,13 @@ def passesP : Pt → Cfg → Bool
 /-- A05's organization: the enumerated routes from sewer to room. -/
 def routes : List (List Pt) := [[.trap, .valve], [.plug], [.vent]]
 
-/-- A05's whole condition (`Redundant.isolates`): every route has a part that does not pass. -/
+/-- A05's whole condition (`Inspection.HiddenConditions.SealAndCheckValve.isolates`): every route
+has a part that does not pass. -/
 def cutIsolates (c : Cfg) : Bool := routes.all (fun r => r.any (fun p => !passesP p c))
 
-/-- **`Whole.isolates_iff` coincides with A05's own route-list criterion.**  The new content is that
-the route list is computed from a graph, not that the criterion stops being stipulated. -/
+/-- **`Form.Graph.RouteIsolation.isolates_iff` coincides with A05's own route-list criterion.**  The
+new content is that the route list is computed from a graph, not that the criterion stops being
+stipulated. -/
 theorem isolates_iff_cutset (c : Cfg) : Isolates c ↔ cutIsolates c = «true» := by
   rw [isolates_iff]; revert c; decide
 
@@ -362,7 +365,7 @@ open ChoiceSystem.Viability.FormedPresents
 open ChoiceSystem.Predecessor (ChoiceSys P V_sub_adm)
 
 /-- Controller-input, nature-response viability is the kernel `V (rviabChoice T)` of the choice
-system `rviabChoice` (`Research/Organized/RobustViability.lean`); it lies inside A08's viability. -/
+system `rviabChoice` (`ChoiceSystem/Viability/Robust.lean`); it lies inside A08's viability. -/
 theorem rviab_sub_viab {S X : Type} (T : Sys S X) :
     ChoiceSystem.Predecessor.V (ChoiceSystem.Viability.rviabChoice T) ⊆ ChoiceSystem.Predecessor.V (viabChoice T) := by
   apply OrderHom.le_gfp
@@ -383,7 +386,8 @@ open Examples.AdmittedConditions (T₂ inv_strict)
 /-- Nature may answer the only input with an inadmissible response. -/
 def U : Sys Bool Unit := ⟨{true}, fun s _ _ => s = true⟩
 /-! The second system — one input is a dead end, the other is safe — is A08's
-`Formation.Example.T₂`, and `true ∉ Inv T₂` is A08's `Formation.Example.inv_strict`. -/
+`ChoiceSystem.Viability.FormedPresents.Examples.AdmittedConditions.T₂`, and `true ∉ Inv T₂` is A08's
+`ChoiceSystem.Viability.FormedPresents.Examples.AdmittedConditions.inv_strict`. -/
 
 theorem U_viab : true ∈ Predecessor.V (viabChoice U) :=
   OrderHom.le_gfp _ ((subset_P_viabChoice_iff U (D := {true})).2
@@ -410,11 +414,3 @@ theorem quantifier_square :
   ⟨⟨U_viab, U_inv, U_not_rviab⟩, T₂_rviab, inv_strict.2⟩
 
 end Cascade.ChoiceSystem.Viability.Counterexamples.QuantifierSquare
-namespace Cascade.Excursion.Hiding.Counterexamples
-open Cascade.Excursion Cascade.Excursion.Hiding.Passage Cascade.Excursion.Hiding.Interfaces Cascade.Inquiry.Revision
-open Cascade.Withdrawal.Ledgers.EntryLedger (runOps Fut le_fut fut_mono)
-variable {V : Type}
-open Cascade.ChoiceSystem.Viability.FormedPresents
-open Cascade.ChoiceSystem.Predecessor (ChoiceSys P V_sub_adm)
-
-end Cascade.Excursion.Hiding.Counterexamples

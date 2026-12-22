@@ -15,9 +15,10 @@ open Examples.PointVersusUniform (R t)
   `n` accessible tests is unwarranted).
 * `blockCert_adversary`, `not_settleable_of_blockCert'`: a block-sensitivity certificate is an
   adversary system, and an anchored one (every part contains `x`).
-* `Gap.no_anchor_one`: on A009's Gap (Fin 3, identity, tests "is it i?") no case anchors an
-  adversary at `n = 1`, though Gap is unsettleable at 1 (`Gap.adversary_one`): its adversary
-  keeps the all-"no" record, which no single case realizes.
+* `Remedies.Examples.AnchoredAdversaryGap.no_anchor_one`: on A009's Gap (Fin 3, identity, tests "is
+  it i?") no case anchors an adversary at `n = 1`, though Gap is unsettleable at 1
+  (`Remedies.Examples.AnchoredAdversaryGap.adversary_one`): its adversary keeps the all-"no" record,
+  which no single case realizes.
 -/
 
 namespace Cascade.Settling.Remedies

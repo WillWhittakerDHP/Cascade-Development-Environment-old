@@ -21,7 +21,7 @@ namespace Cascade.Withdrawal.Cuts.Composition.Examples.StarredTriangle
 open Composition Set
 
 -- The coordinate values `Val = {z, o, s}` and the requirements `Edge = {e12, e23, e13}` are A007's own
--- (`Research/A007/Triangle.lean`), with their `Fintype` instances.
+-- (`Withdrawal/Windows/Examples/StarredTriangle.lean`), with their `Fintype` instances.
 open Windows.Examples.StarredTriangle (Val Edge)
 open Windows.Examples.StarredTriangle.Val Windows.Examples.StarredTriangle.Edge
 

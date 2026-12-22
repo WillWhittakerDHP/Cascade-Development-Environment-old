@@ -46,9 +46,15 @@ ENV
   install -m 600 -o cascade-research -g cascade-research "$CASCADE_MEMORY_ROOT/secrets/github-key" "$P/secrets/github-key"
   install -m 644 -o cascade-research -g cascade-research "$CASCADE_MEMORY_ROOT/secrets/github-key.pub" "$CASCADE_MEMORY_ROOT/secrets/known_hosts" "$P/secrets/"
 
+  new=""; [ -d "$P/repo/.git" ] || new=yes
   log "edition $n: record repository (first time: from the production branch)"
   sudo -u cascade-research env -i PATH=/usr/bin:/bin HOME="$P" $(grep -v '^#' "$ENVF" | xargs) \
     python3 -I -B "$CASCADE_OPT/research/cascade_research_service.py" init | head -20
+  # Frozen before it can take a write: one made while the cards are frozen, or about to be. An edition already there
+  # when production is first frozen is step 74's, which asks its service.
+  if [ "$(cards_state)" != open ] && { [ -n "$new" ] || [ -e "$CASCADE_MEMORY_ROOT/cards-frozen" ]; }; then
+    flag_cards "$P" "deploy step 71" || die "edition $n could not be frozen, so it was not started"
+  fi
 
   log "edition $n: service"
   sed -e 's#/srv/cascade-research$#'"$P"'#' -e "s#research.env#research-edition-$n.env#" \

@@ -13,7 +13,7 @@ so the three AC2 clauses take the forms below (Halpern 2015, §2.3: AC2(a), AC2(
 These definitions are this file's reading of the source in this model; they are not a general
 structural-equation semantics.
 
-`Pivotal`, `OnlyAt`, `CanMatterAt` are those of `B3A08.Contribution`, imported.
+`Pivotal`, `OnlyAt`, `CanMatterAt` are those of `Cascade.DutyAssignment.Contribution`, imported.
 
 * `origHP_iff_canMatterAt`: original HP singleton causation ⇔ A08 `CanMatterAt` on the full cube.
 * `modHP_iff_pivotal`: modified HP singleton causation ⇔ actual but-for (`Pivotal` at the actual
@@ -49,8 +49,8 @@ def UpdHP (C : (ι → Bool) → Bool) (a : ι → Bool) (i : ι) : Prop :=
 def ModHP (C : (ι → Bool) → Bool) (a : ι → Bool) (i : ι) : Prop :=
   C a = true ∧ ∃ W : Finset ι, i ∉ W ∧ ∃ v : Bool, C (cfg a i v W a) = false
 
-/-! `OnlyAt`, `Pivotal` and `CanMatterAt` are `B3A08.Contribution`'s, at Boolean roots
-(`X := fun _ => Bool`). -/
+/-! `OnlyAt`, `Pivotal` and `CanMatterAt` are `Cascade.DutyAssignment.Contribution`'s, at Boolean
+roots (`X := fun _ => Bool`). -/
 
 open DutyAssignment.Contribution (OnlyAt Pivotal CanMatterAt)
 

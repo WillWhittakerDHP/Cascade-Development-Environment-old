@@ -50,7 +50,7 @@ theorem descends_iUnion {ι : Sort*} {L : ι → Set X} (h : ∀ i, Descends Γ 
 
 /-! Descent is monotone in the description (a law descending along `f` descends along any finer
 description `g` with `f = h ∘ g`) and is inherited by every smaller background: these are
-`Descends.of_factor` and `Descends.mono` in `Research/LawTransport/PipesOutlets.lean`, the one
+`Descends.of_factor` and `Descends.mono` in `LawTransport/Descent/PipesOutlets.lean`, the one
 statement of each. -/
 
 /-- The background can carry a law the free family cannot: on `Γ`, a law descends as soon

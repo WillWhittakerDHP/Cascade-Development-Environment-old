@@ -8,7 +8,7 @@ import CascadeMemory.ChoiceSystem.Simulation.FreshState
   Every response set is a singleton.  Here `hle` is a simulation, `P L = ∅`, `L = {start}` and
   `V = ∅`; so without the adjoined state, `hle` being a simulation does not give `V = L`.
 * `EmptyResponse`: one choice with an empty response set breaks 1(a) and 1(b).
-* `VacMachineB`: `vac MachineB.M` breaks the literal dichotomy `IsSim (hle) → P L = ∅ ∨ V = L`
+* `VacMachineB`: `vac M` breaks the literal dichotomy `IsSim (hle) → P L = ∅ ∨ V = L`
   when empty response sets are allowed.
 -/
 

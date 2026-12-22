@@ -17,10 +17,11 @@ open Cascade.Organization.Views (Isolates isolating_injects profile)
 
 Independent probe of `COMMISSIONS/B3-A13/state/{Change,Views,Replacement}.lean`.  Nothing here is
 adopted.  The probe first restated the few definitions it needed; it now imports the reviewed
-modules, and the theorems it proved that `state/Bridge.lean` re-proved on the modules' own
-definitions (`revise_union`, the sufficiency direction of `change_explains_revision_iff_refl`,
-`present_sufficient_iff`, `isolating_injects`, `runRepairs`, `one_step_separates`,
-`shelf_invisible_under_repairs`) are declared there once and cited here by name.
+modules, and the theorems it proved that `Inquiry/ChangeVersusRevision/Characterizations.lean`
+re-proved on the modules' own definitions (`revise_union`, the sufficiency direction of
+`change_explains_revision_iff_refl`, `present_sufficient_iff`, `isolating_injects`, `runRepairs`,
+`one_step_separates`, `shelf_invisible_under_repairs`) are declared there once and cited here by
+name.
 
 * §1 Change: the module's `revise` is pointwise too; a revision with a fallback is not; change
   explains every narrowing under a reflexive law; dated but *conflicting* grounds remain
@@ -82,7 +83,7 @@ theorem dated_conflict_order_dependent :
 
 
 /-- The module's `onlyBook` law is not backward-deterministic, which is all that
-`Table.present_forgets_past` exhibits. -/
+`Examples.BookTable.present_forgets_past` exhibits. -/
 theorem onlyBook_not_backward :
     ¬ ∀ w v w' : Bool × Bool, (w'.2 = w.2) → (w'.2 = v.2) → w = v := by
   intro h
@@ -108,8 +109,8 @@ theorem isolating_card [Finite W] [Finite ι] [∀ i, Finite (L i)] (S : Set W)
 `f₁ ∘ v₁ = f₂ ∘ v₂` (the "overlap"), every pair of individually realisable local attributions
 agreeing on the overlap is the profile of some admissible attribution iff every pair of admissible
 conditions agreeing on the overlap is matched by one admissible condition.  A12's `glue_two` is
-the case of restrictions of a free product, and A12 `Hiding.bc_iff_weakPullback` is the same
-condition. -/
+the case of restrictions of a free product, and A12
+`Assembly.Compatibility.BeckChevalley.bc_iff_weakPullback` is the same condition. -/
 theorem glue_two_iff {L₁ L₂ L₀ : Type} (S : Set W) (v₁ : W → L₁) (v₂ : W → L₂) (f₁ : L₁ → L₀)
     (f₂ : L₂ → L₀) :
     (∀ (e₁ : Set L₁) (e₂ : Set L₂), e₁ ⊆ v₁ '' S → e₂ ⊆ v₂ '' S → f₁ '' e₁ = f₂ '' e₂ →
@@ -187,7 +188,8 @@ theorem install_double_occupancy :
 /-! **Role-addressed repair does not commute with installation**: commutation in the module is a
 property of constituent-addressed operations, not of "condition versus organization".  The statement,
 at the pump's starting configuration, is `Cascade.Organization.Occupancy.Replacement.repairRole_install_not_comm`
-(`state/Bridge.lean`), which took it from this probe; it is stated once, there. -/
+(`Inquiry/ChangeVersusRevision/Characterizations.lean`), which took it from this probe; it is stated
+once, there. -/
 
 
 end Replacement

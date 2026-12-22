@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The restore drill (cascade-backup drill) on a throwaway tree: no server, no root paths touched.
-#   bash CascadeServer/tests/backup_drill_test.sh        (needs root for the file layout only, age, zstd, git, python3)
+#   bash CascadeServer/tests/backup_drill_test.sh        (needs root for the file layout only, age, zstd, sqlite3, git, python3)
 # cascade-backup is copied with its absolute paths moved under a scratch root; the bank is absent (its restore path is
 # `verify`, tested on the server), so this covers the off-server comparison, research, library, lessons, lab, the
 # freshness limit and DRILL.json, with negative controls for each kind of failure.
@@ -8,7 +8,7 @@ set -uo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd); SRC=$HERE/../sbin/cascade-backup
 T=$(mktemp -d /tmp/drill-test-XXXX); P=0; F=0
 check() { if eval "$2"; then P=$((P+1)); echo "PASS $1"; else F=$((F+1)); echo "FAIL $1"; fi; }
-for b in age age-keygen zstd git python3; do command -v $b >/dev/null || { echo "SKIP: $b missing"; exit 0; }; done
+for b in age age-keygen zstd sqlite3 git python3; do command -v $b >/dev/null || { echo "FAIL: $b is not installed (needed: age zstd sqlite3 git python3)"; exit 2; }; done   # sqlite3: the Owner's script
 
 sed -e "s#/srv/#$T/srv/#g" -e "s#/etc/cascade#$T/etc/cascade#g" -e "s#/var/lib/cascade-backup#$T/var/lib/cascade-backup#g" \
     -e "s#tar -C /etc -cf#tar -C $T/etc -cf#" -e 's#^\[ "$(id -u)" = 0 \] || exec sudo .*#:#' "$SRC" > "$T/cascade-backup"
@@ -377,5 +377,17 @@ check "the freeze itself is sealed with the memory" "age -d -i $T/etc/cascade/se
 $GM commit -q --allow-empty -m moved
 sleep 1; "$T/cascade-backup" run > /dev/null 2>&1; "$T/cascade-backup" drill > /dev/null 2>&1; rc=$?
 check "a frozen repository whose head moved fails the drill" "[ $rc = 1 ] && cj research 0 'does not restore as its HEAD'"
+
+# A host half restored (RECOVERY.md) must not replace the off-server snapshot with one that lacks a kind.
+was=$(git -C "$T/remote.git" rev-parse main); mkdir "$T/aside"; mv "$R/historical" "$T/aside/"; mv "$HA" "$T/aside/originals"
+sleep 1; "$T/cascade-backup" run > "$T/gone.log" 2>&1; rc=$?
+check "a kind the off-server snapshot holds and this host lacks: the run fails, naming it, and the snapshot stays" \
+  "[ $rc != 0 ] && grep -q 'no archive of: historical' $T/gone.log && [ \$(git -C $T/remote.git rev-parse main) = $was ]"
+mv "$O" "$T/aside/offsite"; sleep 1; "$T/cascade-backup" run > "$T/gone2.log" 2>&1; rc=$?
+check "the same on a host that has never pushed" \
+  "[ $rc != 0 ] && grep -q 'no archive of: historical' $T/gone2.log && [ \$(git -C $T/remote.git rev-parse main) = $was ]"
+sleep 1; CASCADE_BACKUP_DROP_KINDS="historical" "$T/cascade-backup" run > "$T/gone3.log" 2>&1
+check "control: named in CASCADE_BACKUP_DROP_KINDS, the kind is given up" \
+  "grep -q 'pushed off-server' $T/gone3.log && ! git -C $T/remote.git ls-tree --name-only main | grep -qx historical"
 
 echo "== $P passed, $F failed"; [ -n "${KEEP_T:-}" ] || rm -rf "$T"; [ $F = 0 ]

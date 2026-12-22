@@ -4,7 +4,8 @@ import CascadeMemory.Inquiry.RestrictionFutures.RestrictionFutures
 # B005 — compression of restriction futures
 
 Research Lean (not adopted), commission B005, participant formalizer-5, against Cascade 1.0.1
-(build 1.0.1+lean4.36.0).  Builds on `Research/B005/RestrictionFutures.lean` (unchanged).
+(build 1.0.1+lean4.36.0).  Builds on `Inquiry/RestrictionFutures/RestrictionFutures.lean`
+(unchanged).
 -/
 
 namespace Cascade.Inquiry.RestrictionFutures.Compression

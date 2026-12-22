@@ -242,6 +242,10 @@ class ComparisonTest(unittest.TestCase):
         res = C.compare(facts(rows), facts(rename(rows, {"h": "h_new"})), None, {"proposals": "report"})
         self.assertEqual(cls(res, "h"), "unresolved:migration_evidence_missing")
         self.assertEqual(res["finding"]["version"]["status"], "lower_bound")
+        # and so does what is stated with it
+        res = C.compare(facts(rows), facts(rename(rows, {"g": "g_new"})), None, {"proposals": "report"})
+        self.assertEqual((cls(res, "g"), cls(res, "thm")), ("unresolved:migration_evidence_missing",) * 2)
+        self.assertEqual((cls(res, "f"), cls(res, "h")), ("M0", "M0"))
 
     def test_ambiguous_structural_match_left_unresolved(self):
         rows = base_rows()

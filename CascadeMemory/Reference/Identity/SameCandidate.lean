@@ -31,7 +31,8 @@ freedom and every identification is an attribute flag of one existing anchor, in
 handle pair (`Flags`), and the sourced claims are reports on those flags.  Identity is one flag per
 pair; accepting or withdrawing it edits one report.  What the anchor needs as standing supply is
 the **coupling** (`Coupled sub`): the identity flags form an equivalence relation, and every
-subject-level value flag is congruent with it.  (`Hybrid.lean` gives a native two-handle instance.)
+subject-level value flag is congruent with it.  (`Reference/Identity/AnchorFlags.lean` gives a
+native two-handle instance.)
 
 **What is proved.**
 

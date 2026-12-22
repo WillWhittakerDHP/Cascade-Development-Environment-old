@@ -4,7 +4,7 @@ import CascadeMemory.Agreement.Rejoining.RejoinedViews
 import Mathlib.Logic.Equiv.Basic
 
 /-!
-# Gen9Recovery.Matchings — admissible, possible and warranted pairs in a family of complete pairings
+# Cascade.Matching.Pooling — admissible, possible and warranted pairs in a family of complete pairings
 
 Recovered leads (Gen 9 common research queue, Book II items 16 and 19):
 

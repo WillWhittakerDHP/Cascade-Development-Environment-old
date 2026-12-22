@@ -7,7 +7,7 @@ Nothing here is adopted.  Statements on the B3-A13 modules' own definitions.
 
 1. Reflexivity of the law is not only sufficient but necessary for "every admission-explicable
    narrowing is change-explicable" (jj4awee5 §3): `change_explains_revision_iff_refl`, stated once
-   in `Bridge.lean` with both directions.
+   in `Inquiry/ChangeVersusRevision/Characterizations.lean` with both directions.
 2. `change_explains_of_revision_fails_irrefl`: without reflexivity, change can be refuted in
    favour of admission (empty law).
 3. `reviseFB_conflict_order_general`: under the fallback revision, any two disjoint grounds that
@@ -84,7 +84,7 @@ two configurations are future-equivalent under {install} iff they have the same 
 conditions and the same role state.  (Occupancy beyond what the role state shows is forgotten.)
 No hypothesis on `V` or `K`; `Nonempty R` cannot be dropped
 (`install_no_role_trivial`, `installs_no_roles`).  This is also bz88ehfn's "argued, not in Lean"
-state (RR-17 critic-3) and Target 1 of `Research/ReplacementOccupancyMonoid.lean`, which proved
+state (RR-17 critic-3) and Target 1 of `Organization/Occupancy/Replacement.lean`, which proved
 the same statement again; this is the one statement. -/
 theorem installs_future_equiv_iff [DecidableEq R] [Nonempty R] (σ σ' : Config R K V) :
     (∀ w : List (R × K), roleState (runInstalls σ w) = roleState (runInstalls σ' w)) ↔

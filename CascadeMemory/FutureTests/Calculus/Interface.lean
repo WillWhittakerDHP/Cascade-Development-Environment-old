@@ -16,7 +16,8 @@ letters of part 2 act on part 2 alone (`ILift`).
    union of members of `Rect P₁ P₂`. Hence (`pull_covered_iface`) every pullback of a
    rectangle of `Q₁ × Q₂` along any word is covered, and (`future_iface`) the record on
    `Rect P₁ P₂` determines every future rectangle record.
-3. `InterfaceExample`: without the interface fibres in `P₂` the conclusion fails.
+3. `Cascade.FutureTests.Calculus.Examples.Interface`: without the interface fibres in `P₂` the
+   conclusion fails.
 -/
 
 namespace Cascade.FutureTests.Calculus

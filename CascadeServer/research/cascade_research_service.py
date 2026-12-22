@@ -684,6 +684,7 @@ def init_repo():
                    check=False).returncode == 0:
                 git("reset", "-q", "--hard", f"origin/{ref}")
                 print(f"started from origin/{ref}")
+                _start_frozen()
                 break
         else:
             print("remote not reachable yet: starting local-only; `sync` will place the records on the remote later")
@@ -714,7 +715,8 @@ def ensure_skeleton():
 # /cards/freeze on the server's own socket (the gateway forwards no such path). The service lock means every card
 # write already running has finished when the freeze is recorded, and every one after it is refused.
 FREEZE = ROOT / "cards-frozen"
-TAG = "cards-frozen-"
+TAG, LIFTED = "cards-frozen-", "cards-lifted-"
+TRYING = ROOT / "cards-frozen.trying"
 CARD_WRITES = {"/create", "/batch", "/relate", "/maintain", "/rekey", "/settle", "/review", "/revise"}
 CORPUS_HOME = ("Cascade's mathematics is maintained in the Lean corpus alone. State a result, a limit with its witness or "
                "an open question (a constant of type Cascade.Wanted) in a workspace, check it with lean_check and "
@@ -767,6 +769,48 @@ def refuse_if_frozen(path, b):
                  "The cards stay readable." + note)
 
 
+def _unlifted():
+    """{tag: commit} of the freezes the private repository records and nobody has lifted, by its own mark or by this
+    store's records: of a freeze it lifted, or of one it began and never finished (TRYING), after which writes went on."""
+    p = git("ls-remote", "--tags", "origin", f"{TAG}*", f"{LIFTED}*", check=False)
+    if p.returncode:
+        raise Bad(f"the private repository could not be asked for its freezes ({(p.stderr or '').strip()[-300:]}); "
+                  "nothing was frozen")
+    refs = {ref[len("refs/tags/"):]: sha for sha, ref in (x.split("\t") for x in p.stdout.splitlines())}
+    here = set()
+    for f in [*ROOT.glob("cards-frozen.lifted.*"), TRYING]:
+        try:
+            here.add(json.loads(f.read_text()).get("head"))
+        except (OSError, ValueError, AttributeError):
+            pass
+    return {t: c for t in refs if t.startswith(TAG) and not t.endswith("^{}") and LIFTED + t[len(TAG):] not in refs
+            and (c := refs.get(t + "^{}", refs[t])) not in here}
+
+
+def _mark_lifted(commit):
+    """Say on the private repository that the freeze of this commit ended, so that another clone knows. "" or why not."""
+    up = LIFTED + commit[:12]
+    git("tag", "-f", up, commit, check=False)
+    p = git("push", "-q", "-f", "origin", f"refs/tags/{up}", check=False)
+    return "" if p.returncode == 0 else f"{up} could not be pushed: {(p.stderr or '').strip()[-200:]}"
+
+
+def _start_frozen():
+    """A store cloned afresh from a frozen private repository starts frozen, before anything can be committed to it.
+    Its own record, from the backup, replaces this one."""
+    try:
+        tags = _unlifted()
+    except Bad as e:
+        print(e); return
+    tag = next((t for t, c in tags.items() if c == head()), None)
+    if tag:
+        atomic(FREEZE, json.dumps({"at": now(), "head": head(), "tag": None if EDITION else tag,
+                                   "by": "a clone of the frozen repository"}, indent=1) + "\n")
+        print(f"the private repository is frozen at {tag}: this store starts frozen")
+    elif tags:
+        print(f"WARNING: the private repository holds {', '.join(sorted(tags))}, never lifted, and this is not that head")
+
+
 def _freeze_tag(at):
     """The annotated tag naming the head, made once per head, and on the private repository when there is one."""
     tag = TAG + head()[:12]
@@ -778,6 +822,12 @@ def _freeze_tag(at):
     if git("rev-parse", f"{tag}^{{commit}}").stdout.strip() != head():
         raise Bad(f"tag {tag} names another commit; nothing was frozen")
     if REMOTE:
+        up = LIFTED + head()[:12]                # the same head frozen again is no longer a lifted one
+        if git("ls-remote", "--tags", "origin", up, check=False).stdout:
+            p = git("push", "-q", "origin", f":refs/tags/{up}", check=False)
+            if p.returncode:
+                raise Bad(f"the mark {up} could not be taken away: {(p.stderr or '').strip()[-300:]}")
+        git("tag", "-d", up, check=False)
         p = git("push", "-q", "origin", f"refs/tags/{tag}", check=False)
         if p.returncode:
             raise Bad(f"tag {tag} could not be pushed: {(p.stderr or '').strip()[-300:]}")
@@ -795,7 +845,10 @@ def freeze(b):
     fz = frozen()
     if b.get("on") is True:
         if fz and fz.get("head"):
-            if not EDITION and head() == fz["head"]:
+            if not EDITION and head() != fz["head"]:
+                raise Bad(f"the cards were frozen at {fz['head'][:12]} and the store is now at {str(head())[:12]}: something "
+                          "moved a frozen store. Restore the frozen head (RECOVERY.md, Frozen cards) before going on")
+            if not EDITION:
                 _freeze_tag(fz["at"])
             return {"frozen": fz, "already": True, "head": head()}
         if not CROOT and not EDITION:
@@ -806,20 +859,38 @@ def freeze(b):
         if errs:
             raise Bad("the record set is invalid; nothing was frozen: " + "; ".join(errs[:5]))
         at, tag = now(), None
+        if REMOTE and not EDITION:               # before any sync: a store that is not the frozen one must not move it
+            other = {t: c for t, c in _unlifted().items() if c != head()}
+            if other:
+                raise Bad(f"the private repository holds {', '.join(sorted(other))}, a freeze nobody lifted, and this store is "
+                          f"at {str(head())[:12]}, not there. Nothing was synchronized or frozen: restore the frozen store "
+                          "first (RECOVERY.md, Frozen cards)")
+            try:                                 # a freeze begun here that died after its tag: writes went on, so it ended
+                tried = json.loads(TRYING.read_text()).get("head")
+            except (OSError, ValueError, AttributeError):
+                tried = None
+            if tried and tried != head() and (why := _mark_lifted(tried)):
+                raise Bad(f"an earlier freeze that did not finish could not be closed ({why}); nothing was frozen")
         if REMOTE:
             res = remote_sync()
             if not res.get("pushed"):
                 raise Bad(f"the head is not on the private repository ({res.get('why')}); nothing was frozen")
         if not EDITION:
+            atomic(TRYING, json.dumps({"at": at, "head": head()}) + "\n")
             tag = _freeze_tag(at)
         fz = {"at": at, "head": head(), "tag": tag, "by": who, "corpus": b.get("corpus"), "reason": b.get("reason")}
         atomic(FREEZE, json.dumps(fz, indent=1) + "\n")
+        TRYING.unlink(missing_ok=True)
         return {"frozen": fz, "already": False, "head": head()}
     if b.get("on") is False:
         if not FREEZE.exists():
             return {"frozen": None, "lifted": None, "head": head()}
         FREEZE.rename(ROOT / f"cards-frozen.lifted.{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}")
-        return {"frozen": None, "lifted": fz, "head": head(), "head_unchanged": head() == fz.get("head")}
+        out = {"frozen": None, "lifted": fz, "head": head(), "head_unchanged": head() == fz.get("head")}
+        if REMOTE and fz.get("tag"):             # so that another clone knows this freeze ended
+            if why := _mark_lifted(fz["head"]):
+                out["warning"] = f"{why}. A store cloned from the private repository would start frozen until it is"
+        return out
     raise Bad("on: true or false")
 
 

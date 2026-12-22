@@ -4,7 +4,7 @@ open Cascade.Inquiry.ChangeVersusRevision (before lawful present)
 
 
 /-!
-# RR-15 critic-3: boundary checks on Openings.lean
+# RR-15 critic-3: boundary checks on Inquiry/ChangeVersusRevision/PresentSufficiency.lean
 
 Nothing here is adopted.  Statements on the B3-A13 modules' own definitions.
 

@@ -5,7 +5,7 @@ import CascadeMemory.Withdrawal.Core
 # B005 — futures of a resolution report under evidence restriction
 
 Research Lean (not adopted), commission B005, participant formalizer-1, against Cascade 1.0.1
-(build 1.0.1+lean4.36.0).  Builds on `Research/B004/OverlapResolution.lean` (B004, unchanged).
+(build 1.0.1+lean4.36.0).  Builds on `Inquiry/Issues/MentionSome.lean` (B004, unchanged).
 
 The restriction future of an issue `I` is the general relation `Cascade.Withdrawal.SameFuture I`: `Γ` and `Γ'`
 have the same resolution report under every evidence restriction.  Theorem names keep `rfut` for it.

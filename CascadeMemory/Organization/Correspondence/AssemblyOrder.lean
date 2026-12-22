@@ -12,7 +12,7 @@ import CascadeMemory.Inquiry.Issues.MentionSome
   `assembleThen = push2 f g (Δ Γ₁ ; K ; Δ Γ₂)` and
   `thenAssemble (image K) = push2 f f (Δ Γ₁) ; push2 f g K ; push2 g g (Δ Γ₂)`.
 * **B2** `exact3_iff_order`: release order exactness is three-factor transport exactness.
-  `BinCounter.bin_not_exact3`: both binary exactnesses hold, three-factor fails.
+  `Examples.BinaryCounter.bin_not_exact3`: both binary exactnesses hold, three-factor fails.
   `EmptyCounter.exact3_not_binX`: three-factor holds, binary at `X'` fails.  So the two are
   incomparable.  `exact3_of_binX_chainY`: the *chained* pair implies it;
   `exact3_iff_binX_of_univ`: with `Γ₂ = univ` it is the binary exactness at `X'`.

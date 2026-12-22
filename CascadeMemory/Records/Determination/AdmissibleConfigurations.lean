@@ -3,8 +3,8 @@ import CascadeMemory.Records.Determination.InclusionExclusion
 /-!
 # B069: records determine `P(Q)` on admissible configurations — the converse
 
-`Research/B069/Records.lean` proves sufficiency (`recordsDetermineOn_of_decomp`): if `1_Q`
-agrees on the admissible set `G` with a sum `∑ j, f j` where each `f j` depends only on the
+`Records/Determination/InclusionExclusion.lean` proves sufficiency (`recordsDetermineOn_of_decomp`):
+if `1_Q` agrees on the admissible set `G` with a sum `∑ j, f j` where each `f j` depends only on the
 coordinates in `R j`, then the records on the `R j` determine `P(Q)` over nonnegative laws
 vanishing off `G`.
 

@@ -140,7 +140,8 @@ theorem run_quot_of_run {K : Type} (S : Dynamics.Runs.LTS X L) (κ : X → K) {x
 
 /-- **Under key simulation, key runs lift to every present with that key.**  So the key system answers
 every question about continuation words and ending keys exactly (`traces_quot`); without key
-simulation it can promise continuations that no present has (`Three.quot_overpromises`). -/
+simulation it can promise continuations that no present has
+(`Examples.ThreeStates.quot_overpromises`). -/
 theorem lift_of_keySim {K : Type} (S : Dynamics.Runs.LTS X L) (κ : X → K) (h : KeySim S κ) {x : X} {w : List L}
     {k : K} (hr : Dynamics.Runs.Run (quot S κ) (κ x) w k) : ∃ z, Dynamics.Runs.Run S x w z ∧ κ z = k := by
   induction w generalizing x with
