@@ -57,7 +57,8 @@ ENV
   fi
 
   log "edition $n: service"
-  sed -e 's#/srv/cascade-research$#'"$P"'#' -e "s#research.env#research-edition-$n.env#" \
+  # Its own root is the only place it writes: not production's, and not the commissions' store.
+  sed -e "s#^ReadWritePaths=.*#ReadWritePaths=$P#" -e "s#research.env#research-edition-$n.env#" \
       -e "s#RuntimeDirectory=cascade-research#RuntimeDirectory=$U#" \
       -e "s#Description=.*#Description=Cascade research memory, working edition $n (Unix socket only)#" \
       "$DEPLOY_DIR/files/cascade-research.service" > "/etc/systemd/system/$U.service"
