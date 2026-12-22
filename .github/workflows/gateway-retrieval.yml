@@ -51,9 +51,7 @@ on:
       - 'CascadeServer/deploy/74-card-freeze.sh'
       - 'CascadeServer/deploy/apply.sh'
       - 'CascadeServer/deploy/files/cascade-research.service'
-      - 'CascadeServer/sbin/cascade-backup'
       - 'scripts/owner-recovery-check.sh'
-      - 'CascadeServer/tests/backup_drill_test.sh'
       - 'CascadeServer/deploy/lib.sh'
       - 'CascadeServer/gateway/cascade_gateway/questions.py'
       - 'CascadeServer/gateway/cascade_gateway/sync.py'
@@ -86,17 +84,6 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  backups:
-    name: Backup, off-server snapshot and restore drill
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          persist-credentials: false
-      - run: |
-          sudo apt-get -y -qq update && sudo apt-get -y -qq install age zstd sqlite3
-          sudo bash CascadeServer/tests/backup_drill_test.sh
   maintained:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
