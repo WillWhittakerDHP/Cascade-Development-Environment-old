@@ -92,7 +92,7 @@ class CandidateTest(unittest.TestCase):
 
     def fake_compile(self, args, **kwargs):
         out = pathlib.Path(args[args.index("-o") + 1])
-        src = pathlib.Path(args[-1])
+        src = pathlib.Path(kwargs["cwd"]) / args[-1]
         if "bad" in src.read_text():
             return subprocess.CompletedProcess(args, 1, "", "error")
         out.write_bytes(src.read_bytes())
@@ -112,7 +112,7 @@ class CandidateTest(unittest.TestCase):
     def build(self):
         with patch.object(tree.subprocess, "run", side_effect=self.fake_compile) as compiled:
             code, said = self.run_tool("build", "-j", "1")
-        return code, said[-1], sorted(pathlib.Path(c.args[0][-1]).relative_to(self.cand / "project").as_posix()
+        return code, said[-1], sorted((c.kwargs["cwd"] / c.args[0][-1]).relative_to(self.cand / "project").as_posix()
                                       for c in compiled.call_args_list)
 
     def use(self, expect=None, data=None):
