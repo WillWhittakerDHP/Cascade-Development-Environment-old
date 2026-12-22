@@ -441,8 +441,10 @@ def pinned(cfg):
         work = LCORPUS / "build-pinned"
         if not work.is_dir():
             (work / "tree").mkdir(parents=True)
-            if (LCORPUS / "build/tree").is_dir():
-                subprocess.run(["cp", "-a", "--reflink=auto", str(LCORPUS / "build/tree/."), str(work / "tree")], check=True)
+            with open(LOCK, "w") as fh:                                     # not while a refresh is writing it
+                fcntl.flock(fh, fcntl.LOCK_EX)
+                if (LCORPUS / "build/tree").is_dir():
+                    subprocess.run(["cp", "-a", "--reflink=auto", str(LCORPUS / "build/tree/."), str(work / "tree")], check=True)
         out = work / "edition"
         shutil.rmtree(out, ignore_errors=True)
         try:
@@ -479,9 +481,18 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--force", action="store_true", help="try again inputs whose last run failed")
     ap.add_argument("--status", action="store_true")
+    ap.add_argument("--pinned", action="store_true", help="only the editions of revisions Phase C commissions work on")
     a = ap.parse_args()
     if a.status:
         print(json.dumps(status(), indent=1))
+        return 0
+    if a.pinned:                                    # its own unit and lock: looking at main never waits for one
+        with open(f"{LOCK}.pinned", "w") as fh:
+            try:
+                fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except OSError:
+                return 0
+            pinned(read(SRC / "CascadeServer/config/corpus.json"))
         return 0
     with open(LOCK, "w") as fh:
         try:
@@ -491,14 +502,15 @@ def main():
             return 0
         try:
             res = refresh(a.force)
-            if res["state"] == "ok":
-                pinned(read(SRC / "CascadeServer/config/corpus.json"))
         except (RuntimeError, subprocess.CalledProcessError, OSError, KeyError, TypeError) as e:
             detail = (getattr(e, "stderr", None) or str(e))[-600:]
             write(CORPUS / "refresh.json", {"state": "failed", "ended_at": now(), "stage": "setup",
                                             "error": f"{type(e).__name__}: {detail}", "failed_at": 0})
             log("failed:", detail)
             return 1
+    if res["state"] == "ok" and (read(PINS) or read(CORPUS / "pinned.json")):
+        subprocess.run([sys.executable, "-IB", __file__, "--pinned"] if ENV.get("CASCADE_CORPUS_TEST_LOCAL") else
+                       ["systemctl", "start", "--no-block", "cascade-corpus-pinned.service"], check=True)
     return 0 if res["state"] in ("ok", "deferred") else 1
 
 

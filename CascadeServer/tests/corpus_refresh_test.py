@@ -168,6 +168,11 @@ check(code == 0 and "could not be made" in st["why"] and ED.served() == (None, N
 ED.PIN.set(None)
 st = ED.stamp(BID)
 check(ED.key() == main and st["current"], "production is served and current throughout", st)
+import fcntl  # noqa: E402
+with open(str(ENV["CASCADE_CORPUS_LOCK"]) + ".pinned", "w") as held:             # a long build of a trial's edition is going on
+    fcntl.flock(held, fcntl.LOCK_EX)
+    moved = commit({TOOLS + "population.py": "# while a trial's is made"}); code, out = run()
+    check(code == 0 and ED.served()[1]["revision"] == moved, "the corpus head is refreshed while a trial's edition is being made", out)
 commit({TOOLS + "population.py": "# again"}); run(); commit({TOOLS + "population.py": "# and again"}); run()
 ED.PIN.set(trial)
 check(ED.stamp(BID)["current"], "later production editions do not prune it", ED.stamp(BID))

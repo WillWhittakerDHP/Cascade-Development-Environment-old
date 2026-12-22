@@ -11,7 +11,7 @@
 install -m 755 "$SERVER_DIR/sbin/cascade-corpus-refresh" /usr/local/sbin/cascade-corpus-refresh
 install -d -m 755 -o root -g root "$CASCADE_ROOT/shared/corpus"
 install -d -m 755 -o cascade-lean -g cascade-lean "$CASCADE_ROOT/shared/loogle" "$CASCADE_ROOT/shared/loogle/corpus"
-install -m 644 "$DEPLOY_DIR/files/cascade-corpus-refresh.service" "$DEPLOY_DIR/files/cascade-corpus-refresh.timer" \
+install -m 644 "$DEPLOY_DIR/files/cascade-corpus-pinned.service" "$DEPLOY_DIR/files/cascade-corpus-refresh.service" "$DEPLOY_DIR/files/cascade-corpus-refresh.timer" \
   /etc/systemd/system/
 systemctl daemon-reload
 systemctl enable --now cascade-corpus-refresh.timer >/dev/null
