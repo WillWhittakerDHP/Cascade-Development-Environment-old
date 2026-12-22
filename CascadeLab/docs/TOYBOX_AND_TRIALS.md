@@ -128,10 +128,10 @@ the reference with every affected verdict going stale), then branch the alternat
 
 ## Where things go
 
-- General mathematical claims, algorithms, lower bounds, correctness results: CascadeResearch cards and buildable
-  theory. A trial cites them (`grounds`, `limits`); it never replaces them.
-- Engineering evidence (runs, witnesses, regressions, costs): the trial directory and Git. No research card is
-  needed per implementation or benchmark; `trial show` and `trial find` are the search.
+- General mathematical claims, algorithms, lower bounds, correctness results: the research corpus
+  (`CascadeMemory/`). A trial cites them (`grounds`, `limits`); it never replaces them.
+- Engineering evidence (runs, witnesses, regressions, costs): the trial directory and Git. Nothing goes into the
+  corpus per implementation or benchmark; `trial show` and `trial find` are the search.
 - A mathematical discrepancy found by a trial returns as its witness (`trial witness`): the minimal input, both
   outcomes and the disputed promise, ready to record or hand to a Critic.
 

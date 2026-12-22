@@ -58,7 +58,7 @@ C.REPO_SNAPSHOT = REPO
 check(CO.for_name(member) is not None, "the index is read again when the checkout has it")
 instr = A.mcp.instructions
 check("call existing" in instr and "read-only" in instr, "the server instructions name the route")
-check('CascadeMemory/consolidation/consolidate.py (["plan", TARGET]' in instr, "and the call to make after a change")
+check("migrate merges, renames and moves" in instr and "a call plans" in instr, "and the call that changes existing mathematics")
 tools = {t.name: t.description for t in A.mcp._tool_manager.list_tools()}
 check("existing.py" in tools["python_script"] and 'consolidate.py with args ["plan", TARGET]' in tools["python_script"]
       and "consolidation" in tools["search_theorems"]

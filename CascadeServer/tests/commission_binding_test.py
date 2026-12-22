@@ -303,7 +303,7 @@ check(r[0] != "ok" and "not a report from the lead" in str(r), "stopped Phase A:
 r = run(A.return_file("B9-A01", "banker-1", "b9a01-banker-ret", "# Banker report"))
 check(r[0] == "ok", "stopped: a specialist's return is still filed", r)
 r = run(A.commission_status("B9-A01"))
-check(r[0] == "ok" and "handoff" not in r[1] and "cards" in r[1], "Phase A status through the gateway: no handoff, the cards note", r)
+check(r[0] == "ok" and "handoff" not in r[1] and "landscape" in r[1].get("corpus", ""), "Phase A status through the gateway: no handoff, where the mathematics is", r)
 
 check(svc("/commission/state", {"commission": "B9-A01", "state": "closed", "reason": "done"})["ok"],
       "service: closing needs no Owner flag (Owner, 19 Dec 2026)")

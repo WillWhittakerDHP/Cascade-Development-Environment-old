@@ -14,11 +14,11 @@ When explaining the outcome to Will, name the existing or changed mathematics th
 
 Start with [README.md](README.md), the advice for the phase, and the particular commission supplied in the launch prompt. Follow the sources and tools that help the investigation. Phase advice supports independent mathematical judgment; the commission contains the questions.
 
-Choose research methods on their merits and explore freely while conclusions remain provisional. [Conclusions and resolution](GUIDANCE/README.md#conclusions-and-resolution) requires independent case-bank draws and substantive independent review at the stated scope. Access, protected evidence and editing authority follow the applicable server and specialist instructions.
+Choose research methods on their merits and explore freely while conclusions remain provisional. A purely mathematical question is settled mathematically. Evidence for a particular premise comes from the situation. Model adequacy across a class requires independent draws and substantive independent review ([conclusions and resolution](GUIDANCE/README.md#conclusions-and-resolution)). Access, protected evidence and editing authority follow the applicable server and specialist instructions.
 
 Read the registered brief with `commission_status`. Ordinary mathematics, including Lean and corpus edits, runs on the [research server](GUIDANCE/ENVIRONMENT.md). For continuations recover the existing work from its server locations and source pins. Fresh sessions can load newer agent definitions; check which tools the lead and dispatched specialists actually see.
 
-Start with `research_on` for the concepts involved. Follow `maintained` to the relevant passages and read the card for what stays with it. Use [where the work lives](GUIDANCE/README.md#where-a-phase-a-b-or-c-commissions-work-lives) to choose the editable home and check the edition or revision. The `research_*` tools require `memory`; `research_schema` describes card writes.
+Lean is the sole maintained source of Cascade's mathematics. Start with `landscape`, open a part of it with `development`, and find what exists with `search_theorems` (`match="words"` for ordinary words; the default matches names only; also by statement or shape) and `existing`; nobody edits or cites a generated view. Mathematics you establish or state precisely goes into the corpus through the commission's revision; your return may keep thinking you want kept; "not yet recordable" is a successful result. [Where the work lives](GUIDANCE/README.md#where-a-phase-a-b-or-c-commissions-work-lives) has the full table.
 
 ## Repository visibility
 

@@ -136,7 +136,7 @@ Will refined the evidential rule on 17 December 2026 (DESIGN §9; `GUIDANCE/READ
 
 ## Documents
 
-Drafts under `staged/`, to reconcile with current live files, permissions and deployed tool parameters in CE-39: the agents, `.claude/specialists/*`, `GUIDANCE/*`, the phase skills, `CLAUDE.md`, `AGENTS.md`, `README.md`, and the destination note in `CascadeMemory/README.md`.
+The drafts once under `staged/` were reconciled with the live files, permissions and deployed tools in CE-39’s switch PR, which deletes them (last present at `7d48bf5d`).
 
 Still to revise when the mechanisms land:
 - `CascadeServer/research/FORMAT.md` (delete);

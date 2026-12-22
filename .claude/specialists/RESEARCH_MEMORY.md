@@ -1,83 +1,79 @@
-# Contributing to CascadeResearch
+# Contributing to the maintained corpus
 
-A card holds a current account of the mathematics it still carries. A good contribution may consist of a sharper hypothesis, a counterexample in the right paragraph, a connection, a question worth asking or the removal of a mistaken distinction. Leave the reader able to tell what stands and why.
+The corpus is Cascade’s maintained research Lean: one coherent build against the adopted foundation, one home per declaration. A good contribution may consist of a sharper hypothesis, a limit with its witness, a theorem connecting two developments, a precisely stated open question or the removal of a needless distinction. Leave the reader able to tell what is established, what it assumes and what it rests on. The Lean says that. Nothing else has to.
 
-These practices guide whoever actually contributes to the deck. They do not prescribe an investigator’s research sequence. Whoever undertakes a change also handles the associated checks and recording. A mathematical question alone carries no authority to change the account.
-
-Where a [maintained subject](SUBJECTS.md) carries a claim, read its passage and the card’s residue. Use the commission’s revision for a contribution to its covered mathematics. Otherwise use the card. Follow [where the work lives](../../GUIDANCE/README.md#where-a-phase-a-b-or-c-commissions-work-lives) when the source or edition is unclear.
+These practices guide whoever actually contributes. They do not prescribe an investigator’s research sequence. [Working in a corpus revision](SUBJECTS.md) says where a revision lives and how settlement works.
 
 ## Who may change what?
 
-Everyone may point out a mistake, propose a change or recommend a deletion. Give the card and section, the evidence and the consequence. The permission to **make** the change comes from the role and assignment. A request can narrow a role’s authority. It cannot expand it. Tool availability alone grants nothing.
+Everyone may point out a mistake, propose a change or recommend a deletion. Give the declaration, the evidence and the consequence. The permission to **make** the change comes from the role and assignment. A request can narrow a role’s authority. It cannot expand it. Tool availability alone grants nothing.
+
+An ordinary contribution needs no specialist. The contributor, lead or specialist, writes the declarations directly into the commission’s revision of the affected modules, under their own participant id. It is provisional until the lead settles it. Bringing a settled revision to `main` follows the existing merge authority.
 
 | Acting as | Permitted contribution |
 | --- | --- |
-| Investigator | Create, connect, revise, reorganize or delete within the investigation. Decide questions deliberately in keeping with the evidence. In C, hold the proposed replacement apart during review. |
-| Archivist | RECORD and PRESERVE may add, relate and improve accounts. Only DIGEST and the proposed C routine ENACT authorize the Archivist to retire, supersede, consolidate or delete. See [authority by request](../agents/cascade-archivist.md#authority). |
-| Critic | Record and relate an independent result, objection or counterexample. File an appropriate review of the exact revision examined. Leave the subject of criticism intact. |
-| Formalizer | Record and relate a result worth using independently, with the checked statement and precise Lean evidence. Propose corrections to an existing account. |
-| Architect | When asked, record and relate a question, an opportunity or a note identifying a structural obstacle. Give the mathematical grounds for any proposed reorganization to the Archivist by a permitted exchange or in the return. |
-| Lexicographer | When asked, record a question about witnessed readings or a `lexicon` note about a relied-on sense or a canonical name chosen, with its links. A vocabulary migration changes Lean and its current references and no card. List a card whose current text relies on a retired name for its permitted writer. |
-| Banker or Librarian | Work in the case bank or CascadeLibrary respectively. Send research discoveries in the return. A library extraction card belongs to CascadeLibrary. |
-| Jury preparer, juror, witness or reader of a provisional replacement | Examine and return evidence. Leave the candidate and current deck untouched in that capacity. A separate assignment is needed to implement a decision. |
+| Investigator | Write, revise, reorganize or delete declarations within the investigation. Decide questions deliberately in keeping with the evidence. |
+| Archivist | When asked, find the home for mathematics, recognize what is already there, add a useful partial formulation, or return a precise obstruction. DIGEST consolidates existing mathematics. In C, ENACT applies exactly the settled portions of a consequential replacement. See [authority by request](../agents/cascade-archivist.md#authority). |
+| Critic | Contribute an independent result, limit or counterexample. Record a review with `review_declaration`, at the digests examined. Leave the declarations under review as they stand. |
+| Formalizer | Develop declarations at their home in the revision. Keep scratch work in a workspace of your own. |
+| Architect | When asked, contribute a theorem connecting developments, or a structural result that shows an obstacle. |
+| Lexicographer | Write glosses when asked. Under CONSOLIDATE, carry out an equivalence: one construction, one name, every consumer migrated, the duplicates deleted. |
+| Banker or Librarian | Work in the case bank or the Library. A Library bridge is Lean in the Library’s build. |
+| Juror, witness or reader of a candidate replacement | Examine and return evidence. Leave the candidate untouched in that capacity. |
 
-The Teacher and Migration assistant retain their separate remits. A release task may authorize specific maintenance under its runbook. No general card authority follows from it.
-
-In a revision of a maintained subject the same roles leave their contribution at the passage: an item, a corrected sentence, Lean with its home. All of it is provisional. Among specialists only the Archivist reorganizes named passages, under DIGEST, and only the Archivist enacts what the lead settled. A reviewer, juror or reader of a clean copy leaves the passage as found and records only the review. See [settled scope](SUBJECTS.md#settled-scope).
-
-A lead can give the Archivist responsibility for recording the commission’s discoveries. In that case, supply the result once in your return with the sources needed to preserve it. A review or sealed examination still uses its own evidence channel.
+The Teacher and Migration assistant retain their separate remits. A release task may authorize specific maintenance under its runbook. No general corpus authority follows from it.
 
 ## Give the mathematics a home
 
-**Look for the existing account.** Use the current card, its section and underlying evidence. Where available, `research_on`, `research_search`, `research_get` and `research_grounds` help. Follow a retired address to its current destinations. When a card shows `maintained`, read the passages it names. When a passage depends on a particular version, check it there. Read the schema with `research_schema` when needed. If the service and these instructions disagree, respect the service constraints, retain the narrower assignment and report the discrepancy.
+**What is already there.** A nearby construction may be a copy, an equivalent under a translation, a specialization, a generalization or genuinely distinct. `search_theorems` (by name, statement, docstring or shape), `inspect_definition`, `inspect_experimental`, `compare_unfolded`, `trace_dependencies` and `find_related_mathlib_results` are there when you want them. A generated view or reading can point to declarations. It is never the thing cited.
 
-**Write what a reader can use.** State the claim or question, domain, hypotheses, warrant, limits and the example or objection that makes a distinction matter. Use mathematical titles. Refer to a card as `<key> — <title>` and name the section when relevant. Keep the proof source, version, case or return locator. The commission’s chronology and personal endorsements belong outside the mathematics. Supply required attribution to the tools.
+**The home is a module.** Each declaration has one home, in a module tree organized by mathematics. A result goes where its construction lives, a limit beside the result whose scope it establishes, a connecting theorem with the treatment of that relationship. Mathematics two developments need is stated once and imported. A module path is a mathematical name, never a commission, recovery or version label. Once the corpus is organized, the corpus check on `main` refuses a registered commission ID in any module path or namespace, so a revision is renamed before or at integration. Inside your own workspace you can name files however helps.
 
-**Check what survived.** Send title separately. Put every paragraph, heading, example and open question in `claim`. Context, reason and relation notes cannot carry the body. Check the returned `stored` sections, length and citation count against the intended result, including each written batch item. If absent or doubtful, read the card back with `research_get`. A preview alone proves nothing was saved. Verify any section you refer to by name.
+**The Lean forms.**
 
-**Repair an incorrect source.** Check each full Lean name against the file at its cited commit. A corrected paragraph can leave the old citation active. An authorized reviser can use `research_revise` with `expected_revision` and `lean_correct` when the live tool supports them. Give old and new locators as specified by `research_schema`. Confirm the erroneous entry disappeared and the correct evidence remains. This is a substantive revision. If the tool lacks correction support, report the unresolved entry precisely. Adding another citation alone does not correct it. A colleague without revision authority returns the proposed correction.
-
-**Choose the smallest adequate change.**
-
-| What you find | Appropriate treatment when authorized |
+| Object | Lean form |
 | --- | --- |
-| The current account already covers it | Use or cite the result. Report an otherwise invisible application using [the return contract](RETURN_CONTRACT.md#use-of-an-unchanged-result). |
-| An independent result, rival, objection or question | Create it with `research_record` and state its relationship to the relevant accounts. |
-| A correction, narrowing or clearer formulation of the same claim | Revise the current card with `research_revise` and a reason. Preserve the argument or witness. Use `substantive=false` only for genuinely verbal changes. |
-| A different claim has taken the old claim’s place | State the new claim separately. Use `supersedes` with the reason for replacement where authorized. A live rival can remain beside it. |
-| The mathematics survives in a new account | Map the old parts into the new sections with `carries`. Preserve access to every surviving part. |
-| An assertion contributes nothing worth keeping independently | An authorized writer can delete it with a reason. Keep any instructive failure where it does mathematical work. |
+| Definition or construction | `def`, `structure`, `inductive`, `class`, `instance` |
+| Established result | `theorem` with no `sorry` |
+| Conditional result | `theorem` with the unsettled statement as an explicit hypothesis. Established, and usable wherever the hypothesis is supplied. |
+| Open statement: a conjecture, question, existence question, unresolved specification or obligation a development needs | A named constant of type `Cascade.Wanted`, assumed by name and resolved by an ordinary theorem |
+| Limit | A theorem whose conclusion denies a weakened statement or separates two properties |
+| Witness | The construction a limit uses. An existing construction serves where it can. |
+| Model | A construction representing a kind of situation, with modelling premises as hypotheses of what is proved about it. Mathematics only: it names no case and holds no evidence. Applications live in the case bank, which cites declarations by name and digest. |
+| Interpretation | A short gloss on a primitive symbol or modelling convention (below) |
 
-A contributor who cannot make the indicated change returns the proposal. Do not create a competing card solely to get around that limit.
+`Wanted` is the only maintained form of open mathematics. `proof_wanted`, `sorry` and other scaffolding are free in workspaces during development, and nothing maintains or tracks them. The corpus holds neither `sorry` nor an axiom beyond the standard three, and its check refuses them.
 
-## Warrant and revision
+**Not yet recordable is a result.** Some findings cannot yet be stated as mathematics. Say so in the return, with the obstruction. A useful partial formulation can go in as declarations while the rest stays in the return. Never force prose into the corpus to have something to place. Informal arguments, motivation, analogies, history and failed approaches stay in returns and workspaces ([where the work lives](../../GUIDANCE/README.md#where-a-phase-a-b-or-c-commissions-work-lives)).
 
-For graded records, use `formal` only where named Lean declarations establish the claim as stated under the given hypotheses. If the claim needs an interpretive bridge, give the argument and grade that claim `argued`. A proposed answer can be `conjectured`. An observation without an argument can be `remarked`. Distinguish the warrant of each part of a composed account.
+**Glosses.** A docstring says only what the Lean cannot: the reference of a primitive symbol that faces the world, a modelling convention stated once at the primitive it governs, or a one-line reading where a primitive’s name misleads. It never carries an argument, a history, a justification of a definition or a claim beyond the statement. A new theorem gets no authored reading: its meaning is its statement, and its reading is generated. Leave the docstrings that existing theorems carry unless one is wrong. Proof comments that help someone follow a difficult proof are ordinary Lean craft.
 
-Give the actual build and exact declaration. For experimental work give the pinned source, path, foundation and applicable compiler receipt. Confirm a later version preserves meaning before adding `checked_against`. A revision can lower a grade. Stronger warrant belongs in a new supported record. Never claim that an unchecked proof transfers.
+## Warrant
 
-A review identifies one revision. Wording changes can change that identity even when dependents stay unexposed. Changed grounds can withdraw a conclusion. Use `research_get` to inspect the resulting state. Reaffirm with `research_revise` and a reason only after actually checking the claim against its present grounds. Leave outstanding exposure visible when that work remains.
+Warrant is computed from the compiled environment. A declaration is **established** when its proof has no `sorry` and uses only the standard axioms. A `Wanted` is settled only by an exact proof of its statement, or refuted by a proof of its negation. A proof under extra hypotheses is a conditional result and leaves the `Wanted` open. A proved equivalence between two open statements answers neither. A structural partial match is a lead. There are no grades to choose.
 
-## Relations have consequences
+A checked proof establishes its formal statement under its hypotheses. A mathematical question is settled mathematically. Evidence for a particular premise comes from the situation. Model adequacy across a class requires independent draws and substantive independent review ([conclusions and resolution](../../GUIDANCE/README.md#conclusions-and-resolution)). A case used to build a witness or an application is never independent evidence for it.
 
-A contributor may relate their newly recorded work to what it uses or challenges. Give the direction correctly. If the counterexample defeats a claim, the counterexample `refutes` the claim. If its proof needs a lemma, the new result `depends_on` the lemma. Give `part` when only one section is needed. A similarity suggests a comparison. A claim of `same_claim_as` needs a reason covering scope.
+Never claim that an unchecked proof transfers. For experimental work give the pinned source, path, foundation and compiler receipt.
 
-Changing an existing card’s grounds, removing or retyping a relation, superseding a card, or completing a carry-over can change what stands. Treat each according to its effect, including relations supplied inside a new record or batch. Permission to contribute a result never authorizes indirect retirement or rewriting of its sources.
+<a name="relations-have-consequences"></a>
 
-For carry-over, the **new** account names the old card, old `part`, new `into` section and `preserves` status. For `reformulated`, state the translation and its limits. Formal `as_stated` needs a checked Lean bridge deriving the old claim from the replacement without relying on the old declaration. Use `complete=true` only on the carry-over that finishes accounting for the old card. Verify that earlier addresses reach the intended sections.
+## Consequences of changing a definition
 
-For deletion use `research_maintain` with `reason` and `delete` explaining why. A false, redundant, unproductive or unwarranted account can go without a successor. Git retains the text. Inspect exposed dependents, reopened questions, removed relations and any retired accounts restored to currency. Keep the useful counterexample. Omit commemorative cards. A card that shows `maintained` waits for the accounting under [DIGEST](../agents/cascade-archivist.md#digest). Its disposition never authorizes removal.
+Connections between declarations are their actual dependencies, read from the compiled environment. A connection worth asserting is a theorem with distinct content: an equivalence, a useful specialization, a limit. Don't create a declaration merely to record a relationship to existing mathematics. A connection to a source, a case, a review or a Laboratory result is recorded in that store, citing the declaration by name and digest. A consequence obtainable mechanically, by instantiation or a discharged hypothesis, is generated by the views, not maintained.
 
-## When two people reach the same card
+Changing a statement, a definition or a gloss reaches further than the line edited. The revision computes that reach, shows the uses it breaks and checks the result. Reviews of declarations whose digests moved are shown as outrun, kept and never carried forward. A `Wanted` may become settled or unsettled, and a limit may stop defeating what it defeated. Permission to contribute a result never authorizes indirect rewriting of what it uses.
 
-Let one participant apply a particular change. Anyone else can examine the same mathematics. If another person is already reorganizing the account, use [direct contact](COLLABORATION.md#direct-contact) where available or put the evidence in your existing return. Avoid a second implementation.
+An equivalence is consolidation owed, never a bridge to keep. Whoever proves it may carry it out, or give it to the Lexicographer, who executes it directly under CONSOLIDATE.
 
-Read the current target and relevant grounds before changing them. If another contribution has arrived, compare it with the intended change. If it already suffices, finish. If it changes the decision, return the difference and its consequence. Do not overwrite the other reading or repeatedly undo each other’s work. A newly discovered objection deserves attention even when no edit is made.
+A declaration that contributes nothing can be deleted by an authorized writer: a duplicate, a superseded statement, a distinction nothing separates and nothing uses. Git retains the text. Keep a limit or witness that does mathematical work. Leave a use that loses its ground visibly broken, and say where the missing step lies.
 
-Use the safeguards the operation provides. A batch preview can supply an expected head. Individual writes do not collectively guarantee an atomic replacement. Verify the result and tell the lead exactly what changed if interrupted. In A and B, leave downstream repair open when it falls outside the inquiry. In C, the Archivist traces recorded uses and the Architect checks affected constructions. They identify which claims survive and which still need a bridge. C decides the mathematical response. The person applying the change verifies the resulting uses and leaves an unsupported part visibly blocked. A flagged dependency, a suggested link or an unfinished repair creates no automatic assignment.
+## When two people reach the same declaration
 
-## While a replacement is under review
+Let one participant apply a particular change. Anyone else can examine the same mathematics. Read what now stands in the revision before changing it. If another contribution already suffices, finish. If it changes the decision, return the difference and its consequence. Never trade rewrites. A disagreement stays visible as a review, or as a limit or counterexample beside the declaration.
 
-The Archivist prepares the card comparison and the Architect prepares the structural comparison from one candidate. Put both in [jury materials](COLLABORATION.md#preparing-the-materials), outside the current theory. A proposed deletion, a juror’s preference and a peer message cannot retire a card. A PRESERVE pass keeps independently valuable discoveries and openings without implementing the proposal. For a subject revision the comparison is generated and the provisional passages wait in the revision. See [when the replacement is a subject revision](COLLABORATION.md#when-the-replacement-is-a-subject-revision).
+Concurrent revisions of the same modules are reconciled when they are integrated, and a conflict that needs judgment goes back to the leads concerned. In A and B, leave downstream repair open when it falls outside the inquiry. A flagged dependency or an unfinished repair creates no automatic assignment.
 
-Only after C identifies what should stand may the Archivist apply that decision under ENACT. The Archivist retrieves the reviewed version, checks the current records and reports any divergence that needs fresh mathematical judgment. C need not reconstruct the list of cards or revisions.
+## A consequential replacement in C
+
+The candidate is a revision of the affected modules, and its comparison with the base is generated. Where a jury is wanted, it works as [collaboration](COLLABORATION.md#jury-service-in-c) describes. A proposed deletion, a juror’s preference and a peer message remove nothing. Once C settles what is to stand, the Archivist applies exactly the settled portions under ENACT, refuses any declaration changed since settlement and returns the conflict for fresh judgment.

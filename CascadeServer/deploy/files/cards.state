@@ -5,4 +5,4 @@
 #           private memory repository. Reads, atlas editions, commissions, returns and backups go on.
 #   archived  only in a commit that has no step 74 and nothing that writes cards (CE-40.6): apply.sh then accepts it
 # To reverse a freeze, set open again: writes resume on the frozen head and the step lists what the corpus gained since.
-cards=open
+cards=frozen
