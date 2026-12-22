@@ -90,13 +90,13 @@ The survival criterion uses no more of an exclusion than that it is kept when pr
 def IsGround (U : Set (Set α)) (S : Set α) : Prop := S ∈ U ∧ ∀ T, T ⊂ S → T ∉ U
 ```
 
-<sub>`Corpus.Withdrawal.IsGround` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Core.lean:18`</sub>
+<sub>`Cascade.Withdrawal.IsGround` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Core.lean:18`</sub>
 
 ```lean
 def Grounds (U : Set (Set α)) (C : Set α) : Set (Set α) := {S | S ⊆ C ∧ IsGround U S}
 ```
 
-<sub>`Corpus.Withdrawal.Grounds` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Core.lean:21`</sub>
+<sub>`Cascade.Withdrawal.Grounds` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Core.lean:21`</sub>
 
 Two conditions on U are named because the results turn on them. A stock C is minimal-ground complete for U when every member of U inside C contains a ground. U is compact when every member contains a finite member. Neither is assumed anywhere unless stated.
 
@@ -104,13 +104,13 @@ Two conditions on U are named because the results turn on them. A stock C is min
 def MinComplete (U : Set (Set α)) (C : Set α) : Prop := ∀ T ⊆ C, T ∈ U → ∃ S ⊆ T, IsGround U S
 ```
 
-<sub>`Corpus.Withdrawal.MinComplete` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Core.lean:24`</sub>
+<sub>`Cascade.Withdrawal.MinComplete` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Core.lean:24`</sub>
 
 ```lean
 def Compact (U : Set (Set α)) : Prop := ∀ T ∈ U, ∃ T₀ ⊆ T, T₀.Finite ∧ T₀ ∈ U
 ```
 
-<sub>`Corpus.Withdrawal.Compact` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Corpus/Withdrawal/Core.lean:27`</sub>
+<sub>`Cascade.Withdrawal.Compact` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Withdrawal/Core.lean:27`</sub>
 
 <a id="objects-excluding"></a>
 
@@ -122,14 +122,14 @@ The premise sets that exclude X form an upward-closed family, and its grounds in
 def Excluding : Set (Set P) := {S | Excludes base prem q X S}
 ```
 
-<sub>`Corpus.Withdrawal.Excluding` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Corpus/Withdrawal/Exclusion.lean:19`</sub>
+<sub>`Cascade.Withdrawal.Excluding` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Withdrawal/Exclusion.lean:19`</sub>
 
 ```lean
 theorem isUpperSet_excluding {M A P : Type} {base : Set M} {prem : P → M → Prop}
   {q : M → A} {X : Set A} : IsUpperSet (Excluding base prem q X)
 ```
 
-<sub>`Corpus.Withdrawal.isUpperSet_excluding` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Corpus/Withdrawal/Exclusion.lean:24`</sub>
+<sub>`Cascade.Withdrawal.isUpperSet_excluding` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Withdrawal/Exclusion.lean:24`</sub>
 
 ```lean
 theorem grounds_excluding_iff {M A P : Type} {base : Set M} {prem : P → M → Prop}
@@ -138,7 +138,7 @@ theorem grounds_excluding_iff {M A P : Type} {base : Set M} {prem : P → M → 
     IsSupport base prem q X C S
 ```
 
-<sub>`Corpus.Withdrawal.grounds_excluding_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Exclusion.lean:27`</sub>
+<sub>`Cascade.Withdrawal.grounds_excluding_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Exclusion.lean:27`</sub>
 
 <a id="what-survives"></a>
 
@@ -153,14 +153,14 @@ theorem grounds_sdiff {α : Type} (U : Set (Set α)) (C Y : Set α) :
   Grounds U (C \ Y) = {S | S ∈ Grounds U C ∧ Disjoint S Y}
 ```
 
-<sub>`Corpus.Withdrawal.grounds_sdiff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Core.lean:32`</sub>
+<sub>`Cascade.Withdrawal.grounds_sdiff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Core.lean:32`</sub>
 
 ```lean
 theorem grounds_sub {α : Type} (U : Set (Set α)) {C C' : Set α} (h : C' ⊆ C) :
   Grounds U C' = {S | S ∈ Grounds U C ∧ S ⊆ C'}
 ```
 
-<sub>`Corpus.Withdrawal.grounds_sub` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Core.lean:39`</sub>
+<sub>`Cascade.Withdrawal.grounds_sub` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Core.lean:39`</sub>
 
 The second uses upward closure only: a ground that avoids the withdrawal still suffices.
 
@@ -169,7 +169,7 @@ theorem survives_of_ground {α : Type} {U : Set (Set α)} (hU : IsUpperSet U)
   {C Y S : Set α} (hS : S ∈ Grounds U C) (hY : Disjoint S Y) : C \ Y ∈ U
 ```
 
-<sub>`Corpus.Withdrawal.survives_of_ground` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Core.lean:46`</sub>
+<sub>`Cascade.Withdrawal.survives_of_ground` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Core.lean:46`</sub>
 
 So which grounds remain needs no hypothesis, and that a remaining ground keeps membership needs no hypothesis on the stock, only upward closure. What is not free is the converse: if membership survives, must some ground have survived? That is the subject of the next section.
 
@@ -185,7 +185,7 @@ theorem mem_iff_ground_sub {α : Type} {U : Set (Set α)} (hU : IsUpperSet U) {C
   T ∈ U ↔ ∃ S ∈ Grounds U C, S ⊆ T
 ```
 
-<sub>`Corpus.Withdrawal.mem_iff_ground_sub` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Core.lean:53`</sub>
+<sub>`Cascade.Withdrawal.mem_iff_ground_sub` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Core.lean:53`</sub>
 
 Applied to T = C ∖ Y this is the criterion, in two forms: membership survives the withdrawal of Y exactly when some ground avoids Y, and is destroyed exactly when Y meets every ground.
 
@@ -195,7 +195,7 @@ theorem survives_iff {α : Type} {U : Set (Set α)} (hU : IsUpperSet U) {C : Set
   C \ Y ∈ U ↔ ∃ S ∈ Grounds U C, Disjoint S Y
 ```
 
-<sub>`Corpus.Withdrawal.survives_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Core.lean:63`</sub>
+<sub>`Cascade.Withdrawal.survives_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Core.lean:63`</sub>
 
 ```lean
 theorem dies_iff {α : Type} {U : Set (Set α)} (hU : IsUpperSet U) {C : Set α}
@@ -203,7 +203,7 @@ theorem dies_iff {α : Type} {U : Set (Set α)} (hU : IsUpperSet U) {C : Set α}
   C \ Y ∉ U ↔ ∀ S ∈ Grounds U C, (S ∩ Y).Nonempty
 ```
 
-<sub>`Corpus.Withdrawal.dies_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Core.lean:71`</sub>
+<sub>`Cascade.Withdrawal.dies_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Core.lean:71`</sub>
 
 For a single premise p the hitting form says that removing p alone destroys membership exactly when p lies in every ground.
 
@@ -213,7 +213,7 @@ theorem single_dies_iff {α : Type} {U : Set (Set α)} (hU : IsUpperSet U) {C : 
   C \ {p} ∉ U ↔ ∀ S ∈ Grounds U C, p ∈ S
 ```
 
-<sub>`Corpus.Withdrawal.single_dies_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Core.lean:90`</sub>
+<sub>`Cascade.Withdrawal.single_dies_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Core.lean:90`</sub>
 
 No hypothesis that C itself is a member is needed in `single_dies_iff`: if C is not a member then, by upward closure, neither is C ∖ {p} and C contains no ground, so both sides hold.
 
@@ -237,7 +237,7 @@ theorem minComplete_iff_survives {α : Type} {U : Set (Set α)} (hU : IsUpperSet
     ∀ (Y : Set α), C \ Y ∈ U → ∃ S ∈ Grounds U C, Disjoint S Y
 ```
 
-<sub>`Corpus.Withdrawal.minComplete_iff_survives` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Core.lean:77`</sub>
+<sub>`Cascade.Withdrawal.minComplete_iff_survives` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Core.lean:77`</sub>
 
 For an upward-closed U and a fixed stock C, the criterion holds for every withdrawal if and only if C is complete. The statement below carries only the forward half of the criterion (what survives contains a ground that the withdrawal avoids); the other half is free by `survives_of_ground`. The proof of the new direction withdraws a complement: given a member T ⊆ C, withdraw C ∖ T; what is left is T, and a ground of C that avoids C ∖ T lies inside T. So no weaker condition on the pair (U, C) gives the criterion for all withdrawals, and the remaining question is when completeness holds.
 
@@ -250,18 +250,18 @@ The statement quantifies over all withdrawals from one stock. It does not say th
 A finite member of any family contains a ground: descend through proper subsets that are still members; in a finite set the descent stops. Hence every finite stock is complete for every family.
 
 ```lean
-theorem exists_ground_of_finite {α : Type} (U : Set (Set α)) {T : Set α} (hfin : T.Finite)
-  (hT : T ∈ U) : ∃ S ⊆ T, IsGround U S
+theorem exists_ground_of_finite {α : Type} (U : Set (Set α)) {T : Set α}
+  (hfin : T.Finite) (hT : T ∈ U) : ∃ S ⊆ T, IsGround U S
 ```
 
-<sub>`Corpus.Withdrawal.exists_ground_of_finite` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Core.lean:117`</sub>
+<sub>`Cascade.Withdrawal.exists_ground_of_finite` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Core.lean:117`</sub>
 
 ```lean
 theorem minComplete_of_finite {α : Type} (U : Set (Set α)) {C : Set α} (hC : C.Finite) :
   MinComplete U C
 ```
 
-<sub>`Corpus.Withdrawal.minComplete_of_finite` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Core.lean:124`</sub>
+<sub>`Cascade.Withdrawal.minComplete_of_finite` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Core.lean:124`</sub>
 
 If U is compact, every member contains a finite member and so a ground; then every stock is complete, finite or not. Completeness also passes to smaller stocks, so the criterion can be applied again to what a withdrawal leaves.
 
@@ -270,14 +270,14 @@ theorem minComplete_of_compact {α : Type} {U : Set (Set α)}
   (hU : Compact U) (C : Set α) : MinComplete U C
 ```
 
-<sub>`Corpus.Withdrawal.minComplete_of_compact` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Core.lean:128`</sub>
+<sub>`Cascade.Withdrawal.minComplete_of_compact` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Core.lean:128`</sub>
 
 ```lean
 theorem MinComplete.mono {α : Type} {U : Set (Set α)} {C C' : Set α}
   (hc : MinComplete U C) (h : C' ⊆ C) : MinComplete U C'
 ```
 
-<sub>`Corpus.Withdrawal.MinComplete.mono` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Core.lean:97`</sub>
+<sub>`Cascade.Withdrawal.MinComplete.mono` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Core.lean:97`</sub>
 
 Compactness is sufficient and not necessary; the section on the infinite case gives a family that is complete and not compact.
 
@@ -287,14 +287,14 @@ A third source needs nothing finite. Often the sufficient sets are given by witn
 def Generated {α : Type*} (𝒜 : Set (Set α)) : Set (Set α) := {T | ∃ S ∈ 𝒜, S ⊆ T}
 ```
 
-<sub>`Corpus.Withdrawal.Generated` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Corpus/Withdrawal/Generated.lean:16`</sub>
+<sub>`Cascade.Withdrawal.Generated` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Withdrawal/Generated.lean:16`</sub>
 
 ```lean
 theorem isUpperSet_generated.{u_1} {α : Type u_1} (𝒜 : Set (Set α)) :
   IsUpperSet (Generated 𝒜)
 ```
 
-<sub>`Corpus.Withdrawal.isUpperSet_generated` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Generated.lean:21`</sub>
+<sub>`Cascade.Withdrawal.isUpperSet_generated` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Generated.lean:21`</sub>
 
 ```lean
 theorem isGround_generated_iff {α : Type} {𝒜 : Set (Set α)}
@@ -302,7 +302,7 @@ theorem isGround_generated_iff {α : Type} {𝒜 : Set (Set α)}
   IsGround (Generated 𝒜) S ↔ S ∈ 𝒜
 ```
 
-<sub>`Corpus.Withdrawal.isGround_generated_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Generated.lean:26`</sub>
+<sub>`Cascade.Withdrawal.isGround_generated_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Generated.lean:26`</sub>
 
 ```lean
 theorem minComplete_generated {α : Type} {𝒜 : Set (Set α)}
@@ -310,7 +310,7 @@ theorem minComplete_generated {α : Type} {𝒜 : Set (Set α)}
   MinComplete (Generated 𝒜) C
 ```
 
-<sub>`Corpus.Withdrawal.minComplete_generated` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Generated.lean:43`</sub>
+<sub>`Cascade.Withdrawal.minComplete_generated` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Generated.lean:43`</sub>
 
 ```lean
 theorem generated_survives_iff {α : Type} {𝒜 : Set (Set α)}
@@ -318,7 +318,7 @@ theorem generated_survives_iff {α : Type} {𝒜 : Set (Set α)}
   C \ Y ∈ Generated 𝒜 ↔ ∃ S ∈ 𝒜, S ⊆ C ∧ Disjoint S Y
 ```
 
-<sub>`Corpus.Withdrawal.generated_survives_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Generated.lean:48`</sub>
+<sub>`Cascade.Withdrawal.generated_survives_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Generated.lean:48`</sub>
 
 This is completeness itself, written as a presentation of the family, and not a further condition to look for. The grounds of any family are pairwise incomparable, and an upward-closed family is complete on the whole stock exactly when it is generated by them.
 
@@ -327,7 +327,7 @@ theorem isAntichain_grounds {α : Type} (U : Set (Set α)) :
   IsAntichain (fun x1 x2 => x1 ⊆ x2) {S | IsGround U S}
 ```
 
-<sub>`Corpus.Withdrawal.isAntichain_grounds` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Generated.lean:59`</sub>
+<sub>`Cascade.Withdrawal.isAntichain_grounds` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Generated.lean:59`</sub>
 
 ```lean
 theorem minComplete_univ_iff_generated {α : Type} {U : Set (Set α)} (hU : IsUpperSet U) :
@@ -335,7 +335,7 @@ theorem minComplete_univ_iff_generated {α : Type} {U : Set (Set α)} (hU : IsUp
     U = Generated {S | IsGround U S}
 ```
 
-<sub>`Corpus.Withdrawal.minComplete_univ_iff_generated` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Generated.lean:63`</sub>
+<sub>`Cascade.Withdrawal.minComplete_univ_iff_generated` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Generated.lean:63`</sub>
 
 What the presentation gives is a way to read completeness off how a family is handed over, and the needs do not have to be incomparable for that. A family generated by witnesses is complete on the whole stock exactly when every need contains a minimal need, and then it is complete on every stock. Pairwise incomparable needs are one case; finite needs are another, however many witnesses there are.
 
@@ -345,7 +345,7 @@ theorem isGround_generated_of_minimal {α : Type} {𝒜 : Set (Set α)} {S₀ : 
   IsGround (Generated 𝒜) S₀
 ```
 
-<sub>`Corpus.Withdrawal.isGround_generated_of_minimal` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Generated.lean:83`</sub>
+<sub>`Cascade.Withdrawal.isGround_generated_of_minimal` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Generated.lean:83`</sub>
 
 ```lean
 theorem minComplete_generated_of_minimal {α : Type} {𝒜 : Set (Set α)}
@@ -353,7 +353,7 @@ theorem minComplete_generated_of_minimal {α : Type} {𝒜 : Set (Set α)}
   MinComplete (Generated 𝒜) C
 ```
 
-<sub>`Corpus.Withdrawal.minComplete_generated_of_minimal` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Generated.lean:91`</sub>
+<sub>`Cascade.Withdrawal.minComplete_generated_of_minimal` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Generated.lean:91`</sub>
 
 ```lean
 theorem minComplete_generated_univ_iff {α : Type} (𝒜 : Set (Set α)) :
@@ -361,7 +361,7 @@ theorem minComplete_generated_univ_iff {α : Type} (𝒜 : Set (Set α)) :
     ∀ S ∈ 𝒜, ∃ S₀ ∈ 𝒜, S₀ ⊆ S ∧ ∀ T ∈ 𝒜, T ⊆ S₀ → T = S₀
 ```
 
-<sub>`Corpus.Withdrawal.minComplete_generated_univ_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Generated.lean:100`</sub>
+<sub>`Cascade.Withdrawal.minComplete_generated_univ_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Generated.lean:100`</sub>
 
 ```lean
 theorem minComplete_generated_of_finite {α : Type} {𝒜 : Set (Set α)}
@@ -369,7 +369,7 @@ theorem minComplete_generated_of_finite {α : Type} {𝒜 : Set (Set α)}
   MinComplete (Generated 𝒜) C
 ```
 
-<sub>`Corpus.Withdrawal.minComplete_generated_of_finite` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Generated.lean:111`</sub>
+<sub>`Cascade.Withdrawal.minComplete_generated_of_finite` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Generated.lean:111`</sub>
 
 `tails n` is handed over this way, by the one set [n, ∞).
 
@@ -378,7 +378,7 @@ theorem tails_eq_generated (n : ℕ) :
   tails n = Generated {Set.Ici n}
 ```
 
-<sub>`Corpus.Withdrawal.tails_eq_generated` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Generated.lean:120`</sub>
+<sub>`Cascade.Withdrawal.tails_eq_generated` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Generated.lean:120`</sub>
 
 So are the sets of pairs that carry a matching, in the subject *Lifts of a relation to selections, and matching*: they are generated by the graphs of the admitted matchings. That subject takes the completeness it needs from here, and its criterion for a necessary pair from the criterion above.
 
@@ -400,17 +400,17 @@ theorem exclusion_survives_iff {M A P : Type} {base : Set M} {prem : P → M →
     ∃ S, IsSupport base prem q X C S ∧ Disjoint S Y
 ```
 
-<sub>`Corpus.Withdrawal.exclusion_survives_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Exclusion.lean:32`</sub>
+<sub>`Cascade.Withdrawal.exclusion_survives_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Exclusion.lean:32`</sub>
 
 ```lean
-theorem exclusion_dies_iff {M A P : Type} {base : Set M} {prem : P → M → Prop} {q : M → A}
-  {X : Set A} {C : Set P}
+theorem exclusion_dies_iff {M A P : Type} {base : Set M} {prem : P → M → Prop}
+  {q : M → A} {X : Set A} {C : Set P}
   (hc : MinComplete (Excluding base prem q X) C) (Y : Set P) :
   ¬Excludes base prem q X (C \ Y) ↔
     ∀ (S : Set P), IsSupport base prem q X C S → (S ∩ Y).Nonempty
 ```
 
-<sub>`Corpus.Withdrawal.exclusion_dies_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Exclusion.lean:43`</sub>
+<sub>`Cascade.Withdrawal.exclusion_dies_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Exclusion.lean:43`</sub>
 
 The hypothesis is completeness of the catalogue for this exclusion: every excluding subset of C contains a support. It is exactly what the criterion needs.
 
@@ -423,7 +423,7 @@ theorem excluding_minComplete_iff {M A P : Type} {base : Set M} {prem : P → M 
         ∃ S, IsSupport base prem q X C S ∧ Disjoint S Y
 ```
 
-<sub>`Corpus.Withdrawal.excluding_minComplete_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Exclusion.lean:62`</sub>
+<sub>`Cascade.Withdrawal.excluding_minComplete_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Exclusion.lean:62`</sub>
 
 Two companions. With no hypothesis, the supports of what is left are the supports of the catalogue that avoid the withdrawal. On a complete catalogue, a subset still excludes exactly when a support of the catalogue lies inside it; read with T as the premises that were on record before others were added, this says that T alone excludes exactly when some support of the enlarged catalogue lies inside T.
 
@@ -434,7 +434,7 @@ theorem isSupport_sdiff_iff {M A P : Type} {base : Set M} {prem : P → M → Pr
     IsSupport base prem q X C S ∧ Disjoint S Y
 ```
 
-<sub>`Corpus.Withdrawal.isSupport_sdiff_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Exclusion.lean:54` · recovers `B005.WithdrawalSurvival.isSupport_withdraw_iff` @ `exp:d8c33d4a4223`</sub>
+<sub>`Cascade.Withdrawal.isSupport_sdiff_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Exclusion.lean:54` · recovers `B005.WithdrawalSurvival.isSupport_withdraw_iff` @ `exp:d8c33d4a4223`</sub>
 
 ```lean
 theorem excludes_sub_iff {M A P : Type} {base : Set M} {prem : P → M → Prop} {q : M → A}
@@ -445,7 +445,7 @@ theorem excludes_sub_iff {M A P : Type} {base : Set M} {prem : P → M → Prop}
     ∃ S, IsSupport base prem q X C S ∧ S ⊆ T
 ```
 
-<sub>`Corpus.Withdrawal.excludes_sub_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Exclusion.lean:48`</sub>
+<sub>`Cascade.Withdrawal.excludes_sub_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Exclusion.lean:48`</sub>
 
 For finite catalogues the criterion holds outright, and it is already in the adopted release in another shape. `Cascade.Support.exists_support` says that a finite excluding subset of a catalogue contains a support, which gives completeness of a finite catalogue. `Cascade.Support.recorded_iff_support`, taken with R = C ∖ Y, gives the criterion once S ⊆ C ∖ Y is rewritten as S ⊆ C with S disjoint from Y; `excludes_sub_iff` is the same statement with finiteness of C replaced by completeness.
 
@@ -456,7 +456,7 @@ theorem exclusion_survives_iff_finite {M A P : Type} {base : Set M} {prem : P �
     ∃ S, IsSupport base prem q X C S ∧ Disjoint S Y
 ```
 
-<sub>`Corpus.Withdrawal.exclusion_survives_iff_finite` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Exclusion.lean:38`</sub>
+<sub>`Cascade.Withdrawal.exclusion_survives_iff_finite` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Exclusion.lean:38`</sub>
 
 ```lean
 theorem exists_support {M A P : Type} {base : Set M} {prem : P → M → Prop} {q : M → A}
@@ -503,7 +503,7 @@ theorem essential_iff_forall_support' {M A P : Type} {base : Set M} {prem : P �
     p ∈ C ∧ ∀ (S : Set P), IsSupport base prem q X C S → p ∈ S
 ```
 
-<sub>`Corpus.Withdrawal.essential_iff_forall_support'` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Exclusion.lean:69`</sub>
+<sub>`Cascade.Withdrawal.essential_iff_forall_support'` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Exclusion.lean:69`</sub>
 
 So on a complete excluding catalogue the essential premises are the premises common to all supports. When two supports are disjoint no premise is essential, and the exclusion can still be lost by withdrawing several premises together: essentiality tests single withdrawals, and `exclusion_dies_iff` is the test for sets. The worked inquiry below has such a case.
 
@@ -553,13 +553,13 @@ theorem determined_sub_eq {M A P : Type} {base : Set M} {prem : P → M → Prop
   (hb : Cascade.Answer.Field.Determined (fam base prem T) q b) : b = a
 ```
 
-<sub>`Corpus.Withdrawal.determined_sub_eq` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Corpus/Withdrawal/Exclusion.lean:92` · recovers `RR13.determined_sub_eq` @ `exp:5014b89873ac`</sub>
+<sub>`Cascade.Withdrawal.determined_sub_eq` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Withdrawal/Exclusion.lean:92` · recovers `RR13.determined_sub_eq` @ `exp:5014b89873ac`</sub>
 
 Second, the criterion applies with X the set of answers other than a. If C determines a and is complete for that exclusion, a subset of C still determines a exactly when it contains one of its supports, and what is left after withdrawing Y still determines a exactly when one of those supports avoids Y.
 
 ```lean
-theorem determined_sub_iff {M A P : Type} {base : Set M} {prem : P → M → Prop} {q : M → A}
-  {C : Set P} {a : A}
+theorem determined_sub_iff {M A P : Type} {base : Set M} {prem : P → M → Prop}
+  {q : M → A} {C : Set P} {a : A}
   (hc : MinComplete (Excluding base prem q {b | b ≠ a}) C)
   (hd : Cascade.Answer.Field.Determined (fam base prem C) q a) {T : Set P}
   (hT : T ⊆ C) :
@@ -567,7 +567,7 @@ theorem determined_sub_iff {M A P : Type} {base : Set M} {prem : P → M → Pro
     ∃ S, IsSupport base prem q {b | b ≠ a} C S ∧ S ⊆ T
 ```
 
-<sub>`Corpus.Withdrawal.determined_sub_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Exclusion.lean:102`</sub>
+<sub>`Cascade.Withdrawal.determined_sub_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Exclusion.lean:102`</sub>
 
 ```lean
 theorem determined_survives_iff {M A P : Type} {base : Set M} {prem : P → M → Prop}
@@ -578,7 +578,7 @@ theorem determined_survives_iff {M A P : Type} {base : Set M} {prem : P → M �
     ∃ S, IsSupport base prem q {b | b ≠ a} C S ∧ Disjoint S Y
 ```
 
-<sub>`Corpus.Withdrawal.determined_survives_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Exclusion.lean:111`</sub>
+<sub>`Cascade.Withdrawal.determined_survives_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Exclusion.lean:111`</sub>
 
 The supports here are supports of the exclusion of every other answer, within C. The hypothesis that C determines a supplies the admitted situation; completeness is asked of that one exclusion.
 
@@ -610,19 +610,19 @@ A demand is given by a relation R, with `R m a` saying that the response a is ac
 def Warrants (a : A) (S : Set P) : Prop := ∀ m ∈ fam base prem S, R m a
 ```
 
-<sub>`Corpus.Withdrawal.Warrants` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Corpus/Withdrawal/Resolution.lean:24`</sub>
+<sub>`Cascade.Withdrawal.Warrants` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Withdrawal/Resolution.lean:24`</sub>
 
 ```lean
 def Warranting (a : A) : Set (Set P) := {S | Warrants R base prem a S}
 ```
 
-<sub>`Corpus.Withdrawal.Warranting` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Corpus/Withdrawal/Resolution.lean:27`</sub>
+<sub>`Cascade.Withdrawal.Warranting` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Withdrawal/Resolution.lean:27`</sub>
 
 ```lean
 def Resolving : Set (Set P) := {S | ∃ a, Warrants R base prem a S}
 ```
 
-<sub>`Corpus.Withdrawal.Resolving` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Corpus/Withdrawal/Resolution.lean:30`</sub>
+<sub>`Cascade.Withdrawal.Resolving` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Withdrawal/Resolution.lean:30`</sub>
 
 Resolving asks for one response that is acceptable throughout the admitted situations. It is stronger than asking that each admitted situation have an acceptable response.
 
@@ -635,7 +635,7 @@ theorem warrants_iff_excludes {M A P : Type} {R : M → A → Prop} {base : Set 
     Excludes base prem (fun m => R m a) {False} S
 ```
 
-<sub>`Corpus.Withdrawal.warrants_iff_excludes` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Resolution.lean:35`</sub>
+<sub>`Cascade.Withdrawal.warrants_iff_excludes` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Resolution.lean:35`</sub>
 
 ```lean
 theorem warranting_eq_excluding {M A P : Type} {R : M → A → Prop} {base : Set M}
@@ -644,7 +644,7 @@ theorem warranting_eq_excluding {M A P : Type} {R : M → A → Prop} {base : Se
     Excluding base prem (fun m => R m a) {False}
 ```
 
-<sub>`Corpus.Withdrawal.warranting_eq_excluding` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Resolution.lean:42`</sub>
+<sub>`Cascade.Withdrawal.warranting_eq_excluding` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Resolution.lean:42`</sub>
 
 The resolving sets are the union over the responses of the warranting families. A union of upward-closed families is upward closed, so the general development applies to the resolving sets as well. It applies to a different family, with different grounds.
 
@@ -654,21 +654,21 @@ theorem resolving_eq_iUnion {M A P : Type} {R : M → A → Prop} {base : Set M}
   Resolving R base prem = ⋃ a, Warranting R base prem a
 ```
 
-<sub>`Corpus.Withdrawal.resolving_eq_iUnion` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Resolution.lean:46`</sub>
+<sub>`Cascade.Withdrawal.resolving_eq_iUnion` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Resolution.lean:46`</sub>
 
 ```lean
 theorem isUpperSet_warranting {M A P : Type} {R : M → A → Prop} {base : Set M}
   {prem : P → M → Prop} (a : A) : IsUpperSet (Warranting R base prem a)
 ```
 
-<sub>`Corpus.Withdrawal.isUpperSet_warranting` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Corpus/Withdrawal/Resolution.lean:49`</sub>
+<sub>`Cascade.Withdrawal.isUpperSet_warranting` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Withdrawal/Resolution.lean:49`</sub>
 
 ```lean
 theorem isUpperSet_resolving {M A P : Type} {R : M → A → Prop} {base : Set M}
   {prem : P → M → Prop} : IsUpperSet (Resolving R base prem)
 ```
 
-<sub>`Corpus.Withdrawal.isUpperSet_resolving` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Corpus/Withdrawal/Resolution.lean:52`</sub>
+<sub>`Cascade.Withdrawal.isUpperSet_resolving` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Withdrawal/Resolution.lean:52`</sub>
 
 > **Note** (`common-warranted-response`)
 >
@@ -686,12 +686,13 @@ The response a survives a withdrawal exactly when a ground of a avoids it. The d
 ```lean
 theorem response_survives_iff {M A P : Type} {R : M → A → Prop} {base : Set M}
   {prem : P → M → Prop} {C : Set P} (a : A)
-  (hc : MinComplete (Warranting R base prem a) C) (Y : Set P) :
+  (hc : MinComplete (Warranting R base prem a) C)
+  (Y : Set P) :
   Warrants R base prem a (C \ Y) ↔
     ∃ S ∈ Grounds (Warranting R base prem a) C, Disjoint S Y
 ```
 
-<sub>`Corpus.Withdrawal.response_survives_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Resolution.lean:57`</sub>
+<sub>`Cascade.Withdrawal.response_survives_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Resolution.lean:57`</sub>
 
 ```lean
 theorem resolution_survives_iff {M A P : Type} {R : M → A → Prop} {base : Set M}
@@ -701,7 +702,7 @@ theorem resolution_survives_iff {M A P : Type} {R : M → A → Prop} {base : Se
     ∃ S ∈ Grounds (Resolving R base prem) C, Disjoint S Y
 ```
 
-<sub>`Corpus.Withdrawal.resolution_survives_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Resolution.lean:63`</sub>
+<sub>`Cascade.Withdrawal.resolution_survives_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Resolution.lean:63`</sub>
 
 ```lean
 theorem resolution_survives_iff_finite {M A P : Type} {R : M → A → Prop} {base : Set M}
@@ -710,7 +711,7 @@ theorem resolution_survives_iff_finite {M A P : Type} {R : M → A → Prop} {ba
     ∃ S ∈ Grounds (Resolving R base prem) C, Disjoint S Y
 ```
 
-<sub>`Corpus.Withdrawal.resolution_survives_iff_finite` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Resolution.lean:69`</sub>
+<sub>`Cascade.Withdrawal.resolution_survives_iff_finite` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Resolution.lean:69`</sub>
 
 <a id="levels"></a>
 
@@ -724,7 +725,7 @@ theorem resolving_of_warrants {M A P : Type} {R : M → A → Prop} {base : Set 
   S ∈ Resolving R base prem
 ```
 
-<sub>`Corpus.Withdrawal.resolving_of_warrants` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Corpus/Withdrawal/Resolution.lean:75`</sub>
+<sub>`Cascade.Withdrawal.resolving_of_warrants` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Withdrawal/Resolution.lean:75`</sub>
 
 ```lean
 theorem resolution_survives_iff_exists_response {M A P : Type} {R : M → A → Prop}
@@ -733,7 +734,7 @@ theorem resolution_survives_iff_exists_response {M A P : Type} {R : M → A → 
     ∃ a, Warrants R base prem a (C \ Y)
 ```
 
-<sub>`Corpus.Withdrawal.resolution_survives_iff_exists_response` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Corpus/Withdrawal/Resolution.lean:79`</sub>
+<sub>`Cascade.Withdrawal.resolution_survives_iff_exists_response` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Withdrawal/Resolution.lean:79`</sub>
 
 Every minimal resolving set is a ground of some response. The converse fails: a ground of one response can properly contain a ground of another, and then it is not a minimal resolving set. The example of label loss below has one.
 
@@ -744,7 +745,7 @@ theorem ground_resolving_ground_response {M A P : Type} {R : M → A → Prop} {
   ∃ a, S ∈ Grounds (Warranting R base prem a) C
 ```
 
-<sub>`Corpus.Withdrawal.ground_resolving_ground_response` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Resolution.lean:83`</sub>
+<sub>`Cascade.Withdrawal.ground_resolving_ground_response` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Resolution.lean:83`</sub>
 
 The statement gives some response of which the set is a ground. It does not say that the set is a ground of every response it warrants; that form is inherited and is recorded below as not yet rebuilt here.
 
@@ -760,7 +761,7 @@ def prem : Prem → Bool × Bool → Prop
   | .q, m => m.2 = true
 ```
 
-<sub>`Corpus.Withdrawal.LabelLoss.prem` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Corpus/Withdrawal/Resolution.lean:164`</sub>
+<sub>`Cascade.Withdrawal.LabelLoss.prem` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Withdrawal/Resolution.lean:164`</sub>
 
 ```lean
 def R : Bool × Bool → Resp → Prop
@@ -768,7 +769,7 @@ def R : Bool × Bool → Resp → Prop
   | m, .b => m.1 = true ∧ m.2 = true
 ```
 
-<sub>`Corpus.Withdrawal.LabelLoss.R` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Corpus/Withdrawal/Resolution.lean:169`</sub>
+<sub>`Cascade.Withdrawal.LabelLoss.R` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Withdrawal/Resolution.lean:169`</sub>
 
 ```lean
 def R' : Bool × Bool → Resp → Prop
@@ -776,27 +777,27 @@ def R' : Bool × Bool → Resp → Prop
   | m, .b => m.1 = true
 ```
 
-<sub>`Corpus.Withdrawal.LabelLoss.R'` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Corpus/Withdrawal/Resolution.lean:174`</sub>
+<sub>`Cascade.Withdrawal.LabelLoss.R'` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Withdrawal/Resolution.lean:174`</sub>
 
 A premise set warrants a exactly when it contains p, warrants b exactly when it contains both premises, and resolves the demand exactly when it contains p.
 
 ```lean
 theorem LabelLoss.warrants_a (S : Set LabelLoss.Prem) :
-  Warrants LabelLoss.R Set.univ LabelLoss.prem
-      LabelLoss.Resp.a S ↔
+  Warrants LabelLoss.R Set.univ
+      LabelLoss.prem LabelLoss.Resp.a S ↔
     LabelLoss.Prem.p ∈ S
 ```
 
-<sub>`Corpus.Withdrawal.LabelLoss.warrants_a` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Resolution.lean:179`</sub>
+<sub>`Cascade.Withdrawal.LabelLoss.warrants_a` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Resolution.lean:179`</sub>
 
 ```lean
 theorem LabelLoss.warrants_b (S : Set LabelLoss.Prem) :
-  Warrants LabelLoss.R Set.univ LabelLoss.prem
-      LabelLoss.Resp.b S ↔
+  Warrants LabelLoss.R Set.univ
+      LabelLoss.prem LabelLoss.Resp.b S ↔
     LabelLoss.Prem.p ∈ S ∧ LabelLoss.Prem.q ∈ S
 ```
 
-<sub>`Corpus.Withdrawal.LabelLoss.warrants_b` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Resolution.lean:187`</sub>
+<sub>`Cascade.Withdrawal.LabelLoss.warrants_b` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Resolution.lean:187`</sub>
 
 ```lean
 theorem LabelLoss.resolving_iff (S : Set LabelLoss.Prem) :
@@ -806,7 +807,7 @@ theorem LabelLoss.resolving_iff (S : Set LabelLoss.Prem) :
     LabelLoss.Prem.p ∈ S
 ```
 
-<sub>`Corpus.Withdrawal.LabelLoss.resolving_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Resolution.lean:202`</sub>
+<sub>`Cascade.Withdrawal.LabelLoss.resolving_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Resolution.lean:202`</sub>
 
 So the only minimal resolving set is {p}. The set {p, q} is a ground of b and is not a minimal resolving set.
 
@@ -824,14 +825,14 @@ theorem LabelLoss.ground_b :
         Set.univ
 ```
 
-<sub>`Corpus.Withdrawal.LabelLoss.ground_b` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Resolution.lean:221`</sub>
+<sub>`Cascade.Withdrawal.LabelLoss.ground_b` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Resolution.lean:221`</sub>
 
 Now start from the catalogue {p, q}, which warrants b, and withdraw q. The demand stays resolved, b is lost, and a survives. Under the exchanged demand the resolving sets are the same, on every catalogue, and it is a, warranted before the withdrawal (`LabelLoss.warrants'_a`), that is not warranted after it.
 
 ```lean
 theorem LabelLoss.label_loss :
-  Warrants LabelLoss.R Set.univ LabelLoss.prem
-      LabelLoss.Resp.b Set.univ ∧
+  Warrants LabelLoss.R Set.univ
+      LabelLoss.prem LabelLoss.Resp.b Set.univ ∧
     Set.univ \ {LabelLoss.Prem.q} ∈
         Resolving LabelLoss.R Set.univ
           LabelLoss.prem ∧
@@ -850,7 +851,7 @@ theorem LabelLoss.label_loss :
                 (Set.univ \ {LabelLoss.Prem.q})
 ```
 
-<sub>`Corpus.Withdrawal.LabelLoss.label_loss` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Resolution.lean:242`</sub>
+<sub>`Cascade.Withdrawal.LabelLoss.label_loss` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Resolution.lean:242`</sub>
 
 ```lean
 theorem LabelLoss.resolving_eq :
@@ -860,7 +861,7 @@ theorem LabelLoss.resolving_eq :
       LabelLoss.prem
 ```
 
-<sub>`Corpus.Withdrawal.LabelLoss.resolving_eq` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Resolution.lean:210`</sub>
+<sub>`Cascade.Withdrawal.LabelLoss.resolving_eq` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Resolution.lean:210`</sub>
 
 The withdrawal does not even move the minimal resolving sets: they are the same before and after, while the response b is lost.
 
@@ -876,7 +877,7 @@ theorem LabelLoss.grounds_resolving_withdraw_q :
       Set.univ
 ```
 
-<sub>`Corpus.Withdrawal.LabelLoss.grounds_resolving_withdraw_q` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Resolution.lean:232`</sub>
+<sub>`Cascade.Withdrawal.LabelLoss.grounds_resolving_withdraw_q` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Resolution.lean:232`</sub>
 
 > **Limit** (`resolving-grounds-forget-response`)
 >
@@ -901,7 +902,7 @@ theorem exact_resolution_iff {M A P : Type} {base : Set M} {prem : P → M → P
     Cascade.Answer.Field.Determined (fam base prem (C \ Y)) q a
 ```
 
-<sub>`Corpus.Withdrawal.exact_resolution_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Resolution.lean:89`</sub>
+<sub>`Cascade.Withdrawal.exact_resolution_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Resolution.lean:89`</sub>
 
 The reason is `determined_sub_eq`: the only response the remainder can warrant is a. The hypothesis that C determines a includes that C admits a situation, and this matters: a premise set that admits nothing warrants every response. For an exact question over a consistent catalogue, then, keeping some answer and keeping this answer are the same. The gap between the two levels belongs to demands with more than one acceptable response.
 
@@ -921,21 +922,21 @@ The infinite sets of naturals form an upward-closed family. An infinite set stay
 def infSets : Set (Set ℕ) := {S | S.Infinite}
 ```
 
-<sub>`Corpus.Withdrawal.infSets` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Corpus/Withdrawal/Infinite.lean:14`</sub>
+<sub>`Cascade.Withdrawal.infSets` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Withdrawal/Infinite.lean:14`</sub>
 
 ```lean
 theorem not_isGround_infSets (S : Set ℕ) :
   ¬IsGround infSets S
 ```
 
-<sub>`Corpus.Withdrawal.not_isGround_infSets` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Infinite.lean:19`</sub>
+<sub>`Cascade.Withdrawal.not_isGround_infSets` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Infinite.lean:19`</sub>
 
 ```lean
 theorem grounds_infSets (C : Set ℕ) :
   Grounds infSets C = ∅
 ```
 
-<sub>`Corpus.Withdrawal.grounds_infSets` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Infinite.lean:25`</sub>
+<sub>`Cascade.Withdrawal.grounds_infSets` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Infinite.lean:25`</sub>
 
 Withdraw nothing from the stock of all naturals. Membership holds, and no ground avoids the empty withdrawal, because there is no ground. So the stock is not complete.
 
@@ -946,14 +947,14 @@ theorem survives_fails_infinite :
       ¬∃ S ∈ Grounds infSets Set.univ, Disjoint S ∅
 ```
 
-<sub>`Corpus.Withdrawal.survives_fails_infinite` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Infinite.lean:28`</sub>
+<sub>`Cascade.Withdrawal.survives_fails_infinite` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Infinite.lean:28`</sub>
 
 ```lean
 theorem not_minComplete_infSets :
   ¬MinComplete infSets Set.univ
 ```
 
-<sub>`Corpus.Withdrawal.not_minComplete_infSets` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Infinite.lean:37`</sub>
+<sub>`Cascade.Withdrawal.not_minComplete_infSets` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Infinite.lean:37`</sub>
 
 > **Limit** (`criterion-needs-completeness`)
 >
@@ -1000,12 +1001,12 @@ Hence this catalogue is not complete for its exclusion, and `exclusion_survives_
 ```lean
 theorem excluding_infinite_not_minComplete :
   ¬MinComplete
-      (Excluding Set.univ Infinite.prem Infinite.q
-        Set.univ)
+      (Excluding Set.univ Infinite.prem
+        Infinite.q Set.univ)
       Set.univ
 ```
 
-<sub>`Corpus.Withdrawal.excluding_infinite_not_minComplete` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Exclusion.lean:81`</sub>
+<sub>`Cascade.Withdrawal.excluding_infinite_not_minComplete` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Exclusion.lean:81`</sub>
 
 <a id="infinite-realization"></a>
 
@@ -1017,19 +1018,19 @@ Examples of families of sets of naturals become examples of demands by a uniform
 def rBase : Set (A × Set P) := {x | x.2 ∉ U x.1}
 ```
 
-<sub>`Corpus.Withdrawal.rBase` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Corpus/Withdrawal/Resolution.lean:107`</sub>
+<sub>`Cascade.Withdrawal.rBase` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Withdrawal/Resolution.lean:107`</sub>
 
 ```lean
 def rPrem : P → A × Set P → Prop := fun p x => p ∈ x.2
 ```
 
-<sub>`Corpus.Withdrawal.rPrem` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Corpus/Withdrawal/Resolution.lean:109`</sub>
+<sub>`Cascade.Withdrawal.rPrem` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Withdrawal/Resolution.lean:109`</sub>
 
 ```lean
 def rR : A × Set P → A → Prop := fun x a => x.1 ≠ a
 ```
 
-<sub>`Corpus.Withdrawal.rR` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Corpus/Withdrawal/Resolution.lean:111`</sub>
+<sub>`Cascade.Withdrawal.rR` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Withdrawal/Resolution.lean:111`</sub>
 
 If each U a is upward closed, the premise sets warranting a in this demand are exactly U a, and the resolving sets are the union.
 
@@ -1041,7 +1042,7 @@ theorem realize_warranting {A P : Type} (U : A → Set (Set P))
     U a
 ```
 
-<sub>`Corpus.Withdrawal.realize_warranting` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Resolution.lean:114`</sub>
+<sub>`Cascade.Withdrawal.realize_warranting` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Resolution.lean:114`</sub>
 
 ```lean
 theorem realize_resolving {A P : Type} (U : A → Set (Set P))
@@ -1051,7 +1052,7 @@ theorem realize_resolving {A P : Type} (U : A → Set (Set P))
     ⋃ a, U a
 ```
 
-<sub>`Corpus.Withdrawal.realize_resolving` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Resolution.lean:126`</sub>
+<sub>`Cascade.Withdrawal.realize_resolving` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Resolution.lean:126`</sub>
 
 Composed with `warranting_eq_excluding`, taking a single response, this gives that every upward-closed family is the family of an exclusion, and every indexed collection of upward-closed families the warranting families of one demand. The composition is immediate and is not stated as a theorem of its own. For upward-closed families the general development is therefore no more general than the two theories it serves, and a counterexample among upward-closed families of sets is a counterexample among demands. Families that are not upward closed, which the general development also covers, are not realized this way.
 
@@ -1065,14 +1066,14 @@ Let `tails n` be the sets of naturals that contain every natural from n on. Each
 def tails (n : ℕ) : Set (Set ℕ) := {S | Set.Ici n ⊆ S}
 ```
 
-<sub>`Corpus.Withdrawal.tails` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Corpus/Withdrawal/Infinite.lean:42`</sub>
+<sub>`Cascade.Withdrawal.tails` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Withdrawal/Infinite.lean:42`</sub>
 
 ```lean
 theorem isGround_tails (n : ℕ) :
   IsGround (tails n) (Set.Ici n)
 ```
 
-<sub>`Corpus.Withdrawal.isGround_tails` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Infinite.lean:47`</sub>
+<sub>`Cascade.Withdrawal.isGround_tails` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Infinite.lean:47`</sub>
 
 ```lean
 theorem parts_complete_union_not :
@@ -1080,7 +1081,7 @@ theorem parts_complete_union_not :
     ¬MinComplete (⋃ n, tails n) Set.univ
 ```
 
-<sub>`Corpus.Withdrawal.parts_complete_union_not` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Infinite.lean:60`</sub>
+<sub>`Cascade.Withdrawal.parts_complete_union_not` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Infinite.lean:60`</sub>
 
 In the other direction take two families, the nonempty sets and the infinite sets. Their union is the nonempty sets, whose grounds are the singletons (used in the proof, not stated separately); one part is the family with no ground.
 
@@ -1088,7 +1089,7 @@ In the other direction take two families, the nonempty sets and the infinite set
 def nonemptyOrInf (b : Bool) : Set (Set ℕ) := if b then {S | S.Nonempty} else infSets
 ```
 
-<sub>`Corpus.Withdrawal.nonemptyOrInf` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Corpus/Withdrawal/Infinite.lean:72`</sub>
+<sub>`Cascade.Withdrawal.nonemptyOrInf` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Withdrawal/Infinite.lean:72`</sub>
 
 ```lean
 theorem union_complete_part_not :
@@ -1096,7 +1097,7 @@ theorem union_complete_part_not :
     ¬MinComplete (nonemptyOrInf false) Set.univ
 ```
 
-<sub>`Corpus.Withdrawal.union_complete_part_not` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Infinite.lean:75`</sub>
+<sub>`Cascade.Withdrawal.union_complete_part_not` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Infinite.lean:75`</sub>
 
 Realized as demands over the catalogue of all naturals, these give the two separations.
 
@@ -1113,7 +1114,7 @@ theorem responses_complete_resolution_not :
         Set.univ
 ```
 
-<sub>`Corpus.Withdrawal.responses_complete_resolution_not` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Resolution.lean:134`</sub>
+<sub>`Cascade.Withdrawal.responses_complete_resolution_not` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Resolution.lean:134`</sub>
 
 ```lean
 theorem resolution_complete_response_not :
@@ -1123,11 +1124,12 @@ theorem resolution_complete_response_not :
       Set.univ ∧
     ¬MinComplete
         (Warranting rR
-          (rBase nonemptyOrInf) rPrem false)
+          (rBase nonemptyOrInf) rPrem
+          false)
         Set.univ
 ```
 
-<sub>`Corpus.Withdrawal.resolution_complete_response_not` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Resolution.lean:144`</sub>
+<sub>`Cascade.Withdrawal.resolution_complete_response_not` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Resolution.lean:144`</sub>
 
 > **Limit** (`levels-independent`)
 >
@@ -1145,10 +1147,11 @@ theorem resolution_complete_response_not :
 Completeness does not require finite witnesses. The stock of all naturals is complete for `tails n`, by the first part of `parts_complete_union_not`, and every member of `tails n` contains [n, ∞) and so is infinite (`infinite_of_mem_tails`). A family can therefore be complete on a stock without being compact.
 
 ```lean
-theorem not_compact_tails (n : ℕ) : ¬Compact (tails n)
+theorem not_compact_tails (n : ℕ) :
+  ¬Compact (tails n)
 ```
 
-<sub>`Corpus.Withdrawal.not_compact_tails` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Infinite.lean:55`</sub>
+<sub>`Cascade.Withdrawal.not_compact_tails` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Infinite.lean:55`</sub>
 
  Completeness is characterized by the criterion itself (`minComplete_iff_survives`); no intrinsic condition on the situations and premises that characterizes it on an infinite catalogue is known.
 
@@ -1169,7 +1172,7 @@ inductive Leak | none | immediate | loadOnly | slow
   deriving DecidableEq, Repr
 ```
 
-<sub>`Corpus.Withdrawal.Stain.Leak` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Corpus/Withdrawal/Stain.lean:21`</sub>
+<sub>`Cascade.Withdrawal.Examples.ShowerStain.Leak` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Withdrawal/Examples/ShowerStain.lean:21`</sub>
 
 ```lean
 structure Sit where
@@ -1180,7 +1183,7 @@ structure Sit where
   deriving DecidableEq, Repr
 ```
 
-<sub>`Corpus.Withdrawal.Stain.Sit` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Corpus/Withdrawal/Stain.lean:25`</sub>
+<sub>`Cascade.Withdrawal.Examples.ShowerStain.Sit` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Withdrawal/Examples/ShowerStain.lean:25`</sub>
 
 ```lean
 def all : List Sit :=
@@ -1188,7 +1191,7 @@ def all : List Sit :=
     [true, false].flatMap fun w => [true, false].flatMap fun v => [true, false].map fun s => ⟨l, w, v, s⟩
 ```
 
-<sub>`Corpus.Withdrawal.Stain.all` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Corpus/Withdrawal/Stain.lean:42`</sub>
+<sub>`Cascade.Withdrawal.Examples.ShowerStain.all` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Withdrawal/Examples/ShowerStain.lean:42`</sub>
 
 Four derived quantities carry the detection laws. Fresh moisture appears during the test exactly for an immediate leak. It is seen exactly when it appears, the area was watched and moisture there is visible. The meter reads wet exactly when moisture appears and the meter is sensitive. The area is wet the next day exactly for an immediate or a slow leak.
 
@@ -1196,25 +1199,25 @@ Four derived quantities carry the detection laws. Fresh moisture appears during 
 def Sit.moist (m : Sit) : Bool := m.leak == .immediate
 ```
 
-<sub>`Corpus.Withdrawal.Stain.Sit.moist` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Corpus/Withdrawal/Stain.lean:33`</sub>
+<sub>`Cascade.Withdrawal.Examples.ShowerStain.Sit.moist` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Withdrawal/Examples/ShowerStain.lean:33`</sub>
 
 ```lean
 def Sit.seen (m : Sit) : Bool := m.moist && m.watched && m.visible
 ```
 
-<sub>`Corpus.Withdrawal.Stain.Sit.seen` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Corpus/Withdrawal/Stain.lean:35`</sub>
+<sub>`Cascade.Withdrawal.Examples.ShowerStain.Sit.seen` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Withdrawal/Examples/ShowerStain.lean:35`</sub>
 
 ```lean
 def Sit.meterWet (m : Sit) : Bool := m.moist && m.sensitive
 ```
 
-<sub>`Corpus.Withdrawal.Stain.Sit.meterWet` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Corpus/Withdrawal/Stain.lean:37`</sub>
+<sub>`Cascade.Withdrawal.Examples.ShowerStain.Sit.meterWet` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Withdrawal/Examples/ShowerStain.lean:37`</sub>
 
 ```lean
 def Sit.wetNextDay (m : Sit) : Bool := m.leak == .immediate || m.leak == .slow
 ```
 
-<sub>`Corpus.Withdrawal.Stain.Sit.wetNextDay` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Corpus/Withdrawal/Stain.lean:39`</sub>
+<sub>`Cascade.Withdrawal.Examples.ShowerStain.Sit.wetNextDay` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Withdrawal/Examples/ShowerStain.lean:39`</sub>
 
 The catalogue has six premises.
 
@@ -1232,7 +1235,7 @@ inductive Prem | report | watched | visible | meterDry | meterSensitive | dryNex
   deriving DecidableEq, Repr
 ```
 
-<sub>`Corpus.Withdrawal.Stain.Prem` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Corpus/Withdrawal/Stain.lean:47`</sub>
+<sub>`Cascade.Withdrawal.Examples.ShowerStain.Prem` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Withdrawal/Examples/ShowerStain.lean:47`</sub>
 
 ```lean
 def prem : Prem → Sit → Bool
@@ -1244,13 +1247,13 @@ def prem : Prem → Sit → Bool
   | .dryNextDay, m => !m.wetNextDay
 ```
 
-<sub>`Corpus.Withdrawal.Stain.prem` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Corpus/Withdrawal/Stain.lean:51`</sub>
+<sub>`Cascade.Withdrawal.Examples.ShowerStain.prem` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Withdrawal/Examples/ShowerStain.lean:51`</sub>
 
 ```lean
 def catalogue : List Prem := [.report, .watched, .visible, .meterDry, .meterSensitive, .dryNextDay]
 ```
 
-<sub>`Corpus.Withdrawal.Stain.catalogue` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Corpus/Withdrawal/Stain.lean:59`</sub>
+<sub>`Cascade.Withdrawal.Examples.ShowerStain.catalogue` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Withdrawal/Examples/ShowerStain.lean:59`</sub>
 
 The question is the leak. `Stain.Ex` l S says that the premises S exclude the explanation l, and `Stain.Sup` l S that S is a support of that exclusion within the catalogue.
 
@@ -1258,21 +1261,21 @@ The question is the leak. `Stain.Ex` l S says that the premises S exclude the ex
 def isLeak (l : Leak) : Leak → Bool := fun a => a == l
 ```
 
-<sub>`Corpus.Withdrawal.Stain.isLeak` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Corpus/Withdrawal/Stain.lean:61`</sub>
+<sub>`Cascade.Withdrawal.Examples.ShowerStain.isLeak` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Withdrawal/Examples/ShowerStain.lean:61`</sub>
 
 ```lean
 abbrev Ex (l : Leak) (S : Set Prem) : Prop :=
   Excludes {m | m ∈ all} (fun p m => prem p m = true) Sit.leak {a | isLeak l a = true} S
 ```
 
-<sub>`Corpus.Withdrawal.Stain.Ex` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Corpus/Withdrawal/Stain.lean:64`</sub>
+<sub>`Cascade.Withdrawal.Examples.ShowerStain.Ex` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Withdrawal/Examples/ShowerStain.lean:64`</sub>
 
 ```lean
 abbrev Sup (l : Leak) (S : Set Prem) : Prop :=
   IsSupport {m | m ∈ all} (fun p m => prem p m = true) Sit.leak {a | isLeak l a = true} {p | p ∈ catalogue} S
 ```
 
-<sub>`Corpus.Withdrawal.Stain.Sup` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Stain.lean:68`</sub>
+<sub>`Cascade.Withdrawal.Examples.ShowerStain.Sup` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Examples/ShowerStain.lean:68`</sub>
 
 > **Interpretive premise** (`stain-detection-guaranteed`)
 >
@@ -1304,41 +1307,45 @@ abbrev Sup (l : Leak) (S : Set Prem) : Prop :=
 The whole record excludes an immediate leak.
 
 ```lean
-theorem Stain.immediate_excluded :
-  Stain.Ex Stain.Leak.immediate
-    {p | p ∈ Stain.catalogue}
+theorem Examples.ShowerStain.immediate_excluded :
+  Examples.ShowerStain.Ex Examples.ShowerStain.Leak.immediate
+    {p | p ∈ Examples.ShowerStain.catalogue}
 ```
 
-<sub>`Corpus.Withdrawal.Stain.immediate_excluded` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Stain.lean:79`</sub>
+<sub>`Cascade.Withdrawal.Examples.ShowerStain.immediate_excluded` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Examples/ShowerStain.lean:79`</sub>
 
 It does so three times over. Nothing was seen, by someone watching a place where moisture would show. The meter read dry, and it responds to any fresh moisture. The area was still dry the next day.
 
 ```lean
-theorem Stain.support_seen :
-  Stain.Sup Stain.Leak.immediate
+theorem Examples.ShowerStain.support_seen :
+  Examples.ShowerStain.Sup Examples.ShowerStain.Leak.immediate
     {p |
       p ∈
-        [Stain.Prem.report, Stain.Prem.watched,
-          Stain.Prem.visible]}
+        [Examples.ShowerStain.Prem.report,
+          Examples.ShowerStain.Prem.watched,
+          Examples.ShowerStain.Prem.visible]}
 ```
 
-<sub>`Corpus.Withdrawal.Stain.support_seen` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Stain.lean:83`</sub>
+<sub>`Cascade.Withdrawal.Examples.ShowerStain.support_seen` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Examples/ShowerStain.lean:83`</sub>
 
 ```lean
-theorem Stain.support_meter :
-  Stain.Sup Stain.Leak.immediate
-    {p | p ∈ [Stain.Prem.meterDry, Stain.Prem.meterSensitive]}
+theorem Examples.ShowerStain.support_meter :
+  Examples.ShowerStain.Sup Examples.ShowerStain.Leak.immediate
+    {p |
+      p ∈
+        [Examples.ShowerStain.Prem.meterDry,
+          Examples.ShowerStain.Prem.meterSensitive]}
 ```
 
-<sub>`Corpus.Withdrawal.Stain.support_meter` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Stain.lean:91`</sub>
+<sub>`Cascade.Withdrawal.Examples.ShowerStain.support_meter` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Examples/ShowerStain.lean:91`</sub>
 
 ```lean
-theorem Stain.support_nextDay :
-  Stain.Sup Stain.Leak.immediate
-    {p | p ∈ [Stain.Prem.dryNextDay]}
+theorem Examples.ShowerStain.support_nextDay :
+  Examples.ShowerStain.Sup Examples.ShowerStain.Leak.immediate
+    {p | p ∈ [Examples.ShowerStain.Prem.dryNextDay]}
 ```
 
-<sub>`Corpus.Withdrawal.Stain.support_nextDay` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Stain.lean:99`</sub>
+<sub>`Cascade.Withdrawal.Examples.ShowerStain.support_nextDay` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Examples/ShowerStain.lean:99`</sub>
 
 The three supports are pairwise disjoint. Each is obtained from the adopted deletion filter `Cascade.Support.shrink` run on one listing of the catalogue; `Cascade.Support.shrink_isSupport` certifies its output, and `Cascade.Support.excludesB_iff` ties the listed computation to `Cascade.Support.Excludes`. Which support the filter returns depends on the order of the listing, and one run does not show that others exist.
 
@@ -1364,40 +1371,46 @@ theorem shrink_isSupport {M A P : Type} [DecidableEq P] (bs : List M) (prem : P 
 There are no others. A set of premises excludes an immediate leak exactly when it contains one of the three, so a support, being minimal, is one of the three.
 
 ```lean
-theorem Stain.excludes_immediate_iff (S : Set Stain.Prem) :
-  Stain.Ex Stain.Leak.immediate S ↔
+theorem Examples.ShowerStain.excludes_immediate_iff
+  (S : Set Examples.ShowerStain.Prem) :
+  Examples.ShowerStain.Ex Examples.ShowerStain.Leak.immediate
+      S ↔
     {p |
           p ∈
-            [Stain.Prem.report, Stain.Prem.watched,
-              Stain.Prem.visible]} ⊆
+            [Examples.ShowerStain.Prem.report,
+              Examples.ShowerStain.Prem.watched,
+              Examples.ShowerStain.Prem.visible]} ⊆
         S ∨
       {p |
             p ∈
-              [Stain.Prem.meterDry,
-                Stain.Prem.meterSensitive]} ⊆
+              [Examples.ShowerStain.Prem.meterDry,
+                Examples.ShowerStain.Prem.meterSensitive]} ⊆
           S ∨
-        {p | p ∈ [Stain.Prem.dryNextDay]} ⊆ S
+        {p | p ∈ [Examples.ShowerStain.Prem.dryNextDay]} ⊆ S
 ```
 
-<sub>`Corpus.Withdrawal.Stain.excludes_immediate_iff` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Stain.lean:105`</sub>
+<sub>`Cascade.Withdrawal.Examples.ShowerStain.excludes_immediate_iff` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Examples/ShowerStain.lean:105`</sub>
 
 ```lean
-theorem Stain.supports_immediate_iff (S : Set Stain.Prem) :
-  Stain.Sup Stain.Leak.immediate S ↔
+theorem Examples.ShowerStain.supports_immediate_iff
+  (S : Set Examples.ShowerStain.Prem) :
+  Examples.ShowerStain.Sup Examples.ShowerStain.Leak.immediate
+      S ↔
     S =
         {p |
           p ∈
-            [Stain.Prem.report, Stain.Prem.watched,
-              Stain.Prem.visible]} ∨
+            [Examples.ShowerStain.Prem.report,
+              Examples.ShowerStain.Prem.watched,
+              Examples.ShowerStain.Prem.visible]} ∨
       S =
           {p |
             p ∈
-              [Stain.Prem.meterDry,
-                Stain.Prem.meterSensitive]} ∨
-        S = {p | p ∈ [Stain.Prem.dryNextDay]}
+              [Examples.ShowerStain.Prem.meterDry,
+                Examples.ShowerStain.Prem.meterSensitive]} ∨
+        S = {p | p ∈ [Examples.ShowerStain.Prem.dryNextDay]}
 ```
 
-<sub>`Corpus.Withdrawal.Stain.supports_immediate_iff` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Stain.lean:155`</sub>
+<sub>`Cascade.Withdrawal.Examples.ShowerStain.supports_immediate_iff` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Examples/ShowerStain.lean:155`</sub>
 
 <a id="stain-withdrawals"></a>
 
@@ -1406,49 +1419,52 @@ theorem Stain.supports_immediate_iff (S : Set Stain.Prem) :
 **Withdraw visibility.** Suppose it turns out that moisture in the watched area would not have been visible. The exclusion stands, because the meter support avoids the withdrawal.
 
 ```lean
-theorem Stain.withdraw_visible_survives :
-  Stain.Ex Stain.Leak.immediate
-    ({p | p ∈ Stain.catalogue} \ {Stain.Prem.visible})
+theorem Examples.ShowerStain.withdraw_visible_survives :
+  Examples.ShowerStain.Ex Examples.ShowerStain.Leak.immediate
+    ({p | p ∈ Examples.ShowerStain.catalogue} \
+      {Examples.ShowerStain.Prem.visible})
 ```
 
-<sub>`Corpus.Withdrawal.Stain.withdraw_visible_survives` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Stain.lean:195`</sub>
+<sub>`Cascade.Withdrawal.Examples.ShowerStain.withdraw_visible_survives` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Examples/ShowerStain.lean:195`</sub>
 
 By `isSupport_sdiff_iff` the supports left are those that avoid the withdrawn premise: the meter and the next-day check remain supports, and seeing nothing does not. That first ground depended on visibility and is gone as a ground, though the report itself is still on record. The conclusion did not depend on it alone: the meter reading suffices, and so does the next-day check. No premise of the record is essential to this exclusion, since by `Cascade.Support.Essential.mem_support` an essential premise would lie in all three disjoint supports.
 
 **Withdraw one premise from each support.** Withdraw visibility, the meter's sensitivity and the next-day check together. Each alone is inessential. Together they leave no support standing, and the exclusion is lost: an immediate leak, watched, not visible, with an insensitive meter, satisfies what remains. The report of seeing nothing is still on record; what was lost is the conclusion, not the observation.
 
 ```lean
-theorem Stain.withdraw_transversal_dies :
-  ¬Stain.Ex Stain.Leak.immediate
-        ({p | p ∈ Stain.catalogue} \
-          {Stain.Prem.visible, Stain.Prem.meterSensitive,
-            Stain.Prem.dryNextDay}) ∧
-    Stain.Prem.report ∈
-      {p | p ∈ Stain.catalogue} \
-        {Stain.Prem.visible, Stain.Prem.meterSensitive,
-          Stain.Prem.dryNextDay}
+theorem Examples.ShowerStain.withdraw_transversal_dies :
+  ¬Examples.ShowerStain.Ex Examples.ShowerStain.Leak.immediate
+        ({p | p ∈ Examples.ShowerStain.catalogue} \
+          {Examples.ShowerStain.Prem.visible,
+            Examples.ShowerStain.Prem.meterSensitive,
+            Examples.ShowerStain.Prem.dryNextDay}) ∧
+    Examples.ShowerStain.Prem.report ∈
+      {p | p ∈ Examples.ShowerStain.catalogue} \
+        {Examples.ShowerStain.Prem.visible,
+          Examples.ShowerStain.Prem.meterSensitive,
+          Examples.ShowerStain.Prem.dryNextDay}
 ```
 
-<sub>`Corpus.Withdrawal.Stain.withdraw_transversal_dies` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Stain.lean:200`</sub>
+<sub>`Cascade.Withdrawal.Examples.ShowerStain.withdraw_transversal_dies` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Examples/ShowerStain.lean:200`</sub>
 
 The withdrawn set meets each of the three supports, as the hitting form `exclusion_dies_iff` requires of any withdrawal that loses the exclusion; the Lean proves the loss directly, from the situation just described. This is the sense in which an inessential premise need not be dispensable: single withdrawals test membership in every support, and a set of premises can meet every support without any one of them doing so.
 
 **What the record never excluded.** A leak that needs weight on the base is compatible with all six premises.
 
 ```lean
-theorem Stain.loadOnly_not_excluded :
-  ¬Stain.Ex Stain.Leak.loadOnly
-      {p | p ∈ Stain.catalogue}
+theorem Examples.ShowerStain.loadOnly_not_excluded :
+  ¬Examples.ShowerStain.Ex Examples.ShowerStain.Leak.loadOnly
+      {p | p ∈ Examples.ShowerStain.catalogue}
 ```
 
-<sub>`Corpus.Withdrawal.Stain.loadOnly_not_excluded` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Stain.lean:209`</sub>
+<sub>`Cascade.Withdrawal.Examples.ShowerStain.loadOnly_not_excluded` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Examples/ShowerStain.lean:209`</sub>
 
 > **Limit** (`stain-load-only-open`)
 >
 > The whole record does not exclude a leak that appears only under load, so no withdrawal bears on it; only a further observation could.
 > Withdrawal only enlarges what is admitted. Discriminating between no leak and a leak under load needs a new premise, such as a comparable test with weight on the base, and adding premises is outside this treatment.
 >
-> Shown by: `Stain.loadOnly_not_excluded`
+> Shown by: `Examples.ShowerStain.loadOnly_not_excluded`
 
 **Some answer, and this answer.** Let the buyer ask for one explanation that can be crossed off. Crossing off l is acceptable in a situation whose leak is not l, so a premise set warrants "cross off l" exactly when it excludes l.
 
@@ -1456,54 +1472,61 @@ theorem Stain.loadOnly_not_excluded :
 def crossOff : Sit → Leak → Prop := fun m l => m.leak ≠ l
 ```
 
-<sub>`Corpus.Withdrawal.Stain.crossOff` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Corpus/Withdrawal/Stain.lean:218`</sub>
+<sub>`Cascade.Withdrawal.Examples.ShowerStain.crossOff` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Withdrawal/Examples/ShowerStain.lean:218`</sub>
 
 ```lean
-theorem Stain.crossOff_iff (l : Stain.Leak)
-  (S : Set Stain.Prem) :
-  Warrants Stain.crossOff {m | m ∈ Stain.all}
-      (fun p m => Stain.prem p m = true) l S ↔
-    Stain.Ex l S
+theorem Examples.ShowerStain.crossOff_iff
+  (l : Examples.ShowerStain.Leak)
+  (S : Set Examples.ShowerStain.Prem) :
+  Warrants Examples.ShowerStain.crossOff
+      {m | m ∈ Examples.ShowerStain.all}
+      (fun p m => Examples.ShowerStain.prem p m = true) l S ↔
+    Examples.ShowerStain.Ex l S
 ```
 
-<sub>`Corpus.Withdrawal.Stain.crossOff_iff` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Stain.lean:221`</sub>
+<sub>`Cascade.Withdrawal.Examples.ShowerStain.crossOff_iff` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Examples/ShowerStain.lean:221`</sub>
 
 The whole record warrants crossing off an immediate leak and crossing off a slow one. Withdraw the next-day check. The slow leak is no longer excluded; the immediate leak still is, through the meter; the demand stays resolved.
 
 ```lean
-theorem Stain.withdraw_nextDay :
-  Stain.Ex Stain.Leak.slow
-      {p | p ∈ Stain.catalogue} ∧
-    ¬Stain.Ex Stain.Leak.slow
-          ({p | p ∈ Stain.catalogue} \
-            {Stain.Prem.dryNextDay}) ∧
-      Stain.Ex Stain.Leak.immediate
-          ({p | p ∈ Stain.catalogue} \
-            {Stain.Prem.dryNextDay}) ∧
-        {p | p ∈ Stain.catalogue} \ {Stain.Prem.dryNextDay} ∈
-          Resolving Stain.crossOff
-            {m | m ∈ Stain.all} fun p m => Stain.prem p m = true
+theorem Examples.ShowerStain.withdraw_nextDay :
+  Examples.ShowerStain.Ex Examples.ShowerStain.Leak.slow
+      {p | p ∈ Examples.ShowerStain.catalogue} ∧
+    ¬Examples.ShowerStain.Ex Examples.ShowerStain.Leak.slow
+          ({p | p ∈ Examples.ShowerStain.catalogue} \
+            {Examples.ShowerStain.Prem.dryNextDay}) ∧
+      Examples.ShowerStain.Ex
+          Examples.ShowerStain.Leak.immediate
+          ({p | p ∈ Examples.ShowerStain.catalogue} \
+            {Examples.ShowerStain.Prem.dryNextDay}) ∧
+        {p | p ∈ Examples.ShowerStain.catalogue} \
+            {Examples.ShowerStain.Prem.dryNextDay} ∈
+          Resolving Examples.ShowerStain.crossOff
+            {m | m ∈ Examples.ShowerStain.all} fun p m =>
+            Examples.ShowerStain.prem p m = true
 ```
 
-<sub>`Corpus.Withdrawal.Stain.withdraw_nextDay` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Stain.lean:227`</sub>
+<sub>`Cascade.Withdrawal.Examples.ShowerStain.withdraw_nextDay` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Examples/ShowerStain.lean:227`</sub>
 
 The first two parts of `Stain.withdraw_nextDay` say that the next-day check is essential to the exclusion of a slow leak. It is in fact the whole of that exclusion: a set of premises excludes a slow leak exactly when it contains the next-day check, which is therefore its only support.
 
 ```lean
-theorem Stain.excludes_slow_iff (S : Set Stain.Prem) :
-  Stain.Ex Stain.Leak.slow S ↔
-    Stain.Prem.dryNextDay ∈ S
+theorem Examples.ShowerStain.excludes_slow_iff
+  (S : Set Examples.ShowerStain.Prem) :
+  Examples.ShowerStain.Ex Examples.ShowerStain.Leak.slow S ↔
+    Examples.ShowerStain.Prem.dryNextDay ∈ S
 ```
 
-<sub>`Corpus.Withdrawal.Stain.excludes_slow_iff` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Stain.lean:171`</sub>
+<sub>`Cascade.Withdrawal.Examples.ShowerStain.excludes_slow_iff` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Examples/ShowerStain.lean:171`</sub>
 
 ```lean
-theorem Stain.supports_slow_iff (S : Set Stain.Prem) :
-  Stain.Sup Stain.Leak.slow S ↔
-    S = {p | p ∈ [Stain.Prem.dryNextDay]}
+theorem Examples.ShowerStain.supports_slow_iff
+  (S : Set Examples.ShowerStain.Prem) :
+  Examples.ShowerStain.Sup Examples.ShowerStain.Leak.slow S ↔
+    S = {p | p ∈ [Examples.ShowerStain.Prem.dryNextDay]}
 ```
 
-<sub>`Corpus.Withdrawal.Stain.supports_slow_iff` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Withdrawal/Stain.lean:182`</sub>
+<sub>`Cascade.Withdrawal.Examples.ShowerStain.supports_slow_iff` · research corpus · worked example · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Withdrawal/Examples/ShowerStain.lean:182`</sub>
 
  A buyer who had been told "a slow leak is ruled out" has lost that answer; a buyer who wanted only something ruled out has not.
 

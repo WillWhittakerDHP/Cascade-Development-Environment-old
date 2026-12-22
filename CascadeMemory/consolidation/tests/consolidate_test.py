@@ -30,7 +30,16 @@ import unittest.mock
 HERE = pathlib.Path(__file__).resolve().parent
 TOOLS = HERE.parent
 sys.path.insert(0, str(TOOLS))
+# The in-process tests load the tools with the fixtures' layout, the legacy one (a module named by its path under
+# CascadeMemory/Successor), pinned here rather than read from settings.json (CE-38's destination layout).  The
+# checkouts below copy the tools without settings.json and clear CASCADE_*, so they run in that layout as well.
+os.environ["CASCADE_CONSOLIDATION_TREE"] = "CascadeMemory/Successor"
+os.environ["CASCADE_CONSOLIDATION_EXCLUDE"] = ""
+os.environ["CASCADE_CONSOLIDATION_COMPILED"] = ""
+os.environ.pop("CASCADE_CONSOLIDATION_MODULE_ROOT", None)
 import tree  # noqa: E402
+tree.SETTINGS["module_root"] = ""          # legacy: the tree root names its own files, wherever a test points ROOT
+tree.LAYOUTS.clear()
 
 PREFIX = "CascadeMemory/Successor/"
 FOUNDATION = "namespace F\ndef double (n : Nat) : Nat := n + n\nend F\n"

@@ -134,7 +134,9 @@ class PartsTest(unittest.TestCase):
         self.assertFalse(pat.search("NotHeld.thing'"))
 
     def test_settings_default_and_earlier_directory(self):
-        self.assertEqual(tree.settings()["tree_root"], "CascadeMemory/Successor")
+        stored = json.loads((tree.REPO / "CascadeMemory/consolidation/settings.json").read_text())
+        self.assertEqual(tree.settings(environment=False)["tree_root"], stored["tree_root"])   # the stored setting
+        self.assertEqual((stored["tree_root"], stored["module_root"]), ("CascadeMemory", "."))   # CE-38's layout
         with tempfile.TemporaryDirectory() as tmp:
             repo = pathlib.Path(tmp)
             with unittest.mock.patch.object(tree, "REPO", repo):

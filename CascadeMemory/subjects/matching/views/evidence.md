@@ -154,7 +154,7 @@ theorem cov_of_assignment {A B : Type} {R : A → B → Prop} {U : Set A} {V : S
   (h : Assignment R U V) : Cov R U V
 ```
 
-<sub>`Corpus.Matching.cov_of_assignment` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Corpus/Matching/Selected.lean:33`</sub>
+<sub>`Cascade.Matching.cov_of_assignment` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Matching/Assignment.lean:33`</sub>
 
 <sub>rests on: `Assignment`, `Cov`</sub>
 
@@ -163,7 +163,7 @@ theorem covR_of_matching {A B : Type} {R : A → B → Prop} {U : Set A} {V : Se
   (h : Matching R U V) : CovR R U V
 ```
 
-<sub>`Corpus.Matching.covR_of_matching` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Corpus/Matching/Selected.lean:37`</sub>
+<sub>`Cascade.Matching.covR_of_matching` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Matching/Assignment.lean:37`</sub>
 
 <sub>rests on: `CovR`, `Matching`</sub>
 
@@ -222,7 +222,7 @@ The relation restricted to the two selections is a relation between them, and th
 def restr (a : U) (b : V) : Prop := R a.1 b.1
 ```
 
-<sub>`Corpus.Matching.restr` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Corpus/Matching/Selected.lean:20`</sub>
+<sub>`Cascade.Matching.restr` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Matching/Assignment.lean:20`</sub>
 
 <sub>used by: `assignment_iff_hall`, `matching_iff_hall_card`, `possible_iff_hall_remainder`</sub>
 
@@ -230,7 +230,7 @@ def restr (a : U) (b : V) : Prop := R a.1 b.1
 def Assignment : Prop := ∃ f : U → V, Function.Injective f ∧ ∀ a, R a.1 (f a).1
 ```
 
-<sub>`Corpus.Matching.Assignment` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Corpus/Matching/Selected.lean:23`</sub>
+<sub>`Cascade.Matching.Assignment` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Matching/Assignment.lean:23`</sub>
 
 <sub>used by: `assignment_compVia`, `assignment_equal_size_not_matching`, `assignment_iff_hall`, `assignment_not_matching`, `assignment_of_matching`, `assignment_univ_iff`, `composite_assignment_neither_factor`, `cov_of_assignment`, `matching_iff_assignment_card`, `matching_iff_hall_card`</sub>
 
@@ -241,7 +241,7 @@ theorem assignment_of_matching {A B : Type} {R : A → B → Prop} {U : Set A} {
   (h : Matching R U V) : Assignment R U V
 ```
 
-<sub>`Corpus.Matching.assignment_of_matching` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Corpus/Matching/Selected.lean:29`</sub>
+<sub>`Cascade.Matching.assignment_of_matching` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Matching/Assignment.lean:29`</sub>
 
 <sub>rests on: `Assignment`, `Matching`</sub>
 
@@ -253,7 +253,7 @@ theorem assignment_not_matching :
     ¬Matching (fun x x_1 => True) Set.univ Set.univ
 ```
 
-<sub>`Corpus.Matching.assignment_not_matching` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Matching/Selected.lean:87` · recovers `A001.MatchingHall.inj_not_matching` @ `ws:a001-incidence`</sub>
+<sub>`Cascade.Matching.assignment_not_matching` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Matching/Assignment.lean:87` · recovers `A001.MatchingHall.inj_not_matching` @ `ws:a001-incidence`</sub>
 
 <sub>rests on: `Assignment`, `matching_iff_assignment_card`, `Matching`</sub>
 
@@ -309,7 +309,7 @@ theorem assignment_univ_iff {A B : Type} {R : A → B → Prop} :
   Assignment R Set.univ Set.univ ↔ ∃ f, Function.Injective f ∧ ∀ (a : A), R a (f a)
 ```
 
-<sub>`Corpus.Matching.assignment_univ_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Corpus/Matching/Selected.lean:44`</sub>
+<sub>`Cascade.Matching.assignment_univ_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Matching/Assignment.lean:44`</sub>
 
 <sub>rests on: `Assignment`</sub>
 
@@ -322,7 +322,7 @@ theorem assignment_iff_hall {A B : Type} (R : A → B → Prop) (U : Set A) (V :
     ∀ (s : Finset ↑U), s.card ≤ (nbhd (restr R U V) s).card
 ```
 
-<sub>`Corpus.Matching.assignment_iff_hall` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Matching/Selected.lean:59` · recovers `A001.MatchingHall.injMatching_iff_hall` @ `ws:a001-incidence`</sub>
+<sub>`Cascade.Matching.assignment_iff_hall` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Matching/Assignment.lean:59` · recovers `A001.MatchingHall.injMatching_iff_hall` @ `ws:a001-incidence`</sub>
 
 <sub>rests on: `Assignment`, `restr`, `matching_iff_hall`, `nbhd`</sub>
 
@@ -359,13 +359,13 @@ theorem Bicover.no_injective_matching :
 On finite selections a matching is an assignment between selections of the same size: an injection between finite sets of equal size is onto.
 
 ```lean
-theorem matching_iff_assignment_card {A B : Type} (R : A → B → Prop) (U : Set A) (V : Set B)
-  [Fintype ↑U] [Fintype ↑V] :
+theorem matching_iff_assignment_card {A B : Type} (R : A → B → Prop) (U : Set A)
+  (V : Set B) [Fintype ↑U] [Fintype ↑V] :
   Matching R U V ↔
     Assignment R U V ∧ Fintype.card ↑U = Fintype.card ↑V
 ```
 
-<sub>`Corpus.Matching.matching_iff_assignment_card` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Matching/Selected.lean:67` · recovers `A001.MatchingHall.matching_iff_inj_card` @ `ws:a001-incidence`</sub>
+<sub>`Cascade.Matching.matching_iff_assignment_card` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Matching/Assignment.lean:67` · recovers `A001.MatchingHall.matching_iff_inj_card` @ `ws:a001-incidence`</sub>
 
 <sub>rests on: `Assignment`, `Matching`</sub>
 
@@ -381,7 +381,7 @@ theorem matching_iff_hall_card {A B : Type} (R : A → B → Prop) (U : Set A) (
       Fintype.card ↑U = Fintype.card ↑V
 ```
 
-<sub>`Corpus.Matching.matching_iff_hall_card` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Matching/Selected.lean:78` · recovers `A001.MatchingHall.matching_iff_hall_card` @ `ws:a001-incidence`</sub>
+<sub>`Cascade.Matching.matching_iff_hall_card` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Matching/Assignment.lean:78` · recovers `A001.MatchingHall.matching_iff_hall_card` @ `ws:a001-incidence`</sub>
 
 <sub>rests on: `Assignment`, `assignment_iff_hall`, `matching_iff_assignment_card`, `restr`, `Matching`, `nbhd`</sub>
 
@@ -402,7 +402,7 @@ theorem assignment_equal_size_not_matching :
       ¬Matching (fun n m => m = n + 1) Set.univ Set.univ
 ```
 
-<sub>`Corpus.Matching.assignment_equal_size_not_matching` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Matching/Selected.lean:100`</sub>
+<sub>`Cascade.Matching.assignment_equal_size_not_matching` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Matching/Assignment.lean:100`</sub>
 
 <sub>rests on: `Assignment`, `Matching`</sub>
 
@@ -432,7 +432,7 @@ A whole matching of U onto V is an equivalence between them. Those that use only
 def Allowed : Set (U ≃ V) := {e | ∀ a, R a.1 (e a).1}
 ```
 
-<sub>`Corpus.Matching.Allowed` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Matching/Pairs.lean:24`</sub>
+<sub>`Cascade.Matching.Allowed` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Matching/Pairs.lean:24`</sub>
 
 <sub>used by: `Possible.allowed`, `Possible.remainder`, `allowed_not_possible`, `allowed_without`, `edges_carrying_iff`, `exists_allowed_of_remainder`, `graph_subset_edges`, `matching_iff_allowed_nonempty`, `matching_iff_edges_carrying`, `matching_remainder_of_mem`, `necessary_iff_deletion`, `necessary_iff_in_every_allowed_ground`, `necessary_iff_withdrawn_from_edges`, `possible_iff_hall_remainder`, `possible_iff_remainder`, `possible_not_necessary`, `remainder_test_fails_under_a_law`</sub>
 
@@ -441,7 +441,7 @@ theorem matching_iff_allowed_nonempty {A B : Type} {R : A → B → Prop} {U : S
   {V : Set B} : Matching R U V ↔ (Allowed R U V).Nonempty
 ```
 
-<sub>`Corpus.Matching.matching_iff_allowed_nonempty` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Matching/Pairs.lean:27`</sub>
+<sub>`Cascade.Matching.matching_iff_allowed_nonempty` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Matching/Pairs.lean:27`</sub>
 
 <sub>rests on: `Allowed`, `Matching`</sub>
 
@@ -453,7 +453,7 @@ An investigation may admit fewer than all of them. A further law on whole matchi
 def Possible (Γ : Set (U ≃ V)) (a : U) (b : V) : Prop := ∃ e ∈ Γ, e a = b
 ```
 
-<sub>`Corpus.Matching.Possible` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Matching/Pairs.lean:31`</sub>
+<sub>`Cascade.Matching.Possible` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Matching/Pairs.lean:31`</sub>
 
 <sub>used by: `Necessary.possible`, `Possible.allowed`, `Possible.mono`, `Possible.remainder`, `allowed_not_possible`, `empty_family`, `possible_iff_hall_remainder`, `possible_iff_mem_ground`, `possible_iff_remainder`, `possible_not_necessary`, `remainder_test_fails_under_a_law`</sub>
 
@@ -461,18 +461,18 @@ def Possible (Γ : Set (U ≃ V)) (a : U) (b : V) : Prop := ∃ e ∈ Γ, e a = 
 def Necessary (Γ : Set (U ≃ V)) (a : U) (b : V) : Prop := Γ.Nonempty ∧ ∀ e ∈ Γ, e a = b
 ```
 
-<sub>`Corpus.Matching.Necessary` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Matching/Pairs.lean:34`</sub>
+<sub>`Cascade.Matching.Necessary` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Matching/Pairs.lean:34`</sub>
 
 <sub>used by: `Necessary.anti`, `Necessary.possible`, `Necessary.unique`, `allowed_not_possible`, `empty_family`, `necessary_iff_deletion`, `necessary_iff_in_every_allowed_ground`, `necessary_iff_single_withdrawal`, `necessary_iff_withdrawn_from_edges`, `possible_not_necessary`, `remainder_test_fails_under_a_law`</sub>
 
 A necessary pair is possible, a possible pair of a family of allowed matchings is allowed, and a source has at most one necessary target.
 
 ```lean
-theorem Necessary.possible {A B : Type} {U : Set A} {V : Set B} {Γ : Set (↑U ≃ ↑V)} {a : ↑U}
-  {b : ↑V} (h : Necessary Γ a b) : Possible Γ a b
+theorem Necessary.possible {A B : Type} {U : Set A} {V : Set B} {Γ : Set (↑U ≃ ↑V)}
+  {a : ↑U} {b : ↑V} (h : Necessary Γ a b) : Possible Γ a b
 ```
 
-<sub>`Corpus.Matching.Necessary.possible` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Matching/Pairs.lean:38`</sub>
+<sub>`Cascade.Matching.Necessary.possible` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Matching/Pairs.lean:38`</sub>
 
 <sub>rests on: `Necessary`, `Possible`</sub>
 
@@ -482,16 +482,17 @@ theorem Possible.allowed {A B : Type} {R : A → B → Prop} {U : Set A} {V : Se
   (h : Possible Γ a b) : R ↑a ↑b
 ```
 
-<sub>`Corpus.Matching.Possible.allowed` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Matching/Pairs.lean:48`</sub>
+<sub>`Cascade.Matching.Possible.allowed` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Matching/Pairs.lean:48`</sub>
 
 <sub>rests on: `Allowed`, `Possible`</sub>
 
 ```lean
 theorem Necessary.unique {A B : Type} {U : Set A} {V : Set B} {Γ : Set (↑U ≃ ↑V)} {a : ↑U}
-  {b b' : ↑V} (h : Necessary Γ a b) (h' : Necessary Γ a b') : b = b'
+  {b b' : ↑V} (h : Necessary Γ a b) (h' : Necessary Γ a b') :
+  b = b'
 ```
 
-<sub>`Corpus.Matching.Necessary.unique` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Matching/Pairs.lean:53`</sub>
+<sub>`Cascade.Matching.Necessary.unique` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Matching/Pairs.lean:53`</sub>
 
 <sub>rests on: `Necessary`</sub>
 
@@ -507,7 +508,7 @@ theorem allowed_not_possible :
         ⟨true, trivial⟩
 ```
 
-<sub>`Corpus.Matching.allowed_not_possible` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Matching/Pairs.lean:233`</sub>
+<sub>`Cascade.Matching.allowed_not_possible` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Matching/Pairs.lean:233`</sub>
 
 <sub>rests on: `Allowed`, `Necessary`, `Possible`</sub>
 
@@ -520,7 +521,7 @@ theorem possible_not_necessary :
         ⟨true, trivial⟩
 ```
 
-<sub>`Corpus.Matching.possible_not_necessary` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Matching/Pairs.lean:225`</sub>
+<sub>`Cascade.Matching.possible_not_necessary` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Matching/Pairs.lean:225`</sub>
 
 <sub>rests on: `Allowed`, `Necessary`, `Possible`, `remainder_test_fails_under_a_law`, `Matching`</sub>
 
@@ -536,7 +537,7 @@ theorem empty_family {A B : Type} {U : Set A} {V : Set B} (a : ↑U) (b : ↑V) 
   ¬Possible ∅ a b ∧ ¬Necessary ∅ a b ∧ ∀ e ∈ ∅, e a = b
 ```
 
-<sub>`Corpus.Matching.empty_family` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Matching/Pairs.lean:41`</sub>
+<sub>`Cascade.Matching.empty_family` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Matching/Pairs.lean:41`</sub>
 
 <sub>rests on: `Necessary`, `Possible`</sub>
 
@@ -561,7 +562,7 @@ theorem matching_remainder_of_mem {A B : Type} {R : A → B → Prop} {U : Set A
   Matching R (U \ {↑a}) (V \ {↑b})
 ```
 
-<sub>`Corpus.Matching.matching_remainder_of_mem` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Matching/Pairs.lean:70`</sub>
+<sub>`Cascade.Matching.matching_remainder_of_mem` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Matching/Pairs.lean:70`</sub>
 
 <sub>rests on: `Allowed`, `Matching`</sub>
 
@@ -573,7 +574,7 @@ theorem exists_allowed_of_remainder {A B : Type} {R : A → B → Prop} {U : Set
   ∃ e ∈ Allowed R U V, e a = b
 ```
 
-<sub>`Corpus.Matching.exists_allowed_of_remainder` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Matching/Pairs.lean:96`</sub>
+<sub>`Cascade.Matching.exists_allowed_of_remainder` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Matching/Pairs.lean:96`</sub>
 
 <sub>rests on: `Allowed`, `Matching`</sub>
 
@@ -586,7 +587,7 @@ theorem possible_iff_remainder {A B : Type} {R : A → B → Prop} {U : Set A} {
     R ↑a ↑b ∧ Matching R (U \ {↑a}) (V \ {↑b})
 ```
 
-<sub>`Corpus.Matching.possible_iff_remainder` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Matching/Pairs.lean:146`</sub>
+<sub>`Cascade.Matching.possible_iff_remainder` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Matching/Pairs.lean:146`</sub>
 
 <sub>rests on: `Allowed`, `Possible`, `exists_allowed_of_remainder`, `matching_remainder_of_mem`, `Matching`</sub>
 
@@ -605,7 +606,7 @@ theorem possible_iff_hall_remainder {A B : Type} {R : A → B → Prop} {U : Set
         Fintype.card ↑(U \ {↑a}) = Fintype.card ↑(V \ {↑b})
 ```
 
-<sub>`Corpus.Matching.possible_iff_hall_remainder` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Matching/Pairs.lean:153`</sub>
+<sub>`Cascade.Matching.possible_iff_hall_remainder` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Matching/Pairs.lean:153`</sub>
 
 <sub>rests on: `Allowed`, `Possible`, `matching_iff_hall_card`, `possible_iff_remainder`, `restr`, `Matching`, `nbhd`</sub>
 
@@ -615,7 +616,7 @@ Among all allowed matchings, a pair is necessary exactly when the selections can
 def without (R : A → B → Prop) (a : A) (b : B) : A → B → Prop := fun x y => R x y ∧ ¬ (x = a ∧ y = b)
 ```
 
-<sub>`Corpus.Matching.without` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Corpus/Matching/Pairs.lean:169`</sub>
+<sub>`Cascade.Matching.without` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Matching/Pairs.lean:169`</sub>
 
 <sub>used by: `allowed_without`, `edges_without`, `necessary_iff_deletion`, `necessary_iff_withdrawn_from_edges`</sub>
 
@@ -626,7 +627,7 @@ theorem allowed_without {A B : Type} {R : A → B → Prop} {U : Set A} {V : Set
     {e | e ∈ Allowed R U V ∧ e a ≠ b}
 ```
 
-<sub>`Corpus.Matching.allowed_without` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Matching/Pairs.lean:172`</sub>
+<sub>`Cascade.Matching.allowed_without` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Matching/Pairs.lean:172`</sub>
 
 <sub>rests on: `Allowed`, `without`</sub>
 
@@ -640,7 +641,7 @@ theorem necessary_iff_deletion {A B : Type} {R : A → B → Prop} {U : Set A} {
       ¬Matching (without R ↑a ↑b) U V
 ```
 
-<sub>`Corpus.Matching.necessary_iff_deletion` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Matching/Pairs.lean:184`</sub>
+<sub>`Cascade.Matching.necessary_iff_deletion` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Matching/Pairs.lean:184`</sub>
 
 <sub>rests on: `Allowed`, `Necessary`, `allowed_without`, `matching_iff_allowed_nonempty`, `without`, `Matching`</sub>
 
@@ -666,7 +667,7 @@ theorem Possible.mono {A B : Type} {U : Set A} {V : Set B} {Γ Γ' : Set (↑U �
   Possible Γ' a b
 ```
 
-<sub>`Corpus.Matching.Possible.mono` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Matching/Pairs.lean:58`</sub>
+<sub>`Cascade.Matching.Possible.mono` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Matching/Pairs.lean:58`</sub>
 
 <sub>rests on: `Possible`</sub>
 
@@ -678,7 +679,7 @@ theorem Necessary.anti {A B : Type} {U : Set A} {V : Set B} {Γ Γ' : Set (↑U 
   Necessary Γ a b
 ```
 
-<sub>`Corpus.Matching.Necessary.anti` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Matching/Pairs.lean:63`</sub>
+<sub>`Cascade.Matching.Necessary.anti` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Matching/Pairs.lean:63`</sub>
 
 <sub>rests on: `Necessary`</sub>
 
@@ -691,7 +692,7 @@ theorem Possible.remainder {A B : Type} {R : A → B → Prop} {U : Set A} {V : 
   R ↑a ↑b ∧ Matching R (U \ {↑a}) (V \ {↑b})
 ```
 
-<sub>`Corpus.Matching.Possible.remainder` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Matching/Pairs.lean:161`</sub>
+<sub>`Cascade.Matching.Possible.remainder` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Matching/Pairs.lean:161`</sub>
 
 <sub>rests on: `Allowed`, `Possible`, `Possible.mono`, `possible_iff_remainder`, `Matching`</sub>
 
@@ -717,7 +718,7 @@ theorem remainder_test_fails_under_a_law :
               ⟨true, trivial⟩
 ```
 
-<sub>`Corpus.Matching.remainder_test_fails_under_a_law` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Matching/Pairs.lean:197`</sub>
+<sub>`Cascade.Matching.remainder_test_fails_under_a_law` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Matching/Pairs.lean:197`</sub>
 
 <sub>rests on: `Allowed`, `Necessary`, `Possible`, `possible_iff_remainder`, `Matching`</sub>
 
@@ -754,7 +755,7 @@ The words are that subject's. A ground is a minimal sufficient set. A stock is c
 def IsGround (U : Set (Set α)) (S : Set α) : Prop := S ∈ U ∧ ∀ T, T ⊂ S → T ∉ U
 ```
 
-<sub>`Corpus.Withdrawal.IsGround` · maintained in the subject *Support, exclusion and withdrawal* (`withdrawal`) · `CascadeMemory/Corpus/Withdrawal/Core.lean:18` · used here; its home is [*Support, exclusion and withdrawal* §objects-family](../../withdrawal/views/evidence.md#objects-family) Sufficient sets and their grounds</sub>
+<sub>`Cascade.Withdrawal.IsGround` · maintained in the subject *Support, exclusion and withdrawal* (`withdrawal`) · `CascadeMemory/Withdrawal/Core.lean:18` · used here; its home is [*Support, exclusion and withdrawal* §objects-family](../../withdrawal/views/evidence.md#objects-family) Sufficient sets and their grounds</sub>
 
 <sub>used by: `isGround_carrying_iff`, `necessary_iff_single_withdrawal`, `possible_iff_mem_ground`, `Grounds`, `LabelLoss.ground_b`, `LabelLoss.grounds_resolving_withdraw_q`, `MinComplete`, `excluding_infinite_not_minComplete`, `exists_ground_of_finite`, `exists_ground_of_finset`, `generated_survives_iff`, `ground_resolving_ground_response`, `grounds_infSets`, `grounds_sdiff`, `grounds_sub`, `isAntichain_grounds`, `isGround_generated_iff`, `isGround_generated_of_minimal`, `isGround_tails`, `mem_iff_ground_sub`, `minComplete_generated`, `minComplete_generated_of_finite`, `minComplete_generated_of_minimal`, `minComplete_generated_univ_iff`, `minComplete_iff_survives`, `minComplete_of_compact`, `minComplete_univ_iff_generated`, `not_isGround_infSets`, `parts_complete_union_not`, `survives_fails_infinite`, `survives_iff`, `survives_of_ground`, `union_complete_part_not`</sub>
 
@@ -762,7 +763,7 @@ def IsGround (U : Set (Set α)) (S : Set α) : Prop := S ∈ U ∧ ∀ T, T ⊂ 
 def Grounds (U : Set (Set α)) (C : Set α) : Set (Set α) := {S | S ⊆ C ∧ IsGround U S}
 ```
 
-<sub>`Corpus.Withdrawal.Grounds` · maintained in the subject *Support, exclusion and withdrawal* (`withdrawal`) · `CascadeMemory/Corpus/Withdrawal/Core.lean:21` · used here; its home is [*Support, exclusion and withdrawal* §objects-family](../../withdrawal/views/evidence.md#objects-family) Sufficient sets and their grounds</sub>
+<sub>`Cascade.Withdrawal.Grounds` · maintained in the subject *Support, exclusion and withdrawal* (`withdrawal`) · `CascadeMemory/Withdrawal/Core.lean:21` · used here; its home is [*Support, exclusion and withdrawal* §objects-family](../../withdrawal/views/evidence.md#objects-family) Sufficient sets and their grounds</sub>
 
 <sub>used by: `necessary_iff_in_every_allowed_ground`, `necessary_iff_single_withdrawal`, `possible_iff_mem_ground`, `LabelLoss.ground_b`, `LabelLoss.grounds_resolving_withdraw_q`, `dies_iff`, `essential_iff_forall_support'`, `generated_survives_iff`, `ground_resolving_ground_response`, `grounds_excluding_iff`, `grounds_infSets`, `grounds_sdiff`, `grounds_sub`, `isSupport_sdiff_iff`, `mem_iff_ground_sub`, `minComplete_iff_survives`, `not_minComplete_infSets`, `resolution_survives_iff`, `resolution_survives_iff_finite`, `response_survives_iff`, `single_dies_iff`, `survives_fails_infinite`, `survives_iff`, `survives_of_ground`</sub>
 
@@ -770,7 +771,7 @@ def Grounds (U : Set (Set α)) (C : Set α) : Set (Set α) := {S | S ⊆ C ∧ I
 def MinComplete (U : Set (Set α)) (C : Set α) : Prop := ∀ T ⊆ C, T ∈ U → ∃ S ⊆ T, IsGround U S
 ```
 
-<sub>`Corpus.Withdrawal.MinComplete` · maintained in the subject *Support, exclusion and withdrawal* (`withdrawal`) · `CascadeMemory/Corpus/Withdrawal/Core.lean:24` · used here; its home is [*Support, exclusion and withdrawal* §objects-family](../../withdrawal/views/evidence.md#objects-family) Sufficient sets and their grounds</sub>
+<sub>`Cascade.Withdrawal.MinComplete` · maintained in the subject *Support, exclusion and withdrawal* (`withdrawal`) · `CascadeMemory/Withdrawal/Core.lean:24` · used here; its home is [*Support, exclusion and withdrawal* §objects-family](../../withdrawal/views/evidence.md#objects-family) Sufficient sets and their grounds</sub>
 
 <sub>used by: `minComplete_carrying`, `MinComplete.mono`, `determined_sub_iff`, `determined_survives_iff`, `dies_iff`, `essential_iff_forall_support'`, `excludes_sub_iff`, `excluding_infinite_not_minComplete`, `excluding_minComplete_iff`, `exclusion_dies_iff`, `exclusion_survives_iff`, `mem_iff_ground_sub`, `minComplete_generated`, `minComplete_generated_of_finite`, `minComplete_generated_of_minimal`, `minComplete_generated_univ_iff`, `minComplete_iff_survives`, `minComplete_of_compact`, `minComplete_of_finite`, `minComplete_univ_iff_generated`, `not_minComplete_infSets`, `parts_complete_union_not`, `resolution_complete_response_not`, `resolution_survives_iff`, `response_survives_iff`, `responses_complete_resolution_not`, `single_dies_iff`, `survives_iff`, `union_complete_part_not`</sub>
 
@@ -778,7 +779,7 @@ def MinComplete (U : Set (Set α)) (C : Set α) : Prop := ∀ T ⊆ C, T ∈ U �
 def Compact (U : Set (Set α)) : Prop := ∀ T ∈ U, ∃ T₀ ⊆ T, T₀.Finite ∧ T₀ ∈ U
 ```
 
-<sub>`Corpus.Withdrawal.Compact` · maintained in the subject *Support, exclusion and withdrawal* (`withdrawal`) · `CascadeMemory/Corpus/Withdrawal/Core.lean:27` · used here; its home is [*Support, exclusion and withdrawal* §objects-family](../../withdrawal/views/evidence.md#objects-family) Sufficient sets and their grounds</sub>
+<sub>`Cascade.Withdrawal.Compact` · maintained in the subject *Support, exclusion and withdrawal* (`withdrawal`) · `CascadeMemory/Withdrawal/Core.lean:27` · used here; its home is [*Support, exclusion and withdrawal* §objects-family](../../withdrawal/views/evidence.md#objects-family) Sufficient sets and their grounds</sub>
 
 <sub>used by: `not_compact_carrying`, `minComplete_of_compact`, `not_compact_tails`</sub>
 
@@ -790,7 +791,7 @@ The graph of a whole matching is its set of pairs. Different matchings have diff
 def graph (e : U ≃ V) : Set (A × B) := {p | ∃ a : U, p = (a.1, (e a).1)}
 ```
 
-<sub>`Corpus.Matching.graph` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Matching/Edges.lean:26`</sub>
+<sub>`Cascade.Matching.graph` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Matching/Edges.lean:26`</sub>
 
 <sub>used by: `Carrying`, `carrying_survives_iff`, `edges_carrying_iff`, `eq_of_graph_subset`, `graph_subset_edges`, `isAntichain_graphs`, `isGround_carrying_iff`, `matching_iff_edges_carrying`, `mem_carrying_iff`, `mem_graph`, `minComplete_carrying`, `necessary_iff_in_every_allowed_ground`, `necessary_iff_single_withdrawal`, `not_compact_carrying`, `possible_iff_mem_ground`</sub>
 
@@ -799,7 +800,7 @@ theorem mem_graph {A B : Type} {U : Set A} {V : Set B} (e : ↑U ≃ ↑V) (a : 
   (↑a, ↑b) ∈ graph e ↔ e a = b
 ```
 
-<sub>`Corpus.Matching.mem_graph` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Matching/Edges.lean:29`</sub>
+<sub>`Cascade.Matching.mem_graph` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Matching/Edges.lean:29`</sub>
 
 <sub>rests on: `graph`</sub>
 
@@ -810,7 +811,7 @@ theorem eq_of_graph_subset {A B : Type} {U : Set A} {V : Set B} {e e' : ↑U ≃
   (h : graph e ⊆ graph e') : e = e'
 ```
 
-<sub>`Corpus.Matching.eq_of_graph_subset` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Matching/Edges.lean:39`</sub>
+<sub>`Cascade.Matching.eq_of_graph_subset` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Matching/Edges.lean:39`</sub>
 
 <sub>rests on: `graph`, `mem_graph`</sub>
 
@@ -821,7 +822,7 @@ theorem isAntichain_graphs {A B : Type} {U : Set A} {V : Set B} (Γ : Set (↑U 
   IsAntichain (fun x1 x2 => x1 ⊆ x2) (graph '' Γ)
 ```
 
-<sub>`Corpus.Matching.isAntichain_graphs` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Matching/Edges.lean:46`</sub>
+<sub>`Cascade.Matching.isAntichain_graphs` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Matching/Edges.lean:46`</sub>
 
 <sub>rests on: `eq_of_graph_subset`, `graph`</sub>
 
@@ -833,7 +834,7 @@ A set of pairs *carries* the admitted family when it contains the graph of an ad
 def Carrying (Γ : Set (U ≃ V)) : Set (Set (A × B)) := Generated (graph '' Γ)
 ```
 
-<sub>`Corpus.Matching.Carrying` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Matching/Edges.lean:50`</sub>
+<sub>`Cascade.Matching.Carrying` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Matching/Edges.lean:50`</sub>
 
 <sub>rests on: `graph`, `Generated`</sub>
 
@@ -844,7 +845,7 @@ theorem mem_carrying_iff {A B : Type} {U : Set A} {V : Set B} (Γ : Set (↑U �
   (T : Set (A × B)) : T ∈ Carrying Γ ↔ ∃ e ∈ Γ, graph e ⊆ T
 ```
 
-<sub>`Corpus.Matching.mem_carrying_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Matching/Edges.lean:53`</sub>
+<sub>`Cascade.Matching.mem_carrying_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Matching/Edges.lean:53`</sub>
 
 <sub>rests on: `Carrying`, `graph`</sub>
 
@@ -856,7 +857,7 @@ For the family of all matchings, the allowed pairs carry it exactly when the sel
 def edges (R : A → B → Prop) : Set (A × B) := {p | R p.1 p.2}
 ```
 
-<sub>`Corpus.Matching.edges` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Corpus/Matching/Edges.lean:57`</sub>
+<sub>`Cascade.Matching.edges` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Matching/Edges.lean:57`</sub>
 
 <sub>used by: `edges_carrying_iff`, `edges_without`, `graph_subset_edges`, `matching_iff_edges_carrying`, `necessary_iff_in_every_allowed_ground`, `necessary_iff_withdrawn_from_edges`</sub>
 
@@ -866,7 +867,7 @@ theorem graph_subset_edges {A B : Type} {R : A → B → Prop} {U : Set A} {V : 
   graph e ⊆ edges R ↔ e ∈ Allowed R U V
 ```
 
-<sub>`Corpus.Matching.graph_subset_edges` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Matching/Edges.lean:60`</sub>
+<sub>`Cascade.Matching.graph_subset_edges` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Matching/Edges.lean:60`</sub>
 
 <sub>rests on: `Allowed`, `edges`, `graph`</sub>
 
@@ -878,7 +879,7 @@ theorem matching_iff_edges_carrying {A B : Type} {R : A → B → Prop} {U : Set
   Matching R U V ↔ edges R ∈ Carrying Set.univ
 ```
 
-<sub>`Corpus.Matching.matching_iff_edges_carrying` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Matching/Edges.lean:63`</sub>
+<sub>`Cascade.Matching.matching_iff_edges_carrying` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Matching/Edges.lean:63`</sub>
 
 <sub>rests on: `Allowed`, `Carrying`, `edges`, `graph`, `graph_subset_edges`, `matching_iff_allowed_nonempty`, `mem_carrying_iff`, `Matching`</sub>
 
@@ -888,7 +889,7 @@ The upward closure of a family of sets none of which properly contains another i
 def Generated {α : Type*} (𝒜 : Set (Set α)) : Set (Set α) := {T | ∃ S ∈ 𝒜, S ⊆ T}
 ```
 
-<sub>`Corpus.Withdrawal.Generated` · maintained in the subject *Support, exclusion and withdrawal* (`withdrawal`) · `CascadeMemory/Corpus/Withdrawal/Generated.lean:16` · used here; its home is [*Support, exclusion and withdrawal* §criterion-sources](../../withdrawal/views/evidence.md#criterion-sources) Where completeness comes from</sub>
+<sub>`Cascade.Withdrawal.Generated` · maintained in the subject *Support, exclusion and withdrawal* (`withdrawal`) · `CascadeMemory/Withdrawal/Generated.lean:16` · used here; its home is [*Support, exclusion and withdrawal* §criterion-sources](../../withdrawal/views/evidence.md#criterion-sources) Where completeness comes from</sub>
 
 <sub>used by: `Carrying`, `carrying_survives_iff`, `necessary_iff_in_every_allowed_ground`, `necessary_iff_single_withdrawal`, `generated_survives_iff`, `isGround_generated_iff`, `isGround_generated_of_minimal`, `isUpperSet_generated`, `minComplete_generated`, `minComplete_generated_of_finite`, `minComplete_generated_of_minimal`, `minComplete_generated_univ_iff`, `minComplete_univ_iff_generated`, `tails_eq_generated`</sub>
 
@@ -898,7 +899,7 @@ theorem isGround_generated_iff {α : Type} {𝒜 : Set (Set α)}
   IsGround (Generated 𝒜) S ↔ S ∈ 𝒜
 ```
 
-<sub>`Corpus.Withdrawal.isGround_generated_iff` · maintained in the subject *Support, exclusion and withdrawal* (`withdrawal`) · `CascadeMemory/Corpus/Withdrawal/Generated.lean:26` · used here; its home is [*Support, exclusion and withdrawal* §criterion-sources](../../withdrawal/views/evidence.md#criterion-sources) Where completeness comes from</sub>
+<sub>`Cascade.Withdrawal.isGround_generated_iff` · maintained in the subject *Support, exclusion and withdrawal* (`withdrawal`) · `CascadeMemory/Withdrawal/Generated.lean:26` · used here; its home is [*Support, exclusion and withdrawal* §criterion-sources](../../withdrawal/views/evidence.md#criterion-sources) Where completeness comes from</sub>
 
 <sub>used by: `isGround_carrying_iff`, `generated_survives_iff`, `minComplete_generated`</sub>
 
@@ -908,7 +909,7 @@ theorem minComplete_generated {α : Type} {𝒜 : Set (Set α)}
   MinComplete (Generated 𝒜) C
 ```
 
-<sub>`Corpus.Withdrawal.minComplete_generated` · maintained in the subject *Support, exclusion and withdrawal* (`withdrawal`) · `CascadeMemory/Corpus/Withdrawal/Generated.lean:43` · used here; its home is [*Support, exclusion and withdrawal* §criterion-sources](../../withdrawal/views/evidence.md#criterion-sources) Where completeness comes from</sub>
+<sub>`Cascade.Withdrawal.minComplete_generated` · maintained in the subject *Support, exclusion and withdrawal* (`withdrawal`) · `CascadeMemory/Withdrawal/Generated.lean:43` · used here; its home is [*Support, exclusion and withdrawal* §criterion-sources](../../withdrawal/views/evidence.md#criterion-sources) Where completeness comes from</sub>
 
 <sub>used by: `minComplete_carrying`, `generated_survives_iff`</sub>
 
@@ -918,7 +919,7 @@ theorem generated_survives_iff {α : Type} {𝒜 : Set (Set α)}
   C \ Y ∈ Generated 𝒜 ↔ ∃ S ∈ 𝒜, S ⊆ C ∧ Disjoint S Y
 ```
 
-<sub>`Corpus.Withdrawal.generated_survives_iff` · maintained in the subject *Support, exclusion and withdrawal* (`withdrawal`) · `CascadeMemory/Corpus/Withdrawal/Generated.lean:48` · used here; its home is [*Support, exclusion and withdrawal* §criterion-sources](../../withdrawal/views/evidence.md#criterion-sources) Where completeness comes from</sub>
+<sub>`Cascade.Withdrawal.generated_survives_iff` · maintained in the subject *Support, exclusion and withdrawal* (`withdrawal`) · `CascadeMemory/Withdrawal/Generated.lean:48` · used here; its home is [*Support, exclusion and withdrawal* §criterion-sources](../../withdrawal/views/evidence.md#criterion-sources) Where completeness comes from</sub>
 
 <sub>used by: `carrying_survives_iff`</sub>
 
@@ -927,10 +928,11 @@ So the grounds of the carrying family are the graphs of the admitted matchings, 
 ```lean
 theorem isGround_carrying_iff {A B : Type} {U : Set A} {V : Set B} (Γ : Set (↑U ≃ ↑V))
   (S : Set (A × B)) :
-  IsGround (Carrying Γ) S ↔ ∃ e ∈ Γ, graph e = S
+  IsGround (Carrying Γ) S ↔
+    ∃ e ∈ Γ, graph e = S
 ```
 
-<sub>`Corpus.Matching.isGround_carrying_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Matching/Edges.lean:70`</sub>
+<sub>`Cascade.Matching.isGround_carrying_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Matching/Edges.lean:70`</sub>
 
 <sub>rests on: `Carrying`, `graph`, `isAntichain_graphs`, `IsGround`, `isGround_generated_iff`</sub>
 
@@ -941,7 +943,7 @@ theorem minComplete_carrying {A B : Type} {U : Set A} {V : Set B} (Γ : Set (↑
   (C : Set (A × B)) : MinComplete (Carrying Γ) C
 ```
 
-<sub>`Corpus.Matching.minComplete_carrying` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Matching/Edges.lean:75`</sub>
+<sub>`Cascade.Matching.minComplete_carrying` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Matching/Edges.lean:75`</sub>
 
 <sub>rests on: `Carrying`, `graph`, `isAntichain_graphs`, `MinComplete`, `minComplete_generated`</sub>
 
@@ -956,7 +958,7 @@ theorem carrying_survives_iff {A B : Type} {U : Set A} {V : Set B} (Γ : Set (�
     ∃ e ∈ Γ, graph e ⊆ C ∧ Disjoint (graph e) Y
 ```
 
-<sub>`Corpus.Matching.carrying_survives_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Matching/Edges.lean:79`</sub>
+<sub>`Cascade.Matching.carrying_survives_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Matching/Edges.lean:79`</sub>
 
 <sub>rests on: `Carrying`, `graph`, `isAntichain_graphs`, `Generated`, `generated_survives_iff`</sub>
 
@@ -968,7 +970,7 @@ theorem single_dies_iff {α : Type} {U : Set (Set α)} (hU : IsUpperSet U) {C : 
   C \ {p} ∉ U ↔ ∀ S ∈ Grounds U C, p ∈ S
 ```
 
-<sub>`Corpus.Withdrawal.single_dies_iff` · maintained in the subject *Support, exclusion and withdrawal* (`withdrawal`) · `CascadeMemory/Corpus/Withdrawal/Core.lean:90` · used here; its home is [*Support, exclusion and withdrawal* §criterion](../../withdrawal/views/evidence.md#criterion) The survival criterion</sub>
+<sub>`Cascade.Withdrawal.single_dies_iff` · maintained in the subject *Support, exclusion and withdrawal* (`withdrawal`) · `CascadeMemory/Withdrawal/Core.lean:90` · used here; its home is [*Support, exclusion and withdrawal* §criterion](../../withdrawal/views/evidence.md#criterion) The survival criterion</sub>
 
 <sub>used by: `necessary_iff_in_every_allowed_ground`, `necessary_iff_single_withdrawal`, `essential_iff_forall_support'`</sub>
 
@@ -981,7 +983,7 @@ theorem necessary_iff_single_withdrawal {A B : Type} {U : Set A} {V : Set B}
     Set.univ ∈ Carrying Γ ∧ Set.univ \ {(↑a, ↑b)} ∉ Carrying Γ
 ```
 
-<sub>`Corpus.Matching.necessary_iff_single_withdrawal` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Matching/Edges.lean:86`</sub>
+<sub>`Cascade.Matching.necessary_iff_single_withdrawal` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Matching/Edges.lean:86`</sub>
 
 <sub>rests on: `Carrying`, `Necessary`, `graph`, `isGround_carrying_iff`, `mem_carrying_iff`, `mem_graph`, `minComplete_carrying`, `Generated`, `Grounds`, `IsGround`, `isUpperSet_generated`, `single_dies_iff`</sub>
 
@@ -992,7 +994,7 @@ theorem possible_iff_mem_ground {A B : Type} {U : Set A} {V : Set B} (Γ : Set (
     ∃ S ∈ Grounds (Carrying Γ) Set.univ, (↑a, ↑b) ∈ S
 ```
 
-<sub>`Corpus.Matching.possible_iff_mem_ground` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Matching/Edges.lean:105`</sub>
+<sub>`Cascade.Matching.possible_iff_mem_ground` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Matching/Edges.lean:105`</sub>
 
 <sub>rests on: `Carrying`, `Possible`, `graph`, `isGround_carrying_iff`, `mem_graph`, `Grounds`, `IsGround`</sub>
 
@@ -1003,7 +1005,7 @@ theorem edges_without {A B : Type} (R : A → B → Prop) (a : A) (b : B) :
   edges (without R a b) = edges R \ {(a, b)}
 ```
 
-<sub>`Corpus.Matching.edges_without` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Matching/Edges.lean:117`</sub>
+<sub>`Cascade.Matching.edges_without` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Matching/Edges.lean:117`</sub>
 
 <sub>rests on: `edges`, `without`</sub>
 
@@ -1016,7 +1018,7 @@ theorem edges_carrying_iff {A B : Type} {R : A → B → Prop} {U : Set A} {V : 
     (Γ ∩ Allowed R U V).Nonempty
 ```
 
-<sub>`Corpus.Matching.edges_carrying_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Matching/Edges.lean:123`</sub>
+<sub>`Cascade.Matching.edges_carrying_iff` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Matching/Edges.lean:123`</sub>
 
 <sub>rests on: `Allowed`, `Carrying`, `edges`, `graph`, `graph_subset_edges`, `mem_carrying_iff`</sub>
 
@@ -1032,7 +1034,7 @@ theorem necessary_iff_withdrawn_from_edges {A B : Type} {R : A → B → Prop} {
       edges R \ {(↑a, ↑b)} ∉ Carrying Γ
 ```
 
-<sub>`Corpus.Matching.necessary_iff_withdrawn_from_edges` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Matching/Edges.lean:130`</sub>
+<sub>`Cascade.Matching.necessary_iff_withdrawn_from_edges` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Matching/Edges.lean:130`</sub>
 
 <sub>rests on: `Allowed`, `Carrying`, `Necessary`, `allowed_without`, `edges`, `edges_carrying_iff`, `edges_without`, `without`</sub>
 
@@ -1047,7 +1049,7 @@ theorem necessary_iff_in_every_allowed_ground {A B : Type} {R : A → B → Prop
         (↑a, ↑b) ∈ S
 ```
 
-<sub>`Corpus.Matching.necessary_iff_in_every_allowed_ground` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Matching/Edges.lean:144`</sub>
+<sub>`Cascade.Matching.necessary_iff_in_every_allowed_ground` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Matching/Edges.lean:144`</sub>
 
 <sub>rests on: `Allowed`, `Carrying`, `Necessary`, `edges`, `graph`, `minComplete_carrying`, `necessary_iff_withdrawn_from_edges`, `Generated`, `Grounds`, `isUpperSet_generated`, `single_dies_iff`</sub>
 
@@ -1068,7 +1070,7 @@ theorem not_compact_carrying :
   ¬Compact (Carrying Set.univ)
 ```
 
-<sub>`Corpus.Matching.not_compact_carrying` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Matching/Edges.lean:153`</sub>
+<sub>`Cascade.Matching.not_compact_carrying` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Matching/Edges.lean:153`</sub>
 
 <sub>rests on: `Carrying`, `graph`, `mem_carrying_iff`, `Compact`</sub>
 
@@ -1106,7 +1108,7 @@ theorem assignment_compVia {A B C : Type} {R : A → B → Prop} {S : B → C �
   Assignment (compVia R S V) U W
 ```
 
-<sub>`Corpus.Matching.assignment_compVia` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Corpus/Matching/Composition.lean:17`</sub>
+<sub>`Cascade.Matching.assignment_compVia` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Matching/Composition.lean:17`</sub>
 
 <sub>rests on: `Assignment`, `compVia`</sub>
 
@@ -1141,7 +1143,7 @@ theorem composite_matching_neither_factor :
       ¬Matching (fun x x_1 => True) Set.univ Set.univ
 ```
 
-<sub>`Corpus.Matching.composite_matching_neither_factor` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Corpus/Matching/Composition.lean:24`</sub>
+<sub>`Cascade.Matching.composite_matching_neither_factor` · research corpus · elaborated on `1.0.1+lean4.36.0` · no axioms · `CascadeMemory/Matching/Composition.lean:24`</sub>
 
 <sub>rests on: `Matching`, `MatchingComposition.composite_matching_no_factor`, `compVia`</sub>
 
@@ -1156,7 +1158,7 @@ theorem composite_assignment_neither_factor :
       ¬Assignment S Set.univ Set.univ
 ```
 
-<sub>`Corpus.Matching.composite_assignment_neither_factor` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Corpus/Matching/Composition.lean:38`</sub>
+<sub>`Cascade.Matching.composite_assignment_neither_factor` · research corpus · elaborated on `1.0.1+lean4.36.0` · standard axioms · `CascadeMemory/Matching/Composition.lean:38`</sub>
 
 <sub>rests on: `Assignment`, `compVia`</sub>
 
@@ -1185,7 +1187,7 @@ theorem MatchingComposition.matching_cov_not_matching :
 | `sh79jsfg` The text's matching lift is an injective assignment, but Organization.Lift.Matching is a b | partly | Stated here: both readings, their separation, and composition in both readings; the card's argued example of a composite assignment with neither factor an assignment is now Lean (composite_assignment_neither_factor). Stays with the card: the objection to the adopted prose of Book II §4.1 and the choice of repair, which belong to the release process. |
 | `t28hjgfy` Four lifts of a relation to wholes (some pair, every pair, coverage, matching): implicatio | partly | Stated here: the four lifts, the implications between them with the failed converses that have adopted witnesses, the scope of Hall's criterion, and composition of matchings. Stays with the card: variance, duality and distribution of the lifts, their image forms, composition of some-pair, every-pair and coverage through a middle region (the meeting theorem and its witnesses), that a converse route is not symmetry, region routes, and the edge reading. The card now also carries the retired obligation smqpg49a. |
 
-<sub>Review · cascade-critic, CE-30 (independent) · 2026-12-16 · no discrepancy found · examined this version · One reading of every sentence, embedded statement and block against Corpus/Matching, Corpus/Withdrawal Core and Generated, the adopted Organization/Lift.lean, the inherited A001 proof and the cards, at commit 069934b; scratch checks by lean_snippet with corpus definitions inlined. Each discrepancy is corrected in the revision that follows this one, which the reviewer has not read. Found: none. Recovers.lean was read, not re-elaborated.</sub>
+<sub>Review · cascade-critic, CE-30 (independent) · 2026-12-16 · no discrepancy found · examined an earlier version: the passage, or the meaning of a statement in it, has changed since · One reading of every sentence, embedded statement and block against Corpus/Matching, Corpus/Withdrawal Core and Generated, the adopted Organization/Lift.lean, the inherited A001 proof and the cards, at commit 069934b; scratch checks by lean_snippet with corpus definitions inlined. Each discrepancy is corrected in the revision that follows this one, which the reviewer has not read. Found: none. Recovers.lean was read, not re-elaborated.</sub>
 
 <a id="beyond"></a>
 

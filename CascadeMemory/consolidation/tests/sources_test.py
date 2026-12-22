@@ -11,6 +11,12 @@ import sys
 import tempfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+# sources.py places workspace Lean into the population as CE-36 assembled it: the legacy layout, a module named by
+# its path under the tree root.  The fixtures are in that layout, so it is pinned here, not read from settings.json
+# (which gives CE-38's destination layout).
+import os  # noqa: E402
+os.environ["CASCADE_CONSOLIDATION_TREE"] = "CascadeMemory/Successor"
+os.environ["CASCADE_CONSOLIDATION_MODULE_ROOT"] = "CascadeMemory/Successor"
 import sources as S  # noqa: E402
 
 P = F = 0

@@ -354,7 +354,7 @@ def revising():
     base = os.path.join(tmp, "CascadeMemory", "revisions", "trial-rev", "base")
     check("begin keeps the base of every subject and of the Lean in the tree",
           filecmp.cmp(os.path.join(base, "subjects", SUBJECT, "account.md"), path(tmp, "account.md"), shallow=False)
-          and os.path.exists(os.path.join(base, "lean", "CascadeMemory", "Corpus", "Withdrawal", "Core.lean")), out)
+          and os.path.exists(os.path.join(base, "lean", "CascadeMemory", "Withdrawal", "Core.lean")), out)
     rep = status(tmp)
     n = rep["summary"]
     check("on an untouched tree every earlier commitment is kept and nothing has changed",
@@ -499,7 +499,7 @@ def revising():
     # Lean is carried whole: stale facts stop an enactment; a changed meaning under an unsettled passage is a conflict
     tmp = fresh()
     rev(tmp, "begin", "lean-rev", "--subjects", SUBJECT, "--commission", "C001", "--who", "lead", "--question", "q")
-    core = os.path.join("CascadeMemory", "Corpus", "Withdrawal", "Core.lean")
+    core = os.path.join("CascadeMemory", "Withdrawal", "Core.lean")
     open(os.path.join(tmp, core), "a").write("\n-- selftest\n")
     rev(tmp, "claim", "lean-rev", "--file", core, "--who", "formalizer-1", "--note", "a comment")
     rep = status(tmp)
@@ -518,9 +518,9 @@ def revising():
     json.dump(facts, open(path(tmp, "facts.json"), "w"))
     rep = status(tmp)
     check("a definition changed under statements that read the same is reported as a change of meaning, here and in the "
-          "subject that shows it", "meaning changed" in row(rep, "statement Corpus.Withdrawal.survives_iff")["status"]
-          and row(rep, "statement Corpus.Withdrawal.MinComplete")["status"] == ["reworded"]
-          and row(rep, "statement Corpus.Withdrawal.grounds_sdiff")["status"] == ["kept"]
+          "subject that shows it", "meaning changed" in row(rep, "statement Cascade.Withdrawal.survives_iff")["status"]
+          and row(rep, "statement Cascade.Withdrawal.MinComplete")["status"] == ["reworded"]
+          and row(rep, "statement Cascade.Withdrawal.grounds_sdiff")["status"] == ["kept"]
           and any(x["subject"] != SUBJECT for x in rep["reach"]), json.dumps(rep["summary"]) + json.dumps(rep["reach"])[:300])
     was = acct(tmp)
     out = rev(tmp, "enact", "lean-rev", "--by", "archivist", expect=1)
@@ -669,8 +669,8 @@ def contributing():
     json.dump(old, open(os.path.join(tmp, "old-facts.json"), "w"))
     out = run(tmp, "changes", SUBJECT, "--against", os.path.join(tmp, "old-facts.json"))
     check("a changed definition is reported, with the statements whose meaning moved",
-          "definition  Corpus.Withdrawal.MinComplete" in out and "meaning     Corpus.Withdrawal.survives_iff" in out
-          and "meaning     Corpus.Withdrawal.grounds_sdiff" not in out, out[:1500])
+          "definition  Cascade.Withdrawal.MinComplete" in out and "meaning     Cascade.Withdrawal.survives_iff" in out
+          and "meaning     Cascade.Withdrawal.grounds_sdiff" not in out, out[:1500])
 
     # 7. a review is outrun when its passage changes
     run(tmp, "review", SUBJECT, sec, "--by", "selftest", "--note", "read against the Lean")
