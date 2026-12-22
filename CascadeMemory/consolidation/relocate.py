@@ -35,7 +35,8 @@ where its members went.  Files in compiled directories (Inherited, Pinned, Tooli
 with the tree but never edited.  When a batch changes subjects' modules, namespaces or sources, subject.json is
 rewritten, the account's declaration references (`{{lean …}}`, `{{use …}}`, `grounds:`, `partial:`) that σ would
 leave naming nothing or something else are rewritten to a form naming the same declaration (prose is not touched),
-and `memory.py facts SUBJECT` and `memory.py check all` must pass, or the batch rolls back.
+and `memory.py facts SUBJECT` and `memory.py check all` must pass, or the batch rolls back.  Frozen subjects
+(`subjects/FROZEN.json`) are left as they are.
 
 Runs from a Lab workspace through `python_script`: standard library only, no network, no git.  The tree, the build
 and the data directory come from `tree.py`'s settings.  Exit codes are `consolidate.py`'s.  `migrate.py rename` and
@@ -2305,7 +2306,10 @@ def subject_changes(state, module_map, ns_new, edited, renamed=None):
     rewritten where σ (`renamed`: (old name, old module) -> new name) would leave them naming nothing or something
     else, and every
     subject whose facts.json was generated from a file the batch edits or moves (`edited`, repository paths).
-    Returns (texts, subject ids)."""
+    Returns (texts, subject ids).  Frozen subjects (subjects/FROZEN.json, CE-40.3) record the corpus they were frozen
+    with: nothing in them follows it."""
+    if (state.repo / SUBJECTS / "FROZEN.json").is_file():
+        return {}, []
     out, sids = {}, []
     renamed = renamed or {}
     docs, facts, news = {}, {}, {}

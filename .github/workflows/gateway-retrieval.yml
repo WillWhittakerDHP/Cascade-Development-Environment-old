@@ -46,6 +46,9 @@ on:
       - 'CascadeServer/library/**'
       - 'CascadeServer/gateway/cascade_gateway/cited.py'
       - 'CascadeServer/tests/cited_test.py'
+      - 'CascadeServer/tests/freeze_test.py'
+      - 'CascadeServer/deploy/74-card-freeze.sh'
+      - 'CascadeServer/deploy/lib.sh'
       - 'CascadeServer/gateway/cascade_gateway/questions.py'
       - 'CascadeServer/gateway/cascade_gateway/sync.py'
       - 'CascadeServer/gateway/cascade_gateway/migrate.py'
@@ -109,6 +112,8 @@ jobs:
         run: '"$RUNNER_TEMP/gw/bin/python" CascadeServer/tests/editions_route_test.py'
       - name: Which declarations the server's records cite, for the integration check
         run: '"$RUNNER_TEMP/gw/bin/python" CascadeServer/tests/cited_test.py'
+      - name: Freezing the cards and lifting the freeze (every write tool by name, what goes on, deploy step 74)
+        run: '"$RUNNER_TEMP/gw/bin/python" CascadeServer/tests/freeze_test.py'
       - name: The Atlas over the cards and over the corpus
         run: |
           "$RUNNER_TEMP/gw/bin/python" CascadeServer/tests/atlas_test.py

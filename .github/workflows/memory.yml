@@ -43,12 +43,17 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
+          fetch-depth: 2                       # a pull request's base is HEAD^1
           persist-credentials: false
       - name: No revision in progress reaches main
         # A revision (CascadeMemory/revisions/) is provisional work.  This workflow runs only on pull requests to main,
         # so a lab/* branch carries one freely; enact and close it before the branch is proposed for main.
         if: github.event_name == 'pull_request'
         run: python3 -I -B CascadeMemory/memory.py revision status --require-none
+      - name: Frozen subject accounts are unchanged (nothing to check until subjects/FROZEN.json exists)
+        run: |
+          python3 -I -B CascadeMemory/subjects_frozen.py check ${{ github.event_name == 'pull_request' && '--base HEAD^1' || '' }}
+          python3 -I -B CascadeMemory/tools/subjects_frozen_test.py
       - name: Check every subject
         run: python3 -I -B CascadeMemory/memory.py check all
       - name: Corpus integrity (sorry, axioms, duplicate homes, final names, commission labels)

@@ -10,7 +10,8 @@ memory's own private repository (branch CASCADE_RESEARCH_BRANCH). Git is the aud
 writer that enforces the record format (research/FORMAT.md): kinds, grades, relations, version pinning, what may
 change and what may not. Every write validates the COMPLETE record set before committing, regenerates the views
 under research/views/, commits, and pushes when a remote is configured. A write that would leave the set invalid
-is rolled back and refused.
+is rolled back and refused. While the cards are frozen (freeze(), set by deploy step 74) every card write is refused
+and the repository does not change; reads, atlas editions, commissions and reviews of declarations go on.
 
 Writes are idempotent by request id (journal in requests/). Requests are serialized: one writer.
 
@@ -608,6 +609,11 @@ def remote_sync(push=True):
     """Fetch, put local commits on top of the remote branch (or the base branch, the first time), push."""
     if not REMOTE:
         return {"remote": None, "pushed": False, "why": "no remote configured (records are local to this server)"}
+    if frozen() and not EDITION:                 # a frozen head is never rebased or fast-forwarded: push it as it is
+        p = git("push", "-q", "origin", f"HEAD:refs/heads/{BRANCH}", check=False)
+        res = {"remote": REMOTE, "branch": BRANCH, "pushed": p.returncode == 0, "head": head(), "frozen": True,
+               **({} if p.returncode == 0 else {"why": (p.stderr or "").strip()[-400:]})}
+        note_push(res); return res
     f = git("fetch", "-q", "origin", f"+refs/heads/{BRANCH}:refs/remotes/origin/{BRANCH}", check=False)
     on_remote = f.returncode == 0
     if not on_remote:
@@ -685,6 +691,8 @@ def init_repo():
 
 
 def ensure_skeleton():
+    if frozen():                 # a deploy or a restart leaves a frozen store exactly as it is
+        return
     changed = False
     (REPO / RECS).mkdir(parents=True, exist_ok=True)
     keep = REPO / RECS / ".gitkeep"
@@ -698,6 +706,118 @@ def ensure_skeleton():
         git("add", "-A", "research")
         if git("diff", "--cached", "--quiet", check=False).returncode or head() is None:
             git("commit", "-q", "--allow-empty", "-m", "CascadeResearch: record format and empty record set")
+
+
+# ------------------------------------------------------------------------------------------------ freeze
+# CE-40.3. The cards are frozen by a flag file in the store's root, beside the repository, so the frozen repository
+# itself does not change. deploy/files/cards.state says whether they should be; step 74 converges to it by calling
+# /cards/freeze on the server's own socket (the gateway forwards no such path). The service lock means every card
+# write already running has finished when the freeze is recorded, and every one after it is refused.
+FREEZE = ROOT / "cards-frozen"
+TAG = "cards-frozen-"
+CARD_WRITES = {"/create", "/batch", "/relate", "/maintain", "/rekey", "/settle", "/review", "/revise"}
+CORPUS_HOME = ("Cascade's mathematics is maintained in the Lean corpus alone. State a result, a limit with its witness or "
+               "an open question (a constant of type Cascade.Wanted) in a workspace, check it with lean_check and "
+               "publish it with workspace_publish. ")
+FROZEN_ROUTE = {"/review": "Review a declaration with review_declaration. ",
+                "/settle": "A proof settles a mathematical question; a conclusion about the world is kept in the case bank. "}
+
+
+class Frozen(Bad):
+    code = 409
+
+
+def frozen():
+    """The freeze record, or None while card writes are open. A flag that cannot be read still freezes."""
+    try:
+        text = FREEZE.read_text()
+    except FileNotFoundError:
+        return None
+    except OSError:
+        return {"at": None, "head": None}
+    try:
+        rec = json.loads(text)
+    except ValueError:
+        rec = None
+    return rec if isinstance(rec, dict) else {"at": None, "head": None}
+
+
+def refuse_if_frozen(path, b):
+    """Refuse a card write while the cards are frozen. A retry of a write that finished before the freeze still gets
+    its stored answer: nothing is written. Called under the service lock."""
+    fz = frozen()
+    if not fz:
+        return
+    rid, note = b.get("request_id"), ""
+    preview = path in ("/batch", "/rekey") and b.get("dry_run", True) is not False
+    if not preview and isinstance(rid, str) and REQ_RE.fullmatch(rid):
+        rf = REQ / f"{rid}.json"
+        stage = json.loads(rf.read_text()).get("stage") if rf.is_file() else None
+        if stage == "complete" or (path == "/batch" and (REPO / f"research/batches/{rid}.json").is_file()):
+            return
+        if stage == "accepted":
+            note = (" An earlier call with this request_id was accepted before the freeze and never finished: "
+                    "research_search or research_log shows whether its card was written.")
+    raise Frozen(f"the cards are frozen (since {fz.get('at') or 'an unreadable record'}, at {str(fz.get('head'))[:12]}): "
+                 "nothing was written. " + CORPUS_HOME + FROZEN_ROUTE.get(path, "") +
+                 "Thinking worth keeping that you cannot state goes in your return (return_file). "
+                 "The cards stay readable." + note)
+
+
+def _freeze_tag(at):
+    """The annotated tag naming the head, made once per head, and on the private repository when there is one."""
+    tag = TAG + head()[:12]
+    if REMOTE:                                   # a store cloned afresh takes the tag that is there, never a second one
+        git("fetch", "-q", "origin", f"refs/tags/{tag}:refs/tags/{tag}", check=False)
+    if git("rev-parse", "-q", "--verify", f"refs/tags/{tag}", check=False).returncode:
+        git("-c", "user.name=CascadeResearch", "-c", "user.email=cascade-research@users.noreply.github.com",
+            "tag", "-a", tag, "-m", f"The cards as frozen {at} (CE-40.3)", "HEAD")
+    if git("rev-parse", f"{tag}^{{commit}}").stdout.strip() != head():
+        raise Bad(f"tag {tag} names another commit; nothing was frozen")
+    if REMOTE:
+        p = git("push", "-q", "origin", f"refs/tags/{tag}", check=False)
+        if p.returncode:
+            raise Bad(f"tag {tag} could not be pushed: {(p.stderr or '').strip()[-300:]}")
+    return tag
+
+
+def freeze(b):
+    """Freeze the cards at this head, or lift the freeze (deploy step 74 only). Both may be repeated. Freezing first
+    puts the head on the private repository and tags it there; if either fails nothing is frozen. Lifting changes
+    nothing in the store: writes go on from the frozen head. A working edition keeps its commissions in its own card
+    repository, so its head may move on and it gets no tag."""
+    who = principal(b)
+    if not who.startswith("cutover:"):
+        raise Bad("only deploy step 74 freezes the cards or lifts the freeze")
+    fz = frozen()
+    if b.get("on") is True:
+        if fz and fz.get("head"):
+            if not EDITION and head() == fz["head"]:
+                _freeze_tag(fz["at"])
+            return {"frozen": fz, "already": True, "head": head()}
+        if not CROOT and not EDITION:
+            raise Bad("commissions still live in the card repository: move them first (deploy step 72)")
+        if git("status", "--porcelain", "--", "research").stdout:
+            raise Bad("the card repository has uncommitted changes; nothing was frozen")
+        errs = validate_all()
+        if errs:
+            raise Bad("the record set is invalid; nothing was frozen: " + "; ".join(errs[:5]))
+        at, tag = now(), None
+        if REMOTE:
+            res = remote_sync()
+            if not res.get("pushed"):
+                raise Bad(f"the head is not on the private repository ({res.get('why')}); nothing was frozen")
+        if not EDITION:
+            tag = _freeze_tag(at)
+        fz = {"at": at, "head": head(), "tag": tag, "by": who, "corpus": b.get("corpus"), "reason": b.get("reason")}
+        atomic(FREEZE, json.dumps(fz, indent=1) + "\n")
+        return {"frozen": fz, "already": False, "head": head()}
+    if b.get("on") is False:
+        if not FREEZE.exists():
+            return {"frozen": None, "lifted": None, "head": head()}
+        FREEZE.rename(ROOT / f"cards-frozen.lifted.{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}")
+        return {"frozen": None, "lifted": fz, "head": head(), "head_unchanged": head() == fz.get("head")}
+    raise Bad("on: true or false")
 
 
 # ------------------------------------------------------------------------------------------------ views
@@ -2213,7 +2333,7 @@ def status():
     if REMOTE and git("rev-parse", "--verify", "-q", f"origin/{BRANCH}", check=False).returncode == 0:
         ahead = int(git("rev-list", "--count", f"origin/{BRANCH}..HEAD").stdout.strip() or 0)
     return {"service": "cascade-research", "service_sha256": SERVICE_SHA256, "edition": EDITION, "head": head(), "branch": BRANCH, "remote": REMOTE or None,
-            "revision": revision_identity(),
+            "revision": revision_identity(), "cards_frozen": frozen(),
             "commissions": {"store": "separate" if CROOT else "embedded", "paused": PAUSE.exists(),
                             "head": cgit("rev-parse", "HEAD", check=False).stdout.strip() or None,
                             "archive": (_archive() or {}).get("card_head"),
@@ -2224,7 +2344,8 @@ def status():
 
 
 def schema():
-    return {"format": "research/FORMAT.md in the record repository", "kinds": KINDS,
+    return {**({"frozen": "Every card write is refused. " + CORPUS_HOME} if frozen() else {}),
+            "format": "research/FORMAT.md in the record repository", "kinds": KINDS,
             "graded_kinds": sorted(GRADED), "stateful_kinds": sorted(STATEFUL), "grades": GRADES,
             "states": STATES, "relations": RELATIONS,
             "preserved": list(PRESERVED) + ["body (title and claim)"],
@@ -2337,7 +2458,7 @@ def commit(paths_changed, op, rid, title, reason, who, push=True, bound=None):
     bound: the commission binding (bind()); recorded as commit trailers, so git log shows who wrote what under which
     commission."""
     recs, perr = load_all()
-    errs = validate_all(recs, perr)
+    errs = ["the cards are frozen"] if frozen() else validate_all(recs, perr)   # the routes refuse before this
     if errs:
         git("checkout", "-q", "--", RECS, check=False)
         git("clean", "-q", "-fd", "--", RECS, check=False)
@@ -6694,7 +6815,9 @@ class Handler(BaseHTTPRequestHandler):
                                                                        record=b.get("id"))}),
             "/validate": lambda: validate(b), "/create": lambda: create(b), "/batch": lambda: create_batch(b), "/relate": lambda: relate(b),
             "/maintain": lambda: maintain(b), "/rekey": lambda: rekey(b), "/settle": lambda: settle(b), "/review": lambda: review(b),
-            "/sync": lambda: remote_sync(push=b.get("push", True)), "/status": status, "/schema": schema,
+            "/sync": lambda: remote_sync(push=b.get("push", True)), "/status": status,
+            "/schema": schema,
+            "/cards/freeze": lambda: freeze(b),
             "/commission/open": lambda: commission_open(b), "/commission/status": lambda: commission_status(b),
             "/commission/participant": lambda: participant_issue(b), "/commission/handoff": lambda: handoff_post(b),
             "/commission/return": lambda: return_file(b), "/commission/mark": lambda: return_mark(b),
@@ -6717,6 +6840,8 @@ class Handler(BaseHTTPRequestHandler):
             "/commission/list": lambda: commission_list(b)}
         if self.path in routes:
             fn = routes[self.path]
+            if self.path in CARD_WRITES:
+                fn = (lambda f: lambda: (refuse_if_frozen(self.path, b), f())[1])(fn)       # under the service lock
             if former:
                 fn = (lambda f: lambda: dict(f(), resolved_from={
                     "former_id": former, "id": b["id"],
@@ -6726,9 +6851,6 @@ class Handler(BaseHTTPRequestHandler):
                 fn = (lambda f, s: lambda: _with_predecessor_notice(f(), s))(fn, succ)
             return self.handle_one(fn)
         self.reply(404, {"ok": False, "error": "not found"})
-
-
-CARD_WRITES = {"/create", "/batch", "/relate", "/maintain", "/rekey", "/settle", "/review", "/revise"}
 
 
 class Server(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
@@ -6744,6 +6866,8 @@ def main():
         br = sys.argv[2] if len(sys.argv) > 2 else ""
         if not re.fullmatch(r"pilot/[a-z0-9-]{1,40}", br):
             print("usage: merge pilot/<name>"); sys.exit(2)
+        if frozen():
+            print("the cards are frozen: nothing is merged into them"); sys.exit(1)
         print(json.dumps(remote_sync(push=True)))
         if git("fetch", "-q", "origin", f"+refs/heads/{br}:refs/remotes/origin/{br}", check=False).returncode:
             print(f"no branch {br} on the remote"); sys.exit(1)
