@@ -2489,7 +2489,7 @@ REST = {
     "inspect_definition": (inspect_definition, True),
     "compare_unfolded": (compare_unfolded, True),
     "find_related_mathlib_results": (find_related_mathlib_results, True),
-    "trace_dependencies": (lambda name, direction="uses", build=None, release=None, limit=200, transitive=False, method="auto": (C.require(me(), "inspect"), I.trace_dependencies(name, direction, build, release, limit, transitive, method))[1], True),
+    "trace_dependencies": (trace_dependencies, True),
     "compare_versions": (lambda module_or_path, sources=None: (C.require(me(), "inspect"), I.compare_versions(module_or_path, sources))[1], False),
     "source_read": (source_read, False),
     "source_list": (lambda path="", release=None, source=None: (C.require(me(), "source"), I.source_list(path, release, source))[1], False),

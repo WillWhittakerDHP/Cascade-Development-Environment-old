@@ -176,6 +176,7 @@ async def main():
        and r["from"]["current"], "who uses a research declaration", r)
     r = await call("trace_dependencies", name="Cascade.Stove.heats", transitive=True)
     ok({x["name"]: x["distance"] for x in r["uses"]} == {"Cascade.Pan.Pot": 1, "Cascade.Pan.holds": 1, "Cascade.Pan.full": 2}, "what it rests on, all the way", r)
+    ok((await A.REST["trace_dependencies"][0](name="Cascade.Pan.Pot", direction="used_by"))["answered_from"] == "corpus", "the same over REST")
     ok("Did you mean" in str(await call("trace_dependencies", name="Pan.holds")), "an unknown name is refused with its likely meaning")
 
     async def release_only(name, direction="uses", *a):
