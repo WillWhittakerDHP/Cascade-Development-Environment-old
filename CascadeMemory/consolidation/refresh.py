@@ -124,8 +124,20 @@ def seed_judgment(index, dest):
     tree.write_json(dest, rows)
 
 
+DATED = ("POPULATION.json", "META.json")          # records that say when they were made
+
+
 def output_digest(stage, paths):
-    return tree.digest_obj([[p.name, digest_path(p)] for p in paths])
+    """A digest of what a stage made, leaving out when: two regenerations of one revision agree on it, wherever and
+    whenever they ran.  A record of any other kind must hold no time and no path of the machine."""
+    def sha(p):
+        if p.is_file() and p.name in DATED:
+            return tree.digest_obj({k: v for k, v in tree.read_json(p).items() if k != "generated_at"})
+        if p.is_dir():
+            return tree.digest_obj([[q.relative_to(p).as_posix(), sha(q)] for q in sorted(p.rglob("*"))
+                                    if q.is_file() and "__pycache__" not in q.parts])
+        return digest_path(p)
+    return tree.digest_obj([[p.name, sha(p)] for p in paths])
 
 
 def not_the_sources(status):
@@ -264,6 +276,8 @@ def build(out, revision, jobs=3, foundation_build=None, log=lambda *a: print(*a,
            "foundation_build": foundation_build or dump["foundation"], "foundation": dump["foundation"],
            "lean": dump["lean"], "built_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
            "secs": round(time.time() - began, 1), "sources": sources(), "stages": stages,
+           # equal for two regenerations of one revision with the same tools and foundation, from any checkout
+           "outputs": tree.digest_obj(outputs),
            "coverage": {"files": len(status), "compiled": sum(1 for r in status.values() if r.get("ok")),
                         "not_compiled": sorted(r for r, row in status.items() if not row.get("ok")),
                         "left_out": pop["coverage"]["left_out_count"], "population_units": pop["coverage"]["units"],

@@ -40,6 +40,21 @@ class NotTheSources(unittest.TestCase):
         self.assertEqual(R.not_the_sources(rows), {})
 
 
+class Outputs(unittest.TestCase):
+    def test_when_it_was_made_is_not_part_of_what_was_made(self):
+        with tempfile.TemporaryDirectory() as d:
+            got = []
+            for name, at, count in (("a", "09:00", 1), ("b", "10:00", 1), ("c", "10:00", 2)):
+                index = pathlib.Path(d) / name / "index"
+                index.mkdir(parents=True)
+                T.write_json(index / "META.json", {"generated_at": at, "count": count})
+                T.write_json(index / "families.json", {})
+                T.write_json(index.parent / "POPULATION.json", {"generated_at": at, "count": count})
+                got.append(R.output_digest("index", [index, index.parent / "POPULATION.json"]))
+            self.assertEqual(got[0], got[1])
+            self.assertNotEqual(got[1], got[2])
+
+
 class Headers(unittest.TestCase):
     def test_a_files_first_module_comment_is_its_header(self):
         import facts

@@ -143,9 +143,12 @@ class Layout:
         return not self.prefix
 
     def describe(self):
-        return {"tree_root": self.root.as_posix(), "module_root": self.base.as_posix(), "prefix": ".".join(self.prefix),
-                "exclude": list(self.exclude),
-                "compiled": {d.as_posix(): b.as_posix() for d, b in self.compiled}}
+        """The layout as records keep it: every path from the repository (from the module base, for a tree outside
+        it), so that two checkouts of one revision describe themselves alike."""
+        at = REPO if self.root == REPO or REPO in self.root.parents else self.base
+        name = lambda p: os.path.relpath(p, at).replace(os.sep, "/")  # noqa: E731
+        return {"tree_root": name(self.root), "module_root": name(self.base), "prefix": ".".join(self.prefix),
+                "exclude": list(self.exclude), "compiled": {name(d): name(b) for d, b in self.compiled}}
 
     def compiled_of(self, path):
         """(directory, module base) of the compiled directory holding `path`, or None."""
@@ -645,6 +648,21 @@ def file_sha(path):
     return sha.hexdigest()
 
 
+def rows_digest(rows):
+    """A digest of build rows by what was built, not by how long it took: two builds of one revision agree on it."""
+    return digest_obj({rel: {k: v for k, v in row.items() if k != "secs"} for rel, row in rows.items()})
+
+
+def plain(text, *named):
+    """Text of Lean's with this machine's directories named instead of written out, so that a recorded message does not
+    depend on where the checkout is.  `named`: further (directory, name) pairs."""
+    known = {str(d): n for d, n in [(REPO, "<repository>"), (DATA, "<data>"), *named] if d and str(d) != "/"}
+    if not known or "/" not in text:
+        return text
+    longest = sorted(known, key=len, reverse=True)
+    return re.sub("(" + "|".join(map(re.escape, longest)) + r")(?![\w.-])", lambda m: known[m.group(1)], text)
+
+
 def read_json(path):
     return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
 
@@ -685,7 +703,7 @@ def checked_build(root=ROOT, out=OUT, foundation=None):
     receipt = read_json(out / "BUILD.json")
     rows = read_json(out / "STATUS.json")
     g, _, _ = graph(root)
-    if (receipt.get("state") != "complete" or receipt.get("rows") != digest_obj(rows)
+    if (receipt.get("state") != "complete" or receipt.get("rows") != rows_digest(rows)
             or receipt.get("sources") != digest_obj(source_hashes(root, g))
             or receipt.get("tool") != file_sha(__file__)
             or (foundation is not None and receipt.get("foundation") != foundation)):
@@ -782,23 +800,27 @@ def _build(root, out, jobs, only, timeout, quiet, dependents, expect_build, setu
         t0 = time.time()
         olean = olean_of(root, out, rel)
         olean.parent.mkdir(parents=True, exist_ok=True)
+        # Lean is run from the module root and given the file from there: the linter's log in an .olean keeps the
+        # file's name as it was given, and with it an .olean would differ from one checkout to the next
+        base = pathlib.Path(module_root(root, rel)).resolve()
         try:
-            p = subprocess.run(["lean", "--json", f"--root={module_root(root, rel)}", "-o", str(olean),
-                                "-i", str(olean.with_suffix(".ilean")), str((root / rel).resolve())],
-                               cwd=project, env=env, capture_output=True, text=True, timeout=timeout)
+            p = subprocess.run(["lean", "--json", "--root=.", "-o", str(olean), "-i", str(olean.with_suffix(".ilean")),
+                                os.path.relpath((root / rel).resolve(), base)],
+                               cwd=base, env=env, capture_output=True, text=True, timeout=timeout)
             code, text = p.returncode, p.stdout + p.stderr
         except subprocess.TimeoutExpired:
             code, text = 124, json.dumps({"severity": "error", "data": f"timeout after {timeout}s", "pos": None})
+        says = lambda s: plain(s, (out, "<build>"), (project, "<foundation>"))[:2000]  # noqa: E731
         msgs = []
         for line in text.splitlines():
             try:
                 m = json.loads(line)
             except ValueError:
                 if line.strip():
-                    msgs.append({"severity": "error" if code else "information", "data": line[:2000], "pos": None})
+                    msgs.append({"severity": "error" if code else "information", "data": says(line), "pos": None})
                 continue
             if isinstance(m, dict) and "severity" in m:
-                msgs.append({"severity": m["severity"], "data": str(m.get("data", ""))[:2000], "pos": m.get("pos"),
+                msgs.append({"severity": m["severity"], "data": says(str(m.get("data", ""))), "pos": m.get("pos"),
                              "kind": m.get("kind")})
         errors = [m for m in msgs if m["severity"] == "error"]
         row = {"ok": code == 0 and not errors, "exit": code, "secs": round(time.time() - t0, 1),
@@ -885,7 +907,7 @@ def _build(root, out, jobs, only, timeout, quiet, dependents, expect_build, setu
     if source_hashes(root, graph(root)[0]) != sources:
         raise SystemExit("sources changed while building; use a fresh output directory with stable inputs")
     write_json(rows_path, merged)
-    write_json(receipt_path, {**receipt, "state": "complete", "rows": digest_obj(merged),
+    write_json(receipt_path, {**receipt, "state": "complete", "rows": rows_digest(merged),
                               "selected": sorted(want)})
     counts = {}
     for rel in order:

@@ -908,6 +908,12 @@ The default output is `.work/consolidation`, which Git ignores (an existing `.wo
 the Lean and Lake pins, the source and tool hashes, the selected modules (including dependency closure), and
 the digest of `build/STATUS.json`. Git metadata can be outside the job sandbox. In that case the checkout field
 is empty and the receipt identifies the source by content. Keep the Lab's workspace identity alongside it.
+Records name files from the repository, give a machine's directories by name (`<build>`, `<foundation>`), and keep
+elapsed times out of whatever is digested. Lean too is given each file's name from its module root, because an
+`.olean` keeps that name with its linter warnings. So two builds of one revision, from any two checkouts on the same
+foundation, have equal receipts, dump directories and stage outputs: compare `outputs` in two editions'
+`EDITION.json`, or each stage's `output` there to find where they part. Only `POPULATION.json` and the index's
+`META.json` say when they were made, and `refresh.py` leaves that out of their digests.
 `dump/INDEX.json` ties elaborated declarations back to that build and the maintained-source input hash.
 Families and coverage carry this provenance. `server-ordinary` identifies the foundation named by the checkout's
 adopted release. An explicitly selected alternate workspace pin produces `server-alternate` evidence. The

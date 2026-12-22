@@ -257,10 +257,10 @@ def build(out=DEFAULT_OUT, dump=POP.DUMP, env=None, log=print):
             "wanted": {s: sum(1 for w in wanted.values() if w["state"] == s) for s in ("open", "proved", "refuted", "undecided")},
             "glossed_primitives": len(glosses),
             "unglossed_primitives": sorted(r["name"] for r in rows if r["kind"] in PRIMITIVE and not r.get("doc")),
-            "files": {n: tree.file_sha(out / n) for n in ("facts.jsonl", "wanted.json", "headers.json")},
-            "secs": {"lean": lean_secs, "all": round(time.time() - t0, 1)}}
+            "files": {n: tree.file_sha(out / n) for n in ("facts.jsonl", "wanted.json", "headers.json")}}
     tree.write_json(out / "FACTS.json", meta)
-    log(json.dumps({k: meta[k] for k in ("declarations", "counts", "wanted", "glossed_primitives", "secs")}))
+    log(json.dumps({**{k: meta[k] for k in ("declarations", "counts", "wanted", "glossed_primitives")},
+                    "secs": {"lean": lean_secs, "all": round(time.time() - t0, 1)}}))      # said, not recorded
     return meta
 
 

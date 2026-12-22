@@ -255,8 +255,8 @@ def published(dump, out, revision, previous=None):
     C.pack(dump, out / "reading.json.gz", who)
     now = C.load_facts(out / "reading.json.gz")
     entries = ledger(HERE / "ledger")
-    with gzip.open(out / "ledger.json.gz", "wt", encoding="utf-8", compresslevel=5) as f:
-        json.dump(entries, f, ensure_ascii=False, separators=(",", ":"))
+    kept = json.dumps(entries, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    (out / "ledger.json.gz").write_bytes(gzip.compress(kept, 5, mtime=0))      # no time in the file
     past = historical_module()
     said = {}
     if previous and (pathlib.Path(previous) / "reading.json.gz").is_file():

@@ -438,7 +438,7 @@ def report(meta, fams):
          "behind them, are read with `CascadeMemory/consolidation/existing.py coverage`, `residuals` and `family ID`.", "",
          "## What this describes", "",
          f"- Tree `{s['tree_root']}` at revision `{s['revision']}`, compiled and read on foundation build "
-         f"`{s['foundation']}` ({s['foundation_kind']}); generated {meta['generated_at']}.",
+         f"`{s['foundation']}` ({s['foundation_kind']}). `META.json` says when.",
          f"- Units read: " + ", ".join(f"{k} {v}" for k, v in sorted(c["units"].items())) + ".",
          f"- Declarations indexed: {c['declarations']} ({c['written_declarations']} written by someone; the rest are "
          "generated constants of the foundation, kept so that a new file's digests can be computed).",
