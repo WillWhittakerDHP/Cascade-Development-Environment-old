@@ -431,6 +431,9 @@ exit 0
     raw("/sync")
     s, o = editions("open", "c-one")
     ok(s == "c-one open", "control: an edition made while the cards are open starts open", (s, o))
+    unit = (T / "units/cascade-research-edition-c-one.service").read_text()
+    writes = [l for l in unit.splitlines() if l.startswith(("ReadWritePaths", "BindPaths"))]
+    ok(writes == [f"ReadWritePaths={T}/ed71/c-one"], "its service may write its own root and nothing else", writes)
     s, o = editions("frozen", "c-one")
     ok(s == "c-one open", "one that is there already is left to step 74 at the first freeze", (s, o))
     s, o = editions("frozen", "c-two")
