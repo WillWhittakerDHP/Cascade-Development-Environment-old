@@ -9,6 +9,7 @@ DIR then holds one subdirectory per artifact and EDITION.json, which is written 
 
     index/       families, standings, deleted names and coverage (index.py; read by `existing`)
     population/  one row per declaration with its statement tree (population.py; pattern and related search, sweep)
+    facts/       one row per written declaration: digests, references, status, roles, open statements (facts.py)
 
 EDITION.json names the source revision and foundation build, and for each stage the digests of the code and settings
 that made it, the digest of what it read, its time and whether an earlier result was reused.  Nothing in DIR is an
@@ -36,6 +37,7 @@ DATA = tree.DATA
 REPO = tree.REPO
 TRACE = "CascadeLab/cascadelab/directory/DeclTrace.body.lean"
 TOOLS = "CascadeMemory/consolidation/"
+FACTS = ("facts.jsonl", "wanted.json", "FACTS.json")
 LISTS = ("settings.json", "negative_controls.json")
 
 # stage -> (the code that makes it, the settings and committed records it reads, the stages it reads)
@@ -47,6 +49,7 @@ STAGES = {
     "index": (["index.py", "families.py", "equivalences.py"],
               ["settings.json", "population.workspaces.json", "alternates.json", "index"], ["residuals"]),
     "population": (["population.py", "/" + TRACE], list(LISTS), ["dump"]),
+    "facts": (["facts.py", "Status.lean", "families.py", "population.py", "/" + TRACE], list(LISTS), ["dump"]),
 }
 
 
@@ -145,12 +148,14 @@ def build(out, revision, jobs=3, foundation_build=None, log=lambda *a: print(*a,
     memo_path.parent.mkdir(parents=True, exist_ok=True)
     memo = tree.read_json(memo_path)
     index_tmp, pop_dir = DATA / "refresh" / "index", DATA / "population"
+    facts_dir = DATA / "facts"
     judgment = DATA / "refresh" / "judgment.json"
     account = DATA / "account"
     results = {"tree": [tree.OUT / "BUILD.json"], "dump": [DATA / "dump" / "INDEX.json"],
                "families": [DATA / "families" / "families.json"],
                "residuals": [account / "residuals.json", account / "mapping.json"], "index": [index_tmp],
-               "population": [pop_dir / "structure.jsonl", pop_dir / "POPULATION.json"]}
+               "population": [pop_dir / "structure.jsonl", pop_dir / "POPULATION.json"],
+               "facts": [facts_dir / n for n in FACTS]}
 
     def build_index():
         shutil.rmtree(index_tmp, ignore_errors=True)
@@ -166,7 +171,8 @@ def build(out, revision, jobs=3, foundation_build=None, log=lambda *a: print(*a,
     todo = {"tree": lambda: run("tree.py", "build", "-j", jobs, "--quiet", ok_codes=(0, 1), log=log),
             "dump": lambda: run("finder.py", "dump", "-j", min(jobs, 3), log=log),
             "families": lambda: run("finder.py", "families", log=log), "residuals": residuals, "index": build_index,
-            "population": lambda: run("population.py", "build", "--no-foundation", log=log)}
+            "population": lambda: run("population.py", "build", "--no-foundation", log=log),
+            "facts": lambda: run("facts.py", "build", log=log)}
     stages, outputs = {}, {}
     began = time.time()
     for stage, (_, _, reads) in STAGES.items():
@@ -203,6 +209,9 @@ def build(out, revision, jobs=3, foundation_build=None, log=lambda *a: print(*a,
     (out / "population").mkdir()
     for name in ("POPULATION.json", "structure.jsonl"):
         shutil.copyfile(pop_dir / name, out / "population" / name)
+    (out / "facts").mkdir()
+    for name in FACTS:
+        shutil.copyfile(facts_dir / name, out / "facts" / name)
     if foundation_build:                                    # the server's own name of the build read
         pop["foundation"] = foundation_build
     pop["revision"] = revision

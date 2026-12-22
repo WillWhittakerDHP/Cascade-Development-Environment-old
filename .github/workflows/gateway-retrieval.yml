@@ -31,6 +31,7 @@ on:
       - 'CascadeServer/tests/population_test.py'
       - 'CascadeServer/tests/loogle_test.py'
       - 'CascadeServer/gateway/cascade_gateway/edition.py'
+      - 'CascadeServer/gateway/cascade_gateway/facts.py'
       - 'CascadeServer/gateway/cascade_gateway/candidates.py'
       - 'CascadeServer/gateway/cascade_gateway/sweep.py'
       - 'CascadeServer/gateway/cascade_gateway/expindex.py'

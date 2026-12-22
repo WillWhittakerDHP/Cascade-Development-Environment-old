@@ -387,7 +387,7 @@ big = sorted(((p, b) for p, b in tree.items() if b >= 2**30 and depth(p) == 3), 
 shared = children(f"{ROOT}/shared")
 rebuild = {"foundations": "rebuild (step 50; a build is re-made from Cascade + Mathlib releases)",
            "elan": "rebuild (step 40)", "mathlib": "rebuild (step 52)", "mirror": "rebuild (git mirror of GitHub)",
-           "loogle": "rebuild (steps 46-47)", "directory": "rebuild (step 55)", "beam": "rebuild (step 45)",
+           "loogle": "rebuild (steps 46-47, corpus refresh)", "corpus": "rebuild (corpus refresh)", "directory": "rebuild (step 55)", "beam": "rebuild (step 45)",
            "historical-archives": "sealed (historical archive: staged originals cited as archive:sha256)"}
 total, used, free = shutil.disk_usage(DISK)
 r = {"at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "seconds": round(time.time() - t0),

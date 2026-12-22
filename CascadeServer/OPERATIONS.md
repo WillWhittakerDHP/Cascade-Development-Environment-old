@@ -206,7 +206,7 @@ Contabo VPS, 6 vCPU, 11 GiB RAM, 8 GiB swap, 300 GB disk. Times are wall-clock. 
 
 | Artifact | Where | Made by | Its key changes with |
 |---|---|---|---|
-| Edition: families and index, the searched population, `EDITION.json` | `shared/corpus/editions/<key>/`, served through the `current` link | `CascadeMemory/consolidation/refresh.py build` | the corpus's Lean, any tool, setting or ledger in `CascadeMemory/consolidation`, `DeclTrace.body.lean`, the foundation build |
+| Edition: families and index, the searched population, facts and open statements, `EDITION.json` | `shared/corpus/editions/<key>/`, served through the `current` link | `CascadeMemory/consolidation/refresh.py build` | the corpus's Lean, any tool, setting or ledger in `CascadeMemory/consolidation`, `DeclTrace.body.lean`, the foundation build |
 | Loogle over Cascade | `shared/loogle/corpus/<key>/`, named by its `current.json` | `loogle_corpus.py build` | the corpus's Lean, the four tools that build it, the foundation build, Loogle |
 
 Both are built from an export of the corpus head as `cascade-lean`, in a systemd unit with `memory_max` (14G), no network and one writable directory: `shared/loogle/corpus/build`, whose `tree/` keeps the compiled tree, so a run recompiles only what changed. CPUWeight is 25 and there is **no admission hold**: research goes on. Below `min_available_gib` of `MemAvailable` the run is deferred to the next one. A finished result is moved into place whole and handed to root; the served edition and the one before it are kept. The gateway loads a new edition within a minute, and sweeps it.

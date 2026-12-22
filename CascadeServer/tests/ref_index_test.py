@@ -225,6 +225,8 @@ with tempfile.TemporaryDirectory() as tmp:
     run(EX.build_unit(gident | {"name": "9.9.9+lean4.36.0"}, "eng-expindex-x", "exp:" + "c" * 40,
                       "COMMISSIONS/CE-01/Gone.lean", [], body="BODY", ext="e1"))
     EX.bump_generation()
+    EX._STATUS_CACHE.clear()
+    check("failures" not in EX.status(BID), "expindex: the list of failures is only given to a caller that asks for it")
     st = EX.status(BID, failures=True)
     check(st["units_indexed"] == 2 and st["units_not_compiled"] == 2 and st["units_to_retry"] == 1,
           "expindex: Lean refusals and oversized closures are results; an unreachable commit is retried later")
@@ -248,17 +250,16 @@ with tempfile.TemporaryDirectory() as tmp:
     CA.ROOT = tmp / "sweep"; CA.RUNS = CA.ROOT / "runs"; CA.LATEST = CA.ROOT / "latest.json"
     CA.LEDGER = CA.ROOT / "ledger.json"
 
-    async def fake_questions():
-        return [{"id": "q-1", "title": "R and T together?", "names": ["M.R", "M.T"], "cites": []}]
-    CA.open_questions = fake_questions
+    recs = {k[1]: t for k, t, _ in I.ref_index(I.resolve_build(None, None)[1])[0]._struct_recs}
+    CA.open_questions = lambda: [{"id": "M.asked", "title": "M.B, asked", "tree": recs["M.B"], "known": ["M.B"]}]
     CA.SW.MIN_NODES = 1
     s1 = run(CA.run_sweep())
     s2 = run(CA.run_sweep())
     check(s1["candidates"] > 0 and s2.get("unchanged") and s2["run"] == s1["run"],
           "sweep: a run is identified by its inputs; unchanged inputs do not run again")
     kinds = {c["kind"] for c in CA.latest_run()["candidates"]}
-    check({"generalization", "unused_assumption", "answers_question"} <= kinds,
-          f"sweep: generalization, unused assumption and question leads found ({sorted(kinds)})")
+    check({"generalization", "answers_question"} <= kinds and "unused_assumption" not in kinds,
+          f"sweep: generalizations and leads on an open statement; without the facts no unused assumption ({sorted(kinds)})")
     lone = [c for c in CA.latest_run()["candidates"]
             if c["kind"] == "duplicate" and len({m["name"] for m in c["members"]}) < 2]
     check(not lone, f"sweep: no duplicate has a single declaration ({lone[:2]})")

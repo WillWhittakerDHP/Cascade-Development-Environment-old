@@ -158,6 +158,24 @@ in the tree now, and those written at the baseline and deleted since, joined wit
 [OWNERSHIP.md](OWNERSHIP.md) and `OWNERSHIP.json`; `--before-tree` is a directory holding the tree's Lean sources at
 the baseline commit (e.g. `git archive <commit> CascadeMemory/Successor | tar -x -C DIR`).
 
+### Status over the whole corpus (`facts.py`)
+
+`facts.py build` reads the same dump, runs [Status.lean](Status.lean) once over every compiled module, and writes one
+row per declaration somebody wrote (`facts.jsonl`, schema `CASCADE-FACTS-1`), the open statements (`wanted.json`) and
+`FACTS.json`. `facts.py show NAME` prints one row. The module's docstring lists the fields and defines each role by the
+shape of the statement or proof it is read from. Nothing is set by hand.
+
+- **Digests.** `statement` is the statement as written. `closure` replaces every definition it unfolds through by its
+  content, so a rename alone leaves it unchanged. `gloss` covers the docstrings of the primitives it is stated with.
+  A review stands while `closure` and `gloss` stand.
+- **Open statements.** A constant of type `Cascade.Wanted` is one. Lean's own definitional equality decides which
+  theorems prove it, refute it, assume it, hold it under further hypotheses or are equivalent to it. Only a theorem
+  with standard axioms and no `sorry` settles it. A refutation leaves the results that assume it valid.
+
+The gateway loads these rows with the edition. The structural sweep takes from them its open statements, its limits
+matched to hypotheses, and which hypotheses are explicit propositions. `tests/status_test.py` (needs Lean) checks a
+fixture of each role and each way of settling.
+
 ## The comparison engine
 
 [compare.py](compare.py) (CE-38, DESIGN §14) answers one question mechanically, with no model calls: *what is the
@@ -345,6 +363,7 @@ tree build and one dump, in this order.
 | families, residuals | `finder.py families`, `account.py residuals` | |
 | index | `index.py build` and `check` | `index/` |
 | population | `population.py build --no-foundation` | `population/` |
+| facts | `facts.py build` | `facts/` |
 
 `EDITION.json` is written last. It names the revision and foundation build and, for every stage, the digests of the code
 and settings that made it, of what it read and of what it wrote. The scratch directory is kept between runs: the tree

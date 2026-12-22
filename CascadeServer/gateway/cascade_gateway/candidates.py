@@ -2,7 +2,7 @@
 what has been done about each.
 
 A run sweeps the adopted build's own statements together with the research corpus of the served edition
-(edition.py; the experimental index only until one is served) and the open research questions, deterministically (sweep.run): no model reads anything. Its identity is the digest of its inputs
+(edition.py; the experimental index only until one is served) and the corpus's open statements (`Cascade.Wanted`), deterministically (sweep.run): no model reads anything. Its identity is the digest of its inputs
 (build, the population's content digest, sweep and matcher code, questions), so the same inputs never run twice and a
 run file can be reproduced from them.
 
@@ -21,7 +21,7 @@ from __future__ import annotations
 import asyncio, hashlib, json, threading, time
 from pathlib import Path
 
-from . import core as C, edition as ED, expindex as EX, sweep as SW
+from . import core as C, edition as ED, expindex as EX, facts as F, sweep as SW
 
 ROOT = C.STATE / "sweep"
 RUNS = ROOT / "runs"
@@ -31,7 +31,7 @@ EDITIONS = ROOT / "editions"            # one ledger per working edition (Phase 
 STATES = ("new", "presented", "promising", "examined", "rejected")
 MARKS = ("promising", "examined", "rejected", "new")
 NOTE = ("Structural leads from a deterministic sweep of the one current population: the adopted build's own statements "
-        "and the research corpus's (corpus research), and open research questions. "
+        "and the research corpus's (corpus research), and the corpus's open statements. "
         "A lead is something to read, never a finding: matching is syntactic on elaborated statements (modulo binder "
         "names and instances), nothing is unfolded, and an equivalence or generalization is a hypothesis until a "
         "person reads both statements. Mark what you examine (sweep_mark) so it is not offered again.")
@@ -92,13 +92,29 @@ def latest_run():
     return _cached_json(RUNS / f"{lt['run']}.json") if lt and lt.get("run") else None
 
 
-async def open_questions():
-    from . import research as R
-    try:
-        code, res = await R._request("POST", "/open_questions", {}, timeout=120)
-    except Exception:  # noqa: BLE001 — without the memory service the sweep runs without questions
+def open_questions():
+    """The corpus's unsettled open statements (`Cascade.Wanted`), as the sweep reads them."""
+    f, _ = F.load()
+    if f is None:
         return []
-    return (res.get("questions") or []) if code == 200 else []
+    return [{"id": n, "title": w["statement"], "tree": w["tree"],
+             "known": sorted({x for rel in ("proves", "refutes", "assumes", "assumes_not", "conditional", "conditional_not",
+                                            "equivalent", "equivalent_not") for x in w[rel]})}
+            for n, w in sorted(f.wanted.items()) if w["state"] in ("open", "undecided")]
+
+
+def _with_facts(decls):
+    """Each record with what the corpus facts say of it: whether somebody wrote it, which of its binders are
+    propositions, how large its body is and what it denies. Unchanged when no facts are served."""
+    f, _ = F.load()
+    if f is None:
+        return decls, None
+    for d in decls:
+        r = f.get(d["name"])
+        d["written"] = r is not None
+        if r:
+            d.update(props="".join(str(p) for _, p in r["binders"]), body=r["size"][1], denies=r.get("denies"))
+    return decls, f.meta["files"]["facts.jsonl"]
 
 
 def _inputs(ident):
@@ -121,7 +137,8 @@ def _inputs(ident):
         decls += [{"corpus": m["tier"], **{k: m.get(k) for k in ("name", "stree", "kind", "module", "type",
                                                                  "value_refs", "file", "line")},
                    "unused": m.get("unused") or []} for _, _, m in pop.recs if m["tier"] != "foundation"]
-        return idx, decls, {"population": "current", "corpus_revision": label.get("revision"),
+        decls, facts = _with_facts(decls)
+        return idx, decls, {"population": "current", "facts": facts, "corpus_revision": label.get("revision"),
                             "structure": (pop.meta.get("structure") or {}).get("sha256")}
     gen, extra = EX.overlay(ident["build_id"])
     for (corpus, name), tree, meta in extra:
@@ -136,7 +153,7 @@ async def run_sweep(force=False, log=print):
     from . import inspect as I
     async with _LOCK:
         bname, ident = I.resolve_build(None, None)
-        questions = await open_questions()
+        questions = await asyncio.to_thread(open_questions)
         idx, decls, source = await asyncio.to_thread(_inputs, ident)
         qd = hashlib.sha256(json.dumps(questions, sort_keys=True).encode()).hexdigest()[:16]
         inputs = {"build": bname, "build_id": ident["build_id"], **source,
