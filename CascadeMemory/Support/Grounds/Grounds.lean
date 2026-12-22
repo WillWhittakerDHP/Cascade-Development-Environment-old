@@ -20,8 +20,8 @@ The minimal members `Grounds U C`, `IsGround`, `MinComplete`, `minComplete_of_fi
 tail families `tails` and the family `nonemptyOrInf` are the withdrawal development's
 (`CascadeMemory/Withdrawal`), which this file and B005 first declared as `Min`, `IsMinU`, … and
 `Utail`, `Unon`.  `up`, `exImg` are the release's
-`Organization.Incidence.up / exImg` (the same ones `B005.HullAccount` uses); `Γ_S` is the release's
-`Cascade.Support.fam base prem S`.
+`Organization.Incidence.up / exImg` (the same ones `Cascade.Family.Hull.ResponseSets` uses); `Γ_S`
+is the release's `Cascade.Support.fam base prem S`.
 
 * T1: `T_sdiff`, `T_pieces_disjoint`, `T_pieces_subset`, `T_ssubset_iff`, `T_sdiff_needs_nonempty`,
   `compl_exImg`, `T_sdiff_of_up_empty`, `newly_settled_negative`.

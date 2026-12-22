@@ -10,8 +10,9 @@ equivalence closure of the union, `sup_is_closure`) into a distributive lattice 
 
 The proof is direct (three pair identifications violate distributivity), not through the singleton-
 extension embedding the card describes; the conclusion is the card's.  The relation to A07's
-`Critic.no_distributive_encoding` (stated on `Flags` with `joinF`/`meetF` on three handles) is by analogy
-of statement; no formal translation between `Flags` and `Setoid (Fin 3)` is given here.
+`Reference.Presentations.Counterexamples.no_distributive_encoding` (stated on `Flags` with
+`joinF`/`meetF` on three handles) is by analogy of statement; no formal translation between `Flags`
+and `Setoid (Fin 3)` is given here.
 -/
 
 set_option autoImplicit false

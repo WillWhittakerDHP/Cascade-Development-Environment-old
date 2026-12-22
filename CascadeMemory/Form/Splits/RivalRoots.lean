@@ -18,7 +18,8 @@ with `T y = f (π₁ y) && g (π₂ y)` for every admitted `y`; an *OR completio
 1. Forced verdicts (§2 of vtv682xs): `and_forced_pass`, `and_forced_fail`,
    `or_forced_fail`, `or_forced_pass`, and their `U × V` forms `TwoBlock.*`.
 2. The one-case criterion: `decides_single_iff_forced`, `decides_single_iff`, and in the
-   `B3A08.Critic` vocabulary for cuts given by a cell map, `Blocks.cell_decides_single_iff`.
+   `Cascade.Form.Splits.Closure.Counterexamples` vocabulary for cuts given by a cell map,
+   `Blocks.cell_decides_single_iff`.
 3. Bridges: `andRoot_iff_hull`; to `Cascade.Form.Splits.ProductHull.relSplits_iff_hull`
    (`Blocks.andRoot_iff_relSplits`, `Blocks.orRoot_iff_relSplits`, `Blocks.hull_iff`);
    to `Cascade.Form.Splits.RelativeSplit.AndSplit1`, `OrSplit2`.
@@ -26,7 +27,7 @@ with `T y = f (π₁ y) && g (π₂ y)` for every admitted `y`; an *OR completio
    `Square.diagonal_triple_decides`, the anti-diagonal versions, `diagonal_step`.
 5. The empty-cell lemma on `X1 × X2 × X3`: `EmptyCell.*`.
 6. Examples: `Pump.hole_1001_decides` (a type I hole decides alone);
-   `SharpExample.no_pair_decides`, `no_forced_opposite`, `triple_decides` (ternary rival:
+   `Examples.Sharpness.no_pair_decides`, `no_forced_opposite`, `triple_decides` (ternary rival:
    no pair decides, no hole is forced-opposite, the diagonal triple decides).
 
 B061, formalizer-1. Nothing here is adopted.
@@ -464,7 +465,7 @@ theorem decides_single_iff {Γ : Set Ω} {T : Ω → Bool} (hP : JointlyInjectiv
 
 end Decision
 
-/-! ### Bridge to `B3A08.Critic` (cuts of `∀ i, X i` as block maps) -/
+/-! ### Bridge to `Cascade.Form.Splits.Closure.Counterexamples` (cuts of `∀ i, X i` as block maps) -/
 
 namespace Blocks
 
@@ -520,8 +521,8 @@ theorem orRoot_iff_relSplits (Γ : Set (∀ i, X i)) (T : (∀ i, X i) → Bool)
 
 variable (cell : ι → Bool × Bool)
 
-/-- Decision in the `B3A08.Critic` vocabulary, for two cuts given by a cell map: the AND cut
-is the first component, the OR cut the second. -/
+/-- Decision in the `Cascade.Form.Splits.Closure.Counterexamples` vocabulary, for two cuts given by
+a cell map: the AND cut is the first component, the OR cut the second. -/
 def CellDecides (Γ : Set (∀ i, X i)) (T : (∀ i, X i) → Bool) (S : Set (∀ i, X i)) : Prop :=
   ∀ T' : (∀ i, X i) → Bool, (∀ y ∈ Γ, T' y = T y) →
     ¬ (RelSplits (fun i => (cell i).1) (Γ ∪ S) {x | T' x = true} ∧
@@ -533,9 +534,9 @@ theorem cellDecides_iff (Γ : Set (∀ i, X i)) (T : (∀ i, X i) → Bool) (S :
         (res (fun i => (cell i).2) true) (res (fun i => (cell i).2) false) Γ T S := by
   simp only [CellDecides, Decides, andRoot_iff_relSplits, orRoot_iff_relSplits]
 
-/-- **Goal 2 in the `B3A08.Critic` vocabulary.** For two cuts given by a cell map
-`cell : ι → Bool × Bool` (AND along the first component, OR along the second), rival relative
-splits on `(Γ, T)` and a new configuration `x ∉ Γ`: `x` alone decides iff it is type I
+/-- **Goal 2 in the `Cascade.Form.Splits.Closure.Counterexamples` vocabulary.** For two cuts given
+by a cell map `cell : ι → Bool × Bool` (AND along the first component, OR along the second), rival
+relative splits on `(Γ, T)` and a new configuration `x ∉ Γ`: `x` alone decides iff it is type I
 (in the product hull of the successes along the AND cut and in that of the failures along the
 OR cut) or type II. -/
 theorem cell_decides_single_iff {Γ : Set (∀ i, X i)} {T : (∀ i, X i) → Bool}

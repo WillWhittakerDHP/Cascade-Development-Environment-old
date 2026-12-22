@@ -25,12 +25,6 @@ namespace Cascade.Organization.Containment.Counterexamples
 
 universe u
 
-section Defs
-variable {G : Type u} [Preorder G]
-
-
-end Defs
-
 /-! ## 1. The empty cover of a least name is not decided under the law -/
 
 namespace LeastGap

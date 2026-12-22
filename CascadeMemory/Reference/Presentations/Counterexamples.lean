@@ -171,7 +171,7 @@ def isEqv (R : Flags) : Prop :=
 instance (R : Flags) : Decidable (isEqv R) := by unfold isEqv; infer_instance
 
 /-- Three pairwise-crossing identifications and the discrete one.  The first, `0 ~ 1` with `2`
-alone, is `R01` of `Kinds.lean`. -/
+alone, is `R01` of `Reference/Kinds/DegreesOfFreedom.lean`. -/
 def ib : Flags := ofLabels ![0, 1, 0]
 def ic : Flags := ofLabels ![1, 0, 0]
 def ibot : Flags := ofLabels ![0, 1, 2]

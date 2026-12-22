@@ -56,9 +56,9 @@ critic corrected this — `CRITIC.md`, finding 9.)
   operational state (Harel–Naamad's "status").
 
 The relation to feedback: a same-step reaction is a loop closed instantaneously.  Monotone loops are
-solved by least fixed points; the real-valued loops of `Feedback.lean` by an incremental-slope
-condition.  In each case well-posedness is a theorem *under hypotheses*, and its failures are
-informative alternatives.
+solved by least fixed points; the real-valued loops of `Feedback/Balance/LoopWellPosedness.lean` by
+an incremental-slope condition.  In each case well-posedness is a theorem *under hypotheses*, and
+its failures are informative alternatives.
 -/
 
 set_option autoImplicit false

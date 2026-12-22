@@ -214,8 +214,8 @@ theorem idents_iff_E_eq {Γ : Set M} (S : PreSurgery Γ X Y I) (Γ₁ : Set X) (
   · intro k; obtain ⟨a, b⟩ := h.mp k.symm; exact ⟨a.symm, b.symm⟩
 
 /-- **B002's `image_eq_join_iff`, as an instance of `recon_eq_iff`**: a second proof of the
-statement of `Cascade.Assembly.CutImage.image_eq_join_iff` (`Research/B002/CutAbstract.lean`), which is the one
-named theorem; this file does not import B002, so the statement is written out. -/
+statement of `Cascade.Assembly.CutImage.image_eq_join_iff` (`Assembly/FieldLocality/CutImage.lean`),
+which is the one named theorem; this file does not import B002, so the statement is written out. -/
 example {Γ : Set M} (S : PreSurgery Γ X Y I) (Γ₁ : Set X) (Γ₂ : Set Y) :
     (fun m => (S.ins m, S.out m)) '' Γ = join Γ₁ Γ₂ (fun x y => S.ι x = S.κ y) ↔
       Amalg S ∧ S.ins '' Γ = {x | x ∈ Γ₁ ∧ ∃ y ∈ Γ₂, S.ι x = S.κ y} ∧
@@ -226,8 +226,3 @@ example {Γ : Set M} (S : PreSurgery Γ X Y I) (Γ₁ : Set X) (Γ₂ : Set Y) :
   exact key
 
 end Cascade.Assembly.Reconstruction
-namespace Cascade.Agreement.Rejoining.Reconstruction
-variable {X ι : Type} {L : ι → Type}
-variable {S : Set X} {r : ∀ i, X → L i}
-
-end Cascade.Agreement.Rejoining.Reconstruction

@@ -10,7 +10,7 @@ open Cascade.Inquiry.ChangeVersusRevision (before lawful pred present)
 /-!
 # RR-17 critic-2: probes on present sufficiency (w6bdvzf5, b2r4p929)
 
-Nothing here is adopted.  Statements on `B3A13.Change`'s own definitions.
+Nothing here is adopted.  Statements on `Cascade.Inquiry.ChangeVersusRevision`'s own definitions.
 
 * `ground_effects_determine`: for ANY two history attributions (no law, no equal-present
   hypothesis), agreeing on the present effect of every ground about the past is the same as being

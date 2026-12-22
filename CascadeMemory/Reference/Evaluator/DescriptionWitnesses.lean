@@ -77,8 +77,9 @@ theorem C1b_bearer_token (A : Atoms) :
 /-! ## C3 -/
 
 /- The inputs `Ione` (adopted) and `I1`, the decider `D0` and `adm_I1` are those of
-`B1A01/Refusal.lean`, the file under review; the world is `Wat 0` of `B1A01/Tokens.lean`, admissible
-for `Ione` (which is `Iat 0`) by `adm_Wat A 0`. -/
+`Reference/Refusal/Guards.lean`, the file under review; the world is `Wat 0` of
+`Reference/Tokens/Identification.lean`, admissible for `Ione` (which is `Iat 0`) by `adm_Wat A 0`.
+-/
 
 /-- "Does some declared description fail to denote?" — mentions no description literal. -/
 def qAll : Question := ⟨.tt, .someQ .tt (.not (.denotes (.v 0)))⟩

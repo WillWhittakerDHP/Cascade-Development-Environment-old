@@ -7,8 +7,8 @@ Not native.  Elaborate with `lake env lean <absolute path>` in the verified r2 p
 Two accounts of a proposed state, given the same bearer, the same observation and the same question:
 
 * **Readout (supervenience).**  A state is a value `σ m` of a readout of the Books I–II situation `m` of the bearer
-  (prepared opening §2.1, "read off" coordinates; the record-profile account of `preparation/Accounts.lean` (C) is a
-  readout by the record language).
+  (prepared opening §2.1, "read off" coordinates; the record-profile account of
+  `State/Present/FourAccounts.lean` (C) is a readout by the record language).
 * **Expansion (an added degree of freedom).**  A state is a new coordinate adjoined to each situation, "a new variable
   fact, which is not dependent on anything in book one or book two" (Owner, G9R-D-07 N, P; G9R-D-08): the family is a
   set `Γ' ⊆ M × S`, `Cascade.Family.expand Γ I` with any supplied coupling laws.
@@ -36,13 +36,15 @@ Results.
   temperature record exactly when some reading lies outside the band; on an all-band record it is the unknown
   beginning, and any premise deciding it decides the state at every stage.
 
-This file holds what revision 1 stated and revision 2 (`state/StateObservation.lean`, imported here) does not carry:
-`law_must_couple`, `readout_complete`, `resolves_graph`, the bridge `accounts_agree_iff_resolves` with its thermostat
-instance `Hysteresis.no_present_readout`, and for the history `allMid_decider_fixes_every_stage`,
-`record_not_resolves`, `history_resolves`.  Everything else of revision 1 is revision 2's declaration of the same
-statement (there `resolves_channel_iff`, `resolves_of_channel`, `Hysteresis.sensor_not_distinguishes`,
-`History.beginning_independent` name what the summary above calls `resolves_old_iff`, `resolves_of_old`,
-`on_off_not_distinguished`, `beginning_free`; `gerrymander` is stated there with the sharper conclusion `p.2 ≠ s₂`).
+This file holds what revision 1 stated and revision 2 (`State/Observation/Distinguishability.lean`,
+imported here) does not carry: `law_must_couple`, `readout_complete`, `resolves_graph`, the bridge
+`accounts_agree_iff_resolves` with its thermostat instance `Hysteresis.no_present_readout`, and for
+the history `allMid_decider_fixes_every_stage`, `record_not_resolves`, `history_resolves`.
+Everything else of revision 1 is revision 2's declaration of the same statement (there
+`resolves_channel_iff`, `resolves_of_channel`, `Hysteresis.sensor_not_distinguishes`,
+`History.beginning_independent` name what the summary above calls `resolves_old_iff`,
+`resolves_of_old`, `on_off_not_distinguished`, `beginning_free`; `gerrymander` is stated there with
+the sharper conclusion `p.2 ≠ s₂`).
 -/
 import CascadeMemory.State.Observation.Distinguishability
 

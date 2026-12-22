@@ -17,8 +17,9 @@ is then witnessed on the right-hand side.  The identity readout plays no role.  
 holds only for a fixed pair of evidences: `diag_fixed_evidence`.)  Experimental; not adopted.
 
 `FieldEqQ` and `fieldEq_q_iff_amalg` were first stated here; they are now declared once in
-`Research/B001/LocalAmalg.lean` (as `Cascade.Assembly.LocalAmalgamation.FieldEqQ` and `Cascade.Assembly.LocalAmalgamation.fieldEqQ_iff_amalg`, a
-corollary of B001's T4), which this file imports.
+`Assembly/FieldLocality/LocalAmalgamation.lean` (as `Cascade.Assembly.LocalAmalgamation.FieldEqQ`
+and `Cascade.Assembly.LocalAmalgamation.fieldEqQ_iff_amalg`, a corollary of B001's T4), which this
+file imports.
 -/
 
 namespace Cascade.Assembly.FieldLocality

@@ -11,11 +11,11 @@ open Cascade.DutyAssignment.Services.WarrantedComparison (PathState PathState.fi
 
 
 /-!
-# Critic probes for `CascadeResearch.WarrantedComparison` (B008, critic-1)
+# Critic probes for `Cascade.DutyAssignment.Services.WarrantedComparison` (B008, critic-1)
 
 It imports the definitions it probes: the path states and outlet sets from
-`Research/WarrantedComparison.lean`, and coordinatewise location (`CoordLocatedTo`, this critic's
-notion, whose one definition lives in `Research/CoordinateLocation.lean`).
+`DutyAssignment/Services/WarrantedComparison.lean`, and coordinatewise location (`CoordLocatedTo`,
+this critic's notion, whose one definition lives in `DutyAssignment/Services/Location.lean`).
 -/
 
 namespace Cascade.DutyAssignment.Services.WarrantedComparison.Limits

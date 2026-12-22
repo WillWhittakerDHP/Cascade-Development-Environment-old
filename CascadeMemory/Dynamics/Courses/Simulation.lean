@@ -13,7 +13,7 @@ Nothing here is adopted.
   observed-repetition card (n32bbdpc) concern one notion of state.
 * Under a relation, simulation is sufficient but not necessary for re-permission: a passage
   witnessed from `0` is permitted again from `1`, although `1` does not simulate `0` respecting the
-  condition (`Branch.both_permit`, `Branch.no_sim_0_1`).
+  condition (`Examples.BranchingLaw.both_permit`, `Examples.BranchingLaw.no_sim_0_1`).
 -/
 
 set_option autoImplicit false

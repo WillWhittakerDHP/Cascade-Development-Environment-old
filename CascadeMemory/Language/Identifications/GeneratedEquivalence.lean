@@ -4,11 +4,12 @@ import Mathlib.Logic.Relation
 # A map that respects a relation is constant on its generated equivalence classes
 
 One statement, used wherever an assignment that agrees across links is read on the connected
-components of the links (identifier assignments in `Research/CoherentIdentification.lean`, compatible
-answer assignments in `RECOVERIES/B052/CommonQuestion.lean`).  The adopted
-`Form.Pres.eqvGen_invariant` is the same statement with both types in `Type`; this one allows any
-universe for the points and any sort for the values (it is used with `Quot.lift` into a `Sort`).
-When the adopted statement is generalised, this module is deleted in its favour.
+components of the links (identifier assignments in
+`Language/Identifications/CoherentAssignment.lean`, compatible answer assignments in
+`Agreement/CommonQuestion/ComponentFeasibility.lean`).  The adopted `Form.Pres.eqvGen_invariant` is
+the same statement with both types in `Type`; this one allows any universe for the points and any
+sort for the values (it is used with `Quot.lift` into a `Sort`). When the adopted statement is
+generalised, this module is deleted in its favour.
 -/
 
 universe u v

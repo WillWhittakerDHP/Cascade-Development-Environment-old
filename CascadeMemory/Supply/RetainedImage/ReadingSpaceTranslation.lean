@@ -12,10 +12,10 @@ pairs (visible value, answer), whose readings are sources, with
 
 An `example` re-proves RR-06's `fixed_image_exact_iff` from the adopted
 `Cascade.Answer.Readings.Space.invariant_iff` (not from RR-06's own `forced_iff`).
-Together with the converse `example` in `RR91.A1` this makes the two criteria interderivable.
-(Both were first named theorems, `fixed_image_exact_iff_via_Ch8` and `invariant_iff_via_RR06`.)
-`T2_field_not_output` shows that `T2` does not carry RR-06's family of attainable outputs onto
-Chapter 8's family of fields: it enlarges it.
+Together with the converse `example` in `CascadeMemory.Supply.RetainedImage.ForcedFields` this makes
+the two criteria interderivable. (Both were first named theorems, `fixed_image_exact_iff_via_Ch8`
+and `invariant_iff_via_RR06`.) `T2_field_not_output` shows that `T2` does not carry RR-06's family
+of attainable outputs onto Chapter 8's family of fields: it enlarges it.
 -/
 
 set_option autoImplicit false

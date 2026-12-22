@@ -63,7 +63,7 @@ The account is Markdown with three additions:
 
 When two subjects need the same mathematics, it is stated in one of them and used from the other: the Lean of the second imports the Lean of the first, and its account shows the statement with `{{use …}}`. A change to that statement then marks the reviews of both subjects' passages as outrun, `impact` lists the passages of both, and `verify` re-elaborates both. If the statement the second subject needs does not exist yet in the form it needs, add it to the first subject's Lean and give it a home there.
 
-New Lean goes under `Corpus/<Subject>/`. A theorem that proves an inherited statement again says so in its docstring (`recovers: Full.Name @ pin`) and carries, beside it, `example : SameStatement (@new) (@Inherited.name) := trivial` (`SameStatement` is one device for every subject, in `Corpus/SameStatement.lean`; the recovery module imports it). Lean then checks that the two statements are the same type; the views list it as recovered only on that evidence.
+New Lean goes in the research tree under the area its mathematics belongs to (`<Area>/<Topic>.lean`, module `CascadeMemory.<Area>.<Topic>`, declarations under `Cascade.<Area>`; see [Layout](#layout)), and its docstrings say what the mathematics is. The two subjects' checks that an inherited statement was proved again keep their present form in `Withdrawal/SurvivalStatements.lean` and `Matching/StatementChecks.lean`: a `recovers: Full.Name @ pin` line and, beside it, `example : SameStatement (@new) (@Inherited.name) := trivial`. Lean then checks that the two statements are the same type; the views list a statement as recovered only on that evidence. New recovery evidence does not go into docstrings ([design §12](../CascadeServer/proposals/mathematical-memory/DESIGN.md)). `SameStatement` is one device for every subject, in `Tooling/SameStatement.lean`.
 
 ## Revising a subject with others
 
@@ -171,7 +171,7 @@ Use this to locate the revisions behind a maintained subject. For a reproducible
 ## Starting another subject
 
 ```
-memory.py new viability --title "Viability" --module CascadeMemory.Corpus.Viability.Core
+memory.py new viability --title "Viability" --module CascadeMemory.ChoiceSystem.Viability.Basic
 memory.py seed viability --card ID --card ID --commission CE-nn      pull the inherited cards and their cited Lean
 ```
 

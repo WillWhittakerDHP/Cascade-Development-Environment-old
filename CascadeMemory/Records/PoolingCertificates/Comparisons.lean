@@ -15,13 +15,8 @@ import CascadeMemory.Inquiry.DecisionTrees.PartialMatchings
    order actually needed (upper bound, not exact).
 -/
 
-namespace Cascade.Records.PoolingCertificates.Critic
-
-open PoolingCertificates
-
 /-! ## 1. The original model through the generalization -/
 
-end Cascade.Records.PoolingCertificates.Critic
 namespace Cascade.Records.PoolingCertificates.Comparisons.OriginalModel
 open Cascade.Records.PoolingCertificates
 
@@ -53,12 +48,9 @@ example {k : ℕ} {F G : (I → Bool) → Prop} (h : Inquiry.DecisionTrees.Parti
     (fun _ _ => trivial) h (tr p)
 
 end Cascade.Records.PoolingCertificates.Comparisons.OriginalModel
-namespace Cascade.Records.PoolingCertificates.Critic
-open Cascade.Records.PoolingCertificates
 
 /-! ## 2. The exactly-one background: order 1 is already complete -/
 
-end Cascade.Records.PoolingCertificates.Critic
 namespace Cascade.Records.PoolingCertificates.Comparisons.MarkOrder
 open Cascade.Records.PoolingCertificates
 
@@ -89,14 +81,11 @@ theorem mark_menu_bound {F G : Family (Fin 4) Bool} (h : Same (2 * 2 + 1) F G) :
     (fun _ _ => trivial) h plan
 
 end Cascade.Records.PoolingCertificates.Comparisons.MarkOrder
-namespace Cascade.Records.PoolingCertificates.Critic
-open Cascade.Records.PoolingCertificates
 
 /-! ## 3. Necessity of the background restriction in claim 1:
 order-1 agreement among arbitrary families does not preserve `MWins plan`
 (the two families leave the exactly-one background). -/
 
-end Cascade.Records.PoolingCertificates.Critic
 namespace Cascade.Records.PoolingCertificates.Comparisons.BackgroundFamilies
 open Cascade.Records.PoolingCertificates
 
@@ -137,7 +126,3 @@ theorem G_not_wins : ¬ MWins ev plan BackgroundFamilies.G := by
   revert this; decide
 
 end Cascade.Records.PoolingCertificates.Comparisons.BackgroundFamilies
-namespace Cascade.Records.PoolingCertificates.Critic
-open Cascade.Records.PoolingCertificates
-
-end Cascade.Records.PoolingCertificates.Critic

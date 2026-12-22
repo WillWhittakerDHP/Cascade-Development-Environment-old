@@ -12,7 +12,7 @@ question `f : (ι → β) → γ`.  `J` *determines* `f` on `D` when members of 
 the pairs `(x, y) ∈ D²` with `f x ≠ f y`, whose premise `i` says "`x i = y i`", with constant
 question and excluded set everything.  (These definitions were first stated as `B1A05.Pair.base`, `B1A05.Pair.prem`,
 `B1A05.Pair.Determines` (exp:94e7b866); they are now stated only here, and
-`COMMISSIONS/B1-A05/PairEncoding.lean` imports them, with `determines_univ`, `pExcludes_iff` and
+`Support/Relevance/PairEncoding.lean` imports them, with `determines_univ`, `pExcludes_iff` and
 the `Diag` example.)
 
 **General theorem** (`general`, finite `ι`, any `D`): the adopted §9.4 notions of the pair catalogue
@@ -334,8 +334,9 @@ section Product
 variable {ι β γ : Type} {f : (ι → β) → γ}
 
 /-- Record *single-flip-relevant-coordinates-are-the-least-determining*, abstract part
-(derived here from support theory; `COMMISSIONS/B1-A05/Relevance.lean` gives the direct proof): with a finite determining set,
-the single-flip coordinates on the product are the least determining set. -/
+(derived here from support theory; `Support/Relevance/SingleFlip.lean` gives the direct proof): with
+a finite determining set, the single-flip coordinates on the product are the least determining set.
+-/
 theorem flip_least_of_finite [DecidableEq ι] (R : Finset ι) (hR : Determines Set.univ f ↑R) :
     Determines Set.univ f {i | Flip Set.univ f i} ∧
       ∀ E, Determines Set.univ f E → {i | Flip Set.univ f i} ⊆ E :=

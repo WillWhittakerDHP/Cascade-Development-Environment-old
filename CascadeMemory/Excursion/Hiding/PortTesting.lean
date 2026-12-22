@@ -15,12 +15,13 @@ choose **any** context avoiding the interior — including none, i.e. the part d
 **interface vertices as endpoints**.  Completeness uses exactly that freedom (the critic's
 `empty_ctx_suffices`).  For an experimenter outside a whole that stays assembled, the answer changes:
 with every admissible context containing a fixed organization `C₀`, the retained record is the
-`C₀`-relative least-weight walk relation between ports (`Critic.restricted_bounded_full_abstraction`),
-which can be strictly coarser — a bypass can conceal whether the part passes at all
-(`Critic.Bypass.bypass_conceals_passage`), and restricting endpoints to accessible vertices conceals
-more (`Critic.Drain.drain_accessible_conceals_trap`).  Passage is **stateless**: traversal does not
-change the part.  And the observations are of the same kind as the hidden behaviour (routes), so a
-condition that does not affect passage is invisible by construction.
+`C₀`-relative least-weight walk relation between ports
+(`Counterexamples.restricted_bounded_full_abstraction`), which can be strictly coarser — a bypass
+can conceal whether the part passes at all (`Counterexamples.Bypass.bypass_conceals_passage`), and
+restricting endpoints to accessible vertices conceals more
+(`Counterexamples.Drain.drain_accessible_conceals_trap`).  Passage is **stateless**: traversal does
+not change the part.  And the observations are of the same kind as the hidden behaviour (routes), so
+a condition that does not affect passage is invisible by construction.
 
 Within that scope, the answer depends on the declared class of questions, and for three classes it is
 exact (**full abstraction**: indistinguishability is equality of a stated port summary).
@@ -32,16 +33,18 @@ exact (**full abstraction**: indistinguishability is equality of a stated port s
 | unbounded reachability | the Boolean port relation | `reach_full_abstraction` |
 
 Each row is coarser than the one above (`minEq_of_eq`, `boolEq_of_minEq`), strictly
-(`Example.short_long`, `Example.short_both`).  The bounded-route quotient is the canonical record of
-`Retention` for that class (`bounded_restates`), so every hidden condition such experiments settle
-factors through the least-weight port relation (`concealment`), and that relation is recoverable
-(`port_recoverable`).
+(`Interfaces.Examples.BenchTest.short_long`, `Interfaces.Examples.BenchTest.short_both`).  The
+bounded-route quotient is the canonical record of `Retention` for that class (`bounded_restates`),
+so every hidden condition such experiments settle factors through the least-weight port relation
+(`concealment`), and that relation is recoverable (`port_recoverable`).
 
-**Concealment is single-time** (`Trap.same_exterior_now_different_future`).  A trap passes gas only
+**Concealment is single-time**
+(`Interfaces.Examples.EvaporatingTrap.same_exterior_now_different_future`).  A trap passes gas only
 when dry.  Depths `1` and `2` give the same port relation, hence the same answer to every bench
-experiment now; under a declared loss law A10's future equivalence separates them.  The critic proves
-more: under that law future equivalence is equality of depth (`Critic.TrapTime.trap_fut_iff`), so
-repeated observation while waiting recovers the depth exactly.  Waiting is an experiment.
+experiment now; under a declared loss law A10's future equivalence separates them.  The critic
+proves more: under that law future equivalence is equality of depth
+(`Counterexamples.TrapTime.trap_fut_iff`), so repeated observation while waiting recovers the depth
+exactly.  Waiting is an experiment.
 -/
 
 set_option autoImplicit false

@@ -3,7 +3,7 @@ import CascadeMemory.Inspection.Reach.Basic
 /-!
 # Critique of `Inspection.Reach` (B043, critic-1)
 
-Probes of the statements in `Research/Inspection/Reach.lean`:
+Probes of the statements in `Inspection/Reach/Basic.lean`:
 
 * `loadSet_eq_of_excluded`: the load of *any* restriction that yields the exclusion is the same
   set, the compatible `Q`-patterns of `Adm₀`; it does not depend on the restriction.

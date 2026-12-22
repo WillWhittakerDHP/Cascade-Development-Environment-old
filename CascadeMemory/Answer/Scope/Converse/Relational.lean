@@ -16,9 +16,9 @@ discharges that hypothesis for every relational question, so the conditional sta
 `relational_label_iff` below is the one statement.
 
 The relational half of `ScopeInstances` (`possOf`, `possOf_has`, `ofPoss_possOf_inj`,
-`relationalFamCat`) is imported from `Research/B1A06/ScopeInstances.lean` (it was first copied here
-because the lab's checker built only one level of local imports), on top of
-`B1A06.ScopeConverse` (`FamCat`, `label_iff`).  The proof is the one-line combination
+`relationalFamCat`) is imported from `Answer/Scope/Converse/Instances.lean` (it was first copied
+here because the lab's checker built only one level of local imports), on top of
+`Cascade.Answer.Scope.Converse` (`FamCat`, `label_iff`).  The proof is the one-line combination
 
   `label_iff relationalFamCat h (fun w => relational_scope_ne_notAnalysed _ a tags w)`.
 -/

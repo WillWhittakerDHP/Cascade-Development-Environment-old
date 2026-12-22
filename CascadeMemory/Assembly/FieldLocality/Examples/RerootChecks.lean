@@ -1,6 +1,6 @@
 import CascadeMemory.Assembly.FieldLocality.Reroot
 
-/-! # B002 — tests and constant scans for `Research.B002.Reroot` -/
+/-! # B002 — tests and constant scans for `CascadeMemory.Assembly.FieldLocality.Reroot` -/
 
 namespace Cascade.Assembly.Reroot.Examples.SmallTree
 open Cascade.Assembly Cascade.TreeFamily Assembly CutImage TreeCut Reroot
@@ -61,7 +61,7 @@ def T₀ : Tree ℕ := ⟨[0, 1], .cons (fun p a => decide (p ≤ a)) [0, 1, 2] 
 theorem check_empty : T₀.joint = [] ∧ (T₀.reroot [0]).joint = [] := by decide
 
 /-- Computed: the separator's two sides agree on `T` (root feasible values `[0, 1]`) — consistent with
-`separator_of_cut`. -/
+`Cascade.TreeFamily.Tree.separator`. -/
 theorem feasible_T : T.feasible = [0, 1] := by decide
 
 end Cascade.Assembly.Reroot.Examples.SmallTree

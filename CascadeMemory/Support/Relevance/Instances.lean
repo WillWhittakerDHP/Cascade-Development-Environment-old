@@ -88,12 +88,9 @@ theorem no_warrant (i : Fin 2) (a : Bool) :
     cases a <;> cases r <;> rfl
 
 end Cascade.Support.Relevance.Examples.Xor2
-namespace Cascade.Support.Relevance.Instances
-open Cascade.Support.Relevance Cascade.Observation Cascade.Family
 
 /-! ## Example 3: AND on Bool² -/
 
-end Cascade.Support.Relevance.Instances
 namespace Cascade.Support.Relevance.Examples.And2
 open Cascade.Support.Relevance Cascade.Observation Cascade.Family
 
@@ -136,12 +133,9 @@ theorem warrant_without_determination :
   ⟨not_det_0, not_det_1, warrant_false, no_warrant_true⟩
 
 end Cascade.Support.Relevance.Examples.And2
-namespace Cascade.Support.Relevance.Instances
-open Cascade.Support.Relevance Cascade.Observation Cascade.Family
 
 /-! ## Example 6: correlation in the family versus in the question -/
 
-end Cascade.Support.Relevance.Instances
 namespace Cascade.Support.Relevance.Examples.QPrime
 open Cascade.Support.Relevance Cascade.Observation Cascade.Family
 
@@ -309,12 +303,9 @@ theorem menu_example :
   rw [Instances.menu_transfer Set.univ φ Xor2.f g q_eq J, image_eq]
 
 end Cascade.Support.Relevance.Examples.Menu
-namespace Cascade.Support.Relevance.Instances
-open Cascade.Support.Relevance Cascade.Observation Cascade.Family
 
 /-! ## The two non-monotonicity witnesses (restricting `Bool²` to `{00, 11}`) -/
 
-end Cascade.Support.Relevance.Instances
 namespace Cascade.Support.Relevance.Examples.NonMono
 open Cascade.Support.Relevance Cascade.Observation Cascade.Family
 
@@ -352,7 +343,3 @@ theorem first_bit_gains_relevance :
   exact hne (hag 0 (by decide))
 
 end Cascade.Support.Relevance.Examples.NonMono
-namespace Cascade.Support.Relevance.Instances
-open Cascade.Support.Relevance Cascade.Observation Cascade.Family
-
-end Cascade.Support.Relevance.Instances

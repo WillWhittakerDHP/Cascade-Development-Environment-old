@@ -2,7 +2,7 @@ import CascadeMemory.Inquiry.Issues.MentionSome
 import CascadeMemory.Settling.Obstructions.Inseparability
 
 /-!
-# Choice.Transversal — a choice of tests is sufficient exactly when it breaks every obstruction
+# Cascade.Choice.Transversal — a choice of tests is sufficient exactly when it breaks every obstruction
 
 Research Lean (not adopted), commission B011, participant formalizer-1, against Cascade 1.0.1.
 Built on `Research/B004/OverlapResolution.lean` (verbatim, from commit
@@ -15,10 +15,10 @@ Setting: situations `X`, a state `Γ : Set X`, a downward-closed issue `I : Issu
 agree with `x` on every chosen test) resolves `I`.
 
 `Inseparable` (no chosen test separates two points of `Δ`) is A009's
-(`Research/A009/Obstruct.lean`).  New notions (the release lacks them): `jointCell`, `Sufficient`, `Breaks`,
-`Obstruction` (relative: a nonempty non-resolving subset of `Γ` that `J` cannot split), and the
-abbreviation `DownClosed`.  `Obstruction` is *not* B004's `IsObstruction` (which is minimality,
-independent of tests); the minimal form below uses B004's.
+(`Settling/Obstructions/Inseparability.lean`).  New notions (the release lacks them): `jointCell`,
+`Sufficient`, `Breaks`, `Obstruction` (relative: a nonempty non-resolving subset of `Γ` that `J`
+cannot split), and the abbreviation `DownClosed`.  `Obstruction` is *not* B004's `IsObstruction`
+(which is minimality, independent of tests); the minimal form below uses B004's.
 -/
 
 namespace Cascade.Choice.Transversal

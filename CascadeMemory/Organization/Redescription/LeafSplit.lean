@@ -7,9 +7,9 @@ open Cascade.Form.LeafClaim.PortionFormulas (LVal)
 
 /-! RR-05, current-foundation comparison. Historical source: November 28 OrgLaws
 return SHA-256 ac1bcd7612b20d1799ab120836e575b0f1958f6adba0ce54f9d4849016cb86dc,
-BookIIQ/{Lang,Compile,Grain,Split}. In namespace OrgLawsRecovery the LF/QF
-datatypes, satisfaction and names, field, presentations, relabelling proofs and
-parts of the leaf split below are reproduced from these modules. Fresh-number
+its language, compilation, grain and split modules. The field, presentations,
+relabelling proofs and parts of the leaf split below are reproduced from them; the
+LF/QF datatypes, satisfaction and names are imported. Fresh-number
 bound from the Integrated return's BookIIInt/RivalBasic. Proofs under the new construction
 heading and the native comparison are the retrospective contribution.
 This file uses the adopted Form structures on 1.0.1, not the original build. -/
@@ -17,8 +17,8 @@ This file uses the adopted Form structures on 1.0.1, not the original build. -/
 namespace Cascade.Organization.Redescription.LeafSplit
 open _root_.Form _root_.Form.Pres Form.LeafClaim.PortionFormulas
 
--- The LF/QF datatypes, their satisfaction and `names` are `BookIIQ`'s
--- (`RECOVERIES/RelevancePilot/HistoricalCounting.lean`, the same historical modules).
+-- The LF/QF datatypes, their satisfaction and `names` are those of
+-- `Form/LeafClaim/PortionFormulas.lean`, excerpted from the same historical modules.
 
 def qField (P : Pres) (φ ψ : Form.LeafClaim.PortionFormulas.QF) : Set Bool :=
   {b | ∃ G w, P.Completes G ∧ φ.holds P G w ∧ (ψ.holds P G w ↔ b = true)}

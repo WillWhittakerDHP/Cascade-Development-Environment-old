@@ -1,7 +1,7 @@
 import Cascade.Observation
 
 /-!
-# Gen9Coverage.ChangeDescent — a change descends to a record: no inhabitant needed
+# Cascade.Sufficiency.Descent — a change descends to a record: no inhabitant needed
 
 Recovered from the independent review of the Gen 9 Book I candidate (1March05 review): the equivalence
 `commute_iff_determines` — a change `T` of situations descends to a map on record values iff the record

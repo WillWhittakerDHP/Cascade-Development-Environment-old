@@ -7,12 +7,13 @@ import Cascade.Observation
 A Book II schema (`Inquiry.Obs`) is a *relation* between admissible worlds and outcomes
 (`Inquiry.Obs.Predicts`); Book I's observation (`Cascade.Observation.Resolves`) is a *function*.
 
-* Abstract layer (`SchemaBridge.Rel`): any admissibility predicate, any world–outcome relation,
-  any answer function.
+* Abstract layer (`Cascade.Inquiry.Schema.Bridge.Rel`): any admissibility predicate, any
+  world–outcome relation, any answer function.
 * Cascade instance (`SchemaBridge`): `Inquiry.Field I q m a o` is definitionally the abstract
   field with `Adm := Admissible I`, `P := m.Predicts I`, `ans := answerOf I q`; the abstract
   theorems specialise, and the executable flag (via `Inquiry.analysis_sound`) is attached.
-* Witnesses (`SchemaBridge.Witness`): concrete Cascade inputs from `Inquiry.Examples`.
+* Witnesses (`Cascade.Inquiry.Schema.Bridge.Examples.SeparatingWitnesses`): concrete Cascade inputs
+  from `Inquiry.Examples`.
 
 Book I's `Resolves` is used as is (M := Cascade.World, O := ℕ, A := Cascade.Ans).
 -/

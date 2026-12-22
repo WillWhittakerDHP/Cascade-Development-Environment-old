@@ -7,7 +7,7 @@ open Cascade.Inquiry.ChangeVersusRevision (before lawful present)
 /-!
 # RR-15 critic-2: sufficiency of the present relative to a fixed prior
 
-Nothing here is adopted.  Statements on `B3A13.Change`'s own definitions.
+Nothing here is adopted.  Statements on `Cascade.Inquiry.ChangeVersusRevision`'s own definitions.
 
 `present_sufficient_iff` quantifies over *all* lawful history attributions.  Restricting the
 history attributions instead of the grounds also weakens the law condition: if every history
@@ -18,7 +18,7 @@ For the book-and-magazine law, `onlyBook` is not backward-deterministic
 (`Table.onlyBook_not_backward`) but it is backward-deterministic on the prior
 `A = exactly one is on the table` (`Table.onlyBook_backward_on_A`).  So among history attributions
 whose past lies in `A`, the present determines the effect of every ground about the past; the
-failure in `Table.present_forgets_past` uses `H₂`, whose earlier coordinate leaves `A`.
+failure in `Examples.BookTable.present_forgets_past` uses `H₂`, whose earlier coordinate leaves `A`.
 -/
 
 set_option autoImplicit false

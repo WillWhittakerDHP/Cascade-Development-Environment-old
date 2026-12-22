@@ -6,7 +6,7 @@ open Cascade.Observation.Recovery.LinearCriterion (Unob hist)
 
 
 /-!
-# Bridge from `RR18.ShiftPlateau` to the B3-A06 linear observability vocabulary
+# Bridge from `Cascade.Observation.Plateau` to the B3-A06 linear observability vocabulary
 
 Card dfq72kq3.  `Cascade.Balance.WindowFeasibility.hist` and `Unob` are copied verbatim (statements only) from `B3A06.Linear`
 (lab/rr15-a06-a09 669544bb, `COMMISSIONS/B3-A06/observability/Linear.lean`, sha256 a9de8f8f…).  That
@@ -31,13 +31,6 @@ set_option linter.style.longLine false
 namespace Cascade.Observation.Plateau.LinearBridge
 
 open Plateau
-
-section Copied
-
-variable {K V W : Type} [Field K] [AddCommGroup V] [Module K V] [AddCommGroup W] [Module K W]
-
-
-end Copied
 
 /-- The left shift with zero fill, as a linear endomorphism. -/
 def shiftEnd (k : ℕ) : Module.End ℚ (State k) where

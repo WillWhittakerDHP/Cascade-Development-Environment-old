@@ -12,8 +12,8 @@ import CascadeMemory.Settling.Policies.KonigBridge
 * `stratPolicy`, `exists_closed_policy_of_settleable`: the converse of the bridge
   (y7cy8v5c Open): a well-founded strategy within `n` is a policy that settles eventually,
   stops by `n`, and is closed.
-* `ClosedLit.closedOn_not_closedLitOn`: `ClosedOn` and the literal stage-wise form differ in
-  general (two never-stopping cases, an incoherent stage-wise sequence).
+* `Examples.LiteralClosure.closedOn_not_closedLitOn`: `ClosedOn` and the literal stage-wise form
+  differ in general (two never-stopping cases, an incoherent stage-wise sequence).
 -/
 
 namespace Cascade.Settling.Policies.BranchClosure

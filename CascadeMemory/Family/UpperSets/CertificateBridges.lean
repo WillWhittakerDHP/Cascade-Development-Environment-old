@@ -9,7 +9,7 @@ open Cascade.Inquiry.RestrictionFutures.MeetFutures (IsMaxOut)
 
 
 /-!
-# Bridges from `UpperSetCertificates` to B005 (duality) and B010 (comparisons)
+# Bridges from `Cascade.Family.UpperSets.Certificates` to B005 (duality) and B010 (comparisons)
 
 Research Lean (not adopted), commission B013, participant formalizer-1.
 

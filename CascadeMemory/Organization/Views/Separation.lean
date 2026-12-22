@@ -41,8 +41,9 @@ condition intended for it?") are views that are not restrictions.
   the precise content of "local vocabulary cannot see whole-level facts".
 * **Intended-condition readings separate everything** (`intended_separate`): the binary questions
   "is the subject in condition `k`?", one per `k`, separate all attributions, although each is
-  Boolean and none is injective when there are three or more conditions (`Three.no_view_injective`).
-  A whole-relative Boolean reading is whole-level information in non-coordinate form.
+  Boolean and none is injective when there are three or more conditions
+  (`Examples.ThreeParts.no_view_injective`). A whole-relative Boolean reading is whole-level
+  information in non-coordinate form.
 * **Laws can make proper parts sufficient** (`Coupled.separates`): when an admitted law couples two
   constituents, the single-constituent organization separates every admitted attribution.
 * **Gluing generalises unchanged** (`realizable_iff_canon`): a family of local attributions is the

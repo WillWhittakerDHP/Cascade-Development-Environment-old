@@ -5,7 +5,8 @@ import CascadeMemory.Answer.RelationalScope.SupportBridge
 
 The three listed situations of `tests/ReplyScope.lean` (restated): `Ta` has `R(0)`, `Tb` has `S(0)`, `Tc`
 has neither; the question is "`R(0)`?".  The reports are computed by `decide` on the actual
-`Setting.askScoped relationalCatalogue`; the support statements follow from `RR13.ScopeBridge`.
+`Setting.askScoped relationalCatalogue`; the support statements follow from
+`Cascade.Answer.RelationalScope.SupportBridge`.
 
 * **emptied by added supply** (adverse: the reply is *no admissible situation*, outside the nonempty
   hypothesis of `Cascade.Withdrawal.Recovers.rr13_determined_sub_iff_support`): recorded `R(0)`, hypothetical `¬R(0)`;

@@ -22,9 +22,9 @@ B3-A13's `profile` with `v i = res (U i)`).
   singleton windows of `Fin 2 → Bool` this is the right-hand side of
   `Cascade.Organization.Views.coordGlue_iff_rectangle`.
 * `Triangle` (C): windows `U i = {p | p ≠ i}` on `Fin 3 → Bool` have no running-intersection
-  ordering (`Triangle.not_running`); the full product satisfies the join dependency but does not
-  glue (`Triangle.full_jd_not_glue`); the diagonal glues (`Triangle.diag_glue`), via the general
-  `glue_of_overlapRigid`.
+  ordering (`Examples.NoRunningIntersection.not_running`); the full product satisfies the join
+  dependency but does not glue (`Examples.NoRunningIntersection.full_jd_not_glue`); the diagonal
+  glues (`Examples.NoRunningIntersection.diag_glue`), via the general `glue_of_overlapRigid`.
 -/
 
 set_option autoImplicit false

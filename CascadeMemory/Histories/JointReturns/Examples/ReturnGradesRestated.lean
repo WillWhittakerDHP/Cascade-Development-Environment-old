@@ -3,7 +3,7 @@ import CascadeMemory.Histories.JointReturns.Examples.ReturnGrades
 /-!
 # B048 critic · names and statements of the grade separations cited by f2r6x642
 
-The separations live in namespace `Research.B048.UnavoidableCuts.Examples`, not
+The separations live in namespace `Cascade.Histories.JointReturns.Examples.ReturnGrades`, not
 `Research.B048.UnavoidableCuts` as the card's Lean citations say.  Each separation, restated
 as the conjunction the card claims:
 -/

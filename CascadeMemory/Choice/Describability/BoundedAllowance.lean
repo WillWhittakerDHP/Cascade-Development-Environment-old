@@ -5,11 +5,11 @@ open Cascade.Choice.Transversal.BoundaryWitnesses (Ind)
 
 
 /-!
-# Choice.Describability at bounded allowance: the four-point witness, and critic-1's conjecture
+# Cascade.Choice.Describability at bounded allowance: the four-point witness, and critic-1's conjecture
 
 Research Lean (not adopted), commission B014, participant formalizer-1, against Cascade 1.0.1.
 Uses `Research/Choice/TransversalCritiqueDepth.lean` (B011 critic-1, @ 377b8d48) and A009's
-settling strategies (`Research/A009/Settle.lean`).
+settling strategies (`Settling/Strategies/Settleability.lean`).
 
 * `four_depth2_not_describable`: B011's four-point witness, rederived from the describability
   theorem: the indicator menu is a maximal depth-2 non-member whose joint cells are singletons.

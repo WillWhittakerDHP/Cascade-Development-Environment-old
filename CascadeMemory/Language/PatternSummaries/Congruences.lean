@@ -4,7 +4,8 @@ import CascadeMemory.Language.PatternSummaries.Retention
 /-!
 # Which pattern summaries can be reused after operations (congruences)
 
-Builds on `Research.PatternLadder` (`supp`, `mult`, `down`, `min_sum_clip`).
+Builds on `CascadeMemory.Language.PatternSummaries.Retention` (`supp`, `mult`, `down`,
+`min_sum_clip`).
 
 We work at the level of a *description up to bijection*: a multiset `M : Multiset (Finset F)` of
 patterns. The bridge from a description `t : X → Finset F` is `desc t = univ.val.map t`, with
@@ -53,7 +54,7 @@ theorem desc_eq_iff_mult {X Y : Type} [Fintype X] [Fintype Y] (t : X → Finset 
   · intro h T; rw [mult_eq_count, mult_eq_count, h]
   · intro h; ext T; rw [← mult_eq_count, ← mult_eq_count]; exact h T
 
-/-- Equal multisets of patterns = isomorphic descriptions (via `PatternLadder.iso_iff_mult`). -/
+/-- Equal multisets of patterns = isomorphic descriptions (via `iso_iff_mult`). -/
 theorem desc_eq_iff_iso {X Y : Type} [Fintype X] [Fintype Y] (t : X → Finset F)
     (u : Y → Finset F) : desc t = desc u ↔ ∃ e : X ≃ Y, ∀ x, u (e x) = t x := by
   rw [desc_eq_iff_mult, iso_iff_mult]

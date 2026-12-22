@@ -8,9 +8,10 @@ import CascadeMemory.Observation.Recovery.Exactness
 # B3-A11 · Retention — what must be kept for a declared class of later questions
 
 Nothing here is adopted.  This module imports locked N-r2 (`Cascade.Observation`) and the returned
-A10 module `Revision.lean` **unchanged, by its qualified identity** (A10's `Fut`, `le_fut`,
-`fut_act`, `fut_mono`, `summary_suffices_iff` are used, not re-proved).  It is a **candidate Book I
-development**: retention relative to a declared class of consumers, stated with Book I's `Resolves`.
+A10 module `Inquiry/Revision/Acts.lean` **unchanged, by its qualified identity** (A10's `Fut`,
+`le_fut`, `fut_act`, `fut_mono`, `summary_suffices_iff` are used, not re-proved).  It is a
+**candidate Book I development**: retention relative to a declared class of consumers, stated with
+Book I's `Resolves`.
 
 **1. Book I already has the construction** (`resolves_view_iff`, `view_coarsest`).
 N-r2 Book I §6.2 defines a *question language* `obs : ι → M → α`, its **joint observation view**
@@ -36,17 +37,19 @@ summary updates itself exactly.  Every exact self-updating summary answering the
 refines it (the Nerode statement, A09 critic's `refines_fut`, here with Book I's `Resolves` on a family
 closed under the operations).
 
-**4. Mixtures** (`fut_union_iff`, `fut_union_of_commute`, `Mixed.separate_not_joint`,
-`Mixed.summary_separate_not_joint`).  Sufficiency for two operation classes separately is not
-sufficiency for their interleavings.  The exact criterion — the meet of the two separate equivalences
-is future equivalence for `Ω₁ ∪ Ω₂` iff the meet is preserved by every operation — is close to
-definitional (the independent critic's point: it is A10's greatest-post-fixed-point argument).  The
-informative condition, added after that criticism, is `fut_union_of_commute`: if every `Ω₂` operation
-commutes with every `Ω₁` operation and acts through the present answer (respects its kernel), then
-retention for `Ω₁` alone already suffices for every interleaving.  The counterexample keeps two
-presents alike under every word of either class and separates them by one interleaving; it violates
-the kernel condition.  Its two operation classes act on one carrier, so it does not by itself model
-physical change against change of information (the critic's repair: a product carrier).
+**4. Mixtures** (`fut_union_iff`, `fut_union_of_commute`,
+`Examples.MixedOperationClasses.separate_not_joint`,
+`Examples.MixedOperationClasses.summary_separate_not_joint`).  Sufficiency for two operation classes
+separately is not sufficiency for their interleavings.  The exact criterion — the meet of the two
+separate equivalences is future equivalence for `Ω₁ ∪ Ω₂` iff the meet is preserved by every
+operation — is close to definitional (the independent critic's point: it is A10's
+greatest-post-fixed-point argument).  The informative condition, added after that criticism, is
+`fut_union_of_commute`: if every `Ω₂` operation commutes with every `Ω₁` operation and acts through
+the present answer (respects its kernel), then retention for `Ω₁` alone already suffices for every
+interleaving.  The counterexample keeps two presents alike under every word of either class and
+separates them by one interleaving; it violates the kernel condition.  Its two operation classes act
+on one carrier, so it does not by itself model physical change against change of information (the
+critic's repair: a product carrier).
 
 **Scope: deterministic, total operations.**  `act : S → Op → S`.  For relational operations (A08's
 `Sys`, which A10's formation also uses) the retained record depends on a further semantic choice — may, must,
@@ -111,10 +114,11 @@ end Class
 
 /-! ## 2. A09's future-answer map and A10's future equivalence -/
 
-/-! A09's future-answer map `Cascade.Observation.Recovery.Exactness.fut` (`COMMISSIONS/B3-A09/inquiry/critic/CriticProbe.lean`)
-is imported; its record runner is `Cascade.Choice.Transversal.Redescription.run`.  (An earlier version of this file
-ported `runU` and `fut` verbatim, as recorded in `B3-A11/PORTS.md`, when that module could not be
-imported beside other returns.) -/
+/-! A09's future-answer map `Cascade.Observation.Recovery.Exactness.fut`
+(`Observation/Recovery/Exactness.lean`) is imported; its record runner is
+`Cascade.Choice.Transversal.Redescription.run`.  (An earlier version of this file ported `runU` and
+`fut` verbatim, as recorded in `B3-A11/PORTS.md`, when that module could not be imported beside
+other returns.) -/
 
 open Observation.Recovery.Exactness (fut)
 

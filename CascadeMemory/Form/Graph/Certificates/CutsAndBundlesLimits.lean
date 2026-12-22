@@ -1,7 +1,7 @@
 import CascadeMemory.Form.Graph.Certificates.CutsAndBundles
 
 /-!
-# Critic supplement to `CertCut` (B016, critic-1)
+# Critic supplement to `Cascade.Form.Graph.Certificates.CutsAndBundles` (B016, critic-1)
 
 * `reach_le_of_cert`: the reachability certificate is the least certificate (stated in
   pr9nm2f6 prose, not proved in the cited file).

@@ -9,8 +9,9 @@ import Mathlib.Algebra.Module.Submodule.Ker
 /-!
 # B3-A13 · Openings (RR-15 formalizer-4)
 
-Nothing here is adopted.  Statements on the modules' own definitions (`B3A13.Change`,
-`B3A13.Replacement`, `B3A13.Views`), answering three open items.
+Nothing here is adopted.  Statements on the modules' own definitions
+(`Cascade.Inquiry.ChangeVersusRevision`, `Cascade.Organization.Occupancy.Replacement`,
+`Cascade.Organization.Views`), answering three open items.
 
 1. **Present sufficiency, relativized** (w33xyqtz, b2r4p929).  For a prior `A₀` and a family `Ψ`
    of grounds about the earlier time, the present determines the effect of every `ψ ∈ Ψ` over
@@ -82,7 +83,8 @@ theorem present_sufficient_on_grounds_iff' (τ : W → W → Prop) (A₀ : Set W
 
 /-- **Joint relaxation (item 1b), in the card's form**: restricted to the prior `A₀` and the
 family `Ψ`, the present suffices iff every ground in `Ψ` is constant on each `A₀ ∩ pred τ w'`.
-(B027's `HistoryRecords.lean` derives the same statement from its reading theorem at `v = id`.) -/
+(B027's `Histories/Records/Retention.lean` derives the same statement from its reading theorem at
+`v = id`.) -/
 theorem present_sufficient_on_grounds_iff (τ : W → W → Prop) (A₀ : Set W) (Ψ : Set (Set W)) :
     (∀ H H' : Set (W × W), H ⊆ lawful τ ∩ before A₀ → H' ⊆ lawful τ ∩ before A₀ →
         present H = present H' →
@@ -344,7 +346,8 @@ theorem Pump.roleRepairs_never_distinguish :
 
 namespace Examples.TwoRoles
 
-/-! The two-role configurations `Cfg`, `shared` and `separate` are declared in `Replacement.lean`. -/
+/-! The two-role configurations `Cfg`, `shared` and `separate` are declared in
+`Organization/Occupancy/Replacement/RepairVersusReplacement.lean`. -/
 
 theorem same_roleState : roleState shared = roleState separate := by
   funext r; cases r <;> rfl

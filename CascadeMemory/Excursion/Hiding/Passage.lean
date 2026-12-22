@@ -14,8 +14,8 @@ be replaced by anything with the same port behaviour.
 unit-step relation `E`.  Its conclusion is a *weighted* walk.  So the theorem cannot be iterated: after
 one part is summarized, the summary is weighted, and the theorem no longer applies to it.  Here the
 same theorem is proved for a weighted relation `F : ℕ → V → V → Prop` (zero weights allowed).  The
-unit case is exactly N-r2's (`steps_iff_summary_via_weighted`, proved from the weighted theorem and
-checked against N-r2's own statement).
+unit case is exactly N-r2's (an `example` compares the re-derivation from the weighted theorem with
+N-r2's own statement).
 
 **2. Orientation** (`sealed_dual`, `exterior_steps_iff`, `exterior_route_congr`).  N-r2 summarizes the
 *outside* for questions with *inner* endpoints.  Will's exterior-traversal question has the opposite
@@ -34,8 +34,8 @@ context.  Consequently **two parts with the same port behaviour are interchangea
 
 What this does not do: it does not say which port behaviour a physical part has, it does not supply
 detection or coverage for an observation, and it does not make the port behaviour the *only* useful
-summary.  `Interfaces.lean` determines which part of the port behaviour each class of exterior
-question actually needs.
+summary.  `Excursion/Hiding/PortTesting.lean` determines which part of the port behaviour each class
+of exterior question actually needs.
 -/
 
 set_option autoImplicit false

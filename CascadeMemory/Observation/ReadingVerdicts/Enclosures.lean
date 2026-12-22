@@ -2,7 +2,7 @@ import CascadeMemory.Observation.ReadingVerdicts.Settlement
 import CascadeMemory.Organization.Guarantees.Diagnosis
 
 /-!
-# Critic checks on B038.ReadingVerdicts (B038, critic-1)
+# Critic checks on Cascade.Observation.ReadingVerdicts (B038, critic-1)
 
 Nothing here is adopted.
 1. The corollaries match the experimental originals (statements restated with `Type`).
@@ -126,7 +126,7 @@ theorem encl_both_iff {C : Set ℝ} :
 /-! ## 6. Product-of-marginals (box) enclosure -/
 
 
-/-- A set closed under the B1A02.TwoErrors.hull of pairs is closed under swapping coordinates. -/
+/-- A set closed under the box of pairs is closed under swapping coordinates. -/
 theorem swap_of_box {α β : Type*} {D : Set (α × β)}
     (h : ∀ S : Set (α × β), S.Nonempty → S ⊆ D → Agreement.Rejoining.MarginalHull.hull S ⊆ D) {a a' : α} {b b' : β}
     (h1 : (a, b) ∈ D) (h2 : (a', b') ∈ D) : (a, b') ∈ D := by
@@ -137,7 +137,7 @@ theorem swap_of_box {α β : Type*} {D : Set (α × β)}
     · rw [mem_singleton_iff] at hp; rw [hp]; exact h2
   · exact ⟨⟨(a, b), Or.inl rfl, rfl⟩, ⟨(a', b'), Or.inr rfl, rfl⟩⟩
 
-/-- **The B1A02.TwoErrors.hull keeps both verdicts of every nonempty set iff `C` depends on one coordinate.** -/
+/-- **The box keeps both verdicts of every nonempty set iff `C` depends on one coordinate.** -/
 theorem box_both_iff {α β : Type*} {C : Set (α × β)} :
     (∀ S : Set (α × β), S.Nonempty → (S ⊆ C → Agreement.Rejoining.MarginalHull.hull S ⊆ C) ∧ (S ⊆ Cᶜ → Agreement.Rejoining.MarginalHull.hull S ⊆ Cᶜ)) ↔
       (∀ a b b', (a, b) ∈ C ↔ (a, b') ∈ C) ∨ (∀ a a' b, (a, b) ∈ C ↔ (a', b) ∈ C) := by

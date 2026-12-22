@@ -11,8 +11,8 @@ open Cascade.Inspection.HiddenConditions.Drain (Depth Outside Plug Sewer Vent)
 /-!
 # B3-A05 critic probes (independent; nothing adopted)
 
-Self-contained: the definitions of `Drain.lean` that the probes need are copied verbatim (modules
-are elaborated standalone).  Probes:
+Self-contained: the definitions of `Inspection/HiddenConditions/DrainFixture.lean` that the probes
+need are copied verbatim (modules are elaborated standalone).  Probes:
 
 * `P1` the obstruction is relative to the chosen inside/outside split: placing the inspector's
   act with the sewer-side context gives a single-valued interface that amalgamates the **whole**
@@ -26,14 +26,15 @@ are elaborated standalone).  Probes:
   test no longer settles the whole;
 * `P6` the misaligned model is the untested model with an idle coordinate;
 * `P7` alignment of the evidence occasion with the question occasion is a further premise once
-  parts may change between occasions (persistence is supplied in `Drain.lean`).
+  parts may change between occasions (persistence is supplied in
+  `Inspection/HiddenConditions/DrainFixture.lean`).
 -/
 
 namespace Cascade.Inspection.HiddenConditions.Limits
 
 open Cascade.Answer Cascade.Family Cascade.Assembly
 
-/-! ## Copied from `Drain.lean` -/
+/-! ## Copied from `Inspection/HiddenConditions/DrainFixture.lean` -/
 
 
 /-! ## P1. The obstruction is relative to the split
@@ -135,8 +136,9 @@ theorem series_not_conjunction :
   exact Bool.noConfusion this
 
 /-- Tested, no odor: the series whole is settled while the participating trap's own closure and
-the plug's own closure are open (stronger than the tolerance/vent residue of `Drain.lean`, where
-every route participant's closure is settled). -/
+the plug's own closure are open (stronger than the tolerance/vent residue of
+`Inspection/HiddenConditions/DrainFixture.lean`, where every route participant's closure is
+settled). -/
 theorem series_whole_settled_participant_open :
     Field.Determined (restrict (Γ orgSeries) (ev true false)) (isolates orgSeries ∘ Prod.fst) true ∧
       Field.Underdetermined (restrict (Γ orgSeries) (ev true false)) (trapSealed ∘ Prod.fst) ∧
@@ -164,8 +166,8 @@ theorem orgOut_participants_settled :
 /-- With the reading law weakened to soundness only (`Cascade.Inspection.HiddenConditions.Drain.lawfulLimit`, supply `Cascade.Inspection.HiddenConditions.Drain.ΓLimit`),
 the tested negative no longer settles isolation while the tested positive still settles its
 failure.  This probe's statement was the same as `Cascade.Inspection.HiddenConditions.Drain.limit_negative_open_positive_settled`
-(in `Drain.lean`), which is the one statement kept; the probe's own witnesses and proof remain
-here as a second proof of it. -/
+(in `Inspection/HiddenConditions/DrainFixture.lean`), which is the one statement kept; the probe's
+own witnesses and proof remain here as a second proof of it. -/
 example :
     Field.Underdetermined (restrict (Drain.ΓLimit orgOut) (ev true false))
         (isolates orgOut ∘ Prod.fst) ∧
@@ -199,7 +201,8 @@ theorem misaligned_is_untested :
 
 Test and reading are aligned on occasion `a`; the question concerns the trap at a later occasion
 `b`.  If the depth may only fall between occasions (evaporation; supplied), the seal at `b` is not
-settled by the aligned test at `a`.  `Drain.lean`'s one `Inside` for parts supplies persistence. -/
+settled by the aligned test at `a`.  `Inspection/HiddenConditions/DrainFixture.lean`'s one `Inside`
+for parts supplies persistence. -/
 
 def lawfulB (m : Inside × Depth × Outside) : Bool :=
   lawful orgOut (m.1, m.2.2) && decide (m.2.1 ≤ m.1.depth)

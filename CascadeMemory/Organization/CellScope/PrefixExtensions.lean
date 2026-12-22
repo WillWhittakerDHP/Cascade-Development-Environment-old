@@ -198,8 +198,8 @@ theorem cpListed_sound {S : Spec} {I : Input} {q : Question} (h : cpListed S I q
   exact holds_congr_cp (CellPreserving.refl S) hS' (hk k hk')
     ⟨fun _ => hbS, fun _ => hS'.1.listed b hbS⟩ (fun _ j _ => hS'.1.cls_eq j b hbS)
 
-/-- The cell question of the control, unstable over listing extensions (`Conv.cell_unstable`), is
-stable over cell-preserving ones and so marked. -/
+/-- The cell question of the control, unstable over listing extensions
+(`Listing.Counterexamples.cell_unstable`), is stable over cell-preserving ones and so marked. -/
 theorem cell_cpListed : cpListed Counterexamples.S Counterexamples.Ic Counterexamples.qCell = «true» := by
   have : relevantKeysC Counterexamples.Ic.toA Counterexamples.qCell = [.constituent 3] := by
     simp [relevantKeysC, ckeys, Counterexamples.qCell, Counterexamples.Ic, Input.toA]

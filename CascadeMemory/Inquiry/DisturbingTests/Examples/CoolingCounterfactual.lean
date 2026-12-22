@@ -9,7 +9,8 @@ open Cascade.Inquiry.DisturbingTests.DisturbingSteps.Examples.Panel (PTest PX co
 
 Review of card sn5ea4cs item 1. `step`, `run`, `diag`, `Determined`, `before`, `undisturbed`,
 the panel `PX`, `PTest`, `pr`, `pT` and the cooling dynamics `cool` are those of
-`Research/DisturbingSteps.lean` (`DisturbingSteps.*`, `DisturbingSteps.Panel.*`).
+`Inquiry/DisturbingTests/DisturbingSteps.lean` (`DisturbingSteps.*`,
+`DisturbingSteps.Examples.Panel.*`).
 
 The card's `Panel.feel_cooling` uses `cool (t, d) = (false, d)`: the undisturbed temperature
 at `n ≥ 1` is `false` for every original, so it is settled before any test

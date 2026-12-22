@@ -7,9 +7,10 @@ open Cascade.Organization.Redescription.BipartiteSplit (Gtri Gtri_completes K Pf
 /-!
 # critic-3 (A003): probes of E2 and E3
 
-The probes are of the bipartite split of `Research.A003.Bipartite`: its fine presentation `Pf`, its
-coarsening `K`, its triangle `Gtri` (an earlier version re-declared the same data independently),
-over the release's one-holder presentation `OneHolder.P` as the coarse side.
+The probes are of the bipartite split of `CascadeMemory.Organization.Redescription.BipartiteSplit`:
+its fine presentation `Pf`, its coarsening `K`, its triangle `Gtri` (an earlier version re-declared
+the same data independently), over the release's one-holder presentation `OneHolder.P` as the coarse
+side.
 -/
 
 namespace Cascade.Organization.Redescription.Counterexamples.BipartiteSplit

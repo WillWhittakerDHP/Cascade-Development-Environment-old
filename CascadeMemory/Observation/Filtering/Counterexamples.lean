@@ -15,8 +15,9 @@ open Cascade.Observation.Filtering (post post_image_update_iff)
 
 On N-r2 and Mathlib.  The investigator's successor family `post` and its lumpability criterion
 `post_image_update_iff` (which this probe first copied and re-proved) are imported from
-`Filter.lean`.  `Link` and `Zigzag` (§3) are this probe's notions; their definitions are in
-`Research/InterfaceZigzag.lean`, which B041's `StableDescent.lean` also imports for its bridge.
+`Observation/Filtering/SetMembership.lean`.  `Link` and `Zigzag` (§3) are this probe's notions;
+their definitions are in `Assembly/Surgery/Zigzag.lean`, which B041's
+`Inquiry/EvidenceRestriction/StableDescent.lean` also imports for its bridge.
 
 1. **The composed view filter has an exact criterion, and neither of `view_filter_of`'s two
    hypotheses is necessary.**  `view_filter_iff`: an exact one-step filter of a view exists iff the

@@ -164,13 +164,14 @@ theorem succeeds_locallyConfirmable {k : ℕ} (good : V → Prop) (p : Plan I V 
   have := succeeds_locallyRefutable (fun v => ¬ good v) p B
   exact this
 
-/-- Boolean winning, as in `PoolingChoices`. -/
+/-- Boolean winning, as in `Cascade.Inquiry.DecisionTrees.PartialMatchings`. -/
 def Wins {k : ℕ} (p : Plan I Bool k) (F : Family I Bool) : Prop :=
   Certain F (Succeeds (· = true) p)
 
 /-- Plan-winning is preserved at order `k + 1` among the subfamilies of an arbitrary background
 `B`, from the certificate criterion.  At the background of all cases (`B := fun _ => True`, both
-inclusions trivial) this is `wins_iff` of `PoolingChoices`, re-derived. -/
+inclusions trivial) this is `wins_iff` of `Cascade.Inquiry.DecisionTrees.PartialMatchings`,
+re-derived. -/
 theorem wins_iff_of_le {k : ℕ} {B F G : Family I Bool} (hF : F ≤ B) (hG : G ≤ B)
     (h : Same (k + 1) F G) (p : Plan I Bool k) : Wins p F ↔ Wins p G :=
   (invariant_certain_iff (k + 1) B _).mpr (succeeds_locallyRefutable _ p B) F G hF hG h

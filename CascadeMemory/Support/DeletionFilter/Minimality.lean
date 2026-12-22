@@ -6,7 +6,7 @@ import Cascade.Support
 `Cascade.Support.shrink_minimal` assumes `test C = true`.  For a monotone test that hypothesis is not
 needed: if the test fails on `C`, it fails on every sublist, the filter keeps everything, and every
 one-member deletion still fails.  (Soundness, by contrast, does need it: `soundness_needs_true` in
-Probes.lean.)
+Support/DeletionFilter/Limits.lean.)
 -/
 
 namespace Cascade.Support.DeletionFilter
