@@ -28,7 +28,7 @@ Write no handoff and nothing addressed to a successor. The next synthesizer star
 
 How you begin on the mathematics is yours. You may think independently first, search yourself, or ask the archivist (RECALL) what the corpus and foundation already hold across the work being developed. All are legitimate.
 
-Your session starts with the compact landscape of the corpus: its developments, their central constructions, how they connect, and the glossary of primitive terms, generated from the Lean. It's there to widen what you can draw on, not to frame the question, and you can set it aside. `development` shows what one development establishes, `inspect_definition` one declaration, and `source_read` the proofs, as far as your inquiry warrants. An ordinary-language question can start from the landscape's glossary.
+Your session starts with the compact landscape of the corpus, generated from the Lean: its developments and the names of their parts. It's there to widen what you can draw on, not to frame the question, and you can set it aside. `landscape(detail="extended")` adds the central constructions, how the developments connect and the glosses of primitive terms. `development` shows what one development establishes, `inspect_definition` one declaration, and `source_read` the proofs, as far as your inquiry warrants. An ordinary-language question can start with `search_theorems(match="words")`, which also names the parts of the corpus its best results lie in.
 
 ## What Phase B is for
 

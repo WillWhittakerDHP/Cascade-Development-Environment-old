@@ -1768,7 +1768,8 @@ async def research_revise(id: str, reason: str, commission: str, participant_id:
                           title: str | None = None, grade: str | None = None, lean_add: list[dict] | None = None,
                           substantive: bool = True, request_id: str | None = None,
                           expected_revision: str | None = None, lean_correct: list[dict] | None = None) -> dict:
-    """Improve a current account in place (Git keeps the earlier text). Writes a new revision:
+    """REFUSED while the cards are frozen (CE-40), saying where the work goes. Change the corpus instead.
+    How it was used: Improve a current account in place (Git keeps the earlier text). Writes a new revision:
     reviews of the earlier one stop counting, a conclusion is withdrawn, and records established on the earlier text
     become exposed. substantive=false marks a wording-only change: it exposes nothing. lean_add appends Lean
     citations. To repair a citation use lean_correct=[{"old": {...}, "new": {...}}] with expected_revision from
@@ -1925,7 +1926,8 @@ async def research_record(kind: str, title: str, claim: str, commission: str | N
                           concepts: list[str] | None = None, relations: list[dict] | None = None,
                           lean: list[dict] | None = None, bridge: str | None = None,
                           reason: str | None = None, request_id: str | None = None) -> dict:
-    """Preserve a new record. kind: question, hypothesis, finding, objection, opportunity, obligation, decision
+    """REFUSED while the cards are frozen (CE-40), saying where the work goes. State the result, limit or open question (a Cascade.Wanted) in the corpus instead.
+    How it was used: Preserve a new record. kind: question, hypothesis, finding, objection, opportunity, obligation, decision
     or note (when unsure, note). Put every section in claim, including examples and open questions. Context and
     reason are outside the body. Check stored.sections and stored.body_chars in the result.
     claim: the body after the title, precise enough to be wrong, with its hypotheses
@@ -1959,7 +1961,8 @@ async def research_record(kind: str, title: str, claim: str, commission: str | N
 async def research_record_batch(records: list[dict], dry_run: bool = True, commission: str | None = None,
                                 participant_id: str | None = None, context: str | None = None,
                                 request_id: str | None = None, expected_head: str | None = None) -> dict:
-    """Register up to 50 new research records together. Each item uses research_record content fields, plus an
+    """REFUSED while the cards are frozen (CE-40), saying where the work goes. State new mathematics in the corpus instead.
+    How it was used: Register up to 50 new research records together. Each item uses research_record content fields, plus an
     optional `request_id` of its own (otherwise one is derived from its content). Preview (dry_run, the default)
     writes nothing and returns the proposed ids and each item's outcome. With dry_run=false and a stable request_id,
     every item that can be written goes in one commit and push, and each item reports its outcome: written,
@@ -1992,7 +1995,8 @@ async def research_relate(id: str, relation: str, target: str, commission: str |
                           request_id: str | None = None, part: str | None = None, preserves: str | None = None,
                           bridge: list[dict] | None = None, complete: bool | None = None,
                           because: str | None = None, into: str | None = None) -> dict:
-    """State a connection from record id to target (a newly seen connection is itself a discovery). Removing a
+    """REFUSED while the cards are frozen (CE-40), saying where the work goes. A connection worth asserting is a theorem in the corpus.
+    How it was used: State a connection from record id to target (a newly seen connection is itself a discovery). Removing a
     relation (remove=true) or retyping it (with retype_as) is substantive and needs a reason.
     supersedes may say `because`: narrowed, corrected or withdrawn.
     relation="carries" states that record id (a current account) takes up `part` of the earlier
@@ -2053,7 +2057,8 @@ async def research_maintain(id: str, reason: str, commission: str | None = None,
                             concepts: list[str] | None = None, add_checked_against: list[str] | None = None,
                             mark_reviewed: bool = False, request_id: str | None = None,
                             index_citations: list[dict] | None = None, delete: str | None = None) -> dict:
-    """Editorial maintenance: concepts, checked_against (add a later
+    """REFUSED while the cards are frozen (CE-40), saying where the work goes. The corpus is what is maintained.
+    How it was used: Editorial maintenance: concepts, checked_against (add a later
     version once you have confirmed the record means the same under it), mark_reviewed (clears migrated; the
     Owner's review: refused except from the Owner's own connection, issued with --owner, which may write as
     participant `owner`). index_citations appends inspect_experimental.lean_citation receipts for exact names
@@ -2074,7 +2079,8 @@ async def research_maintain(id: str, reason: str, commission: str | None = None,
 @mcp.tool()
 async def research_rekey(commission: str, participant_id: str, dry_run: bool = True, expected_head: str | None = None,
                          include_map: bool = False, request_id: str | None = None) -> dict:
-    """The card-key migration (CE-09): every card with a dated id (YYYY-MM-DD-slug) gets a permanent key issued by
+    """REFUSED while the cards are frozen (CE-40), saying where the work goes. Its migration is done.
+    How it was used: The card-key migration (CE-09): every card with a dated id (YYYY-MM-DD-slug) gets a permanent key issued by
     the service, in one commit, by a commission's lead or the Owner. Its file, id, relations, settled_by, exact
     references in card text (not inside URLs) and its reviews' folder move to the key; the former ids are kept in
     research/keys/former-ids.json. An address change only: no revision, review, settlement or exposure changes, and
@@ -2119,7 +2125,8 @@ async def research_settle(id: str, state: str, reason: str, commission: str | No
                           settled_by: str | None = None, scope: str | None = None, evidence: list[str] | None = None,
                           conclusion: bool = False, prompted_by: str | None = None,
                           request_id: str | None = None) -> dict:
-    """Change the state of a question, hypothesis or obligation: settled or withdrawn (settled_by names the
+    """REFUSED while the cards are frozen (CE-40), saying where the work goes. A proof settles a mathematical question.
+    How it was used: Change the state of a question, hypothesis or obligation: settled or withdrawn (settled_by names the
     record that settles it, often a decision: an answer, a counterexample, a theorem, a superseding question), or
     open again (prompted_by names what reopened it). Deliberate: nothing is ever settled automatically. Inside a
     commission only its lead (or the Owner) changes a state: specialists review, they don't settle. Adoption into
@@ -2147,7 +2154,8 @@ async def research_settle(id: str, state: str, reason: str, commission: str | No
 @mcp.tool()
 async def research_review(id: str, verdict: str, text: str, commission: str, participant_id: str,
                           scope: str | None = None, request_id: str | None = None) -> dict:
-    """Review a record: your independent judgment of its claim, pinned to the record's current revision (shown by
+    """REFUSED while the cards are frozen (CE-40), saying where the work goes. Review a declaration with review_declaration.
+    How it was used: Review a record: your independent judgment of its claim, pinned to the record's current revision (shown by
     research_get) and never edited after filing. verdict: stands, narrowed (it stands at a narrower scope: give it
     in `scope`) or fails. text: what you checked and how (up to 20000 characters). A review counts as independent
     examination only when it comes from a commission other than the settling one (and the one that created the
@@ -2162,7 +2170,7 @@ async def research_review(id: str, verdict: str, text: str, commission: str, par
 # ---------------------------------------------------------------- commissions (in the research memory)
 # A commission number is a phase letter and a three-digit index, A001 (Phase A) or B001 (Phase B); ChatGPT writes it
 # with the commission. Historical numbers (B3-A14, RR-13, CE-01) keep working. The lab holds the commission's text, its participants, every filed
-# return and, outside Phase A and B, the lead's handoff. Phase A and B keep their mathematics in the cards: no lead handoff, no lead report;
+# return and, outside Phase A, B and C, the lead's handoff. Those keep their mathematics in the corpus: no lead handoff, no lead report;
 # a lead's openings return (openings-…) goes to the archivist only.
 
 @mcp.tool()

@@ -18,7 +18,7 @@ Lean is the sole maintained source of Cascade's mathematics. The research corpus
 
 ## The frozen subjects
 
-Two subjects, [support, exclusion and withdrawal](subjects/withdrawal/views/mathematics.md) and [lifts of a relation to selections, and matching](subjects/matching/views/mathematics.md), were kept as written accounts beside their Lean, with a record of what became of the inherited cards ([subjects/cards.md](subjects/cards.md)). They are frozen: read them as history, and put mathematics in the corpus. The rest of this page is the manual of the tool that made them, `memory.py`, for whoever converts or audits them.
+Two subjects, [support, exclusion and withdrawal](subjects/withdrawal/views/mathematics.md) and [lifts of a relation to selections, and matching](subjects/matching/views/mathematics.md), were kept as written accounts beside their Lean, with a record of what became of the inherited cards ([subjects/cards.md](subjects/cards.md)). They are frozen: read them as history, and put mathematics in the corpus. `subjects/FROZEN.json` holds their digests, CI refuses any change to them (`subjects_frozen.py check`), and `memory.py`'s writing commands refuse. A whole subject may be removed once it is converted. The rest of this page is the manual of the tool that made them, `memory.py`, for whoever converts or audits them.
 
 ## Reading
 
