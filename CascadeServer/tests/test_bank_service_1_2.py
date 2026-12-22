@@ -22,7 +22,23 @@ SERVICE = REPO / "CascadeServer" / "bank" / "cascade_bank_service.py"
 APP = REPO / "CascadeServer" / "gateway" / "cascade_gateway" / "app.py"
 
 
+RESOLVER = REPO / "CascadeMemory" / "consolidation" / "resolver.py"
+
+
+def table(path, at="New.name"):
+    """A small resolver table: Old.name was renamed to New.name, whose digest is d…"""
+    row = ["New", "CascadeMemory/New.lean", "d" * 32, "c" * 32, "f" * 32]
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"schema": "CASCADE-RESOLVER-1", "source": {}, "reused": [], "present": {at: [row]},
+                                "old": {"Old.name": [["Old", at, "New", "identity", ["r1"]]]}}))
+
+
 def load_service(root):
+    if "cascade_resolver" not in sys.modules:            # installed beside the service by deploy step 60
+        spec = importlib.util.spec_from_file_location("cascade_resolver", RESOLVER)
+        sys.modules["cascade_resolver"] = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(sys.modules["cascade_resolver"])
+    os.environ["CASCADE_RESOLVER_TABLE"] = str(root / "table" / "resolver.json")
     os.environ["CASCADE_BANK_ROOT"] = str(root)
     os.environ["CASCADE_BANK_LAB"] = str(LAB)
     spec = importlib.util.spec_from_file_location(f"bank_service_{id(root)}", SERVICE)
@@ -40,6 +56,73 @@ class Service(unittest.TestCase):
 
     def tearDown(self):
         self.td.cleanup()
+
+    def test_a_claim_is_a_declaration_followed_through_the_served_table(self):
+        S = self.S
+        S.resolver()
+        self.assertIn("no resolver table", self.refused(S.claim_ref, "New.name", "claim_record"))
+        table(self.root / "table" / "resolver.json")
+        S.resolver()
+        ref = "New.name@" + "d" * 32
+        self.assertEqual((S.claim_ref("New.name"), S.claim_ref("Old.name"), S.claim_ref("abcd2345")), (ref, ref, "abcd2345"))
+        self.refused(S.claim_ref, "Nobody.knows", "claim_record")
+        self.refused(S.claim_ref, "a list, of names", "claim_record")
+        base = {"families": 2, "participant_id": "lead", "purpose": "x"}
+        one = S.draw({**base, "request_id": "decl-draw-1", "commission": "C1", "claim_record": "Old.name@" + "d" * 32})
+        S.close({"batch": "decl-draw-1", "outcome": "completed", "participant_id": "lead"})
+        self.assertEqual(S.provenance({"batch": "decl-draw-1"})["claim_now"]["now"]["name"], "New.name")
+        seal = S.seal({"request_id": "decl-seal-1", "commission": "C2", "sealed_by": "lead", "claim": "secret",
+                       "claim_record": "New.name"})
+        two = S.draw({**base, "request_id": "decl-draw-2", "commission": "C2", "participant_id": "banker-1",
+                      "seal_id": seal["seal_id"]})
+        self.assertFalse(set(one["provenance"]["families"]) & set(two["provenance"]["families"]))
+        # neither this draw's record nor another's shows what the sealed identity excluded, until it is opened
+        p = S.provenance({"batch": "decl-draw-2"})
+        self.assertNotIn("New.name", json.dumps(p))
+        self.assertEqual(p["rule"]["evaluation"]["usage_review"]["excluded_families"], "withheld")
+        self.assertFalse([k for e in p["events"] for k in e if k in S.W.CLAIM_DERIVED])
+        S.answers({"request_id": "decl-draw-2", "participant_id": "banker-1", "answers": "blind"})
+        S.close({"batch": "decl-draw-2", "outcome": "completed", "participant_id": "banker-1"})
+        for i, claim in enumerate(("New.name", "New.name@" + "e" * 32, "abcd2345", None)):
+            S.draw({**base, "families": 1, "request_id": f"decl-other-{i}", "commission": f"C{i + 5}", "claim_record": claim})
+            S.close({"batch": f"decl-other-{i}", "outcome": "completed", "participant_id": "lead"})
+            p = S.provenance({"batch": f"decl-other-{i}"})
+            self.assertIn("whether 2 families", p["withheld"])          # the same whatever this draw's claim is
+            left = p["rule"]["evaluation"]["usage_review"]["excluded_families"]
+            self.assertFalse(set(two["provenance"]["families"]) & set(left))
+        self.assertEqual(S.unseal({"seal_id": seal["seal_id"], "request_id": "decl-draw-2",
+                                   "participant_id": "banker-1"})["claim_record"], ref)
+        p = S.provenance({"batch": "decl-draw-2"})
+        self.assertEqual(p["claim_now"]["now"]["name"], "New.name")
+        self.assertTrue(set(one["provenance"]["families"]) <= set(p["rule"]["evaluation"]["usage_review"]["excluded_families"]))
+        table(self.root / "table" / "resolver.json", at="Newer.name")          # a new edition is read without a restart
+        S.resolver()
+        self.assertEqual(S.CL.now("Old.name@" + "d" * 32)["now"]["name"], "Newer.name")
+
+    def test_a_card_is_one_claim_before_and_after_its_key(self):
+        S = self.S
+        S.draw({"request_id": "card-draw-1", "families": 2, "commission": "C1", "participant_id": "lead", "purpose": "x",
+                "claim_record": "2026-12-08-a-claim"})
+        S.validate_draw({"request_id": "card-draw-2", "families": 2, "commission": "C2", "participant_id": "lead",
+                         "purpose": "x", "claim_record": "abcd2345", "claim_record_ids": ["2026-12-08-a-claim", "abcd2345"]})
+        self.assertTrue(S.CL.may_be_same("abcd2345", "2026-12-08-a-claim"))
+        self.refused(S.card_ids, {"claim_record_ids": ["no such form"]}, "claim_record_ids")
+
+    def test_applications(self):
+        S = self.S
+        table(self.root / "table" / "resolver.json")
+        S.resolver()
+        cid = json.loads(S.W._coll(S.WD).read_text())["cases"][0]["id"]
+        S.open_({"request_id": "open-app-01", "case_id": cid, "participant_id": "lead", "reason": "r", "commission": "C1"})
+        body = {"request_id": "apply-0001", "case_id": cid, "commission": "C1", "participant_id": "lead",
+                "declarations": [{"declaration": "New.name", "premises": [{"premise": "one source"}]}]}
+        r = S.apply_(body)
+        self.assertEqual((r["outstanding"], S.apply_(body)["replayed"]), (1, True))
+        self.refused(S.apply_, {**body, "request_id": "apply-0002", "declarations": [{"premises": []}]}, "declaration")
+        q = {"declaration": "Old.name", "commission": "C2", "participant_id": "critic", "purpose": "compare"}
+        a = S.applications(q)["applications"][0]["declarations"][0]
+        self.assertEqual((a["declaration"], a["standing"]), ("New.name@" + "d" * 32, "current"))
+        self.assertEqual(S.applications({**q, "count_only": True})["applications"], 1)
 
     def refused(self, fn, body, field):
         with self.assertRaises((self.S.Bad, SystemExit)) as cm:
@@ -299,7 +382,7 @@ class Gateway(unittest.TestCase):
 
     def test_tools_and_rest(self):
         for n in ("bank_seal", "bank_answers", "bank_unseal", "bank_amend", "bank_find", "bank_catalogue",
-                  "bank_casebook", "bank_survey"):
+                  "bank_casebook", "bank_survey", "bank_apply", "bank_applications"):
             self.tool(n)
             self.assertIn(n, self.rest)
             self.assertTrue(ast.get_docstring(self.funcs[n]))
@@ -316,7 +399,7 @@ class Gateway(unittest.TestCase):
         # every new op goes through bank_call, which requires the `bank` permission
         src = APP.read_text()
         for n in ("op_bank_seal", "op_bank_answers", "op_bank_unseal", "op_bank_amend", "op_bank_find",
-                  "op_bank_catalogue", "op_bank_casebook", "op_bank_survey"):
+                  "op_bank_catalogue", "op_bank_casebook", "op_bank_survey", "op_bank_apply", "op_bank_applications"):
             body = ast.get_source_segment(src, self.funcs[n])
             self.assertIn("bank_call(", body, n)
         self.assertIn('C.require(me(), "bank")', ast.get_source_segment(src, self.funcs["bank_call"]))

@@ -16,6 +16,10 @@ Endpoints (JSON over HTTP/1.1 on the socket): GET /status; POST /draw, /add, /op
 /catalogue (1.14.1: also the original population's documents), /casebook. The living-bank operations are CascadeLab's (cascadelab/bank/living.py, sealed.py, shelf.py,
 casebooks.py).
 
+(1.20.0) /apply and /applications record and read applications of Lean declarations to cases. A claim record may be
+a declaration at its statement digest: it is compared through the shared resolver, on the served corpus edition's
+table, whenever eligibility or exposure asks.
+
 Refusals name the field and the rule it broke ("commission: required, …").
 """
 import hashlib, inspect, json, os, re, socketserver, sys, threading, time, traceback
@@ -34,6 +38,7 @@ DEFAULT_QUESTIONS = [
     "What does it leave open, or not address?",
 ]
 sys.path.insert(0, str(LAB))
+sys.path.append(str(Path(__file__).resolve().parent))      # cascade_resolver.py, installed beside this file (-I)
 from cascadelab.bank import workflow as W, living as LV  # noqa: E402
 try:                                    # CascadeLab 1.2.0: sealed claims and the reference shelf
     from cascadelab.bank import sealed as SE, shelf as SH  # noqa: E402
@@ -43,6 +48,16 @@ try:                                    # CascadeLab 1.13.0: casebooks and surve
     from cascadelab.bank import casebooks as CB, surveys as SV  # noqa: E402
 except ImportError:
     CB = SV = None
+try:                                    # CascadeLab 1.20.0: claim identities that follow the Lean, and applications
+    from cascadelab.bank import applications as AP, claims as CL  # noqa: E402
+except ImportError:
+    AP = CL = None
+# The served corpus edition's resolver table, and this service's own copy of its reader (installed by step 60).
+TABLE = Path(os.environ.get("CASCADE_RESOLVER_TABLE", "/srv/cascade/shared/corpus/current/resolver/resolver.json"))
+try:
+    from cascade_resolver import Resolver  # noqa: E402
+except ImportError:
+    Resolver = None
 CASEBOOK_RE = re.compile(r"^[a-z][a-z0-9-]{1,47}$")
 
 LOCK = threading.Lock()
@@ -51,6 +66,66 @@ LOCK = threading.Lock()
 # A research card's id: its key (CE-09), or the dated id a card had before the rekey migration (kept in the ledger
 # as written; the research service reads it through its key map).
 CLAIM_RECORD_RE = re.compile(r"[a-hjkmnp-tv-z][2-9a-hjkmnp-tv-z]{7}|\d{4}-\d{2}-\d{2}-[a-z0-9-]{1,79}")
+
+DECLARATION_RE = re.compile(r"[^\s@{},*]{1,300}(@[0-9a-f]{32})?")
+_TABLE = {"stamp": None}
+
+
+def card_ids(b):
+    """1.20.0: the gateway sends every id the claim's card has had. Kept, so a sealed claim's draws compare too."""
+    ids = b.get("claim_record_ids")
+    if ids is None or CL is None:
+        return
+    if not (isinstance(ids, list) and len(ids) <= 20 and all(isinstance(x, str) and CLAIM_RECORD_RE.fullmatch(x) for x in ids)):
+        raise Bad("claim_record_ids: the ids one research card has had")
+    f = BANK / "card_ids.json"
+    known = json.loads(f.read_text()) if f.exists() else []
+    if len(ids) > 1 and sorted(ids) not in known:
+        known.append(sorted(ids))
+        atomic(f, known)
+    for x in known:
+        CL.cards(x)
+
+
+def resolver():
+    """The shared resolver over the served edition, reread when the edition changes. Without one, every comparison
+    of two declarations is unsettled, which leaves families out rather than letting them in."""
+    if CL is None:
+        return None
+    try:
+        st = TABLE.stat()
+        stamp = (st.st_ino, st.st_mtime_ns, st.st_size)
+        if stamp != _TABLE["stamp"]:
+            CL.use(None)
+            _TABLE.update(stamp=stamp, resolver=Resolver(TABLE) if Resolver else None)
+    except (OSError, ValueError, KeyError) as e:
+        if _TABLE.get("error") != str(e):
+            print(f"bank: no resolver table ({type(e).__name__}): declarations compare as unsettled", file=sys.stderr)
+        _TABLE.update(stamp=None, resolver=None, error=str(e))
+    CL.use(_TABLE.get("resolver"))
+    return _TABLE.get("resolver")
+
+
+def claim_ref(v, field="claim_record", declaration=False):
+    """A claim record as the ledger keeps it: a research card's id, or `Name@statement digest`. A name alone gets the
+    digest it has in the served corpus, if it names one declaration there."""
+    if v is None:
+        return None
+    if isinstance(v, str) and not declaration and CLAIM_RECORD_RE.fullmatch(v):
+        return v
+    if CL is None or not isinstance(v, str) or not DECLARATION_RE.fullmatch(v):
+        raise Bad(f"{field}: a Lean declaration, as Name or Name@statement digest"
+                  + ("" if declaration else ", or a research record id"))
+    if CL.parse(v):
+        return v
+    r = resolver()
+    got = r.resolve(v) if r else {"why": "the bank has no resolver table"}
+    d = ((got.get("now") or {}).get("digests") or {}).get("statement")
+    if got.get("status") != "identity" or not d:
+        raise Bad(f"{field}: {v} does not name one declaration of the served corpus "
+                  f"({got.get('why') or 'a recorded merge is not the same statement'}); give Name@statement digest")
+    return f"{got['now']['name']}@{d}"
+
 
 def now():
     return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
@@ -108,8 +183,8 @@ def validate_draw(b):
     for k in ("claim", "scope", "counterexample_criterion"):
         if k in b and (not isinstance(b[k], str) or len(b[k]) > 4000):
             raise Bad(f"{k} must be text up to 4000 characters")
-    if b.get("claim_record") and not CLAIM_RECORD_RE.fullmatch(str(b["claim_record"])):
-        raise Bad("claim_record: expected a research record id")
+    claim_ref(b.get("claim_record") or None)
+    card_ids(b)
     cbk = b.get("casebook")
     if cbk is not None:
         if CB is None:
@@ -181,7 +256,7 @@ def draw(body):
         questions=p["questions"], label=p["label"], allow_exploratory_discovery=p["allow_exploratory_discovery"],
         **({"seal_id": p["seal_id"]} if p.get("seal_id") else {}),
         **({"casebook": p["casebook"]} if p.get("casebook") else {}),
-        **({"claim_record": p["claim_record"]} if p.get("claim_record") else {}),
+        **({"claim_record": claim_ref(p["claim_record"])} if p.get("claim_record") else {}),
         **({"commission_line": p["commission_line"]} if p.get("commission_line") else {}),
         **({"setting": p["setting"]} if p.get("setting") else {})))
 
@@ -216,11 +291,11 @@ def add(body):
     # 1.13.0: the authoring commission (the binding's, or `conversation`), and the case's origin and casebooks
     com = name(body, "commission") if body.get("commission") is not None else "case-authoring"
     extra = {k: body[k] for k in ("developed_for", "claim_record", "casebooks") if body.get(k) is not None}
-    if extra.get("claim_record") and not CLAIM_RECORD_RE.fullmatch(str(extra["claim_record"])):
-        raise Bad("claim_record: expected a research record id")
+    card_ids(body)
+    ref = {"claim_record": claim_ref(extra["claim_record"])} if extra.get("claim_record") else {}
     return idempotent("add", body.get("request_id", ""), {"case": case, "participant_id": part, "commission": com,
                                                           **extra},
-                      lambda: LV.add(WD, case, part, com, request_id=body.get("request_id"), **extra))
+                      lambda: LV.add(WD, case, part, com, request_id=body.get("request_id"), **{**extra, **ref}))
 
 
 def open_(body):
@@ -258,10 +333,53 @@ def seal(body):
     rid = body.get("request_id", "")
     com, by = name(body, "commission"), name(body, "sealed_by")
     claim = text(body, "claim", SE.MAX_CLAIM)
+    raw = body.get("claim_record") or None
+    ref = claim_ref(raw)
+    card_ids(body)
+    if ref and CL is None:
+        raise Bad("claim_record: this bank runs a CascadeLab without claim identities on seals (needs 1.20.0)")
     # the request record keeps the claim's digest, never its text
     return idempotent("seal", rid, {"commission": com, "sealed_by": by,
-                                    "claim_sha256": hashlib.sha256(claim.encode()).hexdigest()},
-                      lambda: SE.seal(WD, com, claim, by, seal_id=SE.seal_id_for(rid)))
+                                    "claim_sha256": hashlib.sha256(claim.encode()).hexdigest(),
+                                    **({"claim_record_sha256": hashlib.sha256(raw.encode()).hexdigest()} if raw else {})},
+                      lambda: SE.seal(WD, com, claim, by, seal_id=SE.seal_id_for(rid),
+                                      **({"claim_record": ref} if ref else {})))
+
+
+def apply_(body):
+    if AP is None:
+        raise Bad("application: this bank runs a CascadeLab without applications (needs 1.20.0)")
+    cid, com, part = text(body, "case_id", 80), name(body, "commission"), name(body, "participant_id")
+    decls = body.get("declarations")
+    if not isinstance(decls, list) or not all(isinstance(d, dict) for d in decls):
+        raise Bad('declarations: a list of {"declaration": …, "premises": […]}')
+    params = {k: body[k] for k in ("declarations", "relation", "outstanding", "conclusion", "replaces")
+              if body.get(k) is not None} | {"case_id": cid, "commission": com, "participant_id": part}
+
+    def run():
+        refs = [dict(d, declaration=claim_ref(d.get("declaration"), "declaration", True)) for d in decls]
+        r, digests = resolver(), {}
+        for d in refs:
+            c = CL.parse(d["declaration"] or "")
+            if c is None:
+                raise Bad("declaration: required, a Lean declaration as Name or Name@statement digest")
+            got = r.resolve(c["name"], digests=c["digests"]) if r else {}
+            if got.get("status") == "identity" and got["now"]["statement"] == "same":
+                digests[d["declaration"]] = got["now"]["digests"]
+        return AP.record(WD, cid, refs, part, com, digests=digests, request_id=body.get("request_id"),
+                         **{k: params[k] for k in ("relation", "outstanding", "conclusion", "replaces") if k in params})
+    return idempotent("application", body.get("request_id", ""), params, run)
+
+
+def applications(body):
+    if AP is None:
+        raise Bad("applications: this bank runs a CascadeLab without applications (needs 1.20.0)")
+    d, count = body.get("declaration"), body.get("count_only", False)
+    if not isinstance(count, bool):
+        raise Bad("count_only: true or false")
+    return AP.read(WD, name(body, "commission"), name(body, "participant_id"), purpose=body.get("purpose"),
+                   declaration=claim_ref(d, "declaration", True), case_id=body.get("case_id"), count_only=count,
+                   limit=body.get("limit", 10))
 
 
 def draw_id(body, k="request_id"):
@@ -419,7 +537,8 @@ def provenance(body):
     if not ID_RE.match(b):
         raise Bad("batch (request id) required")
     L = W._ledger(WD)
-    sid = W.state(L)["seal_links"].get(b) if SE else None
+    s = W.state(L)
+    sid = s["seal_links"].get(b) if SE else None
     keep = []
     for pos, e in (W.positioned(L) if SE else [((e["seq"],), e) for e in L["events"]]):
         if e.get("batch") == b or e.get("batch_id") == b or e.get("prereg_id") == b or (sid and e.get("seal_id") == sid):
@@ -428,7 +547,10 @@ def provenance(body):
     if not keep:
         raise Bad("batch: no ledger events for that request id")
     rule = WD / "working" / f"rule_{b}.json"
-    out = {"batch": b, "events": keep, "rule": json.loads(rule.read_text()) if rule.exists() else None,
+    shown_rule, note = json.loads(rule.read_text()) if rule.exists() else None, None
+    if CL:                                  # 1.20.0: nothing here discloses an unopened seal's claim identity
+        keep, shown_rule, note = W.sealed_view(s, b, keep, shown_rule)
+    out = {"batch": b, "events": keep, "rule": shown_rule, **({"withheld": note} if note else {}),
            "ledger_head": W.head(L), "unresolved_history": [u["item"] for u in W.unresolved(L)]}
     receipt = REQ / f"{b}.json"
     if receipt.is_file():
@@ -439,6 +561,11 @@ def provenance(body):
                 out["claim_sha256"] = hashlib.sha256(params["claim"].encode()).hexdigest()
             if params.get("claim_record") and (not sid or any(e.get("event") == "unseal" for e in keep)):
                 out["claim_record"] = params["claim_record"]
+    pre = s["preregistrations"].get(b) or {}
+    ref = pre.get("claim_record") or next((e["claim_record"] for e in keep if e.get("event") == "unseal"
+                                           and e.get("claim_record")), None)
+    if CL and ref and CL.parse(ref) and (not sid or s["unseals"].get(sid)):
+        out["claim_now"] = CL.now(ref)
     if sid:
         out["sealed_order"] = SE.seal_order(L, b)
     return out
@@ -509,6 +636,7 @@ class Handler(BaseHTTPRequestHandler):
     def handle_one(self, fn):
         try:
             with LOCK:
+                resolver()
                 self.reply(200, {"ok": True, **fn()})
         except Bad as e:
             self.reply(e.code, {"ok": False, "error": str(e)})
@@ -540,6 +668,7 @@ class Handler(BaseHTTPRequestHandler):
                   "/retrieve": lambda: retrieve(b), "/provenance": lambda: provenance(b),
                   "/checkpoint": lambda: {"head": W.head(W._ledger(WD))},
                   "/seal": lambda: seal(b), "/answers": lambda: answers(b), "/unseal": lambda: unseal(b),
+                  "/apply": lambda: apply_(b), "/applications": lambda: applications(b),
                   "/amend": lambda: amend(b), "/find": lambda: find(b),
                   "/catalogue": lambda: catalogue(b), "/casebook": lambda: casebook(b), "/survey": lambda: survey(b)}
         if self.path in routes:
@@ -556,6 +685,7 @@ def main():
         sys.exit(f"no bank working directory at {WD} (initialize or restore it first)")
     if os.path.exists(SOCK):
         os.unlink(SOCK)
+    card_ids({"claim_record_ids": []})
     srv = Server(SOCK, Handler)
     os.chmod(SOCK, 0o660)  # group = cascade-bankclient via the runtime directory's setgid/Group=
     print(f"cascade-bank listening on {SOCK}; ledger {status()['head']}", flush=True)

@@ -1,5 +1,33 @@
 # CascadeLab changes
 
+## 1.20.0 — The bank follows a claim through the Lean (2026-12-22; CE-39.6 and .9; #309)
+
+The mathematics is becoming its own record, so a case-bank claim can now be about a Lean declaration, and stays about
+the same mathematics when the declaration is renamed, moved or merged.
+
+- **Claims** (`cascadelab/bank/claims.py`). A `claim_record` is a research card's id, as before, or
+  `Cascade.Some.name@<statement digest>`. It is stored as cited and compared when read, through a resolver the caller
+  installs (the bank service installs the corpus's shared one). A family drawn or written for a claim, or applied to
+  its declaration, is left out of draws for the same mathematics under any later name and in any commission. A match
+  that cannot be settled (an ambiguous or reused name, a declaration the resolver cannot follow, no resolver, a card
+  beside a declaration) leaves the family out. A card's former ids count as the card.
+- **Sealed claims bind their identity** (`seal(…, claim_record=…)`). It is kept with the claim; the ledger holds a
+  salted digest. Draws tied to the seal use it, and give no `claim_record` themselves. Until unsealing, that draw's
+  provenance withholds what was left out, and every other draw's omits the sealed draw's families, saying the same
+  whether or not they were left out (`workflow.sealed_view`). A sealed identity that cannot be read excludes its
+  families from every draw and refuses new draws on that seal. Answer-before-unseal is unchanged.
+- **Uncertified independence is said.** A draw that names no claim, or that may take families drawn earlier for a
+  claim nobody named, says claim-specific independence is not certified. Those families stay drawable (Owner, 9 Dec:
+  a used case is marked, not disabled).
+- **Applications** (`cascadelab/bank/applications.py`; ledger event `application`). Which declarations were used on
+  an existing case, the premises each requires, the evidence supplied, what is outstanding, and whether a
+  construction was built from the case. Reading them follows the shelf's rules (nothing in an open draw or reserved),
+  withholds what the reader drew under an unopened seal, and records exposure. Each declaration is shown as it is
+  now, with whether its statement, the definitions under it and its gloss are still what was assessed.
+- **Shared sources** (#309; Owner, 9 Dec). The optional case field `shares_with` labels cases that rest on one source
+  or subject. Families stay separate. A draw that takes several says so and gives `independent_sources`.
+- Ledgers written by earlier versions load unchanged. Cases, families, wording and earlier draws are untouched.
+
 ## 1.19.0 — `cascadelab existing`: what already exists, listed in the capability index (2026-12-17; CE-36)
 
 The repository has a read-only instrument that answers whether a definition or statement already exists under

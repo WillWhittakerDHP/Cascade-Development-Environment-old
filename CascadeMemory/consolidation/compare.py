@@ -615,21 +615,24 @@ def check_bound(doc, a, b=None):
 def legacy_entries(ledgers, mapping_rows=(), module_of=None):
     """CE-36's ledgers (`CASCADE-CONSOLIDATION-LEDGER-1`/`-2` engine runs, `-HAND-1` engineers' entries) and
     `mapping.json` as composable σ evidence: each deleted declaration maps to its family's survivor.  A survivor
-    given as a pattern, an annotated name or nothing is an unresolved correspondence, never a mapping.
+    given as a pattern, an annotated name or nothing is an unresolved correspondence, never a mapping.  `relation`
+    says what each mapping establishes: `identity` when the two had one canonical digest (every engine merge, and a
+    hand merge of a family of copies), otherwise `correspondence`: the ledger's reason relates them, and the
+    arguments that recover the original are not recorded.
     `module_of(file)` turns a ledger's file path into a module name (default: the path under the tree root)."""
     module_of = module_of or _module_of_file
-    ident = re.compile(r"^[^\s()*]+$")
+    ident = re.compile(r"^[^\s()*{},]+$")             # a pattern or a list of names is not a name
     out = []
 
     def entry(label, pairs, unresolved, schema):
         decls, seen = [], set()
-        for old, of, new, nf in pairs:
+        for old, of, new, nf, relation in pairs:
             key = (old, of)
             if key in seen or (old == new and of == nf):
                 continue
             seen.add(key)
             decls.append({"old": old, "new": new, "old_module": module_of(of) if of else None,
-                          "new_module": module_of(nf) if nf else None})
+                          "new_module": module_of(nf) if nf else None, "relation": relation})
         if not decls and not unresolved:
             return
         e = {"schema": LEDGER_SCHEMA, "kind": "merge", "label": label, "source_schema": schema,
@@ -645,7 +648,7 @@ def legacy_entries(ledgers, mapping_rows=(), module_of=None):
             for f in doc.get("families", ()):
                 s = f.get("survivor") or {}
                 for d in f.get("deleted", ()):
-                    pairs.append((d["name"], d.get("file"), s.get("name"), s.get("file")))
+                    pairs.append((d["name"], d.get("file"), s.get("name"), s.get("file"), "identity"))
         for e in doc.get("entries", ()) if isinstance(doc.get("entries"), list) else ():   # an engineer's entries
             if e.get("decision") != "merged":
                 continue
@@ -660,8 +663,9 @@ def legacy_entries(ledgers, mapping_rows=(), module_of=None):
                     unresolved.append({"old": name, "survivor": s.get("name") or s.get("several"),
                                        "family": e.get("family")})
                     continue
-                pairs.append((name, d.get("file") if isinstance(d, dict) else None, s["name"], s.get("file")))
-        covered |= {(o, of) for o, of, _, _ in pairs}
+                pairs.append((name, d.get("file") if isinstance(d, dict) else None, s["name"], s.get("file"),
+                              "identity" if e.get("class") in EQUAL else "correspondence"))
+        covered |= {(o, of) for o, of, *_ in pairs}
         entry(label, pairs, unresolved, schema)
     pairs, unresolved = [], []
     for r in mapping_rows:
@@ -671,9 +675,13 @@ def legacy_entries(ledgers, mapping_rows=(), module_of=None):
                 or not ident.match(r.get("old") or " "):
             unresolved.append({"old": r.get("old"), "survivor": r.get("survivor"), "family": r.get("family")})
             continue
-        pairs.append((r["old"], r.get("file"), r["survivor"], r.get("survivor_file")))
+        pairs.append((r["old"], r.get("file"), r["survivor"], r.get("survivor_file"), "correspondence"))
     entry("mapping.json", pairs, unresolved, "mapping.json")
     return out
+
+
+IDENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_'!?]*$")
+EQUAL = ("definitional_copy", "duplicate_statement", "research_copy")   # a hand merge of one digest with another
 
 
 def _module_of_file(file):
@@ -684,7 +692,8 @@ def _module_of_file(file):
         if p.startswith(prefix):
             p = p[len(prefix):]
             break
-    return p.replace("/", ".")
+    # a component that is not an identifier is quoted, as Lean writes it and as the relocation ledger records it
+    return ".".join(c if IDENT.match(c) else f"«{c}»" for c in p.split("/"))
 
 
 def _legacy_phase(path):

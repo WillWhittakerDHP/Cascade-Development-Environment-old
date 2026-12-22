@@ -12,6 +12,10 @@ recorded at unsealing, when anyone can then check the digest against the release
                                             draw tied to the seal; recorded in the ledger after the answers
   amend(rid, note)          a dated note appended to the registered answers; never a replacement
 
+1.20.0: `seal(…, claim_record=…)` binds what the claim is about (claims.py) privately. The ledger holds only its
+salted digest. Draws tied to the seal, and later draws for the same claim, use it to leave out families that cannot
+be independent evidence; what they left out is withheld until the seal is opened (`workflow.sealed_view`).
+
 Invariant: for every draw tied to a seal, the ledger shows its answers before the seal's first unsealing; once a
 seal is unsealed, no draw tied to it can be registered, selected or first opened (workflow.preregister / select /
 open_batch refuse). `seal_order` reports the order from the ledger alone, also for events imported by a
@@ -21,7 +25,7 @@ import json
 import secrets
 from pathlib import Path
 
-from . import workflow as W
+from . import claims as C, workflow as W
 
 SEAL_RE = __import__("re").compile(r"^seal-[0-9a-f]{16}$")
 MAX_CLAIM = 20000
@@ -44,11 +48,14 @@ def digest(nonce, claim):
     return W.sha_bytes((nonce + "\n" + claim).encode())
 
 
-def seal(wd, commission, claim, sealed_by, seal_id=None):
+def seal(wd, commission, claim, sealed_by, seal_id=None, claim_record=None):
     _name("commission", commission)
     _name("sealed_by", sealed_by)
     if not isinstance(claim, str) or not claim.strip() or len(claim) > MAX_CLAIM:
         raise SystemExit(f"claim: required, text of 1-{MAX_CLAIM} characters")
+    if claim_record is not None and (not isinstance(claim_record, str) or not claim_record.strip()
+                                     or len(claim_record) > C.MAX):
+        raise SystemExit(f"claim_record: text of 1-{C.MAX} characters")
     seal_id = seal_id or "seal-" + secrets.token_hex(8)
     if not SEAL_RE.match(seal_id):
         raise SystemExit("seal_id: 'seal-' followed by 16 lowercase hex digits (assigned by the bank)")
@@ -57,12 +64,13 @@ def seal(wd, commission, claim, sealed_by, seal_id=None):
         if seal_id in s["seals"]:
             prev = s["seals"][seal_id][1]
             stored = json.loads((wd / prev["stored"]).read_text())
-            if stored["claim"] == claim and prev["commission"] == commission and prev["sealed_by"] == sealed_by:
+            if stored["claim"] == claim and prev["commission"] == commission and prev["sealed_by"] == sealed_by \
+                    and stored.get("claim_record") == claim_record:
                 return {"seal_id": seal_id, "seq": prev["seq"], "claim_digest": prev["claim_digest"], "replayed": True}
             raise SystemExit(f"seal_id: {seal_id} already seals a different claim; a seal is never replaced")
         nonce = secrets.token_hex(16)
         raw = json.dumps({"seal_id": seal_id, "commission": commission, "sealed_by": sealed_by, "nonce": nonce,
-                          "claim": claim}, ensure_ascii=False, indent=1).encode()
+                          "claim": claim, **({"claim_record": claim_record} if claim_record else {})}, ensure_ascii=False, indent=1).encode()
         rel = Path("sealed") / f"{seal_id}.json"
         (wd / "sealed").mkdir(exist_ok=True)
         (wd / rel).write_bytes(raw)
@@ -70,8 +78,12 @@ def seal(wd, commission, claim, sealed_by, seal_id=None):
         e = W._append(wd, L, "seal", seal_id=seal_id, commission=commission, sealed_by=sealed_by,
                       participant_id=sealed_by, claim_digest=digest(nonce, claim),
                       digest_rule="sha256(nonce + '\\n' + claim, UTF-8); the nonce is recorded at unsealing",
+                      **({"identity_digest": digest(nonce, claim_record)} if claim_record else {}),
                       stored=str(rel), stored_sha256=W.sha_bytes(raw))
     return {"seal_id": seal_id, "seq": e["seq"], "claim_digest": e["claim_digest"],
+            "claim_identity": "bound: used to choose eligible families, and shown to no one until unsealing"
+                              if claim_record else "none bound: draws tied to this seal cannot leave out families "
+                                                   "already used for the same claim",
             "note": "the claim is held by the bank and returned to no one until answers are registered and it is "
                     "unsealed; tie draws to it with seal_id"}
 
@@ -155,13 +167,16 @@ def unseal(wd, seal_id, request_id, participant_id):
         st = json.loads(p.read_text())
         if digest(st["nonce"], st["claim"]) != se["claim_digest"]:
             raise SystemExit("seal_id: the stored claim does not match its sealed digest")
+        ref = st.get("claim_record")
+        if (digest(st["nonce"], ref) if ref else None) != se.get("identity_digest"):
+            raise SystemExit("seal_id: the stored claim identity does not match its sealed digest")
         ap, ae = s["answers"][request_id]
         e = W._append(wd, L, "unseal", batch=request_id, seal_id=seal_id, participant_id=participant_id,
                       answers_seq=ae.get("seq"), answers_sha256=ae["answers_sha256"], nonce=st["nonce"],
                       claim_digest=se["claim_digest"], claim_sha256=W.sha_bytes(st["claim"].encode()),
-                      first_unsealing=not s["unseals"].get(seal_id))
+                      **({"claim_record": ref} if ref else {}), first_unsealing=not s["unseals"].get(seal_id))
     return {"seal_id": seal_id, "request_id": request_id, "claim": st["claim"], "commission": st["commission"],
-            "sealed_by": st["sealed_by"], "seq": e["seq"], "nonce": st["nonce"], "claim_digest": se["claim_digest"],
+            **({"claim_record": ref, "claim_now": C.now(ref)} if ref else {}), "sealed_by": st["sealed_by"], "seq": e["seq"], "nonce": st["nonce"], "claim_digest": se["claim_digest"],
             "order": seal_order(W._ledger(wd), request_id)["order"]}
 
 

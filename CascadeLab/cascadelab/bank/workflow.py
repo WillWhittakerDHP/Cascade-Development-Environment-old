@@ -58,6 +58,7 @@ from pathlib import Path
 from .. import (BANK_ARCHIVE, BANK_ARCHIVE_SHA256, BANK_CASEBOOK_SAMPLER_SHA256, BANK_COLLECTION_SHA256,
                 BANK_SAMPLER_SHA256, BANK_TESTS_SHA256, LAB_ID)
 from ..env import LAB_ROOT, sha256_file
+from . import claims as C
 
 SCHEMA = "CASCADELAB-BANK-LEDGER-2"
 SCHEMA_V1 = "CASCADELAB-BANK-LEDGER-1"
@@ -310,7 +311,7 @@ def _positioned_state(L, s):
     1.1.0 openings included, are scoped to their participant and commission; authoring and outside uses exclude
     nothing) and sealed claims."""
     s.update(scoped={}, seals={}, seal_links={}, answers={}, unseals={}, amendments={}, finds=[],
-             reserved_families=set(), authored={}, splits=[])
+             reserved_families=set(), authored={}, splits=[], applied={}, applications=[])
     for pos, e in positioned(L):
         k = e.get("event")
         ok = e.get("exit", 0) == 0
@@ -331,6 +332,11 @@ def _positioned_state(L, s):
                 {"case_id": e.get("case_id"), "participant_id": e.get("participant_id"), "at": e.get("at"),
                  **{x: e["origin"][x] for x in ("commission", "developed_for", "claim_record")
                     if (e.get("origin") or {}).get(x)}})
+        elif k == "application" and ok and e.get("family"):      # 1.20.0: used with these declarations
+            s["applied"].setdefault(e["family"], []).append(
+                {x: e.get(x) for x in ("application_id", "case_id", "participant_id", "commission", "relation")}
+                | {"claims": list(dict.fromkeys([e["claim_record"], *e.get("declarations", [])]))})
+            s["applications"].append((pos, e))
         elif k == "find" and ok:
             s["finds"].append((pos, e))
             for x in e.get("results", []):
@@ -353,11 +359,14 @@ def _positioned_state(L, s):
 def authored_for(s, claim_record=None, participant_id=None, commission=None):
     """Families with a case authored in the bank for this claim record, or by this participant in this commission
     (1.13.0, Owner: a case made to develop a claim cannot later become independent evidence for it). Claim-relative
-    independence in general is not decidable here: draw provenance shows every authored origin for judgment."""
-    out = set()
+    independence in general is not decidable here: draw provenance shows every authored origin for judgment.
+    1.20.0: a case applied to the claim's declaration, or used to build its construction, is likewise no independent
+    evidence for it. Claims are compared through the resolver (claims.py), whoever made the case and wherever."""
+    out = {f for f, uses in s.get("applied", {}).items() for u in uses
+           if any(C.may_be_same(claim_record, c) for c in u["claims"])}
     for f, origins in s.get("authored", {}).items():
         for o in origins:
-            if (claim_record and o.get("claim_record") == claim_record) or \
+            if C.may_be_same(claim_record, o.get("claim_record")) or \
                     (participant_id and commission and o.get("participant_id") == participant_id
                      and o.get("commission") == commission):
                 out.add(f)
@@ -386,7 +395,7 @@ def draw_excluded_for(s, commission, line=None, claim_record=None):
     out = set()
     for d in s.get("draws", {}).values():
         if (not d["closed"] or d["commission"] in line or (commission and commission in d["line"])
-                or (claim_record and d.get("claim_record") == claim_record)
+                or C.may_be_same(claim_record, d.get("claim_record"))
                 or d.get("claim_record_unknown")):          # fail closed: a claim record we cannot read
             out |= d["families"]
     return out
@@ -399,8 +408,17 @@ def draws_released_for(s, commission, line=None, claim_record=None):
 
 
 def fill_draw_claims(wd, s):
-    """Draws registered before 1.17.0 keep their claim record only in the stored preregistration: read it there."""
+    """Draws registered before 1.17.0 keep their claim record only in the stored preregistration: read it there.
+    1.20.0: a draw tied to a seal that binds a claim identity takes it from the sealed file, never from the ledger."""
     for d in s.get("draws", {}).values():
+        if d.get("seal_id"):
+            ref, known = seal_identity(wd, s, d["seal_id"])
+            if not known:
+                d.update(claim_record="", claim_record_unknown=True)
+                continue
+            if ref:
+                d["claim_record"] = ref
+                continue
         if d.get("claim_record") is None and d.get("stored"):
             p = Path(wd) / d["stored"]
             try:
@@ -409,6 +427,51 @@ def fill_draw_claims(wd, s):
                 d["claim_record"] = ""
                 d["claim_record_unknown"] = True     # excluded from every draw rather than silently released
     return s
+
+
+def seal_identity(wd, s, seal_id):
+    """(claim record bound privately in a seal or None, whether that is known here). 1.20.0. For eligibility only:
+    nothing derived from it is shown while the seal is unopened (see `sealed_view`)."""
+    if seal_id not in s["seals"]:
+        return None, False
+    e = s["seals"][seal_id][1]
+    if not e.get("identity_digest"):
+        return None, True
+    try:
+        raw = (Path(wd) / e["stored"]).read_bytes()
+        st = json.loads(raw)
+        if sha_bytes(raw) == e["stored_sha256"] and st.get("claim_record"):
+            return st["claim_record"], True
+    except (OSError, ValueError):
+        pass
+    return None, False
+
+
+CLAIM_DERIVED = ("draw_excluded_families", "authored_excluded_families", "earlier_drawn_families_drawable",
+                 "drawable_without_claim_identity")
+
+
+def sealed_view(s, batch, events, rule):
+    """(events, rule, note) of one draw without what would disclose a sealed identity (1.20.0). Which families were
+    left out shows which earlier families share the draw's claim. So a draw under an unopened seal shows none of it,
+    and any other draw lists no family drawn under an unopened seal, saying the same whether or not it was left out."""
+    def unopened(sid):
+        return sid in s["seals"] and not s["unseals"].get(sid)
+    own = unopened(s["seal_links"].get(batch))
+    held = set() if own else set().union(*(d["families"] for b, d in s["draws"].items() if b != batch and unopened(d.get("seal_id"))
+                                           and s["seals"][d["seal_id"]][1].get("identity_digest")))
+    if not own and not held:
+        return events, rule, None
+    drop = (*CLAIM_DERIVED, "claim_record") if own else ()
+    events = [{k: ([f for f in v if f not in held] if k in CLAIM_DERIVED else v) for k, v in e.items() if k not in drop}
+              for e in events]
+    rule = json.loads(json.dumps(rule))
+    review = ((rule or {}).get("evaluation") or {}).get("usage_review")
+    if review:
+        review["basis"] = "withheld"
+        review["excluded_families"] = "withheld" if own else [f for f in review.get("excluded_families", []) if f not in held]
+    return events, rule, ("which families were left out, and why, until this draw's seal is opened" if own else
+                          f"whether {len(held)} families drawn under a seal still unopened were left out of this draw")
 
 
 def state(L):
@@ -471,6 +534,7 @@ def state(L):
         s["draws"][batch] = {"families": set(picked), "selected": picked,   # `families` gains split descendants
                              "commission": c, "line": pre.get("commission_line") or ([c] if c else []),
                              "claim_record": pre.get("claim_record"), "stored": pre.get("stored"),
+                             "seal_id": pre.get("seal_id"),
                              "closed": batch in s["closings"]}
     _inherit_split_exposure(s)
     return s
@@ -505,6 +569,9 @@ def _inherit_split_exposure(s):
         d["families"] = split_descendants(s, d["families"])
     for a, b in s["splits"]:
         for f in split_descendants(s, {b}):
+            for u in s["applied"].get(a, []):
+                if u not in s["applied"].setdefault(f, []):
+                    s["applied"][f].append(u)
             have = s["authored"].setdefault(f, [])
             for o in list(s["authored"].get(a, [])):
                 inh = dict(o, inherited_from_family=o.get("inherited_from_family", a))
@@ -904,6 +971,8 @@ def preregister(wd, prereg_path):
             if s["unseals"].get(sid):
                 raise SystemExit(f"seal_id: seal {sid} was already unsealed (ledger seq "
                                  f"{s['unseals'][sid][0][1]['seq']}); a draw tied to it could no longer be blind")
+            if p.get("claim_record") and s["seals"][sid][1].get("identity_digest"):
+                raise SystemExit("claim_record: omit it on this sealed draw: the seal binds the claim's identity")
             if p["candidate_sha256"] != s["seals"][sid][1]["claim_digest"]:
                 raise SystemExit("candidate_sha256 of a sealed draw must be the seal's claim_digest")
         line = p.get("commission_line")
@@ -952,10 +1021,17 @@ def select(wd, prereg_id, allow_exploratory_discovery=False):
         rule = json.loads(json.dumps(p["rule"]))
         fill_draw_claims(wd, s)
         line, cr = p.get("commission_line"), p.get("claim_record")
+        if p.get("seal_id"):
+            bound, known = seal_identity(wd, s, p["seal_id"])
+            if not known:
+                raise SystemExit("seal_id: the sealed claim's identity cannot be read here, so what must be excluded "
+                                 "is unknown (restore the bank's protected artifacts)")
+            cr = bound or cr
         scoped = s["scoped"].get((p["participant_id"], p["commission"]), set()) - s["excluded"]
         authored = authored_for(s, cr, p["participant_id"], p["commission"]) - s["excluded"]
         drawn = draw_excluded_for(s, p["commission"], line, cr) - s["excluded"]
         released = draws_released_for(s, p["commission"], line, cr)
+        nameless = released & set().union(*(d["selected"] for d in s["draws"].values() if not d.get("claim_record")))
         excluded = sorted(split_descendants(s, excluded_for(s, p["participant_id"], p["commission"], line, cr)
                                             | collection_batch_families(_coll(wd), s["selections"]) | authored))
         unres = unresolved(L)
@@ -986,6 +1062,11 @@ def select(wd, prereg_id, allow_exploratory_discovery=False):
             if released:
                 ur["basis"] += (f"; {len(released)} famil{'y' if len(released) == 1 else 'ies'} drawn earlier by "
                                 "other lines of work for other claims, left drawable (recorded, not spent)")
+            if not cr or nameless:
+                ur["basis"] += ("; claim-specific independence is not certified: " + (
+                    "this draw names no claim record" if not cr else
+                    f"{len(nameless)} drawable famil{'y was' if len(nameless) == 1 else 'ies were'} drawn earlier for "
+                    "a claim nobody named"))
             ur["excluded_families"] = sorted(set(ur.get("excluded_families", [])) | set(excluded))
             rule.setdefault("commission", p["commission"])
         elif not allow_exploratory_discovery:
@@ -1007,6 +1088,8 @@ def select(wd, prereg_id, allow_exploratory_discovery=False):
                     **({"draw_excluded_families": sorted(drawn)} if drawn and p["kind"] == "evaluation" else {}),
                     **({"earlier_drawn_families_drawable": sorted(released)}
                        if released and p["kind"] == "evaluation" else {}),
+                    **({"drawable_without_claim_identity": sorted(nameless)}
+                       if nameless and p["kind"] == "evaluation" else {}),
                     **({"commission_line": line} if line else {}),
                     **({**({"casebook": pop["casebook"], "casebook_definition_sha256": pop["definition_sha256"]}
                            if pop.get("casebook") else {}), **({"setting": pop["setting"]} if pop.get("setting") else {}),

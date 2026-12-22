@@ -322,6 +322,16 @@ async def op_beam_tools(workspace: str):
                        "arguments": list((t.get("inputSchema") or {}).get("properties", {}))} for t in s.tools]}
 
 
+async def claim_ids(claim_record):
+    """Every id a claim's card has had, so the bank recognizes earlier uses recorded under a former one. A Lean
+    declaration needs none: the bank follows it through the shared resolver."""
+    if not claim_record or not re.fullmatch(r"[a-z0-9]{8}|\d{4}-\d{2}-\d{2}-[a-z0-9-]{1,79}", claim_record):
+        return {}
+    res = await R.call(me(), "/get", {"id": claim_record, "section": None, "store": None})
+    rec = res.get("record") or {}
+    return {"claim_record_ids": sorted({claim_record, rec.get("id") or claim_record, *rec.get("former_ids", [])})}
+
+
 async def op_bank_draw(families: int, commission: str, participant_id: str, purpose: str,
                        request_id: str | None = None, role: str = "investigator", kind: str = "evaluation",
                        claim: str | None = None, questions: list[str] | None = None,
@@ -348,6 +358,7 @@ async def op_bank_draw(families: int, commission: str, participant_id: str, purp
             body["claim_record"] = claim_record
     elif claim_record:                       # 1.13.0: any draw may name the record its claim is about
         body["claim_record"] = claim_record
+    body.update(await claim_ids(claim_record))
     if claim:
         body["claim"] = claim
     if seal_id:
@@ -423,6 +434,7 @@ async def op_bank_add(case: dict | None = None, commission: str | None = None, p
     body = {"request_id": r, "case": case, "participant_id": part, "commission": com}
     body.update({k: v for k, v in (("casebooks", casebooks), ("developed_for", developed_for),
                                    ("claim_record", claim_record)) if v})
+    body.update(await claim_ids(claim_record))
     return dict(await bank_call("/add", body), request_id_to_retry_with=r, commission=b["commission"])
 
 
@@ -483,10 +495,34 @@ async def op_bank_close(batch: str, outcome: str, commission: str, participant_i
 
 # CascadeLab 1.2.0: sealed claims and the reference shelf (permission: bank, like every bank operation)
 
-async def op_bank_seal(commission: str, claim: str, sealed_by: str, request_id: str | None = None):
+async def op_bank_apply(case_id: str, declarations: list, commission: str, participant_id: str,
+                        relation: str = "application", outstanding: list | None = None, conclusion: str | None = None,
+                        replaces: str | None = None, request_id: str | None = None):
+    b = await bank_bound(commission, participant_id, "bank_apply")
+    r = rid(request_id, "apply")
+    body = {"request_id": r, "case_id": case_id, "declarations": declarations, "commission": b["commission"],
+            "participant_id": b["participant_id"], "relation": relation}
+    body.update({k: v for k, v in (("outstanding", outstanding), ("conclusion", conclusion), ("replaces", replaces)) if v})
+    return dict(await bank_call("/apply", body), request_id_to_retry_with=r)
+
+
+async def op_bank_applications(declaration: str | None = None, case_id: str | None = None, purpose: str | None = None,
+                               commission: str | None = None, participant_id: str | None = None,
+                               count_only: bool = False, limit: int = 10):
+    b = await bank_bound(commission, participant_id, "bank_applications")
+    com, part = labels(b)
+    return await bank_call("/applications", {"declaration": declaration, "case_id": case_id, "purpose": purpose,
+                                             "commission": com, "participant_id": part, "count_only": count_only,
+                                             "limit": limit})
+
+
+async def op_bank_seal(commission: str, claim: str, sealed_by: str, request_id: str | None = None,
+                       claim_record: str | None = None):
     b = await bank_bound(commission, sealed_by, "bank_seal")
     r = rid(request_id, "seal")
     return dict(await bank_call("/seal", {"request_id": r, "commission": b["commission"], "claim": claim,
+                                          **({"claim_record": claim_record} if claim_record else {}),
+                                          **await claim_ids(claim_record),
                                           "sealed_by": b["participant_id"]}), request_id_to_retry_with=r)
 
 
@@ -984,8 +1020,12 @@ async def bank_draw(families: int, commission: str, participant_id: str, purpose
     `casebook`: draw from one casebook (bank_catalogue lists them, e.g. measurement and inquiry); omitted, from the
     whole bank. Either way one family per domain, with fields of fewer than 20 eligible families sharing one
     'other fields' slot (provenance shows the pooling). `setting`: `residential` (cases whose domains are all house
-    trades) or `other`, to draw only families in that setting; with `casebook`, within it. `claim_record`: the research record the claim is about; families with
-    a case written for it are excluded, and provenance shows where every bank-authored case came from.
+    trades) or `other`, to draw only families in that setting; with `casebook`, within it. `claim_record`: what the claim is about, a Lean
+    declaration (`Cascade.Some.name`, kept at the statement digest it has now, or `name@digest`) or a research card's
+    id. Families with a case written for it, applied to it or used to build it are excluded, also where the
+    declaration was since renamed, moved or merged. Without one, claim-specific independence is not certified.
+    Provenance shows where every bank-authored case came from, and `independent_sources`: families that share a
+    source (`shared_sources`) count as one.
     Retry with the returned request id after any interruption: the same id never draws twice. `purpose`: free text
     up to 300.
     The provenance `label` is always `exploratory`: the Lab never certifies a draw as fresh or unseen, and
@@ -1009,7 +1049,8 @@ async def bank_add(case: dict | None = None, commission: str | None = None, part
     `casebooks`: place it at once, ["measurement-and-inquiry"] or {"<casebook>": "<why it belongs>"}.
     `developed_for` / `claim_record`: if you wrote it while developing a claim, say so (kept in the ledger, never
     shown to readers): it is then never drawn as independent evidence for that claim record, nor by you in this
-    commission, and every later draw that includes it shows its origin."""
+    commission, and every later draw that includes it shows its origin. `claim_record`: a Lean declaration or a
+    research card's id, as in bank_draw."""
     return await op_bank_add(case, commission, participant_id, request_id, casebooks, developed_for, claim_record)
 
 
@@ -1136,14 +1177,49 @@ async def bank_find(topic: str | None = None, commission: str | None = None, par
 
 
 @mcp.tool()
-async def bank_seal(commission: str, claim: str, sealed_by: str, request_id: str | None = None) -> dict:
+async def bank_apply(case_id: str, declarations: list[dict], commission: str, participant_id: str,
+                     relation: str = "application", outstanding: list[str] | None = None,
+                     conclusion: str | None = None, replaces: str | None = None,
+                     request_id: str | None = None) -> dict:
+    """Record that Lean declarations were applied to a case you have read. The mathematics never refers to cases;
+    this is where the relationship is kept. `declarations`: [{"declaration": "Cascade.Some.name",
+    "premises": [{"premise": "what it requires", "evidence": "what in the case or elsewhere supplies it"}]}], the main
+    one first; a premise without `evidence` is outstanding. A bare name is kept at its present statement digest.
+    `relation`: `application`, or `built-from` when a construction or witness was made from the case. `outstanding`:
+    other open conditions. `conclusion`: what follows about the world, on those premises. `replaces`: an earlier
+    application id on this case that this one corrects. The case's family is then never drawn as independent
+    evidence for these declarations, in any commission or under a later name. Refused while the case is in an open
+    draw or under your unopened seal."""
+    return await op_bank_apply(case_id, declarations, commission, participant_id, relation, outstanding, conclusion,
+                               replaces, request_id)
+
+
+@mcp.tool()
+async def bank_applications(declaration: str | None = None, case_id: str | None = None, purpose: str | None = None,
+                            commission: str | None = None, participant_id: str | None = None,
+                            count_only: bool = False, limit: int = 10) -> dict:
+    """Where a Lean declaration has been applied to cases, or what has been applied to one case (give one of
+    `declaration`, `case_id`): the premises, the evidence supplied for each, what is outstanding, and whether the
+    declaration is still what was assessed. Reading is recorded like a bank_find reading: each family shown is
+    excluded from evaluation draws by you under this commission. Cases in an open draw, reserved, or that you are
+    examining blind are withheld. `purpose`: why you are looking. `count_only=true` returns the number you could
+    read, and shows and records nothing."""
+    return await op_bank_applications(declaration, case_id, purpose, commission, participant_id, count_only, limit)
+
+
+@mcp.tool()
+async def bank_seal(commission: str, claim: str, sealed_by: str, request_id: str | None = None,
+                    claim_record: str | None = None) -> dict:
     """Seal a claim for blind examination. The bank keeps the claim and returns only a `seal_id`; the ledger records
     a salted digest, who sealed it and the commission. Tie draws to it with bank_draw(seal_id=…); readers register
     answers with bank_answers; bank_unseal releases it afterwards. `commission`: the commission number, open in the
     lab; `sealed_by`: the sealing participant (`lead` or an issued id), refused unless issued in that commission;
     a stopped commission refuses its lead. `claim`: text up to 20000.
+    `claim_record`: what the claim is about, a Lean declaration or a research card's id, as in bank_draw. Give it:
+    the bank keeps it as private as the claim, and uses it to leave out families already used for the same
+    mathematics, which it cannot do otherwise. Draws tied to the seal then omit `claim_record`.
     Retry with the returned request id: the same id never seals twice."""
-    return await op_bank_seal(commission, claim, sealed_by, request_id)
+    return await op_bank_seal(commission, claim, sealed_by, request_id, claim_record)
 
 
 @mcp.tool()
@@ -2174,10 +2250,10 @@ document_request_ids(mcp)
 
 # Commission parameters: stated once per tool, by class (design #79 step 3, and the Owner's informal-work rule).
 COMMISSION_OPTIONAL = {"workspace_create", "file_write", "file_edit", "workspace_sync", "workspace_retire", "bank_open", "bank_find", "bank_casebook", "bank_survey",
-                       "bank_note", "bank_add", "bank_flag", "research_record", "research_record_batch", "research_relate", "research_maintain",
+                       "bank_note", "bank_add", "bank_flag", "bank_applications", "research_record", "research_record_batch", "research_relate", "research_maintain",
                        "research_settle", "library_register"}
 COMMISSION_REQUIRED = {"workspace_publish", "bank_draw", "bank_seal", "bank_answers", "bank_unseal", "bank_amend",
-                       "bank_close", "bank_retire", "research_review", "research_rekey", "library_rebuild",
+                       "bank_close", "bank_retire", "bank_apply", "research_review", "research_rekey", "library_rebuild",
                        "library_export"}
 COMMISSION_RULES = {
     "optional": ("Commission: optional. Informal work (a conversation, exploration) leaves `commission` and "
@@ -2232,6 +2308,7 @@ REST = {
     "bank_add": (op_bank_add, True), "bank_open": (op_bank_open, True), "bank_note": (op_bank_note, True),
     "bank_flag": (op_bank_flag, True), "bank_retire": (op_bank_retire, True), "bank_exposure": (op_bank_exposure, True),
     "bank_find": (op_bank_find, True), "bank_seal": (op_bank_seal, True), "bank_answers": (op_bank_answers, True),
+    "bank_apply": (op_bank_apply, True), "bank_applications": (op_bank_applications, True),
     "bank_unseal": (op_bank_unseal, True), "bank_amend": (op_bank_amend, True),
     "bank_catalogue": (op_bank_catalogue, True), "bank_casebook": (op_bank_casebook, True),
     "bank_survey": (op_bank_survey, True),
