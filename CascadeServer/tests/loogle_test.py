@@ -262,6 +262,82 @@ async def jobs():
 
 asyncio.run(jobs())
 
+# ------------------------------------------------------------------ Loogle over Cascade (deploy step 73, corpus index)
+CIDENT = {**IDENT, "build_id": "1.0.1+lean4.36.0-0123456789abcdef"}       # a server build ID: <name>-<16 hex>
+CKEY = f"corpus--{CIDENT['build_id']}--{'c' * 12}--loogle-{COMMIT[:12]}"
+I.resolve_build = lambda build=None, release=None: ("1.0.1+lean4.36.0", CIDENT)
+CD = I.LOOGLE_CORPUS = I.LOOGLE_DIR / "corpus"
+
+
+def corpus(current=True, files=True, build=None, wanted=CKEY, failed=False):
+    import shutil
+    shutil.rmtree(CD, ignore_errors=True)
+    CD.mkdir(parents=True)
+    if wanted:
+        (CD / "wanted.json").write_text(json.dumps({"key": wanted, "source_revision": "f" * 40}))
+    if failed:
+        (CD / "last-failure.json").write_text(json.dumps({"key": CKEY, "at": "t"}))
+    if current:
+        (CD / "current.json").write_text(json.dumps({"key": CKEY}))
+        d = CD / CKEY
+        (d / "lib").mkdir(parents=True)
+        (d / "index.json").write_text(json.dumps({"foundation_build": build or CIDENT["build_id"],
+                                                  "source_revision": "e" * 40, "modules_indexed": 1031,
+                                                  "left_out": [], "bytes": {"index": 420145392}, "built_at": "t"}))
+        if files:
+            (d / "CascadeLoogle.loogle-index").write_bytes(b"x")
+
+
+def cst():
+    return I.loogle_corpus_state(CIDENT, "1.0.1+lean4.36.0")
+
+
+write_cfg(pattern_search=True, corpus_index=True)
+stage()
+corpus(current=False)
+check(cst()["state"] == "unavailable" and "not been indexed" in cst()["reason"] and "pattern" in cst()["reason"],
+      "corpus: not indexed yet says so and points to match=pattern")
+corpus(current=False, failed=True)
+check("failed" in cst()["reason"], "corpus: a failed first build is reported")
+corpus(files=False)
+check(cst()["state"] == "unavailable" and "missing" in cst()["reason"], "corpus: index files missing: unavailable")
+corpus(build="other-build")
+check(cst()["state"] == "unavailable" and "other-build" in cst()["reason"], "corpus: index of another build: unavailable")
+corpus()
+c = cst()
+check(c["state"] == "available" and c["index_key"] == CKEY and c["covers_cascade"] is True
+      and c["index"]["current"] is True and c["index"]["modules_indexed"] == 1031 and "Cascade" in c["corpus"],
+      "corpus: available, labelled as covering Cascade, current", c)
+corpus(wanted=CKEY.replace("c" * 12, "d" * 12))
+c = cst()
+check(c["state"] == "available" and c["index"]["current"] is False and c["index"]["newer_commit"] == "f" * 40,
+      "corpus: an index older than the deployed corpus still serves, labelled not current with the newer commit", c)
+write_cfg(pattern_search=True, corpus_index=False)
+check(cst()["state"] == "unavailable" and "off" in cst()["reason"], "corpus: off by config: unavailable")
+write_cfg(pattern_search=False, corpus_index=True)
+check(cst()["state"] == "unavailable" and "disabled" in cst()["reason"], "corpus: pattern search disabled: unavailable")
+write_cfg(pattern_search=True, corpus_index=True)
+corpus()
+check(cfg.get("corpus_index") is True, "the committed config turns the Cascade corpus index on")
+
+
+async def corpus_jobs():
+    r = await I.poll_loogle("p", "(?a + ?b = ?b + ?a)", 3, corpus="cascade")
+    argv = [json.loads(x) for x in (T / "argv.log").read_text().splitlines()]
+    check(r["state"] == "complete" and r["outcome"] == "matches" and r["covers_cascade"] is True
+          and "CascadeMemory" in r["note"] and argv[-1][4:] == [CKEY, "3"],
+          "corpus: a query runs the job with the corpus key, and the answer says it covers Cascade", r)
+    r = await I.poll_loogle("p", "(?a + ?b = ?b + ?a)", 4)
+    check(r["state"] == "complete" and r["covers_cascade"] is False and "does not cover Cascade" in r["note"],
+          "the Mathlib route is unchanged by the corpus route", r)
+    try:
+        await I.poll_loogle("p", "x", 3, corpus="workspace"); ok = False
+    except C.GatewayError:
+        ok = True
+    check(ok, "corpus: only mathlib or cascade")
+
+asyncio.run(corpus_jobs())
+
 # ------------------------------------------------------------------------------------- the query is never logged
 summ = U.summarize("find_related_mathlib_results", {"pattern": "(?secret + ?b)", "limit": 5, "commission": "CE-17"})
 check("pattern" not in json.dumps(summ) and "secret" not in json.dumps(summ) and summ["commission"] == "CE-17",
@@ -310,6 +386,25 @@ check(refused(lambda: J.loogle_argv(IDENT, merged, [other, "7"])), "profile refu
 check(refused(lambda: J.loogle_argv(IDENT, merged, [f"lean4.36.0--{'b' * 40}--loogle-{COMMIT[:12]}", "7"])),
       "profile refuses a missing index")
 check(refused(lambda: J.loogle_argv({**IDENT, "kind": "release"}, merged, [IKEY, "7"])), "profile refuses release workspaces")
+# the corpus profile: Cascade's own index, its corpus modules first on LEAN_PATH, the workspace build checked
+(lb / "current.json").write_text(json.dumps({"bin": str(lb / "x/bin/loogle"), "commit": COMMIT, "toolchain": SEL}))
+cd = lb / "corpus" / CKEY
+(cd / "lib").mkdir(parents=True); (cd / "lib/CascadeLoogle.olean").write_text("")
+(cd / "CascadeLoogle.loogle-index").write_text("")
+(cd / "index.json").write_text(json.dumps({"foundation_build": CIDENT["build_id"]}))
+argv, env = J.loogle_argv(CIDENT, merged, [CKEY, "9"])
+lp = env[env.index("LEAN_PATH") + 1].split(":")
+check(argv[argv.index("--module") + 1] == "CascadeLoogle"
+      and argv[argv.index("--index-file") + 1] == str(cd / "CascadeLoogle.loogle-index")
+      and lp[:2] == [str(cd / "lib"), "/lab/foundation/.lake/build/lib/lean"] and lp[-1].endswith("v4.36.0/lib/lean"),
+      "corpus profile: CascadeLoogle over the corpus index; corpus modules, then the foundation build, packages, Lean", (argv, lp))
+check(refused(lambda: J.loogle_argv(IDENT, merged, [CKEY, "9"])), "corpus profile refuses a workspace of another build")
+check(refused(lambda: J.loogle_argv(CIDENT, merged, [CKEY.replace("c" * 12, "d" * 12), "9"])),
+      "corpus profile refuses a missing corpus index")
+check(refused(lambda: J.loogle_argv(CIDENT, merged, ["corpus--../../x-0123456789abcdef--" + "c" * 12 + "--loogle-" + COMMIT[:12], "9"])),
+      "corpus profile refuses a key with a path in it")
+(cd / "lib/CascadeLoogle.olean").unlink()
+check(refused(lambda: J.loogle_argv(CIDENT, merged, [CKEY, "9"])), "corpus profile refuses an incomplete corpus index")
 (lb / "current.json").write_text(json.dumps({"bin": "/usr/bin/env", "commit": COMMIT, "toolchain": SEL}))
 check(refused(lambda: J.loogle_argv(IDENT, merged, [IKEY, "7"])), "profile refuses a binary outside shared/loogle")
 check("loogle" in J.PROFILES and '"--ro-bind", str(LOOGLE), str(LOOGLE)' in (REPO / "CascadeServer/sbin/cascade-job").read_text(),
