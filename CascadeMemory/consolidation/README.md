@@ -41,7 +41,7 @@ Reading an answer:
 - `copies` and `already_exists_as` have the same *canonical digest*: the same construction or statement once
   every Cascade constant is identified by what it is, not what it is called. That is structural identity.
 - A *family* adds what a compiled theorem relates (`equivalence_proof`, `alias_definition`) and lower-ranked
-  leads (`definitional_copy_loose`, `relabelled_type`, `converse_implications`, `half_of_iff`, reordered or
+  leads (`definitional_copy_loose`, `relabelled_type`, `same_after_unfolding`, `converse_implications`, `half_of_iff`, reordered or
   swapped statements, `special_case`). `special_case` and `alias_definition` are where an existing more general
   declaration shows. A lead is something to read, never a finding.
 - `standing` says what was decided about a family and why: merged in part, merged on the foundation candidate
@@ -49,10 +49,12 @@ Reading an answer:
   needs-foundation, left by the engine, pinned history, untouched, not examined.
 - For statements of the adopted build, the server's `search_theorems(match="related")` gives generalizations and
   specializations by instantiation, and `trace_dependencies` gives users; both complement this index.
-- An abbreviation is not unfolded, so two definitions that differ only in writing `Issue W` or `Set (Set W)` are not
-  paired: `RestrictionFutures.RFut` and `MeetFutures.MeetFut` were equal by `rfl` and shared no family (both are now
-  `Cascade.Withdrawal.SameFuture`). When `file` is
-  silent on a draft that uses an abbreviation, ask again with it written out.
+- The canonical digest does not unfold an abbreviation: two definitions that differ only in writing `Issue W` or
+  `Set (Set W)` are not copies of each other. They are the lead `same_after_unfolding`, from a second digest taken
+  after Cascade's `@[reducible]` definitions are written out (not projections, instances or structures written out:
+  `Abbrevs` in [Dump.lean](Dump.lean) gives the rule). `file` reports it for a draft, under that name, where it finds
+  no copy. It proposes and decides nothing: no copy, merge, comparison or preservation verdict reads it. An
+  ordinary `def` is still not unfolded.
 - An empty answer says only what the index holds. Every answer carries the tree revision, foundation build and
   date of the index, and one line when units were left out of it.
 - The Lab returns the end of what a script prints. A long `file` answer therefore ends with a `totals` block that
@@ -143,6 +145,7 @@ to Y`; one that σ leaves in place is accepted.
 | `axioms` | The axioms the declaration depends on, transitively, sorted (what `#print axioms` reports). Lean stores them for every imported declaration when the module is compiled, so the reader looks them up and walks nothing twice. |
 | `comp` | `computable`, `noncomputable` (a `noncomputable` definition) or `na` (a proof, type, constructor, recursor or axiom). |
 | `bind` | The complete binder list of the type, outermost first: `[{"bi": "d|i|s|c", "t": {"d", "c", "v"}}]`; `v` lists the earlier binders the binder's type mentions, by position. Instance constraints such as `[Nonempty α]` are data here (`"bi": "c"`). |
+| `unfolded` | Only where the statement, body or a constructor names an abbreviation of Cascade's: `{"by", "type", "value", ctor…}`, the skeletons of the parts that do, after the abbreviations named in `by` are written out. For leads (`same_after_unfolding`); no digest, fact, external or comparison reads it (CE-40). |
 
 Beside the rows, `externals.jsonl` (in the dump directory, named by `INDEX.json` `externals`) holds one row for
 every constant outside the dumped population that a row's `type`, `value` or `bind` names: `{"name", "root",

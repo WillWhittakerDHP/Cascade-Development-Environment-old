@@ -75,6 +75,10 @@ check(len(n["leads"]) == 1 and "N.c" in n["leads"][0], "a new match of a known d
 sweep.append({"kind": "converse", "fingerprint": "f1", "score": 1, "state": "new", "members": ["X.a", "Z.q"]})
 n = PU.after_check(Me, "ws-1", ["A.lean"], report([near]))
 check(n["leads"] == ["sweep lead (converse): X.a, Z.q"], "so is a sweep lead on it", n)
+written = row("X.w", unfolded=[["M.w", "M.lean"]])
+n = PU.after_check(Me, "ws-1", ["A.lean"], report([written]))
+check(n["leads"] == ["X.w (A.lean:3) is the same as M.w once abbreviations are written out"],
+      "a declaration that differs only by an abbreviation is a lead", n)
 many = [row(f"X.m{i}", same=[[f"M.m{i}", "M.lean"]]) for i in range(12)]
 n = PU.after_check(Me, "ws-1", ["A.lean"], report(many))
 check(len(n["leads"]) == 5 and n["more"] == 7, "bounded, the rest counted", n)
