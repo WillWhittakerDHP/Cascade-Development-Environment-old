@@ -15,6 +15,7 @@ non-resolving state `evens`, whose every finite part resolves.)
 namespace Cascade.Inquiry.RestrictionFutures.Limits.Finitary
 
 open _root_.Inquiry.Resolution Issues.MentionSome RestrictionFutures Compression
+open Cascade.Withdrawal (SameFuture)
 
 def Ipin : Issue ℕ := {s | (s.Finite ∨ 0 ∉ s) ∧ ∀ n, ¬ (n + 1 ∈ s ∧ n + 2 ∈ s)}
 
@@ -49,7 +50,7 @@ theorem evens_erase_mem (s : Set ℕ) (hs : s ⊆ evens) (h0 : 0 ∉ s) : s ∈ 
   omega
 
 /-- The future class of `univ` is a singleton. -/
-theorem class_univ_singleton : ∀ Γ', RFut Ipin Set.univ Γ' → Γ' = Set.univ := by
+theorem class_univ_singleton : ∀ Γ', SameFuture Ipin Set.univ Γ' → Γ' = Set.univ := by
   intro Γ' h
   apply Set.eq_univ_of_forall
   intro m
@@ -111,7 +112,7 @@ theorem core_univ_ne : core Ipin Set.univ ≠ Set.univ := by
 /-- **Witness.** For a genuine downward-closed issue, the future class of `univ` is a singleton while
 `core ≠ univ`: the `→` direction of `rfut_class_singleton_iff` fails without `Finitary`. -/
 theorem finitary_needed :
-    IsIssue Ipin ∧ (∀ Γ', RFut Ipin Set.univ Γ' → Γ' = Set.univ) ∧
+    IsIssue Ipin ∧ (∀ Γ', SameFuture Ipin Set.univ Γ' → Γ' = Set.univ) ∧
       core Ipin Set.univ ≠ Set.univ ∧ ¬ Finitary Ipin :=
   ⟨isIssue_Ipin, class_univ_singleton, core_univ_ne, fun hI => core_univ_ne
     ((rfut_class_singleton_iff Ipin_down hI Set.univ).1 class_univ_singleton).1⟩

@@ -1,5 +1,6 @@
 import Cascade.Support
 import CascadeMemory.Withdrawal.Core
+import Mathlib.Data.Set.Finite.Range
 
 /-!
 # Withdrawal · keeping a particular exclusion
@@ -75,6 +76,22 @@ theorem essential_iff_forall_support' {C : Set P} (hc : MinComplete (Excluding b
   constructor
   · intro he; exact ⟨he.1, fun S hS => he.mem_support hS⟩
   · rintro ⟨hp, hall⟩; exact ⟨hp, hx, h.2 hall⟩
+
+/-- **Finitely many situations to exclude.**  If finitely many situations of the base answer in `X`, every
+exclusion of `X` already holds from finitely many premises, one against each; so every catalogue is complete,
+however large (`minComplete_of_compact`). -/
+theorem compact_excluding_of_finite (hK : {m | m ∈ base ∧ q m ∈ X}.Finite) :
+    Compact (Excluding base prem q X) := by
+  intro S hS
+  have key : ∀ m : {m | m ∈ base ∧ q m ∈ X}, ∃ p ∈ S, ¬ prem p m := by
+    rintro ⟨m, hb, hX⟩
+    by_contra hn
+    push Not at hn
+    exact hS m ⟨hb, hn⟩ hX
+  choose f hfS hf using key
+  have := hK.to_subtype
+  exact ⟨Set.range f, Set.range_subset_iff.2 hfS, Set.finite_range f,
+    fun m hm hX => hf ⟨m, hm.1, hX⟩ (hm.2 _ ⟨_, rfl⟩)⟩
 
 /-! ## The adopted infinite catalogue is not complete -/
 

@@ -50,7 +50,8 @@ Reading an answer:
 - For statements of the adopted build, the server's `search_theorems(match="related")` gives generalizations and
   specializations by instantiation, and `trace_dependencies` gives users; both complement this index.
 - An abbreviation is not unfolded, so two definitions that differ only in writing `Issue W` or `Set (Set W)` are not
-  paired: `RestrictionFutures.RFut` and `MeetFutures.MeetFut` are equal by `rfl` and share no family. When `file` is
+  paired: `RestrictionFutures.RFut` and `MeetFutures.MeetFut` were equal by `rfl` and shared no family (both are now
+  `Cascade.Withdrawal.SameFuture`). When `file` is
   silent on a draft that uses an abbreviation, ask again with it written out.
 - An empty answer says only what the index holds. Every answer carries the tree revision, foundation build and
   date of the index, and one line when units were left out of it.
