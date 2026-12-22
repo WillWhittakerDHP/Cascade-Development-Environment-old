@@ -15,11 +15,8 @@ each shares with the earlier ones only kinds watched by a single earlier one: ru
 (`Form.Glue.Windows.JoinDependency.RunningIntersection`).
 
 * *Enough*: add the observers one at a time; each step is the two-observer merge `exists_merge_iff`.
-* *Needed* (`exists_ear`): let the possible records of `i` be the nodes, of the tree of all finite sequences
-  of observers, that end in `i`.  The record at a node shows each kind repeated a number of times that codes
-  the place where that kind entered the branch.  Adjoining `j` to a branch shows pairwise agreement.  One
-  history compatible with everybody selects a node for each observer, and the parent of a deepest selected
-  node watches everything its observer shares with the others.
+* *Needed* (`exists_no_history_of_no_order`): otherwise there are finite sets of possible records that agree in
+  pairs and leave no history compatible with everybody (below).
 
 **By kinds.**  Join two kinds when some observer watches both (`Together`).  Running intersection holds for some
 order exactly when this graph has no induced cycle of length at least 4 and any two or more kinds that are
@@ -33,10 +30,11 @@ triangles: in addition, any four or more kinds pairwise watched together must be
 this one, with two possible records each.  With three observers the two agree
 (`Examples.possiblePairsSuffice_three`).
 
-**Finite sets.**  The tree gives infinite sets of possible records, but the condition is needed even when every
-`R i` is finite (`possiblePairsSuffice_iff_finite`).  On a cycle or a triangle nobody watches whole, single known
-records already fail.  On four or more kinds, each all but one of them watched by one observer and all of them by
-nobody, counting modulo a number does (`exists_finite_no_history_of_missing_one`).
+**The counterexamples.**  On a cycle or a triangle nobody watches whole, single known records already fail.
+Otherwise there are four or more kinds, each all but one of them watched by one observer and all of them by
+nobody, and the possible records are chosen by their length modulo a number
+(`exists_finite_no_history_of_missing_one`).  So the condition is needed even if every `R i` is finite
+(`possiblePairsSuffice_iff_finite`).
 -/
 
 set_option autoImplicit false
@@ -159,214 +157,11 @@ theorem possiblePairsSuffice_of_runningIntersection {A : ι → L → Prop} [∀
 
 end Enough
 
-/-! ## The tree of branches
+/-! ## Adding observers last -/
 
-A branch is a list of observers, the latest first. -/
+section Ears
 
-section Tree
-
-variable (A : ι → L → Prop) [∀ i, DecidablePred (A i)]
-
-/-- Where the kind `x` entered the branch: the longest end segment whose first observer was not
-preceded by one watching `x`. -/
-def entry : List ι → L → List ι
-  | [], _ => []
-  | [i], _ => [i]
-  | i :: k :: r, x => if A k x then entry (k :: r) x else i :: k :: r
-
-theorem entry_suffix (x : L) : ∀ p : List ι, entry A p x <:+ p
-  | [] => List.suffix_rfl
-  | [_] => List.suffix_rfl
-  | i :: k :: r => by
-    rw [entry]
-    split
-    · exact (entry_suffix x (k :: r)).trans (List.suffix_cons _ _)
-    · exact List.suffix_rfl
-
-/-- Repeating the latest observer changes nothing, so a branch can be taken without such a
-repetition. -/
-theorem exists_unrepeated (i : ι) : ∀ r : List ι, ∃ r', r' ⊆ r ∧ (∀ k t, r' = k :: t → k ≠ i) ∧
-    ∀ x, A i x → entry A (i :: r') x = entry A (i :: r) x
-  | [] => ⟨[], List.Subset.refl _, by simp, fun _ _ => rfl⟩
-  | k :: r => by
-    by_cases hk : k = i
-    · subst hk
-      obtain ⟨r', h1, h2, h3⟩ := exists_unrepeated k r
-      exact ⟨r', fun y hy => List.mem_cons_of_mem _ (h1 hy), h2,
-        fun x hx => by rw [h3 x hx, entry, ite_eq_left hx]⟩
-    · exact ⟨k :: r, List.Subset.refl _, fun _ _ h => (List.cons.inj h).1 ▸ hk, fun _ _ => rfl⟩
-
-/-- The word showing each kind `x` of `V` repeated `f x` times. -/
-def tally (V : List L) (f : L → ℕ) : List L := V.flatMap fun x => List.replicate (f x) x
-
-theorem proj_tally_congr {P : L → Prop} [DecidablePred P] {V : List L} {f g : L → ℕ}
-    (h : ∀ x, P x → f x = g x) : proj P (tally V f) = proj P (tally V g) := by
-  induction V with
-  | nil => rfl
-  | cons a V ih =>
-    simp only [tally, List.flatMap_cons, proj_append] at ih ⊢
-    rw [ih]
-    by_cases ha : P a
-    · rw [h a ha]
-    · simp [proj, ha]
-
-theorem count_tally [DecidableEq L] {V : List L} (hV : V.Nodup) (f : L → ℕ) {x : L} (hx : x ∈ V) :
-    (tally V f).count x = f x := by
-  induction V with
-  | nil => simp at hx
-  | cons a V ih =>
-    obtain ⟨ha, hV⟩ := List.nodup_cons.1 hV
-    simp only [tally, List.flatMap_cons, List.count_append, List.count_replicate] at ih ⊢
-    rcases List.mem_cons.1 hx with rfl | hx
-    · have : (V.flatMap fun x => List.replicate (f x) x).count x = 0 := by
-        refine List.count_eq_zero.2 fun h => ?_
-        obtain ⟨y, hy, hxy⟩ := List.mem_flatMap.1 h
-        exact ha (List.eq_of_mem_replicate hxy ▸ hy)
-      simp [this]
-    · have : a ≠ x := fun h => ha (h ▸ hx)
-      simp [ih hV hx, this]
-
-variable [Encodable ι]
-
-/-- The history shown at a branch: every kind of `V`, repeated so as to code where it entered. -/
-def shown (V : List L) (p : List ι) : List L := tally V fun x => Encodable.encode (entry A p x)
-
-/-- The possible records of `i`: what `i` sees of the branches through `s` that end in `i`. -/
-def branchRecords (s : Set ι) (V : List L) (i : ι) : Set (List L) :=
-  {u | ∃ r : List ι, (∀ k ∈ r, k ∈ s) ∧ u = proj (A i) (shown A V (i :: r))}
-
-theorem branchRecords_records (s : Set ι) (V : List L) : PossibleWithin A (branchRecords A s V) := by
-  rintro i _ ⟨r, -, rfl⟩ x hx
-  exact ((mem_proj _).1 hx).2
-
-/-- Adjoining `j` to a branch ending in `i` keeps what both watch. -/
-theorem branchRecords_agree (s : Set ι) (V : List L) {i : ι} (hi : i ∈ s) (j : ι) {u : List L}
-    (hu : u ∈ branchRecords A s V i) :
-    ∃ v ∈ branchRecords A s V j, proj (A j) u = proj (A i) v := by
-  obtain ⟨r, hr, rfl⟩ := hu
-  refine ⟨_, ⟨i :: r, by simpa using ⟨hi, hr⟩, rfl⟩, ?_⟩
-  rw [proj_proj (A j) (A i)]
-  exact congrArg _ (proj_tally_congr fun x hx => by rw [entry, ite_eq_left hx])
-
-end Tree
-
-/-! ## The condition is needed -/
-
-section Needed
-
-variable (A : ι → L → Prop) [∀ i, DecidablePred (A i)]
-
-/-- Among the observers of `s`, nonempty pairwise agreeing sets of possible records always leave some
-history compatible with everybody. -/
-def SomeHistory (s : Finset ι) : Prop :=
-  ∀ R : ι → Set (List L), PossibleWithin A R →
-    (∀ i ∈ s, ∀ j ∈ s, ∀ u ∈ R i, ∃ v ∈ R j, proj (A j) u = proj (A i) v) →
-    (∀ i ∈ s, (R i).Nonempty) → ∃ w, ∀ j ∈ s, proj (A j) w ∈ R j
-
-variable {A}
-
-/-- Finitely many kinds already decide every inclusion `A i ∩ A j ⊆ A k`. -/
-theorem exists_test_kinds [Finite ι] (A : ι → L → Prop) : ∃ V : List L, V.Nodup ∧
-    ∀ i j k, (∀ x ∈ V, A i x → A j x → A k x) → ∀ x, A i x → A j x → A k x := by
-  classical
-  have := Fintype.ofFinite ι
-  have h : ∀ t : ι × ι × ι, ∃ F : Finset L, (∀ x ∈ F, A t.1 x → A t.2.1 x → A t.2.2 x) →
-      ∀ x, A t.1 x → A t.2.1 x → A t.2.2 x := fun t => by
-    by_cases ht : ∀ x, A t.1 x → A t.2.1 x → A t.2.2 x
-    · exact ⟨∅, fun _ => ht⟩
-    · push Not at ht
-      obtain ⟨x, h1, h2, h3⟩ := ht
-      exact ⟨{x}, fun h => absurd (h x (Finset.mem_singleton_self x) h1 h2) h3⟩
-  choose F hF using h
-  refine ⟨(Finset.univ.biUnion F).toList, Finset.nodup_toList _, fun i j k h => hF (i, j, k) ?_⟩
-  exact fun x hx => h x (Finset.mem_toList.2 (Finset.mem_biUnion.2 ⟨_, Finset.mem_univ _, hx⟩))
-
-/-- **An observer who can be added last.**  If pairwise agreement always leaves a compatible history,
-some observer `i` shares with the others only kinds watched by a single other observer `k`. -/
-theorem exists_ear [Finite ι] {s : Finset ι} (hs : s.Nontrivial) (h : SomeHistory A s) :
-    ∃ i ∈ s, ∃ k ∈ s, k ≠ i ∧ ∀ j ∈ s, j ≠ i → ∀ x, A i x → A j x → A k x := by
-  classical
-  have := Fintype.ofFinite ι
-  have := Fintype.toEncodable ι
-  obtain ⟨V, hV, htest⟩ := exists_test_kinds A
-  obtain ⟨w, hw⟩ := h (branchRecords A s V) (branchRecords_records A s V)
-    (fun i hi j _ u hu => branchRecords_agree A s V hi j hu)
-    (fun i _ => ⟨_, [], by simp, rfl⟩)
-  -- the branch selected for each observer, without repetition of its latest observer
-  have hsel : ∀ j : ι, ∃ r : List ι, j ∈ s → (∀ k ∈ r, k ∈ s) ∧ (∀ k t, r = k :: t → k ≠ j) ∧
-      ∀ x ∈ V, A j x → w.count x = Encodable.encode (entry A (j :: r) x) := fun j => by
-    by_cases hj : j ∈ s
-    · obtain ⟨r, hr, hjr⟩ := hw j hj
-      obtain ⟨r', h1, h2, h3⟩ := exists_unrepeated A j r
-      refine ⟨r', fun _ => ⟨fun k hk => hr k (h1 hk), h2, fun x hx hjx => ?_⟩⟩
-      have hc := congrArg (List.count x) hjr
-      rw [count_proj _ hjx, count_proj _ hjx, shown, count_tally hV _ hx] at hc
-      rw [hc, h3 x hjx]
-    · exact ⟨[], fun h => absurd h hj⟩
-  choose r hr using hsel
-  obtain ⟨i, hi, hmax⟩ := s.exists_max_image (fun j => (r j).length) hs.nonempty
-  -- a shared kind cannot have entered at the deepest selected node itself
-  have key : ∀ j ∈ s, j ≠ i → ∀ x ∈ V, A i x → A j x → entry A (i :: r i) x ≠ i :: r i := by
-    intro j hj hji x hx hix hjx he
-    have e : entry A (i :: r i) x = entry A (j :: r j) x := Encodable.encode_injective
-      (((hr i hi).2.2 x hx hix).symm.trans ((hr j hj).2.2 x hx hjx))
-    have hsuf : i :: r i <:+ j :: r j := by
-      rw [← he, e]; exact entry_suffix A x _
-    have := hsuf.eq_of_length_le (by simpa using hmax j hj)
-    exact hji (List.cons.inj this).1.symm
-  refine ⟨i, hi, ?_⟩
-  cases hri : r i with
-  | nil =>
-    obtain ⟨k, hk, hki⟩ := hs.exists_ne i
-    refine ⟨k, hk, hki, fun j hj hji => htest i j k fun x hx hix hjx => ?_⟩
-    exact absurd (by rw [hri]; rfl) (key j hj hji x hx hix hjx)
-  | cons k t =>
-    refine ⟨k, (hr i hi).1 k (by simp [hri]), (hr i hi).2.1 k t hri,
-      fun j hj hji => htest i j k fun x hx hix hjx => ?_⟩
-    by_contra hkx
-    exact key j hj hji x hx hix hjx (by rw [hri, entry, ite_eq_right hkx])
-
-/-- Leaving out such an observer keeps the property: give them what `k`'s records determine. -/
-theorem SomeHistory.erase [DecidableEq ι] {s : Finset ι} (h : SomeHistory A s) {i k : ι}
-    (hk : k ∈ s) (hki : k ≠ i) (hear : ∀ j ∈ s, j ≠ i → ∀ x, A i x → A j x → A k x) :
-    SomeHistory A (s.erase i) := by
-  intro R hR hp hne
-  have hk' : k ∈ s.erase i := Finset.mem_erase.2 ⟨hki, hk⟩
-  let R' : ι → Set (List L) := fun j => if j = i then proj (A i) '' R k else R j
-  have hi' : R' i = proj (A i) '' R k := ite_eq_left rfl
-  have hj' : ∀ j, j ≠ i → R' j = R j := fun j hj => ite_eq_right hj
-  -- what a record of `k` and a record of `j` agreeing with it show to `i`
-  have through : ∀ j ∈ s, j ≠ i → ∀ v ∈ R k, ∀ t ∈ R j, proj (A j) v = proj (A k) t →
-      proj (A j) (proj (A i) v) = proj (A i) t := by
-    intro j hj hji v _ t ht hvt
-    rw [proj_proj, hvt]
-    exact proj_proj_of_imp _ _ fun x hx hix => hear j hj hji x hix (hR j t ht x hx)
-  obtain ⟨w, hw⟩ := h R'
-    (fun j u hu => by
-      by_cases hj : j = i
-      · subst hj; rw [hi'] at hu
-        obtain ⟨v, -, rfl⟩ := hu
-        exact fun x hx => ((mem_proj _).1 hx).2
-      · rw [hj' j hj] at hu; exact hR j u hu)
-    (fun a ha b hb u hu => by
-      by_cases hai : a = i <;> by_cases hbi : b = i
-      · subst hai; subst hbi; exact ⟨u, hu, rfl⟩
-      · subst hai; rw [hi'] at hu; rw [hj' b hbi]
-        obtain ⟨v, hv, rfl⟩ := hu
-        obtain ⟨t, ht, hvt⟩ := hp k hk' b (Finset.mem_erase.2 ⟨hbi, hb⟩) v hv
-        exact ⟨t, ht, through b hb hbi v hv t ht hvt⟩
-      · subst hbi; rw [hj' a hai] at hu; rw [hi']
-        obtain ⟨v, hv, huv⟩ := hp a (Finset.mem_erase.2 ⟨hai, ha⟩) k hk' u hu
-        exact ⟨_, ⟨v, hv, rfl⟩, (through a ha hai v hv u hu huv.symm).symm⟩
-      · rw [hj' a hai] at hu; rw [hj' b hbi]
-        exact hp a (Finset.mem_erase.2 ⟨hai, ha⟩) b (Finset.mem_erase.2 ⟨hbi, hb⟩) u hu)
-    (fun j hj => by
-      by_cases hji : j = i
-      · subst hji; rw [hi']; exact (hne k hk').image _
-      · rw [hj' j hji]; exact hne j (Finset.mem_erase.2 ⟨hji, hj⟩))
-  refine ⟨w, fun j hj => ?_⟩
-  obtain ⟨hji, hj⟩ := Finset.mem_erase.1 hj
-  exact hj' j hji ▸ hw j hj
+variable {A : ι → L → Prop}
 
 /-- An observer sharing with the earlier ones only what one of them watches can be put last. -/
 theorem runningIntersection_snoc {n : ℕ} {U : Fin (n + 1) → Set L}
@@ -383,7 +178,6 @@ theorem runningIntersection_snoc {n : ℕ} {U : Fin (n + 1) → Set L}
     refine ⟨m'.castSucc, hm', fun x hx ⟨j, hj, hjx⟩ => hmem x hx ⟨⟨j.val, ?_⟩, hj, hjx⟩⟩
     exact lt_trans hj k.isLt
 
-omit [∀ i, DecidablePred (A i)] in
 /-- If a property of sets of observers always gives one who can be added last, and passes to the set without
 them, then it gives an order with running intersection. -/
 theorem exists_order_of_ears {P : Finset ι → Prop} [DecidableEq ι]
@@ -416,54 +210,29 @@ theorem exists_order_of_ears {P : Finset ι → Prop} [DecidableEq ι]
       simp only [Fin.snoc_castSucc, Fin.snoc_last] at hx hjx ⊢
       exact hear (e j) (hmem j).1 (hmem j).2 x hx hjx
 
-/-- **Needed.**  If pairwise agreement always leaves a compatible history, the observers can be
-ordered with running intersection. -/
-theorem SomeHistory.exists_runningIntersection [Finite ι] {s : Finset ι} (h : SomeHistory A s) :
-    ∃ (n : ℕ) (e : Fin n → ι), Function.Injective e ∧ (∀ i, i ∈ s ↔ ∃ k, e k = i) ∧
-      RunningIntersection fun k => watched A (e k) := by
+/-- Finitely many kinds already decide every inclusion `A i ∩ A j ⊆ A k`. -/
+theorem exists_test_kinds [Finite ι] (A : ι → L → Prop) : ∃ V : Finset L,
+    ∀ i j k, (∀ x ∈ V, A i x → A j x → A k x) → ∀ x, A i x → A j x → A k x := by
   classical
-  exact exists_order_of_ears (P := SomeHistory A) (fun _ h hs => exists_ear hs h)
-    (fun _ h _ _ hk hki hear => h.erase hk hki hear) s h
+  have := Fintype.ofFinite ι
+  have h : ∀ t : ι × ι × ι, ∃ F : Finset L, (∀ x ∈ F, A t.1 x → A t.2.1 x → A t.2.2 x) →
+      ∀ x, A t.1 x → A t.2.1 x → A t.2.2 x := fun t => by
+    by_cases ht : ∀ x, A t.1 x → A t.2.1 x → A t.2.2 x
+    · exact ⟨∅, fun _ => ht⟩
+    · push Not at ht
+      obtain ⟨x, h1, h2, h3⟩ := ht
+      exact ⟨{x}, fun h => absurd (h x (Finset.mem_singleton_self x) h1 h2) h3⟩
+  choose F hF using h
+  exact ⟨Finset.univ.biUnion F, fun i j k h => hF (i, j, k) fun x hx =>
+    h x (Finset.mem_biUnion.2 ⟨_, Finset.mem_univ _, hx⟩)⟩
 
-end Needed
+end Ears
 
-/-! ## The characterization -/
+/-! ## First consequences -/
 
-section Characterization
+section Consequences
 
 variable {A : ι → L → Prop} [∀ i, DecidablePred (A i)]
-
-theorem PossiblePairsSuffice.someHistory [Fintype ι] (h : PossiblePairsSuffice A) :
-    SomeHistory A Finset.univ := by
-  intro R hR hp hne
-  rcases isEmpty_or_nonempty ι with _ | ⟨⟨i⟩⟩
-  · exact ⟨[], fun j => isEmptyElim j⟩
-  · obtain ⟨u, hu⟩ := hne i (Finset.mem_univ i)
-    obtain ⟨w, -, hw⟩ := h R hR (fun a b => hp a (Finset.mem_univ a) b (Finset.mem_univ b)) i u hu
-    exact ⟨w, fun j _ => hw j⟩
-
-theorem SomeHistory.exists_order [Fintype ι] (h : SomeHistory A Finset.univ) :
-    ∃ (n : ℕ) (σ : Fin n ≃ ι), RunningIntersection fun k => watched A (σ k) := by
-  obtain ⟨n, e, he, hes, hrun⟩ := h.exists_runningIntersection
-  exact ⟨n, Equiv.ofBijective e ⟨he, fun i => (hes i).1 (Finset.mem_univ i)⟩, hrun⟩
-
-/-- **When pairwise agreement of possible records is enough.**  It always suffices exactly when the
-observers can be ordered so that each shares with the earlier ones only kinds watched by a single
-earlier one. -/
-theorem possiblePairsSuffice_iff_exists_order [Finite ι] :
-    PossiblePairsSuffice A ↔ ∃ (n : ℕ) (σ : Fin n ≃ ι), RunningIntersection fun k => watched A (σ k) := by
-  have := Fintype.ofFinite ι
-  exact ⟨fun h => h.someHistory.exists_order,
-    fun ⟨_, σ, hσ⟩ => possiblePairsSuffice_of_runningIntersection σ hσ⟩
-
-/-- `possiblePairsSuffice_iff_exists_order` for observers `0, …, n - 1`: some reordering has running
-intersection. -/
-theorem possiblePairsSuffice_iff {n : ℕ} {A : Fin n → L → Prop} [∀ i, DecidablePred (A i)] :
-    PossiblePairsSuffice A ↔ ∃ σ : Fin n ≃ Fin n, RunningIntersection fun k => watched A (σ k) := by
-  refine possiblePairsSuffice_iff_exists_order.trans ⟨?_, fun ⟨σ, hσ⟩ => ⟨n, σ, hσ⟩⟩
-  rintro ⟨m, σ, hσ⟩
-  obtain rfl : m = n := Fin.equiv_iff_eq.1 ⟨σ⟩
-  exact ⟨σ, hσ⟩
 
 /-- If one observer watches every kind that two others share, pairwise agreement suffices. -/
 theorem possiblePairsSuffice_of_hub [Finite ι] (k : ι)
@@ -490,12 +259,11 @@ theorem PossiblePairsSuffice.known (h : PossiblePairsSuffice A) :
       (by rintro i j _ rfl; exact ⟨_, rfl, ha i j⟩) i _ rfl
     exact ⟨w, fun j _ => hw j⟩
 
-end Characterization
+end Consequences
 
 /-! ## The graph of kinds watched together
 
-Running intersection as a condition on the graph `Together A`, and counterexamples with finitely many possible
-records. -/
+Running intersection as a condition on the graph `Together A`. -/
 
 section Simplicial
 variable {G : SimpleGraph L} {N : L → Prop} {x y : L}
@@ -686,10 +454,10 @@ private def Covered (A : ι → L → Prop) (s : Finset ι) : Prop :=
 private theorem Covered.exists_ear [Finite ι] {s : Finset ι} (h : Covered A s) (hs : s.Nontrivial) :
     ∃ i ∈ s, ∃ k ∈ s, k ≠ i ∧ ∀ j ∈ s, j ≠ i → ∀ x, A i x → A j x → A k x := by
   classical
-  obtain ⟨V, -, htest⟩ := exists_test_kinds A
+  obtain ⟨V, htest⟩ := exists_test_kinds A
   suffices H : ∀ V : Finset L, ∃ i ∈ s, ∃ k ∈ s, k ≠ i ∧ ∀ j ∈ s, j ≠ i → ∀ x ∈ V, A i x → A j x → A k x by
-    obtain ⟨i, hi, k, hk, hki, H⟩ := H V.toFinset
-    exact ⟨i, hi, k, hk, hki, fun j hj hji => htest i j k fun x hx => H j hj hji x (List.mem_toFinset.2 hx)⟩
+    obtain ⟨i, hi, k, hk, hki, H⟩ := H V
+    exact ⟨i, hi, k, hk, hki, fun j hj hji => htest i j k (H j hj hji)⟩
   intro V
   induction V using Finset.strongInduction with
   | H V ih =>
@@ -873,40 +641,43 @@ theorem exists_order_iff_cliques [Finite ι] :
       (by unfold Covered; rw [hT]; exact ⟨h.1, fun K hK hcl => by simpa using h.2 K hK hcl⟩)
     exact ⟨n, Equiv.ofBijective e ⟨he, fun i => (hes i).1 (Finset.mem_univ i)⟩, hrun⟩
 
-variable [∀ i, DecidablePred (A i)]
+end Cliques
 
-/-- **When pairwise agreement of possible records is enough, by kinds.**  It always suffices exactly when the graph
-of kinds watched together has no induced cycle of length at least 4 and any two or more kinds that are pairwise
-watched together are all watched by one observer.  For known records `pairwise_suffices_iff` asks this last of
-three kinds only. -/
-theorem possiblePairsSuffice_iff_cliques [Finite ι] :
-    PossiblePairsSuffice A ↔ (∀ n ≥ 4, IsEmpty (SimpleGraph.cycleGraph n ↪g Together A)) ∧
-      ∀ K : Set L, K.Nontrivial → (Together A).IsClique K → ∃ i, ∀ x ∈ K, A i x :=
-  possiblePairsSuffice_iff_exists_order.trans exists_order_iff_cliques
+/-! ## The condition is needed -/
 
-/-- **What possible records ask beyond known ones.**  Possible records that agree in pairs always combine exactly
-when known records that agree in pairs always have a common history and any four or more kinds that are pairwise
-watched together are all watched by one observer. -/
-theorem possiblePairsSuffice_iff_known [Finite ι] :
-    PossiblePairsSuffice A ↔
-      (∀ u, RecordsWithin A u → PairwiseAgree A u → HasCommonHistory A u Set.univ) ∧
-      ∀ K : Finset L, 4 ≤ K.card → (Together A).IsClique (K : Set L) → ∃ i, ∀ x ∈ K, A i x := by
-  classical
-  refine ⟨fun h => ⟨h.known, fun K hK hcl => (possiblePairsSuffice_iff_cliques.1 h).2 K
-    (Finset.one_lt_card_iff_nontrivial.1 (by omega)) hcl⟩, fun ⟨h, h4⟩ => ?_⟩
-  obtain ⟨hcyc, h3⟩ := pairwise_suffices_iff.1 h
-  refine possiblePairsSuffice_iff_cliques.2 ⟨hcyc, fun K hK hcl => ?_⟩
-  by_contra hno
-  obtain ⟨W, hWK, hc, hW, -⟩ := exists_minimal_unwatched hK hcl hno
-  obtain ⟨i, hi⟩ : ∃ i, ∀ x ∈ W, A i x := by
-    rcases hc.eq_or_lt with hc | hc
-    · obtain ⟨x, y, z, hxy, hxz, hyz, rfl⟩ := Finset.card_eq_three.1 hc.symm
-      obtain ⟨i, hx, hy, hz⟩ := h3 x y z (hcl (hWK (by simp)) (hWK (by simp)) hxy)
-        (hcl (hWK (by simp)) (hWK (by simp)) hyz) (hcl (hWK (by simp)) (hWK (by simp)) hxz.symm)
-      exact ⟨i, by simp [hx, hy, hz]⟩
-    · exact h4 W hc (hcl.subset hWK)
-  obtain ⟨x, hx, hix⟩ := hW i
-  exact hix (hi x hx)
+section Needed
+
+variable {A : ι → L → Prop} [∀ i, DecidablePred (A i)]
+
+/-- The word showing each kind `x` of `V` repeated `f x` times. -/
+def tally (V : List L) (f : L → ℕ) : List L := V.flatMap fun x => List.replicate (f x) x
+
+theorem proj_tally_congr {P : L → Prop} [DecidablePred P] {V : List L} {f g : L → ℕ}
+    (h : ∀ x, P x → f x = g x) : proj P (tally V f) = proj P (tally V g) := by
+  induction V with
+  | nil => rfl
+  | cons a V ih =>
+    simp only [tally, List.flatMap_cons, proj_append] at ih ⊢
+    rw [ih]
+    by_cases ha : P a
+    · rw [h a ha]
+    · simp [proj, ha]
+
+theorem count_tally [DecidableEq L] {V : List L} (hV : V.Nodup) (f : L → ℕ) {x : L} (hx : x ∈ V) :
+    (tally V f).count x = f x := by
+  induction V with
+  | nil => simp at hx
+  | cons a V ih =>
+    obtain ⟨ha, hV⟩ := List.nodup_cons.1 hV
+    simp only [tally, List.flatMap_cons, List.count_append, List.count_replicate] at ih ⊢
+    rcases List.mem_cons.1 hx with rfl | hx
+    · have : (V.flatMap fun x => List.replicate (f x) x).count x = 0 := by
+        refine List.count_eq_zero.2 fun h => ?_
+        obtain ⟨y, hy, hxy⟩ := List.mem_flatMap.1 h
+        exact ha (List.eq_of_mem_replicate hxy ▸ hy)
+      simp [this]
+    · have : a ≠ x := fun h => ha (h ▸ hx)
+      simp [ih hV hx, this]
 
 /-- Three or more kinds `W`, watched whole by nobody while each `W` without one kind is watched by one observer.
 Let the possible records of an observer show each kind fewer than `|W| - 1` times, those of an observer watching all
@@ -990,24 +761,100 @@ theorem exists_finite_no_history_of_missing_one {W : Finset L} (hc : 3 ≤ W.car
       simp
     exact zero_ne_one (h0.symm.trans ((Finset.sum_congr rfl total).trans h1))
 
+theorem PossibleCombine.exists_history {R : ι → Set (List L)} (h : PossibleCombine A R)
+    (hne : ∀ i, (R i).Nonempty) : ∃ w, ∀ j, proj (A j) w ∈ R j := by
+  rcases isEmpty_or_nonempty ι with _ | ⟨⟨i⟩⟩
+  · exact ⟨[], fun j => isEmptyElim j⟩
+  · obtain ⟨u, hu⟩ := hne i
+    obtain ⟨w, -, hw⟩ := h i u hu
+    exact ⟨w, hw⟩
+
+/-- **Needed.**  If no order has running intersection, some finite, nonempty, pairwise agreeing sets of possible
+records admit no compatible history at all. -/
+theorem exists_no_history_of_no_order [Finite ι]
+    (h : ¬ ∃ (n : ℕ) (σ : Fin n ≃ ι), RunningIntersection fun k => watched A (σ k)) :
+    ∃ R, (∀ i, (R i).Finite) ∧ PossibleWithin A R ∧ PossiblePairwise A R ∧ (∀ i, (R i).Nonempty) ∧
+      ¬ ∃ w, ∀ j, proj (A j) w ∈ R j := by
+  by_cases hk : ∀ u, RecordsWithin A u → PairwiseAgree A u → HasCommonHistory A u Set.univ
+  · rw [exists_order_iff_cliques, not_and] at h
+    have hK := h (pairwise_suffices_iff.1 hk).1
+    push Not at hK
+    obtain ⟨K, hK, hcl, hno⟩ := hK
+    obtain ⟨W, -, hc, hW, hmiss⟩ := exists_minimal_unwatched hK hcl
+      fun ⟨i, hi⟩ => let ⟨x, hx, hix⟩ := hno i; hix (hi x hx)
+    exact exists_finite_no_history_of_missing_one hc hW hmiss
+  · push Not at hk
+    obtain ⟨u, hu, ha, hno⟩ := hk
+    exact ⟨fun i => {u i}, fun i => Set.finite_singleton _, by rintro i _ rfl; exact hu i,
+      by rintro i j _ rfl; exact ⟨_, rfl, ha i j⟩, fun i => Set.singleton_nonempty _,
+      fun ⟨w, hw⟩ => hno ⟨w, fun i _ => hw i⟩⟩
+
+end Needed
+
+/-! ## The characterization -/
+
+section Characterization
+
+variable {A : ι → L → Prop} [∀ i, DecidablePred (A i)]
+
+/-- **When pairwise agreement of possible records is enough.**  It always suffices exactly when the
+observers can be ordered so that each shares with the earlier ones only kinds watched by a single
+earlier one. -/
+theorem possiblePairsSuffice_iff_exists_order [Finite ι] :
+    PossiblePairsSuffice A ↔ ∃ (n : ℕ) (σ : Fin n ≃ ι), RunningIntersection fun k => watched A (σ k) := by
+  refine ⟨fun h => ?_, fun ⟨_, σ, hσ⟩ => possiblePairsSuffice_of_runningIntersection σ hσ⟩
+  by_contra hno
+  obtain ⟨R, -, hR, hp, hne, hw⟩ := exists_no_history_of_no_order hno
+  exact hw ((h R hR hp).exists_history hne)
+
+/-- `possiblePairsSuffice_iff_exists_order` for observers `0, …, n - 1`: some reordering has running
+intersection. -/
+theorem possiblePairsSuffice_iff {n : ℕ} {A : Fin n → L → Prop} [∀ i, DecidablePred (A i)] :
+    PossiblePairsSuffice A ↔ ∃ σ : Fin n ≃ Fin n, RunningIntersection fun k => watched A (σ k) := by
+  refine possiblePairsSuffice_iff_exists_order.trans ⟨?_, fun ⟨σ, hσ⟩ => ⟨n, σ, hσ⟩⟩
+  rintro ⟨m, σ, hσ⟩
+  obtain rfl : m = n := Fin.equiv_iff_eq.1 ⟨σ⟩
+  exact ⟨σ, hσ⟩
+
+/-- **When pairwise agreement of possible records is enough, by kinds.**  It always suffices exactly when the graph
+of kinds watched together has no induced cycle of length at least 4 and any two or more kinds that are pairwise
+watched together are all watched by one observer.  For known records `pairwise_suffices_iff` asks this last of
+three kinds only. -/
+theorem possiblePairsSuffice_iff_cliques [Finite ι] :
+    PossiblePairsSuffice A ↔ (∀ n ≥ 4, IsEmpty (SimpleGraph.cycleGraph n ↪g Together A)) ∧
+      ∀ K : Set L, K.Nontrivial → (Together A).IsClique K → ∃ i, ∀ x ∈ K, A i x :=
+  possiblePairsSuffice_iff_exists_order.trans exists_order_iff_cliques
+
+/-- **What possible records ask beyond known ones.**  Possible records that agree in pairs always combine exactly
+when known records that agree in pairs always have a common history and any four or more kinds that are pairwise
+watched together are all watched by one observer. -/
+theorem possiblePairsSuffice_iff_known [Finite ι] :
+    PossiblePairsSuffice A ↔
+      (∀ u, RecordsWithin A u → PairwiseAgree A u → HasCommonHistory A u Set.univ) ∧
+      ∀ K : Finset L, 4 ≤ K.card → (Together A).IsClique (K : Set L) → ∃ i, ∀ x ∈ K, A i x := by
+  classical
+  refine ⟨fun h => ⟨h.known, fun K hK hcl => (possiblePairsSuffice_iff_cliques.1 h).2 K
+    (Finset.one_lt_card_iff_nontrivial.1 (by omega)) hcl⟩, fun ⟨h, h4⟩ => ?_⟩
+  obtain ⟨hcyc, h3⟩ := pairwise_suffices_iff.1 h
+  refine possiblePairsSuffice_iff_cliques.2 ⟨hcyc, fun K hK hcl => ?_⟩
+  by_contra hno
+  obtain ⟨W, hWK, hc, hW, -⟩ := exists_minimal_unwatched hK hcl hno
+  obtain ⟨i, hi⟩ : ∃ i, ∀ x ∈ W, A i x := by
+    rcases hc.eq_or_lt with hc | hc
+    · obtain ⟨x, y, z, hxy, hxz, hyz, rfl⟩ := Finset.card_eq_three.1 hc.symm
+      obtain ⟨i, hx, hy, hz⟩ := h3 x y z (hcl (hWK (by simp)) (hWK (by simp)) hxy)
+        (hcl (hWK (by simp)) (hWK (by simp)) hyz) (hcl (hWK (by simp)) (hWK (by simp)) hxz.symm)
+      exact ⟨i, by simp [hx, hy, hz]⟩
+    · exact h4 W hc (hcl.subset hWK)
+  obtain ⟨x, hx, hix⟩ := hW i
+  exact hix (hi x hx)
+
 /-- **Failure is total, and finite sets show it.**  When pairwise agreement does not always suffice, some finite,
 nonempty, pairwise agreeing sets of possible records admit no compatible history at all. -/
 theorem exists_no_history [Finite ι] (h : ¬ PossiblePairsSuffice A) :
     ∃ R, (∀ i, (R i).Finite) ∧ PossibleWithin A R ∧ PossiblePairwise A R ∧ (∀ i, (R i).Nonempty) ∧
-      ¬ ∃ w, ∀ j, proj (A j) w ∈ R j := by
-  rw [possiblePairsSuffice_iff_known, not_and_or] at h
-  rcases h with h | h
-  · push Not at h
-    obtain ⟨u, hu, ha, hno⟩ := h
-    exact ⟨fun i => {u i}, fun i => Set.finite_singleton _, by rintro i _ rfl; exact hu i,
-      by rintro i j _ rfl; exact ⟨_, rfl, ha i j⟩, fun i => Set.singleton_nonempty _,
-      fun ⟨w, hw⟩ => hno ⟨w, fun i _ => hw i⟩⟩
-  · push Not at h
-    obtain ⟨K, hK, hcl, hno⟩ := h
-    obtain ⟨W, -, hc, hW, hmiss⟩ := exists_minimal_unwatched
-      (Finset.one_lt_card_iff_nontrivial.1 (show 1 < K.card by omega)) hcl
-      fun ⟨i, hi⟩ => let ⟨x, hx, hix⟩ := hno i; hix (hi x hx)
-    exact exists_finite_no_history_of_missing_one hc hW hmiss
+      ¬ ∃ w, ∀ j, proj (A j) w ∈ R j :=
+  exists_no_history_of_no_order (mt possiblePairsSuffice_iff_exists_order.2 h)
 
 /-- **Finite sets of possible records ask as much.**  If pairwise agreement always suffices when every observer
 has finitely many possible records, it always suffices. -/
@@ -1017,13 +864,9 @@ theorem possiblePairsSuffice_iff_finite [Finite ι] :
   refine ⟨fun h R _ => h R, fun h => ?_⟩
   by_contra hno
   obtain ⟨R, hfin, hR, hp, hne, hw⟩ := exists_no_history hno
-  rcases isEmpty_or_nonempty ι with _ | ⟨⟨i⟩⟩
-  · exact hw ⟨[], fun j => isEmptyElim j⟩
-  · obtain ⟨u, hu⟩ := hne i
-    obtain ⟨w, -, h⟩ := h R hfin hR hp i u hu
-    exact hw ⟨w, h⟩
+  exact hw ((h R hfin hR hp).exists_history hne)
 
-end Cliques
+end Characterization
 
 /-! ## Small arrangements -/
 
@@ -1051,17 +894,9 @@ there is no `Circuit` of length at least 3 and known records that agree in pairs
 theorem not_possiblePairsSuffice_missing_one {n : ℕ} (hn : 3 ≤ n) :
     ¬ PossiblePairsSuffice (fun i x : Fin n => x ≠ i) := by
   intro h
-  have : Nontrivial (Fin n) := Fin.nontrivial_iff_two_le.2 (by omega)
-  obtain ⟨i, -, k, -, hki, hear⟩ := exists_ear Finset.univ_nontrivial h.someHistory
-  obtain ⟨j, hj⟩ : ∃ j : Fin n, j ∉ ({i, k} : Finset (Fin n)) := by
-    by_contra hall
-    push Not at hall
-    have h1 := Finset.card_le_card (fun x _ => hall x : Finset.univ ⊆ ({i, k} : Finset (Fin n)))
-    have h2 := Finset.card_le_two (a := i) (b := k)
-    simp at h1
-    omega
-  simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hj
-  exact hear j (Finset.mem_univ j) hj.1 k hki (Ne.symm hj.2) rfl
+  obtain ⟨R, -, hR, hp, hne, hw⟩ := exists_finite_no_history_of_missing_one (A := fun i x : Fin n => x ≠ i)
+    (W := Finset.univ) (by simpa using hn) (fun i => ⟨i, by simp⟩) fun x _ => ⟨x, fun _ _ h => h⟩
+  exact hw ((h R hR hp).exists_history hne)
 
 /-- **Adding an observer can repair the failure.**  The triangle fails
 (`not_possiblePairsSuffice_missing_one`); with a fourth observer watching everything it suffices.  So the
