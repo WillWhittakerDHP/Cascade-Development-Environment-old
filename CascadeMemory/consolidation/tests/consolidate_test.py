@@ -355,6 +355,15 @@ class PartsTest(unittest.TestCase):
             self.assertTrue((root / "Pinned" / "New.lean").is_file())
             self.assertEqual(elsewhere, ["Pinned/New.lean", "T/C.lean", "T/Hand.lean"])               # and they are named
 
+    def test_the_saved_baseline_figures_are_the_ones_the_account_was_made_with(self):
+        """A workspace on the server has no git, so without them every apply there ends incomplete."""
+        saved = tree.read_json(TOOLS / "baseline.stats.json")
+        account = tree.read_json(TOOLS / "account.json")
+        later = json.loads((TOOLS / "baseline.declarations.json").read_text(encoding="utf-8")).get("added_later", [])
+        self.assertTrue(saved["base"].startswith(account["base"]) or account["base"] == saved["base"])
+        self.assertEqual(saved["files"] + sum(len(e["files"]) for e in later), account["files"]["before"])
+        self.assertEqual(saved["lines"] + sum(e.get("lines", 0) for e in later), account["lines"]["before"])
+
     def test_an_imported_file_outside_the_population_is_not_reported_as_changed_when_it_is_not(self):
         """The round's start records what the graph reads, `Inherited/` and `Pinned/` files included, which
         `tree.files` leaves out."""
