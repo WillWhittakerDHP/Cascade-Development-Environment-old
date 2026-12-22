@@ -89,7 +89,7 @@ When research-server tools are deferred, load the ones you need in one tool-sear
 
 To move a conclusion toward acceptance:
 
-1. Write the claim at its stated scope, and seal it with `bank_seal`.
+1. Write the claim at its stated scope, and seal it with `bank_seal`. Give `claim_record`, the Lean declaration or card it is about: the bank keeps it private and leaves out families already used for the same mathematics.
 2. Dispatch `cascade-banker` in EXAMINE mode with the seal ID, and dispatch `cascade-critic` with the claim and its declarations, independently of each other.
 3. Dispatch `cascade-archivist` in RECORD mode to file the result, whatever it is.
 4. A favorable tally and a `STANDS` make a conclusion *eligible* for acceptance at that scope. Settling is a deliberate act, not an automatic one, and it is yours: when the evidence supports it, settle with `research_settle(conclusion=true)`, giving the `scope` and the draw IDs as `evidence`. The server refuses a conclusion unless the ledger shows a completed draw or concluded sealed examination under this commission, and the record has a `research_review` from another commission at its current revision. A critic you dispatch reviews under your own commission, so its review doesn't count for this; a review commission supplies it. If one hasn't yet, say in the card what is eligible and what review it awaits. Recording that a question is answered, refuted or superseded is an ordinary settlement: leave out `conclusion`, but give the scope and any evidence, which the record keeps.

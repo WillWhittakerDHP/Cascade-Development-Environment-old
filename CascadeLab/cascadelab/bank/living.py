@@ -17,7 +17,7 @@ import re
 import time
 from pathlib import Path
 
-from . import workflow as W
+from . import claims as C, workflow as W
 
 BRIEF = """\
 Add a case to the Cascade case bank.
@@ -53,6 +53,9 @@ Save it by giving the same command a JSON case (file or stdin):
    "source_channel": "documentation" | "literature" | "investigation" | "forum" | "model-variant" (constructed),
    "source_ref": "<exactly what was read: the document, sections or pages, and what was not read or not
                   retrieved; for a constructed case, 'none (constructed)' and any background consulted>",
+   "shares_with": "<short label>",      the same label on every case that rests on one source or one physical
+                                        subject (e.g. "ul-test-house-2012"): a draw that takes several such
+                                        families says to weigh them as one                  (optional)
    "notes": "...", or any other field you need — fields are optional and need not exist on other cases}
 
 Domain vocabulary. House trades: structure, plumbing, finished-surfaces, appliances, HVAC, drainage,
@@ -95,6 +98,32 @@ SETTINGS = ("residential", "other")
 RESERVED = {"id", "original_sha256", "usage_notes", "opened_outside_batches", "use", "casebooks", "developed_for",
             "claim_record", "split_of"}
 ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,79}$")
+
+
+SHARES_RE = re.compile(r"^[a-z0-9][a-z0-9-]{1,79}$")
+
+
+def shared_sources(cases, families):
+    """1.20.0 (#309; Owner, 9 Dec 2026): families that carry the same `shares_with` label rest on one source or one
+    physical subject. They stay separate families and a draw may take several; it then says so. Returns the groups
+    and how many independent sources the families amount to."""
+    old = {c["corrects"] for c in cases.values() if c.get("corrects")}
+    by = {}
+    for c in cases.values():
+        if c.get("shares_with") and c["id"] not in old and c.get("family") in families:
+            by.setdefault(c["shares_with"], set()).add(c["family"])
+    root = {f: f for f in families}
+
+    def find(f):
+        while root[f] != f:
+            f = root[f]
+        return f
+    for fams in by.values():
+        first, *rest = sorted(fams)
+        for f in rest:
+            root[find(f)] = find(first)
+    return ([{"shares_with": k, "families": sorted(v)} for k, v in sorted(by.items()) if len(v) > 1],
+            len({find(f) for f in families}))
 
 
 def _sha(b):
@@ -211,7 +240,7 @@ def add(wd, case, participant_id, commission="case-authoring", developed_for=Non
         if "family" in case or "corrects" in case:
             raise SystemExit('"split_of" starts a new family: omit "family" and "corrects"')
     placement = CB.check_placement(wd, casebooks) if casebooks is not None else {}
-    for k, v, n in (("developed_for", developed_for, 1000), ("claim_record", claim_record, 120)):
+    for k, v, n in (("developed_for", developed_for, 1000), ("claim_record", claim_record, C.MAX)):
         if v is not None and (not isinstance(v, str) or not v.strip() or len(v) > n):
             raise SystemExit(f"{k}: text of 1-{n} characters")
     if request_id is not None:
@@ -233,6 +262,8 @@ def add(wd, case, participant_id, commission="case-authoring", developed_for=Non
         raise SystemExit('"domains" must be a list of strings')
     if "setting" in case and case["setting"] not in SETTINGS:
         raise SystemExit(f'"setting" must be one of {list(SETTINGS)} (or omitted: derived from "domains")')
+    if "shares_with" in case and not (isinstance(case["shares_with"], str) and SHARES_RE.match(case["shares_with"])):
+        raise SystemExit('"shares_with": a short label of lowercase letters, digits and "-" (2-80 characters)')
     with W._session(wd) as (wd, L):
         cases = _cases(wd)
         c = dict(case)
@@ -630,12 +661,14 @@ def draw(wd, request_id, families, participant_id, commission, purpose, *, role=
                          + (f"tied to {s['seal_links'][request_id]}" if s["seal_links"].get(request_id) else "unsealed")
                          + "; a retry must repeat it")
     if request_id not in s["preregistrations"]:
-        cand = None
+        cand = bound = None
         if seal_id is not None:
             if seal_id not in s["seals"]:
                 raise SystemExit(f"seal_id: no seal {seal_id!r} in this ledger (seal the claim first with bank_seal)")
             cand = s["seals"][seal_id][1]["claim_digest"]
             claim = f"(sealed claim {seal_id}: held by the bank until answers are registered)"
+        if seal_id is not None:          # 1.20.0: slots are built on the same exclusions `select` will apply
+            bound, _ = W.seal_identity(wd, s, seal_id)
         pop = None
         if casebook is not None:
             from . import casebooks as CB
@@ -653,7 +686,7 @@ def draw(wd, request_id, families, participant_id, commission, purpose, *, role=
         try:     # spread the draw across distinct label values when the eligible population allows it
             rule = W.rule_template(wd, families=families, label=label, seed=request_id,
                                    participant_id=participant_id, commission=commission,
-                                   population=set(pop["families"]) if pop else None, claim_record=claim_record,
+                                   population=set(pop["families"]) if pop else None, claim_record=bound or claim_record,
                                    pool_below=pool, line=commission_line)
             rule.pop("lab_rule_template", None)
             pooled = (rule.get("pooling") or {}).get("pooled_values")
@@ -703,13 +736,20 @@ def draw(wd, request_id, families, participant_id, commission, purpose, *, role=
     rulef = json.loads((wd / "working" / f"rule_{request_id}.json").read_text())
     s2 = W.state(L)
     fams = [x["family"] for x in sel.get("selected", [])]
+    groups, sources = shared_sources(_cases(wd), set(fams))
+    named = claim_record or (seal_id and seal_id in s2["seals"] and s2["seals"][seal_id][1].get("identity_digest"))
     origins = [dict(o, family=f) for f in fams for o in s2["authored"].get(f, [])]
     return {"request_id": request_id, "batch": request_id, "packet": packet,
             "provenance": {"label": sel.get("label"), "kind": sel.get("kind"),
                            "strategy": rulef.get("lab_strategy"),
                            **({"pooling": rulef["pooling"]} if rulef.get("pooling") else {}),
                            "selected_case_ids": [r["id"] for r in packet["records"]],
-                           "families": fams,
+                           "families": fams, "independent_sources": sources,
+                           **({"shared_sources": groups, "shared_sources_note": "families in one group rest on one "
+                               f"source or subject: weigh each group as one ({len(fams)} families, {sources} "
+                               "independent sources)"} if groups else {}),
+                           **({} if named else {"claim_identity": "none named: families already used for the same "
+                               "claim could not be left out, so claim-specific independence is not certified"}),
                            **({"casebook": rulef["population"].get("casebook"),
                                "casebook_definition_sha256": rulef["population"].get("definition_sha256"),
                                "population_families": len(rulef["population"]["families"]),

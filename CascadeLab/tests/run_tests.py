@@ -1296,6 +1296,182 @@ class DrawsMarkNotSpend(unittest.TestCase):
         self.assertTrue(fams <= bank.draw_excluded_for(bank.fill_draw_claims(self.wd, s), "C-9"))
 
 
+class ClaimsFollowTheLean(unittest.TestCase):
+    """CascadeLab 1.20.0 (CE-39.6, .9): a claim is a Lean declaration at a digest, compared through a resolver; a
+    seal binds it privately; applications are recorded against it and read under the shelf's rules. Synthetic bank."""
+    D = "a" * 32
+    OLD, NEW, OTHER = f"Old.name@{D}", f"New.name@{D}", f"New.other@{'b' * 32}"
+
+    class Moves:
+        """Old.name is now New.name; Lost.* cannot be followed."""
+        at = {"Old.name": "New.name", "New.name": "New.name", "Merged.away": "New.name", "New.other": "New.other"}
+        digests = {"statement": "a" * 32, "closure": "c", "gloss": "g"}
+
+        def resolve(self, name, digests=None):
+            n = self.at.get(name)
+            return {"status": "identity", "now": {"name": n, "statement": "same", "digests": dict(self.digests)}} if n \
+                else {"status": "unresolved", "why": "not in the table"}
+
+        def same(self, a, b):
+            x, y = self.at.get(a["name"]), self.at.get(b["name"])
+            return x == y if x and y else None
+
+    def setUp(self):
+        from cascadelab.bank import applications, claims, living, sealed
+        self.A, self.C, self.L, self.S = applications, claims, living, sealed
+        self.td = tempfile.TemporaryDirectory(); self.wd = Path(self.td.name) / "wd"
+        bank.init_synthetic(self.wd, n_cases=60)
+        self.C.use(self.Moves())
+
+    def tearDown(self):
+        self.C.use(None); self.td.cleanup()
+
+    def s(self):
+        return bank.fill_draw_claims(self.wd, bank.state(bank._ledger(self.wd)))
+
+    def drawn(self, rid, commission="C-1", participant="lead", close=True, **k):
+        d = self.L.draw(self.wd, rid, 2, participant, commission, "test", **k)
+        if close:
+            self.assertEqual(bank.close_batch(self.wd, rid, "completed", participant)["exit"], 0)
+        return set(d["provenance"]["families"]), d
+
+    def event(self, kind, **match):
+        return next(e for e in bank._ledger(self.wd)["events"]
+                    if e["event"] == kind and all(e.get(k) == v for k, v in match.items()))
+
+    def test_an_unsettled_match_never_releases_a_family(self):
+        same = self.C.may_be_same
+        self.assertTrue(same(self.OLD, self.NEW))
+        self.assertFalse(same(self.OLD, self.OTHER))
+        self.assertTrue(same(self.OLD, f"Lost.x@{self.D}"))                # cannot be followed
+        self.assertTrue(same(self.OLD, "abcd2345"))                        # a card beside a declaration
+        self.assertFalse(same("abcd2345", "wxyz6789"))
+        self.C.cards(["2026-12-08-a-claim", "abcd2345"])
+        self.assertTrue(same("abcd2345", "2026-12-08-a-claim"))            # one card, before and after its key
+        self.assertFalse(same(None, self.OLD))
+        self.C.use(None)
+        self.assertTrue(same(self.OLD, self.OTHER))                        # no table: fail closed
+
+    def test_a_rename_restores_no_independence_in_another_commission(self):
+        fams, _ = self.drawn("claim-0001", claim_record=self.OLD)
+        self.assertTrue(fams <= bank.draw_excluded_for(self.s(), "C-2", claim_record=self.NEW))
+        self.assertFalse(fams & bank.draw_excluded_for(self.s(), "C-2", claim_record=self.OTHER))
+        witness = self.L.add(self.wd, {"original": "A situation the witness was built from. Q?"}, "author",
+                             commission="C-1", claim_record=self.OLD)["family"]
+        self.assertIn(witness, bank.authored_for(self.s(), f"Merged.away@{self.D}", "critic", "C-9"))
+        self.assertNotIn(witness, bank.authored_for(self.s(), self.OTHER, "critic", "C-9"))
+        self.drawn("claim-0002", "C-2", claim_record=self.NEW)
+        e = self.event("select", batch="claim-0002")
+        self.assertTrue(fams <= set(e["draw_excluded_families"]))
+        self.assertEqual(e["authored_excluded_families"], [witness])
+
+    def test_a_draw_that_names_no_claim_says_independence_is_not_certified(self):
+        fams, d = self.drawn("claim-0003")
+        self.assertIn("not certified", d["provenance"]["claim_identity"])
+        _, d = self.drawn("claim-0004", "C-2", claim_record=self.NEW)
+        self.assertNotIn("claim_identity", d["provenance"])
+        self.assertEqual(set(self.event("select", batch="claim-0004")["drawable_without_claim_identity"]), fams)
+
+    def test_a_seal_binds_its_identity_and_shows_it_to_no_one(self):
+        fams, _ = self.drawn("claim-0005", claim_record=self.OLD)
+        r = self.S.seal(self.wd, "C-2", "every such case has one", "lead", claim_record=self.NEW)
+        self.assertNotIn("New.name", json.dumps([r, bank._ledger(self.wd)["events"]]))
+        with self.assertRaisesRegex(SystemExit, "claim_record: omit"):
+            self.L.draw(self.wd, "claim-bad1", 2, "banker-1", "C-2", "blind", seal_id=r["seal_id"], claim_record=self.OTHER)
+        mine, d = self.drawn("claim-0006", "C-2", "banker-1", close=False, seal_id=r["seal_id"])
+        self.assertFalse(mine & fams)                                      # left out through the private identity
+        self.assertTrue(fams <= set(self.event("select", batch="claim-0006")["draw_excluded_families"]))
+        self.assertNotIn("New.name", json.dumps([d, bank._ledger(self.wd)["events"]]))
+        s = bank.state(bank._ledger(self.wd))
+        e = self.event("select", batch="claim-0006")
+        rule = {"evaluation": {"usage_review": {"basis": "b", "excluded_families": sorted(fams)}}}
+        shown, r2, _ = bank.sealed_view(s, "claim-0006", [e], rule)        # its own exclusions are withheld
+        self.assertFalse(set(shown[0]) & set(bank.CLAIM_DERIVED))
+        self.assertEqual(r2["evaluation"]["usage_review"]["excluded_families"], "withheld")
+        rule["evaluation"]["usage_review"]["excluded_families"] = sorted(fams | mine)
+        _, r2, note = bank.sealed_view(s, "claim-0005", [], rule)          # another draw's omit only its families
+        self.assertEqual(set(r2["evaluation"]["usage_review"]["excluded_families"]), fams)
+        self.assertIn("whether 2 families", note)
+        self.assertTrue(mine <= bank.draw_excluded_for(self.s(), "C-7", claim_record=self.OLD))
+        with self.assertRaisesRegex(SystemExit, "no answers are registered"):
+            self.S.unseal(self.wd, r["seal_id"], "claim-0006", "banker-1")
+        self.S.register_answers(self.wd, "claim-0006", "answers", "banker-1")
+        u = self.S.unseal(self.wd, r["seal_id"], "claim-0006", "banker-1")
+        self.assertEqual((u["claim_record"], u["claim_now"]["now"]["name"]), (self.NEW, "New.name"))
+        s = bank.state(bank._ledger(self.wd))
+        self.assertEqual(bank.sealed_view(s, "claim-0006", [e], rule), ([e], rule, None))
+        self.assertIsNone(bank.sealed_view(s, "claim-0005", [], rule)[2])
+
+    def test_a_sealed_identity_that_cannot_be_read_fails_closed(self):
+        r = self.S.seal(self.wd, "C-2", "claim", "lead", claim_record=self.NEW)
+        mine, _ = self.drawn("claim-0007", "C-2", "banker-1", seal_id=r["seal_id"])
+        self.assertFalse(mine & bank.draw_excluded_for(self.s(), "C-7", claim_record=self.OTHER))
+        f = self.wd / "sealed" / f"{r['seal_id']}.json"
+        f.chmod(0o600); f.unlink()
+        self.assertTrue(mine <= bank.draw_excluded_for(self.s(), "C-7", claim_record=self.OTHER))
+        with self.assertRaisesRegex(SystemExit, "cannot be read here"):
+            self.L.draw(self.wd, "claim-0008", 2, "banker-1", "C-2", "blind", seal_id=r["seal_id"])
+
+    def case(self, family):
+        return next(c["id"] for c in json.loads(bank._coll(self.wd).read_text())["cases"] if c["family"] == family)
+
+    def test_applications_are_recorded_read_and_accounted(self):
+        f = self.L.add(self.wd, {"original": "A gauge read once. Q?"}, "author")["family"]
+        cid = self.case(f)
+        decls = [{"declaration": self.OLD, "premises": [{"premise": "one source", "evidence": "the log says so"},
+                                                        {"premise": "nothing else changed"}]}]
+        with self.assertRaisesRegex(SystemExit, "open it first"):
+            self.A.record(self.wd, cid, decls, "lead", "C-1")
+        self.L.open_case(self.wd, cid, "lead", "apply", "C-1")
+        r = self.A.record(self.wd, cid, decls, "lead", "C-1", relation="built-from", request_id="app-1",
+                          digests={self.OLD: dict(self.Moves.digests)})
+        self.assertEqual((r["supplied"], r["outstanding"]), (1, 1))
+        self.assertTrue(self.A.record(self.wd, cid, decls, "lead", "C-1", request_id="app-1")["replayed"])
+        # used to build the result: no independent evidence for it, elsewhere and under its later name
+        self.assertIn(f, bank.authored_for(self.s(), self.NEW, "critic", "C-9"))
+        self.assertNotIn(f, bank.authored_for(self.s(), self.OTHER, "critic", "C-9"))
+        n = len(bank._ledger(self.wd)["events"])
+        self.assertEqual(self.A.read(self.wd, "C-5", "reader", declaration=self.NEW, count_only=True)["applications"], 1)
+        self.assertEqual(len(bank._ledger(self.wd)["events"]), n)          # a count shows and records nothing
+        got = self.A.read(self.wd, "C-5", "reader", "to compare", declaration=self.NEW)
+        d = got["applications"][0]["declarations"][0]
+        self.assertEqual((d["declaration"], d["now"]["now"]["name"], d["standing"]), (self.OLD, "New.name", "current"))
+        self.assertIn(f, bank.excluded_for(self.s(), "reader", "C-5"))     # shown, so recorded as exposure
+        self.assertNotIn(f, bank.excluded_for(self.s(), "reader", "C-6"))
+        moved = self.Moves(); moved.digests = dict(self.Moves.digests, gloss="reworded")
+        self.C.use(moved)
+        got = self.A.read(self.wd, "C-5", "reader", "again", case_id=cid)
+        self.assertIn("changed since: its gloss", got["applications"][0]["declarations"][0]["standing"])
+
+    def test_applications_are_withheld_from_a_blind_reader_and_while_a_draw_is_open(self):
+        r = self.S.seal(self.wd, "C-2", "claim", "lead", claim_record=self.OTHER)
+        mine, _ = self.drawn("claim-0009", "C-2", "banker-1", close=False, seal_id=r["seal_id"])
+        cid = self.case(sorted(mine)[0])
+        decls = [{"declaration": self.OLD, "premises": []}]
+        with self.assertRaisesRegex(SystemExit, "draw still open"):
+            self.A.record(self.wd, cid, decls, "banker-1", "C-2")
+        self.assertEqual(bank.close_batch(self.wd, "claim-0009", "completed", "banker-1")["exit"], 0)
+        self.L.open_case(self.wd, cid, "other", "apply", "C-3")
+        self.A.record(self.wd, cid, decls, "other", "C-3")
+        blind = self.A.read(self.wd, "C-2", "banker-1", "look", declaration=self.NEW)
+        self.assertEqual((blind["applications"], blind["more"]), ([], 0))
+        self.assertIn("withheld", blind["withheld"])
+        self.assertEqual(len(self.A.read(self.wd, "C-4", "reader", "look", declaration=self.NEW)["applications"]), 1)
+
+    def test_families_that_share_a_source_are_counted_as_one(self):
+        with self.assertRaisesRegex(SystemExit, "shares_with"):
+            self.L.add(self.wd, {"original": "x", "shares_with": "Not A Label"}, "author")
+        fams = [self.L.add(self.wd, {"original": f"House {i}. Q?", "domains": [f"d{i}"], "shares_with": "ul-test-house-2012"},
+                           "author")["family"] for i in range(2)]
+        cases = self.L._cases(self.wd)
+        groups, n = self.L.shared_sources(cases, set(fams) | {"elsewhere"})
+        self.assertEqual((groups, n), ([{"shares_with": "ul-test-house-2012", "families": sorted(fams)}], 2))
+        self.L.add(self.wd, {"original": "House 0, corrected. Q?", "corrects": self.case(fams[0])}, "author")
+        self.assertEqual(self.L.shared_sources(self.L._cases(self.wd), set(fams)), ([], 2))    # the label was dropped
+        _, d = self.drawn("claim-0010")
+        self.assertEqual(d["provenance"]["independent_sources"], 2)
+
+
 class LedgerCompat110(unittest.TestCase):
     """A ledger written by CascadeLab 1.1.0 (tests/fixtures/bank_1_1_0, made by make_fixture.py under 1.1.0) loads
     unchanged under 1.2.x and validates and restores. From 1.2.1 its openings are scoped to their reader and

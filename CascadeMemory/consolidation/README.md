@@ -176,6 +176,19 @@ The gateway loads these rows with the edition. The structural sweep takes from t
 matched to hypotheses, and which hypotheses are explicit propositions. `tests/status_test.py` (needs Lean) checks a
 fixture of each role and each way of settling.
 
+### The shared resolver (`resolver.py`)
+
+A citation made before a rename, a move or a merge still names its declaration as it was then. `resolver.py build`
+composes CE-36's ledgers, `mapping.json` and `ledger/relocations.jsonl` with the facts into one table, and
+`resolver.py ask NAME [--module M | --file F] [--digest D]` answers from it:
+
+- `identity`: the same mathematics under its present name. `statement` says whether a cited digest is still the
+  present one; a review or an examination stands only at the digest it examined.
+- `correspondence`: a recorded merge into a declaration that is not the same statement. It says where to read and
+  establishes nothing at the original scope.
+- `unresolved`, with the reason and any candidates. An ambiguous name, a reused name, a removal and a pattern in an
+  old ledger all end here. A caller that protects independence treats it as a possible match.
+
 ### Generated views (`views.py`)
 
 `views.py build` writes readable accounts of the corpus from those rows and nothing else: a landscape of every
@@ -377,6 +390,7 @@ tree build and one dump, in this order.
 | index | `index.py build` and `check` | `index/` |
 | population | `population.py build --no-foundation` | `population/` |
 | facts | `facts.py build` | `facts/` |
+| resolver | `resolver.py build` | `resolver/` |
 | views | `views.py build` | `views/` |
 
 `EDITION.json` is written last. It names the revision and foundation build and, for every stage, the digests of the code
@@ -541,7 +555,8 @@ checkout without them has the tools and the read-only part above.
 | `baseline.build.json`, `baseline.declarations.json` | Build status and written declarations of the tree as first assembled. |
 | `account.py`, `ACCOUNT.md`, `RESIDUALS.md`, `mapping.json`, `residuals.json` | The before/after account; every family the finder still reports with where it stands; every deleted declaration with its survivor. |
 | `facts.py`, `Status.lean`, `views.py` | [Facts](#status-over-the-whole-corpus-factspy) about every written declaration, and the [views](#generated-views-viewspy) made from them. |
-| `refresh.py` | [One coherent edition](#refresh) of the index, population, facts and views from one build; what the server serves. |
+| `resolver.py` | [The shared resolver](#the-shared-resolver-resolverpy): what a declaration cited earlier is now. The bank, the Library, the research service and the gateway read its table. |
+| `refresh.py` | [One coherent edition](#refresh) of the index, population, facts, resolver and views from one build; what the server serves. |
 | `index.py`, `index/` | The stored index an ordinary question reads, generated from the dump, families and account, with its provenance. |
 | `existing.py` | The reader: by name, by file being written, by family; residuals and coverage. Read-only. |
 
