@@ -697,7 +697,7 @@ mcp = RecordedMCP("cascade-lab", instructions=(
     "to think with), bank_open, bank_draw (independent families, from the whole bank or one casebook), bank_add "
     "(call empty for the authoring brief), bank_casebook, bank_note, bank_flag, bank_retire, bank_exposure, and for "
     "blind examination bank_seal, bank_answers, bank_unseal, bank_amend. The Atlas (the corpus on "
-    "one map, at a private URL) and how to edit its page: atlas_info. Nothing is published "
+    "one map, open to anyone; the frozen cards on another) and how to edit its page: atlas_info. Nothing is published "
     "until workspace_publish. Checks are fresh elaboration against a cached, source-bound foundation build. "
     "Earlier exploratory thinking, as history: search_history. Every result carries its "
     "Cascade version and whether it has been checked under the active release. Every call is recorded (lab_usage shows "
