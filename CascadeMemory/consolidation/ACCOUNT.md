@@ -1,38 +1,41 @@
-# Before and after (CE-36)
+# Before and after (CE-36, CE-38)
 
-Population: the successor tree as first assembled (commit `0c71050092f5`, pinned in `population.json`) together
+Population: the successor tree as first assembled (commit `0c710500`, pinned in `population.json`) together
 with the files added to it since from sources outside Git (CE-36 sources: 57 workspace-only files and 7 divergent alternate versions, added at 81f9af80):
 831 research Lean files, against the tree now. Written declarations are those of files that compile; generated
 declarations are not counted. Regenerate with `finder.py dump && account.py report --before baseline.declarations.json`.
 
 | | before | now | change |
 |---|---:|---:|---:|
-| Lean files in the tree | 831 | 811 | -20 |
-| lines | 250229 | 242793 | -7436 |
-| written declarations, in the files that compiled before (kept or removed) | 16958 | 14970 | -1988 |
-| written declarations, in 45 files that compile only now | — | 974 | |
-| digests carried by several declarations (a duplicate still to settle or a recorded coincidence) | 1215 | 124 | -1091 |
-| files that compile | 753 of 831 | 769 of 811 | |
+| Lean files in the tree | 831 | 731 | -100 |
+| lines | 250229 | 155395 | -94834 |
+| written declarations, in the files that compiled before (kept or removed) | 16936 | 14957 | -1979 |
+| written declarations, in 45 files that compile only now | — | 824 | |
+| digests carried by several declarations (a duplicate still to settle or a recorded coincidence) | 1215 | 120 | -1095 |
+| files that compile | 753 of 831 | 731 of 731 | |
 
 Declarations by kind:
 
 | kind | before | now | change |
 |---|---:|---:|---:|
-| abbrev | 248 | 231 | -17 |
-| definition | 5360 | 4752 | -608 |
-| inductive | 217 | 185 | -32 |
-| instance | 176 | 136 | -40 |
-| opaque | 6 | 6 | +0 |
-| structure | 118 | 96 | -22 |
-| theorem | 10833 | 10538 | -295 |
+| abbrev | 248 | 225 | -23 |
+| definition | 5360 | 4693 | -667 |
+| inductive | 217 | 181 | -36 |
+| instance | 176 | 133 | -43 |
+| opaque | 6 | 3 | -3 |
+| structure | 118 | 89 | -29 |
+| theorem | 10833 | 10457 | -376 |
 
-Files that compiled before and do not now: 0.
+Files that compiled before and do not now: 5 (History/Research/B1B90/CriticProbe.lean, History/W/scratch/Closeout265.lean, Tooling/Deps.lean, Tooling/ReceiptDemo.lean, Tooling/Sweep.lean).
 Fewer files compile because fewer exist: 31 files that held declarations were removed once those
-declarations were merged into a survivor (`account.json`, `removed_that_held_declarations`).
+declarations were merged into a survivor (`account.json`, `removed_that_held_declarations`), and 5
+were set apart by verified relocations outside the tree (history, controls, tooling: `set_apart_outside_the_tree`),
+kept but not counted in the tree now. Files and names are compared through the relocations since
+(`ledger/relocations.jsonl`): a moved file or a renamed declaration is the same file or name, not a removal.
 
-Names: 1593 names declared before are declared nowhere now; 494 more are declared in fewer
-files than before (copies under one name merged); 1132 names are new (a characterization restated
-against a survivor, or a renamed declaration). A deleted name is still written in 10
+Names: 1613 names declared before are declared nowhere now; 494 more are declared in fewer
+files than before (copies under one name merged); 989 names are new (a characterization restated
+against a survivor, or a renamed declaration). A deleted name is still written in 18
 places in compiling files and 0 only in files that do not compile
 (`account.names.json`, `still_written`).
 

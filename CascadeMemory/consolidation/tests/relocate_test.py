@@ -889,6 +889,22 @@ class KeptFollowsRelocationsTest(unittest.TestCase):
                                    "Other.z": "Other.z"})
             self.assertEqual(migrate.forward(["A.b"], ledger=pathlib.Path(t) / "none.jsonl"), {"A.b": "A.b"})
 
+    def test_modules_follow_moves_and_set_asides(self):
+        import migrate
+        with tempfile.TemporaryDirectory() as t:
+            led = pathlib.Path(t) / "relocations.jsonl"
+            entries = [{"mapping": {"declarations": [], "modules": {"Research.B002.Cut": "CascadeMemory.Successor.Research.B002.Cut",
+                                                                    "W.Scratch": "CascadeMemory.Successor.W.Scratch"}}},
+                       {"mapping": {"declarations": [], "modules": {}},
+                        "set_aside": [{"old_module": "CascadeMemory.Successor.W.Scratch", "new_module": None,
+                                       "to": "CascadeMemory/History/W/1.0/Scratch.lean"}]},
+                       {"mapping": {"declarations": [], "modules": {
+                           "CascadeMemory.Successor.Research.B002.Cut": "CascadeMemory.Assembly.TreeCut"}}}]
+            led.write_text("".join(json.dumps(e) + "\n" for e in entries))
+            self.assertEqual(migrate.forward_modules(["Research.B002.Cut", "W.Scratch", "Other"], ledger=led),
+                             {"Research.B002.Cut": "CascadeMemory.Assembly.TreeCut",
+                              "W.Scratch": "CascadeMemory.History.W.«1.0».Scratch", "Other": "Other"})
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

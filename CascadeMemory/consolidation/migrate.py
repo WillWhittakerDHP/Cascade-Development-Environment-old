@@ -198,19 +198,45 @@ def closure_of(g):
 
 
 
+def _relocation_steps(ledger=None):
+    path = pathlib.Path(ledger or HERE / "ledger" / "relocations.jsonl")
+    if path.is_file():
+        for line in path.read_text(encoding="utf-8").splitlines():
+            if line.strip():
+                entry = json.loads(line)
+                mapping = dict(entry.get("mapping") or {})
+                # a set-aside batch moves files out of the tree (history, controls, tooling): `set_aside` records
+                # each one's module before and its path after (its module after, when it is compiled there)
+                moved = {r["old_module"]: r.get("new_module") or module_of_path(r["to"])
+                         for r in entry.get("set_aside") or () if r.get("old_module") and r.get("to")}
+                if moved:
+                    mapping["modules"] = {**moved, **(mapping.get("modules") or {})}
+                yield mapping
+
+
+def module_of_path(path):
+    """`CascadeMemory/History/A/1.0/B.lean` -> `CascadeMemory.History.A.«1.0».B` (a path named from the repository)."""
+    parts = pathlib.PurePosixPath(path).with_suffix("").parts
+    return ".".join(p if re.match(r"^[A-Za-z_][A-Za-z0-9_'!?]*$", p) else f"«{p}»" for p in parts)
+
+
+def forward_modules(modules, ledger=None):
+    """Each module name as the verified relocations since have moved it (module -> present module name)."""
+    out = {m: m for m in modules}
+    for mapping in _relocation_steps(ledger):
+        step = mapping.get("modules") or {}
+        out = {m: step.get(cur, cur) for m, cur in out.items()}
+    return out
+
+
 def forward(names, ledger=None):
     """Each name as the verified relocations since it was recorded have renamed it (name -> present name): a decision
     recorded under a name (ledger/kept.json) follows every rename and move of `relocate.py`, in ledger order.  A name
     no relocation mentions is its own present name."""
     out = {n: n for n in names}
-    path = pathlib.Path(ledger or HERE / "ledger" / "relocations.jsonl")
-    if path.is_file():
-        for line in path.read_text(encoding="utf-8").splitlines():
-            if not line.strip():
-                continue
-            step = {d["old"]: d["new"] for d in json.loads(line).get("mapping", {}).get("declarations", [])
-                    if d.get("old") and d.get("new")}
-            out = {n: step.get(cur, cur) for n, cur in out.items()}
+    for mapping in _relocation_steps(ledger):
+        step = {d["old"]: d["new"] for d in mapping.get("declarations", []) if d.get("old") and d.get("new")}
+        out = {n: step.get(cur, cur) for n, cur in out.items()}
     return out
 
 

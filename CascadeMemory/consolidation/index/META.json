@@ -1,27 +1,25 @@
 {
  "compression": {
-  "base": "0c71050092f5924db34fa2cdb31a9f539bc1e49f",
+  "base": "0c710500",
   "build": {
    "after": {
-    "blocked": 37,
-    "failed": 5,
-    "ok": 769
+    "ok": 731
    },
-   "after_files": 811,
+   "after_files": 731,
    "before_files": 831,
    "before_ok": 753
   },
   "declarations": {
-   "after": 15944,
+   "after": 15781,
    "before": 16958,
    "by_kind_after": {
-    "abbrev": 231,
-    "definition": 4752,
-    "inductive": 185,
-    "instance": 136,
-    "opaque": 6,
-    "structure": 96,
-    "theorem": 10538
+    "abbrev": 225,
+    "definition": 4693,
+    "inductive": 181,
+    "instance": 133,
+    "opaque": 3,
+    "structure": 89,
+    "theorem": 10457
    },
    "by_kind_before": {
     "abbrev": 248,
@@ -32,68 +30,74 @@
     "structure": 118,
     "theorem": 10833
    },
-   "files_that_compiled_before_and_not_now": [],
+   "files_that_compiled_before_and_not_now": [
+    "History/Research/B1B90/CriticProbe.lean",
+    "History/W/scratch/Closeout265.lean",
+    "Tooling/Deps.lean",
+    "Tooling/ReceiptDemo.lean",
+    "Tooling/Sweep.lean"
+   ],
    "in_files_compiling_both_times_or_removed": {
-    "after": 14970,
-    "before": 16958
+    "after": 14957,
+    "before": 16936
    },
    "in_files_that_compile_only_now": {
-    "declarations": 974,
+    "declarations": 824,
     "files": [
-     "Atlas/lean/1.0.1/BuildIndex.lean",
-     "COMMISSIONS/B3-A01/preparation/Accounts.lean",
-     "COMMISSIONS/B3-A01/preparation/Present.lean",
-     "COMMISSIONS/B3-A01/preparation/Stages.lean",
-     "COMMISSIONS/B3-A10/histories/Justification.lean",
-     "COMMISSIONS/B3-A10/histories/RecoveryComplements.lean",
-     "COMMISSIONS/B3-A12/attachment/Attachment.lean",
-     "COMMISSIONS/B3-A12/attachment/Modes.lean",
-     "COMMISSIONS/B3-A12/recovery/Recovery.lean",
-     "COMMISSIONS/CE-02/preserved/critic-lib-p01/COMMISSIONS/LIB-P01/bridge/CascadeBridge/Critic.lean",
-     "COMMISSIONS/CE-02/preserved/critic2-frm0001/COMMISSIONS/LIB-P01/CascadeCompanion/Critic2Checks.lean",
-     "COMMISSIONS/CE-02/preserved/lex-a04/scratch/lex/LexProbeA04.lean",
-     "Pinned/BookIIIPreparation/ASIDyn/Dynamics16/Math/Duration.lean",
-     "Pinned/BookIIIPreparation/ASIMath/Context.lean",
-     "Pinned/BookIIIPreparation/ASIMath/Interval.lean",
-     "Pinned/BookIIIPreparation/ASIMath/Run.lean",
-     "Pinned/BookIIIPreparation/BookIII/Furnace/Orders.lean",
-     "Pinned/BookIIIPreparation/BookIII/History/Log.lean",
-     "Pinned/BookIIIPreparation/BookIII/Source/Coordinates.lean",
-     "Pinned/BookIIIPreparation/BookIII/Source/Furnace.lean",
-     "Pinned/BookIIIPreparation/BookIII/Source/HistDuration.lean",
-     "Pinned/BookIIIPreparation/BookIII/Source/History.lean",
-     "RECOVERIES/RelevancePilot/Recovery.lean",
-     "RECOVERIES/gen9-recovery/lean/Gen9Recovery/PortSummary.lean",
-     "Research/A007/Triangle.lean",
-     "Research/A007/TwoNodeTriangle.lean",
-     "Research/A008/CriticCompose.lean",
-     "Research/A010/CoursesSim.lean",
-     "Research/A010/CriticProbes.lean",
-     "Research/AdmitWithdraw.lean",
-     "Research/ChoicePredecessor/Basic.lean",
-     "Research/CoordinateLocation.lean",
-     "Research/DeliveryBearerLocation.lean",
-     "Research/DivisionSelection.lean",
-     "Research/DivisionSelectionCritique.lean",
-     "Research/DutyDivision.lean",
-     "Research/DutyDivisionCritique.lean",
-     "Research/EqvGenInvariant.lean",
-     "Research/Fibres.lean",
-     "Research/InterfaceZigzag.lean",
-     "Research/Organized/ProductHull.lean",
-     "Research/Organized/RobustViability.lean",
-     "Research/OutcomeCell.lean",
-     "Research/ProductPreSurgery.lean",
-     "Research/Reference/NoAtoms.lean"
+     "Assembly/Ports/PortSummary.lean",
+     "Assembly/Surgery/Examples/ProductOfBits.lean",
+     "Assembly/Surgery/Zigzag.lean",
+     "ChoiceSystem/Predecessor/Basic.lean",
+     "ChoiceSystem/Viability/Robust.lean",
+     "DutyAssignment/Services/BearerLocation.lean",
+     "DutyAssignment/Services/Division.lean",
+     "DutyAssignment/Services/DivisionWindowChoice.lean",
+     "DutyAssignment/Services/Location.lean",
+     "DutyAssignment/Services/Selection.lean",
+     "DutyAssignment/Services/SelectionRealization.lean",
+     "Dynamics/Bisimulation/BackCondition.lean",
+     "Dynamics/Bisimulation/PaigeTarjan.lean",
+     "Dynamics/Courses/Simulation.lean",
+     "Dynamics/FutureEquivalence/Counterexamples.lean",
+     "Family/Fibres/FibreFamily.lean",
+     "Form/Glue/Attachment.lean",
+     "Form/Glue/Attachment/Realization.lean",
+     "Form/Splits/Hull/ProductHull.lean",
+     "Histories/Records/Consequences.lean",
+     "Inquiry/Revision/Justification.lean",
+     "Inquiry/Schema/OutcomeCells.lean",
+     "Language/Identifications/GeneratedEquivalence.lean",
+     "Matching/Assignment.lean",
+     "Matching/Composition.lean",
+     "Matching/Edges.lean",
+     "Matching/Pairs.lean",
+     "Organization/Incidence/AttainableImages.lean",
+     "Organization/Views/BooleanReadings.lean",
+     "Reference/Placement/AtomicPlacement.lean",
+     "Reference/Supplier/NoAtoms.lean",
+     "State/Present/FourAccounts.lean",
+     "State/Present/FreeBeyondOrganization.lean",
+     "State/Present/Stages.lean",
+     "Withdrawal/Core.lean",
+     "Withdrawal/Cuts/CompositionLimits.lean",
+     "Withdrawal/Cuts/Examples/StarredTrianglePath.lean",
+     "Withdrawal/Examples/ShowerStain.lean",
+     "Withdrawal/Exclusion.lean",
+     "Withdrawal/Generated.lean",
+     "Withdrawal/Infinite.lean",
+     "Withdrawal/Ledgers/Operations.lean",
+     "Withdrawal/Resolution.lean",
+     "Withdrawal/SurvivalStatements.lean",
+     "Withdrawal/Windows/Examples/StarredTriangle.lean"
     ]
    }
   },
   "digests_shared_by_several_declarations": {
-   "after": 124,
+   "after": 120,
    "before": 1215
   },
   "files": {
-   "after": 811,
+   "after": 731,
    "before": 831,
    "removed_that_held_declarations": [
     "A009/Characterize.lean",
@@ -127,6 +131,13 @@
     "Research/Organized/FeedbackBalance__alt_lab_formal_rr18_coverage.lean",
     "Research/ProductHullTest.lean",
     "Research/RR14/OneExcursion__alt_lab_formal_rr14_one_excursion.lean"
+   ],
+   "set_apart_outside_the_tree": [
+    "History/Research/B1B90/CriticProbe.lean",
+    "History/W/scratch/Closeout265.lean",
+    "Tooling/Deps.lean",
+    "Tooling/ReceiptDemo.lean",
+    "Tooling/Sweep.lean"
    ]
   },
   "ledgers": {
@@ -306,13 +317,13 @@
    }
   },
   "lines": {
-   "after": 242793,
+   "after": 155395,
    "before": 250229
   },
   "names": {
-   "declared_before_and_nowhere_now": 1593,
+   "declared_before_and_nowhere_now": 1613,
    "declared_in_fewer_files_now": 494,
-   "new": 1132
+   "new": 989
   }
  },
  "counts": {
@@ -437,8 +448,8 @@
  },
  "files": {
   "REPORT.md": {
-   "bytes": 2721,
-   "sha256": "5db679f8d15185dc179f48609458bd4c01e9dba5d86c387d0942098c68227b0f"
+   "bytes": 2720,
+   "sha256": "d5d73be71967c6479a2a37ec216431de8496d08bf55dac2ebf4ba4c2a1d42370"
   },
   "declarations.000.json": {
    "bytes": 1499952,
@@ -473,7 +484,7 @@
    "sha256": "0680edad068750d3734c0e65a708be703a99451b69732a5c3622ccd794f818ba"
   }
  },
- "generated_at": "2026-12-20T06:59:14Z",
+ "generated_at": "2026-12-22T01:10:22Z",
  "left_out": {
   "applied": false,
   "declarations": 0,
@@ -496,24 +507,24 @@
  "routine": null,
  "schema": "CASCADE-CONSOLIDATION-INDEX-1",
  "source": {
-  "account_sha256": "5fce7365d504d166cc92358ecda61dd272cb14cd3d97665b56d340c52e2e132a",
+  "account_sha256": "e8bd7463b1e925b3153d62b0a4ba293bddcd0ea1170842d544ee362e0f4e4a56",
   "dump_digest": "89fab9b362e4f2856ee3708c6efaa7ff",
-  "families_sha256": "83b061113dfe9c9626c9d00debfe3be185c4fd54a4d5501cec5bc6731b4325b3",
+  "families_sha256": "b62872bab2df5260b77bfd4a6748fe011260db89643867f826a00e5dc5c7aa1f",
   "foundation": "portable-b5e28f7f3d028ad4170cb4c30a786ea757ae7ad1a79f95a4065c2f164db3c020",
   "foundation_kind": "portable",
   "lean": "Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)",
   "maintained_sources": "34ea1b7fd9db2fb1066f8800ded0b28a8d19787600575f8550f3d0b567e75a4d",
   "reader": "142427cc4f72be45591611d021d45e8a118d98c3aabe09edcb9aa6873b725632",
   "residuals_sha256": "f37ffbf8197a7bdfc6fc3c6932f2562fc74bfad160651325e3f7df178f8c210a",
-  "revision": "df1c934bc7f5ae3f6bda7cd16dae5d86d3a33319",
-  "revision_note": "CE-38 organized corpus: the tree at e6ad8ddf (batches 1-6 of the reorganization), unchanged in df1c934b, which changes tooling only",
+  "revision": "28abf0007382a080eb997e0c76397bf825a3cf55",
+  "revision_note": "CE-38 organized corpus: the tree at e6ad8ddf (batches 1-6 of the reorganization); later commits change tooling, tests, views and ledger decisions only",
   "survivors_sha256": "2bae48beaf6819f3b0eb14abdf47b495d062b435a7735a5ab8da47fdd53b40c2",
   "tree_build": {
    "artifacts": [
     ".olean",
     ".ilean"
    ],
-   "checkout": "e6ad8ddff580abf93d3f18206243730427181d7e",
+   "checkout": "29443e9636becd05cbeacab003c579e848cda744",
    "dependents": false,
    "foundation": {
     "build_id": "portable-b5e28f7f3d028ad4170cb4c30a786ea757ae7ad1a79f95a4065c2f164db3c020",
@@ -549,7 +560,7 @@
     "tree_root": "/home/user/wt/base/CascadeMemory"
    },
    "only": [],
-   "rows": "805cc0341579a5ce4d906655b189be8a860811a39ffdb54dfce3c0fa524107ad",
+   "rows": "20cbeb53466f58d29e041d334407aa3f4b3e2580039992cca490d687de798bfd",
    "selected": [
     "Abstraction/Bridges/Examples/FiniteControls.lean",
     "Abstraction/Bridges/LabelledQuotient.lean",
@@ -1301,7 +1312,7 @@
    "state": "complete",
    "tool": "8becf24eeb9f8bf418c6c7e25163fbcf8b27f5b5f1541bd2a1a5db655e27f1d0"
   },
-  "tree_build_receipt_sha256": "9a9c8bcab210e939d1217adb1736e226f5a3ebd87584b90ac32c40ca8d6b5188",
+  "tree_build_receipt_sha256": "dd3ac4147c8719dc49385d37ed76e3a400b4d9893faddc14b873bd38ce8e91e9",
   "tree_root": "CascadeMemory",
   "tree_sources": {
    "files": 1004,
