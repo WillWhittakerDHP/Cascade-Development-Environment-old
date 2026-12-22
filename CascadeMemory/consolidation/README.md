@@ -19,7 +19,7 @@ checkout, passes the same words to this script and returns its answer unchanged.
 | Question | `args` | Cost |
 |---|---|---|
 | Is there already a declaration equal or proved equivalent to this one? Where does its family stand, which member survives, who calls it? | `["name", "Cascade.Observation.Resolves"]` (add `"--callers"` for callers by file; a last component such as `"Resolves"` also works; a deleted name answers with its survivor) | about a second, no Lean |
-| Does the file I am writing restate something that exists? | `["file", "Research/Mine/Draft.lean"]` (several files allowed; `"--all"` also lists declarations with no match; `"--summary"` gives the totals and one line per declaration) | elaborates only those files and the workspace files they import: 3 s for a file over the foundation, plus 30 s once per workspace to compile the reader |
+| Does the file I am writing restate something that exists? | `["file", "CascadeMemory/Mine/Draft.lean"]` (several files allowed; `"--all"` also lists declarations with no match; `"--summary"` gives the totals and one line per declaration) | elaborates only those files and the workspace files they import: 3 s for a file over the foundation, plus 30 s once per workspace to compile the reader |
 | Show one family in full: members, evidence, survivor, callers, standing with its reason | `["family", "E-021f805225de6b8f"]` (the start of an id is enough; ids come from `name`, `file` and `residuals`, and a family that was merged whole leaves the index) | about a second |
 | Which families remain, and why? | `["residuals"]`, narrowed with `"--class"`, `"--standing"`, `"--limit"`, `"--offset"` | about a second |
 | What does the search cover, from which revision and build, and what did consolidation remove? | `["coverage"]`; the same account is the generated [index/REPORT.md](index/REPORT.md) | about a second |
@@ -156,7 +156,7 @@ declarations somebody wrote that the earlier reader (facts version 1, by suffix)
 in the tree now, and those written at the baseline and deleted since, joined with `mapping.json` and the ledger
 (deleted with an entry of their own, verified duplicates, or candidates for an unintended loss). It writes
 [OWNERSHIP.md](OWNERSHIP.md) and `OWNERSHIP.json`; `--before-tree` is a directory holding the tree's Lean sources at
-the baseline commit (e.g. `git archive <commit> CascadeMemory/Successor | tar -x -C DIR`).
+the baseline commit, where it was still at `CascadeMemory/Successor` (e.g. `git archive <commit> CascadeMemory/Successor | tar -x -C DIR`).
 
 ### Status over the whole corpus (`facts.py`)
 
@@ -447,14 +447,14 @@ than the foundation does) and `CASCADE_CONSOLIDATION_DATA`.
 
 The tree root, the scratch directory and the index directory are settings, read by `tree.py`:
 
-| Setting | Default | Environment |
+| Setting | Value here (`settings.json`, else the default) | Environment |
 |---|---|---|
-| `tree_root` | `CascadeMemory/Successor` | `CASCADE_CONSOLIDATION_TREE` |
+| `tree_root` | `CascadeMemory` | `CASCADE_CONSOLIDATION_TREE` |
 | `data` | `.work/consolidation` (git-ignored); a workspace that already holds `.work/ce36` keeps using it | `CASCADE_CONSOLIDATION_DATA` |
 | `index` | `CascadeMemory/consolidation/index` | `CASCADE_CONSOLIDATION_INDEX` |
 | `pinned` | `["Pinned/"]`: paths under the tree root (a directory ends with `/`) | `CASCADE_CONSOLIDATION_PINNED` (comma-separated) |
-| `module_root` | empty: the tree root itself (legacy: `A/B.lean` is module `A.B`, `../Corpus/X.lean` is `CascadeMemory.Corpus.X`) | `CASCADE_CONSOLIDATION_MODULE_ROOT` |
-| `exclude` | `[]`: directories under the tree root that are not part of it | `CASCADE_CONSOLIDATION_EXCLUDE` (comma-separated) |
+| `module_root` | `.`, the repository: `CascadeMemory/A/B.lean` is module `CascadeMemory.A.B` | `CASCADE_CONSOLIDATION_MODULE_ROOT` |
+| `exclude` | the directories under the tree root that are not part of it, listed below | `CASCADE_CONSOLIDATION_EXCLUDE` (comma-separated) |
 | `compiled` | `{"CascadeMemory/Inherited": ".", "CascadeMemory/Tooling": ".", "CascadeMemory/Pinned": "CascadeMemory"}`: repository directories outside the population whose files are compiled where a tree file imports them, named from the given directory | `CASCADE_CONSOLIDATION_COMPILED` (`dir=base,…`) |
 
 The layout (CE-38). With `"tree_root": "CascadeMemory", "module_root": "."` the file `CascadeMemory/Support/X.lean`
@@ -476,7 +476,7 @@ as `pinned history`, which is settled, not actionable and not blocked. A merge w
 is left to judgment, and `migrate.py run` stops before writing anything if a pinned file would change.
 
 A Lab job starts with an empty environment, so in a workspace the settings are changed by a `settings.json`
-beside the tools (`{"tree_root": "CascadeMemory/Corpus"}`); the environment variables serve portable runs. When
+beside the tools (`{"tree_root": "CascadeMemory"}`); the environment variables serve portable runs. When
 the research Lean moves to another root, that one entry changes and the index is refreshed.
 
 ## Corpus integrity
@@ -484,28 +484,28 @@ the research Lean moves to another root, that one entry changes and the index is
 `memory.py check corpus` (run by `memory.yml` on pull requests into main and pushes to main, never on a `lab/*`
 push alone) runs `integrity.py check` over the tree root above and the maintained subjects' directories:
 
-| Check | Refuses | Decided from |
+| Check | Refuses | Without Lean |
 |---|---|---|
-| `sorry` | a declaration whose transitive axioms include `sorryAx` | record or dump |
-| `axioms` | an axiom outside the standard three, with one dependency path to it | record or dump |
-| `duplicates` | a declaration name with two home modules; a module name (any letter case) with two files | files; record or dump |
-| `final_names` | a corpus module or declaration whose `Cascade.` final name collides with the foundation plan's (`relocate.final_name_check`, plan `foundation-plan.json`) | record or dump |
-| `labels` | a module path or namespace component that is a registered commission label in any spelling, or one followed by a non-digit (`ci/commission-labels.json`, `COMMISSIONS`, `RECOVERIES`) | files; record or dump |
+| `sorry` | a declaration whose transitive axioms include `sorryAx` | left |
+| `axioms` | an axiom outside the standard three, with one dependency path to it | left |
+| `duplicates` | a declaration name with two home modules; a module name (any letter case) with two files | module names |
+| `final_names` | a corpus module or declaration whose `Cascade.` final name collides with the foundation plan's (`relocate.final_name_check`, plan `foundation-plan.json`) | left |
+| `labels` | a module path or namespace component that is a registered commission label in any spelling, or one followed by a non-digit (`ci/commission-labels.json`, `COMMISSIONS`, `RECOVERIES`) | module paths |
+
+The checks run twice in `memory.yml`. The quick job has no Lean: it decides what the files alone can, and says the
+rest is left. The job that compares the corpus before and after a change has just read all of it, so it runs every
+check on that reading (`integrity.py check --dump`), whenever the change touches corpus Lean, these settings, the
+labels, the foundation plan or the release. Nobody regenerates or commits anything for them.
 
 `integrity.json` says which checks are enforced; a reported check never fails the run, an enforced one fails on a
-finding or when it could not run. *Could not run* covers a stale or missing record, a labels file that lacks a
+finding or when it could not run. *Could not run* covers a dump that is not current, a labels file that lacks a
 commission whose `COMMISSIONS/<ID>` directory the check can see, a missing plan and an absent
 `relocate.final_name_check`; a file that did not compile leaves the declaration checks *incomplete*. Role words
 (`role_words`) are listed as Lexicographer leads, never refused.
 
-The record (`integrity.record.json` and its shards) holds each corpus file's sha256, its declarations and the
-non-standard axioms with their paths, and the foundation's names; CI reads it without Lean. Where Lean is, after a
-build and dump of the current sources:
-
 ```
-integrity.py record --dump .work/consolidation/dump          # refuses a dump that is not current; commit the result
-integrity.py check --dump .work/consolidation/dump --compare-record
-integrity.py labels [--accept-stale-labels] [--report-out FILE]   # labelled components grouped by label
+integrity.py check [--dump .work/consolidation/dump]
+integrity.py labels [--dump DIR] [--accept-stale-labels] [--report-out FILE]   # labelled components grouped by label
 ```
 
 ## Rename and relocation (`relocate.py`, `migrate.py rename|move`)
@@ -580,10 +580,10 @@ checkout without them has the tools and the read-only part above.
 
 | | |
 |---|---|
-| `../Successor/` | The successor tree: the live version of every research Lean file, in one buildable tree. A file's module name is its path under the tree, so any file can import any other. Consolidation happens here. |
+| `../` (less the excluded directories) | The research corpus: every live research Lean file, in one buildable tree organized by mathematics. A file's module name is its path from the repository, so any file can import any other. Consolidation happens here. |
 | `population.json` | The fixed population the tree was assembled from: every research `.lean` path over all fetched branches, the commit of its live version, alternates, and what was excluded and why (`assemble.py`). |
 | `tree.py` | `normalize`, `graph`, `build`, `status`: the tree's import graph and an incremental parallel build against the adopted foundation. |
-| `finder.py`, `Dump.lean`, `families.py`, `equivalences.py`, `coverage_report.py` | The finder: reads every compiled declaration (foundation, maintained subjects, successor tree) and groups them into families — definitional copies, duplicate statements, proved equivalences between definitions, aliases, and lower-ranked leads. Nothing is read from names or text except constructor and field labels. |
+| `finder.py`, `Dump.lean`, `families.py`, `equivalences.py`, `coverage_report.py` | The finder: reads every compiled declaration (foundation and corpus) and groups them into families — definitional copies, duplicate statements, proved equivalences between definitions, aliases, and lower-ranked leads. Nothing is read from names or text except constructor and field labels. |
 | `migrate.py` | The engine: executes the merges that need no judgment and proves they changed nothing but names. |
 | `consolidate.py` | [The routine](#the-consolidation-routine): one call over the tools above and below, read-only by default, with a verdict. |
 | `negative_controls.json` | Optional. Tree files that are meant to fail, each with the error it must fail with; the routine counts them apart. |
@@ -611,8 +611,8 @@ Run it with the Lab's `python_script` in a research workspace that holds the tre
 
 | Purpose | `args` |
 |---|---|
-| **Plan** (the default; edits no tracked file): where does this stand, and what would `apply` do? | `["plan", "Research/B005/Scope.lean"]`. The target is a file or directory of the tree (with or without the tree's prefix), a module name or prefix (`"Research.B005"`), or a declaration name (`"Cascade.Observation.Resolves"`); several are allowed; `"--whole-tree"` takes everything. `"--no-build"` reports from the results already in the workspace and marks what is stale or missing. `"--no-widen"` does not ask the stored index about copies in files outside the built set. `"--json"` gives one JSON document. |
-| **Apply**: carry out the supported merges, in rounds, until none is left | `["apply", "--label", "b005-scope", "--commission", "C001", "Research/B005/Scope.lean"]` (or `"--whole-tree"`); `"--max-rounds", "N"` (default 8), `"--participant", "ID"`. In a Lab job, which has no git, add `"--source-revision", "<the workspace's base commit>"` so that the refreshed index can name the tree. |
+| **Plan** (the default; edits no tracked file): where does this stand, and what would `apply` do? | `["plan", "CascadeMemory/Support/Grounds/Grounds.lean"]`. The target is a file or directory of the tree (with or without the tree's prefix), a module name or prefix (`"Research.B005"`), or a declaration name (`"Cascade.Observation.Resolves"`); several are allowed; `"--whole-tree"` takes everything. `"--no-build"` reports from the results already in the workspace and marks what is stale or missing. `"--no-widen"` does not ask the stored index about copies in files outside the built set. `"--json"` gives one JSON document. |
+| **Apply**: carry out the supported merges, in rounds, until none is left | `["apply", "--label", "grounds", "--commission", "C001", "CascadeMemory/Support/Grounds/Grounds.lean"]` (or `"--whole-tree"`); `"--max-rounds", "N"` (default 8), `"--participant", "ID"`. In a Lab job, which has no git, add `"--source-revision", "<the workspace's base commit>"` so that the refreshed index can name the tree. |
 | Continue a label after a stop or an interruption | `["apply", "--label", "b005-scope", "--resume"]`; with `"--whole-tree"` it widens the label to the whole tree |
 | What is running now, the last finished result and the checkpoints | `["status"]`, or `["status", "--label", "b005-scope"]`; `"--json"`; `"--expect-build", "<build id>"` to be sure the answer is that build's |
 
@@ -656,9 +656,8 @@ describes the revision it was made from: a copy written since, in a file not bui
 report says when the tree has changed since.
 
 **The files it counts.** The report gives the number of tree files, and `tree.py status` counts a few more: the
-files of the import graph, which are the tree's own and the maintained files a tree file imports (compiled with
-the tree, shown as `../Corpus/...`). The maintained subjects as a whole (`CascadeMemory/Corpus`, `Inherited`,
-`bridges`) are not tree files: `finder.py dump` compiles every one of them at each dump, whatever the target,
+files of the import graph, which are the tree's own and the files of a `compiled` directory that a tree file
+imports. What is kept beside the tree (`Inherited`, `bridges`) is not made of tree files: `finder.py dump` compiles every one of them at each dump, whatever the target,
 and reads them like tree files. The routine counts and names them in every report (`Maintained subjects ...: 20
 file(s): ok 19, failed 1`). One that fails, or is blocked behind one that fails, keeps the verdict from `clean`
 exactly as a tree file does, unless `negative_controls.json` declares it. A bridge imports tree files; in a plan
@@ -883,8 +882,8 @@ of `python_script`. Keep the default directories for the whole sequence.
 
 | Purpose | Script under `CascadeMemory/consolidation/` | Arguments |
 |---|---|---|
-| Compile the successor tree | `tree.py` | `["build", "-j", "4", "--quiet", "--expect-build", "<build-id>"]` |
-| Compile a batch and every module that depends on it | `tree.py` | `["build", "--only", "Research/B005", "--dependents", "--expect-build", "<build-id>"]` |
+| Compile the corpus | `tree.py` | `["build", "-j", "4", "--quiet", "--expect-build", "<build-id>"]` |
+| Compile a batch and every module that depends on it | `tree.py` | `["build", "--only", "Support/Grounds", "--dependents", "--expect-build", "<build-id>"]` |
 | Read the current build totals | `tree.py` | `["status"]` |
 | Read compiled declarations | `finder.py` | `["dump", "--expect-build", "<build-id>"]` |
 | Group families and read coverage | `finder.py` | `["families"]`, then `["coverage"]` |
@@ -1044,9 +1043,7 @@ compiled inputs by content and are labeled `portable`.
 Every equivalence proof found or made is an invitation to consolidate: unify, move all dependencies, delete
 the duplicate.
 
-1. **One survivor.** An adopted foundation declaration survives a research copy, and a maintained subject's
-   declaration (`../Corpus/`) survives a research copy: the research file imports `CascadeMemory.Corpus.…` and
-   the tree build compiles that file alongside. The pinned copies under `../Inherited/` and `../bridges/` are
+1. **One survivor.** An adopted foundation declaration survives a research copy. The pinned copies under `../Inherited/` and `../bridges/` are
    historical sources, like the branches the tree was assembled from: nothing is moved onto them and they are
    not edited. Among research files the
    survivor is the original the copies were taken from: the file earlier in the import order, least like a copy,

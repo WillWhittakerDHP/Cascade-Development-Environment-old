@@ -17,8 +17,8 @@ open Cascade.Inquiry.Issues.MentionSome (up_subset_exImg up_antitone exImg_mono)
 Research Lean (not adopted), commission B006, participant formalizer-1, against Cascade 1.0.1
 (build 1.0.1+lean4.36.0).  Imports `Research/B005/MeetFutures.lean` (formal-b005-common, ba8da7d3).
 The minimal members `Grounds U C`, `IsGround`, `MinComplete`, `minComplete_of_finite`, `infSets`, the
-tail families `tails` and the family `nonemptyOrInf` are the maintained subject's
-(`CascadeMemory/Corpus/Withdrawal`), which this file and B005 first declared as `Min`, `IsMinU`, … and
+tail families `tails` and the family `nonemptyOrInf` are the withdrawal development's
+(`CascadeMemory/Withdrawal`), which this file and B005 first declared as `Min`, `IsMinU`, … and
 `Utail`, `Unon`.  `up`, `exImg` are the release's
 `Organization.Incidence.up / exImg` (the same ones `B005.HullAccount` uses); `Γ_S` is the release's
 `Cascade.Support.fam base prem S`.

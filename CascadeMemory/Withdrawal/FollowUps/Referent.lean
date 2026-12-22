@@ -7,7 +7,7 @@ Research Lean (not adopted), commission B007, participant formalizer-1, against 
 (build 1.0.1+lean4.36.0).  Builds on `Research/B006/Grounds.lean` (lab/formal-b006-grounds,
 abdb7f2b, unchanged) for `Dset`, `mem_up_fam_iff_excludes`, `Dset_eq_excludes`,
 `mem_min_Dset_iff_isSupport`, `LabelLoss.min_principal`, and on
-the maintained subject `CascadeMemory/Corpus/Withdrawal` for the withdrawal criterion
+`CascadeMemory/Withdrawal` for the withdrawal criterion
 (`exclusion_survives_iff_finite`, and `excludes_sub_iff` at `minComplete_of_finite`), which
 `Research/B005/WithdrawalSurvival.lean` first stated as `withdraw_survives_iff`, `survival`.
 `Γ_S` is the release's `Cascade.Support.fam base prem S`; `up` is `Organization.Incidence.up`.
