@@ -872,5 +872,23 @@ class NameTextTest(unittest.TestCase):
                          "Mac._aux_C_M___macroRules_Mac_termTwice!__1")
 
 
+class KeptFollowsRelocationsTest(unittest.TestCase):
+    """A decision recorded under a name (ledger/kept.json) follows the verified renames since (no Lean)."""
+
+    def test_forward_composes_in_ledger_order(self):
+        import migrate
+        with tempfile.TemporaryDirectory() as t:
+            led = pathlib.Path(t) / "relocations.jsonl"
+            steps = [[{"old": "R.B002.x", "new": "R.B002.x"}],                              # a move: name kept
+                     [],                                                                    # a set-aside
+                     [{"old": "R.B002.x", "new": "Cascade.Assembly.x"}, {"old": "Q.y", "new": "Cascade.y"}],
+                     [{"old": "Cascade.Assembly.x", "new": "Cascade.Assembly.TreeCut.x"}]]
+            led.write_text("".join(json.dumps({"mapping": {"declarations": d, "modules": {}}}) + "\n" for d in steps))
+            got = migrate.forward(["R.B002.x", "Cascade.y", "Other.z"], ledger=led)
+            self.assertEqual(got, {"R.B002.x": "Cascade.Assembly.TreeCut.x", "Cascade.y": "Cascade.y",
+                                   "Other.z": "Other.z"})
+            self.assertEqual(migrate.forward(["A.b"], ledger=pathlib.Path(t) / "none.jsonl"), {"A.b": "A.b"})
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

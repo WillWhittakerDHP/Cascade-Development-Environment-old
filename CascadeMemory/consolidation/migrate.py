@@ -197,6 +197,23 @@ def closure_of(g):
     return {r: go(r) for r in g}
 
 
+
+def forward(names, ledger=None):
+    """Each name as the verified relocations since it was recorded have renamed it (name -> present name): a decision
+    recorded under a name (ledger/kept.json) follows every rename and move of `relocate.py`, in ledger order.  A name
+    no relocation mentions is its own present name."""
+    out = {n: n for n in names}
+    path = pathlib.Path(ledger or HERE / "ledger" / "relocations.jsonl")
+    if path.is_file():
+        for line in path.read_text(encoding="utf-8").splitlines():
+            if not line.strip():
+                continue
+            step = {d["old"]: d["new"] for d in json.loads(line).get("mapping", {}).get("declarations", [])
+                    if d.get("old") and d.get("new")}
+            out = {n: step.get(cur, cur) for n, cur in out.items()}
+    return out
+
+
 class Plan:
     def __init__(self, dump, only=None, touching=None):
         import families
@@ -244,7 +261,8 @@ class Plan:
         self.skipped = collections.Counter()
         self.judgment = []
         kept = HERE / "ledger" / "kept.json"             # names a hand ledger keeps as a justified difference
-        self.kept = {e["name"] for e in json.loads(kept.read_text())["kept"]} if kept.exists() else set()
+        self.kept = (set(forward(e["name"] for e in json.loads(kept.read_text())["kept"]).values())
+                     if kept.exists() else set())
         self._choose()
 
     def tier(self, i):

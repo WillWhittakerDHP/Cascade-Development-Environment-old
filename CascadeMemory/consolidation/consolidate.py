@@ -759,6 +759,10 @@ def maintained_coverage(T, states):
     bridge could not be compiled, which is said and is not held against it."""
     import finder
     listed, _, history = controls()
+    # a maintained file is looked up by its path in the repository; negative_controls.json may name it by its path
+    # under the tree root (in the destination layout the maintained directories lie under it)
+    listed = {**{tree.TREE_PREFIX + k: v for k, v in listed.items()}, **listed}
+    history = {**{tree.TREE_PREFIX + k: v for k, v in history.items()}, **history}
     units = {row.get("file"): row for row in (tree.read_json(DATA / "dump" / "INDEX.json").get("units") or {}).values()
              if row.get("tier") == "maintained"}
     built = tree.read_json(finder.MAINTAINED_BUILD / "STATUS.json")
