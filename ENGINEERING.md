@@ -151,6 +151,8 @@ Keep operational state in the services that own it. What the next engineer needs
 
 `scripts/eng-state.sh` reads all the live rows in one pass. When you end a session: anything unfinished or waiting becomes an issue, and anything you learned that stays true goes into this file or `OPERATIONS.md`.
 
+What enters these two files leaves them the same way. A line earns its place by being true of the system now and costly to rediscover; a line whose mechanism has gone, whose trap a check or a refusal now catches, or which a session would no longer act on, is deleted in the course of the work that made it stale — the same rule §2 applies to mechanisms. Prefer a check that fails or a tool that refuses to a paragraph that warns. Where neither is possible, because the fact is about a client, an upstream API or a disconnection that nothing here observes, the paragraph stays and says so. Removing a stale line needs no account: Git holds it.
+
 ## 9. Starting a session (for the Owner to paste)
 
 For a registered CE commission use the [commission launch template](GUIDANCE/CHATGPT.md#commissioning-engineering). It carries the standing merge and deploy authority. Keep task-specific instructions in the registered brief.

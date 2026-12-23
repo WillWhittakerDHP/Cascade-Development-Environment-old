@@ -70,7 +70,7 @@ def settings(candidate=FROM_ENV, environment=True):
     tree's population that a tree file may import.  Such a
     file joins the graph when a tree file imports it, is compiled with its own module root and read with the tree,
     and is never edited, moved or renamed by the tools (`fixed`)."""
-    cfg = {"tree_root": "CascadeMemory/Successor", "data": ".work/consolidation",
+    cfg = {"tree_root": "CascadeMemory", "data": ".work/consolidation",
            "index": "CascadeMemory/consolidation/index", "module_root": ""}
     exclude = []
     compiled = dict(COMPILED_DEFAULT)

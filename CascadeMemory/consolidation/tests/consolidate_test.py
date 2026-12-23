@@ -214,6 +214,9 @@ class Checkout:
         self.tools.mkdir(parents=True)
         for path in [*TOOLS.glob("*.py"), TOOLS / "Dump.lean"]:
             shutil.copyfile(path, self.tools / path.name)
+        # Say where this synthetic tree is rather than leaning on tree.py's default, so the fixture does not break
+        # when that default follows the real tree. Every other setting keeps its default, as before.
+        (self.tools / "settings.json").write_text(json.dumps({"tree_root": "CascadeMemory/Successor"}) + "\n")
         (self.repo / ".gitignore").write_text(".work/\n__pycache__/\n")
         for rel, text in (files or FILES).items():
             self.write(rel, text)

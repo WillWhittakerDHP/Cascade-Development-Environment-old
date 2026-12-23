@@ -23,7 +23,8 @@ reorganization) and any directories named by `maintained_dirs` in `integrity.jso
   labels       a module path component or namespace component equal to a registered commission label in any
                spelling (hyphens or underscores dropped, any letter case), or beginning with one and continuing with
                something other than a digit (`ci/commission-labels.json` plus COMMISSIONS and RECOVERIES).
-               Files under `historical_dirs` (material brought in at a pin, never renamed) are not refused; the finding counts them apart
+               Files under `historical_dirs` (material brought in at a pin, never renamed) are not refused; the finding
+               counts them apart, and `configuration.py` fails when an entry's material is gone
   theorem_docs a theorem or lemma with a docstring: its meaning is its statement, and its reading is generated.  Read
                from the files, and with a dump from the compiled environment, which also sees a docstring that reached
                the theorem some other way.  Whether any other gloss is mathematics is a judgement: `prose` lists them

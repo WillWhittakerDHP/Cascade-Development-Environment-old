@@ -576,6 +576,7 @@ checkout without them has the tools and the read-only part above.
 | `refresh.py` | [One coherent edition](#refresh) of the index, population, facts, resolver and views from one build; what the server serves. |
 | `index.py`, `index/` | The stored index an ordinary question reads, generated from the dump, families and account, with its provenance. |
 | `existing.py` | The reader: by name, by file being written, by family; residuals and coverage. Read-only. |
+| `configuration.py` | These settings against the tree: every configured path exists, and no `historical_dirs` exemption outlives the material it covers. Needs no Lean, no build and no network. `--self-test` plants each defect and verifies it is refused. |
 
 ## The consolidation routine
 
