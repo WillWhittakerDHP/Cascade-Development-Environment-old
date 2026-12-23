@@ -494,7 +494,7 @@ def row_states(T, identity):
     receipt = tree.read_json(tree.OUT / "BUILD.json")
     rows = tree.read_json(tree.OUT / "STATUS.json")
     sources = T.hashes()
-    whole = (receipt.get("state") == "complete" and receipt.get("rows") == tree.digest_obj(rows)
+    whole = (receipt.get("state") == "complete" and receipt.get("rows") == tree.rows_digest(rows)
              and receipt.get("tool") == tree.file_sha(tree.__file__))
     foundation = identity or receipt.get("foundation")
     current = whole and receipt.get("sources") == tree.digest_obj(sources) and receipt.get("foundation") == foundation

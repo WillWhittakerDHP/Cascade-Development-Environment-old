@@ -258,7 +258,6 @@ def build(out=DEFAULT_OUT, dump=DUMP, foundation=True, log=print, only=None):
                      "by_tier": {t: sum(1 for u in units if u["id"].startswith(t + ":")) for t in TIERS},
                      "left_out": left, "left_out_count": len(left)},
         "import_modules": [{"module": nm, "modules": len(ms)} for nm, ms in roots],
-        "cost": {"plan_secs": plan_secs, "import_secs": import_secs, "trace_secs": trace_secs},
     }
     tree.write_json(out / "POPULATION.json", meta)
     log(f"traced {n} declarations in {trace_secs}s; {len(left)} units left out; {out / 'POPULATION.json'}")

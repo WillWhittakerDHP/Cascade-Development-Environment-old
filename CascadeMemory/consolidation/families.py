@@ -17,6 +17,11 @@ component of each name): without them every three-constructor enumeration is one
 from `Prep.Descent` to a traffic light), and everything stated over them collapses with it.  The label-free
 variant `U` is still computed, and types equal under `U` and not under `B` are reported as a lower-ranked class,
 `relabelled_type`: the same shape under other constructor or field names.
+
+A second digest, `W`, is `B` read after Cascade's abbreviations are written out (Dump.lean `Abbrevs` says which, and
+puts the skeletons in a row's `unfolded`).  It proposes the leads `same_after_unfolding` and nothing else: no other
+digest, class, comparison or index equality reads it, and it equals `B` wherever nothing below a declaration names an
+abbreviation.
 """
 import hashlib
 import json
@@ -27,6 +32,10 @@ import finder
 
 TIER_RANK = {"foundation": 0, "maintained": 1, "research": 2}
 DEF_KINDS = {"definition", "abbrev", "instance", "structure", "inductive"}
+# the classes that say of their members that they are the same (a direction, a converse or a special case does not)
+SAME = {"definitional_copy", "definitional_copy_loose", "duplicate_statement", "duplicate_statement_loose",
+        "duplicate_statement_reordered", "duplicate_statement_swapped", "relabelled_type", "equivalence_proof",
+        "alias_definition"}
 
 
 def h(*parts):
@@ -274,6 +283,20 @@ class Canon:
         return h("E", sk["d"], self.refs(sk, unit))
 
 
+class Unfolded(Canon):
+    """`Canon` over the skeletons with Cascade's abbreviations written out.  What an unfolded skeleton names lies below
+    the abbreviation it was named through, so the dependency order of the ordinary digest serves."""
+
+    def _one(self, d, place):
+        u = d.get("unfolded")
+        if u:
+            d = dict(d, **{part: u[part] for part in ("type", "value") if part in u})
+            if "ctors" in d:
+                d["ctors"] = [dict(c, d=u[c["name"]]["d"], **{k: u[c["name"]].get(k, []) for k in ("c", "nl", "sl", "ns")})
+                              if c.get("name") in u else c for c in d["ctors"]]
+        return super()._one(d, place)
+
+
 class Analysis:
     def __init__(self, dump=None):
         pop = self.pop = Population(dump)
@@ -296,6 +319,8 @@ class Analysis:
         self.B = Canon(pop, lambda tier: True, order, edges)                       # families are built on this
         self.A = Canon(pop, lambda tier: tier != "foundation", order, edges)       # adopted declarations as names
         self.U = Canon(pop, lambda tier: True, order, edges, labels=False)         # constructor and field names erased
+        self.order = order
+        self._written_out = None
         self.depth = [0] * n
         for comp in order:
             m = 0
@@ -308,6 +333,13 @@ class Analysis:
         self._roots()
         self._users()
         self._sorry(order)
+
+    @property
+    def W(self):
+        """The digests with Cascade's abbreviations written out: for leads only (the module's docstring)."""
+        if self._written_out is None:
+            self._written_out = Unfolded(self.pop, lambda tier: True, self.order, self.edges)
+        return self._written_out
 
     # -- which declaration an auxiliary belongs to
 
@@ -579,6 +611,46 @@ class Analysis:
             out.append(self.family(("U", "relabelled_type"), dig, idxs, ev, extra, what=what_kind(d0), rank="lead"))
         return out
 
+    def same_after_unfolding(self, fams):
+        """Constructions and statements equal once Cascade's abbreviations are written out, and not before.  Left out
+        when the families already found (`fams`) join all of them: by the same construction, statement or type, or by
+        an equivalence proved without hypotheses."""
+        D = self.pop.decls
+        groups = {}
+        for d in D:
+            if (d["kind"] in DEF_KINDS or d["kind"] == "theorem") and self.top(d):
+                groups.setdefault(self.W.dig[d["i"]], []).append(d["i"])
+        groups = {dig: idxs for dig, idxs in groups.items() if len({self.B.dig[i] for i in idxs}) > 1}
+        at = {(D[i]["name"], self.pop.unit_ids[D[i]["unit"]]): i for idxs in groups.values() for i in idxs}
+        joined = {}
+        for k, f in enumerate(fams):
+            if f["class"] in SAME and f.get("scope") != "conditional":
+                for m in f["members"]:
+                    i = at.get((m["name"], m["unit"]))
+                    if i is not None:
+                        joined.setdefault(i, set()).add(k)
+        out = []
+        for dig, idxs in groups.items():
+            reached, todo = {idxs[0]}, [idxs[0]]
+            while todo:
+                i = todo.pop()
+                for j in idxs:
+                    if j not in reached and joined.get(i, set()) & joined.get(j, set()):
+                        reached.add(j)
+                        todo.append(j)
+            if len(reached) == len(idxs):
+                continue
+            exact = sorted({self.B.dig[i] for i in idxs})
+            d0 = D[idxs[0]]
+            ev = {"kind": ("the same statement" if d0["kind"] == "theorem" else "the same construction")
+                  + " once Cascade's abbreviations are written out",
+                  "exact_constructions": len(exact), "kinds": sorted({D[i]["kind"] for i in idxs}),
+                  "abbreviations": sorted({n for i in idxs for n in D[i].get("unfolded", {}).get("by", ())})}
+            out.append(self.family(("W", "same_after_unfolding"), h("UNFOLDED", dig), idxs, ev,
+                                   {i: {"construction": exact.index(self.B.dig[i])} for i in idxs},
+                                   what="statement" if d0["kind"] == "theorem" else what_kind(d0), rank="lead"))
+        return out
+
 
 def what_kind(d):
     """What a declaration is, read off its type: a predicate, a type, a structure, a function, a proof."""
@@ -647,6 +719,7 @@ def build(dump=None):
     fams = an.definitional_copies() + an.duplicate_statements() + an.loose_copies() + an.relabelled_types()
     import equivalences
     fams += equivalences.find(an)
+    fams += an.same_after_unfolding(fams)
     fams.sort(key=lambda f: (f["class"], f["id"]))
     ids = {}
     for f in fams:                       # an id is digest-derived; a clash would be a bug worth seeing
@@ -685,7 +758,7 @@ def summary(an, fams, cl):
     lines.append(f"- with an adopted foundation member beside others (experimental copy of adopted): "
                  f"{sum(1 for f in fams if f['experimental_copy_of_adopted'])}, of which "
                  f"{sum(1 for f in fams if f['experimental_copy_of_adopted'] and f.get('rank') != 'lead')} are not leads")
-    lines.append("- leads (to be read before any migration): definitional_copy_loose, relabelled_type, converse_implications, half_of_iff, "
+    lines.append("- leads (to be read before any migration): definitional_copy_loose, relabelled_type, same_after_unfolding, converse_implications, half_of_iff, "
                  "duplicate_statement_swapped, duplicate_statement_loose, duplicate_statement_reordered, special_case")
     sc = count_by([f for f in fams if "scope" in f], lambda f: f["class"] + " / " + f["scope"])
     if sc:

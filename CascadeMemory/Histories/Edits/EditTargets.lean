@@ -532,7 +532,8 @@ def rederive (r : Fin 4 → P → P) : Edits.Policy (Fin 4) P := fun d p _ => r 
 /-- Dependents take the corrected premise's content. -/
 def reference : Edits.Policy (Fin 4) P := fun _ p _ => p
 
-/-- The inference rule of A10's critic (`RevisionProbe.rule`). -/
+/-- The inference "more than five", drawn from whatever the premise `p` says: it holds outright when `p`
+entails it, and says nothing otherwise.  `Inquiry.Revision.Counterexamples.rederived` uses the same rule. -/
 def rule (p : P) : P := fun m => (∀ m', p m' → 5 < m') → 5 < m
 
 /-- Re-derivation: the inference by `rule`, the copy by copying. -/

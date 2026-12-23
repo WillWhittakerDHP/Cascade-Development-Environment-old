@@ -8,6 +8,7 @@ tool, and analysed with the real families code.
 import json
 import os
 import pathlib
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -123,6 +124,36 @@ structure TEquiv (α β : Type) where
 def ptEquiv : TEquiv A.Pt Pt2 := ⟨fun p => ⟨(p.x, p.y)⟩, fun q => ⟨q.both.1, q.both.2⟩⟩
 end E
 """,
+    # the same things with an abbreviation and with it written out (`same_after_unfolding`)
+    "T/W.lean": """
+namespace W
+abbrev Reading := Nat → Bool
+abbrev holds (r : Reading) (n : Nat) : Prop := r n = true
+def allOn (r : Reading) : Prop := ∀ n, holds r n
+def onAll (r : Nat → Bool) : Prop := ∀ n, r n = true
+theorem allOn_zero (r : Reading) (h : allOn r) : r 0 = true := h 0
+theorem onAll_zero (r : Nat → Bool) (h : onAll r) : r 0 = true := h 0
+structure Kept where
+  reading : Reading
+structure Held where
+  reading : Nat → Bool
+
+-- near misses: another body, and a definition that is not reducible
+def allOff (r : Reading) : Prop := ∀ n, r n = false
+def Record := Nat → Bool
+def allKept (r : Record) : Prop := ∀ n, r n = true
+-- not written out: a class instance, and a structure written out
+class Dial (α : Type) where
+  at0 : α
+@[reducible] def dial : Dial Nat := ⟨3⟩
+def turned : Dial Nat := dial
+def turned' : Dial Nat := ⟨3⟩
+-- joined already by a proved equivalence
+def someOn (r : Reading) : Prop := ∃ n, r n = true
+def onSome (r : Nat → Bool) : Prop := ∃ n, r n = true
+theorem someOn_iff (r : Reading) : someOn r ↔ onSome r := Iff.rfl
+end W
+""",
 }
 
 
@@ -136,7 +167,7 @@ class FinderTest(unittest.TestCase):
         exe, key = finder.build_tool(env, foundation)
         env["LEAN_PATH"] = os.pathsep.join([str(out), paths[-1]])           # core Lean only
         units = []
-        for rel in ["F/Base.lean", "T/A.lean", "T/B.lean", "T/N.lean", "T/A2.lean", "T/B2.lean", "T/E.lean"]:
+        for rel in ["F/Base.lean", "T/A.lean", "T/B.lean", "T/N.lean", "T/A2.lean", "T/B2.lean", "T/E.lean", "T/W.lean"]:
             (src / rel).parent.mkdir(parents=True, exist_ok=True)
             (src / rel).write_text(FILES[rel].lstrip("\n"), encoding="utf-8")
             olean = out / (rel[:-5] + ".olean")
@@ -266,6 +297,43 @@ class FinderTest(unittest.TestCase):
         f = self.one("special_case", "E.big", "E.big_of")
         self.assertEqual({m["name"]: m["hypotheses"] for m in f["members"]}, {"E.big": 1, "E.big_of": 2})
         self.assertEqual(self.named("duplicate_statement", "E.two", "E.two'"), [])
+
+    def test_same_after_unfolding(self):
+        f = self.one("same_after_unfolding", "W.allOn", "W.onAll")
+        self.assertEqual({m["name"] for m in f["members"]}, {"W.allOn", "W.onAll"})       # neither near miss
+        self.assertEqual((f["rank"], f["cluster"] if "cluster" in f else None), ("lead", None))
+        self.assertEqual(f["evidence"]["abbreviations"], ["W.Reading", "W.holds"])
+        self.assertEqual({m["construction"] for m in f["members"]}, {0, 1})
+        self.assertEqual(self.named("definitional_copy", "W.allOn", "W.onAll"), [])
+        self.assertEqual(self.one("same_after_unfolding", "W.allOn_zero", "W.onAll_zero")["what"], "statement")
+        self.one("same_after_unfolding", "W.Kept", "W.Held")
+        # and nothing else in the population
+        self.assertEqual({m["name"] for f in self.fams if f["class"] == "same_after_unfolding" for m in f["members"]},
+                         {"W.allOn", "W.onAll", "W.allOn_zero", "W.onAll_zero", "W.Kept", "W.Held"})
+        self.one("equivalence_proof", "W.someOn", "W.onSome")                             # why that pair is not listed
+
+    def test_the_unfolded_digest_enters_no_other_digest_or_family(self):
+        """Control: with every `unfolded` field taken out, or made wrong, all else is the same."""
+        rest = [f for f in self.fams if f["class"] != "same_after_unfolding"]
+        for change in (lambda d: d.pop("unfolded", None),
+                       lambda d: d.update(unfolded={"by": [], "type": {"d": "x", "c": []}, "value": {"d": "x", "c": []}})):
+            with tempfile.TemporaryDirectory() as t:
+                there = pathlib.Path(t) / "dump"
+                shutil.copytree(self.dump, there)
+                marked = 0
+                for p in there.rglob("*.jsonl"):
+                    rows = [json.loads(line) for line in p.read_text().splitlines()]
+                    marked += sum("unfolded" in r for r in rows)
+                    for r in rows:
+                        change(r)
+                    p.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows))
+                self.assertGreater(marked, 0)
+                an, fams, clusters = families.build(there)
+            for v in ("B", "A", "U"):
+                self.assertEqual(getattr(an, v).dig, getattr(self.an, v).dig, v)
+            self.assertNotEqual(an.W.dig, self.an.W.dig)
+            self.assertEqual([f for f in fams if f["class"] != "same_after_unfolding"], rest)
+            self.assertEqual(clusters, self.clusters)
 
     def test_clusters_cover_every_family_that_is_work(self):
         work = {f["id"] for f in self.fams if f.get("rank") != "lead"}

@@ -167,6 +167,25 @@ class ComparisonTest(unittest.TestCase):
                                 "witnesses": [rev]}])
         self.assertEqual(cls(res, "thm"), "M3")
 
+    def test_the_unfolded_reading_decides_nothing(self):
+        """Control (CE-40): a row's `unfolded` is for leads.  Two definitions equal only after unfolding are as
+        different as before, and no verdict moves when the field is there, absent or wrong."""
+        u = lambda d: {"by": ["Abbr"], "type": {"d": d, "c": []}, "value": {"d": d, "c": []}}  # noqa: E731
+        old, new = base_rows(), base_rows()
+        new[0] = row("f", "definition", ("D1-abbr", ["Nat"]), ("V1", ["Nat"]))       # `f` rewritten with an abbreviation
+        plain = C.compare(facts(old), facts(new))
+        self.assertNotIn(cls(plain, "f"), ("M0", "M1"))
+        self.assertIn("f", [r["name"] for r in plain["records"]])
+        for a, b in ((u("same"), u("same")), (u("same"), u("other")), (None, u("same"))):
+            marked = [copy.deepcopy(old), copy.deepcopy(new)]
+            for rows, x in zip(marked, (a, b)):
+                if x:
+                    rows[0]["unfolded"] = x
+            res = C.compare(*map(facts, marked))
+            for r in (plain, res):
+                r["execution"].pop("seconds", None)
+            self.assertEqual(res, plain)
+
     def test_composition_module_split(self):
         rows = [dict(r, module="Old") for r in base_rows()]
         b_rows = copy.deepcopy(rows)

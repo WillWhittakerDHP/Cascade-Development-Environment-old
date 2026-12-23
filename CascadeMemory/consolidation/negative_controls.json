@@ -22,10 +22,5 @@
    "expected_error": "did not evaluate to `true`"
   }
  ],
- "history": [
-  {
-   "file": "CascadeMemory/History/RECOVERIES/gen9-recovery/historical/gen9-final-lean/Cascade.lean",
-   "reason": "The Gen 9 final snapshot (67,189 lines), kept as it was. It does not compile against the pinned Mathlib (first error at line 11878: a Set passed where a predicate is expected, a pattern the file uses throughout), and it is not rewritten because its point is the old state. The files that import it are blocked behind it. None of this material is compared with anything."
-  }
- ]
+ "history": []
 }

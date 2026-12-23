@@ -91,8 +91,9 @@ namespace Infinite
 
 abbrev Cfg := ℕ → Bool
 
-/-- Finitely supported configurations. -/
-def C : Set Cfg := {x | {i | x i = true}.Finite}
+/-! `C` is the set of finitely supported configurations, `Form.Splits.Examples.FiniteSupport.C`. -/
+
+open Form.Splits.Examples.FiniteSupport (C)
 
 theorem splits_of_finite {κ : Type} [Finite κ] (blk : ℕ → κ) : Splits blk C := by
   intro y hy

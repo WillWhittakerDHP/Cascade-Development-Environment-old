@@ -21,6 +21,9 @@ normalized with parameters by position, bound variables by de Bruijn index, and 
 expression (the binders a side was peeled from) by first-occurrence index.  `d` is exact; `d0` is loose: binder
 info and universe levels erased (only `Prop` against any other sort is kept).  Digests are 128 bits (two
 independent 64-bit mixes).
+
+A row that names an abbreviation of Cascade's has, beside its digests, the field `unfolded`: the same skeletons
+taken after the abbreviations are written out (`Abbrevs`).  Nothing else in the row, nor its `.ext`, reads it.
 -/
 import Lean
 open Lean
@@ -850,12 +853,149 @@ def bindJson (lps : Array Name) (ty : Expr) : Json × Array Name := Id.run do
                         ("v", Json.arr (s.vars.map fun k => toJson (j - 1 - k)))])])
   return (Json.arr out, used)
 
+/-! ## abbreviations written out
+
+The second reading of a declaration, for proposing candidates only.  What is unfolded is a definition that
+
+  * is `@[reducible]` (`abbrev` included), safe, and declared by a Cascade module, foundation or corpus: one whose
+    root package Lean finds neither in its own library nor among the project's `.lake/packages`;
+  * is not Lean's own (an auxiliary recursor, a matcher, a derived scheme, an internal name), nor a structure
+    projection: these belong to another declaration, and nobody writes them out;
+  * does not give an instance (its type does not end in a class): which instance is meant is not a manner of writing;
+  * is not a structure written out (its body is not a structure's constructor): projections are not reduced here, so
+    replacing `Setting.polar` by its record would only hide the name, never meet another way of writing it.
+
+The definition is replaced wherever it occurs, applied or not, by its value (its own abbreviations first), and the
+application is beta-reduced; an abbreviation left without arguments is also eta-reduced. -/
+structure Abbrevs where
+  env : Environment
+  /-- Root packages that are not Cascade's. -/
+  outside : Std.HashSet Name := {}
+  /-- Each constant asked about: an abbreviation's value written out, and every abbreviation that took. -/
+  known : IO.Ref (Std.HashMap Name (Option (Expr × Array Name)))
+
+/-- The root packages of an environment that Lean finds in its own library or under `.lake/packages`. -/
+def outsideRoots (env : Environment) (sysroot : System.FilePath) : IO (Std.HashSet Name) := do
+  let sp ← searchPathRef.get
+  let mut seen : Std.HashSet Name := {}
+  let mut out : Std.HashSet Name := {}
+  for m in env.header.moduleNames do
+    let r := m.getRoot
+    if seen.contains r then continue
+    seen := seen.insert r
+    let pkg := r.toString (escape := false)
+    for dir in sp do
+      if (← (dir / pkg).isDir) || (← (dir / (pkg ++ ".olean")).pathExists) then
+        let cs := dir.components
+        if (cs.zip cs.tail).contains (".lake", "packages") || sysroot.components.isPrefixOf cs then
+          out := out.insert r
+        break
+  return out
+
+def Abbrevs.new (env : Environment) (sysroot : System.FilePath) : IO Abbrevs := do
+  return { env, outside := ← outsideRoots env sysroot, known := ← IO.mkRef {} }
+
+/-- The definition, when it is one that is written out. -/
+def Abbrevs.unfolds? (ab : Abbrevs) (n : Name) : Option DefinitionVal := do
+  let env := ab.env
+  let .defnInfo v ← env.find? n | none
+  guard (v.safety == .safe && getReducibilityStatusCore env n == .reducible)
+  let i ← env.getModuleIdxFor? n
+  guard !(ab.outside.contains (← env.header.moduleNames[i.toNat]?).getRoot)
+  guard !((env.getProjectionFnInfo? n).isSome || isAuxRecursor env n || isNoConfusion env n || Meta.isMatcherCore env n
+    || (isCtorIdxCore? env n).isSome || isReservedName env n || (autoScheme? env n).isSome || nameAuxOnly n)
+  if let .const c _ := (peelForalls v.type).2.consumeMData.getAppFn then guard !(isClass env c)
+  if let .const c _ := (peelLambdas v.value).2.consumeMData.getAppFn then
+    if let some (.ctorInfo k) := env.find? c then guard !(isStructure env k.induct)
+  return v
+
+structure UnfoldSt where
+  memo : Std.HashMap Key Expr := {}
+  used : Array Name := #[]
+
+abbrev UnfoldM := StateT UnfoldSt IO
+
+/-- Every beta-redex reduced: a value applied to a function can make new ones. -/
+partial def betaAll (e : Expr) : Expr :=
+  if (e.find? (·.isHeadBetaTarget)).isNone then e
+  else e.replace fun x => if x.isHeadBetaTarget then some (betaAll x.headBeta) else none
+
+mutual
+/-- The value of an abbreviation with its own abbreviations written out, or `none` for any other constant. -/
+partial def Abbrevs.value? (ab : Abbrevs) (n : Name) : IO (Option (Expr × Array Name)) := do
+  if let some r := (← ab.known.get)[n]? then return r
+  let r ← match ab.unfolds? n with
+    | none => pure none
+    | some v => do
+      let (e, st) ← (ab.write v.value).run {}
+      pure (some (e, st.used.foldl (fun a c => if a.contains c then a else a.push c) #[n]))
+  ab.known.modify (·.insert n r)
+  return r
+
+/-- `e` with every abbreviation written out. -/
+partial def Abbrevs.write (ab : Abbrevs) (e : Expr) : UnfoldM Expr := do
+  match e with
+  | .mdata _ b => ab.write b
+  | .const n ls => ab.apply n ls #[]
+  | .app .. | .lam .. | .forallE .. | .letE .. | .proj .. =>
+    let key : Key := ⟨e, 0, false⟩            -- a value is closed, so writing it out does not depend on where
+    if let some r := (← get).memo[key]? then return r
+    let r ← match e with
+      | .app .. => do
+        let args ← e.getAppArgs.mapM ab.write
+        match e.getAppFn.consumeMData with
+        | .const n ls => ab.apply n ls args
+        | f => do
+          let f' ← ab.write f
+          pure (if f'.isLambda && !f.isLambda then betaAll (f'.beta args) else mkAppN f' args)
+      | .lam n t b bi => return .lam n (← ab.write t) (← ab.write b) bi
+      | .forallE n t b bi => return .forallE n (← ab.write t) (← ab.write b) bi
+      | .letE n t v b nd => return .letE n (← ab.write t) (← ab.write v) (← ab.write b) nd
+      | .proj s i b => return .proj s i (← ab.write b)
+      | e => pure e
+    modify fun s => { s with memo := s.memo.insert key r }
+    return r
+  | e => return e
+
+partial def Abbrevs.apply (ab : Abbrevs) (n : Name) (ls : List Level) (args : Array Expr) : UnfoldM Expr := do
+  match ← ab.value? n with
+  | none => return mkAppN (.const n ls) args
+  | some (v, used) =>
+    modify fun s => { s with used := used.foldl (fun a c => if a.contains c then a else a.push c) s.used }
+    let some ci := ab.env.find? n | return mkAppN (.const n ls) args
+    let v := v.instantiateLevelParams ci.levelParams ls
+    return if args.isEmpty then v.eta else betaAll (v.beta args)
+end
+
+/-- A second skeleton: what a canonical digest reads of one, and no more. -/
+def Skel.brief (s : Skel) : Json :=
+  Json.mkObj ([("d", Json.str s.h.kept), ("c", Json.arr (s.consts.map nameJ))] ++
+    (if s.lits.isEmpty then [] else [("nl", Json.arr (s.lits.map nameJ))]) ++
+    (if s.strs.isEmpty then [] else [("sl", Json.arr (s.strs.map nameJ))]) ++
+    (if s.nss.isEmpty then [] else [("ns", Json.arr (s.nss.map nameJ))]))
+
+/-- `unfolded`: for each part that names an abbreviation (`named`: the constants already read in it), its skeleton
+with the abbreviations written out, and in `by` the abbreviations.  `none` when no part names one, which is most
+declarations: they cost a lookup per constant. -/
+def Abbrevs.json? (ab : Abbrevs) (lps : Array Name) (rc : Recog) (parts : List (String × Expr × Array Name)) :
+    IO (Option Json) := do
+  let mut out : List (String × Json) := []
+  let mut used : Array Name := #[]
+  for (label, e, named) in parts do
+    if ← named.anyM fun c => return (← ab.value? c).isSome then
+      let (e', st) ← (ab.write e).run {}
+      used := st.used.foldl (fun a c => if a.contains c then a else a.push c) used
+      out := out ++ [(label, (skel lps e' rc).brief)]
+  if out.isEmpty then return none
+  return some (Json.mkObj (out ++ [("by", Json.arr ((used.map (·.toString (escape := true))).qsort (· < ·) |>.map Json.str))]))
+
 /-- What is read once for an environment (attributes) and once for a module (enclosing ranges). -/
 structure Ctx where
   env : Environment
   attrs : ModAttrs
   encl : Std.HashMap Name Name
   rc : Recog := {}
+  abbrevs : Abbrevs
 
 /-- One declaration's row, and every constant its skeletons name. -/
 def constJson (cx : Ctx) (modName : Name) (ci : ConstantInfo) : IO (Json × Array Name) := do
@@ -888,8 +1028,11 @@ def constJson (cx : Ctx) (modName : Name) (ci : ConstantInfo) : IO (Json × Arra
     ("range", range), ("doc", toJson doc.isSome), ("levels", toJson lps.size),
     ("unsafe", toJson ci.isUnsafe), ("partial", toJson ci.isPartial),
     ("type", tsk.json), ("bind", bind)]
+  -- the parts a canonical digest reads (a theorem's is its statement)
+  let mut parts : List (String × Expr × Array Name) := [("type", ci.type, tsk.consts)]
   if let some v := value? then
     let vsk := skel lps v rc
+    if let .defnInfo _ := ci then parts := parts ++ [("value", v, vsk.consts)]
     used := used ++ vsk.refs
     fields := fields ++ [("value", vsk.json),
       ("sorry", toJson (tsk.consts.contains ``sorryAx || vsk.consts.contains ``sorryAx))]
@@ -923,6 +1066,7 @@ def constJson (cx : Ctx) (modName : Name) (ci : ConstantInfo) : IO (Json × Arra
       | some cc =>
         let s := skel lps cc.type rc
         used := used ++ s.refs
+        parts := parts ++ [(c.toString (escape := true), cc.type, s.consts)]
         let nf := match cc with | .ctorInfo x => x.numFields | _ => 0
         let label := match c with | .str _ l => l | _ => ""
         ctors := ctors.push (s.json [("name", nameJ c), ("label", Json.str label), ("fields", toJson nf)])
@@ -934,6 +1078,7 @@ def constJson (cx : Ctx) (modName : Name) (ci : ConstantInfo) : IO (Json × Arra
   | .ctorInfo v =>
     fields := fields ++ [("induct", nameJ v.induct), ("cidx", toJson v.cidx), ("fields", toJson v.numFields)]
   | _ => pure ()
+  if let some u ← cx.abbrevs.json? lps rc parts then fields := fields ++ [("unfolded", u)]
   return (Json.mkObj fields, used)
 
 def writeLines (out : System.FilePath) (lines : Array String) : IO Unit := do
@@ -981,12 +1126,13 @@ def externalJson (env : Environment) (rcOf : Nat → Recog) (n : Name) (isInst :
     ("value_d", valueD)]
 
 /-- Writes one module's rows; returns their number and the constants of other modules they name. -/
-def writeModule (env : Environment) (nsMods : Thunk (Std.HashMap Name (Array Nat))) (modName : Name)
-    (out : System.FilePath) : IO (Nat × Array Name) := do
+def writeModule (env : Environment) (nsMods : Thunk (Std.HashMap Name (Array Nat))) (abbrevs : Abbrevs)
+    (modName : Name) (out : System.FilePath) : IO (Nat × Array Name) := do
   let some idx := env.getModuleIdx? modName | throw <| IO.userError s!"module {modName} is not in the environment"
   let md := env.header.moduleData[idx.toNat]!
   let attrs := ModAttrs.read env idx
-  let cx : Ctx := { env, attrs, encl := enclosers env md.constNames, rc := Recog.ofModule env nsMods idx.toNat }
+  let cx : Ctx := { env, attrs, encl := enclosers env md.constNames, rc := Recog.ofModule env nsMods idx.toNat,
+                    abbrevs }
   -- what this module attaches to declarations of other modules: its own addition, kept apart from their rows
   let added := attrs.elsewhere.map fun (d, a, ns, prio) =>
     let j := Json.mkObj [("name", nameJ d), ("attr", Json.str a), ("module", nameJ modName),
@@ -1020,7 +1166,8 @@ unsafe def runList (list : System.FilePath) (population? : Option System.FilePat
     | [m, o] => (pathName m, (o : System.FilePath))
     | _ => (Name.anonymous, ("" : System.FilePath))
   let _ := population?          -- accepted for older drivers; what is external is decided by the driver
-  initSearchPath (← findSysroot)
+  let sysroot ← findSysroot
+  initSearchPath sysroot
   enableInitializersExecution
   let env ← try
       importModules (items.map fun (m, _) => { module := m }) {} (trustLevel := 1024) (leakEnv := true) (loadExts := true)
@@ -1030,9 +1177,10 @@ unsafe def runList (list : System.FilePath) (population? : Option System.FilePat
   let mut cache : Std.HashMap Name String := {}
   let mut attrCache : AttrCache := {}
   let nsMods : Thunk (Std.HashMap Name (Array Nat)) := Thunk.mk fun _ => namespaceModules env
+  let abbrevs ← Abbrevs.new env sysroot
   let mut rcs : Std.HashMap Nat Recog := {}
   for (m, o) in items do
-    let (k, outside) ← writeModule env nsMods m o
+    let (k, outside) ← writeModule env nsMods abbrevs m o
     -- beside the rows: the row of every constant of another module they name (a function of this
     -- module's imports alone, so it is reused with the rows)
     let mut ext : Array (String × String) := #[]

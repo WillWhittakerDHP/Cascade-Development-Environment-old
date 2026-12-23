@@ -41,7 +41,8 @@ import tree  # noqa: E402
 SCHEMA = "CASCADE-CONSOLIDATION-INDEX-1"
 SHARD_BYTES = 1_500_000            # the Lab reads files of at most 2 MB
 DIGEST_TOOLS = ("Dump.lean", "families.py", "equivalences.py")   # what a canonical digest's value depends on
-COLUMNS = ["unit", "kind", "first_line", "last_line", "digest", "loose_digest", "written"]
+COLUMNS = ["unit", "kind", "first_line", "last_line", "digest", "loose_digest", "written", "unfolded_digest"]
+# `unfolded_digest` (families.py, `W`) is written only where it differs from `digest`; it proposes leads and decides nothing
 DEF_KINDS = {"definition", "abbrev", "instance", "structure", "inductive"}
 PRIVATE = re.compile(r"^_private\..*?\.0\.")
 
@@ -199,8 +200,10 @@ def build(a):
             continue
         r = d.get("range")
         loose = an.B.loose(d) if top and d["kind"] in DEF_KINDS else ""
-        table.setdefault(d["name"], []).append(
-            [unit, d["kind"], r[0] if r else None, r[1] if r else None, an.B.dig[d["i"]], loose, int(top)])
+        row = [unit, d["kind"], r[0] if r else None, r[1] if r else None, an.B.dig[d["i"]], loose, int(top)]
+        if an.W.dig[d["i"]] != row[4]:
+            row.append(an.W.dig[d["i"]])
+        table.setdefault(d["name"], []).append(row)
         counts["declarations"] += 1
         counts["written"] += int(top)
     held_only = held_names - by_public
@@ -387,7 +390,7 @@ def build(a):
             "cases are found only where a compiled theorem of the indexed population states them.",
             "A unit that did not compile is not indexed. Lean outside the pinned population (a workspace's own "
             "files, later commissions) is not indexed until a refresh.",
-            "A lead class (loose copy, relabelled type, converse, half of an iff, reordered or swapped statement, "
+            "A lead class (loose copy, relabelled type, same after unfolding abbreviations, converse, half of an iff, reordered or swapped statement, "
             "special case) is something to read, never a finding.",
         ],
     }
@@ -435,7 +438,7 @@ def report(meta, fams):
          "behind them, are read with `CascadeMemory/consolidation/existing.py coverage`, `residuals` and `family ID`.", "",
          "## What this describes", "",
          f"- Tree `{s['tree_root']}` at revision `{s['revision']}`, compiled and read on foundation build "
-         f"`{s['foundation']}` ({s['foundation_kind']}); generated {meta['generated_at']}.",
+         f"`{s['foundation']}` ({s['foundation_kind']}). `META.json` says when.",
          f"- Units read: " + ", ".join(f"{k} {v}" for k, v in sorted(c["units"].items())) + ".",
          f"- Declarations indexed: {c['declarations']} ({c['written_declarations']} written by someone; the rest are "
          "generated constants of the foundation, kept so that a new file's digests can be computed).",

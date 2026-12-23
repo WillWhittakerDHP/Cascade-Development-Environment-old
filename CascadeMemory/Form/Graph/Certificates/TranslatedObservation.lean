@@ -1,9 +1,10 @@
 import Mathlib
+import CascadeMemory.Form.Graph.DirectedReach
 
 /-!
 # Translated observations: unions, saturation, readings, port contraction (B016)
 
-Self-contained (Mathlib only).
+Uses Mathlib and the arc addition of `Form/Graph/DirectedReach.lean`.
 
 * D1: translation `f '' ·` commutes with unions over a family, only `⊆` for intersections,
   with a strict example.
@@ -326,13 +327,14 @@ end D3
 section D4
 variable {V : Type*}
 
-/-- Port contraction: the edges of `E` plus a free internal step `p → q`. -/
-def contract (E : V → V → Prop) (p q : V) : V → V → Prop :=
-  fun x y => E x y ∨ (x = p ∧ y = q)
+/-! Port contraction is `Form.Graph.DirectedReach.add E p q`: the edges of `E` plus a free internal
+step `p → q`. -/
+
+open Form.Graph.DirectedReach (add)
 
 /-- Unbounded reachability is unchanged by contraction when `q` is reachable from `p`. -/
 theorem contract_reflTransGen_iff {E : V → V → Prop} {p q : V} (hpq : ReflTransGen E p q)
-    (x y : V) : ReflTransGen (contract E p q) x y ↔ ReflTransGen E x y := by
+    (x y : V) : ReflTransGen (add E p q) x y ↔ ReflTransGen E x y := by
   constructor
   · intro h
     induction h with
@@ -361,11 +363,11 @@ theorem NReach.mono {E E' : V → V → Prop} (hE : ∀ a b, E a b → E' a b) :
 
 /-- Contraction never increases bounded distances. -/
 theorem reachLe_contract_of_reachLe {E : V → V → Prop} {p q x y : V} {n : ℕ}
-    (h : ReachLe E x y n) : ReachLe (contract E p q) x y n := by
+    (h : ReachLe E x y n) : ReachLe (add E p q) x y n := by
   obtain ⟨m, hm, hr⟩ := h
   exact ⟨m, hm, NReach.mono (fun a b hab => Or.inl hab) hr⟩
 
-theorem contract_eq_of_edge {E : V → V → Prop} {p q : V} (h : E p q) : contract E p q = E := by
+theorem contract_eq_of_edge {E : V → V → Prop} {p q : V} (h : E p q) : add E p q = E := by
   funext x y
   apply propext
   constructor
@@ -376,7 +378,7 @@ theorem contract_eq_of_edge {E : V → V → Prop} {p q : V} (h : E p q) : contr
 
 /-- Bounded reachability is exact under contraction when the internal connection is one edge. -/
 theorem contract_reachLe_iff_of_edge {E : V → V → Prop} {p q : V} (h : E p q) (x y : V)
-    (n : ℕ) : ReachLe (contract E p q) x y n ↔ ReachLe E x y n := by
+    (n : ℕ) : ReachLe (add E p q) x y n ↔ ReachLe E x y n := by
   rw [contract_eq_of_edge h]
 
 /-! ### Counterexample: a 3-edge internal path -/
@@ -392,7 +394,7 @@ theorem NReach_Epath : ∀ {m : ℕ} {x y : Fin 5}, NReach Epath m x y → y.val
     omega
 
 theorem contract_reachLe_counterexample :
-    ReflTransGen Epath 1 4 ∧ ReachLe (contract Epath 1 4) 0 4 2 ∧ ¬ ReachLe Epath 0 4 2 := by
+    ReflTransGen Epath 1 4 ∧ ReachLe (add Epath 1 4) 0 4 2 ∧ ¬ ReachLe Epath 0 4 2 := by
   refine ⟨?_, ?_, ?_⟩
   · exact ((ReflTransGen.single (by unfold Epath; decide : Epath 1 2)).tail
       (by unfold Epath; decide : Epath 2 3)).tail (by unfold Epath; decide : Epath 3 4)

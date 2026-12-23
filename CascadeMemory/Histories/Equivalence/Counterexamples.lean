@@ -1,9 +1,11 @@
 import CascadeMemory.Histories.Equivalence.SamePresent
 import CascadeMemory.Histories.Time.Clocks
 import CascadeMemory.Histories.Records.Alignments
+import CascadeMemory.Histories.Edits.EditTargets
 import CascadeMemory.Inquiry.Revision.Acts
 
 open Cascade.Histories.JointReturns (proj_of_all)
+open Cascade.Histories.Edits.Correct (rule)
 
 
 /-!
@@ -352,10 +354,8 @@ theorem admit_withdraw_not_commute :
     · exact h 0 rfl (show chain.Depends 2 0 from (Relation.ReflTransGen.single
         (show chain.rests 2 1 from Or.inl ⟨rfl, rfl⟩)).tail (show chain.rests 1 0 from Or.inr ⟨rfl, rfl⟩))
 
-/-- The inference rule of the lead's `Correct` example, applied to whatever its premise says. -/
-def rule (prem : ℕ → Prop) : ℕ → Prop := fun m => (∀ m', prem m' → 5 < m') → 5 < m
-
-/-- The inquiry whose inference token is **re-derived** from its premise's current content. -/
+/-- The inquiry whose inference token is **re-derived** from its premise's current content, by the
+inference rule of the lead's `Correct` example (`Histories.Edits.Correct.rule`). -/
 def rederived (prem : ℕ → Prop) : Inquiry ℕ (Fin 2) :=
   ⟨Set.univ, fun t => if t = 0 then prem else rule prem, fun t s => t = 1 ∧ s = 0, Set.univ⟩
 

@@ -39,7 +39,7 @@ the reason recorded, whether both declarations still stand, and whether what the
 What an answer means.  `copies` are declarations with the same canonical digest: the same construction or
 statement once Cascade constants are named by what they are rather than by what they are called.  A family adds
 what a compiled theorem relates (a proved equivalence, an alias) and lower-ranked leads (a loose copy, a
-relabelled type, converse or nested hypotheses: `special_case` is where an existing more general statement
+relabelled type, the same thing once Cascade's abbreviations are written out, converse or nested hypotheses: `special_case` is where an existing more general statement
 shows).  A lead is something to read.  An empty answer says only what this index holds.  For statements of the
 adopted build, `search_theorems(match="related")` gives generalizations and specializations by instantiation.
 
@@ -78,9 +78,13 @@ def after_a_change(target):
 
 
 WITHDRAWN_SHOWN = 8
-LEAD_CLASSES = ("definitional_copy_loose", "relabelled_type", "converse_implications", "half_of_iff",
+LEAD_CLASSES = ("definitional_copy_loose", "relabelled_type", "same_after_unfolding", "converse_implications", "half_of_iff",
                 "duplicate_statement_swapped", "duplicate_statement_loose", "duplicate_statement_reordered",
                 "special_case")
+
+
+def unfolded_digest(row):
+    return row[7] if len(row) > 7 else row[4]
 
 
 class Index:
@@ -89,7 +93,7 @@ class Index:
     def __init__(self, path=None):
         self.path = pathlib.Path(path).resolve() if path else tree.INDEX
         self.meta = IX.load_meta(self.path)
-        self._decls = self._fams = self._by_digest = self._by_loose = self._fam_of = self._survivors = self._gone = None
+        self._decls = self._fams = self._by_digest = self._by_loose = self._by_unfolded = self._fam_of = self._survivors = self._gone = None
         self._withdrawn = None
         self.units = IX.read_json(self.path / "units.json")["units"]
 
@@ -147,6 +151,16 @@ class Index:
                         if row[5]:
                             self._by_loose.setdefault(row[5], []).append((name, row))
         return (self._by_loose if loose else self._by_digest).get(digest, [])
+
+    def by_unfolded(self, digest):
+        """Written declarations by their digest with Cascade's abbreviations written out (a lead, never an identity)."""
+        if self._by_unfolded is None:
+            self._by_unfolded = {}
+            for name, rows in self.decls.items():
+                for row in rows:
+                    if row[6]:
+                        self._by_unfolded.setdefault(unfolded_digest(row), []).append((name, row))
+        return self._by_unfolded.get(digest, [])
 
     def consolidated(self, digest, loose=False):
         """Deleted declarations whose last digest was this one, with their survivors."""
@@ -365,17 +379,19 @@ def look_up(ix, units, env, exe, tool_key, foundation, dump, show_all=False):
                       dump=dump, jobs=1, say=lambda m: None)
     an = families.Analysis(dump)
     pop, D = an.pop, an.pop.decls
-    table = {n: rows[0][4] for n, rows in ix.decls.items() if ix.units[rows[0][0]]["tier"] == "foundation"}
+    adopted = {n: rows[0] for n, rows in ix.decls.items() if ix.units[rows[0][0]]["tier"] == "foundation"}
 
-    class Indexed(families.Canon):
-        """Canonical digests of the inquiry's units, with every other Cascade constant at its indexed digest."""
+    def indexed(base, digest_of):
+        """Digests of the inquiry's units, with every other Cascade constant at its indexed digest."""
+        class Indexed(base):
+            def const(self, name, unit, place=None):
+                if self.pop.resolve(name, unit) is None:
+                    return digest_of(adopted[name]) if name in adopted else "n:" + name
+                return super().const(name, unit, place)
+        return Indexed(pop, lambda tier: True, an.order, an.edges)
 
-        def const(self, name, unit, place=None):
-            if self.pop.resolve(name, unit) is None:
-                return table.get(name) or "n:" + name
-            return super().const(name, unit, place)
-
-    canon = Indexed(pop, lambda tier: True, families.sccs(len(D), an.edges), an.edges)
+    canon = indexed(families.Canon, lambda row: row[4])
+    written_out = indexed(families.Unfolded, unfolded_digest)
     entry_units = {pop.unit_no[u["id"]] for u in units if u["entry"]}
     found, quiet = [], 0
     for d in D:
@@ -389,7 +405,9 @@ def look_up(ix, units, env, exe, tool_key, foundation, dump, show_all=False):
         gone = [] if exact else ix.consolidated(dig)
         if not exact and not gone and d["kind"] in IX.DEF_KINDS:
             gone = ix.consolidated(canon.loose(d), loose=True)
-        if not exact and not loose and not gone and not show_all:
+        # a lead: the same once Cascade's abbreviations are written out, where nothing nearer was found
+        unfolded = [] if exact or loose or gone else [ix.where(n, r) for n, r in ix.by_unfolded(written_out.dig[d["i"]])]
+        if not exact and not loose and not gone and not unfolded and not show_all:
             quiet += 1
             continue
         r = d.get("range")
@@ -397,6 +415,8 @@ def look_up(ix, units, env, exe, tool_key, foundation, dump, show_all=False):
                "lines": [r[0], r[1]] if r else None, "digest": dig, "already_exists_as": exact}
         if loose:
             row["loose_copies"] = loose
+        if unfolded:
+            row["same_after_unfolding"] = unfolded
         if gone:        # this was declared once and consolidated: its survivor is what to write
             row["was_consolidated_into"] = gone
         fams = {}
@@ -465,15 +485,18 @@ def cmd_file(a, ix):
         totals = {"files": files, "declarations_read": read,
                   "with_an_existing_copy": sum(1 for r in found if r["already_exists_as"]),
                   "with_a_loose_copy_only": sum(1 for r in found if not r["already_exists_as"] and r.get("loose_copies")),
+                  "same_after_unfolding_only": sum(1 for r in found if r.get("same_after_unfolding")),
                   "restating_a_consolidated_declaration": sum(1 for r in found if r.get("was_consolidated_into")),
                   "without_a_match": quiet if not a.all else sum(1 for r in found if not r["already_exists_as"]
-                                                                 and not r.get("loose_copies"))}
+                                                                 and not r.get("loose_copies")
+                                                                 and not r.get("same_after_unfolding"))}
         if a.summary:               # one line per declaration: what it is a copy of, and where
             def line(r):
-                copies = r["already_exists_as"] or r.get("loose_copies") or []
+                copies = r["already_exists_as"] or r.get("loose_copies") or r.get("same_after_unfolding") or []
                 gone = r.get("was_consolidated_into") or []
                 return (f"{r['name']} ({r['file']}:{(r['lines'] or ['?'])[0]}): "
-                        + ("same digest as " if r["already_exists_as"] else "loose copy of " if copies else "")
+                        + ("same digest as " if r["already_exists_as"] else "loose copy of " if r.get("loose_copies")
+                           else "with abbreviations written out, the same as " if copies else "")
                         + ", ".join(f"{c['name']} in {c['file']}" for c in copies[:2])
                         + (f" and {len(copies) - 2} more" if len(copies) > 2 else "")
                         + ("; consolidated before into " + ", ".join(str(g.get("survivor")) for g in gone[:2]) if gone else "")
@@ -530,10 +553,12 @@ def cmd_compiled(a, ix):
         copies = r["already_exists_as"]
         loose = [c for c in r.get("loose_copies") or [] if c["name"] != r["name"]]
         gone = [g for g in r.get("was_consolidated_into") or [] if g.get("survivor") != r["name"]]
-        if copies or loose or gone:
+        unfolded = [c for c in r.get("same_after_unfolding") or [] if c["name"] != r["name"]]
+        if copies or loose or gone or unfolded:
             rows.append({"name": r["name"], "kind": r["kind"], "file": r["file"], "line": (r["lines"] or [None])[0],
                          "digest": r["digest"], "same": [[c["name"], c["file"]] for c in copies],
                          "nearly": [[c["name"], c["file"]] for c in loose],
+                         "unfolded": [[c["name"], c["file"]] for c in unfolded],
                          "consolidated": [[g.get("old"), g.get("survivor")] for g in gone]})
     print(json.dumps({"revision": ix.header()["revision"], "read": read, "changed": changed, "rows": rows}, ensure_ascii=False))
     return 0

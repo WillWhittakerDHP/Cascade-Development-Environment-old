@@ -187,7 +187,6 @@ tools/selftest.py
                                path (`CascadeMemory.Form.LeafClaim.PortionFormulas`) and its declarations carry their
                                final names (`Cascade.Form.LeafClaim.PortionFormulas.LF`): `CascadeMemory.` becomes
                                `Cascade.` on adoption. `consolidation/existing.py organization` shows the areas
-History/**                     the Gen 9 snapshot, kept as it was: it does not compile and nothing reads it
 Controls/*.lean                negative controls: each must fail at its guard (consolidation/negative_controls.json)
 Tooling/*.lean                 the scan commands and other Lean tooling
 Pinned/<Name>/                 outside modules that tree files import, at a verified commit; PIN.json gives the

@@ -445,34 +445,31 @@ theorem installs_no_roles (σ σ' : Config Empty (Fin 2) Bool) (w : List (Empty 
 
 namespace Contrast
 
-/-- Two roles, two constituents, all failed; occupants in one order … -/
-def ta : Config Bool (Fin 2) Bool := ⟨fun r => if r then 1 else 0, fun _ => false⟩
-/-- … and in the other. -/
-def tb : Config Bool (Fin 2) Bool := ⟨fun r => if r then 0 else 1, fun _ => false⟩
+open Examples.TwoRoles (separate swapped)
 
-/-- The same two configurations under evicting occupancy. -/
+/-- The two orders of occupants, `TwoRoles.separate` and `TwoRoles.swapped`, under evicting occupancy. -/
 def ea : Evicting.ECfg Bool (Fin 2) Bool :=
-  ⟨fun r => some (ta.occ r), fun _ => false, by
-    intro r r' k h h'; rw [← h'] at h; cases r <;> cases r' <;> simp [ta] at h ⊢⟩
+  ⟨fun r => some (separate.occ r), fun _ => false, by
+    intro r r' k h h'; rw [← h'] at h; cases r <;> cases r' <;> simp [separate] at h ⊢⟩
 def eb : Evicting.ECfg Bool (Fin 2) Bool :=
-  ⟨fun r => some (tb.occ r), fun _ => false, by
-    intro r r' k h h'; rw [← h'] at h; cases r <;> cases r' <;> simp [tb] at h ⊢⟩
+  ⟨fun r => some (swapped.occ r), fun _ => false, by
+    intro r r' k h h'; rw [← h'] at h; cases r <;> cases r' <;> simp [swapped] at h ⊢⟩
 
 /-- **Contrast.**  The two orders of occupants differ.  Under total occupancy, installation words
 never separate them (they forget occupancy); under eviction, the one-letter word "install
  constituent 1 at role `false`" separates them (it empties role `true` in `ea` only). -/
 theorem total_forgets_evicting_reveals :
-    ta ≠ tb ∧
-      (∀ w : List (Bool × Fin 2), roleState (runInstalls ta w) = roleState (runInstalls tb w)) ∧
+    separate ≠ swapped ∧
+      (∀ w : List (Bool × Fin 2), roleState (runInstalls separate w) = roleState (runInstalls swapped w)) ∧
       Evicting.roleState (Evicting.runInstalls ea [(false, 1)]) ≠
         Evicting.roleState (Evicting.runInstalls eb [(false, 1)]) := by
-  refine ⟨fun h => ?_, (installs_future_equiv_iff ta tb).mpr ⟨rfl, ?_⟩, fun h => ?_⟩
+  refine ⟨fun h => ?_, (installs_future_equiv_iff separate swapped).mpr ⟨rfl, ?_⟩, fun h => ?_⟩
   · have := congrArg (fun σ : Config Bool (Fin 2) Bool => σ.occ true) h
-    simp [ta, tb] at this
+    simp [separate, swapped] at this
   · funext r; cases r <;> rfl
   · have := congrFun h true
     simp [Evicting.roleState, Evicting.runInstalls, Evicting.install, Evicting.evictOcc, ea, eb,
-      ta, tb] at this
+      separate, swapped] at this
 
 end Contrast
 

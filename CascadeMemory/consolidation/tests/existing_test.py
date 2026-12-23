@@ -35,6 +35,8 @@ def fourfold (n : Nat) : Nat := twice (twice n)
 def EvenNumber (n : Nat) : Prop := ∃ k, n = k + k
 theorem twice_even (n : Nat) : EvenNumber (twice n) := ⟨n, rfl⟩
 def unheard (n : Nat) : Nat := n * n * n + 7
+abbrev lit (b : Bool) : Prop := b = true
+def everyDial (r : Nat → Bool) : Prop := ∀ n, lit (r n)
 end Fresh
 """
 
@@ -240,7 +242,7 @@ class IndexAndInquiryTest(unittest.TestCase):
         exe, key = finder.build_tool(env, foundation)
         env["LEAN_PATH"] = os.pathsep.join([str(out), paths[-1]])
         units = []
-        for rel in ["F/Base.lean", "T/A.lean", "T/B.lean", "T/N.lean", "T/A2.lean", "T/B2.lean", "T/E.lean"]:
+        for rel in ["F/Base.lean", "T/A.lean", "T/B.lean", "T/N.lean", "T/A2.lean", "T/B2.lean", "T/E.lean", "T/W.lean"]:
             (src / rel).parent.mkdir(parents=True, exist_ok=True)
             (src / rel).write_text(finder_test.FILES[rel].lstrip("\n"), encoding="utf-8")
             olean = out / (rel[:-5] + ".olean")
@@ -386,6 +388,12 @@ class IndexAndInquiryTest(unittest.TestCase):
         self.assertEqual({m["name"] for m in by["Fresh.EvenNumber"]["already_exists_as"]}, {"A.IsEven", "B.IsEven"})
         self.assertEqual({m["name"] for m in by["Fresh.twice_even"]["already_exists_as"]}, {"A.double_even", "B.double_even"})
         self.assertEqual(by["Fresh.unheard"]["already_exists_as"], [])
+        # a lead, kept apart from the copies: the same once the abbreviations of both sides are written out
+        dial = by["Fresh.everyDial"]
+        self.assertEqual({m["name"] for m in dial["same_after_unfolding"]}, {"W.allOn", "W.onAll"})
+        self.assertEqual(dial["already_exists_as"] + dial.get("loose_copies", []), [])
+        self.assertNotIn("same_after_unfolding", by["Fresh.twice"])
+        self.assertEqual(got["totals"]["same_after_unfolding_only"], 1)
         self.assertTrue(any(f["class"] == "definitional_copy" for f in by["Fresh.twice"]["families_of_those"]))
         # the Lab shows the end of the output: the totals are said again there, then what to run after a change
         self.assertEqual(list(got)[-2:], ["totals", "after_a_change"])

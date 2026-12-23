@@ -95,9 +95,9 @@ strictly finer than the target trace: here the traces agree but the occupancy of
 before the role repair differs. -/
 theorem occ_snapshot_finer :
     targetTrace ([role true true] : List (Letter Bool (Fin 2) Bool)) Replacement.Examples.TwoRoles.shared =
-        targetTrace [role true true] Examples.Witnesses.σ' ∧ Replacement.Examples.TwoRoles.shared.occ ≠ Examples.Witnesses.σ'.occ := by
+        targetTrace [role true true] Replacement.Examples.TwoRoles.swapped ∧ Replacement.Examples.TwoRoles.shared.occ ≠ Replacement.Examples.TwoRoles.swapped.occ := by
   refine ⟨rfl, fun h => ?_⟩
   have := congrFun h false
-  simp [Replacement.Examples.TwoRoles.shared, Examples.Witnesses.σ'] at this
+  simp [Replacement.Examples.TwoRoles.shared, Replacement.Examples.TwoRoles.swapped] at this
 
 end Cascade.Organization.Occupancy.TargetTraces.Hypotheses

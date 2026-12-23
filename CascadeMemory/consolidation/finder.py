@@ -135,7 +135,7 @@ def maintained_files():
     return out
 
 
-def build_maintained(env_base, paths, foundation, build_rows, jobs=2):
+def build_maintained(env_base, paths, foundation, build_rows, jobs=2, project=None):
     """Compile the maintained subjects' files as memory.py does (root = the repository, module = path), into a
     scratch directory; the bridge reads the successor tree's build.  Returns rel -> row."""
     files = maintained_files()
@@ -172,18 +172,20 @@ def build_maintained(env_base, paths, foundation, build_rows, jobs=2):
         olean = MAINTAINED_BUILD / (rel[:-5] + ".olean")
         olean.parent.mkdir(parents=True, exist_ok=True)
         t0 = time.time()
-        p = subprocess.run(["lean", "--json", f"--root={REPO}", "-o", str(olean), str(REPO / rel)],
+        # named from the repository, as tree.py does: an .olean keeps the name Lean was given
+        p = subprocess.run(["lean", "--json", "--root=.", "-o", str(olean), rel],
                            env=env, capture_output=True, text=True, cwd=REPO)
         errors = []
+        says = lambda s: tree.plain(s, (tree.OUT, "<build>"), (project, "<foundation>"))[:2000]  # noqa: E731
         for line in (p.stdout + p.stderr).splitlines():
             try:
                 m = json.loads(line)
             except ValueError:
                 if line.strip() and p.returncode:
-                    errors.append({"data": line[:2000], "pos": None})
+                    errors.append({"data": says(line), "pos": None})
                 continue
             if isinstance(m, dict) and m.get("severity") == "error":
-                errors.append({"data": str(m.get("data", ""))[:2000], "pos": m.get("pos")})
+                errors.append({"data": says(str(m.get("data", ""))), "pos": m.get("pos")})
         ok = p.returncode == 0 and not errors
         if not ok and olean.exists():
             olean.unlink()
@@ -459,7 +461,7 @@ def read_units(us, env, exe, tool_key, meta, dump=None, jobs=3, force=False, say
                     path.replace(dest)
                 return [(u, None) for u in group]
             if len(group) == 1:
-                return [(group[0], (p.stderr or p.stdout)[-600:] or f"exit {p.returncode}")]
+                return [(group[0], tree.plain(p.stderr or p.stdout, (dump, "<dump>"))[-600:] or f"exit {p.returncode}")]
             mid = len(group) // 2
             return run_group(tag + "a", group[:mid]) + run_group(tag + "b", group[mid:])
         t0 = time.time()
@@ -505,7 +507,7 @@ def cmd_dump(a):
         build, status = tree.checked_build(foundation=foundation, out=tree.OUT)
         exe, tool_key = build_tool(env, foundation)
         maintained = tree.digest_obj(tree.source_hashes(REPO, maintained_files()))
-        maintained_rows = build_maintained(env, paths, foundation, status, jobs=min(a.j, 2))
+        maintained_rows = build_maintained(env, paths, foundation, status, jobs=min(a.j, 2), project=project)
         us = units(project, maintained_rows, status)
         env["LEAN_PATH"] = os.pathsep.join([*map(str, search_dirs()), *paths])
         if (tree.checked_build(foundation=foundation, out=tree.OUT)[0] != build

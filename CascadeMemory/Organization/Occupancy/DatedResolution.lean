@@ -369,13 +369,13 @@ theorem execution_resolves (w : List (Letter R K V)) (σ : Config R K V) :
 
 /-- Operational instance of the record side: two admitted initial configurations differing at a
 role repaired before installation (`TwoRoles.separate` of B3-A13 and
-`TargetTraces.Examples.Witnesses.σ'` of the target-trace file) leave the first role repair's
+`TwoRoles.swapped`) leave the first role repair's
 designation non-rigid, so no constituent record resolves it. -/
 theorem record_does_not_resolve :
-    ¬ RigidOn ({Replacement.Examples.TwoRoles.separate, Examples.Witnesses.σ'} : Set Replacement.Examples.TwoRoles.Cfg)
+    ¬ RigidOn ({Replacement.Examples.TwoRoles.separate, Replacement.Examples.TwoRoles.swapped} : Set Replacement.Examples.TwoRoles.Cfg)
       (opHist Examples.Witnesses.w) false 0 := by
   intro H
-  have := H Replacement.Examples.TwoRoles.separate (by simp) Examples.Witnesses.σ' (by simp)
+  have := H Replacement.Examples.TwoRoles.separate (by simp) Replacement.Examples.TwoRoles.swapped (by simp)
   revert this
   decide
 
