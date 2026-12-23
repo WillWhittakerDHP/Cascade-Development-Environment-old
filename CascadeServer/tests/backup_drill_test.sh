@@ -377,6 +377,50 @@ sleep 1; "$T/cascade-backup" run > /dev/null 2>&1; "$T/cascade-backup" drill > /
 check "the backup after the freeze restores the frozen head under its tag" "[ $rc = 0 ] && cj research 1 'the frozen head under tag $ft'"
 f=$(ls -1t "$R"/research/*.age | head -1)
 check "the freeze itself is sealed with the memory" "age -d -i $T/etc/cascade/secrets/backup-age-key $f | zstd -dq | tar -xOf - ./state.tar | tar -t | has -x cards-frozen"
+
+# The inherited store (CE-40.6): sealed once, read back before it counts, whole however old; a changed byte fails.
+AA=$T/srv/cascade/shared/atlas-archive; ED=$T/srv/cascade-research-editions/c-old
+"$T/cascade-backup" seal-inherited > "$T/inh0.log" 2>&1; rc=$?
+check "the inherited store is not sealed without the static atlas archive" "[ $rc = 1 ] && grep -q 'no static atlas archive' $T/inh0.log && [ ! -e $R/inherited ]"
+mkdir -p "$AA/cards" "$AA/editions" "$ED/secrets"; echo '{}' > "$AA/cards/a.json"; echo copy > "$AA/editions/old.json"; echo key > "$ED/secrets/k"
+(cd "$AA" && sha256sum cards/a.json editions/old.json > SHA256SUMS)
+[ -d "$ED/repo" ] || { git init -q "$ED/repo"; git -C "$ED/repo" commit -q --allow-empty -m e; }
+$GM update-ref refs/heads/research-memory "$($GM commit-tree -p "$fh" -m moved "$fh^{tree}")"
+"$T/cascade-backup" seal-inherited > "$T/inh1.log" 2>&1; rc=$?
+check "nor from a head that is not the frozen one: it does not read back, and nothing is kept" "[ $rc = 1 ] && grep -q 'not at the frozen head' $T/inh1.log && ! ls -A $R | has inherited"
+$GM update-ref refs/heads/research-memory "$fh"
+"$T/cascade-backup" seal-inherited > "$T/inh.log" 2>&1; rc=$?
+IN=$(ls "$R"/inherited/*.age 2>/dev/null | head -1)
+check "it is sealed, read back and pushed" "[ $rc = 0 ] && grep -q 'inherited: sealed and read back' $T/inh.log && git -C $T/remote.git ls-tree -r --name-only main | has \"inherited/$(basename "$IN")\""
+age -d -i "$T/etc/cascade/secrets/backup-age-key" "${IN:-/dev/null}" | zstd -dq | tar -t > "$T/inh.names"
+check "with the cards, the working editions, the atlas's editions and the archive, each once, and no key" \
+  "has -x ./cards/records.bundle < $T/inh.names && has -x ./editions/c-old/records.bundle < $T/inh.names && has -x ./atlas/editions/old.json < $T/inh.names && has -x ./atlas-archive/cards/a.json < $T/inh.names && ! has -e atlas-archive/editions -e secrets < $T/inh.names"
+"$T/cascade-backup" seal-inherited > "$T/inh2.log" 2>&1; rc=$?
+check "a second time it changes nothing" "[ $rc = 0 ] && grep -q 'already sealed' $T/inh2.log && [ \$(ls $R/inherited | wc -l) = 1 ]"
+touch -d '400 days ago' "$IN"
+"$T/cascade-backup" drill > /dev/null 2>&1; rc=$?
+check "the drill passes it however old it is" "[ $rc = 0 ] && cj inherited 1 'the frozen head under tag $ft'"
+oci() { CASCADE_RECOVERY_GITHUB=$T/gh CASCADE_RECOVERY_BACKUP_REPO=$T/remote.git CASCADE_RECOVERY_REPOS= CASCADE_RECOVERY_REQUIRE="library inherited" \
+        bash "$OWN" "$T/owner-key" "$T/mac3" > "$T/own3.log" 2>&1; }
+oci; rc=$?
+check "and so does the Owner's check, from the off-server copy" "[ $rc = 0 ] && grep -q '^inherited: .*the cards restore at the frozen head ${fh:0:12}' $T/mac3/last-check.txt"
+X=$T/inh-x; mkdir "$X"; age -d -i "$T/etc/cascade/secrets/backup-age-key" "${IN:-/dev/null}" | zstd -dq | tar -C "$X" -xf -
+echo x >> "$X/atlas-archive/cards/a.json"; cp -p "$IN" "$T/inh.keep"; tar -C "$X" -cf - . | zstd -q | age -R "$T/etc/cascade/backup-recipients" > "$IN"
+"$T/cascade-backup" drill > /dev/null 2>&1; rc=$?
+check "one changed byte in it fails the drill, named" "[ $rc = 1 ] && cj inherited 0 'do not match the manifest'"
+cp -p "$T/inh.keep" "$IN"; rm -rf "$ED"
+
+# Without the card repository (CE-40.6, release 2) the commissions are sealed and drilled as before.
+CS=$T/srv/cascade-commissions; mkdir -p "$CS/repo" "$CS/transcripts"; git init -q "$CS/repo"
+mkdir -p "$CS/repo/commissions/CE-1"; echo 'id: CE-1' > "$CS/repo/commissions/CE-1/commission.yaml"
+mkdir "$CS/repo/legacy"; printf '{\n "card_head": "%s"\n}\n' "$fh" > "$CS/repo/legacy/ARCHIVE.json"; git -C "$CS/repo" add -A; git -C "$CS/repo" commit -qm c; touch "$CS/ACTIVE"
+mv "$M" "$T/cards-away"
+sleep 1; "$T/cascade-backup" run > "$T/nocards.log" 2>&1; rc=$?; "$T/cascade-backup" drill > "$T/nocards-d.log" 2>&1; rd=$?
+check "with no card repository the commissions are sealed and restore" "[ $rc = 0 ] && [ $rd = 0 ] && cj commissions 1 '1 commissions, archive pin ${fh:0:12}' && cj research 1 'no card repository here'"
+mv "$CS/repo" "$T/coms-away"
+sleep 1; "$T/cascade-backup" run > "$T/nocoms.log" 2>&1; rc=$?; "$T/cascade-backup" drill > /dev/null 2>&1; rd=$?
+check "an active Commissions store without its repository fails the run and the drill" "[ $rc != 0 ] && [ $rd = 1 ] && cj commissions 0 'holds no commissions bundle'"
+mv "$T/cards-away" "$M"; rm -rf "$CS" "$T/coms-away"; rm -f "$(ls -1t "$R"/research/*.age | head -1)"
 $GM commit -q --allow-empty -m moved
 sleep 1; "$T/cascade-backup" run > /dev/null 2>&1; "$T/cascade-backup" drill > /dev/null 2>&1; rc=$?
 check "a frozen repository whose head moved fails the drill" "[ $rc = 1 ] && cj research 0 'does not restore as its HEAD'"
