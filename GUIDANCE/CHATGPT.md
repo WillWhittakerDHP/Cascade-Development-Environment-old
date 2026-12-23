@@ -28,7 +28,7 @@ Before writing a brief, find what already answers part of the request. For mathe
 
 For coverage and remaining work, call `existing` with `coverage=true`, `residuals=true`, `family=ID` or `name=DECLARATION` ([existing mathematics](../.claude/specialists/EXISTING_MATHEMATICS.md)). Check the revision, build, currency and omissions. A retired name may denote a specific instance. Check its arguments and the scope of the migration before relying on it. `migrate(action="consolidate")` plans read-only what stands and what would merge; its `apply` belongs to a commissioned worker.
 
-When the work needs Lean that has not reached the corpus, identify the revision: workspace, branch, commit and build. Verify every checkout the next agent needs against its remote. Check gaps against current evidence. A failed read leaves a question open. Several live revisions of the same modules can coexist.
+A commission starts from the corpus on `main`. When it needs Lean that is not there yet, have that Lean merged first. When it must read `main` as it stood at an earlier commit, give that commit in `revisions`. Check gaps against current evidence. A failed read leaves a question open. Several live revisions of the same modules can coexist.
 
 Put Will's question, the revisions and declarations it concerns, and real constraints in the brief. Leave the choice of method open. An ordinary launch should require no correction from Will. A fresh agent must be able to start from the brief with an empty client.
 
@@ -54,13 +54,13 @@ Choose the phase for the question:
 Leave investigative procedure to the phase guidance and independent judgment. Do not ask for a set number of declarations or a written report. A commission that ends with "not yet recordable" and a precise account of the obstruction has succeeded. Use only applicable standing clauses and constraints Will has chosen, in the wording given here:
 
 - *Scope:* "Work on [subject]. It concerns [declarations or modules]."
-- *Revision:* only when the work needs Lean the corpus lacks: "Start from [workspace or branch] at [commit], on build [build]."
+- *Revision:* only when the work must read `main` at an earlier commit: "Read [module] at [commit]." Give the full commit in `revisions` too; the text alone opens nothing.
 - *Constraint:* only a real practical limit, stated plainly ("No token ceiling" is the default and needn't be said; "Token ceiling: 1.2M" when Will sets one).
 - *Comparison foundation:* only when it isn't the active release.
 
 **Commission identity.** Phase A, B and C numbers have a letter and a three-digit index (`A001`, `B001`, `C001`). `commission_status("list")` gives the next free numbers. To resume a commission, keep its number. New work gets a new number. `continues` records the line a commission belongs to, for permissions and independence. Phase D registration and launch need separate authorization and working registry and session support.
 
-**Issuing.** Once Will authorizes it, register the commission with `commission_open(commission, title, text)`, where the text is the whole commission. The registration is the one authoritative copy: `commission_status` gives its brief for as long as it is open. To change the question, replace the brief with `commission_amend(commission, text, participant_id)`. The new text stands alone: it doesn't mention what it replaced. If the research server is unavailable, don't issue a numbered commission.
+**Issuing.** Once Will authorizes it, register the commission with `commission_open(commission, title, text)`, where the text is the whole commission. The registration is the one authoritative copy: `commission_status` gives its brief for as long as it is open. `revisions` lists the full commits of `main` it may read beside the corpus; the server gives none from before the present corpus. To change the question, replace the brief with `commission_amend(commission, text, participant_id="owner")`. Only whoever commissions the work amends a brief or reopens a commission (`commission_close(commission, reopen=true, participant_id="owner")`). That id is a statement and not a proof: every session on Will's connection could give it, and the server cannot tell them apart. The new text stands alone: it doesn't mention what it replaced. If the research server is unavailable, don't issue a numbered commission.
 
 **Launch prompt.** Put all task-specific instructions in the commission. Give Will one copyable block beginning with the commission header, followed by directions to the brief. When offering fan-out, the launch can include the direct invitation “Use a workflow if you think it will help.” For Phase C and other long commissions, including substantial CE work, end the block with `/autocompact 1M` alone on its final line. Omit that final line for short sessions.
 
