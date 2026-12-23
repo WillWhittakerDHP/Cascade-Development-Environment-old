@@ -1,4 +1,4 @@
-# Portable case-bank ledger (CL-03)
+# Portable case-bank ledger
 
 One authoritative writable ledger per active commission, carried between sessions as one small snapshot file.
 No Mac, no network, no particular path. The original sampler (`9f354e50…`) still does every selection, opening,
@@ -24,9 +24,9 @@ derived from the hashed `kind`. A SYNTHETIC ledger cannot pass as real, and the 
 
 | purpose | command |
 |---|---|
-| start the real ledger once (done: see the CL-03 return) | `bank init WD` → `bank import-history WD` |
-| record a checkpoint outside the ledger | `bank checkpoint WD` (keep `head` in the commission return) |
-| hand the authoritative ledger to the next session | `bank export WD OUT.json --handoff` (WD becomes read-only) |
+| start a real ledger once (done for the server's bank) | `bank init WD` → `bank import-history WD` |
+| record a checkpoint outside the ledger | `bank checkpoint WD` (keep `head` outside the ledger) |
+| transfer the authoritative ledger | `bank export WD OUT.json --handoff` (WD becomes read-only) |
 | continue it anywhere | `bank restore OUT.json NEWWD --trust HEAD` (one command; needs the exact bank archive). Restore a handed-off snapshot **once** |
 | look at a ledger without authority | `bank restore SNAP.json REFWD` on a snapshot exported without `--handoff`: a read-only reference copy |
 | check a snapshot without restoring | `bank validate-snapshot OUT.json [--trust HEAD]` |
@@ -69,17 +69,17 @@ leaves no usable copy behind. Any mutation is refused when one of the following 
 - The Lab cannot judge whether questions are neutral or a reading faithful. Record-first is only an ordering check
   of frozen records.
 
-## History that is still missing
+## Exposure records that are still missing
 
 The real snapshot keeps three unresolved items, and they are fixed in code:
 - D1/D2 recorder draws;
-- the D3 registration and reservations (PA-F01);
-- the maintained Mac history after the 2026-11-18 freeze.
+- the D3 registration and reservations;
+- use on one machine after 2026-11-18.
 
 Until they are resolved, every label is `exploratory`. Even after reconciliation, labels never say fresh or unseen:
 claim-relative independence must be established for the specific claim.
 
-**One-time migration of the Mac history (when available):**
+**Importing that machine's record (when available):**
 1. Copy the maintained `collection.json`. It contains narratives, so keep it at the bank's access level.
 2. Run `bank history-evidence WD MAC_COLLECTION.json --item "maintained Mac ledger after 2026-11-18 freeze"
    --participant P --source-label mac-YYYY-MM-DD`. This derives metadata-only evidence after the original sampler
@@ -90,8 +90,6 @@ claim-relative independence must be established for the specific claim.
 
 D1/D2/D3 records arrive the same way if they come as a maintained collection. Exact selection files of another
 shape need a small converter. Never invent them.
-
-**Older CL-02 working directories:** `bank migrate WD` once. The v1 events, imports and exclusions are kept verbatim.
 
 ## Draws by role (entitlement, not quota)
 
@@ -105,4 +103,4 @@ shape need a small converter. Never invent them.
 - **Record-first.** Freeze with `bank record WD BATCH --kind reading|formalization|comparison|supply|regression|outcome`.
   `status` shows whether the reading preceded the formalization.
 
-Worked synthetic run: `examples/ledger_demo/run_demo.sh OUT` (transcript in the CL-03 evidence).
+Worked synthetic run: `examples/ledger_demo/run_demo.sh OUT`.

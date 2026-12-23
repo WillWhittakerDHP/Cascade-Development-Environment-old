@@ -1,14 +1,18 @@
-name: Live version pointers
-# The registry and every live doc's pointer must agree (scripts/cascade_versions.py: LIVE_DOCS). Seconds, no Lean.
+name: Live version pointers and guidance
+# The registry and every live doc's pointer must agree (scripts/cascade_versions.py: LIVE_DOCS), and every page the
+# instructions lead to must exist, be registered and name real tools (scripts/check_guidance.py). Seconds, no Lean.
 on:
   pull_request:
     paths:
       - 'VERSIONS.json'
-      - 'README.md'
-      - 'GUIDANCE/ENVIRONMENT.md'
-      - 'CascadeServer/README.md'
+      - '**/*.md'
+      - '.claude/**'
+      - 'GUIDANCE/reachable.json'
+      - 'CascadeServer/gateway/cascade_gateway/*.py'
       - 'scripts/cascade_versions.py'
+      - 'scripts/check_guidance.py'
       - 'scripts/tests/cascade_versions_test.py'
+      - 'scripts/tests/check_guidance_test.py'
       - '.github/workflows/live-pointers.yml'
 permissions:
   contents: read
@@ -20,3 +24,4 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with: {persist-credentials: false}
       - run: python3 -I -B scripts/cascade_versions.py --check && python3 -I -B scripts/tests/cascade_versions_test.py
+      - run: python3 -I -B scripts/check_guidance.py && python3 -I -B scripts/tests/check_guidance_test.py

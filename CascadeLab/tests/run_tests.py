@@ -1667,16 +1667,14 @@ class LabSource(unittest.TestCase):
             if man.is_file() else None
         for c in CAPABILITIES:
             with self.subTest(instrument=c["id"]):
-                for k in ("origin", "trust", "cites", "research"):
+                for k in ("files", "trust", "cites"):
                     self.assertIn(k, c)
-                self.assertTrue({"commission", "author", "source"} <= set(c["origin"]))
-                self.assertRegex(c["origin"]["source"], r"^\S+@[0-9a-f]{7,40}$")
+                self.assertFalse({"origin", "research"} & set(c), "an entry says what the instrument is, not how it came")
+                self.assertTrue((ROOT / c["files"][0]).is_file())
                 self.assertTrue(c["trust"].strip().endswith(".") and len(c["trust"]) > 40)
                 self.assertTrue(all(d.count(".") >= 1 for d in c["cites"]["declarations"]))
                 if c["cites"]["declarations"]:
                     self.assertTrue(c["cites"]["modules"], "declarations without their modules")
-                for r in c["research"]:
-                    self.assertRegex(r, r"^[a-hjkmnp-tv-z][2-9a-hjkmnp-tv-z]{7}$")  # a research card key (CE-09)
                 if listed is not None and not c["cites"].get("foundation"):
                     missing = [m for m in c["cites"]["modules"] if m not in listed]
                     self.assertEqual(missing, [], "cited modules not in the selected foundation's manifest")

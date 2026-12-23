@@ -1,5 +1,13 @@
 # CascadeLab changes
 
+## 1.22.0 — The Lab holds instruments, receipts and fixtures (2026-12-23; CE-40.6)
+
+No instrument changes what it computes.
+
+- **Removed:** commission returns, critiques and investigation packets kept beside the instruments.
+- **The conjectural example trace** (`T-CL03-INV-HIST-SUFF`) is synthetic: it shows the form and claims nothing.
+- **The manuals and the index** describe the instruments as they are, without the investigations they came from.
+
 ## 1.21.0 — A conclusion states its scope and names its draws (2026-12-22; CE-40.3)
 
 A conclusion about the world was free text on an application. Nothing checked it once the research cards, whose

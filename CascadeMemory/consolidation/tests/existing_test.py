@@ -368,7 +368,7 @@ class IndexAndInquiryTest(unittest.TestCase):
         self.assertEqual(fam["standing"]["status"], "untouched")
         # a family nobody has settled, with a member in the tree: the answer says what to run after a change
         self.assertIn("consolidate.py plan " + tree.TREE_PREFIX + "T/", got["after_a_change"])
-        self.assertIn("README.md#the-consolidation-routine", got["after_a_change"])
+        self.assertIn("EXISTING_MATHEMATICS.md#changing-mathematics-is-separate", got["after_a_change"])
         code, got = self.ask("name", "Gone.double")
         self.assertEqual(got["deleted"][0]["survivor"], "F.double")
         code, got = self.ask("name", "B2.quad")

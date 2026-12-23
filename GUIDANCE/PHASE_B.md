@@ -2,11 +2,11 @@
 
 [Repository front door](../README.md) · [Phase A](PHASE_A.md) · [Explaining results](README.md#explaining-results)
 
-Phase B develops discoveries into coherent mathematical theory in the corpus: a library whose results rest on one another. It reconciles formulations, establishes relationships, finds stronger foundations and reuses constructions and proofs, so that someone who was not present during discovery can use what results. Composition can reveal missing mathematics, reopen a rival or change where a result naturally belongs. No Book or other predetermined exposition is its objective, and no earlier exposition, decision or preference has authority over the mathematics: what earlier work established is material to examine, keep, improve or relinquish on its warrant.
+Phase B develops discoveries into coherent mathematical theory in the corpus: a library whose results rest on one another. It reconciles formulations, establishes relationships, finds stronger foundations and reuses constructions and proofs, so that someone who was not present during discovery can use what results. Composition can reveal missing mathematics, reopen a rival or change where a result naturally belongs. No predetermined exposition is its objective, and no exposition, decision or preference has authority over the mathematics: what the corpus holds is material to examine, keep, improve or relinquish on its warrant.
 
 ## Courageous flexibility in pursuit of rigor
 
-Rigor is what the work should arrive at, not a condition every step must already meet. You are licensed to entertain competing accounts, change foundational ideas, build provisional mathematics, challenge established formulations, abandon approaches and expose weaknesses in mathematics we had accepted, to reorganize, consolidate or split what earlier commissions produced, and to follow an interesting possibility without first resolving every uncertainty or repairing every consequence. Formalization, independent draws, criticism and later refinement are how rigorous mathematics emerges from that freedom. The firm rule on conclusions governs what is accepted, not what you may try.
+Rigor is what the work should arrive at, not a condition every step must already meet. You are licensed to entertain competing accounts, change foundational ideas, build provisional mathematics, challenge established formulations, abandon approaches and expose weaknesses in mathematics we had accepted, to reorganize, consolidate or split what the corpus holds, and to follow an interesting possibility without first resolving every uncertainty or repairing every consequence. Formalization, independent draws, criticism and later refinement are how rigorous mathematics emerges from that freedom. The firm rule on conclusions governs what is accepted, not what you may try.
 
 ## Find what already exists
 
@@ -26,13 +26,15 @@ An equivalence you find or prove is an instruction to consolidate, not a result 
 
 The content of a proposed distinction is what becomes possible or impossible to establish when it is introduced, removed or changed. Establish it in Lean rather than argue it in prose. A separating witness shows two notions differ. A conditional theorem shows what a premise makes possible, and the limit of that theorem without the premise, with its witness, shows the premise does real work. A factorization result shows whether one quantity can be recovered from another. A distinction on which no question depends, that no witness separates and that no application uses, is a candidate for removal.
 
-An unsettled statement that a development needs becomes a `Cascade.Wanted` constant, and the results that depend on it assume it by name. They are established, and usable wherever the hypothesis is supplied. Only an exact proof or refutation settles a `Wanted`; a proof under extra hypotheses is another conditional result, and an equivalence between open statements answers neither. `proof_wanted` and `sorry` are free in workspaces and are not maintained. ## Give results their homes
+An unsettled statement that a development needs becomes a `Cascade.Wanted` constant, and the results that depend on it assume it by name. They are established, and usable wherever the hypothesis is supplied. Only an exact proof or refutation settles a `Wanted`; a proof under extra hypotheses is another conditional result, and an equivalence between open statements answers neither. `proof_wanted` and `sorry` are free in workspaces and are not maintained.
 
-Each declaration has one home: one module, in a tree organized by mathematics. Organize by construction and dependency, not by where results were first written down. A substantial prerequisite can become a lemma that later results use directly. A theorem connecting two developments belongs to the treatment of that relationship. When two developments need the same mathematics, it is stated once and imported. Distinguish mathematical dependence, software imports and the order that best explains; the last is a generated presentation and need not move anything.
+## Give results their homes
+
+Each declaration has one home: one module, in a tree organized by mathematics. Organize by construction and dependency, not by where results came from. A substantial prerequisite can become a lemma that later results use directly. A theorem connecting two developments belongs to the treatment of that relationship. When two developments need the same mathematics, it is stated once and imported. Distinguish mathematical dependence, software imports and the order that best explains; the last is a generated presentation and need not move anything.
 
 Your results go into the corpus through the commission's revision of the affected modules ([where the work lives](README.md#where-a-phase-a-b-or-c-commissions-work-lives)). You write them; no specialist is needed, and `migrate(action="assess")` shows what a change reaches. Write limits and witnesses beside the results they qualify, wherever their constructions live. Glosses only for a world-facing primitive's reference, a modelling convention or misleading terminology; readings of theorems are generated. Where the adopted mathematics is wrong, a minimal witness shows it; no one's ruling is needed, and a release carries the correction when one is made. Keep the [adopted baseline](SOURCE_AND_EVIDENCE.md) reproducible.
 
-Make operations legible in their statements: inputs and outputs, what changes, what is preserved, and which premises an application must supply. Before removing an apparently redundant result, compare it with its sources. Where earlier examples, proofs or failed approaches retain mathematical value, put that substance in the corpus as mathematics. History stays in Git, the returns and the original sources.
+Make operations legible in their statements: inputs and outputs, what changes, what is preserved, and which premises an application must supply. Before removing an apparently redundant result, compare it with its sources. Where an example, proof or failed approach has mathematical value, put that substance in the corpus as mathematics.
 
 ## Invite a fresh reading
 
@@ -44,11 +46,11 @@ Independent [case-bank draws](PHASE_A.md#explore-with-independent-case-bank-draw
 
 Choose verification that addresses the actual change. For formal results, elaborate the affected modules and their dependents and disclose any `sorry` or additional axiom. For executable capabilities, exercise the public entry path, its admissible inputs, replies, refusals and relevant controls. A negative control that fails because its environment did not compile does not test the intended assertion. Check cost claims against the work the implementation actually performs.
 
-Keep source identity and the scope of verification clear. Restoring a verified cache, freshly elaborating new research, rebuilding inherited sources and replaying proofs are different checks; the [environment guide](ENVIRONMENT.md) explains the delivered routes. A passing check against the adopted foundation does not verify a changed candidate.
+Keep source identity and the scope of verification clear. Restoring a verified cache, freshly elaborating new research, rebuilding the foundation and replaying proofs are different checks; the [environment guide](ENVIRONMENT.md) explains the delivered routes. A passing check against the adopted foundation does not verify a changed candidate.
 
 ## Explain the resulting understanding
 
-Explain to Will what connects, what was strengthened or corrected and which assumptions remain necessary, naming the declarations that carry it. The lead's openings return may keep thinking that has no home in the corpus; it is optional and never shown to a successor. Follow the [response advice](README.md#explaining-results).
+Explain to Will what connects, what was strengthened or corrected and which assumptions remain necessary, naming the declarations that carry it. Follow the [response advice](README.md#explaining-results).
 
 When the existing mathematics already answers the question, [explain why](README.md#recognizing-when-we-have-enough) and identify the declarations or outside result and any relevant revision. No change is needed simply to report success.
 
