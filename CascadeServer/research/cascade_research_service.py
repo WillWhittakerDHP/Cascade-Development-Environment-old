@@ -871,7 +871,8 @@ def commission_state(b):
     """stop: the ordinary end of a commission; specialists already running finish. close: nothing more is written under
     it, for exceptional cases. Leads and successors administer both. open: the commissioner alone, and one that the
     Owner's own connection closed only the Owner; the answer carries the brief kept here; where none is (a
-    commission stopped before the registry was renewed), `text` gives one, and without it nothing changes."""
+    commission stopped before the registry was renewed), `text` gives one, and without it nothing changes. One that is
+    already so stays as it is, with the time it has: only the Owner's close still marks a closed one as the Owner's."""
     who = principal(b)
     cid, _ = _cid(b)
     to = b.get("state")
@@ -892,6 +893,8 @@ def commission_state(b):
             raise Bad("only the recovery lead or owner reopens or closes the investigation")
         if c["state"] == "closed" and to != "closed" and c.get("closed_owner") and not b.get("owner"):
             raise Bad("this commission was closed by the Owner's own connection; only the Owner reopens it")
+        if c["state"] == "closed" and to == "stopped":
+            raise Bad(f"commission {cid} is closed: it leaves that only by being reopened")
         if to == "open" and not f.exists():
             if not text:
                 raise Bad(f"the brief of commission {cid} is not held: it was {c['state']} before the registry was renewed. "
@@ -901,6 +904,8 @@ def commission_state(b):
         elif text:
             raise Bad(f"text: the brief of commission {cid} is held and comes back with it; leave text out "
                       "(commission_amend changes the brief of an open one)")
+        if c["state"] == to and not (to == "closed" and b.get("owner")):
+            return {"commission": cid, "state": to}
         c.update(state=to, **{f"{to}_at": now(), f"{to}_by": who})
         if to == "closed":
             c["closed_owner"] = bool(b.get("owner"))

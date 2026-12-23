@@ -1,4 +1,5 @@
 """Real Git checkouts against a disposable origin. Only host allocation is simulated."""
+import asyncio
 import subprocess
 import sys
 import tempfile
@@ -212,7 +213,7 @@ with tempfile.TemporaryDirectory() as tmp:
             refused(lambda: C.may_write("cascade-research-3", f, "lead"), "holds Lean, instruments and data")
         for f in ("A.lean", "tool.py", "input.dat", "a.json"):
             C.may_write("cascade-research-3", f, "lead")
-        C.may_write("cascade-research-3", "Lessons/a.html", "teacher"); C.may_write("atlas-page", "Atlas/app/index.html")
+        C.may_write("cascade-research-3", "Lessons/a.html", "teacher")
         refused(lambda: C.may_write("cascade-research-3", "Lessons/NOTES.md", "teacher"), "holds Lean")
         C.ENGINEERING.set(True); C.may_write("cascade-research-3", "NOTES.md"); C.ENGINEERING.set(False)
         # Lessons are in a teacher's checkout, and published from there alone, in the kinds they are built from.
@@ -254,6 +255,25 @@ with tempfile.TemporaryDirectory() as tmp:
         assert again["branch"] == "lab/b004-current" and "brought_forward" not in again and (C.WS_ROOT / "cascade-research-8/repo/COMMISSIONS/B004/Own.lean").exists()
         git("checkout", "-q", "--orphan", "lab/b005"); git("commit", "-qm", "no main under it"); git("checkout", "-q", "main")
         refused(lambda: make("cascade-research-9", {"commission": "B005", "participant_id": "lead"}, branch="lab/b005"), "give `branch` another name")
+        # A draft of the Atlas page is that page at the tip of its branch, whatever branch of its name or its commission there is.
+        git("checkout", "-q", "--orphan", "atlas"); git("rm", "-rfq", "."); (src / "Atlas/app").mkdir(parents=True)
+        (src / C.ATLAS_PAGE).write_text("<html></html>\n"); (src / "Atlas/README.md").write_text("PLANTED-PROSE\n")
+        git("add", "Atlas"); git("commit", "-qm", "page"); page = git("rev-parse", "HEAD"); git("checkout", "-q", "main"); git("branch", "lab/atlas-one", "lab/b004")
+        for wide in (False, True):
+            C.ENGINEERING.set(wide)
+            for b in ("lab/b004", "lab/atlas-two", "atlas"):
+                refused(lambda: make("atlas-two", four, base="atlas", branch=b), "leave it out")
+        C.ENGINEERING.set(False)
+        made, where = make("atlas-one", four, base="atlas"), C.WS_ROOT / "atlas-one/repo"
+        assert made["head_at_creation"] == page == C.git("atlas-one", "rev-parse", "HEAD").strip() and made["branch"] == "lab/atlas-one"
+        assert [str(p.relative_to(where)) for p in where.rglob("*") if p.is_file() and p.name != ".git"] == [C.ATLAS_PAGE], list(where.rglob("*"))
+        C.write_file("atlas-one", C.ATLAS_PAGE, "<html>x</html>\n")
+        for wide in (False, True):
+            C.ENGINEERING.set(wide)
+            for call in (*(lambda f=f: C.write_file("atlas-one", f, "PLANTED-NOTE") for f in ("NOTES.md", "Atlas/NOTES.md", "A.lean", "Atlas/app/x.json")), lambda: C.sync_from_remote(who, "atlas-one"),
+                         lambda: C.publish(who, "atlas-one", push=False, bound=dict(four, role="lead")), lambda: C.BEAM.get("atlas-one"), lambda: asyncio.run(C.run_job("atlas-one", "python", ["x.py"]))):
+                refused(call, "a draft of the Atlas page")
+        C.ENGINEERING.set(False)
         # An engineering commission resumes its own as it stands.
         git("branch", "lab/ce-90", "lab/b004")
         assert (make("cascade-research-9", {"commission": "CE-90", "participant_id": "lead"}, branch="lab/ce-90")["branch"]) == "lab/ce-90"

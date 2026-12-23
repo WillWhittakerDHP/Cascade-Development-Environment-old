@@ -122,12 +122,16 @@ yml.write_text(kept.replace(at, "2026-01-02T03:04:05Z"))
 r = [chk(op, commission=A, participant_id="critic-1") for op in ("bank_draw", "file_write", "workspace_publish", "bank_close", "read_own")]
 ok(all(not x["ok"] and "is stopped" in x["error"] for x in r), "a day after the stop nobody's id opens its work", r)
 yml.write_text(kept)
+yml.write_text(kept.replace(at, "2026-01-02T03:04:05Z"))
+r = state(A, "stopped"); ok(r["ok"] and r["state"] == "stopped" and yaml.safe_load(yml.read_text())["stopped_at"] == "2026-01-02T03:04:05Z", "stopped again, it keeps the time it was stopped", r)
+yml.write_text(kept)
 r = [issue(A), amend(A, "# Late")]
 ok(all(not x["ok"] and "stopped" in x["error"] for x in r), "stopped: nobody is issued, and nobody amends", r)
 r = opened("B3-A15", continues=A); s = status("B3-A15")
 ok(r["ok"] and s["commission"]["continues"] == A and set(s) == {"ok", "commission", "brief", "participants"}, "what it continues is a number", s)
 ok(chk("bank_draw", commission="B3-A15", participant_id="lead")["line"] == ["B3-A15", A], "and the line of work, which the bank scopes draws to")
 ok(state(A, "closed")["ok"] and not chk("bank_close", commission=A, participant_id="critic-1")["ok"] and status(A)["commission"] == {"id": A, "state": "closed"}, "closed: nobody writes")
+r = state(A, "stopped"); ok(not r["ok"] and "only by being reopened" in r["error"] and status(A)["commission"]["state"] == "closed", "closed: it is not stopped", r)
 r = [state(A, "open"), state(A, "open", participant_id="lead", text="# PLANTED"), state(A, "open", owner=True)]
 ok(all(not x["ok"] and "commissioner" in x["error"] for x in r) and status(A)["commission"]["state"] == "closed", "only the commissioner reopens", r)
 r = reopen(A, request_id="reopen-0001")
@@ -146,7 +150,7 @@ ok(amend("B001", "# Third", revisions=["ab" * 20])["ok"] and amend("B001", "# Fo
 state("B001", "stopped")
 ok(chk("read_own", commission="B001", participant_id=crit)["revisions"] == ["ab" * 20] and "revisions" not in chk("file_write", commission="B001", participant_id=crit) and reopen("B001")["ok"],
    "also for a running specialist of a stopped one")
-ok(state(A, "closed", owner=True)["ok"] and not reopen(A)["ok"] and reopen(A, owner=True)["ok"], "what the Owner closed the Owner opens")
+ok(state(A, "closed", owner=True)["ok"] and state(A, "closed")["ok"] and not reopen(A)["ok"] and reopen(A, owner=True)["ok"], "what the Owner closed the Owner opens")
 
 # ------------------------------------------------------------------------------------------- recovery, maintenance
 ok(opened("RR-13")["ok"] and not chk("file_write", commission="RR-13", participant_id="lead", principal="another")["ok"], "a recovery participant belongs to one connection")

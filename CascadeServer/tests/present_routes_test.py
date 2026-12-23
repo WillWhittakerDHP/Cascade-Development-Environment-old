@@ -406,7 +406,15 @@ async def work_without_a_commission(names, tools):
                 if said in r or done and "workspace" in params and tool not in ("workspace_list", "ws_list"):
                     bad.append((tool, ws, who, r[:200]))
     ok(not bad, "no tool opens it to a session that has the name alone", bad[:3])
-    ok(mine.partition(":")[2] not in "".join(p.read_text() for p in (root / "srv/state").rglob("*.jsonl")), "and the record of calls has no key")
+    done, r = await call("workspace_create", {"workspace": mine})
+    ok(done and first(r)["reused"] and first(r)["ws"] == mine, "its maker takes it up again by the key", r)
+    done, r = await call("workspace_create", {"workspace": mine, "base": "atlas"})
+    ok(not done, "and is refused another checkout of it", r)
+    await call("search_theorems", {"query": "Own", "population": "workspace:" + mine})
+    await call("file_read", {"workspace": mine + "x", "path": "Own.lean"})
+    log = "".join(p.read_text() for p in (root / "srv/state").rglob("*.jsonl"))
+    seen = [(await call("lab_usage", {}, rest))[1] for rest in (False, True)]
+    ok(f'"workspace": "{bare}"' in log and bare in seen[0] and mine.partition(":")[2] not in log + "".join(seen), "neither the record of calls nor lab_usage has the key, whatever became of the call")
     done, r = await call("file_write", {"workspace": mine, "path": "NOTES.md", "content": said})
     ok(not done and "holds Lean" in r, "it takes no prose file", r)
     C.HAND_ON_IDLE_SECS, kept = 0, C.HAND_ON_IDLE_SECS
@@ -436,6 +444,73 @@ async def work_without_a_commission(names, tools):
         ok(done is want, f"workspace_create: nor {'refused' if want else 'started from'}", r)
     done, r = await call("commission_open", {"commission": "C978", "text": "# Q", "store": "corpus:" + early})
     ok(not done and "earlier tree" in r, "nor does Phase C open on one", r)
+
+    await ended_and_page()
+
+
+async def ended_and_page():
+    """A specialist who was not at work gets no day by a second stop, nor by stopping what is closed; and a draft of the
+    Atlas page neither opens a commission's older branch nor keeps notes."""
+    lead, crit = ({"commission": "B9-A79", "participant_id": x} for x in ("lead", "critic-1"))
+    await call("commission_open", {"commission": "B9-A79", "text": "# Q"}, rest=True)
+    await call("participant_issue", {"commission": "B9-A79", "role": "critic", "purpose": ""}, rest=True)
+    ws = "cascade-research-10"
+    await call("workspace_create", {"workspace": ws, **lead})
+    done, r = await call("file_write", {"workspace": ws, "path": "Own.lean", "content": f"-- {MARK}\n", **lead})
+    ok(done, "a commission with a file and a specialist", r)
+    record = Path(os.environ["CASCADE_COMMISSIONS_ROOT"]) / "repo/commissions/B9-A79/commission.yaml"
+
+    def age(key, at):
+        record.write_text(re.sub(rf"({key}: ).*", lambda m: f"{m[1]}'{at}'", record.read_text()))
+    age("issued_at", "2026-01-01T00:00:00Z")
+    done, r = await call("file_read", {"workspace": ws, "path": "None.lean", **crit})
+    ok(not done, "its specialist, issued long ago, has a call refused", r)
+    read = {"workspace": ws, "path": "Own.lean", **crit}
+
+    async def shut(when):
+        for rest in (False, True):
+            done, r = await call("file_read", read, rest)
+            ok(not done and MARK not in r, f"{when}: a specialist who was not at work reads nothing", r)
+    await call("commission_stop", {"commission": "B9-A79"})
+    await shut("stopped")
+    earlier = C.time.strftime("%Y-%m-%dT%H:%M:%SZ", C.time.gmtime(C.time.time() - 7200))
+    age("stopped_at", earlier)
+    done, r = await call("commission_stop", {"commission": "B9-A79"})
+    ok(done and earlier in record.read_text(), "stopped twice, it keeps the first time", r)
+    await shut("stopped twice")
+    await call("commission_close", {"commission": "B9-A79"})
+    done, r = await call("commission_stop", {"commission": "B9-A79"})
+    ok(not done and "reopened" in r, "a closed one is not stopped", r)
+    await shut("closed, then stopped")
+
+    src = root / "origin"
+    g = lambda *a: subprocess.run(["git", "-C", str(src), "-c", "user.name=F", "-c", "user.email=f@example.invalid", *a], check=True, capture_output=True)  # noqa: E731
+    g("checkout", "-qb", "lab/b9-a02-old", "main~1")
+    (src / "CascadeMemory/account.md").write_text(MARK)
+    g("add", "-A"); g("commit", "-qm", "old"); g("checkout", "-q", "--orphan", "atlas"); g("rm", "-rfq", ".")
+    (src / "Atlas/app").mkdir(parents=True); (src / "Atlas/app/index.html").write_text("<html><p>page</p></html>\n")
+    g("add", "-A"); g("commit", "-qm", "page"); g("checkout", "-q", "main")
+    plain, two, page = C.git, {"commission": "B9-A02", "participant_id": "lead"}, "Atlas/app/index.html"
+    C.git = lambda w, *a, **k: plain(w, *(("-c", "protocol.file.allow=always", *a) if a[0] == "fetch" else a), **k)
+    for rest in (False, True):
+        done, r = await call("ws_create" if rest else "workspace_create", {"workspace": "atlas-x", "base": "atlas", "branch": "lab/b9-a02-old", **two}, rest)
+        ok(not done and "leave it out" in r, "a draft of the page is not made on another branch", r)
+    done, r = await call("workspace_create", {"workspace": "atlas-x", "base": "atlas", **two})
+    ok(done, "it is made on the page's own", r)
+    for path in ("Atlas/NOTES.md", "NOTES.md", "Own.lean", "Atlas/x.json"):
+        done, r = await call("file_write", {"workspace": "atlas-x", "path": path, "content": MARK, **two})
+        ok(not done and "draft of the Atlas page" in r, f"and takes no {path}", r)
+    done, r = await call("python_script", {"workspace": "atlas-x", "script": "x.py", **two})
+    ok(not done and "draft of the Atlas page" in r, "nor a job that could write one", r)
+    done, r = await call("file_edit", {"workspace": "atlas-x", "path": page, "edits": [{"old_text": "page", "new_text": "new page"}], **two})
+    ok(done, "the page is edited", r)
+    (C.WS_ROOT / "atlas-x/repo/Atlas/NOTES.md").write_text(MARK)
+    done, r = await call("atlas_accept", {"workspace": "atlas-x", **two})
+    ok(done and "NOTES" not in r, "and accepted, alone", r)
+    done, r = await call("workspace_create", {"workspace": "atlas-y", "base": "atlas", **lead, "commission": "B9-A78"})
+    told = [await call("file_read", {"workspace": "atlas-y", "path": p, **lead, "commission": "B9-A78"}) for p in (page, "Atlas/NOTES.md")]
+    ok(done and told[0][0] and "new page" in told[0][1] and not told[1][0] and MARK not in told[1][1], "the next commission's draft is the new page and no note", told)
+    C.git = plain
 
 
 run(main)

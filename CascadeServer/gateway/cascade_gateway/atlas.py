@@ -26,7 +26,7 @@ from starlette.routing import Route
 from . import core as C, edition as ED, facts as F, lessons as LS
 
 BRANCH = "atlas"
-PAGE = "Atlas/app/index.html"
+PAGE = C.ATLAS_PAGE
 README = "Atlas/README.md"
 SOURCE_URL = os.environ.get("CASCADE_ATLAS_SOURCE_URL", C.REPO_URL)
 SOURCE_GIT = C.STATE / "atlas" / "source.git"
@@ -295,17 +295,14 @@ PUBLIC_PREFIX = "/atlas/"         # and "/atlas" itself (app.Auth)
 # ------------------------------------------------------------------------------------------- accepting a draft
 
 def accept(principal: C.Principal, ws: str):
-    """Commit the workspace's Atlas/ changes and fast-forward the atlas branch to them."""
+    """Commit the workspace's change to the page and fast-forward the atlas branch to it."""
     C.require(principal, "lean")
     m = C.get_ws(ws)
     if m.get("base") != BRANCH:
         raise C.GatewayError(f"{ws} was not made from the atlas branch; make one with workspace_create(base=\"atlas\")")
     C.git(ws, "fetch", "-q", "origin", f"+refs/heads/{BRANCH}:refs/remotes/origin/{BRANCH}")
-    # Only Atlas/ is taken; anything else in the workspace (notes, reports) stays there, uncommitted.
-    left = [x[3:].strip('"') for x in C.git(ws, "status", "--porcelain", "--untracked-files=all").splitlines()
-            if x[3:] and not x[3:].strip('"').startswith("Atlas/")]
     C.git(ws, "reset", "-q")
-    C.git(ws, "add", "-A", "--", "Atlas")
+    C.git(ws, "add", "--", PAGE)
     if C.git(ws, "diff", "--cached", "--name-only").strip():
         author = f"{principal.name} via Cascade Lab <cascade-lab@users.noreply.github.com>"
         C.git(ws, "-c", f"user.name={principal.name} (Cascade Lab {ws})", "-c",
@@ -313,8 +310,7 @@ def accept(principal: C.Principal, ws: str):
               C.change_message(ws) + f"\n\nCascade-Lab-Workspace: {ws}\nCascade-Atlas-Accepted-By: {principal.name}")
     tip = f"refs/remotes/origin/{BRANCH}"
     if C.git(ws, "rev-parse", "HEAD").strip() == C.git(ws, "rev-parse", tip).strip():
-        return {"accepted": False, "note": "nothing to accept: the draft's Atlas/ matches the atlas branch",
-                "left_in_workspace": left[:50]}
+        return {"accepted": False, "note": "nothing to accept: the draft is the page as it is"}
     rebased = False
     if _not_ancestor(ws, tip):
         # The branch moved since the draft began (someone else accepted, or Claude Code pushed): replay the draft.
@@ -327,8 +323,8 @@ def accept(principal: C.Principal, ws: str):
                                  + (f" ({p[-300:]})" if p else ""))
         rebased = True
     touched = [x for x in C.git(ws, "diff", "--name-only", f"{tip}..HEAD").splitlines() if x]
-    if any(not x.startswith("Atlas/") for x in touched):
-        raise C.GatewayError("the draft's history touches files outside Atlas/: " + ", ".join(touched[:20]))
+    if any(x != PAGE for x in touched):
+        raise C.GatewayError(f"the draft's history touches more than {PAGE}: " + ", ".join(touched[:20]))
     page = C.git(ws, "show", f"HEAD:{PAGE}", check=False)
     if "<html" not in page.lower() or len(page) > C.MAX_FILE:
         raise C.GatewayError(f"{PAGE} is missing or is not an HTML page; nothing accepted")
@@ -338,7 +334,6 @@ def accept(principal: C.Principal, ws: str):
     head = C.git(ws, "rev-parse", "HEAD").strip()
     _src["at"] = 0.0                       # the bookmark shows it on the next request
     return {"accepted": True, "commit": head, "files": touched, "replayed_onto_newer_branch": rebased,
-            "left_in_workspace": left[:50],
             "url": public_url("lean/"),
             "note": "Live at the atlas URL now (reload). The workspace can carry on with further edits, or be retired."}
 
@@ -376,11 +371,10 @@ def register(mcp, me, RO):
 
     @mcp.tool()
     async def atlas_accept(workspace: str) -> dict:
-        """Accept a previewed atlas draft: commits the workspace's changes under Atlas/ and fast-forwards the atlas
-        branch, so the page at the atlas URL (and in Claude Code's checkout of the branch) is the new one. Only
-        Atlas/ is taken: other files in the workspace (notes, reports) stay there, uncommitted, and are listed. The
-        workspace must have been made with base="atlas". Edit with file_edit or file_write; neither needs a
-        commission."""
+        """Accept a previewed atlas draft: commits the workspace's change to Atlas/app/index.html and fast-forwards the
+        atlas branch, so the page at the atlas URL (and in Claude Code's checkout of the branch) is the new one. The
+        page is the one file such a workspace holds and takes. The workspace must have been made with base="atlas".
+        Edit with file_edit or file_write; neither needs a commission."""
         return await asyncio.to_thread(accept, me(), workspace)
 
     return {"atlas_info": (lambda **k: info(), False),

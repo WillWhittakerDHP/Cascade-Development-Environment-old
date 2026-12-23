@@ -79,8 +79,14 @@ def classify(tool, workspace, commission, connection):
     return "research"
 
 
+def keyless(args):
+    """The arguments of a call without the key of a workspace made without a commission (`<name>:<key>`): it opens the workspace."""
+    parts = {"workspace": 1, "population": 2}
+    return {k: ":".join(v.split(":")[:parts[k]]) if k in parts and isinstance(v, str) else v for k, v in args.items()}
+
+
 def summarize(tool, args):
-    args = args if isinstance(args, dict) else {}
+    args = keyless(args) if isinstance(args, dict) else {}
     out = {"workspace": args.get("workspace") if isinstance(args.get("workspace"), str) else None,
            "commission": args.get("commission") if isinstance(args.get("commission"), str) else None,
            "participant": (args.get("participant_id") or args.get("sealed_by") or None)}
@@ -140,13 +146,13 @@ def _read(dirpath, since, until):
 
 
 def last_calls(hours=24, commission=None, since=None, until=None):
-    """When each last made a call, over the last `hours` or between two times: {commission: at}, or one commission's
+    """When each last made a call that was answered, over the last `hours` or between two times: {commission: at}, or one commission's
     {participant: at}."""
     since = since or time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - hours * 3600))
     out = {}
     for r in _read(USAGE, since, (until or time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime())).rstrip("Z"))[0]:
         who = r.get("commission") if commission is None else r.get("commission") == commission and r.get("participant")
-        if who:
+        if who and r.get("outcome") == "ok":
             out[who] = max(out.get(who, ""), r.get("at") or "")
     return out
 

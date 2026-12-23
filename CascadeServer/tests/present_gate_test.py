@@ -66,8 +66,9 @@ for ws, m in {"mine": {"commission": "B9-A01"}, "theirs": {"commission": "B9-A02
 GIVEN = [NAMED, RESEARCH, EXPERIMENTAL, EARLIER]
 STOPPED = {"B9-A03": ("2026-12-20T12:00:00Z", {"critic-1": "2026-12-20T09:00:00Z", "critic-3": "2026-12-01T09:00:00Z", "critic-4": "2026-12-01T09:00:00Z"})}
 (T / "state/usage").mkdir(parents=True)
-(T / "state/usage/2026-12-20.jsonl").write_text(json.dumps({"at": "2026-12-20T11:00:00Z", "commission": "B9-A03", "participant": "critic-3"}) + "\n")
-(T / "state/usage/2026-12-21.jsonl").write_text(json.dumps({"at": "2026-12-21T11:00:00Z", "commission": "B9-A03", "participant": "critic-4"}) + "\n")
+(T / "state/usage/2026-12-20.jsonl").write_text(json.dumps({"at": "2026-12-20T11:00:00Z", "commission": "B9-A03", "participant": "critic-3", "outcome": "ok"}) + "\n")
+(T / "state/usage/2026-12-21.jsonl").write_text("".join(json.dumps({"at": "2026-12-21T11:00:00Z", "commission": "B9-A03", "participant": p, "outcome": o}) + "\n"
+                                                        for p, o in (("critic-4", "ok"), ("critic-3", "error"))))
 ISSUED = {"B9-A01": {"lead", "critic-1"}, "B9-A02": {"lead"}, "B9-A03": {"lead", "critic-1", "critic-3", "critic-4"}, "B9-A04": {"lead", "critic-1"}}
 STATES = {"B9-A03": "stopped", "B9-A04": "closed"}
 

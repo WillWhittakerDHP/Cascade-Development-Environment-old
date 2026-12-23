@@ -1852,7 +1852,7 @@ async def question_answer(commission: str, participant_id: str, key: str, respon
 async def commission_stop(commission: str, request_id: str | None = None) -> dict:
     """Stop a commission: the ordinary end of one, when its lead finishes or its session ends. A lead stops its own;
     a later lead or an engineering session stops a finished one it finds left open. Specialists already running finish
-    their work; nothing new starts. Nothing further is owed."""
+    their work; nothing new starts. Nothing further is owed. One already stopped stays as it is; a closed one is not stopped."""
     return await R.call(me(), "/commission/state", {"commission": commission, "state": "stopped",
                                                      "request_id": request_id}, write=True)
 

@@ -257,7 +257,10 @@ rc, o, _ = hook({"hook_event_name": "SessionStart", "source": "startup", "sessio
 ok("State: open" in said(o) and "unsettled" not in said(o), "nothing waiting, nothing said", said(o))
 STATE[0] = "stopped"
 rc, o, _ = hook({"hook_event_name": "SessionStart", "source": "startup", "session_id": "ask5", "transcript_path": ce_t}, env=AENV)
-ok("State: stopped" in said(o) and "reopen" in said(o) and not GONE.search(said(o)), "a stopped commission: its state, and how to take it up again", said(o))
+ok("State: stopped" in said(o) and 'commission_close(commission="CE-71", reopen=true, participant_id="lead")' in said(o) and "tell him" not in said(o) and not GONE.search(said(o)),
+   "a stopped engineering commission: its state, and how its lead takes it up again", said(o))
+rc, o, _ = hook({"hook_event_name": "SessionStart", "source": "startup", "session_id": "ask6", "transcript_path": transcript("a-ask.jsonl", "Commission: A071\n\nExplore.")}, env=AENV)
+ok("State: stopped" in said(o) and "Its lead does not reopen it" in said(o) and 'participant_id="lead"' not in said(o), "a mathematical one: its lead does not", said(o))
 asking.shutdown()
 ok(hook(dict(pub, session_id="ask4"), env=ENV)[1] is None, "no lab: a publish is not disturbed")
 # 9. An engineering lead's unfinished work is saved at the stop (CE-29) and recovered from a fresh clone.

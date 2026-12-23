@@ -296,6 +296,17 @@ def get_ws(ws, principal: Principal | None = None):
     return m
 
 
+ATLAS_PAGE = "Atlas/app/index.html"
+
+
+def lean_ws(ws):
+    """A workspace that works on Lean. A draft of the Atlas page is not one: it holds the page, and nothing else is put in it."""
+    m = get_ws(ws)
+    if m.get("base") == "atlas":
+        raise GatewayError(f"{ws} is a draft of the Atlas page: {ATLAS_PAGE} is edited in it, previewed, and taken with atlas_accept")
+    return m
+
+
 def list_ws():
     d = STATE / "workspaces"
     out = []
@@ -371,7 +382,8 @@ def job_cmd(*args):
 def prepare_checkout(ws, gd, repo_url, branch, base, research, fixed_base=False, as_is=False):
     """Resolve the checkout in a temporary bare repository before allocating host resources. A research workspace,
     or one made with fixed_base (a Mode B probe), may start at an exact commit; fixed_base also allows a tag as
-    `tag:<name>` (e.g. tag:v1.0.1, an adopted release). An existing branch is resumed. Unless `as_is`, one that stands on
+    `tag:<name>` (e.g. tag:v1.0.1, an adopted release). An existing branch is resumed, except by a draft of
+    the Atlas page, which always starts from that branch's tip. Unless `as_is`, one that stands on
     a commit of main investigators are not served comes forward instead: `bring_forward`, on <branch>-current.
     Returns the start, whether the branch exists at the origin, the branch, and what `bring_forward` left behind."""
     def run(*args):
@@ -417,7 +429,7 @@ def prepare_checkout(ws, gd, repo_url, branch, base, research, fixed_base=False,
         return True, run("rev-parse", "--verify", f"refs/remotes/origin/{name}^{{commit}}").strip()
 
     # An existing branch can be resumed, but cannot override a requested historical pin.
-    (exists, tip), left = resume(branch), None
+    (exists, tip), left = resume(branch) if base != "atlas" else (False, None), None
     if tip and pinned and tip != base:
         raise GatewayError("the existing branch differs from the pinned base; choose a new workspace branch")
     if tip and one and not as_is and not served(stood := main_base(ws, tip, bare_dir=gd)):
@@ -445,11 +457,11 @@ PAST = ("COMMISSIONS", "RECOVERIES", "RESEARCH", "sources", "CascadeLab/INVESTIG
 PROSE = (".md", ".txt", ".log", ".out", ".zip", ".tex", ".html", ".pdf")
 
 
-def leave_out_prose(ws, lessons=False):
-    """`lessons`: the workspace is a teacher's, whose checkout has Lessons/."""
+def leave_out_prose(ws, lessons=False, page=False):
+    """`lessons`: the workspace is a teacher's, whose checkout has Lessons/. `page`: a draft of the Atlas page has the page alone."""
     f = ws_gitdir(ws) / "info" / "sparse-checkout"
     f.parent.mkdir(exist_ok=True)
-    f.write_text("/*\n" + ("" if lessons else "!/Lessons/\n") + "".join(f"!/{d}/**/*{x}\n" for d in PAST for x in PROSE))
+    f.write_text(f"/{ATLAS_PAGE}\n" if page else "/*\n" + ("" if lessons else "!/Lessons/\n") + "".join(f"!/{d}/**/*{x}\n" for d in PAST for x in PROSE))
     git(ws, "config", "core.sparseCheckout", "true")
     git(ws, "config", "core.sparseCheckoutCone", "false")
 
@@ -751,8 +763,8 @@ def new_checkout(ws, repo_url, branch, base, *host_args, fixed_base=False, as_is
                 raise GatewayError(f"workspace creation refused: {result.stderr[-500:] or result.stdout[-500:]}")
             allocated = True
             git(ws, "config", "core.bare", "false")
-            if host_args[0] == "ws-create" and base != "atlas":
-                leave_out_prose(ws, lessons)
+            if host_args[0] == "ws-create":
+                leave_out_prose(ws, lessons, base == "atlas")
             git(ws, "checkout", "-q", "-B", branch, start)
             yield git(ws, "rev-parse", "HEAD").strip(), existed, branch, left
         except Exception:
@@ -830,6 +842,8 @@ def create_ws(principal: Principal, ws: str, base: str = "main", branch: str | N
             raise GatewayError(f"invalid branch name {b}")
     if branch in PROTECTED_BRANCHES:
         raise GatewayError(f"{branch} is protected; work on a research branch")
+    if base == "atlas" and asked:
+        raise GatewayError("branch: a draft of the Atlas page starts from the page as it is; leave it out")
     if not ENGINEERING.get():
         if asked and not own_branch(asked, cid) and (slot or asked != f"lab/{ws}"):
             raise GatewayError(f"branch: one of your own commission's ({f'lab/{cid.lower()}' if cid else 'name your commission'}); "
@@ -1037,8 +1051,8 @@ def may_write(ws, path, role=None):
 
 
 def write_file(ws, path, content: str):
-    get_ws(ws)
     parts = _rel_parts(path)
+    (get_ws if "/".join(parts) == ATLAS_PAGE else lean_ws)(ws)
     raw = content.encode()
     if len(raw) > MAX_FILE:
         raise GatewayError("file too large")
@@ -1298,7 +1312,7 @@ async def run_job(ws, profile, args, stdin: str | None = None, timeout: float = 
                   readings=()):
     """Run one sandboxed job once admitted (ADMISSION). `timeout` bounds the run, not the wait in the queue; a caller
     that disconnects while queued leaves the queue. Pass `ticket` (ADMISSION.ticket) to watch the job's queue state."""
-    get_ws(ws)
+    lean_ws(ws)
     t = ticket or ADMISSION.ticket(ws, profile)
     job = t.id
     await ADMISSION.acquire(t)
@@ -1447,7 +1461,7 @@ def change_message(ws):
 
 def publish(principal, ws, push: bool = True, bound: dict | None = None):
     require(principal, "lean")
-    m = get_ws(ws)
+    m = lean_ws(ws)
     if m.get("kind") == "release":       # its origin is Cascade; it pushes only through release_publish
         raise GatewayError(f"{ws} is a release workspace (a Cascade checkout): publish it with release_publish")
     may_publish(m, bound)
@@ -1521,7 +1535,7 @@ def push_branch(ws, branch, head="HEAD"):
 
 def sync_from_remote(principal, ws):
     require(principal, "lean")
-    m = get_ws(ws)
+    m = lean_ws(ws)
     dirty = git(ws, "status", "--porcelain")
     if dirty.strip():
         return {"merged": False, "why": "workspace has uncommitted changes; publish or discard them first",
@@ -1539,8 +1553,7 @@ def sync_from_remote(principal, ws):
     except GatewayError as exc:
         return {"merged": False, "head": head, "upstream": upstream,
                 "why": "workspace could not fast-forward to its branch", "detail": str(exc)}
-    if m.get("base") != "atlas":
-        trim(ws)
+    trim(ws)
     current = git(ws, "rev-parse", "HEAD").strip()
     if current != upstream:
         return {"merged": False, "head": current, "upstream": upstream,
@@ -1663,7 +1676,7 @@ class BeamManager:
         self.sessions: dict[str, BeamSession] = {}
 
     def get(self, ws):
-        get_ws(ws)
+        lean_ws(ws)
         if ws not in self.sessions:
             self.sessions[ws] = BeamSession(ws)
         return self.sessions[ws]
