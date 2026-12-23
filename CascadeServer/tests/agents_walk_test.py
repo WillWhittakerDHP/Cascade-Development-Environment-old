@@ -80,7 +80,7 @@ def arguments(ws, s):
         "bank_apply": {"case_id": s["case"], "declarations": [{"declaration": "T.main", "premises": [{"premise": "oneSource g", "evidence": s["words"]}]}], "request_id": rid()},
         "bank_seal": {"claim": "A claim.", "request_id": rid()}, "bank_find": {},
         "library_query": {"kind": "paper"}, "library_search": {"query": "gauge"}, "library_read": {"source": s["source"], "first_page": 1},
-        "library_register": {"record_type": "source", "record": {"kind": "paper", "title": "T", "authors": ["A"], "access": {"provenance": "p", "license": "CC-BY"}}, "request_id": rid()},
+        "library_register": {"record_type": "source", "record": {"kind": "paper", "title": "T", "authors": ["A"], "identifiers": {"arxiv": "1706.03762"}, "access": {"provenance": "p", "license": "CC-BY"}}, "request_id": rid()},
         "commission_status": {}, "participant_issue": {"role": "critic"}, "commission_open": {"text": "# Q", "commission": "B9-A08"},
         "release_workspace_create": {"workspace": "cascade-probe", "branch": "probe/x", "probe": True}, "release_check": {"workspace": "cascade-probe"},
         "release_publish": {"workspace": "candidate-x", "message": "m"}, "ops_deploy": {"commit": "a" * 40}, "ops_status": {}, "ops_native_check": {"build": "b"},
@@ -129,7 +129,7 @@ async def main():
     done, r = await call("commission_status", {"commission": "list"})
     ok(done and "B9-A01" in r, "commission_status(\"list\")", r)
     src = await do("a librarian's first source", "library_register", record_type="source", commission="B9-A01", participant_id="lead", request_id=rid(),
-                   record={"kind": "paper", "title": "T", "authors": ["A"], "access": {"provenance": "p", "license": "CC-BY"}})
+                   record={"kind": "paper", "title": "T", "authors": ["A"], "identifiers": {"arxiv": "1706.03762"}, "access": {"provenance": "p", "license": "CC-BY"}})
     s["source"] = src.get("id", s["source"])
 
     # ----------------------------------------------------------------- each page's tools, as the agent it instructs calls them
@@ -272,7 +272,8 @@ async def main():
     await do("the commission is closed", "commission_close", commission="B9-A01")
     await refused("closed: the formalizer too", "file_read", "closed", workspace=mine, path="CascadeMemory/Last.lean", **form)
     await outside("closed")
-    r = await do("its lead takes it up again", "commission_close", commission="B9-A01", reopen=True)
+    await refused("its lead does not reopen it", "commission_close", "commissioner", commission="B9-A01", reopen=True, participant_id="lead")
+    r = await do("the commissioner does", "commission_close", commission="B9-A01", reopen=True, participant_id="owner")
     ok(r.get("brief", "").startswith("# A question"), "and is given its brief", r)
     await do("and goes on", "file_read", workspace=home["B9-A01"], path="CascadeMemory/New.lean", **one)
 

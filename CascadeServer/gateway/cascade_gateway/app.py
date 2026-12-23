@@ -522,7 +522,7 @@ async def op_bank_apply(case_id: str, declarations: list, commission: str, parti
     b = await bank_bound(commission, participant_id, "bank_apply")
     r = rid(request_id, "apply")
     body = {"request_id": r, "case_id": case_id, "declarations": declarations, "commission": b["commission"],
-            "participant_id": b["participant_id"], "relation": relation}
+            "participant_id": b["participant_id"], "relation": relation, "named": RV.check_application(declarations, outstanding)}
     body.update({k: v for k, v in (("outstanding", outstanding), ("concludes", concludes), ("replaces", replaces),
                                    ("evidence", evidence)) if v})
     res = dict(await bank_call("/apply", body), request_id_to_retry_with=r)
@@ -558,6 +558,8 @@ async def op_bank_applications(declaration: str | None = None, case_id: str | No
                                             "commission": com, "participant_id": part, "count_only": count_only,
                                             "limit": limit})
     if not count_only and res["applications"]:
+        for a in res["applications"]:
+            RV.show_application(a)
         await conclusions(res["applications"])
     return res
 
@@ -1148,7 +1150,7 @@ async def bank_open(case_id: str, reason: str, commission: str | None = None, pa
 async def bank_note(case_id: str, commission: str | None = None, participant_id: str | None = None, use: str | None = None,
                     reference: str | None = None, request_id: str | None = None) -> dict:
     """Record a use of a case that happened outside the bank . `use`: examination, application,
-    construction, teaching, publication or authoring. `reference`: where, as one identifier (a commit, path or URL).
+    construction, teaching, publication or authoring. `reference`: a full commit, a Library record or another case.
     bank_exposure shows it as `noted`; it excludes the case from no draw."""
     return await op_bank_note(case_id, commission, participant_id, use, reference, request_id)
 
@@ -1158,7 +1160,7 @@ async def bank_flag(case_id: str, problem: str, commission: str | None = None, p
                     field: str | None = None, reference: str | None = None, request_id: str | None = None) -> dict:
     """Flag a flaw in a case (it stays drawable; correct or retire it if it should not be). `problem`: wording, fact,
     source, units, duplicate, answer-in-text, vocabulary, family or labels. `field`: the case's field it is in.
-    `reference`: the source or other case that shows it, as one identifier."""
+    `reference`: what shows it: another case's id, the source's record in the Library (SRC-…) or a full commit."""
     return await op_bank_flag(case_id, problem, commission, participant_id, field, reference, request_id)
 
 
@@ -1261,7 +1263,7 @@ async def bank_apply(case_id: str, declarations: list[dict], commission: str, pa
     """Record that Lean declarations were applied to a case you have read. The mathematics never refers to cases;
     this is where the relationship is kept. `declarations`: [{"declaration": "Cascade.Some.name",
     "premises": [{"premise": "a hypothesis, as the statement writes it, or its name", "evidence": "the
-    observation that satisfies it, quoted from the case; or the name of the declaration or source that does"}]}], the
+    observation that satisfies it, quoted from the case; or the declaration, Library record, path or commit that does"}]}], the
     main one first; a premise without `evidence` is outstanding. A bare name is kept at its present statement digest.
     `relation`: `application`, or `built-from` when a construction or witness was made from the case. `outstanding`:
     other hypotheses still open. `replaces`: an earlier application id on this case that this one corrects.
@@ -1416,7 +1418,7 @@ async def first_reading(declaration: str, commission: str, participant_id: str, 
     the rest (the words come back to you and are not kept), then discloses the intended claim, the
     glosses and earlier reviews. Until then every other tool is refused to calls naming your participant. The lead can
     open one for a reader about to be dispatched (`reader`), with the `claim` the statement is meant to express and
-    where that is from (`claim_source`); the reader is shown these only after recording."""
+    where that is from (`claim_source`: a declaration, a path of the repository, a full commit or a commission's number); the reader is shown these only after recording."""
     C.require(me(), "memory")
     return await RV.first_reading(me(), declaration, commission, participant_id, reader, account, claim, claim_source, request_id)
 
@@ -1429,11 +1431,11 @@ async def review_declaration(declarations: list[dict], verdict: str, commission:
                              application: str | None = None, request_id: str | None = None) -> dict:
     """File your judgment of one or more declarations, at the digests you read: each {name, statement, closure, gloss}
     from inspect_definition (`corpus.digests`) or first_reading. verdict: stands, narrowed (give the `scope` it stands
-    at: hypotheses as Lean writes them, or declaration names) or fails. A narrowed or fails verdict names what it rests
-    on, `grounds`: [{"kind", "name"}] with kind hypothesis (as Lean writes it, or its name), declaration (the one that
+    at: hypotheses the statement has, as it writes them, or declarations; a condition it lacks is stated by a declaration) or fails. A narrowed or fails verdict names what it rests
+    on, `grounds`: [{"kind", "name"}] with kind hypothesis (as the statement writes it, or its name), declaration (the one that
     shows it, such as a counterexample), limit (a declared limit's declaration), bank_evidence (a draw's or
     application's id) or intended_claim (where the claim is from). `claim_source`: where the version of the intended
-    claim a fidelity review compared with is, as one identifier.
+    claim a fidelity review compared with is: a declaration, a path of the repository, a full commit or a commission's number.
     `answers`: ids of earlier reviews this one answers. Refused when a statement, a definition under it or a gloss has
     changed since you read it, unless older_scope=true, which keeps the judgment for exactly what you read. Never
     edited afterwards; shown with the declaration, as outrun once it changes.

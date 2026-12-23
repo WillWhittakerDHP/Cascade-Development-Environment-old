@@ -31,6 +31,7 @@ ROWS = {}
 class Facts:                             # what reviews are compared with; the bank reads the same digests from its table
     closures = property(lambda self: {r["digests"]["closure"]: [n] for n, r in ROWS.items()})
     get = staticmethod(lambda n: ROWS.get(n))
+    stated_with = staticmethod(lambda n: [])
 
 
 def corpus(**over):
@@ -38,7 +39,7 @@ def corpus(**over):
     ROWS.clear()
     for n, c in (("T.main", "a"), ("T.other", "b")):
         d = {"statement": c * 32, "closure": (c + "1") * 16, "gloss": (c + "2") * 16}
-        ROWS[n] = {"name": n, "digests": dict(d, **(over if n == "T.main" else {}))}
+        ROWS[n] = {"name": n, "sig": f"theorem {n} (h : oneSource g) (h1 : readOnce g) : calibrated g", "digests": dict(d, **(over if n == "T.main" else {}))}
     TABLE.write_text(json.dumps({"schema": "CASCADE-RESOLVER-1", "source": {}, "reused": [], "old": {}, "present": {
         n: [["T", "T.lean", *(r["digests"][k] for k in ("statement", "closure", "gloss"))]] for n, r in ROWS.items()}}))
 

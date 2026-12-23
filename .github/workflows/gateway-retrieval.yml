@@ -58,6 +58,8 @@ on:
       - 'CascadeServer/tests/atlas_test.py'
       - 'CascadeServer/tests/conclusions_test.py'
       - 'CascadeServer/gateway/cascade_gateway/reviews.py'
+      - 'CascadeServer/gateway/cascade_gateway/stated.py'
+      - 'CascadeServer/tests/stated_test.py'
       - 'CascadeServer/bank/cascade_bank_service.py'
       - 'CascadeServer/gateway/cascade_gateway/present.py'
       - 'CascadeServer/gateway/cascade_gateway/usage.py'
@@ -122,6 +124,8 @@ jobs:
         run: '"$RUNNER_TEMP/gw/bin/python" CascadeServer/tests/cited_test.py'
       - name: Conclusions about the world stand only with a qualifying draw and an independent review
         run: '"$RUNNER_TEMP/gw/bin/python" CascadeServer/tests/conclusions_test.py'
+      - name: What a review, a first reading, a case or a Library record names is there
+        run: '"$RUNNER_TEMP/gw/bin/python" CascadeServer/tests/stated_test.py'
       - name: The Atlas over the corpus
         run: |
           "$RUNNER_TEMP/gw/bin/python" CascadeServer/tests/atlas_test.py

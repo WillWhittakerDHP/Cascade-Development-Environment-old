@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import asyncio, json, os, re, subprocess
 
-from . import core as C, research as R
+from . import core as C, facts as F, research as R, stated as ST
 
 SOCK = os.environ.get("CASCADE_LIBRARY_SOCKET", "/run/cascade-library/library.sock")
 # Principals treated as the Owner for delivery decisions, besides any admin-scoped token (comma list of token names).
@@ -61,8 +61,92 @@ async def op_read(p, source: str, first_page: int = 1, last_page: int | None = N
     return await call(p, "/read", {"source": source, "first_page": first_page, "last_page": last_page or first_page})
 
 
+def _lean(rec, f):
+    """What a hypothesis of this record may be a piece of, and the code of the record's own Lean file, if it is there."""
+    code = ST.code(rec["lean"]) if rec.get("lean") else None
+    return ST.statements([str(x).split("@")[0] for x in rec.get("declarations") or []], f) + ([code] if code else []), code
+
+
+def _evidence(x, lean, f, code):
+    """PATH:THEOREM, where the file is there and the theorem is declared in it or in the corpus."""
+    file, _, name = str(x).rpartition(":")
+    if code and file == lean["path"]:
+        return ST.declared(name, code) or ST.declaration(name, f)
+    return ST.path(file) and (ST.declaration(name, f) or ST.declared(name, ST.code({"path": file})))
+
+
+def _held(rec, f):
+    """A record as the service gives it, without what names nothing now; that is counted."""
+    rec, held = dict(rec), 0
+    texts, code = _lean(rec, f)
+
+    def only(rows, ok):
+        nonlocal held
+        kept = [x for x in rows or [] if ok(x)]
+        held += len(rows or []) - len(kept)
+        return kept
+    said = lambda x: ST.hypothesis(x, f, texts) or ST.declared(x, code)  # noqa: E731
+    lean = rec.get("lean")
+    if lean and code is None:
+        rec["lean"], held = None, held + 1
+    elif lean:
+        rec["lean"] = dict(lean, main_theorems=only(lean.get("main_theorems"), lambda x: ST.declared(x, code)),
+                           namespace=next(iter(only([lean["namespace"]] if lean.get("namespace") else [], lambda x: ST.namespace(x, code))), None))
+    if "declarations" in rec:
+        rec["declarations"] = only(rec["declarations"], lambda x: ST.declaration(str(x).split("@")[0], f))
+    if rec.get("fidelity"):
+        rec["fidelity"] = dict(rec["fidelity"], deviations=only(rec["fidelity"].get("deviations"), said))
+    if rec.get("reviews"):
+        rec["reviews"] = [dict(x, differs=only(x.get("differs"), said), declarations_compared=only(
+            x.get("declarations_compared"), lambda n: ST.declaration(n, f) or ST.declared(n, code))) for x in rec["reviews"]]
+    if rec.get("events"):
+        rec["events"] = [dict(x, evidence_lean=only(x.get("evidence_lean"), lambda e: _evidence(e, lean, f, code)),
+                              scope_change=only(x.get("scope_change"), said)) if x.get("type") == "assessment" else x for x in rec["events"]]
+    if rec.get("obstruction") and not all(map(said, rec["obstruction"].values())):
+        rec["obstruction"], held = None, held + 1
+    return {**rec, **({"not_in_present_form": held} if held else {})}
+
+
+def _check(record_type, r, judged, f):
+    """Refuse a record that names what is not there. `judged`: the formalization or bridge that a review or an
+    assessment is about. What else is wrong with a record, the service says: it knows the fields."""
+    rows = lambda x, k: x[k] if isinstance(x, dict) and isinstance(x.get(k), list) else []  # noqa: E731
+    rec, lean = judged or r, (judged or r).get("lean")
+    if lean and not (isinstance(lean, dict) and isinstance(lean.get("path"), str)):
+        raise C.GatewayError("lean: {path, revision, namespace, main_theorems}")
+    texts, code = _lean({"lean": lean, "declarations": rows(rec, "declarations")}, f)
+    if lean and not judged:
+        if code is None:
+            raise C.GatewayError("lean.path: a file of the repository, at lean.revision or on main; publish it, then register it")
+        if not all(ST.declared(x, code) for x in rows(lean, "main_theorems")):
+            raise C.GatewayError(f"lean.main_theorems: each is declared in {lean['path']}")
+        if lean.get("namespace") and not ST.namespace(lean["namespace"], code):
+            raise C.GatewayError(f"lean.namespace: one that {lean['path']} opens")
+    obstruction = r.get("obstruction")
+    for k, said in {"fidelity.deviations": rows(r.get("fidelity"), "deviations"), "differs": rows(r, "differs"), "scope_change": rows(r, "scope_change"),
+                    "obstruction": list(obstruction.values()) if isinstance(obstruction, dict) else []}.items():
+        if not all(ST.hypothesis(x, f, texts) or ST.declared(x, code) for x in said):
+            raise C.GatewayError(f"{k}: each is a hypothesis as the Lean of this {record_type} writes it, or a declaration that states it")
+    if not all(ST.declaration(x, f) or ST.declared(x, code) for x in rows(r, "declarations_compared")):
+        raise C.GatewayError("declarations_compared: declarations of the corpus, or of the formalization's own file")
+    if not all(_evidence(x, lean, f, code) for x in rows(r, "evidence_lean")):
+        raise C.GatewayError("evidence_lean: each is PATH:THEOREM, a file of the repository and a theorem it declares")
+
+
+JUDGES = {"review": "formalization", "assessment": "bridge"}
+
+
 async def op_query(p, **filters):
-    return await call(p, "/query", {k: v for k, v in filters.items() if v not in (None, False, [], "")})
+    res, f = await call(p, "/query", {k: v for k, v in filters.items() if v not in (None, False, [], "")}), F.served()
+    if res["view"] == "full":
+        return dict(res, records=[await asyncio.to_thread(_held, r, f) for r in res["records"]])
+    # the service's listing leaves out the Lean a record has of its own and what an obstruction says: they are looked up first
+    rows = {r["id"]: r for r in res["records"] if r["type"] in JUDGES.values()}
+    for r in (await op_query(p, ids=list(rows), limit=len(rows)))["records"] if rows else ():
+        lean = r.get("lean") or {}
+        rows[r["id"]].update(lean=lean.get("path"), main_theorems=lean.get("main_theorems") or [], declarations=r["declarations"],
+                             **({"obstruction": r["obstruction"]} if r.get("obstruction") else {}))
+    return res
 
 
 async def bound(p, commission, participant_id, op):
@@ -75,6 +159,13 @@ async def op_register(p, record_type: str, record: dict, commission: str | None 
     b = await bound(p, commission, participant_id, f"library_register:{record_type}")
     if not b["commission"]:            # informal: sources and cards, written under the connection
         b = dict(b, participant_id=re.sub(r"[^A-Za-z0-9 ._:/-]+", "-", p.name).strip("-")[:80] or "client")
+    if isinstance(record, dict) and record_type in (*JUDGES, *JUDGES.values()):
+        judged = None
+        if about := JUDGES.get(record_type):
+            judged = next(iter((await call(p, "/query", {"ids": [str(record.get(about))]}))["records"]), None)
+            if judged is None:
+                raise C.NotFound(f"{about}: there is no such record")
+        await asyncio.to_thread(_check, record_type, record, judged, F.served())
     return await call(p, "/register", {"record_type": record_type, "record": record,
                                        "participant_id": b["participant_id"], "commission": b["commission"],
                                        "_binding": b, "id": id, "request_id": request_id})
@@ -106,7 +197,7 @@ def _release_commit(release: str):
 def _find_lakefile(workspace: str, rec: dict, lakefile: str | None):
     """The package directory to build: the given lakefile, else the record's build.lakefile, else the nearest
     lakefile.toml above the record's Lean file."""
-    cand = lakefile or str((rec.get("build") or {}).get("lakefile") or "").split(" ")[0] or None
+    cand = lakefile or (rec.get("build") or {}).get("lakefile")
     if cand:
         cand = cand.strip().removesuffix("/lakefile.toml").removesuffix("lakefile.toml").rstrip("/")
         C.read_file(workspace, f"{cand}/lakefile.toml" if cand else "lakefile.toml")
@@ -173,7 +264,7 @@ async def op_rebuild(p, record: str, workspace: str, commission: str, participan
     if not got["records"]:
         raise C.NotFound(f"no record {record}")
     rec = got["records"][0]
-    if rec["type"] not in ("bridge", "formalization"):
+    if rec["type"] not in JUDGES.values():
         raise C.GatewayError("rebuild applies to bridges and formalizations")
     if not rec.get("lean"):
         raise C.GatewayError(f"{record} has no Lean of its own to compile: " + (
@@ -235,7 +326,10 @@ async def op_export(p, workspace: str, commission: str, participant_id: str):
     with workspace_publish."""
     C.require(p, "lean")
     await bound(p, commission, participant_id, "library_export")
-    files = (await call(p, "/export", {}))["files"]
+    files, f = (await call(p, "/export", {}))["files"], F.served()
+    for x in files:
+        if "type" in (rec := json.loads(x["content"])):
+            x["content"] = json.dumps(await asyncio.to_thread(_held, rec, f), indent=1, ensure_ascii=False) + "\n"
     written = [C.write_file(workspace, f["path"], f["content"])["path"] for f in files]
     return {"workspace": workspace, "written": len(written), "paths": written[:200],
             "next": "workspace_publish to commit and push these files"}
@@ -334,14 +428,20 @@ DECLARATIONS = ("cite declarations the corpus already has: `declarations` [Name,
 
 GUIDE = {
     "about": "A record describes an external source, cites Lean that states or checks something, or gives a verdict on "
-             "such a citation with what it rests on. A list of hypotheses or declarations holds names, or Lean text, one "
-             "line each.",
+             "such a citation with what it rests on. A list of hypotheses or declarations holds pieces of the statements "
+             "concerned, as Lean writes them, or names of declarations; each is looked up, when written and when read. "
+             "Whether a source's identifier is that of the work described, and whether a card says what the source says, "
+             "nothing here checks: compare them with the source.",
     "records": {
-        "source": {"required": ["kind", "title", "authors", "access.provenance", "access.license"],
-                   "optional": ["year", "venue", "identifiers", "traditions",
+        "source": {"required": ["kind", "title", "authors", "access.provenance", "access.license",
+                                "identifiers {doi | arxiv | isbn | url | a catalogue's name: the identifier}"],
+                   "optional": ["year", "venue", "traditions",
                                 "access.license_source", "access.verified_on"],
                    "enums": {"kind": ["paper", "book", "chapter", "thesis", "report", "notes", "encyclopedia-entry"]},
-                   "rules": ["provenance = where our copy came from; license = the actual reuse terms (R4)",
+                   "rules": ["a source is outside literature: it has an identifier there, or the Owner has given its text; "
+                             "an older work has its address in a library's or an archive's catalogue. With neither it is not "
+                             "served, nor are cards on it",
+                             "provenance = where our copy came from; license = the actual reuse terms (R4)",
                              "holding/file_ref are set when the owner ingests a text; delivery only by the owner",
                              "new sources default to delivery passages=owner, snippets=none"]},
         "card": {"required": ["source", "locator", "item", "name", "statement"],
@@ -355,7 +455,7 @@ GUIDE = {
                            "with its justification", "say what the source says; what it bears on here is shown by "
                            "the Lean that renders it"]},
         "formalization": {"required": ["renders [CARD…]", "declarations, or lean.path and lean.revision (commit)"],
-                          "optional": ["lean.branch", "lean.namespace", "lean.main_theorems", "build",
+                          "optional": ["lean.namespace", "lean.main_theorems", "build {release, build_id, mathlib_commit, lakefile}",
                                        "fidelity.headline_results", "fidelity.examples_reproduced",
                                        "fidelity.counterexamples_reproduced",
                                        "fidelity.deviations [hypotheses or declarations that differ]", "status (draft|kernel-checked)"],
@@ -371,7 +471,7 @@ GUIDE = {
                              "author's deviations list is input, not the object of review",
                              "a review covers only its scope at its revision; it is void once the revision moves"]},
         "bridge": {"required": ["kind", "endpoints [{ref, revision} ×2]", "declarations, or lean.path and lean.main_theorems"],
-                   "optional": ["lean.revision", "lean.branch", "build", "status"],
+                   "optional": ["lean.revision", "build {release, build_id, mathlib_commit, lakefile}", "status"],
                    "enums": {"kind": ["representation", "correspondence", "common-generalization", "obstruction"],
                              "status": ["unchecked", "kernel-checked", "reviewed (owner sets)"]},
                    "rules": [DECLARATIONS, "what a bridge claims is what its declarations state; "
@@ -379,7 +479,7 @@ GUIDE = {
                              "when `existing` shows that a bridge's own Lean restates a corpus declaration, cite that "
                              "declaration and drop the Lean the next time the record is edited",
                              "a CASCADE endpoint's revision is {math_version, commit}; other endpoints a commit",
-                             "an obstruction must give obstruction.translation_class (S) and obstruction.property (P), each a declaration or Lean text",
+                             "an obstruction must give obstruction.translation_class (S) and obstruction.property (P), each a declaration or a piece of the bridge's Lean",
                              "build events come only from library_rebuild and carry no judgment", "mode=lakefile builds the record's own Lake package offline (design 6.2); prefer it for companions and bridges"]},
         "assessment": {"required": ["bridge", "endpoint_revisions [2]",
                                     "claim_revision (the bridge's derived.claim_revision when you read it)",
@@ -390,7 +490,7 @@ GUIDE = {
                                  "a verdict belongs to the claim and code you examined: claim_revision identifies the "
                                  "bridge's kind, obstruction (translation class, property) and Lean path, "
                                  "revision and main theorems, or the declarations cited; editing any of them leaves the bridge awaiting a new "
-                                 "assessment, while status, build, branch or namespace edits don't",
+                                 "assessment, while status, build or namespace edits don't",
                                  "a rebuild records compilation only; a fresh judgment establishes the verdict on a "
                                  "revised claim"]},
         "delivery": {"owner only": True, "required": ["source", "passages", "snippets", "basis"],

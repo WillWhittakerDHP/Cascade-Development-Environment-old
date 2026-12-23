@@ -207,7 +207,7 @@ async def main():
     who = dict(commission="B1-A93")
     critic = (await call("participant_issue", role="critic", purpose="reads it", **who))["participant_id"]
     r = await call("first_reading", declaration="Cascade.Pan.holds", participant_id="lead", reader=critic,
-                   claim="SECRETCLAIM", claim_source="brief", **who)
+                   claim="SECRETCLAIM", claim_source="Cascade.Pan.holds", **who)
     ok(r["reader"] == critic and "SECRET" not in str(r), "the lead opens it for the reader", r)
     r = await call("inspect_definition", name="Cascade.Pan.Pot", participant_id=critic, **who)
     ok("first reading of Cascade.Pan.holds open" in str(r) and "SECRET" not in str(r), "other tools are refused to the reader", r)

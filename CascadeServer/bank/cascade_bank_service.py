@@ -110,16 +110,17 @@ def claim_ref(v, field="claim_record", declaration=False):
     if CL is None or not isinstance(v, str) or not DECLARATION_RE.fullmatch(v):
         raise Bad(f"{field}: a Lean declaration, as Name or Name@statement digest"
                   + ("" if declaration else ", or a research record id"))
-    if CL.parse(v):
-        return v
     r = resolver()
     try:
         if r is None:
             raise ValueError("the bank has no resolver table")
+        if CL.parse(v):
+            r.known(v.rsplit("@", 1)[0])
+            return v
         return r.cite(v)
     except ValueError as e:
         raise Bad(f"{field}: {v} does not name one declaration of the served corpus ({e}); give "
-                  "Name@statement digest") from None
+                  "Name@statement digest of one it has or had") from None
 
 
 def now():
@@ -212,8 +213,9 @@ def validate_draw(b):
 # ----------------------------------------------------------------- what is kept, and what a reader is shown
 #
 # The bank keeps situations, observations, the hypotheses they satisfy, and who has seen what. It keeps nobody's
-# opinion of them: a reason is one of a fixed list, a reference is an identifier, an observation is quoted from the
-# case. What an older ledger holds beyond that stays in it, untouched (it is hash-chained), and no answer shows it;
+# opinion of them: a reason is one of a fixed list, a reference is a case, a Library record or a commit, an observation is
+# quoted from the case. Whether a premise is a hypothesis of its declaration, or another word names anything, the gateway
+# looks up in the mathematics (stated.py), when it is written and when it is read. What an older ledger holds beyond that stays in it, untouched (it is hash-chained), and no answer shows it;
 # the exposure it records counts exactly as before.
 
 OPEN_REASONS = ("regression", "rereading", "comparison", "examination", "authoring")
@@ -223,9 +225,7 @@ WITHDRAWN = ("wording", "fact", "source", "units", "duplicate", "answer-in-text"
 FIELDS = ("original", "source_ref", "source_channel", "domains", "scale", "complexity", "difficulty", "setting", "family")
 CASE_KEYS = ("original", "family", "corrects", "split_of", "domains", "scale", "complexity", "difficulty",
              "source_channel", "source_ref", "shares_with", "setting")
-IDENT_RE = re.compile(r"[^\s\x00-\x1f]{1,300}")
-# Four plain words in a row are a sentence, not a hypothesis as Lean writes it.
-SENTENCE_RE = re.compile(r"(?:(?<![\w.])[A-Za-z][a-z]+[,;]?\s+){3,}[A-Za-z][a-z]+(?![\w.])")
+RECORD_RE = re.compile(r"(SRC|CARD)-\d{4,6}|[0-9a-f]{40}")            # a Library record, a full commit
 ENGINEERING = "engineering"
 
 
@@ -238,40 +238,32 @@ def one_of(b, k, values, required=True):
     return v
 
 
-def ident(b, k):
-    """An identifier (a commit, a path, a declaration, a URL, a request id), or None: no spaces, so not a remark."""
-    v = b.get(k)
-    if v is not None and not (isinstance(v, str) and IDENT_RE.fullmatch(v)):
-        raise Bad(f"{k}: one identifier without spaces (a commit, path, declaration, URL or id)")
-    return v or None
+def is_reference(v):
+    return isinstance(v, str) and (bool(RECORD_RE.fullmatch(v)) or any(c["id"] == v for c in _collection()))
 
 
-def formal(v, k):
-    """A hypothesis as Lean writes it, or its name."""
-    if not isinstance(v, str) or not v.strip() or len(v) > 300 or "\n" in v or SENTENCE_RE.search(v):
-        raise Bad(f"{k}: a hypothesis as its declaration states it, or its name (one line, up to 300 characters)")
-    return v.strip()
-
-
-def is_formal(v):
-    try:
-        return bool(formal(v, "x"))
-    except Bad:
-        return False
+def reference(b):
+    v = b.get("reference")
+    if v is not None and not is_reference(v):
+        raise Bad("reference: a case's id, a Library record's (SRC-…, CARD-…) or a full commit")
+    return v
 
 
 def _flat(s):
     return " ".join(str(s).split())
 
 
+def _collection():
+    return json.loads(W._coll(WD).read_text())["cases"]
+
+
 def _original(case_id):
-    c = next((c for c in json.loads(W._coll(WD).read_text())["cases"] if c["id"] == case_id), None)
+    c = next((c for c in _collection() if c["id"] == case_id), None)
     return _flat((c or {}).get("original", ""))
 
 
-def is_observation(v, original):
-    """Quoted from the case, or the name of what supplies it elsewhere: a declaration, a Library record, a source."""
-    return isinstance(v, str) and 0 < len(v) <= 2000 and (_flat(v) in original or bool(IDENT_RE.fullmatch(v)))
+def is_quoted(v, original):
+    return isinstance(v, str) and 0 < len(v) <= 2000 and _flat(v) in original
 
 
 def _case(c):
@@ -289,7 +281,7 @@ def _flags(rows):
     for f in rows:
         m = re.fullmatch(r"problem=([a-z-]+)(?: field=([a-z_]+))?(?: ref=(\S+))?", f.get("text") or "")
         out.append({k: v for k, v in {"seq": f.get("seq"), "at": f.get("at"), "problem": m and m[1], "field": m and m[2],
-                                      "reference": m and m[3]}.items() if v})
+                                      "reference": m and is_reference(m[3]) and m[3]}.items() if v})
     return out
 
 
@@ -303,31 +295,12 @@ def _exposed(row):
 
 def _application(a):
     """An application: declarations, hypotheses, the observations taken to satisfy them, what is open, and the draws
-    named for it. Anything else an older record says is counted, not shown."""
-    original, held = _original(a["case_id"]), 0
-    decls = []
-    for d in a["declarations"]:
-        rows = []
-        for p in d["premises"]:
-            q = {"status": p.get("status")}
-            if is_formal(p.get("premise")):
-                q["premise"] = p["premise"]
-            else:
-                held += 1
-            if p.get("evidence"):
-                if is_observation(p["evidence"], original):
-                    q["evidence"] = p["evidence"]
-                else:
-                    held += 1
-            rows.append(q)
-        decls.append(dict(d, premises=rows))
-    still = [x for x in a.get("outstanding") or [] if is_formal(x)]
-    held += len(a.get("outstanding") or []) - len(still)
-    out = {k: v for k, v in a.items() if k not in ("conclusion", "scope")}
-    out.update(declarations=decls, outstanding=still, concludes=bool(a.get("conclusion")))
-    if held:
-        out["not_in_present_form"] = held
-    return out
+    named for it. `supplied_by` is evidence not quoted from the case: it names something, or the gateway withholds it."""
+    original = _original(a["case_id"])
+    decls = [dict(d, premises=[{**{k: p[k] for k in ("premise", "status") if k in p},
+                                **({"evidence" if is_quoted(p["evidence"], original) else "supplied_by": p["evidence"]} if p.get("evidence") else {})}
+                               for p in d["premises"]]) for d in a["declarations"]]
+    return {**{k: v for k, v in a.items() if k not in ("conclusion", "scope")}, "declarations": decls, "concludes": bool(a.get("conclusion"))}
 
 
 def idempotent(op, rid, params, fn, private=()):
@@ -470,14 +443,14 @@ def open_(body):
 
 def note(body):
     cid, part = text(body, "case_id", 80), text(body, "participant_id", 80)
-    com, pur, ref = text(body, "commission", 80), one_of(body, "use", USES), ident(body, "reference")
+    com, pur, ref = text(body, "commission", 80), one_of(body, "use", USES), reference(body)
     return idempotent("note", body.get("request_id", ""), {"case_id": cid, "participant_id": part, "commission": com,
                                                            "purpose": pur, "reference": ref},
                       lambda: LV.note_use(WD, cid, part, com, pur, ref))
 
 
 def flag(body):
-    cid, part, ref = text(body, "case_id", 80), text(body, "participant_id", 80), ident(body, "reference")
+    cid, part, ref = text(body, "case_id", 80), text(body, "participant_id", 80), reference(body)
     where = one_of(body, "field", FIELDS, False)
     t = f"problem={one_of(body, 'problem', PROBLEMS)}" + (f" field={where}" if where else "") + (f" ref={ref}" if ref else "")
     return idempotent("flag", body.get("request_id", ""), {"case_id": cid, "participant_id": part, "text": t},
@@ -525,16 +498,12 @@ def apply_(body):
         raise Bad("concludes: true or false")
     if body.get("evidence") is not None and not body.get("concludes"):
         raise Bad("evidence: the draws a conclusion rests on; pass concludes=true with it")
-    original = _original(cid)
+    original, named = _original(cid), body.get("named") or []         # `named`: evidence the gateway found to name something
     for d in decls:
         for p in d.get("premises") or [] if isinstance(d.get("premises") or [], list) else []:
-            if isinstance(p, dict):
-                formal(p.get("premise"), "premise")
-                if p.get("evidence") is not None and not is_observation(p["evidence"], original):
-                    raise Bad("evidence: the observation, in the case's own words (quoted from its text), or the name of what "
-                              "supplies it: a declaration, a Library record or a source, without spaces")
-    for x in body.get("outstanding") or [] if isinstance(body.get("outstanding") or [], list) else []:
-        formal(x, "outstanding")
+            if isinstance(p, dict) and p.get("evidence") is not None and p["evidence"] not in named and not is_quoted(p["evidence"], original):
+                raise Bad("evidence: the observation, in the case's own words (quoted from its text), or what supplies it: a "
+                          "declaration, a Library record, or a path or commit of the repository")
     params = {k: body[k] for k in ("declarations", "relation", "outstanding", "evidence", "replaces")
               if body.get(k) is not None} | {"case_id": cid, "commission": com, "participant_id": part}
     if body.get("concludes"):       # the ledger's form of it: the first declaration, at the hypotheses listed

@@ -13,7 +13,7 @@ import re as _re
 core.GatewayError, core.NotFound, core.Forbidden = GatewayError, NotFound, Forbidden
 core.REQUEST_ID_RE = _re.compile(r"^[A-Za-z][A-Za-z0-9._-]{5,63}$")   # library.py imports research.py, which reads it
 W = tempfile.mkdtemp()
-import pathlib; core.STATE = pathlib.Path(W)      # and trials.py, which names its files under it
+import pathlib; core.STATE = core.ROOT = pathlib.Path(W)      # and trials.py, which names its files under it
 def put(p, text):
     os.makedirs(os.path.dirname(os.path.join(W, p)), exist_ok=True); open(os.path.join(W, p), "w").write(text)
 put("C/P/lakefile.toml", 'name = "comp"\n[[require]]\nname = "mathlib"\ngit = "https://github.com/leanprover-community/mathlib4"\nrev = "56a005855ea17e0b0958f73ec801ae140b0a1679"\n')
@@ -35,9 +35,9 @@ P = F = 0
 def check(c, n, x=""):
     global P, F
     print(("PASS " if c else "FAIL ") + n, "" if c else x); P += c; F += (not c)
-frm = {"lean": {"path": "C/P/Comp/A.lean"}, "build": {"lakefile": "C/P/lakefile.toml (requires Mathlib only)"}}
+frm = {"lean": {"path": "C/P/Comp/A.lean"}, "build": {"lakefile": "C/P/lakefile.toml"}}
 brg = {"lean": {"path": "C/P/bridge/Br/B.lean"}, "build": {}}
-check(L._find_lakefile("ws", frm, None) == "C/P", "lakefile from record build.lakefile (with trailing note)")
+check(L._find_lakefile("ws", frm, None) == "C/P", "lakefile from record build.lakefile")
 check(L._find_lakefile("ws", brg, None) == "C/P/bridge", "lakefile found by climbing from the Lean file")
 cl = L._closure("ws", "C/P/bridge")
 check([d for d, _ in cl] == ["C/P/bridge", "C/P"], "closure follows path requires", cl)

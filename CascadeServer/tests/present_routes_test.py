@@ -38,7 +38,7 @@ ROUTES = {"/healthz": "alive or not", "/status/": "alerts; the declarations reco
 # Every place under the gateway's state directory, and what it holds
 STORES = {"workspaces": "records without purpose", "git": "private Git stores", "published": "receipts of a commission's publications", "locks": "", "tokens.json": "",
           "oauth.json": "", "secrets": "", "release-receipts": "engineering", "alerts.json": "", "jobs-active.json": "", "admission-hold.json": "",
-          "atlas": "page files", "editions": "made from the corpus", "orientation": "made from the corpus", "opening-leads": "scope and independence",
+          "atlas": "page files", "editions": "made from the corpus", "opening-leads": "scope and independence",
           "point-of-use": "digests", "populations": "made from Lean", "questions": "generated, keys and states", "sweep": "made from Lean", "sync": "digests",
           "handed-on": "slots", "held-commits": "bundles for recovery; no tool reads them", "expindex": "removed by step 76"}
 
@@ -49,7 +49,7 @@ KEPT_FOR_ITS_OWNER = {("bank_draw", "claim"), ("bank_draw", "questions"), ("bank
 DESCRIBES = {("bank_add", "case"): {"original", "source_ref"}, ("bank_casebook", "title"): None, ("bank_casebook", "description"): None,
              ("bank_casebook", "sketches"): None,
              ("library_register", "record"): {"title", "authors", "venue", "statement", "authors_framing", "hypotheses", "text", "name",
-                                              "locator", "item", "provenance", "license", "license_source", "traditions", "identifiers", "doi",
+                                              "locator", "item", "provenance", "license", "license_source", "traditions",
                                               "content", "note", "basis"}}
 
 
@@ -173,15 +173,15 @@ async def work_in_a_workspace(names, tools, draw):
     done, r = await call("commission_close", {"commission": "B9-A01"})
     ok(done, "it is closed", r)
     await shut_out((one, two, {}, fin), "closed")
-    done, r = await call("commission_close", {"commission": "B9-A01", "reopen": True})
+    done, r = await call("commission_close", {"commission": "B9-A01", "reopen": True, "participant_id": "owner"})
     ok(done and "# Synthetic" in r, "reopened, it answers with its brief", r)
     done, r = await call("file_read", {"workspace": ws, "path": rel, **one})
     ok(done and said in r, "and its lead goes on", r)
     done, r = await call("commission_stop", {"commission": "B9-A01"})
     (Path(os.environ["CASCADE_COMMISSIONS_ROOT"]) / "repo/commissions/B9-A01/COMMISSION.md").unlink()         # as one stopped before the renewal
-    done, r = await call("commission_close", {"commission": "B9-A01", "reopen": True})
+    done, r = await call("commission_close", {"commission": "B9-A01", "reopen": True, "participant_id": "owner"})
     ok(not done and "text=" in r and "not held" in r, "one whose brief the server does not hold is not reopened without one", r)
-    done, r = await call("commission_close", {"commission": "B9-A01", "reopen": True, "text": "# Given again"})
+    done, r = await call("commission_close", {"commission": "B9-A01", "reopen": True, "participant_id": "owner", "text": "# Given again"})
     ok(done and "# Given again" in r, "and is with one", r)
     done, r = await call("commission_stop", {"commission": "B9-A01"})
     token = A.PRINCIPAL.set(C.Principal("t2", "engineering", [*SCOPES, "ops"]))
@@ -242,7 +242,7 @@ async def main():
     case = next(free)
     await do("bank_open", case_id=case["id"], reason="examination", request_id=rid())
     words = case["original"].split(".")[0][:120]
-    src = await do("library_register", record_type="source", record={"kind": "paper", "title": "T", "authors": ["A"],
+    src = await do("library_register", record_type="source", record={"kind": "paper", "title": "T", "authors": ["A"], "identifiers": {"arxiv": "1706.03762"},
                    "access": {"provenance": "p", "license": "CC-BY"}})
 
     # ---- every tool that keeps something, the sentence in each argument in turn
@@ -250,8 +250,8 @@ async def main():
         "bank_draw": lambda: dict(mine, families=1, request_id=rid()),
         "bank_add": lambda: dict(mine, request_id=rid(), case={"original": "A meter reads five. What does that settle?", "domains": ["metrology"], "source_ref": "none (constructed)"}),
         "bank_open": lambda: dict(mine, case_id=case["id"], reason="examination", request_id=rid()),
-        "bank_note": lambda: dict(mine, case_id=case["id"], use="application", reference="T.main", request_id=rid()),
-        "bank_flag": lambda: dict(mine, case_id=case["id"], problem="wording", field="original", reference="T.main", request_id=rid()),
+        "bank_note": lambda: dict(mine, case_id=case["id"], use="application", reference="SRC-0001", request_id=rid()),
+        "bank_flag": lambda: dict(mine, case_id=case["id"], problem="wording", field="original", reference="SRC-0001", request_id=rid()),
         "bank_retire": lambda: dict(mine, case_id="no-such-case", reason="duplicate", request_id=rid()),
         "bank_apply": lambda: dict(mine, case_id=case["id"], request_id=rid(), concludes=True, evidence=[d1], relation="application",
                                    declarations=[{"declaration": "T.main", "premises": [{"premise": "oneSource g", "evidence": words}]}], outstanding=["calibrated g"]),
@@ -264,7 +264,7 @@ async def main():
         "bank_survey": lambda: dict(mine, action="start", survey=f"sv-{next(N)}"),
         "review_declaration": lambda: dict(mine, declarations=[dg()], verdict="narrowed", scope=["readOnce g"], grounds=[{"kind": "declaration", "name": "T.other"}], request_id=rid()),
         "first_reading": lambda: dict(mine, declaration="T.main", account="An account."),
-        "library_register": lambda: dict(mine, record_type="source", record={"kind": "paper", "title": "T2", "authors": ["A"], "access": {"provenance": "p", "license": "CC-BY"}}),
+        "library_register": lambda: dict(mine, record_type="source", record={"kind": "paper", "title": "T2", "authors": ["A"], "identifiers": {"arxiv": "1706.03762"}, "access": {"provenance": "p", "license": "CC-BY"}}),
     }
     ok(set(valid) == set(KEEPS), "each of them has a valid call here", set(valid) ^ set(KEEPS))
     records = {
