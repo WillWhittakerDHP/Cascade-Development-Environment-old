@@ -242,16 +242,28 @@ def load_all():
 #   - a card's revision digest reads its own and its dependencies' references in their former form, so the rename is
 #     an address change: reviews, settlements and exposure stay exactly where they were;
 #   - Git history read by path (creation, deletion, revisions, changes) follows a card across the rename.
+FORMER = "legacy/former-ids.json"   # the same map in the commission store (commissions_migrate.py import-edition)
 _KEYS = {}
 _KEYS_OVERRIDE = []          # the rekey migration's planned map, while it checks its own plan
 _OVR_RX = {}
 
 
+def has_cards():
+    """Is the card repository here? Without it the service still serves a separate Commissions store (CE-40.6)."""
+    return (REPO / ".git").exists()
+
+
+def _former():
+    """What the commission store kept of the card ids: {card_head, keys: {former id: key}, cards: [ids]}, or {}."""
+    f = CREPO / FORMER
+    return json.loads(f.read_text()) if CROOT and f.exists() else {}
+
+
 def key_map():
-    """{former id: key}, from the working tree's key map (cached by its mtime)."""
+    """{former id: key}, from the working tree's key map (cached by its mtime), or the commission store's copy."""
     if _KEYS_OVERRIDE:
         return _KEYS_OVERRIDE[-1]
-    f = REPO / KEYS_FILE
+    f = REPO / KEYS_FILE if has_cards() or not CROOT else CREPO / FORMER
     try:
         st = f.stat().st_mtime_ns
     except OSError:
@@ -280,6 +292,16 @@ def former_ids(key):
 def current_id(rid):
     """A card's current id for any id it ever had."""
     return key_map().get(rid, rid) if isinstance(rid, str) else rid
+
+
+def key_former(b):
+    """A card's id today and its former ids, for any id it ever had: what the bank needs to recognize an earlier use."""
+    rid = b.get("id")
+    cur = current_id(rid)
+    known = (REPO / RECS / f"{cur}.md").is_file() if has_cards() else cur in _former().get("cards", [])
+    if not isinstance(rid, str) or "/" in rid or not known:
+        raise Missing(f"no record {rid!r}")
+    return {"id": cur, "former_ids": former_ids(cur)}
 
 
 def _ref_rx(names):
@@ -750,6 +772,8 @@ def frozen():
 def refuse_if_frozen(path, b):
     """Refuse a card write while the cards are frozen. A retry of a write that finished before the freeze still gets
     its stored answer: nothing is written. Called under the service lock."""
+    if not has_cards():
+        raise Frozen("there is no card store on this server: nothing was written. " + CORPUS_HOME)
     fz = frozen()
     if not fz:
         return
@@ -1749,7 +1773,9 @@ def _events_for(cid, since):
     arch = _archive()
     if arch:
         h0 = arch["card_head"]
-        if (git("cat-file", "-e", f"{h0}^{{commit}}", check=False).returncode == 0
+        if not has_cards() and _former().get("card_head") == h0:
+            pass                    # the cards were frozen at the transfer point: no card write came after it
+        elif (git("cat-file", "-e", f"{h0}^{{commit}}", check=False).returncode == 0
                 and git("merge-base", "--is-ancestor", h0, "HEAD", check=False).returncode == 0):
             new = _trailer_events(git, cid, f"{h0}..HEAD", since)
             rank.update({id(e): 2 for e in new}); ev += new
@@ -2407,7 +2433,7 @@ def status():
     if REMOTE and git("rev-parse", "--verify", "-q", f"origin/{BRANCH}", check=False).returncode == 0:
         ahead = int(git("rev-list", "--count", f"origin/{BRANCH}..HEAD").stdout.strip() or 0)
     return {"service": "cascade-research", "service_sha256": SERVICE_SHA256, "edition": EDITION, "head": head(), "branch": BRANCH, "remote": REMOTE or None,
-            "revision": revision_identity(), "cards_frozen": frozen(),
+            "revision": revision_identity(), "cards_frozen": frozen(), "card_store": has_cards(),
             "commissions": {"store": "separate" if CROOT else "embedded", "paused": PAUSE.exists(),
                             "head": cgit("rev-parse", "HEAD", check=False).stdout.strip() or None,
                             "archive": (_archive() or {}).get("card_head"),
@@ -6078,10 +6104,15 @@ def atlas_card(b):
     rid = b.get("id")
     if rid not in recs:
         raise Missing(f"no card {rid!r} at {commit[:12]}")
+    return {"commit": commit, **atlas_answer(rid, recs)}
+
+
+def atlas_answer(rid, recs):
+    """What the public sees of one card among `recs`; atlas_archive.py keeps exactly this."""
     fm = recs[rid]["fm"]
     active, _ = versions()
     keep = ("kind", "grade", "state", "version", "version_source", "checked_against", "concepts")
-    return {"commit": commit, "id": rid, "title": title_of(recs[rid]["body"]), "body": recs[rid]["body"],
+    return {"id": rid, "title": title_of(recs[rid]["body"]), "body": recs[rid]["body"],
             "frontmatter": {k: fm[k] for k in keep if k in fm}, "version_flag": flag(fm, active),
             "lean": [x.get("decl") for x in citations(fm) if isinstance(x, dict)][:60],
             "retired": retired(rid, recs), "heads": [h for h, _ in heads(rid, recs)]}
@@ -6921,7 +6952,7 @@ class Handler(BaseHTTPRequestHandler):
             "/maintain": lambda: maintain(b), "/rekey": lambda: rekey(b), "/settle": lambda: settle(b), "/review": lambda: review(b),
             "/sync": lambda: remote_sync(push=b.get("push", True)), "/status": status,
             "/schema": schema,
-            "/cards/freeze": lambda: freeze(b),
+            "/cards/freeze": lambda: freeze(b), "/keys/former": lambda: key_former(b),
             "/commission/open": lambda: commission_open(b), "/commission/status": lambda: commission_status(b),
             "/commission/participant": lambda: participant_issue(b), "/commission/handoff": lambda: handoff_post(b),
             "/commission/return": lambda: return_file(b), "/commission/mark": lambda: return_mark(b),
@@ -7003,10 +7034,13 @@ def main():
         errs = validate_all(); print("\n".join(errs) or "valid"); sys.exit(1 if errs else 0)
     if cmd == "sync":
         print(json.dumps(remote_sync(), indent=1)); return
-    if not (REPO / ".git").exists():
+    if not has_cards() and not CROOT:
         sys.exit(f"no record repository at {REPO} (run `init` first)")
     init_commissions()
-    ensure_skeleton()                      # FORMAT.md follows the deployed code
+    if has_cards():
+        ensure_skeleton()                  # FORMAT.md follows the deployed code
+    else:
+        print(f"no card repository at {REPO}: serving commissions alone", flush=True)
     # Read the status before binding: it loads every record, and a bound socket that isn't accepting yet fills its
     # queue, so clients (the deploy's own probe included) got EAGAIN (deploy-20261209T172602Z-5e79aa).
     st = status()

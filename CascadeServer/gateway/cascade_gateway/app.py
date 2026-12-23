@@ -354,9 +354,8 @@ async def claim_ids(claim_record):
     declaration needs none: the bank follows it through the shared resolver."""
     if not claim_record or not re.fullmatch(r"[a-z0-9]{8}|\d{4}-\d{2}-\d{2}-[a-z0-9-]{1,79}", claim_record):
         return {}
-    res = await R.call(me(), "/get", {"id": claim_record, "section": None, "store": None})
-    rec = res.get("record") or {}
-    return {"claim_record_ids": sorted({claim_record, rec.get("id") or claim_record, *rec.get("former_ids", [])})}
+    res = await R.call(me(), "/keys/former", {"id": claim_record})
+    return {"claim_record_ids": sorted({claim_record, res["id"], *res["former_ids"]})}
 
 
 async def op_bank_draw(families: int, commission: str, participant_id: str, purpose: str,

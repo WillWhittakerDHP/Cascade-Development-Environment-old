@@ -4,6 +4,7 @@
     commissions_migrate.py export  --research-root ROOT --commissions-root CROOT [--force]
     commissions_migrate.py verify  --research-root ROOT --commissions-root CROOT
     commissions_migrate.py reverse --research-root ROOT --commissions-root CROOT
+    commissions_migrate.py import-edition --research-root ROOT --commissions-root CROOT --edition-root ED --edition-socket SOCK
 
 ROOT is the research service's root (ROOT/repo is the card repository, ROOT/transcripts the transcripts); CROOT the
 new store's (CROOT/repo, CROOT/transcripts). The service must not be mutating commissions while `export` or `reverse`
@@ -21,15 +22,21 @@ reverse  After intervening commission writes in the new store: replays each comm
          card repository (research/commissions/), once, with its original author, date and trailers plus a
          Cascade-Research-Alias trailer naming the store's commit, so markers that name it still resolve. A second run
          replays nothing. Writes the replay map to CROOT/repo/legacy/REVERSED.json (committed).
+import-edition [--check]  (CE-40.6)
+         Copies the Phase C commissions of a frozen working edition into the store, with their events,
+         evidence and transcripts, and the map of former card ids. It pauses commission writes itself, asks both
+         services for each commission's log, preservation and status, and takes the commit back if any answer differs.
+         What the store already holds must be equal. A second run changes nothing. --check only compares.
 
 No private data leaves the server: this reads and writes only the two roots it is given.
 """
-import argparse, datetime as dt, hashlib, importlib.util, json, os, shutil, subprocess, sys
+import argparse, datetime as dt, hashlib, importlib.util, json, os, re, shutil, socket, subprocess, sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 SRC = "research/commissions"
 DST = "commissions"
+PHASE_C = re.compile(r"C\d{3}|CT-\d{2,3}")
 
 
 def run(repo, *args, check=True, input=None, env=None):
@@ -75,6 +82,26 @@ def card_files(card, head):
     return out
 
 
+def history(card, h0, cid):
+    """What a commission's files alone do not carry: the commits that filed its brief and returns, and its handoffs."""
+    base = f"{SRC}/{cid}"
+    added = run(card, "log", h0, "--diff-filter=A", "--format=%H", "--", f"{base}/COMMISSION.md").stdout.split()
+    entry = {"brief_commit": added[-1] if added else None, "handoff_versions": [], "returns": {}}
+    for c in run(card, "log", h0, "--format=%H", "--", f"{base}/HANDOFF.md").stdout.split():
+        blob = run(card, "rev-parse", f"{c}:{base}/HANDOFF.md", check=False).stdout.strip()
+        if blob:
+            entry["handoff_versions"].append({"commit": c, "blob": blob})
+    for rel in sorted(run(card, "ls-tree", "-r", "--name-only", h0, "--", f"{base}/returns").stdout.splitlines()):
+        if not rel.endswith(".md"):
+            continue
+        last = run(card, "log", "-1", h0, "--format=%H", "--", rel).stdout.strip()
+        first = run(card, "log", h0, "--diff-filter=A", "--format=%aI|%an", "--", rel).stdout.strip().splitlines()
+        when, by = (first[-1].split("|", 1) + [None])[:2] if first else (None, None)
+        entry["returns"][Path(rel).stem] = {"commit": last or None, "filed_at": when,
+                                            "filed_by": (by or "").replace(" via CascadeResearch", "") or None}
+    return entry
+
+
 def export(a):
     root, croot = Path(a.research_root), Path(a.commissions_root)
     card = root / "repo"
@@ -109,21 +136,7 @@ def export(a):
     (legacy / "events").mkdir(parents=True)
     meta = {}
     for cid in cids:
-        base = f"{SRC}/{cid}"
-        added = run(card, "log", h0, "--diff-filter=A", "--format=%H", "--", f"{base}/COMMISSION.md").stdout.split()
-        entry = {"brief_commit": added[-1] if added else None, "handoff_versions": [], "returns": {}}
-        for c in run(card, "log", h0, "--format=%H", "--", f"{base}/HANDOFF.md").stdout.split():
-            blob = run(card, "rev-parse", f"{c}:{base}/HANDOFF.md", check=False).stdout.strip()
-            if blob:
-                entry["handoff_versions"].append({"commit": c, "blob": blob})
-        for f in sorted((dest / cid / "returns").glob("*.md")):
-            rel = f"{base}/returns/{f.name}"
-            last = run(card, "log", "-1", h0, "--format=%H", "--", rel).stdout.strip()
-            first = run(card, "log", h0, "--diff-filter=A", "--format=%aI|%an", "--", rel).stdout.strip().splitlines()
-            when, by = (first[-1].split("|", 1) + [None])[:2] if first else (None, None)
-            entry["returns"][f.stem] = {"commit": last or None, "filed_at": when,
-                                        "filed_by": (by or "").replace(" via CascadeResearch", "") or None}
-        meta[cid] = entry
+        meta[cid] = history(card, h0, cid)
         ev = m._trailer_events(m.git, cid, h0, None)
         (legacy / "events" / f"{cid}.json").write_text(json.dumps(ev, indent=1) + "\n")
     (legacy / "commissions.json").write_text(json.dumps(meta, indent=1, sort_keys=True) + "\n")
@@ -229,14 +242,140 @@ def reverse(a):
                       "card_head": run(card, "rev-parse", "HEAD").stdout.strip()}))
 
 
+def ask(sock, path, body):
+    s = socket.socket(socket.AF_UNIX); s.settimeout(300); s.connect(str(sock))
+    raw = json.dumps(body).encode()
+    s.sendall(f"POST {path} HTTP/1.1\r\nHost: r\r\nContent-Type: application/json\r\nContent-Length: {len(raw)}\r\n"
+              "Connection: close\r\n\r\n".encode() + raw)
+    d = b""
+    while (c := s.recv(65536)):
+        d += c
+    return json.loads(d.split(b"\r\n\r\n", 1)[1])
+
+
+def import_edition(a):
+    root, croot, ed = Path(a.research_root), Path(a.commissions_root), Path(a.edition_root)
+    if a.check:
+        return _import_edition(a, root, croot, ed)
+    if (croot / "commissions-paused").exists():
+        raise SystemExit("commission writes are already paused by something else: nothing was done")
+    pause = lambda on: ask(a.socket, "/commission/pause", {"principal": "cutover:edition-import", "on": on,
+                                                           "reason": "import of a working edition's commissions"})
+    if not pause(True).get("ok"):
+        raise SystemExit("commission writes could not be paused: nothing was done")
+    try:
+        return _import_edition(a, root, croot, ed)
+    finally:
+        pause(False)
+
+
+def _import_edition(a, root, croot, ed):
+    card, store, er = root / "repo", croot / "repo", ed / "repo"
+    head = lambda r: run(r, "rev-parse", "HEAD").stdout.strip()
+    h0, eh = head(card), head(er)
+    pin = json.loads((store / "legacy" / "ARCHIVE.json").read_text())["card_head"]
+    for r in (root, ed):
+        if not (r / "cards-frozen").exists():
+            raise SystemExit(f"the cards in {r} are not frozen: nothing was imported")
+    if h0 != pin:
+        raise SystemExit(f"the card repository is at {h0[:12]} and the commissions left it at {pin[:12]}: its later "
+                         "writes would be lost; nothing was imported")
+    if run(store, "status", "--porcelain").stdout.strip():
+        raise SystemExit("the commission store has uncommitted changes: nothing was imported")
+    blob = lambda r, h, n: subprocess.run(["git", "-C", str(r), "show", f"{h}:{n}"], capture_output=True, check=True).stdout
+    names = run(er, "ls-tree", "-r", "--name-only", eh, "--", SRC, "declaration-reviews", "first-readings").stdout.splitlines()
+    cids = sorted({n.split("/")[2] for n in names if n.endswith("/commission.yaml") and PHASE_C.fullmatch(n.split("/")[2])})
+    # 1. what the store should hold, by path
+    m = service(ed)
+    want, meta = {}, {}
+    for cid in cids:
+        if re.search(rb"(?m)^state: *open\b", blob(er, eh, f"{SRC}/{cid}/commission.yaml")):
+            raise SystemExit(f"{cid} is still open in the edition: stop it first; nothing was imported")
+        for n in names:
+            if n.startswith(f"{SRC}/{cid}/"):
+                want[DST + n[len(SRC):]] = blob(er, eh, n)
+            elif n.startswith(("declaration-reviews/", "first-readings/")) and re.search(rf"[/-]{cid}-", n):
+                want[n] = blob(er, eh, n)
+        want[f"legacy/events/{cid}.json"] = (json.dumps(m._trailer_events(m.git, cid, eh, None), indent=1) + "\n").encode()
+        meta[cid] = history(er, eh, cid)
+    keys = json.loads(blob(card, h0, m.KEYS_FILE)).get("keys") or {}
+    cards = sorted(Path(n).stem for n in run(card, "ls-tree", "-r", "--name-only", h0, "--", m.RECS).stdout.splitlines()
+                   if n.endswith(".md"))
+    want["legacy/former-ids.json"] = (json.dumps({"schema": m.KEYS_SCHEMA, "card_head": h0, "keys": keys, "cards": cards},
+                                                 indent=1, sort_keys=True) + "\n").encode()
+    # 2. against what it holds: absent, equal, or a mismatch, which stops everything
+    metaf = store / "legacy" / "commissions.json"
+    held = json.loads(metaf.read_text())
+    new = [n for n in want if not (store / n).exists()]
+    bad = [n for n in want if n not in new and (store / n).read_bytes() != want[n]]
+    for cid in cids:
+        have = [str(p.relative_to(store)) for p in (store / DST / cid).rglob("*") if p.is_file()]
+        bad += [n for n in have if n not in want]
+        if have and any(n.startswith(f"{DST}/{cid}/") for n in new):
+            bad.append(f"{DST}/{cid} (held in part)")
+        if (cid in held and held[cid] != meta[cid]) or (have and cid not in held):
+            bad.append(f"legacy/commissions.json: {cid}")
+    tnew = []
+    for p in sorted(q for c in cids for q in (ed / "transcripts" / c).rglob("*") if q.is_file()):
+        t = croot / p.relative_to(ed)
+        if not t.exists():
+            tnew.append((p, t))
+        elif t.read_bytes() != p.read_bytes():
+            bad.append(str(p.relative_to(ed)))
+    out = {"edition_head": eh, "card_head": h0, "commissions": cids, "former_ids": len(keys), "cards": len(cards),
+           "files": len(want), "transcripts": len(tnew), "mismatches": sorted(set(bad)), "imported": 0}
+    if bad or (a.check and (new or tnew)):
+        out.update(ok=False, missing=sorted(new)[:20], note="nothing was written")
+        print(json.dumps(out, indent=1))
+        return 1
+    # 3. written in one commit, then asked of both services; a difference takes the commit back
+    before = head(store)
+    try:
+        for p, t in tnew:
+            t.parent.mkdir(parents=True, exist_ok=True); shutil.copy2(p, t)
+        if new:
+            for n in new:
+                (store / n).parent.mkdir(parents=True, exist_ok=True); (store / n).write_bytes(want[n])
+            metaf.write_text(json.dumps({**held, **meta}, indent=1, sort_keys=True) + "\n")
+            run(store, "add", "-A")
+            run(store, "commit", "-q", "-m", f"Import of {len(cids)} commissions and the former card ids from the edition at "
+                f"{eh[:12]}\n\nCascade-Research-Op: edition_import\nCascade-Research-Principal: cutover")
+        differ = []
+        for cid in cids:
+            for path, more in (("log", {}), ("preservation", {"full": True}), ("status", {"include_text": True})):
+                x, y = (ask(k, f"/commission/{path}", {"commission": cid, **more}) for k in (a.edition_socket, a.socket))
+                if not x.get("ok") or x != y:
+                    differ.append(f"{cid} {path}")
+        if differ:
+            raise ValueError(differ)
+    except BaseException as e:
+        run(store, "reset", "-q", "--hard", before); run(store, "clean", "-fdq")
+        for _, t in tnew:
+            t.unlink(missing_ok=True)
+        if not isinstance(e, ValueError):
+            raise
+        out.update(ok=False, answers_differ=e.args[0], note="nothing was kept")
+        print(json.dumps(out, indent=1))
+        return 1
+    out.update(ok=True, imported=len(new), answers_equal=3 * len(cids), store_head=head(store))
+    print(json.dumps(out, indent=1))
+    return 0
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=("export", "verify", "reverse"))
+    ap.add_argument("cmd", choices=("export", "verify", "reverse", "import-edition"))
     ap.add_argument("--research-root", required=True)
     ap.add_argument("--commissions-root", required=True)
     ap.add_argument("--force", action="store_true")
+    ap.add_argument("--edition-root")
+    ap.add_argument("--socket", default="/run/cascade-research/research.sock")
+    ap.add_argument("--edition-socket")
+    ap.add_argument("--check", action="store_true", help="import-edition: compare only")
     a = ap.parse_args()
-    return {"export": export, "verify": verify, "reverse": reverse}[a.cmd](a) or 0
+    if a.cmd == "import-edition" and not (a.edition_root and a.edition_socket):
+        ap.error("import-edition needs --edition-root and --edition-socket")
+    return {"export": export, "verify": verify, "reverse": reverse, "import-edition": import_edition}[a.cmd](a) or 0
 
 
 if __name__ == "__main__":
