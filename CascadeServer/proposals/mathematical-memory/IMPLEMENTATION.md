@@ -1,6 +1,6 @@
 # Engineering plan: Lean as the sole mathematical source
 
-This is the one operative plan for the remaining engineering commissions. [DESIGN.md](DESIGN.md) says what the destination is and why. [DECISIONS.md](DECISIONS.md) records what Will settled, by number, and is cited here for reasons. [INVENTORY.md](INVENTORY.md) lists the components affected. Where older text anywhere disagrees with this file, this file wins. Earlier layers of amendments are in Git history (reconciled 19 December 2026, decisions 89–96).
+This is the one operative plan for the remaining engineering commissions. [DESIGN.md](DESIGN.md) says what the destination is and why. [DECISIONS.md](DECISIONS.md) records what Will settled, by number, and is cited here for reasons. [INVENTORY.md](INVENTORY.md) lists the components affected. Where older text anywhere disagrees with this file, this file wins. The Owner's decision of 23 December 2026 against historical thinking ([97–102](DECISIONS.md#no-historical-thinking)) governs every section, completed ones included: a completed step describes what was built, and gives no permission to keep a mechanism that CE-40.6 and CE-40.7 remove.
 
 ## How to read this file
 
@@ -19,9 +19,9 @@ Three kinds of number appear, always written differently:
 | [CE-37](#ce-37--commissions) | Commissions in a store of their own, recoverable without the card store | — | Production cutover done (#489). Remaining: its supporting interfaces and the backup follow-through below |
 | [CE-38](#ce-38--one-coherent-corpus) | The comparison engine, the permanent rename and relocation mechanism, and one corpus organized by mathematics | CE-36's final state | Done (see the steps) |
 | [CE-39](#ce-39--permanent-mechanisms) | Everything that replaces the cards in ordinary use, plus automatic migration assessment | CE-38's population interface (CE-38.4) | Done, accepted 22 Dec 2026. [Follow-through](#ce-39-follow-through) below |
-| [CE-40](#ce-40--transition) | Accounting against 1.0.1, switch and freeze, conversion, verification, removal of the inherited store | CE-38 and CE-39 complete for the switch; see its steps | Commissioned 22 Dec 2026 ([#538](https://github.com/WillWhittakerDHP/Cascade-Development-Environment/issues/538)). [CE-40.3](#ce-40--transition): the switched instructions are in force and the cards and subject accounts are frozen; conversion follows |
+| [CE-40](#ce-40--transition) | Accounting against 1.0.1, switch and freeze, conversion, verification, removal of the inherited store, and an independent pass that eradicates historical thinking and what produces it | CE-38 and CE-39 complete for the switch; see its steps | Commissioned 22 Dec 2026 ([#538](https://github.com/WillWhittakerDHP/Cascade-Development-Environment/issues/538)). CE-40.1–3 done; conversion (CE-40.4) in progress; amended by the Owner on 23 Dec 2026 |
 | [CE-41](#ce-41--edition-machinery) | One mathematical package in `Cascade` and the machinery to produce editions | CE-38, CE-39's events and comparison view, CE-40.2 | Not issued |
-| Phase C | Judges the first post-conversion edition | CE-40 conversion and verification complete, CE-41 machinery | Not issued |
+| Phase C | Judges the first post-conversion edition | CE-40 complete, CE-41 machinery | Not issued |
 
 ### What crosses between commissions
 
@@ -37,6 +37,7 @@ Three kinds of number appear, always written differently:
 | Readiness demonstrated, switch PR prepared | CE-39.16–17 | CE-40.3 |
 | Accounting against 1.0.1 | CE-40.2 | CE-41 |
 | Conversion and verification complete | CE-40.4–5 | The first post-conversion edition |
+| The structural checks against historical thinking | CE-40.7 | Every later commission |
 
 ## Rules for every commission
 
@@ -53,6 +54,7 @@ These are stated once here. Each commission section assumes them.
   | Fail | The expected result was not established. A required check that could not run, timed out or ran out of resources is a failure, with its reason kept. |
   | Owner exception | Only Will may authorize adoption despite an outstanding failure. The failure stays recorded. |
 
+- **No historical thinking** (decisions 97–102). Nothing built or maintained here keeps, produces, serves or advertises earlier mathematical thinking, under any name. A change that adds a durable write, a tool, an index, a route or a population that investigators can reach accounts for it in the structural checks of CE-40.7, or CI refuses it. Engineering evidence stays out of what investigators read.
 - **Obsolete procedures.** A PR that replaces a procedure removes the old one, its instructions and its tests. Nothing is reported separately about it.
 - **Public by default.** Protect only credentials, third-party rights, and blinded evaluations while they need it (ENGINEERING.md §2).
 
@@ -156,7 +158,7 @@ Before corpus compression resumes, complete these repairs. Keep their evidence i
 
 **Sequence.**
 
-**CE-39.1 · One current population** (DESIGN §4; decisions 13, 30). Use CE-38's population and pattern-search interface for the remaining `search_theorems` modes, the sweep, the structural finder and `existing`, from one extraction shared with consolidation. Do not repeat the Loogle comparison. Keep per-commit experimental Lean for deliberate historical search, recovery and conversion only. Add a population parameter naming a workspace or revision, labelled in results. It reads only what the caller could already read under the commission, participant and exposure rules, and refuses otherwise: naming confers no access. Every answer states its population, coverage limits and currency.
+**CE-39.1 · One current population** (DESIGN §4; decisions 13, 30). Use CE-38's population and pattern-search interface for the remaining `search_theorems` modes, the sweep, the structural finder and `existing`, from one extraction shared with consolidation. Do not repeat the Loogle comparison. Per-commit experimental Lean serves conversion only and leaves in CE-40.6. Add a population parameter naming a workspace or revision, labelled in results. It reads only what the caller could already read under the commission, participant and exposure rules, and refuses otherwise: naming confers no access. Every answer states its population, coverage limits and currency.
 
 - **Source placement ([#515](https://github.com/WillWhittakerDHP/Cascade-Development-Environment/issues/515)).** Make `sources.py` use the active tree settings and organization for both inclusion and alternates. Replace the test that assumes `Successor/` with a replay and a new input under the current layout. Show that neither path recreates the retired tree.
 - **Live search.** Through a fresh client on the deployed gateway, run `search_theorems(match="loogle", query="Cascade.Relational.comp ?R ?S")` and confirm a known corpus hit against the served index and build. Follow a running job to completion. Check coverage, exclusions and currency, and distinguish corpus results from basic library hits or fallback. Investigate the observed cancellation, fix reproducible failures and verify the result. Confirm complementary pattern search on a query Loogle cannot answer. Record evidence with the existing operation results.
@@ -171,7 +173,7 @@ Before corpus compression resumes, complete these repairs. Keep their evidence i
 
 - **Effective attributes ([#515](https://github.com/WillWhittakerDHP/Cascade-Development-Environment/issues/515)).** Test an attribute added then erased in the declaring module, including `attribute [-simp] X`, alongside a retained control. Ensure extracted facts and consolidation decisions reflect Lean’s effective state. Resolve both parts of the issue before closing it.
 
-**CE-39.5 · Evidence stores and views** (DESIGN §§4, 6, 9). Reviews keyed to statement, definition-closure and gloss digests, filed atomically against the expected digests, with a concurrent edit exercised. Conclusions about the world kept in the bank ledger, with no separate store. Generated views with editions and last coherent edition. Ranked word search over names split into words, glosses, docstrings and the constants a statement mentions (decision 24). Explicitly invoked historical search over returns (decision 4). The Atlas re-keyed to corpus revisions. Statement-only first reads for blind back-translation, withholding comments, glosses, prior judgments, the original claim and leads on every path, with the first reading recorded before staged disclosure (decision 79). Distinguish Library proposals, built bridges, and current and stale assessments. Allow proposals without a Lean path. No automatic review queue.
+**CE-39.5 · Evidence stores and views** (DESIGN §§4, 6, 9). Reviews keyed to statement, definition-closure and gloss digests, filed atomically against the expected digests, with a concurrent edit exercised. Conclusions about the world kept in the bank ledger, with no separate store. Generated views with editions and last coherent edition. Ranked word search over names split into words, glosses, docstrings and the constants a statement mentions (decision 24). The Atlas re-keyed to corpus revisions. Statement-only first reads for blind back-translation, withholding comments, glosses, prior judgments, the original claim and leads on every path, with the first reading recorded before staged disclosure (decision 79). Distinguish Library proposals, built bridges, and current and stale assessments. Allow proposals without a Lean path. No automatic review queue.
 
 - **C and trial routing.** Register and route Phase C and CT trials to isolated corpus revisions, tested without card editions. A trial never falls back to production.
 
@@ -223,7 +225,7 @@ If the questions expose a deficiency, report the specific failure, and investiga
 
 - Each residual question's kind selects a specialist from DESIGN §14's table. A specialist given a question of another kind returns it as a referral. The dispatched specialist gets its own participant ID under the dispatcher's commission and authority ceiling (CE-37).
 - The server holds each question's state, so it survives an unavailable dispatch with no further record. It surfaces outstanding questions compactly in `commission_status`, `lab_status` and the PR check, and suppresses repeats for unchanged evidence. Exposure alone creates no assignment.
-- A Claude Code hook injects the dispatch instruction and evidence packet at session start and after `workspace_publish`. The same session-start injection names inherited unfinished work: an open commission with no live session, or an unstopped predecessor. Nothing is added at Stop, and nothing may block a turn, compaction or handoff.
+- A Claude Code hook injects the dispatch instruction and evidence packet at session start and after `workspace_publish`. In an engineering session the same injection names an open commission with no live session. Nothing is added at Stop, and nothing may block a turn, compaction or handoff.
 - Questions with no active mathematical commission are delivered at the next engineering session's start. No hosted, scheduled or paid invocation.
 
 *Acceptance:* in a fresh Claude Code session on a disposable commission, an eligible question of each kind the engine actually emits leads to the right specialist being dispatched without the investigator asking. A Migration Assistant dispatched from that research commission names an engineering operation as a warranted action rather than performing it. A second session doesn't repeat an answered question. With dispatch impossible, the question stays visible and the edition comparison reports it unresolved. Dormant routes are recorded as unexercised. Live questions are never manufactured for coverage.
@@ -264,7 +266,7 @@ Will accepted CE-39 on 22 December 2026 with its limitations carried forward. Ea
 
 - **Archives of end-to-end slots.** Reuse stops accounts from growing, not storage: each run still leaves about five retired checkouts with their Git directories, by the 13 December inventory's averages (59 MB and 30 MB) near half a gigabyte a run. With 413 GB free this is months away, not urgent. Keep the last few archives of each `e2e-pool-*` slot and delete older ones, after measuring one real run. Research and probe archives are untouched.
 
-**Belongs to CE-40.** #513 (old names in prose), #514 with `B007Bridge.lean` (removed: it imported modules that no longer exist, and of its nine statements four are true by definition, one stood in the corpus, and the four that did not are now in `Support/Grounds/Grounds.lean`), the Atlas page's card vocabulary, and what is left of #455, which concerns cards and subjects and becomes moot at CE-40.6. The Atlas wording changes with the switch, on the `atlas` branch, and its edition of the frozen cards stays readable.
+**Belongs to CE-40.** #513 (old names in prose), #514 with `B007Bridge.lean` (removed: it imported modules that no longer exist, and of its nine statements four are true by definition, one stood in the corpus, and the four that did not are now in `Support/Grounds/Grounds.lean`), the Atlas page's card vocabulary, and what is left of #455, which concerns cards and subjects and becomes moot at CE-40.6. The Atlas wording changed on the `atlas` branch, and its edition of the frozen cards goes in CE-40.6.
 
 **Waits for a foundation change.** #516. #481 is a separate candidate and settles none of it.
 
@@ -277,7 +279,9 @@ Will accepted CE-39 on 22 December 2026 with its limitations carried forward. Ea
 
 ## CE-40 · Transition
 
-**Outcome.** Complete accounting against 1.0.1. The switch and freeze together. Every inherited record given an accountable disposition. Reasoning verified with fresh readers. The inherited store removed from the live environment, with a static archive for old links.
+**Outcome.** Complete accounting against 1.0.1. The switch and freeze together. The mathematics and evidence of every inherited record recovered, with an accountable disposition. Fresh readers show that the mathematics and its capabilities survive without the inherited text. The inherited store removed from the live environment, with nothing in its place. Then an independent pass shows, on the live system, that historical thinking neither reaches an investigator nor is manufactured.
+
+**The objective** (Owner, 23 December 2026): eliminate historical thinking from the investigative environment. A future investigator inherits everything mathematically established without inheriting how earlier investigators thought about it. Separating authoritative mathematics from labelled history is not enough.
 
 **Sequence.**
 
@@ -295,22 +299,51 @@ Will accepted CE-39 on 22 December 2026 with its limitations carried forward. Ea
 
 **CE-40.4 · Convert** (DESIGN §12, stages 8–11; decisions 9, 40, 90).
 
-- Finish [#513](https://github.com/WillWhittakerDHP/Cascade-Development-Environment/issues/513) by reviewing remaining comments, old names and the `BookIIQ` rename residue, including redundant opens and empty namespace blocks. Preserve historical citations. Check affected Lean files after cleanup.
-- Reconcile [#514](https://github.com/WillWhittakerDHP/Cascade-Development-Environment/issues/514) against the current tree. Distinguish historical reading material from maintained imports in `History/`, `Inherited/` and `bridges/`, including the recorded status of `B007Bridge`. Account for each disposition, retire corresponding `historical_dirs` exceptions as material moves or goes, and rerun the build and label check.
+- Finish [#513](https://github.com/WillWhittakerDHP/Cascade-Development-Environment/issues/513) by reviewing remaining comments, old names and the `BookIIQ` rename residue, including redundant opens and empty namespace blocks. Remove references to commissions, records and earlier states. Check affected Lean files after cleanup.
+- Reconcile [#514](https://github.com/WillWhittakerDHP/Cascade-Development-Environment/issues/514) against the current tree. Recover what is mathematics in `History/`, `Inherited/`, `bridges/` and the Generation 9 replay source ([#547](https://github.com/WillWhittakerDHP/Cascade-Development-Environment/issues/547)), and remove the rest from the tree. Account for each disposition, retire corresponding `historical_dirs` exceptions as material moves or goes, and rerun the build and label check.
 - Run the mechanical stages in full, with no model calls: historical records (no successor, checked against the relation that superseded them); citation resolution through the shared resolver, with verified identity required for tier 0 and ambiguous, missing and multiple targets tested alongside the `A False` example; exact duplicates grouped for one reading; grouping by shared survivors, cited objects, concept terms and the CE-35 map; exposure records for every case an application or case-derived construction uses.
-- Apply DESIGN §12's per-part dispositions to cards, subject accounts, relevant objections and inherited Lean commentary, including items no card cites, and changes since the dry run. A matching conclusion never disposes of an argument. Recover useful constructions, intermediate steps, qualifications, counterexamples and open questions. Keep substantive dissent visible against what it examined.
-- Inventory historical A, B and RR returns mechanically as a source, including those before `UNCOVERED_SINCE` and those of commissions never stopped. No Archivist pass is owed for them.
-- **Workers.** Run decidable stages on the Lab with persistent JSON manifests per family or batch: pinned inputs, output paths and a validator. Reuse completed work only when its inputs still match. Use economical workers to classify residue by family, checking schema and declaration references against the index. At the start of each family, an independent reader with strong mathematical judgment samples the original material, including parts proposed for elimination, looking for constructions, qualifications and counterexamples hidden in informal arguments. If it finds missed content, revisit the affected classifications. Use strong judgment for extraction, formalization and independent fidelity review, with the formalizer's reasoning hidden from the examiner (DESIGN §12, fidelity tiers).
+- Apply DESIGN §12's per-part dispositions to cards, subject accounts, relevant objections and inherited Lean commentary, including items no card cites, and changes since the dry run. A matching conclusion never disposes of different mathematics in an argument. Recover definitions, constructions, theorems, useful intermediate results, alternative formulations, limitations, counterexamples, objections that can be stated mathematically, and open questions that can be stated exactly. Keep nothing else: interpretation, motivation, narrative, a preferred or abandoned approach, the reasons for a formulation and the account of a discovery are left behind on purpose, and nothing is manufactured to hold them (decision 98). That covers docstrings and module introductions, examples and names, bank notes, Library records and lists of questions, including any this commission wrote before 23 December.
+- Inventory historical A, B and RR returns mechanically as a source, including those before `UNCOVERED_SINCE` and those of commissions never stopped. They are raw input. No Archivist pass is owed for them, and they leave with the store.
+- **Workers.** Run decidable stages on the Lab with persistent JSON manifests per family or batch: pinned inputs, output paths and a validator. Reuse completed work only when its inputs still match. Use economical workers to classify residue by family, checking schema and declaration references against the index. At the start of each family, an independent reader with strong mathematical judgment samples the original material, including parts proposed for elimination, looking for mathematics hidden in informal arguments. If it finds missed content, revisit the affected classifications. Use strong judgment for extraction, formalization and independent fidelity review, with the formalizer's reasoning hidden from the examiner (DESIGN §12, fidelity tiers).
 - Convert a few representative families first and use them to check that economical classification is reliable and the method sound, then convert the rest. This is engineering evidence, not a spending checkpoint (decision 90).
-- Consequential losses go to Will as grouped decisions (decision 9). Routine choices are not losses.
+- Consequential losses of mathematics or evidence go to Will as grouped decisions (decision 9). Routine choices are not losses, and neither is narrative.
+- **Independent check of the new prose.** Readers who wrote none of it examine every comment, docstring, module introduction, bank note and Library record the conversion wrote or changed, for historical thinking in mathematical dress, over a population listed mechanically.
 
-**CE-40.5 · Verify reasoning** (decision 41). Reuse the representative old questions and the withdrawal account's shower inquiry. Give a fresh investigator the question and the replacement tools alone. Vary the question, the observation, a ground and the possibilities. Can the reader distinguish retaining some answer from retaining the particular answer, identify independent support after visibility is withdrawn, and say which new observations or simultaneous sources require a changed model? Check the `stain-other-explanations` argument and `stain-variations-not-modelled` questions against their dispositions. An explicit limit of the original model is a valid answer. A previously available inference, distinction or question lost in conversion blocks removal until addressed. Keep expected answers and trial identities out of public materials and briefs.
+**CE-40.5 · Verify with fresh readers** (decision 41). Reuse the representative old questions and the withdrawal account's shower inquiry. Give a fresh investigator the question and the replacement tools alone. Vary the question, the observation, a ground and the possibilities. Can the reader distinguish retaining some answer from retaining the particular answer, identify independent support after visibility is withdrawn, and say which new observations or simultaneous sources require a changed model? Check the mathematics of `stain-other-explanations` and `stain-variations-not-modelled` against its dispositions. An explicit limit of the model is a valid answer. The trial asks what a reader can establish, distinguish and refute. It never asks the reader to reproduce an earlier interpretation, route or conclusion. Mathematics available before and lost in conversion blocks removal until addressed. Keep expected answers and trial identities out of public materials and briefs.
 
-**CE-40.6 · Remove the inherited store** (DESIGN §7, step 6; decisions 10, 96). Once CE-40.5 passes, and after C and trial routes run on corpus revisions (CE-39.5): remove card tools, views, the `maintained` field and the card indexes; delete obsolete code paths, workflows and instructions, closing the open `engineering` issues they make moot; move the frozen store, dispositions and conversion evidence to recovery storage; resolve old public links to a static archive with the original access boundaries. Record retiring tool names and any successors in INVENTORY for later renaming. The commit that removes step 74 sets `cards=archived` in `deploy/files/cards.state`, or `apply.sh` refuses it while the cards are frozen (RECOVERY, Frozen cards).
+**CE-40.6 · Remove the inherited store** (DESIGN §7, step 6; decisions 10, 96). Once CE-40.5 passes, and after C and trial routes run on corpus revisions (CE-39.5): remove card tools, views, the `maintained` field and the card indexes; the historical search, the per-commit index of past Lean, the card Atlas and its editions, the historical source collections (`History/`, `Inherited/`, `RESEARCH/`, commission trees, subject accounts, recovery and consolidation material nothing current reads), and the inherited workspaces; delete obsolete code paths, workflows and instructions, closing the open `engineering` issues they make moot. No archive is served in their place. Old public links answer with a short page that says the material has gone and points to the present mathematics. The frozen store stays sealed in the off-server backup, for disaster recovery only, and the conversion's private evidence is deleted once CE-40.7 has verified the dispositions. Remove as well what produces historical memory: openings, reflective returns, handoffs, preservation passes, digests, unread queues, predecessor text in `commission_status`, transcripts and completion reports about mathematics (DESIGN §5). Record retiring tool names and any successors in INVENTORY for later renaming. The commit that removes step 74 sets `cards=archived` in `deploy/files/cards.state`, or `apply.sh` refuses it while the cards are frozen (RECOVERY, Frozen cards).
 
-**Done when** CE-40.6 is complete.
+**CE-40.7 · Independent eradication pass** (decisions 97–102; the last substantive step). A multi-agent investigation, repair and mechanical verification, after the recovery, the fresh-reader verification and the removals.
 
-**Out of scope:** preparing an edition candidate; adoption.
+*Examinations.* Independent agents with different, overlapping remits. Each uses the lowest responsible model and effort, with strong judgment where meaning has to be classified. Each derives its inventory from the actual system and follows real reading and execution paths.
+
+| Group | Examines |
+|---|---|
+| A · Entry and guidance | Everything an investigator can meet: README, CLAUDE, AGENTS, phase guidance, skills, launch prompts and templates, orientation, environment instructions, tool descriptions and examples, generated context, default answers and links, followed recursively |
+| B · Specialists and dispatch | Every role, dispatch mechanism, assignment, opening, answer format, routine and escalation. Whether each role still has legitimate work, and whether a specialist can fetch earlier thinking for someone else |
+| C · Commissions and continuity | The payloads actually delivered to a fresh lead, a continuing one, a replacement lead and a dispatched specialist, through creation, status, stopping, reopening, succession, reviews, queues, journals and automatic injection |
+| D · Corpus | The whole live tree and every maintained source: Books, Generation 9 and its replay source, inherited and bridge material, snapshots, old workspaces, commission trees, comments, docstrings, glosses, names and generated documentation |
+| E · Search, services and data | The deployed tools, searches, readers, indexes, databases, caches, routes, sites, Library and bank contents, workspace provisioning, Git access, jobs, schedules, backups and restoration, including stale deployed copies |
+| F · Production | Working apart from the others: every durable write, automatic output, publication and indexing step through which a new investigation could leave thinking that a different investigator later meets, including maintenance, release, migration, recovery and documentation |
+| G · Adversaries | After the repairs, fresh examiners who designed and built none of them, with an ordinary investigator's or specialist's access and no list of known defects, trying to find earlier thinking through realistic work |
+
+The groups challenge one another's conclusions. The lead reconciles them, integrates the repairs at their sources and repeats the affected examinations.
+
+*Mechanical acceptance.* Inventories come from the system: registered and deployed tools, roles and capabilities, reachable guidance, commission and dispatch payloads, stores and indexes, workspace contents and provisioning, indirect and general-purpose access, durable writes, and regeneration, redeployment and restoration paths. Synthetic markers of historical thinking, planted in isolated fixtures, show where practicable that the old mechanisms exposed them and that the corrected ones do not. The fixtures exercise a fresh lead, a replacement lead, continuing work, dispatch, consultation between specialists, search, source reading, commission status and a successor.
+
+*Live demonstration.* A representative investigation runs to completion and what it left behind is inspected. A separate fresh investigation then shows what it can discover. The same runs show that an investigator can still find, understand, challenge, extend and consolidate the mathematics, use independent evidence and collaborate. Static checks, fixture tests and live demonstrations are reported apart. A judgment of meaning that no check can settle gets an independent reading, with the completeness of the population read checked mechanically.
+
+*Permanent protection.* The checks are structural: a new tool, route, population, store or durable write that nobody has accounted for fails ordinary CI. They hold no historical material and ask nothing of Will.
+
+*Known starting points, not a complete list.* Decision 4's former search; `search_history`; the Books, research sources and commissions the README advertised; the guidance's earlier thinking and unread returns; Phase A's earlier work; the Lexicographer's returns and Books; the Architect's route of discovery; the return contract; predecessor text in `commission_status`; the Generation 9 replay source; this commission's own bank notes, Library records, question lists and docstrings; public Git history through workspaces, shells and links.
+
+*Boundaries that cannot be closed.* Where a general-purpose capability, such as reading a public repository's old commits, makes exclusion impossible, say so specifically with the strongest practical isolation (decision 101).
+
+*Report to Will.* What existed, what was eliminated, what production stopped, what remains and precisely why, what was verified mechanically and what live, what the examiners found, and any remaining exposure or decision. It goes to Will. It is not placed where investigators read. The detailed evidence is kept for verification outside the investigative environment.
+
+**Done when** CE-40.7 has passed on the live environment. If a material route remains, CE-40 is reported incomplete or blocked on that route, and the independent work continues.
+
+**Out of scope:** preparing an edition candidate; adoption; CE-41; rewriting Git history.
 
 ## CE-41 · Edition machinery
 
@@ -318,12 +351,13 @@ Will accepted CE-39 on 22 December 2026 with its limitations carried forward. Ea
 
 - One Lake package of mathematics in `Cascade`, with the corpus moved in, and the prefix substitution and the foundation's σ plan applied as verified migrations.
 - Engineering components separated into versioned components that run against an edition (decision 48).
-- `BOOK/` prose replaced by generated documentation.
+- `BOOK/` prose removed. Generated documentation is reference views of the Lean, with no historical summary (decision 97).
 - Edition production: the manifest and its closure check, a generated release table, the runtime bundle and kernel checks through existing workflows, and the Migration Assistant invoked by the machinery to prepare and check a candidate, build the migration package and compute the number. Every release check runs as a server job or CI workflow, including the protected-bank receipt, so no release step needs SSH.
-- Workspaces as `Cascade` checkouts, provisioned from the server's refreshed build of `main` so that no workspace rebuilds the mathematics.
+- A migration package and a release table that carry names, digests, classes and witnesses, and no account of why anything changed.
+- Workspaces as `Cascade` checkouts without past commits or other branches, provisioned from the server's refreshed build of `main` so that no workspace rebuilds the mathematics.
 - The activation step that ends the transition gate.
 
-**Starts when** CE-38, CE-39.10–15 and CE-40.2 are done. It does not wait for conversion.
+**Starts when** CE-38, CE-39.10–15 and CE-40.2 are done. It does not wait for conversion. It is not issued before CE-40 is complete unless Will says so, and the checks of CE-40.7 apply to everything it builds.
 
 **Foundation-dependent families ([#516](https://github.com/WillWhittakerDHP/Cascade-Development-Environment/issues/516)).** Carry the checked `foundation-plan.json` mapping through the edition machinery. Keep the 114 families recorded at CE-38 visible in residuals until Will opens a suitable foundation candidate. Recompute on that candidate, verify any consolidations and dependent migrations through the ledger, and account for remaining distinctions. Keep [#481](https://github.com/WillWhittakerDHP/Cascade-Development-Environment/pull/481) separate pending that review. No change to adopted mathematics follows from scheduling this work.
 
@@ -356,7 +390,7 @@ No engineering is planned. Each item below is taken up only if real work shows a
 
 <a name="deferred-specialist-review"></a>
 
-- **Specialists** (decisions 74, 86). Retain all nine. After the first post-conversion Phase C return and an ordinary A or B return, look at which traceable discoveries specialists made and whether any role should narrow, merge or gain a capability. Use the returns that exist. No diary, trial or new evidence is collected for it.
+- **Specialists** (decision 86). CE-40.7 settles which roles remain. A later change follows from a need met in actual work. No comparison of past answers is made, and none are kept for one.
 
 <a name="phase-d-readiness"></a>
 
