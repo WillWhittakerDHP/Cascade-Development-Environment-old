@@ -39,8 +39,11 @@ archive when the newest one did not arrive complete.
 
 - **`registry=renewed`.** The store `/srv/cascade-commissions/repo` holds numbers, titles, states, participants, the
   briefs of open commissions, `continues` numbers, reviews, first readings, and the map by which the bank recognizes an
-  earlier identifier. It has its own Git history, starting at the renewal; `REGISTRY.json` marks it. Its archive is the
-  kind `commissions`. The kinds `research`, `atlas` and `historical` are no longer made.
+  earlier identifier. Of a review it holds the declarations with the digests read, the reviewer, commission, date and
+  verdict, and grounds and scope given as names or hypotheses; of a first reading, that it was opened and recorded, by
+  whom, on what and when. A verdict that says nothing without its prose is not kept: that review `needs_fresh_reading`, and
+  a conclusion it bears on stays provisional until a review from another line answers it. It has its own Git
+  history, starting at the renewal; `REGISTRY.json` marks it. Its archive is the kind `commissions`. The kinds `research`, `atlas` and `historical` are no longer made.
 - **What step 77 does the first time**, each part only once the one before it holds: asks the backup repository for
   `inherited`; pauses commission writes; seals the store as it stands as `inherited-records`, reads that back and finds it
   off-server; builds and checks the new store; exchanges them; sets the old one and what nothing reads any more aside in

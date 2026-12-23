@@ -58,7 +58,8 @@ put(R / "repo/research/records/card0001.md", mark("card")); git(R / "repo", "add
 (R / "cards-frozen").write_text("{}")
 (R / ".gitconfig").write_text("[safe]\n\tdirectory = *\n")          # here one user runs what belongs to another
 commission(ED / "repo/research/commissions", "CT-01", "stopped", mark("edition-brief"), phase="C")
-put(ED / "repo/declaration-reviews/00001-CT-01-critic-1.md", "---\ndeclarations: []\ncommission: CT-01\n---\n\nedition review\n")
+put(ED / "repo/declaration-reviews/00001-CT-01-critic-1.md", "---\n" + yaml.safe_dump({"declarations": [{"name": "Cascade.B", "statement": "c" * 64, "closure": "d" * 64, "gloss": None}],
+    "verdict": "stands", "commission": "CT-01", "participant_id": "critic-1", "filed_at": "2026-12-01T00:00:00Z", "filed_by": "claude"}) + "---\n\n" + mark("review") + "\n")
 git(ED / "repo", "add", "-A"); git(ED / "repo", "commit", "-qm", "edition")
 C = CM / "repo/commissions"
 commission(C, "CE-01", "stopped", mark("stopped-brief")); commission(C, "CE-02", "open", mark("open-brief"), continues="CE-01")
@@ -67,9 +68,18 @@ shutil.copytree(ED / "repo/research/commissions/CT-01", C / "CT-01")
 shutil.copytree(ED / "repo/declaration-reviews", CM / "repo/declaration-reviews")
 DIG = {"name": "Cascade.A", "statement": "a" * 64, "closure": "b" * 64, "gloss": None}
 put(CM / "repo/declaration-reviews/00002-CE-01-critic-1.md", "---\n" + yaml.safe_dump({"declarations": [DIG], "verdict": "stands", "commission": "CE-01",
-    "participant_id": "critic-1", "filed_at": "2026-12-02T00:00:00Z"}) + "---\n\nthe judgment\n")
+    "participant_id": "critic-1", "filed_at": "2026-12-02T00:00:00Z", "filed_by": "claude", "claim": mark("claim"), "claim_source": mark("claim-source"),
+    "line": ["CE-01"], "first_readings": ["CE-01-critic-1-01"], "revision": "e" * 40}) + f"---\n\n{mark('review')}\n")
+G = [{"kind": "declaration", "name": "Cascade.limit"}]
+for i, (verdict, scope, grounds) in enumerate((("fails", None, None), ("narrowed", mark("scope") + " only", None), ("stands", mark("scope"), None), ("fails", None, G),
+                                               ("narrowed", ["0 < n"], G), ("fails", None, [{"kind": "declaration", "name": "it is because of what " + mark("grounds")}])), 3):
+    put(CM / f"repo/declaration-reviews/{i:05d}-CE-01-critic-1.md", "---\n" + yaml.safe_dump({"declarations": [DIG], "verdict": verdict, "scope": scope, "grounds": grounds,
+        "commission": "CE-01", "participant_id": "critic-1", "filed_at": "2026-12-02T00:00:00Z", "answers": ["00002-CE-01-critic-1"]}) + f"---\n\n{mark('review')}\n")
 put(CM / "repo/first-readings/CE-01-critic-1-01.md", "---\n" + yaml.safe_dump({"declaration": "Cascade.A", "digests": DIG, "commission": "CE-01",
-    "participant_id": "critic-1", "opened_at": "2026-12-02T00:00:00Z", "recorded_at": "2026-12-02T00:00:00Z"}) + "---\n\nthe reading\n")
+    "participant_id": "critic-1", "opened_at": "2026-12-02T00:00:00Z", "recorded_at": "2026-12-02T00:00:00Z", "recorded_by": "claude", "opened_by": "lead",
+    "claim": mark("claim"), "claim_source": mark("claim-source")}) + f"---\n\n{mark('account')}\n")
+put(CM / "repo/first-readings/CE-02-critic-1-01.md", "---\n" + yaml.safe_dump({"declaration": "Cascade.A", "digests": DIG, "commission": "CE-02",
+    "participant_id": "critic-1", "opened_at": "2026-12-02T00:00:00Z", "opened_by": "lead", "claim": mark("claim")}) + "---\n\n\n")
 put(CM / "repo/legacy/events/CE-01.json", json.dumps([mark("event")]))
 put(CM / "repo/legacy/commissions.json", json.dumps({"CE-01": mark("legacy")}))
 put(CM / "repo/legacy/ARCHIVE.json", json.dumps({"card_head": git(R / "repo", "rev-parse", "HEAD")}, indent=1))
@@ -77,16 +87,16 @@ put(CM / "repo/legacy/former-ids.json", json.dumps({"schema": "x", "card_head": 
     "keys": {"2026-12-01-old-name": "card0001"}, "cards": ["card0001"]}))
 git(CM / "repo", "add", "-A"); git(CM / "repo", "commit", "-qm", mark("commit"))
 put(CM / "transcripts/CE-01/s1.json", mark("transcript")); (CM / "ACTIVE").touch()
-put(R / "requests/old-request.json", json.dumps({"request_id": "old-request", "stage": "complete", "params": {"text": mark("journal")}, "fingerprint": "x", "result": {}}))
+put(R / "requests/old-request.json", json.dumps({"request_id": "old-request", "stage": "complete", "params": {"text": mark("journal")}, "fingerprint": "x", "result": {"claim": mark("claim")}}))
 put(T / "srv/cascade/shared/historical-archives/aa/source.zip", mark("archive"))
 Q = GW / "questions/Q-0123456789abcdef.json"
 put(Q, json.dumps({"key": "Q-0123456789abcdef", "state": "answered", "answers": [{"commission": "CE-01", "participant": "critic-1", "at": "t",
-    "response": "premise disputed", "remedy": mark("remedy"), "discovery": mark("discovery"), "return_id": "001-critic-1"}]}))
+    "response": "premise disputed", "disposition": mark("disposition"), "remedy": mark("remedy"), "discovery": mark("discovery"), "return_id": "001-critic-1"}]}))
 put(GW / "expindex/worklist.json", mark("index")); put(GW / "expindex/units/u.json", "{}")
 for k in ("research", "atlas", "historical", "bank"):
     put(T / f"var/lib/cascade-backup/repo/{k}/x.age", "sealed")
 MARKERS = {mark(k) for k in ("reason", "purpose", "handoff", "return", "card", "card-commit", "edition-brief", "stopped-brief", "closed-brief", "event",
-                             "legacy", "commit", "transcript", "journal", "archive", "remedy", "discovery", "index")}
+                             "legacy", "commit", "transcript", "journal", "archive", "remedy", "discovery", "index", "claim", "claim-source", "review", "scope", "grounds", "account", "disposition")}
 
 # ------------------------------------------------------------------------------------------------- the server, in small
 D = T / "src/CascadeServer/deploy"
@@ -204,9 +214,33 @@ try:
     ok([x.split()[0] for x in log] == ["offsite-has", "seal-records", "run"] and " paused " in log[1] and was[0] in log[1] and was[0] not in log[2] and "paused" not in log[2],
        "the store was sealed while writes were paused, and a backup of the new one followed", log)
     s = ask("/status")
-    ok(s["valid"] and s["commissions"]["by_state"] == {"stopped": 2, "open": 1, "closed": 1} and not s["commissions"]["paused"] and s["evidence"] == {"reviews": 2, "first_readings": 1}, "every commission, review and reading is there", s)
+    ok(s["valid"] and s["commissions"]["by_state"] == {"stopped": 2, "open": 1, "closed": 1} and not s["commissions"]["paused"] and s["evidence"] == {"reviews": 8, "first_readings": 2}, "every commission, review and reading is there", s)
     left = found(CM, R / "requests", GW, T / "srv/cascade/shared")
     ok(left == {mark("open-brief")}, "no marker is left in the registry, its history, its journal or the gateway's state, but the open brief", left)
+    ok(not list((R / "requests").iterdir()), "the registry starts with an empty journal")
+    rows = {q["id"][:5]: q for q in ask("/decl/reviews", {"all": True})["reviews"]}
+    ok(rows["00002"] == {"id": "00002-CE-01-critic-1", "declarations": [DIG], "verdict": "stands", "commission": "CE-01", "participant_id": "critic-1", "filed_at": "2026-12-02T00:00:00Z",
+       "filed_by": "claude", "first_readings": ["CE-01-critic-1-01"], "revision": "e" * 40, "text": "", "answered_by": [f"{i:05d}-CE-01-critic-1" for i in range(3, 9)]}, "a review is what was judged, by whom, when and how", rows["00002"])
+    ok({k: (q.get("verdict"), q.get("needs_fresh_reading"), q.get("grounds"), q.get("scope")) for k, q in rows.items() if k > "00002"} == {
+        "00003": (None, True, None, None), "00004": (None, True, None, None), "00005": (None, True, None, None), "00006": ("fails", None, G, None),
+        "00007": ("narrowed", None, G, ["0 < n"]), "00008": (None, True, None, None)}, "one that says nothing without its prose needs a fresh reading, and shows no verdict", rows)
+    ok(yaml.safe_load((CM / "repo/first-readings/CE-01-critic-1-01.md").read_text().split("---")[1]) == {"declaration": "Cascade.A", "digests": DIG, "commission": "CE-01", "participant_id": "critic-1",
+       "opened_by": "lead", "opened_at": "2026-12-02T00:00:00Z", "recorded_at": "2026-12-02T00:00:00Z", "recorded_by": "claude"}, "a first reading is that it happened, by whom, on what and when")
+    ok(ask("/decl/reading/state", {"commission": "CE-02", "participant_id": "critic-1"})["open"]["id"] == "CE-02-critic-1-01", "one still open is still open")
+    # The comparison itself: a registry that says anything else, or anything more, is not accepted.
+    sys.path.insert(0, str(HERE)); import registry_renew as RR
+    aside = sorted((REC / "records").iterdir())[-1]
+    for what, name, a, b in (("another verdict", "declaration-reviews/00006-CE-01-critic-1.md", "verdict: fails", "verdict: stands"), ("a verdict nothing supports", "declaration-reviews/00003-CE-01-critic-1.md", "needs_fresh_reading: true", "verdict: fails"),
+                             ("a claim", "first-readings/CE-01-critic-1-01.md", "commission: CE-01", "commission: CE-01\nclaim: x"), ("another digest", "declaration-reviews/00002-CE-01-critic-1.md", "a" * 64, "f" * 64),
+                             ("a body", "declaration-reviews/00002-CE-01-critic-1.md", "\n---\n", "\n---\ntext\n"), ("a reading not recorded", "first-readings/CE-01-critic-1-01.md", "recorded_by: claude\n", "")):
+        bad = T / "bad"; shutil.rmtree(bad, ignore_errors=True); shutil.copytree(CM / "repo", bad); f = bad / name
+        assert a in f.read_text(); f.write_text(f.read_text().replace(a, b)); git(bad, "commit", "-qam", "x")
+        try:
+            RR.compare_evidence(aside / "repo", bad); said = ""
+        except SystemExit as e:
+            said = str(e)
+        ok(name in said, f"the comparison refuses {what}", said)
+    ok(RR.compare_evidence(aside / "repo", CM / "repo") == {"evidence_files": 10, "needs_fresh_reading": 4}, "and passes what was built")
     ok(git(CM / "repo", "rev-list", "--count", "HEAD") == "1", "its history begins here")
     c = yaml.safe_load((C / "CE-03/commission.yaml").read_text())
     ok(set(c) == {"id", "phase", "title", "state", "opened_by", "opened_at", "closed_owner", "participants"} and c["participants"][1] == {
@@ -216,7 +250,7 @@ try:
     ok(all(not p.lstat().st_mode & 0o077 and p.lstat().st_uid == 0 for p in [REC, aside, *aside.rglob("*")]), "and root's alone")
     ok(sorted(p.name for p in (T / "var/lib/cascade-backup/repo").iterdir()) == ["bank"] and (aside / "backups/atlas/x.age").exists(), "with the local archives of the kinds given up")
     ok(json.loads(Q.read_text())["answers"] == [{"commission": "CE-01", "participant": "critic-1", "at": "t", "response": "premise disputed"}] and (GW / "expindex/units/u.json").exists()
-       and not (GW / "expindex/worklist.json").exists(), "an earlier answer to a question keeps who, when and its label", Q.read_text())
+       and not (GW / "expindex/worklist.json").exists(), "an earlier answer to a question keeps who, when and labels of the fixed lists", Q.read_text())
     seen = json.dumps([ask("/commission/status", {"commission": x}) for x in ("CE-01", "CE-02", "CE-03", "CT-01")] + [ask("/commission/list", {}), s, ask("/keys/former", {"id": "2026-12-01-old-name"}),
         ask("/decl/reviews", {"all": True}), ask("/decl/reading/state", {"commission": "CE-02", "participant_id": "critic-1"}), ask("/decl/cites", {})])
     ok(set(re.findall(r"MARKER-[a-z-]+-[0-9a-f]{12}", seen)) == {mark("open-brief")}, "nor does the service answer with one", seen)
@@ -253,14 +287,18 @@ try:
     # ----------------------------------------------------------------------------------------------------- the way back
     ok(ask("/commission/amend", {"commission": "CE-02", "participant_id": "lead", "text": "amended"})["ok"] and ask("/commission/open", {"commission": "CE-04", "text": "# CE-04\nnew"})["ok"]
        and ask("/commission/participant", {"commission": "CE-02", "role": "critic"})["participant_id"] == "critic-2" and ask("/commission/state", {"commission": "CE-01", "state": "open"})["ok"]
-       and ask("/decl/review", {"commission": "CE-02", "participant_id": "critic-2", "verdict": "stands", "text": "new judgment", "declarations": [DIG]})["ok"], "work goes on in the renewed registry")
+       and ask("/decl/review", {"commission": "CE-02", "participant_id": "critic-2", "verdict": "stands", "text": "new judgment", "declarations": [DIG]})["ok"]
+       and ask("/decl/reading/record", {"commission": "CE-02", "participant_id": "critic-1", "text": "an account"})["ok"], "work goes on in the renewed registry")
     put(D / "files/registry.state", "registry=inherited\n")
     code, out = step(77)
     ok(code == 0 and "the store is back" in out, "registry=inherited puts the earlier store back", out)
     c, c1 = (yaml.safe_load((C / x / "commission.yaml").read_text()) for x in ("CE-02", "CE-01"))
     ok((C / "CE-01/HANDOFF.md").read_text() == mark("handoff") and c1["state"] == "open" and c1["stopped_reason"] == mark("reason") and (C / "CE-02/COMMISSION.md").read_text() == "amended\n"
        and [p["id"] for p in c["participants"]] == ["lead", "critic-1", "critic-2"] and c["participants"][1]["purpose"] == mark("purpose") and (C / "CE-04/commission.yaml").exists()
-       and len(list((CM / "repo/declaration-reviews").iterdir())) == 3 and not (CM / "repo/REGISTRY.json").exists(), "with what it held and what was written since", (c, c1))
+       and len(list((CM / "repo/declaration-reviews").iterdir())) == 9 and not (CM / "repo/REGISTRY.json").exists(), "with what it held and what was written since", (c, c1))
+    t = {x: (CM / "repo" / x).read_text() for x in ("declaration-reviews/00003-CE-01-critic-1.md", "first-readings/CE-02-critic-1-01.md")}
+    ok("verdict: fails" in t["declaration-reviews/00003-CE-01-critic-1.md"] and all(x in t["first-readings/CE-02-critic-1-01.md"] for x in (mark("claim"), "recorded_at", "an account")),
+       "its reviews are its own, and a reading opened there and recorded since is both", t)
     ok((R / "requests/old-request.json").exists() and len(list((R / "requests").iterdir())) > 3 and (CM / "transcripts/CE-01/s1.json").exists()
        and (T / "srv/cascade/shared/historical-archives/aa/source.zip").exists() and (T / "var/lib/cascade-backup/repo/research/x.age").exists(), "and both journals, the transcripts, the archives and their kinds")
     s = ask("/status"); ok(s["valid"] and s["commissions"]["count"] == 5 and not s["commissions"]["paused"], "the service serves it, writes going on", s)

@@ -250,6 +250,17 @@ try:
     corpus()
     check(st(look(case))["standing"] == "concluded", "computed each time: nothing was stored", look(case))
 
+    # ---- a review whose verdict was not kept: it does not count, and holds the conclusion until an outside one answers it
+    r4 = review(a["application_id"], "B005", "fails")
+    f0 = next(RS.CREPO.glob(f"{RS.DECL_REVIEWS}/{r4['review_id']}.md")); was = f0.read_text()
+    f0.write_text(was.split("verdict: ")[0] + "needs_fresh_reading: true\n" + was.split("verdict: ")[1].split("\n", 1)[1])
+    x = look(case)
+    held = next(r for r in x["reviews"] if r["id"] == r4["review_id"])
+    check(st(x)["standing"] == "provisional" and lacks(x) == {"reviews"} and held["needs_fresh_reading"] and not {"verdict", "text", "scope"} & set(held),
+          "one that needs a fresh reading shows no verdict, and holds the conclusion", [st(x), x["reviews"]])
+    review(a["application_id"], answers=[r4["review_id"]])
+    check(st(look(case))["standing"] == "concluded", "until a review from another line answers it", look(case))
+
     # ---- nothing about the case leaves the bank, and nothing about proofs changes
     page = run(RV.of(ADMIN, ["T.main"]))
     check(page and not any("gauge" in json.dumps(r) or "app-" in json.dumps(r) for r in page),

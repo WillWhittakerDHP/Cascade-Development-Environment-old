@@ -10,10 +10,16 @@ check      The commissions of the working edition are in the old store, file for
            ids at the card repository's head. Run before anything is moved. Exits 1 and names what is missing.
 build      A new repository at --new from the old store's HEAD: each commission's number, title, state, the commission it
            continues, its participants and what exposure and permission read; the brief of an open commission; the
-           reviews of declarations and the first readings, byte for byte; the bare map of former ids, with the
+           facts of each review of a declaration and each first reading, without their prose; the bare map of former ids, with the
            declarations each claim became where --declarations gives them ({id: ["Name@digest"]}). One commit.
 replay     The way back: what was written in the renewed store since it was built, placed on the old one in one commit.
-questions  Drops from the kept answers to residual questions everything but who answered, when, and the labels.
+           A review is its declarations with the digests read, reviewer, commission, date, verdict, and any grounds and
+           scope given as names or hypotheses. One whose verdict cannot be read without its prose (against a statement
+           with no such grounds, or at a scope put in words) carries `needs_fresh_reading` in place of the verdict.
+           A first reading is that it was opened and recorded, by whom, on what and when. The committed result is
+           compared with the old store field by field, and anything else in it stops the renewal.
+questions  Drops from the kept answers to residual questions everything but who answered, when, the label and the disposition, each
+           from its fixed list.
 
 It reads and writes only the paths it is given. Deploy step 77 runs it, with commission writes paused.
 """
@@ -29,6 +35,18 @@ KEEP = ("id", "book", "phase", "phase_skill", "kind", "title", "state", "continu
         "stopped_at", "closed_by", "closed_at", "closed_owner", "corpus_revision", "revision", "participants")
 KEEP_PART = ("id", "role", "issued_at", "issued_by", "issuer_participant", "requested_by", "principal")
 SAID = ("commission", "participant", "at", "response", "disposition", "handed_from")       # gateway questions.SAID
+REVIEW = ("application", "commission", "participant_id", "filed_at", "filed_by", "answers", "first_readings", "revision",
+          "foundation_build", "older_scope")
+READING = ("declaration", "commission", "participant_id", "opened_by", "opened_at", "recorded_at", "recorded_by", "revision",
+           "foundation_build", "account_sha256", "claim_sha256")
+WHO = ("filed_by", "opened_by", "recorded_by")          # authenticated names, as the service put them
+DIGESTS = ("name", "statement", "closure", "gloss")
+VERDICTS = ("stands", "narrowed", "fails")
+GROUNDS = ("hypothesis", "declaration", "limit", "bank_evidence", "intended_claim")          # gateway reviews.GROUNDS
+LABELS = {"response": ("deterministic remedy", "judgment-dependent", "premise disputed", "question reframed"),
+          "disposition": ("open", "settled", "inapplicable"),
+          "handed_from": ("lexicographer", "formalizer", "critic", "architect", "migration-assistant")}    # gateway questions
+SENTENCE = re.compile(r"(?:(?<![\w.])[A-Za-z][a-z]+[,;]?\s+){3,}[A-Za-z][a-z]+(?![\w.])")      # four plain words in a row
 TARGET = re.compile(r"^\S{1,400}@[0-9a-f]{16,64}$")
 
 
@@ -81,6 +99,87 @@ def dump(c):
     return yaml.safe_dump(c, sort_keys=False, allow_unicode=True)
 
 
+def parts(raw, name):
+    m = re.match(rb"---\n(.*?\n)---\n(.*)", raw, re.S)
+    if not m or not isinstance(fm := yaml.safe_load(m[1]), dict):
+        raise SystemExit(f"{name}: not a review or a reading as the service writes one")
+    return fm, m[2].strip()
+
+
+def given(v):
+    return v not in (None, [], "")
+
+
+def formal(v):
+    return isinstance(v, str) and 0 < len(v.strip()) and len(v) <= 300 and "\n" not in v and not SENTENCE.search(v)
+
+
+def grounds_of(o):
+    g = o.get("grounds")
+    return g if isinstance(g, list) and g and all(isinstance(x, dict) and set(x) == {"kind", "name"} and x["kind"] in GROUNDS
+                                                  and formal(x["name"]) for x in g) else None
+
+
+def scope_of(o):
+    x = o.get("scope")
+    return x if isinstance(x, list) and x and all(map(formal, x)) else None
+
+
+def unreadable(o):
+    """Does the verdict say what it says only with the prose beside it?"""
+    return o["verdict"] != "stands" and not grounds_of(o) or given(o.get("scope")) and not scope_of(o) \
+        or o["verdict"] == "narrowed" and not scope_of(o)
+
+
+def facts(folder, o, name):
+    """What is kept of one review or reading."""
+    if folder == "first-readings":
+        out = {"digests": {k: o["digests"].get(k) for k in DIGESTS}, **{k: o[k] for k in READING if given(o.get(k))}}
+        texts = [v for k, v in out.items() if k not in ("digests", *WHO)]
+    else:
+        if o.get("verdict") not in VERDICTS and o.get("needs_fresh_reading") is not True:
+            raise SystemExit(f"{name}: no verdict the service knows")
+        out = {"declarations": [{k: d.get(k) for k in DIGESTS} for d in o["declarations"]],
+               **{k: o[k] for k in REVIEW if given(o.get(k))}}
+        if o.get("needs_fresh_reading") is True or unreadable(o):
+            out["needs_fresh_reading"] = True
+        else:
+            out.update({"verdict": o["verdict"], **{k: v for k, v in (("grounds", grounds_of(o)), ("scope", scope_of(o))) if v}})
+        texts = [v for k, v in out.items() if k in REVIEW and k not in WHO and not isinstance(v, (list, bool))] + [*out.get("answers", ()), *out.get("first_readings", ())]
+    if bad := [str(v)[:80] for v in texts if len(str(v)) > 400 or SENTENCE.search(str(v)) or "\n" in str(v)]:
+        raise SystemExit(f"{name}: words where a name, a date or a digest belongs: {bad[0]}")
+    return out
+
+
+def compare_evidence(old, new):
+    """The evidence of the new store's HEAD against the old one's, field by field: the same files, each fact as it was, a
+    verdict only where it is readable, and nothing besides."""
+    names, wrong, fresh = {n for n in blobs(old, *EVIDENCE)}, [], 0
+    if names != set(blobs(new, *EVIDENCE)):
+        raise SystemExit("the new store does not hold a file for each review and reading of the old one, and only those")
+    for name in sorted(names):
+        (o, _), (n, body) = parts(show(old, name), name), parts(show(new, name), name)
+        rows = ("digests",) if name.startswith("first-readings/") else ("declarations",)
+        plain = READING if rows == ("digests",) else REVIEW
+        same = all(n.get(k) == (o[k] if given(o.get(k)) else None) for k in plain)
+        listed = lambda x: [x["digests"]] if "digests" in rows else x["declarations"]  # noqa: E731
+        same &= [[d.get(k) for k in DIGESTS] for d in listed(o)] == [[d[k] for k in DIGESTS] for d in listed(n)] \
+            and all(set(d) == set(DIGESTS) for d in listed(n))
+        more = set(n) - set(plain) - set(rows)
+        if "needs_fresh_reading" in n:
+            fresh += 1
+            same &= more == {"needs_fresh_reading"} and (o.get("needs_fresh_reading") is True or unreadable(o))
+        elif rows == ("declarations",):
+            same &= more <= {"verdict", "grounds", "scope"} and not o.get("needs_fresh_reading") and not unreadable(o) and all(n.get(k) == (o[k] if given(o.get(k)) else None) for k in ("verdict", "grounds", "scope"))
+        else:
+            same &= not more
+        if not same or body:
+            wrong.append(name)
+    if wrong:
+        raise SystemExit(f"what the new store says of {len(wrong)} review(s) or reading(s) is not what the old one says: {', '.join(wrong[:5])}")
+    return {"evidence_files": len(names), "needs_fresh_reading": fresh}
+
+
 def commit(repo, message, first=False):
     if first:
         git(repo, "init", "-q", "-b", "main")
@@ -112,7 +211,8 @@ def build(a):
             if c["state"] == "open" and brief in have:
                 files[brief] = show(old, brief); briefs += 1
         elif name.startswith(tuple(f"{e}/" for e in EVIDENCE)):
-            files[name] = show(old, name)
+            folder = name.split("/")[0]
+            files[name] = f"---\n{dump(facts(folder, parts(show(old, name), name)[0], name))}---\n".encode()
     former = json.loads(show(old, FORMER))
     unknown = sorted(set(declarations) - set(former["cards"]))
     if unknown:
@@ -124,11 +224,9 @@ def build(a):
     for name, raw in files.items():
         (new / name).parent.mkdir(parents=True, exist_ok=True); (new / name).write_bytes(raw)
     head = commit(new, "Commission registry", first=True)
-    evidence = {n: b for n, b in have.items() if n.startswith(tuple(f"{e}/" for e in EVIDENCE))}
-    if {n: b for n, b in blobs(new).items() if n in evidence} != evidence:
-        raise SystemExit("the reviews in the new store are not the old one's, byte for byte")
+    evidence = compare_evidence(old, new)
     print(json.dumps({"ok": True, "head": head, "commissions": sum(states.values()), "by_state": states, "briefs": briefs,
-                      "evidence_files": len(evidence), "former_ids": len(former["keys"]), "claims": len(former["cards"]),
+                      **evidence, "former_ids": len(former["keys"]), "claims": len(former["cards"]),
                       "claims_with_declarations": len(declarations)}, indent=1))
 
 
@@ -148,6 +246,9 @@ def replay(a):
             by = {p["id"]: p for p in was["participants"]}
             now["participants"] = [{**by.get(p["id"], {}), **p} for p in now["participants"]]
             raw = dump({**was, **now}).encode()
+        elif name.startswith("first-readings/") and (old / name).exists():     # opened there, recorded here
+            (was, _), (now, body) = parts((old / name).read_bytes(), name), parts(raw, name)
+            raw = f"---\n{dump({**was, **now})}---\n\n".encode() + body + b"\n"
         (old / name).parent.mkdir(parents=True, exist_ok=True); (old / name).write_bytes(raw); placed.append(name)
     head = commit(old, f"Replay of {len(placed)} files written in the renewed registry\n\nCascade-Research-Op: registry_replayed\n"
                        "Cascade-Research-Principal: cutover") if git(old, "status", "--porcelain") else git(old, "rev-parse", "HEAD")
@@ -158,7 +259,7 @@ def questions(a):
     n = 0
     for f in sorted(Path(a.dir).glob("Q-*.json")):
         q = json.loads(f.read_text())
-        kept = [{k: x[k] for k in SAID if x.get(k)} for x in q.get("answers") or ()]
+        kept = [{k: x[k] for k in SAID if x.get(k) and x[k] in LABELS.get(k, (x[k],))} for x in q.get("answers") or ()]
         if kept != q.get("answers", []):
             st, tmp = f.stat(), f.with_suffix(".new")
             tmp.write_text(json.dumps({**q, "answers": kept}, indent=1, ensure_ascii=False) + "\n")

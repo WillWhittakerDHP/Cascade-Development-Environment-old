@@ -68,6 +68,10 @@ def standing(review, f):
 
 def _shown(r, f):
     st = standing(r, f)
+    if r.get("needs_fresh_reading"):         # one was made; what it found has to be found again
+        return {"id": r["id"], "needs_fresh_reading": True, "by": f"{r['participant_id']} of {r['commission']}",
+                "filed_at": str(r.get("filed_at")), "state": st["state"], "declarations": st["declarations"],
+                **({"answered_by": r["answered_by"]} if r.get("answered_by") else {})}
     open_ = r["verdict"] != "stands" and not r.get("answered_by") and st["state"] == "current"
     return {k: v for k, v in {
         "id": r["id"], "verdict": r["verdict"], "scope": r.get("scope"), "by": f"{r['participant_id']} of {r['commission']}",
@@ -180,8 +184,11 @@ def conclusion(app, evidence, judged):
         missing.append("evidence: no named draw counts; a completed draw or concluded sealed examination under "
                        f"{app['commission']} or a commission it continues, without the applied case's family")
     now = [r for r in (judged or {}).get("reviews") or [] if r["state"] == "current"]
-    good = [r for r in now if r["independent"] and r["verdict"] in ("stands", "narrowed")]
-    fails = [r["id"] for r in now if r["verdict"] == "fails"]
+    good = [r for r in now if r["independent"] and r.get("verdict") in ("stands", "narrowed")]
+    fails = [r["id"] for r in now if r.get("verdict") == "fails"]
+    again = {r["id"] for r in now if r.get("needs_fresh_reading")} - {x for r in now if r["independent"] and r.get("verdict") for x in r.get("answers") or ()}
+    if again:        # it settles nothing, so it neither fails the conclusion nor lets it pass
+        missing.append(f"reviews: {', '.join(sorted(again))} needs a fresh reading, by another line of work, in a review whose `answers` names it")
     if fails:
         missing.append(f"reviews: {', '.join(fails)} found that it fails; answer what was found in a new application that "
                        "`replaces` this one")

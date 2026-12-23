@@ -1,5 +1,5 @@
 # What the commission registry holds (CE-40.6). Step 77 converges the server to this file; merging a change IS the decision.
-#   renewed    numbers, titles, states, participants, briefs of open commissions, reviews: a store with its own history.
+#   renewed    numbers, titles, states, participants, briefs of open commissions, facts of reviews: a store with its own history.
 #              The store it came from is sealed off-server and set aside, root only.
 #   inherited  that store put back, with everything written since replayed on it. Set it, deploy step 77, and only then
 #              deploy a commit from before the renewal (apply.sh refuses one until this is done).
