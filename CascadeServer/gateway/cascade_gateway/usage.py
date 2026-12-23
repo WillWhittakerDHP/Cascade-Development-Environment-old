@@ -112,24 +112,22 @@ def _read(dirpath, since, until):
     return out, first
 
 
-def last_calls(hours=24):
-    """{commission: when it last made a call}, over the last `hours`."""
+def last_calls(hours=24, commission=None):
+    """When each last made a call, over the last `hours`: {commission: at}, or one commission's {participant: at}."""
     since = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - hours * 3600))
     out = {}
     for r in _read(USAGE, since, time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime()))[0]:
-        if r.get("commission"):
-            out[r["commission"]] = max(out.get(r["commission"], ""), r.get("at") or "")
+        who = r.get("commission") if commission is None else r.get("commission") == commission and r.get("participant")
+        if who:
+            out[who] = max(out.get(who, ""), r.get("at") or "")
     return out
 
-
-OPEN_TOOLS = ("research_get", "research_view", "research_grounds", "research_history")
 
 # CE-19: structural instruments, the argument that sets each one's mode, and that argument's default. The defaults
 # are those of every signature since the recorder began (search_theorems: match="name" since CE-15; compare_unfolded:
 # depth=2 since it was added), so a call that supplied none ran with it; the report still labels it as not given.
 MODE_ARG = {"search_theorems": ("match", "name"), "compare_unfolded": ("depth", 2)}
-STRUCTURAL = ("search_theorems", "compare_unfolded", "trace_dependencies", "find_related_mathlib_results",
-              "research_between", "research_partners", "research_changes")
+STRUCTURAL = ("search_theorems", "compare_unfolded", "trace_dependencies", "find_related_mathlib_results")
 ISSUED = re.compile(r"^([a-z][a-z-]{1,30})-(\d+)$")     # participant_issue's ids: <role>-<n>
 
 
@@ -152,21 +150,6 @@ def mode_of(r):
     k, default = MODE_ARG[r["tool"]]
     args = r.get("args") if isinstance(r.get("args"), dict) else {}
     return f"{k}={args[k]}" if args.get(k) is not None else f"{k}=(not given; default {default})"
-
-
-def consults(since=None, until=None, commission=None, days=30, limit=5000):
-    """Opens of research cards by commission, from the call recorder: [{at, tool, id, commission, participant,
-    outcome}]. Establishes only that a card was opened (or that the open was blocked), never that it was used."""
-    now = datetime.now(timezone.utc)
-    until = until or now.strftime("%Y-%m-%dT%H:%M:%SZ")
-    since = since or (now - timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%SZ")
-    rows, _ = _read(USAGE, since, until)
-    out = []
-    for r in rows:
-        if r.get("tool") in OPEN_TOOLS and r.get("id") and r.get("commission") and (not commission or r["commission"] == commission):
-            out.append({"at": r.get("at"), "tool": r["tool"], "id": r["id"], "commission": r["commission"],
-                        "participant": r.get("participant_id"), "outcome": r.get("outcome")})
-    return out[-limit:]
 
 
 def capability_index(repo=None):

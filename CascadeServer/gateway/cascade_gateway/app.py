@@ -8,7 +8,6 @@ research (workspaces, Lean, Lab, Beam, publishing), bank (case-bank draws), admi
 from __future__ import annotations
 
 import asyncio, contextlib, contextvars, hashlib, inspect as pyinspect, json, os, re, time, uuid
-from typing import Any
 
 from starlette.applications import Starlette
 from starlette.requests import Request
@@ -21,7 +20,7 @@ from mcp.server.transport_security import TransportSecuritySettings
 from mcp.types import TextContent, ToolAnnotations
 
 from . import atlas as AT, checks, core as C, inspect as I, lessons as LS, library as L, oauth as O, ops as OPS, release as RL, research as R
-from . import candidates as CA, cited as CI, consolidation as CO, edition as ED, expindex as EX, facts as FA, leads as LE, maintained as MT, orientation as OR, pointofuse as PU, migrate as MG, named as NP, questions as Q, sync as SY, reviews as RV, trials as TR, usage as U, words as W
+from . import candidates as CA, cited as CI, consolidation as CO, edition as ED, facts as FA, leads as LE, orientation as OR, pointofuse as PU, migrate as MG, named as NP, questions as Q, sync as SY, reviews as RV, trials as TR, usage as U, words as W
 
 RO = ToolAnnotations(read_only_hint=True, destructive_hint=False, open_world_hint=False)
 
@@ -45,12 +44,11 @@ def lab_label(ws=None):
 def tool_scope(name: str) -> str:
     """The permission a tool needs (as its operation checks it), for the capability report."""
     for prefix, scope in (("release_publish", "release"), ("bank_", "bank"), ("retrieve_draw", "bank"), ("inspect_sampling", "bank"),
-                          ("research_", "memory"), ("commission_", "memory"), ("participant_", "memory"),
-                          ("handoff_", "memory"), ("return_", "memory"), ("library_", "library"), ("lesson_", "lessons"), ("ops_", "ops"),
+                          ("commission_", "memory"), ("participant_", "memory"), ("question_answer", "memory"), ("library_", "library"), ("lesson_", "lessons"), ("ops_", "ops"),
                           ("source_", "source"), ("fetch", "inspect"), ("lab_status", "any"), ("lab_usage", "any"), ("atlas_info", "any"),
                           ("atlas_accept", "lean"),
                           ("lab", "experiment"), ("python_script", "experiment"), ("experiment_", "experiment"),
-                          ("job_cancel", "lean"), ("search_history", "memory"), ("search", "inspect"), ("inspect_definition", "inspect"),
+                          ("job_cancel", "lean"), ("search", "inspect"), ("inspect_definition", "inspect"),
                           ("trace_", "inspect"), ("compare_", "inspect"), ("find_related", "inspect"),
                           ("get_active", "inspect"), ("landscape", "inspect"), ("development", "inspect"), ("migrate", "experiment"),
                           ("existing", "inspect"), ("opening_leads", "inspect"), ("residual_questions", "inspect"),
@@ -167,8 +165,7 @@ def _structural_status():
         st = I.loogle_corpus_state(ident(), C.ordinary_build_name())
         return {k: st[k] for k in ("state", "reason", "index") if k in st}
     parts = {"corpus": lambda: ED.status(ident()["build_id"]), "loogle": loogle, "consolidation": CO.status,
-             "sweep": lambda: (run := CA.latest_run()) and CA.summary(run),
-             "experimental": lambda: EX.status(failures=True)}
+             "sweep": lambda: (run := CA.latest_run()) and CA.summary(run)}
     out = {}
     for name, read in parts.items():
         try:
@@ -179,8 +176,8 @@ def _structural_status():
     return out
 
 
-# Design #79, step 3: every bank, research, library and workspace write names an open commission and a participant
-# issued in it. R.bind asks the research memory (where commissions live) and returns the canonical commission number.
+# Every bank, library and workspace write names an open commission and a participant issued in it. R.bind asks the
+# commission registry and returns the canonical commission number.
 
 async def bound(commission, participant_id, op):
     return await R.bind(me(), commission, participant_id, op)
@@ -226,7 +223,6 @@ async def op_file_edit(workspace: str, path: str, edits: list[dict], commission:
 async def op_publish(workspace: str, message: str, commission: str, participant_id: str, push: bool = True):
     b = await bound(commission, participant_id, "workspace_publish")
     res = C.publish(me(), workspace, message, push, bound=b)
-    EX.kick()          # the experimental structural index picks up the published Lean on its next pass, now
     try:
         notice = await asyncio.to_thread(PU.after_publish, me(), workspace, res.get("files") or [])
     except Exception:  # noqa: BLE001 — the publication is done; a notice never makes it look otherwise
@@ -350,7 +346,7 @@ async def op_beam_tools(workspace: str):
 
 
 async def claim_ids(claim_record):
-    """Every id a claim's card has had, so the bank recognizes earlier uses recorded under a former one. A Lean
+    """Every id a claim was once recorded under, so the bank recognizes earlier uses under a former one. A Lean
     declaration needs none: the bank follows it through the shared resolver."""
     if not claim_record or not re.fullmatch(r"[a-z0-9]{8}|\d{4}-\d{2}-\d{2}-[a-z0-9-]{1,79}", claim_record):
         return {}
@@ -369,8 +365,8 @@ async def op_bank_draw(families: int, commission: str, participant_id: str, purp
             "commission": b["commission"], "participant_id": b["participant_id"], "purpose": purpose, "role": role,
             "kind": kind, "allow_exploratory_discovery": allow_exploratory_discovery}
     if not b.get("line"):       # 1.17.0: earlier draws are excluded only within this line of work; fail closed
-        raise C.GatewayError("the research memory did not return this commission's line of work; the draw is "
-                             "refused rather than scoped to the commission alone (deploy the research service)")
+        raise C.GatewayError("the commission registry did not return this commission's line of work; the draw is "
+                             "refused rather than scoped to the commission alone")
     body["commission_line"] = b["line"]
     if b["commission"].startswith("RR-"):
         if role in ("critic", "reviewer") and b["role"] != role:
@@ -663,7 +659,7 @@ def _set_call(name, args):
 async def _with_leads(name, args, res):
     """A specialist's opening leads, put beside the answer of the first call it makes (leads.py)."""
     a = args if isinstance(args, dict) else {}
-    if name in ("opening_leads", "participant_issue", "return_file", "first_reading"):
+    if name in ("opening_leads", "participant_issue", "question_answer", "first_reading"):
         return
     if name in RV.DURING_READING and isinstance(a.get("participant_id"), str) and await RV.reading_open(a):
         return
@@ -683,9 +679,9 @@ class RecordedMCP(MCPServer):
         try:
             await TR.gate(name, arguments)
             await RV.gate(name, arguments)
-            # Validate the original keys before SDK argument conversion can discard extra fields.
-            if name in CARD_WRITES:
-                R.check_card_fields(REST[name][0], arguments)
+            # The SDK drops an undeclared field in silence. Where only labels are taken, the caller is told instead.
+            if name == "question_answer" and (more := set(arguments or {}) - set(pyinspect.signature(question_answer).parameters)):
+                raise C.GatewayError(f"question_answer takes no {', '.join(sorted(more))}: nothing was recorded")
             res = await super().call_tool(name, arguments, context)
             if getattr(res, "is_error", False):
                 outcome = "error"
@@ -721,9 +717,9 @@ mcp = RecordedMCP("cascade-lab", instructions=(
     "to think with), bank_open, bank_draw (independent families, from the whole bank or one casebook), bank_add "
     "(call empty for the authoring brief), bank_casebook, bank_note, bank_flag, bank_retire, bank_exposure, and for "
     "blind examination bank_seal, bank_answers, bank_unseal, bank_amend. The Atlas (the corpus on "
-    "one map, open to anyone; the frozen cards on another) and how to edit its page: atlas_info. Nothing is published "
+    "one map, open to anyone) and how to edit its page: atlas_info. Nothing is published "
     "until workspace_publish. Checks are fresh elaboration against a cached, source-bound foundation build. "
-    "Earlier exploratory thinking, as history: search_history. Every result carries its "
+    "Every result carries its "
     "Cascade version and whether it has been checked under the active release. Every call is recorded (lab_usage shows "
     "what the Lab is used for); inside a commission, pass commission and participant_id on reads as well as writes, so the "
     "use is attributed. Exploring needs no "
@@ -749,8 +745,7 @@ def lab_usage(days: int = 7, since: str | None = None, until: str | None = None)
     (research, engineering, test), with recent failures; Lab and Python jobs by instrument back to the start of the
     job log (commissions and workspace creators taken from the workspace's own record); and the advertised Lab
     instruments with no run in the period, overall and in research. Structural tools (search_theorems by match,
-    compare_unfolded by depth, trace_dependencies, find_related_mathlib_results, research_between/partners/changes)
-    are also counted by role and in a joint commission × class × role × tool × mode × outcome table; these are calls,
+    compare_unfolded by depth, trace_dependencies, find_related_mathlib_results) are also counted by role and in a joint commission × class × role × tool × mode × outcome table; these are calls,
     polls and errors included, not uses. since/until: ISO times (UTC); default the last `days` days."""
     me()
     return U.report(since=since, until=until, days=days)
@@ -878,16 +873,6 @@ async def beam_tools(workspace: str) -> dict:
     return await op_beam_tools(workspace)
 
 
-async def sweep_ledger(commission):
-    """The ledger a sweep call reads and marks: a Phase C commission's (named, or as the call's attribution) is its
-    edition's own copy, never production's; refused if the commission's edition can't be established."""
-    named = [commission] + [(C.CALL.get() or (None, None, None))[2]]
-    for v in named:
-        if R.is_phase_c(v):
-            return CA.edition_ledger(await R.edition_for(v))
-    return None
-
-
 @mcp.tool(annotations=RO)
 async def sweep_candidates(kind: str | None = None, state: str = "new", query: str | None = None, limit: int = 20,
                            offset: int = 0, commission: str | None = None, participant_id: str | None = None) -> dict:
@@ -902,7 +887,7 @@ async def sweep_candidates(kind: str | None = None, state: str = "new", query: s
     query filters by declaration or module name. Each candidate has a fingerprint (its kind and its members'
     statements): mark what you examined with sweep_mark. A lead is never a finding."""
     C.require(me(), "inspect")
-    return CA.list_candidates(kind, state, query, limit, offset, by=me().name, ledger=await sweep_ledger(commission))
+    return CA.list_candidates(kind, state, query, limit, offset, by=me().name)
 
 
 @mcp.tool()
@@ -911,9 +896,9 @@ async def sweep_mark(fingerprint: str, state: str, note: str, commission: str | 
     """Record what was done about a sweep candidate (sweep_candidates): state "examined" (read; nothing to do or
     done), "rejected" (not a real relation, or not worth pursuing: never offered again while its statements are
     unchanged), "promising" (worth a commission's attention; kept in the surfaced leads), or "new" (offer again).
-    note says what was read and why. Changes no mathematics and writes no research memory."""
+    note says what was read and why. Changes no mathematics."""
     C.require(me(), "memory")
-    return CA.mark(fingerprint, state, note, by=me().name, ledger=await sweep_ledger(commission))
+    return CA.mark(fingerprint, state, note, by=me().name)
 
 
 @mcp.tool(annotations=RO)
@@ -929,7 +914,7 @@ async def search_theorems(query: str, build: str | None = None, limit: int = 20,
     whose statements, as Lean prints them, have the same form once every bound-variable and constant name is replaced
     by a placeholder; query is a Cascade declaration name (e.g. "Cascade.FinHigraph.walkLen_of_rankF") or a statement
     as Lean prints it (fully qualified names). Shape covers this build's own theorems and definitions (a definition's
-    signature, not its body), not Mathlib, workspaces or experimental files. A same shape is a lead to read the two
+    signature, not its body), not Mathlib or workspaces. A same shape is a lead to read the two
     together, never a claim that they are related; an empty result says only what this index holds.
     match="pattern": Loogle-style search of the build's own statements for a pattern written like Lean, e.g.
     "?a + ?b = ?b + ?a", "Relation.ReflTransGen ?E ?a ?b → ?P ?a" (hypotheses → conclusion, in any order),
@@ -951,10 +936,8 @@ async def search_theorems(query: str, build: str | None = None, limit: int = 20,
     whole compiling research tree at one revision, each declaration once at its home (rows carry corpus
     "<tier>:<revision>", file and line); `population` in the answer names it, its revision, foundation build,
     generation time, whether it is current, and the units left out (did not compile, blocked, negative controls,
-    declared history). population="current" refuses when it is not served; population="adopted" (or naming a
-    build) searches the adopted build and the experimental index instead: commission Lean (cited by research memory
-    or published from a workspace) compiled in the sandbox against the active build; those rows carry corpus
-    "experimental:<commit>:<path>", source, path and provenance, and are never part of the adopted build. Omitted,
+    declared history). population="current" refuses when it is not served; population="adopted" searches the
+    adopted build alone. Omitted,
     the current population is used when served, otherwise the adopted build with the reason in `population`.
     name, statement, docstring and shape read the same population (name also covers Mathlib).
     population="workspace:<name>" searches the Lean that workspace has written or changed, unpublished work included;
@@ -1017,19 +1000,6 @@ async def existing(name: str | None = None, workspace: str | None = None, files:
         return await CO.ask("coverage", [])
     return await CO.ask("residuals", [f"--limit={limit}", f"--offset={offset}", *([f"--class={family_class}"] if family_class else []),
                                       *([f"--standing={standing}"] if standing else [])])
-
-
-@mcp.tool(annotations=RO)
-async def search_history(query: str, commission: str | None = None, participant_id: str | None = None,
-                         limit: int = 10) -> dict:
-    """Earlier exploratory thought: ranked word search over commissions' briefs, handoffs and filed returns. History,
-    never established mathematics (search_theorems for that), and only when you ask for it. Each result names its
-    commission, author and date with the passage that matched; commission_status(include_text=true) has the rest.
-    Leads' openings returns are left out for a commission that continues theirs and for a call that names no
-    commission, and counted when they are."""
-    C.require(me(), "memory")
-    return await R.call(me(), "/history/search", {"query": query, "commission": commission,
-                                                  "participant_id": participant_id, "limit": limit})
 
 
 @mcp.tool()
@@ -1126,8 +1096,7 @@ async def bank_draw(families: int, commission: str, participant_id: str, purpose
     whole bank. Either way one family per domain, with fields of fewer than 20 eligible families sharing one
     'other fields' slot (provenance shows the pooling). `setting`: `residential` (cases whose domains are all house
     trades) or `other`, to draw only families in that setting; with `casebook`, within it. `claim_record`: what the claim is about, a Lean
-    declaration (`Cascade.Some.name`, kept at the statement digest it has now, or `name@digest`) or a research card's
-    id. Families with a case written for it, applied to it or used to build it are excluded, also where the
+    declaration (`Cascade.Some.name`, kept at the statement digest it has now, or `name@digest`). Families with a case written for it, applied to it or used to build it are excluded, also where the
     declaration was since renamed, moved or merged. Without one, claim-specific independence is not certified.
     Provenance shows where every bank-authored case came from, and `independent_sources`: families that share a
     source (`shared_sources`) count as one.
@@ -1154,8 +1123,8 @@ async def bank_add(case: dict | None = None, commission: str | None = None, part
     `casebooks`: place it at once, ["measurement-and-inquiry"] or {"<casebook>": "<why it belongs>"}.
     `developed_for` / `claim_record`: if you wrote it while developing a claim, say so (kept in the ledger, never
     shown to readers): it is then never drawn as independent evidence for that claim record, nor by you in this
-    commission, and every later draw that includes it shows its origin. `claim_record`: a Lean declaration or a
-    research card's id, as in bank_draw."""
+    commission, and every later draw that includes it shows its origin. `claim_record`: a Lean declaration, as in
+    bank_draw."""
     return await op_bank_add(case, commission, participant_id, request_id, casebooks, developed_for, claim_record)
 
 
@@ -1327,7 +1296,7 @@ async def bank_seal(commission: str, claim: str, sealed_by: str, request_id: str
     answers with bank_answers; bank_unseal releases it afterwards. `commission`: the commission number, open in the
     lab; `sealed_by`: the sealing participant (`lead` or an issued id), refused unless issued in that commission;
     a stopped commission refuses its lead. `claim`: text up to 20000.
-    `claim_record`: what the claim is about, a Lean declaration or a research card's id, as in bank_draw. Give it:
+    `claim_record`: what the claim is about, a Lean declaration, as in bank_draw. Give it:
     the bank keeps it as private as the claim, and uses it to leave out families already used for the same
     mathematics, which it cannot do otherwise. Draws tied to the seal then omit `claim_record`.
     Retry with the returned request id: the same id never seals twice."""
@@ -1390,8 +1359,6 @@ def get_active_foundation() -> dict:
 async def inspect_definition(name: str, build: str | None = None, release: str | None = None, commission: str | None = None, participant_id: str | None = None) -> dict:
     """Lean's own reading of a declaration (Cascade or Mathlib): kind, pretty-printed statement/type, docstring,
     axioms it depends on, direct references, its module and the exact source lines. Default: active release.
-    Use inspect_experimental for a declaration in a Git or archive source. With research access, `research` names
-    up to three records that cite this declaration exactly, with their developments (superseded, objected to…).
     `consolidation`, when present, names the families of equal or proved-equivalent declarations it belongs to in
     the consolidation index (class, standing, survivor), or the survivor of a name the consolidation deleted.
     `corpus` is the declaration's view in the current corpus, the research mathematics included: statement, home, what
@@ -1409,8 +1376,6 @@ async def inspect_definition(name: str, build: str | None = None, release: str |
         if rv := await RV.of(me(), [name]):
             view["reviews"] = rv
         res["corpus"] = view
-    if isinstance(res, dict) and (rn := await R.note(me(), name)) is not None:
-        res["research"] = rn
     if isinstance(res, dict) and not build and not release and (leads := CA.for_names([name])):
         res["structural_leads"] = leads
     if isinstance(res, dict) and not build and not release and (cons := CO.for_name(name)) is not None:
@@ -1480,9 +1445,8 @@ async def review_declaration(declarations: list[dict], verdict: str, text: str, 
 
 @mcp.tool(annotations=RO)
 async def inspect_experimental(workspace: str, source: str, path: str, name: str, expected_build: str | None = None, commission: str | None = None, participant_id: str | None = None) -> dict:
-    """Compile a pinned commission or recovery Lean file (exp:<full commit>) or an approved archive member
-    (archive:sha256:<digest>) in a research workspace. expected_build guards the original build pin.
-    Use the workspace foundation matching the historical investigation. Returns the named declaration's type,
+    """Compile a Lean file of a pinned revision (`source`: exp:<full commit>) in a research workspace. expected_build
+    guards the build it is read against. Returns the named declaration's type,
     axioms, references, source revision and compiled input hashes. While state is running, repeat the same call
     after poll_after_seconds. Results are retained briefly. The declaration must belong to that file."""
     C.require(me(), "lean")
@@ -1491,11 +1455,7 @@ async def inspect_experimental(workspace: str, source: str, path: str, name: str
         meta = C.get_ws(workspace)
         if expected_build not in (meta.get("build_id"), meta.get("foundation")):
             raise C.GatewayError("workspace foundation differs from the cited build; select the matching workspace")
-    res = await I.poll_experimental(me().name, workspace, path, source, name)
-    if isinstance(res, dict) and (rn := await R.note(me(), name)) is not None:
-        res["research"] = rn
-        res["coverage_note"] = R.NOT_INDEXED
-    return res
+    return await I.poll_experimental(me().name, workspace, path, source, name)
 
 
 @mcp.tool(annotations=RO)
@@ -1514,7 +1474,7 @@ async def compare_unfolded(a: str, b: str, depth: int = 2, build: str | None = N
     it), false says only that the statements as written are not definitionally equal (it refutes no equivalence by
     proof or translation), and null is undecided, not a negative result. For definitions only signatures are
     compared, which settle neither bodies nor meanings. Default: both names in the active build. For a declaration in a pinned commission file give
-    workspace (a research workspace on the intended foundation), source (exp:<full commit> or archive:sha256:...)
+    workspace (a research workspace on the intended foundation), source (exp:<full commit>)
     and path; the other name may be in that file or in the workspace's build."""
     C.require(me(), "inspect")
     if workspace or source or path:
@@ -1547,20 +1507,14 @@ def _corpus_trace(name, direction, limit, transitive):
 @mcp.tool(annotations=RO)
 async def trace_dependencies(name: str, direction: str = "uses", build: str | None = None,
                              release: str | None = None, limit: int = 200, transitive: bool = False,
-                             method: str = "auto", commission: str | None = None, participant_id: str | None = None,
-                             experimental: bool = False) -> dict:
+                             method: str = "auto", commission: str | None = None, participant_id: str | None = None) -> dict:
     """Compiled dependencies of a declaration. "uses": what its statement and value refer to (theorem proofs,
     definition bodies and opaque values; references inside Lean's generated auxiliaries are attributed to it, with
     `via`); "used_by": which declarations of Cascade's own modules refer to it. transitive=true follows the chain
     within Cascade's own modules, with each result's distance. Whole-library questions are answered from the build's
     served reference index when it is current, otherwise by a Lean probe (method="probe" forces the probe, "index"
     the index); `answered_from` and `index` say which and why. Each reply says whether it is complete. Compiled
-    references, not imports. `coverage_note` says what no index covers. With research access: direction="uses"
-    adds a short `research` block for the declaration; "used_by" marks each user with `research_records`, the
-    number of records citing it. experimental=true with "used_by" also searches the experimental index (commission
-    Lean compiled against this build): `experimental.compiled` lists experimental declarations that refer to it,
-    `experimental.textual` the files that name it with no compiled reference (anonymous examples, files that no
-    longer compile), to re-elaborate against a candidate. Use it before changing an inherited declaration.
+    references, not imports. Use it before changing an inherited declaration.
     A research declaration is traced in the current corpus and the foundation together (`answered_from`: "corpus").
     For an adopted one the release cannot say who uses it in the corpus, so without build or release "used_by" adds
     `corpus`: its research users, with how many there are."""
@@ -1577,21 +1531,9 @@ async def trace_dependencies(name: str, direction: str = "uses", build: str | No
             res["corpus"] = corpus
     if not isinstance(res, dict):
         return res
-    if experimental and direction == "used_by":
-        _bn, ident = I.resolve_build(build, release)
-        res["experimental"] = await asyncio.to_thread(EX.users, ident["build_id"], name, True, limit)
-    res["coverage_note"] = R.NOT_INDEXED
     if direction == "used_by":
         res["revision_hint"] = ("Before replacing or removing a declaration, check alternatives with existing(name=…, callers=true). "
                                 "After editing, migrate(action='assess') compares the workspace changes with its base.")
-    if direction == "used_by" and isinstance(res.get("used_by"), list):
-        found = await R.by_decl(me(), [h["name"] for h in res["used_by"] if isinstance(h, dict) and h.get("name")], per=0)
-        if found:
-            for h in res["used_by"]:
-                if isinstance(h, dict) and h.get("name") in found:
-                    h["research_records"] = found[h["name"]]["count"]
-    elif (rn := await R.note(me(), name)) is not None:
-        res["research"] = rn
     return res
 
 
@@ -1625,7 +1567,7 @@ def compare_versions(module_or_path: str, sources: list[str] | None = None, comm
 
 @mcp.tool(annotations=RO)
 def source_list(path: str = "", release: str | None = None, source: str | None = None, commission: str | None = None, participant_id: str | None = None) -> dict:
-    """List release files, approved archive members, or commission and recovery files at source='exp:<full commit>'.
+    """List release files, or a revision's files at source='exp:<full commit>'.
     For Git, path is a file or directory such as COMMISSIONS/B3-A08/organized; count gives the total."""
     C.require(me(), "source")
     return I.source_list(path, release, source)
@@ -1634,9 +1576,8 @@ def source_list(path: str = "", release: str | None = None, source: str | None =
 @mcp.tool(annotations=RO)
 def source_read(path: str, release: str | None = None, source: str | None = None,
                 declaration: str | None = None, start_line: int | None = None, end_line: int | None = None, commission: str | None = None, participant_id: str | None = None) -> dict:
-    """Read a pinned release file, or a commission file or earlier-register record (RESEARCH/records/,
-    RESEARCH/gen9-recovery/records/) at source="exp:<commit>" (full, or an abbreviation naming one commit) in the
-    development mirror.
+    """Read a pinned release file, or a research file at source="exp:<commit>" (full, or an abbreviation naming one
+    commit) in the development mirror.
     Experimental sources default to a bounded line window; declaration optionally locates textual candidates
     (not a compiled Lean inspection). Supply start_line/end_line for bounded source reading. Release files retain
     their existing default behavior. Missing experimental objects yield the pinned GitHub link."""
@@ -1715,435 +1656,12 @@ async def inspect_sampling_provenance(batch_or_request_id: str, commission: str 
     return await bank_call("/provenance", {"batch": batch_or_request_id})
 
 
-# ---------------------------------------------------------------- research memory (CascadeResearch)
-
-@mcp.tool(annotations=RO)
-async def research_on(concept: str, depth: str = "orient", limit: int | None = None, offset: int = 0,
-                      budget: int | None = None, store: str | None = None, commission: str | None = None, participant_id: str | None = None) -> dict:
-    """What the research memory holds on a concept or phrase (e.g. "bearer", "local global", "role"), ranked by
-    relevance. depth="orient" (default): one line per record (id, kind, title, the claim's first sentence, flags),
-    grouped by kind, with how many matched, how many are shown and how to continue. depth="dossier": the top
-    records' own claims (excerpted at paragraph boundaries, cuts marked), Lean, relations and settlement grounds.
-    depth="full": every match's summary. research_get(id, section=…) expands one record. Start here before an
-    investigation. store="edition:<name>" reads a working edition instead of production (a call naming a Phase C commission reads its edition without it).
-    `maintained`, when present, names the shown cards that a maintained subject (CascadeMemory) has a disposition for,
-    one line each ("subject: disposition (its passages)"; only incorporated and partly mean the subject carries the
-    card's mathematics): generated from the server's checked-out card index, at any depth and in any store."""
-    res = MT.annotate_on(await R.call(me(), "/on", {"concept": concept, "depth": depth, "limit": limit, "offset": offset,
-                                                    "budget": budget, "store": store}))
-    if I.SHAPE_LEADS and depth == "dossier" and not store and isinstance(res, dict):
-        cards = {r["id"]: [x for x in (r.get("lean") or []) if isinstance(x, str)]
-                 for r in res.get("records") or [] if isinstance(r, dict) and r.get("id")}
-        res["shape_leads"] = await asyncio.to_thread(I.shape_leads, cards)
-    if not store and isinstance(res, dict) and (leads := CA.for_text(concept)):
-        res["structural_leads"] = {"leads": leads, "next": "sweep_candidates(query=…) for the full candidates; "
-                                   "leads are syntactic matches to read, never findings"}
-    return res
-
-
-@mcp.tool(annotations=RO)
-async def research_search(query: str = "", kind: str | None = None,
-                          state: str | None = None, concept: str | None = None,
-                          grade: str | None = None, limit: int = 20, source_commission: str | None = None,
-                          origin_commission: str | None = None, decl: str | None = None, store: str | None = None, commission: str | None = None, participant_id: str | None = None,
-                          open: bool = False) -> dict:
-    """Search research memory by text and filters. origin_commission limits to records created under that commission
-    (read from the creating commit's trailer in Git; cards carry no provenance); source_commission also matches a
-    commission the record's text cites. A bare commission ID query searches both. These are source associations,
-    not evidence of participation or independent review. Results carry origin_commissions and source_commissions
-    only for such a commission search; an ordinary search shows the mathematics without them (research_log and
-    research_get section="sources" give a card's commissions).
-    An empty query with filters lists matching records. decl (or a query that is a qualified Lean name such as
-    Cascade.Support.shrink) is a declaration lookup: count is the records citing exactly that name, and each result
-    says match=exact, same_short_name (possibly a different declaration) or mention (textual). Results carry
-    `developments`: superseded by, refuted by, objected to by, refined by, reviews at the current revision, and
-    what they rest on that has since been superseded. These say a relation exists, not that a claim is invalid. store="edition:<name>" reads a working edition instead of production (a call naming a Phase C commission reads its edition without it).
-    open=true asks what is still open near the query: open questions, hypotheses and obligations, opportunities, and
-    any account whose sections headed Open… match (those carry matched_section, open_items and an excerpt from that
-    section). Use it when developing a related question; leave kind unset to include accounts' Open sections."""
-    return await R.call(me(), "/search", {"query": query, "kind": kind, "state": state, "open": open,
-                                          "concept": concept, "grade": grade, "limit": limit,
-                                          "source_commission": source_commission, "origin_commission": origin_commission,
-                                          "decl": decl, "store": store})
-
-
-@mcp.tool(annotations=RO)
-async def research_log(commission: str, since: str | None = None, participant_id: str | None = None) -> dict:
-    """Every write the research memory committed under a commission, oldest first, read from the commit trailers:
-    records created, relations, maintenance, reviews, settlements, handoff versions, returns and participants, with
-    who (participant) made each. Also names participants who wrote but filed no return. Writes made informally (no
-    commission) or outside the service are not included. since: an ISO date or time."""
-    return await R.call(me(), "/commission/log", {"commission": commission, "since": since})
-
-
-@mcp.tool(annotations=RO)
-async def research_reuse(in_commission: str | None = None, card: str | None = None, question: str | None = None,
-                         topic: str | None = None, since: str | None = None, until: str | None = None,
-                         outcome: str | None = None, limit: int = 10, include_internal: bool = False,
-                         commission: str | None = None, participant_id: str | None = None) -> dict:
-    """When did the deck do work that would otherwise be done again? Three outcomes, which can coexist:
-    duplicate_avoided (a finding brought forward to file was already stated, at that scope, by a card or section),
-    reused_unchanged (an existing card was used as stated in later work, by a depends_on relation, a citation or an
-    explicit application, and the commission did not change it) and answered_from_deck (a question was answered by
-    results the deck already held, in full or in part, with what work remained). Ask by in_commission, card (and its
-    former ids), question (key or words of the question as raised), topic, since/until (ISO dates; the default is the
-    last 14 days when nothing narrows it) or outcome. Each event carries its pins: the card revisions supplied, the
-    deck commit, the question as raised, where it was used. by_card shows which different questions each card has
-    answered as stated (the same question asked again counts once). reused_unchanged is derived from git and the
-    relations alone; the other two exist only where a return carries the judgment lines (see the archivist). An open
-    of a card is consultation, not use; a blocked read, an abandoned search or silence stays unknown. Read-only.
-    (commission and participant_id only attribute this read.)"""
-    from . import usage
-    cons = usage.consults(since=None, commission=in_commission)
-    return await R.call(me(), "/reuse", {"in_commission": in_commission, "card": card, "question": question,
-                                         "topic": topic, "since": since, "until": until, "outcome": outcome,
-                                         "limit": limit, "include_internal": include_internal, "consults": cons})
-
-
-@mcp.tool(annotations=RO)
-async def research_grounds(id: str, store: str | None = None, commission: str | None = None, participant_id: str | None = None) -> dict:
-    """A record's original grounds (its depends_on), its current grounds (resolved
-    through carry-overs), whether warrant continues through every step, whether it is retired (and its current
-    heads), and whether it is exposed (the nearest reason its grounds need reconsideration, and how far away).
-    Exposure is information: the result may survive, need another argument or fail."""
-    return await R.call(me(), "/grounds", {"id": id, "store": store})
-
-
-@mcp.tool()
-async def research_revise(id: str, reason: str, commission: str, participant_id: str, claim: str | None = None,
-                          title: str | None = None, grade: str | None = None, lean_add: list[dict] | None = None,
-                          substantive: bool = True, request_id: str | None = None,
-                          expected_revision: str | None = None, lean_correct: list[dict] | None = None) -> dict:
-    """REFUSED while the cards are frozen (CE-40), saying where the work goes. Change the corpus instead.
-    How it was used: Improve a current account in place (Git keeps the earlier text). Writes a new revision:
-    reviews of the earlier one stop counting, a conclusion is withdrawn, and records established on the earlier text
-    become exposed. substantive=false marks a wording-only change: it exposes nothing. lean_add appends Lean
-    citations. To repair a citation use lean_correct=[{"old": {...}, "new": {...}}] with expected_revision from
-    research_get. Each side gives decl, build and the exact source and path if present. Omit receipts. This is
-    substantive and separate from lean_add. An existing matching replacement keeps its evidence. Put all body
-    sections in claim. Check stored.sections and stored.body_chars in the result. Called with nothing to change, it records a reaffirmation: the record was re-examined against its
-    current grounds, which clears exposure from earlier in-place revisions upstream and exposes nothing. A grade
-    may be lowered, never raised. A retired record is revised through its current account. A pinned exp: citation
-    in lean_add acquires the lean_verify receipt published at that commit for the same file digest and build
-    (verify_receipt; see verify_receipts in the answer); attaching it never changes the grade."""
-    lean_add, receipts = await asyncio.to_thread(I.attach_verify_receipts, lean_add)
-    if lean_correct is not None:
-        lean_correct, notes = await asyncio.to_thread(I.attach_correction_receipts, lean_correct)
-        receipts += notes
-    res = await R.call(me(), "/revise", {"id": id, "reason": reason, "commission": commission,
-                                         "participant_id": participant_id, "claim": claim, "title": title,
-                                         "grade": grade, "lean_add": lean_add, "substantive": substantive,
-                                         "lean_correct": lean_correct, "expected_revision": expected_revision,
-                                         "request_id": request_id}, write=True)
-    if receipts:
-        res["verify_receipts"] = receipts
-    return res
-
-
-@mcp.tool(annotations=RO)
-async def research_get(id: str, section: str | None = None, store: str | None = None, commission: str | None = None, participant_id: str | None = None) -> dict:
-    """One research record in full: frontmatter, body, inbound relations and version flag. id is the card's key;
-    a former dated id reads the card it became, and says so (resolved_from). Long accounts:
-    section="toc" lists the record's sections and sizes; section="<heading>" returns that section only ("claim" is
-    the part before the first heading). section="revisions" returns each revision's text, when, why and by whom it was revised, and the reviews of that
-    revision. section="sources" returns cited source links, origin and Lean declarations
-    without expanding the full body. store="edition:<name>" reads a working edition instead of production (a call naming a Phase C commission reads its edition without it).
-    `maintained`, when present, says which maintained subject (CascadeMemory) treats this card, as what (incorporated,
-    partly, referenced, outside), in which passages, and what stays with the card: generated from the server's
-    checked-out card index, never written into the card. A section read carries one line per subject instead."""
-    return MT.annotate_get(await R.call(me(), "/get", {"id": id, "section": section, "store": store}), id)
-
-
-@mcp.tool(annotations=RO)
-async def research_history(id: str, depth: int = 2, store: str | None = None, commission: str | None = None, participant_id: str | None = None) -> dict:
-    """The intellectual history around a record: what it relates to and what relates to it, both directions, to
-    the given depth (1-4), in the order the cards were made. A former dated id reads the card it became."""
-    return await R.call(me(), "/history", {"id": id, "depth": depth, "store": store})
-
-
-@mcp.tool(annotations=RO)
-async def research_between(a: str | list[str], b: str | list[str], max_len: int = 3, direct: int = 30,
-                           paths: int = 12, middles: int = 12, at: str | None = None,
-                           release: str | None = None, store: str | None = None, commission: str | None = None, participant_id: str | None = None) -> dict:
-    """How one subject connects to another in research memory: direct links, the cards adjacent to both (middles,
-    most specific first), witness paths of at most max_len steps (1-3) with each step's relation, the interior card
-    most paths pass through and what remains without it — computed twice, over every relation ("all") and without
-    `relates` ("specific"), so you can see which connections rest on typed relations. A subject is a record id, a
-    list of ids, commission:<ID> (cards whose origin names it), decl:<Lean name> (cards citing it exactly),
-    concept:<tag>, or a phrase (research_on's ranking, top 30). Cards in both subjects are listed apart and never
-    used as evidence. The result is one JSON document (schema cascade.structure/1): deterministic for a memory head,
-    with the cards and full relation objects its steps index (steps are positions in `arcs`), so it can be handed
-    unchanged to the teacher or rendered as a page (scripts/structure_page.py). at=<memory commit> (the `head` of an
-    earlier result) reads memory as it stood then, and release=<release> computes version flags against that
-    release; every result records both in its `query`, so repeating the query reproduces the JSON exactly."""
-    return await R.call(me(), "/between", {"a": a, "b": b, "max_len": max_len, "direct": direct, "paths": paths,
-                                           "middles": middles, "at": at, "release": release, "store": store})
-
-
-@mcp.tool(annotations=RO)
-async def research_partners(seed: str | list[str], partners: int = 10, min_shared: int = 2,
-                            at: str | None = None, release: str | None = None, store: str | None = None, commission: str | None = None, participant_id: str | None = None) -> dict:
-    """Which unlinked cards keep turning up beside a subject (usually one card), and through which neighbours: each
-    partner has no relation to the seed and shares at least min_shared neighbours with it, scored so that specific
-    neighbours count more than hubs. Each shared card is shown with its relations to both sides and its shape
-    (co-cited: it points at both; co-citing: both point at it), for every relation and without `relates`. The seed
-    takes the same forms as research_between's subjects. Same portable JSON (schema cascade.structure/1); at= and
-    release= as for research_between. A view with no partners carries `next`: why (no recorded relations, only
-    relates links, or neighbours no unlinked card shares) and, for a card with no relations, the exact
-    research_view("unlinked", id=…, at=…, release=…) call for its dossier."""
-    return await R.call(me(), "/partners", {"seed": seed, "partners": partners, "min_shared": min_shared,
-                                            "at": at, "release": release, "store": store})
-
-
-@mcp.tool(annotations=RO)
-async def research_changes(focus: str | list[str], since: str | None = None, until: str | None = None,
-                           neighbours: str | None = None, store: str | None = None, commission: str | None = None, participant_id: str | None = None) -> dict:
-    """How an area of research memory changed, as recorded events read from the memory's Git history: each
-    changed record is compared before and after its commit, so records created, revised (title, claim, grade,
-    state) and deleted, and relations added, removed or re-qualified (note, part, preserves…) are events with their
-    commit, time, commission and participant. focus takes research_between's subject forms, resolved at `until`;
-    records the focus carries or supersedes join it, and neighbours="all" or "specific" adds the cards adjacent to
-    it. since: a memory commit or ISO date (default: the whole history); until: a commit (default HEAD). The result
-    (schema cascade.changes/1) includes the focus's starting state, so replaying the events gives its relations
-    after any commit, and history_limits says where the record runs out (before the memory began, migration from
-    the earlier register, commits written outside the service). Render with scripts/changes_page.py."""
-    return await R.call(me(), "/changes", {"focus": focus, "since": since, "until": until, "neighbours": neighbours,
-                                           "store": store})
-
-
-@mcp.tool(annotations=RO)
-async def research_view(name: str,
-                        concept: str | None = None, id: str | None = None, min_refiners: int = 2,
-                        at: str | None = None, release: str | None = None, store: str | None = None, commission: str | None = None, participant_id: str | None = None) -> dict:
-    """A generated view as Markdown: register, findings, opportunities, objections,
-    cross-version, settlement-candidates, concept (needs concept), history (needs id),
-    preservation (commissions with preservation outstanding), exposed (current records whose grounds need
-    reconsideration). Two discovery views also return a JSON `result` (schema cascade.structure/1):
-    unlinked — current cards with no relation at all, each with the commission it was created under and its
-    reachable sources (those its text names, or its first committed text gave as origin, read from Git, with the
-    source_read call for each), exact declaration citations it shares with other cards and
-    text leads; with id=<card>, a full dossier for that card (any card), adding the links it gained or lost after
-    creation, read from Git. outrun — accounts refined by at least min_refiners later cards, each refiner with the
-    section it takes up and whether it came after the account's last revision in place; id=<card> for one
-    account. at=<memory commit> and release=<release> pin both views, as for research_between. store="edition:<name>"
-    reads a working edition instead of production (a call naming a Phase C commission reads its edition without it)."""
-    res = await R.call(me(), "/view", {"name": name, "concept": concept, "id": id,
-                                       "min_refiners": min_refiners, "at": at, "release": release, "store": store})
-    if I.SHAPE_LEADS and name == "unlinked" and id and not (at or release or store) and isinstance(res, dict):
-        st = (res.get("result") or {})
-        cards = {e["card"]: [x["decl"] for x in e.get("declarations") or [] if isinstance(x, dict) and x.get("decl")]
-                 for e in st.get("entries") or [] if isinstance(e, dict) and e.get("card")}
-        res["shape_leads"] = await asyncio.to_thread(I.shape_leads, cards)
-    return res
-
-
-@mcp.tool(annotations=RO)
-async def research_schema(store: str | None = None) -> dict:
-    """The record format's rules: kinds, grades (kind of warrant, never raised in place), relations, version
-    pinning, what may be maintained and what may not. Read before contributing. store="edition:<name>" gives a
-    working edition's rules (the same as production's)."""
-    C.require(me(), R.SCOPE)
-    return await R.call(me(), "/schema", {"store": store}, method="GET")
-
-
-@mcp.tool(annotations=RO)
-async def research_status() -> dict:
-    """Research memory health: record counts, validity of the whole set, head commit, push state."""
-    result = await R.call(me(), "/status", method="GET")
-    source = C.REPO_SNAPSHOT / "CascadeServer/research/cascade_research_service.py"
-    expected = C.hashlib.sha256(source.read_bytes()).hexdigest()
-    result["service_matches_deployment"] = result.get("service_sha256") == expected
-    return result
-
-
-@mcp.tool(annotations=RO)
-async def research_validate(since: str | None = None, commission: str | None = None, participant_id: str | None = None) -> dict:
-    """Validate the complete record set. With since (a commit), also report changes to preserved content since
-    then: `changed_outside_rules` lists those no service operation made (hand edits to claims, grades, versions,
-    deletions, removed relations); `changed_by_service` lists revisions (research_revise) and deletions
-    (research_maintain delete) made through the service. Each entry names its commit."""
-    return await R.call(me(), "/validate", {"since": since})
-
-
-@mcp.tool()
-async def research_record(kind: str, title: str, claim: str, commission: str | None = None, participant_id: str | None = None, context: str | None = None,
-                          grade: str | None = None, version: str | None = None,
-                          version_source: dict | None = None,
-                          concepts: list[str] | None = None, relations: list[dict] | None = None,
-                          lean: list[dict] | None = None, bridge: str | None = None,
-                          reason: str | None = None, request_id: str | None = None) -> dict:
-    """REFUSED while the cards are frozen (CE-40), saying where the work goes. State the result, limit or open question (a Cascade.Wanted) in the corpus instead.
-    How it was used: Preserve a new record. kind: question, hypothesis, finding, objection, opportunity, obligation, decision
-    or note (when unsure, note). Put every section in claim, including examples and open questions. Context and
-    reason are outside the body. Check stored.sections and stored.body_chars in the result.
-    claim: the body after the title, precise enough to be wrong, with its hypotheses
-    and scope (where it applies, what is proved and what is proposed); link to sources. Cards carry no provenance:
-    who wrote it, and under which commission, is kept by Git. grade (hypothesis/finding/objection/note only): formal
-    (Lean establishes the claim AS STATED; lean required, no bridge), argued, conjectured, remarked (default). While
-    investigating, stay at remarked or conjectured unless you attach qualifying Lean or a complete argument.
-    version: vocabulary of the claim's terms (default: active release; exp:<commit> for unreleased mathematics;
-    archive:sha256:<digest> for an original archive). version_source, for an archive or exp: version: locator
-    (where the original is durably kept; required for an archive), member (the file or passage inside it) and
-    foundation (the exact earlier vocabulary an experimental result was built on). Preserve
-    inspect_experimental.lean_citation in lean for a replayable check. A pinned exp: citation acquires the
-    lean_verify receipt published at that commit for the same file digest and build (verify_receipt, reported in
-    verify_receipts); evidence only, it never sets the grade.
-    relations: [{"supports": "<key>", "note": "..."}] using motivates, supports, refutes, answers, objects_to,
-    refines, supersedes, depends_on, relates. lean: [{"decl": "Name", "build": "<build or commit>"}]. The service
-    issues the card's key (eight letters and digits, e.g. k7q2mxwh) and returns its name, "<key> — <title>": cite
-    the card by its key, which a later retitle keeps. Retry with the returned request_id after an interruption; it
-    never writes twice, and the retry gets the same key."""
-    lean, receipts = await asyncio.to_thread(I.attach_verify_receipts, lean)
-    res = await R.create(me(), kind=kind, title=title, claim=claim, commission=commission,
-                         participant_id=participant_id, context=context, grade=grade, version=version,
-                         version_source=version_source, concepts=concepts, relations=relations, lean=lean,
-                         bridge=bridge, reason=reason, request_id=request_id)
-    if receipts:
-        res["verify_receipts"] = receipts
-    return res
-
-
-@mcp.tool()
-async def research_record_batch(records: list[dict], dry_run: bool = True, commission: str | None = None,
-                                participant_id: str | None = None, context: str | None = None,
-                                request_id: str | None = None, expected_head: str | None = None) -> dict:
-    """REFUSED while the cards are frozen (CE-40), saying where the work goes. State new mathematics in the corpus instead.
-    How it was used: Register up to 50 new research records together. Each item uses research_record content fields, plus an
-    optional `request_id` of its own (otherwise one is derived from its content). Preview (dry_run, the default)
-    writes nothing and returns the proposed ids and each item's outcome. With dry_run=false and a stable request_id,
-    every item that can be written goes in one commit and push, and each item reports its outcome: written,
-    already_written (committed before: never resend it), or refused with the reason; a refused item doesn't block
-    the others. Pass the preview's head as expected_head: if others wrote meanwhile, items are written on top, and
-    an item relating to a record that changed meanwhile is refused as a conflict, naming it. Relations may name
-    existing or same-batch ids. Each successful item reports preview or stored with body size, sections and
-    revision. Put every section in that item's claim."""
-    if not dry_run and not request_id:
-        raise C.GatewayError("provide a stable request_id to commit a batch")
-    receipts = []
-    if isinstance(records, list):
-        records = [dict(r) for r in records]
-        for r in records:
-            if isinstance(r, dict) and r.get("lean"):
-                r["lean"], notes = await asyncio.to_thread(I.attach_verify_receipts, r["lean"])
-                receipts += notes
-    res = await R.call(me(), "/batch", {"records": records, "dry_run": dry_run, "commission": commission,
-                       "participant_id": participant_id, "context": context, "request_id": request_id,
-                       "expected_head": expected_head}, write=True)
-    if receipts:
-        res["verify_receipts"] = receipts
-    return res
-
-
-@mcp.tool()
-async def research_relate(id: str, relation: str, target: str, commission: str | None = None, participant_id: str | None = None, context: str | None = None,
-                          note: str | None = None, remove: bool = False,
-                          retype_as: str | None = None, reason: str | None = None,
-                          request_id: str | None = None, part: str | None = None, preserves: str | None = None,
-                          bridge: list[dict] | None = None, complete: bool | None = None,
-                          because: str | None = None, into: str | None = None) -> dict:
-    """REFUSED while the cards are frozen (CE-40), saying where the work goes. A connection worth asserting is a theorem in the corpus.
-    How it was used: State a connection from record id to target (a newly seen connection is itself a discovery). Removing a
-    relation (remove=true) or retyping it (with retype_as) is substantive and needs a reason.
-    supersedes may say `because`: narrowed, corrected or withdrawn.
-    relation="carries" states that record id (a current account) takes up `part` of the earlier
-    record target ("all", a section heading, or a named claim), with `preserves` = "as_stated" or "reformulated"
-    (note: the translation); `into` names the section of this account that now holds it (the earlier address then
-    opens that section, and dependents of the earlier record rest on that section only); `complete=true` on the
-    carry-over that finishes taking the target up (it then retires). Repeating an existing carry-over with `into`
-    adds the section to it.
-    Carrying a formal record over as_stated needs `bridge`: Lean declarations ({decl, build or source, path}) that
-    derive its statement from this account. depends_on may name `part`: the section of the target it rests on,
-    so that revising another section of a composed account does not expose it. A record may rest on several sections
-    of one account (one depends_on per part); relating depends_on with a part to a target it already depends on
-    as a whole narrows that dependence to the section. The gateway checks that an adopted bridge does not rest on the target's
-    own declarations; an experimental bridge is marked for that check in its workspace."""
-    body = {"id": id, "relation": relation, "target": target, "note": note, "commission": commission,
-            "participant_id": participant_id, "context": context, "remove": remove, "retype_as": retype_as,
-            "reason": reason, "request_id": request_id, "part": part, "preserves": preserves, "bridge": bridge,
-            "complete": complete, "because": because, "into": into}
-    if relation == "carries" and preserves == "as_stated" and bridge and not remove:
-        body["bridge_check"] = await _bridge_check(target, bridge, commission)
-    return await R.call(me(), "/relate", body, write=True)
-
-
-async def _bridge_check(target: str, bridge: list[dict], commission: str | None) -> str:
-    """Non-circularity: a bridge must not rest on the declarations of the record it retires."""
-    got = await R.call(me(), "/get", {"id": target, "section": "sources", "commission": commission})
-    old = {x.get("decl") for x in (got.get("lean") or []) if isinstance(x, dict)}
-    unchecked, identity = [], []
-    for x in bridge:
-        name = x.get("decl") if isinstance(x, dict) else None
-        if not name:
-            continue
-        if name in old:                       # a decomposition carries the very declaration: identity, not circularity
-            identity.append(name)
-            continue
-        try:
-            tr = await I.trace_dependencies(name, "uses", None, None, 5000, True, "auto")
-        except Exception:  # noqa: BLE001 — not in the adopted build: experimental
-            unchecked.append(name)
-            continue
-        hit = sorted(old & {r.get("name") for r in tr.get("reached", [])})
-        if hit:
-            raise C.GatewayError(f"bridge {name} rests on {hit}, declarations of the record it would retire: circular")
-    bits = []
-    if identity:
-        bits.append("identity: " + ", ".join(identity) + " is the earlier record's own declaration, carried unchanged")
-    if unchecked:
-        bits.append("experimental bridge " + ", ".join(unchecked) + ": non-circularity not checked by the index; "
-                    "check it in the workspace (CascadeLab DeclTrace, transitive uses) and say so in the note")
-    rest = [x for x in bridge if isinstance(x, dict) and x.get("decl") not in identity + unchecked]
-    if rest:
-        bits.append("adopted bridge: transitive uses checked against the earlier record's declarations")
-    return "; ".join(bits)
-
-
-@mcp.tool()
-async def research_maintain(id: str, reason: str, commission: str | None = None, participant_id: str | None = None, context: str | None = None,
-                            concepts: list[str] | None = None, add_checked_against: list[str] | None = None,
-                            mark_reviewed: bool = False, request_id: str | None = None,
-                            index_citations: list[dict] | None = None, delete: str | None = None) -> dict:
-    """REFUSED while the cards are frozen (CE-40), saying where the work goes. The corpus is what is maintained.
-    How it was used: Editorial maintenance: concepts, checked_against (add a later
-    version once you have confirmed the record means the same under it), mark_reviewed (clears migrated; the
-    Owner's review: refused except from the Owner's own connection, issued with --owner, which may write as
-    participant `owner`). index_citations appends inspect_experimental.lean_citation receipts for exact names
-    and pinned source files already cited in the record body. Original proof evidence and claim revisions are preserved.
-    delete="<why>" (a commission's lead or archivist) removes the record from the corpus when it is false,
-    redundant, unproductive or rests on a distinction no longer warranted, with or without a successor. Git keeps
-    its text; nothing commemorates it. What depends_on it is exposed (warrant lost), anything it settled reopens, and
-    its other relations are dropped. Keep any lesson its failure teaches in the current account it belongs to."""
-    ch = {"concepts": concepts} if concepts is not None else {}
-    return await R.call(me(), "/maintain", {"id": id, "reason": reason, "set": ch, "commission": commission,
-                                            "participant_id": participant_id, "context": context,
-                                            "add_checked_against": add_checked_against,
-                                            "mark_reviewed": mark_reviewed, "index_citations": index_citations,
-                                            "delete": delete,
-                                            "request_id": request_id}, write=True)
-
-
-@mcp.tool()
-async def research_rekey(commission: str, participant_id: str, dry_run: bool = True, expected_head: str | None = None,
-                         include_map: bool = False, request_id: str | None = None) -> dict:
-    """REFUSED while the cards are frozen (CE-40), saying where the work goes. Its migration is done.
-    How it was used: The card-key migration (CE-09): every card with a dated id (YYYY-MM-DD-slug) gets a permanent key issued by
-    the service, in one commit, by a commission's lead or the Owner. Its file, id, relations, settled_by, exact
-    references in card text (not inside URLs) and its reviews' folder move to the key; the former ids are kept in
-    research/keys/former-ids.json. An address change only: no revision, review, settlement or exposure changes, and
-    history follows each card. dry_run (default) writes nothing: counts, a sample (former id → key — title),
-    references kept (to deleted cards, inside URLs), any exception, and the head it read (include_map for the whole
-    map). Apply with dry_run=false, expected_head (that head) and a stable request_id. Nothing left: nothing done."""
-    if not dry_run and not (request_id and expected_head):
-        raise C.GatewayError("provide expected_head (from the dry run) and a stable request_id to run the migration")
-    return await R.call(me(), "/rekey", {"commission": commission, "participant_id": participant_id,
-                                         "dry_run": dry_run, "expected_head": expected_head,
-                                         "include_map": include_map, "request_id": request_id}, write=True)
-
+# ---------------------------------------------------------------- commissions (the registry: research.py)
 
 async def verified_evidence(request_ids) -> list:
     """What the bank's ledger shows for each named draw: a completed close (`closed-draw`) or a concluded sealed
     examination (`sealed-examination`: the claim unsealed after the answers), and the commission it was drawn under.
-    Read from the ledger here, so the memory never takes a caller's word for it. Withdrawn or failed draws don't
+    Read from the ledger here, so nobody's word is taken for it. Withdrawn or failed draws don't
     qualify."""
     out = []
     for x in (request_ids or [])[:20]:
@@ -2168,72 +1686,20 @@ async def verified_evidence(request_ids) -> list:
     return [e for e in out if e["kind"]] + [dict(e, rejected=True) for e in out if not e["kind"]]
 
 
-@mcp.tool()
-async def research_settle(id: str, state: str, reason: str, commission: str | None = None,
-                          participant_id: str | None = None, claim_type: str | None = None, context: str | None = None,
-                          settled_by: str | None = None, scope: str | None = None, evidence: list[str] | None = None,
-                          conclusion: bool = False, prompted_by: str | None = None,
-                          request_id: str | None = None) -> dict:
-    """REFUSED while the cards are frozen (CE-40), saying where the work goes. A proof settles a mathematical question.
-    A conclusion about the world is recorded with bank_apply(conclusion=…, scope=…, evidence=…) and reviewed with
-    review_declaration(…, application=ID).
-    How it was used: Change the state of a question, hypothesis or obligation: settled or withdrawn (settled_by names the
-    record that settles it, often a decision: an answer, a counterexample, a theorem, a superseding question), or
-    open again (prompted_by names what reopened it). Deliberate: nothing is ever settled automatically. Inside a
-    commission only its lead (or the Owner) changes a state: specialists review, they don't settle. Adoption into
-    Cascade is Will's, never a state here.
-    The settlement keeps its grounds on the record: `scope` (the scope at which it is answered), `evidence` (draw
-    request ids; the gateway reads each in the bank ledger and keeps only completed draws or concluded sealed
-    examinations) and the record's reviews from other commissions (research_review). Search results and views
-    show how each record was settled and whether it was independently examined.
-    conclusion=true claims a CONCLUSION (commissioned research only), and the firm rule applies, by `claim_type`:
-    formal (a mathematical statement: the record is graded formal with its Lean), interpretive (an account of the
-    phenomena Cascade describes: `evidence` names a qualifying draw under this commission or one it continues), or
-    both. Every conclusion also needs `scope` and a review from another commission (not this line, nor the record's
-    own) that stands or narrows at the record's current revision, with none that fails. Draws never stand in for a
-    proof, and a proof never establishes an interpretation. A later revision (a change to what the record depends
-    on; other links are harmless) withdraws a conclusion (the record reopens, saying why) and marks an ordinary
-    settlement as revised since."""
-    body = {"id": id, "state": state, "reason": reason, "settled_by": settled_by, "prompted_by": prompted_by,
-            "commission": commission, "participant_id": participant_id, "scope": scope,
-            "conclusion": bool(conclusion), "claim_type": claim_type, "context": context, "request_id": request_id}
-    if state == "settled" and evidence:
-        body["_evidence"] = await verified_evidence(evidence)
-    return await R.call(me(), "/settle", body, write=True)
-
-
-@mcp.tool()
-async def research_review(id: str, verdict: str, text: str, commission: str, participant_id: str,
-                          scope: str | None = None, request_id: str | None = None) -> dict:
-    """REFUSED while the cards are frozen (CE-40), saying where the work goes. Review a declaration with review_declaration.
-    How it was used: Review a record: your independent judgment of its claim, pinned to the record's current revision (shown by
-    research_get) and never edited after filing. verdict: stands, narrowed (it stands at a narrower scope: give it
-    in `scope`) or fails. text: what you checked and how (up to 20000 characters). A review counts as independent
-    examination only when it comes from a commission other than the settling one (and the one that created the
-    record), and only while the record's revision is unchanged. `commission` and `participant_id` (`lead`, or the id the lead issued
-    you, e.g. critic-2) are required: refused unless the commission is open in the lab and the participant was
-    issued in it; a stopped commission refuses its lead."""
-    return await R.call(me(), "/review", {"id": id, "verdict": verdict, "text": text, "scope": scope,
-                                          "commission": commission, "participant_id": participant_id,
-                                          "request_id": request_id}, write=True)
-
-
-# ---------------------------------------------------------------- commissions (in the research memory)
-# A commission number is a phase letter and a three-digit index, A001 (Phase A) or B001 (Phase B); ChatGPT writes it
-# with the commission. Historical numbers (B3-A14, RR-13, CE-01) keep working. The lab holds the commission's text, its participants, every filed
-# return and, outside Phase A, B and C, the lead's handoff. Those keep their mathematics in the corpus: no lead handoff, no lead report;
-# a lead's openings return (openings-…) goes to the archivist only.
+# A commission number is a phase letter and a three-digit index, A001 (Phase A) or B001 (Phase B). Historical numbers
+# (B3-A14, RR-13, CE-01) keep working. The registry holds the commission's brief, its state and its participants.
 
 @mcp.tool()
 async def commission_open(commission: str, text: str, title: str | None = None, continues: str | None = None,
                           request_id: str | None = None, store: str | None = None) -> dict:
     """Register a commission in the lab when its work begins. commission: its number, A001, B001 or C001 (a phase
-    letter and an index; historical B3-A14 and the like still work); the letter is the phase and decides the lead's skill (A: phase-a-investigator, B: phase-b-synthesizer,
-    C: phase-c-consolidator), returned as phase_skill. CT-01 etc. is a trial of Phase C, numbered apart from live C. RR-01 etc. opens a retrospective investigation without a development phase.
-    Phase C opens in a place of its own, and every later call naming it stays there, never reaching production:
-    store="corpus:<full commit>" on one revision of the Lean corpus, or store="edition:<name>" in a working edition of the memory. text: the commission as written (up to 60000 characters). continues: the commission this
-    one continues, so its brief and its specialists' unread returns appear in commission_status (outside Phase A and B, its
-    handoff too). The lead is participant `lead`."""
+    letter and an index; historical B3-A14 and the like still work); the letter is the phase and decides the lead's
+    skill (A: phase-a-investigator, B: phase-b-synthesizer, C: phase-c-consolidator), returned as phase_skill. CT-01
+    etc. is a trial of Phase C, numbered apart from live C. RR-01 etc. opens a retrospective investigation without a
+    development phase. Phase C opens on one revision of the Lean corpus, store="corpus:<full commit>", and every later
+    call naming it reads that revision. text: the commission as written (up to 60000 characters). continues: the number
+    of the commission this one continues: the two are one line of work, so neither is independent of the other and a
+    case drawn in one is not drawn again in the other. The lead is participant `lead`."""
     res = await R.call(me(), "/commission/open", {"commission": commission, "text": text, "title": title,
                                                    "continues": continues, "request_id": request_id, "store": store},
                        write=True)
@@ -2255,56 +1721,26 @@ async def commission_amend(commission: str, text: str, participant_id: str, requ
 
 
 @mcp.tool(annotations=RO)
-async def commission_status(commission: str, include_text: bool = False, include_openings: bool = False,
-                            participant_id: str | None = None) -> dict:
-    """Start here when taking up a commission: its record (phase, phase_skill, state, participants), its brief (the
-    commission as registered: the questions asked) and its specialists' filed returns, unread first; for a continuing
-    commission, the predecessor's brief and the returns no later commission has taken up. Phase A, B and C keep
-    their mathematics in the corpus Lean (`corpus` says how to find it): no handoff or lead report is listed. Other
-    commissions also show the lead's handoff. include_text=true includes the returns' text. commission="list"
-    lists every registered commission and the next free number in each phase (next_A, next_B).
-    In those phases the commission's own status also lists the lead's openings returns, marked `openings`: thinking
-    the lead could not state in Lean, for an archivist's PRESERVE pass. They are
-    never shown in a successor's view of its predecessor. include_openings is accepted for compatibility and changes
-    nothing. participant_id="lead" adds `orientation`: the compact landscape the first time, later only the
-    developments that changed since, or nothing."""
+async def commission_status(commission: str, participant_id: str | None = None) -> dict:
+    """Start here when taking up a commission: an open one's record (phase, phase_skill, revision), its brief (the
+    questions asked) and its participants, each with when it last called the Laboratory and any first reading it still
+    has open. A stopped or closed commission is its number and state. commission="list" gives the open commissions and
+    the next free number of each series. participant_id="lead" adds `orientation`: the compact landscape the first
+    time, later only the developments that changed since, or nothing."""
     if commission.strip().lower() == "list":
-        res = await R.call(me(), "/commission/list", {})
-        ids = res.get("ids") or []
-        for ph in "AB":
-            used = [int(i[1:]) for i in ids if re.fullmatch(rf"{ph}\d{{3}}", i)]
-            res[f"next_{ph}"] = f"{ph}{(max(used) if used else 0) + 1:03d}"
+        return await R.call(me(), "/commission/list", {})
+    res = await R.call(me(), "/commission/status", {"commission": commission})
+    if res["commission"]["state"] != "open":
         return res
-    res = await R.call(me(), "/commission/status", {"commission": commission, "include_text": include_text,
-                                                     "include_openings": include_openings})
-    is_open = isinstance(res, dict) and not str(res.get("store") or "").startswith("edition:") and (res.get("commission") or {}).get("state") == "open"
-    if participant_id == "lead" and is_open and (o := await asyncio.to_thread(OR.delivery, R.canonical(commission), "lead")):
+    com = res["commission"]["id"]
+    calls = await asyncio.to_thread(U.last_calls, 24 * 14, com)
+    for p in res["participants"]:
+        p["last_call"] = calls.get(p["id"])
+    if participant_id == "lead" and (o := await asyncio.to_thread(OR.delivery, com, "lead")):
         res["orientation"] = o
-    if is_open and participant_id in (None, "lead") and (q := await Q.beside(R.canonical(commission))):
+    if participant_id in (None, "lead") and (q := await Q.beside(com)):
         res["questions"] = q
     return res
-
-
-@mcp.tool(annotations=RO)
-async def commission_preservation(commission: str, full: bool = False) -> dict:
-    """What an archivist's PRESERVE pass still has to read for one commission: counts, the returns and lead writes
-    outstanding, and with full=true every outstanding id and the `boundary` (returns, handoff, research log commit,
-    mathematical revision) the pass must be given. A previous pass's COVERS marker counts only for what it names and
-    only if its log commit still exists in this commission's history; a marker naming a commit that cannot be found
-    covers nothing and is reported as unavailable. Read-only."""
-    return await R.call(me(), "/commission/preservation", {"commission": commission, "full": full})
-
-
-@mcp.tool(annotations=RO)
-async def commission_covers(commission: str, returns: list[str] | None = None, handoff: bool = False,
-                            log: str = "none") -> dict:
-    """The COVERS line for a preservation pass, generated from what it actually read: the return ids examined,
-    whether the handoff was read, and the log commit read through (the boundary from commission_preservation
-    full=true, or "none"). Anything named that does not exist is refused, and nothing outside what is named is
-    covered. Put the line in the pass's own return. Read-only."""
-    return await R.call(me(), "/commission/covers", {"commission": commission,
-                                                     "examined": {"returns": returns or [], "handoff": handoff,
-                                                                  "log": log}})
 
 
 @mcp.tool()
@@ -2314,22 +1750,22 @@ async def participant_issue(commission: str, role: str, purpose: str = "", reque
                             independent: bool | None = None) -> dict:
     """LEAD TOOL. Issue a participant id before dispatching a specialist: role plus its creation order in this
     commission (critic-1, critic-2, banker-1, ...). Give the id to the specialist with the commission number; it uses
-    them as participant_id and commission on every bank, research and library call, and files its return under them.
+    them as participant_id and commission on every call.
     assigned_principal binds a recovery participant to its authenticated connection (default: the issuer).
     role: the specialist's type in lowercase (critic, formalizer, banker, librarian, archivist, ...). `lead`, `owner`
     and `informal` are never issued. A fresh participant under the same commission has the same authority ceiling as
     any other specialist, and issuing one never removes what an earlier participant was exposed to.
     issuer_participant: the issuing participant, recorded; it must be `lead` (or the Owner). requested_by: the
-    specialist that saw the need for this one, recorded for attribution only; it confers nothing. A residual question
-    kept as `purpose` (its key, Q-…) ties the participant to it: the wrong specialist is refused, and so is a second
-    one on the same evidence.
+    specialist that saw the need for this one, recorded for attribution only; it confers nothing. `purpose` is read
+    now and not kept: a residual question's key in it (Q-…) ties the participant to that question, so the wrong
+    specialist is refused, and so is a second one on the same evidence.
     An architect or lexicographer finds opening leads beside the answer to its first call: what the generated indexes
     show for `scope` (declarations, namespaces, modules, files or developments; default: what `purpose` names, else
     the whole corpus). independent=true for a juror or a blind reading, which gets none (default: whether `purpose`
     says so)."""
     LE.check_scope(scope)
     question = await asyncio.to_thread(Q.issuing, R.canonical(commission), role, purpose)
-    res = await R.call(me(), "/commission/participant", {"commission": commission, "role": role, "purpose": purpose,
+    res = await R.call(me(), "/commission/participant", {"commission": commission, "role": role,
                                                           "assigned_principal": assigned_principal,
                                                           "issuer_participant": issuer_participant,
                                                           "requested_by": requested_by,
@@ -2354,47 +1790,14 @@ async def opening_leads(commission: str, participant_id: str, scope: list[str] |
     return await asyncio.to_thread(LE.give, R.canonical(commission), participant_id, scope, kind, max(0, offset))
 
 
-@mcp.tool()
-async def handoff_post(commission: str, participant_id: str, text: str, request_id: str | None = None) -> dict:
-    """Not for Phase A, B or C commissions, which keep no handoff (refused): their mathematics goes in the corpus.
-    Engineering and other commissions: post or update the lead's handoff. Replaces the current text; every earlier
-    version stays in the history. Allowed after the commission is stopped."""
-    return await R.call(me(), "/commission/handoff", {"commission": commission, "participant_id": participant_id,
-                                                       "text": text, "request_id": request_id}, write=True)
-
-
-@mcp.tool()
-async def return_file(commission: str, participant_id: str, report_request_id: str, text: str,
-                      compacted: bool = False, request_id: str | None = None) -> dict:
-    """A specialist files its report under the commission BEFORE its final message to the lead; put the returned
-    return_id in ARTIFACTS. A lead may file a running specialist's report for it, under the specialist's id. Returns
-    are never edited or deleted after filing, and are held for the next investigator if the lead has stopped.
-    participant_id: the id the lead issued (e.g. critic-2). In Phase A, B and C the lead files no report of its own;
-    `lead` is accepted only for an openings return (report_request_id openings-…): questions, extensions, conjectures
-    or limitations worth keeping that the lead could not state in Lean (at the end, or stopped), each with
-    what it asks, why it matters, what is known and what it connects to. Mathematics only, no account of the run; the
-    archivist reads it against the corpus and successors never see it. report_request_id: the request id of the
-    work reported. compacted=true if your own context was compacted (you then stop after filing). Sent for a residual
-    question, give its labels on lines of their own (`Response:`, `Disposition:`, `Remedy:`, `Refer:`, `Discovery:`;
-    residual_questions says what they mean): the answer shows what was recorded."""
-    res = await R.call(me(), "/commission/return", {"commission": commission, "participant_id": participant_id,
-                                                      "report_request_id": report_request_id, "text": text,
-                                                      "compacted": compacted, "request_id": request_id}, write=True)
-    if isinstance(res, dict) and res.get("return_id"):
-        said = await asyncio.to_thread(Q.returned, R.canonical(commission), participant_id, text, res["return_id"])
-        if said:
-            res["residual_question"] = said
-    return res
-
-
 @mcp.tool(annotations=RO)
 async def residual_questions(commission: str, participant_id: str = "lead", key: str | None = None, report: bool = False) -> dict:
     """What comparisons of the mathematics could not settle: is this the successor of that, can these two be proved
     equivalent, why does this no longer compile. Without `key`: those unsettled in this commission's view, each with
     the specialist it asks for. With `key`: one with its evidence, and how to issue and brief that specialist. Nothing
     is owed on a question, and one that was sent or answered is not sent again until its evidence changes.
-    report=true: what was settled mechanically and what needed a specialist, what they answered, and remedies that
-    recur, with the whole corpus against the last adopted edition. An engineering commission also sees the questions of main, of an edition and of a toolchain."""
+    report=true: what was settled mechanically and what needed a specialist, and how they answered, with the whole
+    corpus against the last adopted edition. An engineering commission also sees the questions of main, of an edition and of a toolchain."""
     C.require(me(), "inspect")
     com = R.canonical(commission)
     if report:
@@ -2406,43 +1809,40 @@ async def residual_questions(commission: str, participant_id: str = "lead", key:
 
 
 @mcp.tool()
-async def return_mark(commission: str, return_ids: list[str], by_commission: str, taken_up: bool = False,
-                      participant_id: str = "lead", request_id: str | None = None) -> dict:
-    """Mark returns of `commission` as read by `by_commission` (this commission or a later one), or with
-    taken_up=true as taken up by a LATER commission. Returns themselves never change. `by_commission` must be open in
-    the lab and `participant_id` (default `lead`) issued in it; a stopped commission refuses its lead."""
-    return await R.call(me(), "/commission/mark", {"commission": commission, "return_ids": return_ids,
-                                                    "by_commission": by_commission, "taken_up": taken_up,
-                                                    "participant_id": participant_id,
-                                                    "request_id": request_id}, write=True)
+async def question_answer(commission: str, participant_id: str, key: str, response: str, disposition: str,
+                          refer: str | None = None) -> dict:
+    """Settle a residual question you were sent for, once its answer is in the Lean or known to need none. key: Q-….
+    response: "deterministic remedy" (an operation settles it), "judgment-dependent" (it took a mathematical judgment),
+    "premise disputed" (what it rests on is not so) or "question reframed" (another question was the right one).
+    disposition: open, settled or inapplicable. refer: another specialist (lexicographer, formalizer, critic,
+    architect, migration-assistant) when the question is not yours. Only the participant issued for the question
+    answers it."""
+    b = await bound(commission, participant_id, "question_answer")
+    return await asyncio.to_thread(Q.answer, b["commission"], b["participant_id"], key, response, disposition, refer)
 
 
 @mcp.tool()
-async def commission_stop(commission: str, reason: str, request_id: str | None = None) -> dict:
+async def commission_stop(commission: str, request_id: str | None = None) -> dict:
     """Stop a commission: the ordinary end of one, when its lead finishes or its session ends. A lead stops its own;
-    a successor or engineering session stops a finished one it finds left open. Afterwards only specialists' returns
-    (and, outside Phase A and B, the handoff; in Phase A and B, the lead's openings return) and one preserving
-    archivist are accepted, so late specialist work is still filed; a continuing commission takes it up. Nothing
-    further is owed: stopped is the ordinary final state (Owner, 19 Dec 2026)."""
-    return await R.call(me(), "/commission/state", {"commission": commission, "state": "stopped", "reason": reason,
+    a later lead or an engineering session stops a finished one it finds left open. Specialists already running finish
+    their work; nothing new starts. Nothing further is owed."""
+    return await R.call(me(), "/commission/state", {"commission": commission, "state": "stopped",
                                                      "request_id": request_id}, write=True)
 
 
 @mcp.tool()
-async def commission_close(commission: str, reason: str, reopen: bool = False, request_id: str | None = None) -> dict:
-    """Close a commission as an immutable record: afterwards nothing more can be written under it, not even a late
-    specialist return. Exceptional; the ordinary end is commission_stop. reopen=true reopens a closed (or stopped)
-    one, with the reason kept. Leads and successors may do either; a commission the Owner's own connection closed is
-    reopened only by the Owner. reason: why, kept on the record."""
-    p = me()
-    return await R.call(p, "/commission/state", {"commission": commission, "state": "open" if reopen else "closed",
-                                                 "reason": reason, "request_id": request_id}, write=True)
+async def commission_close(commission: str, reopen: bool = False, request_id: str | None = None) -> dict:
+    """Close a commission: afterwards nothing more can be written under it. Exceptional; the ordinary end is
+    commission_stop. reopen=true reopens a closed (or stopped) one; a commission the Owner's own connection closed is
+    reopened only by the Owner."""
+    return await R.call(me(), "/commission/state", {"commission": commission, "state": "open" if reopen else "closed",
+                                                    "request_id": request_id}, write=True)
 
 
 async def session_brief(commission: str) -> dict:
     """REST only (the session hook): what a session of this commission is told when it starts or publishes. Its
-    unsettled questions and the first one's packet, and the unfinished work it inherits: a predecessor nobody stopped,
-    and, for an engineering session, open commissions that have made no call for a day."""
+    unsettled questions and the first one's packet and, for an engineering session, the open commissions that have made
+    no call for a day."""
     C.require(me(), "inspect")
     com = R.canonical(commission)
     out = {}
@@ -2451,30 +1851,13 @@ async def session_brief(commission: str) -> dict:
         if first := next((k for k in [Q.KEY.search(x) for x in asked.get("questions") or ()] if k), None):
             if asked["awaiting_a_specialist"]:
                 out["packet"] = await asyncio.to_thread(Q.packet, first.group(0), com)
-    listed = (await R.call(me(), "/commission/list", {"open": True})).get("open") or []
-    before = next((c["continues"] for c in listed if c["id"] == com), None)
-    if any(c["id"] == before for c in listed):
-        out["predecessor_open"] = before
     if com.startswith("CE-"):
+        listed = (await R.call(me(), "/commission/list", {}))["open"]
         live = await asyncio.to_thread(U.last_calls)
-        quiet = [c["id"] for c in listed if c["id"] not in (com, before) and c["id"] not in live and not c["id"].startswith("CT-")]
+        quiet = [c["id"] for c in listed if c["id"] != com and c["id"] not in live and not c["id"].startswith("CT-")]
         if quiet:
             out["quiet"] = {"count": len(quiet), "commissions": quiet[-12:]}
     return out
-
-
-async def commission_transcript(commission: str, session_id: str, transcript: str | None = None,
-                                transcript_gz_b64: str | None = None, truncated_head_chars: int = 0,
-                                agent_id: str | None = None, participant_id: str | None = None,
-                                trigger: str | None = None) -> dict:
-    """REST only (the compaction hook): keep a compacted session's transcript on the server under the commission.
-    Never committed or pushed, since it may hold reader packets."""
-    return await R.call(me(), "/commission/transcript", {"commission": commission, "session_id": session_id,
-                                                         "agent_id": agent_id, "participant_id": participant_id,
-                                                         "trigger": trigger, "transcript": transcript,
-                                                         "transcript_gz_b64": transcript_gz_b64,
-                                                         "truncated_head_chars": truncated_head_chars},
-                        write=True)
 
 
 # ---------------------------------------------------------------- CascadeLibrary (library.py; its own service)
@@ -2492,7 +1875,7 @@ RELEASE_REST = RL.register(mcp, me, RO, R.bind)
 
 # ---------------------------------------------------------------- the request-id rule, on every tool that takes one
 
-REQUEST_ID_PARAMS = {"request_id", "report_request_id", "batch", "batch_or_request_id", "evidence"}
+REQUEST_ID_PARAMS = {"request_id", "batch", "batch_or_request_id", "evidence"}
 
 
 def document_request_ids(server):
@@ -2508,10 +1891,9 @@ document_request_ids(mcp)
 
 # Commission parameters: stated once per tool, by class (design #79 step 3, and the Owner's informal-work rule).
 COMMISSION_OPTIONAL = {"workspace_create", "file_write", "file_edit", "workspace_sync", "workspace_retire", "bank_open", "bank_find", "bank_casebook", "bank_survey",
-                       "bank_note", "bank_add", "bank_flag", "bank_applications", "research_record", "research_record_batch", "research_relate", "research_maintain",
-                       "research_settle", "library_register"}
+                       "bank_note", "bank_add", "bank_flag", "bank_applications", "library_register"}
 COMMISSION_REQUIRED = {"workspace_publish", "bank_draw", "bank_seal", "bank_answers", "bank_unseal", "bank_amend",
-                       "bank_close", "bank_retire", "bank_apply", "research_review", "research_rekey", "library_rebuild",
+                       "bank_close", "bank_retire", "bank_apply", "library_rebuild",
                        "library_export"}
 COMMISSION_RULES = {
     "optional": ("Commission: optional. Informal work (a conversation, exploration) leaves `commission` and "
@@ -2548,7 +1930,7 @@ REST = {
     "publish": (op_publish, True), "sync": (op_sync, True),
     "job_cancel": (lambda job: (C.require(me(), "research"), C.cancel_job(job))[1], True),
     "bank_draw": (op_bank_draw, True), "bank_status": (op_bank_status, True), "bank_close": (op_bank_close, True),
-    "search_theorems": (search_theorems, True), "search_history": (search_history, True),
+    "search_theorems": (search_theorems, True),
     "existing": (existing, True),
     "opening_leads": (opening_leads, True), "residual_questions": (residual_questions, True), "landscape": (landscape, True), "development": (development, True),
     "first_reading": (first_reading, True), "review_declaration": (review_declaration, True),
@@ -2570,24 +1952,10 @@ REST = {
     "bank_unseal": (op_bank_unseal, True), "bank_amend": (op_bank_amend, True),
     "bank_catalogue": (op_bank_catalogue, True), "bank_casebook": (op_bank_casebook, True),
     "bank_survey": (op_bank_survey, True),
-    "research_on": (research_on, True), "research_search": (research_search, True), "research_get": (research_get, True),
-    "research_history": (research_history, True), "research_view": (research_view, True),
-    "research_between": (research_between, True), "research_partners": (research_partners, True),
-    "research_changes": (research_changes, True),
-    "research_log": (research_log, True), "research_reuse": (research_reuse, True), "research_grounds": (research_grounds, True),
-    "research_revise": (research_revise, True),
-    "research_schema": (research_schema, True), "research_status": (research_status, True),
-    "research_validate": (research_validate, True), "research_record": (research_record, True),
     "commission_open": (commission_open, True), "commission_amend": (commission_amend, True), "commission_status": (commission_status, True),
-    "participant_issue": (participant_issue, True), "commission_preservation": (commission_preservation, True),
-    "commission_covers": (commission_covers, True), "handoff_post": (handoff_post, True),
-    "session_brief": (session_brief, False), "migrate": (migrate, True), "return_file": (return_file, True), "return_mark": (return_mark, True), "commission_stop": (commission_stop, True),
-    "commission_close": (commission_close, True), "commission_transcript": (commission_transcript, True),
-    "research_relate": (research_relate, True), "research_maintain": (research_maintain, True),
-    "research_rekey": (research_rekey, True),
-    "research_record_batch": (research_record_batch, True), "research_settle": (research_settle, True), "research_review": (research_review, True),
+    "participant_issue": (participant_issue, True), "session_brief": (session_brief, False), "migrate": (migrate, True),
+    "question_answer": (question_answer, True), "commission_stop": (commission_stop, True), "commission_close": (commission_close, True),
 }
-CARD_WRITES = {"research_record", "research_record_batch", "research_revise"}
 ATTRIBUTION_ONLY = ("commission", "participant_id")
 REST.update(LIBRARY_REST)
 REST.update(LESSONS_REST)
@@ -2610,8 +1978,6 @@ async def rest(request: Request):
         _set_call(name, args)
         await TR.gate(name, args)
         await RV.gate(name, args)
-        if name in CARD_WRITES:
-            R.check_card_fields(fn, args)
         try:                                   # attribution fields are recorded; an operation that has no use for them
             params = pyinspect.signature(fn).parameters        # doesn't receive them
             if not any(p.kind == p.VAR_KEYWORD for p in params.values()):
@@ -2697,7 +2063,7 @@ mcp_app = mcp.streamable_http_app(streamable_http_path="/mcp", stateless_http=Tr
 # connection codes is not something to approve from a phone card.
 ops_mcp = RecordedMCP("cascade-ops", instructions=(
     "Cascade server operations: ops_status and ops_deploy_log before anything else (other agents deploy too), "
-    "ops_deploy for a commit merged to main (e2e follows), ops_e2e, ops_health, ops_reconcile, ops_backup_drill, "
+    "ops_deploy for a commit merged to main (e2e follows), ops_e2e, ops_health, ops_backup_drill, "
     "ops_native_check. Research tools are on the Cascade Lab connector."), version="1.0.0")
 OPS.register(ops_mcp, me, RO)
 ops_mcp.remove_tool("ops_connect_code")
@@ -2741,7 +2107,7 @@ async def _warm_shapes():
         print(f"shape index warm-up skipped: {type(e).__name__}: {e}", flush=True)
     try:
         print(f"structural sweep: {(await CA.run_sweep())['run']}", flush=True)    # no-op when inputs are unchanged
-    except Exception as e:  # noqa: BLE001 — the sweep reruns after the next experimental pass
+    except Exception as e:  # noqa: BLE001 — the sweep reruns with the next edition
         print(f"structural sweep skipped: {type(e).__name__}: {e}", flush=True)
 
 
@@ -2751,13 +2117,12 @@ async def _lifespan(app):
     sweeper = asyncio.create_task(_probe_sweeper())
     warming = asyncio.create_task(_warm_shapes())
     holds = asyncio.create_task(C.ADMISSION.watch())   # acknowledges admission holds even while idle (CE-21 L0)
-    expindex = asyncio.create_task(EX.worker())        # experimental structural index (CASCADE-EXPINDEX-1)
     edition = asyncio.create_task(_watch_edition())    # the corpus edition the refresh job serves (edition.py)
     try:
         async with mcp_app.router.lifespan_context(app), ops_app.router.lifespan_context(app):
             yield
     finally:
-        sweeper.cancel(); warming.cancel(); holds.cancel(); expindex.cancel(); edition.cancel()
+        sweeper.cancel(); warming.cancel(); holds.cancel(); edition.cancel()
 
 inner = Starlette(routes=[Route("/healthz", healthz), Route("/status/alerts", status_alerts), Route("/status/cited", CI.route, methods=["POST"]), *O.ROUTES, *LS.ROUTES, *AT.ROUTES, Route("/api/v1/{op}", rest, methods=["GET", "POST"]),
                           Mount("/ops", app=ops_app), Mount("/", app=mcp_app)], lifespan=_lifespan)

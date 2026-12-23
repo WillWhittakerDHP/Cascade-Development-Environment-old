@@ -8,7 +8,7 @@
 #   KEYFILE  the Owner's OFFLINE age identity (AGE-SECRET-KEY-PQ-…), e.g. on a removable drive. It is read only by
 #            `age -d`; it is never copied, printed or sent anywhere.
 #   DIR      where the copy lives (default ~/CascadeRecovery); an encrypted volume (FileVault, or an encrypted APFS
-#            external drive) if the private repositories are mirrored there.
+#            external drive).
 #
 # What it does, every time:
 #   1. Refreshes DIR/offsite from the private backup repository (the server's force-pushed encrypted snapshot) and
@@ -22,13 +22,13 @@
 #
 # Needs: git, age (v1.3 or later, for post-quantum keys; the server uses v1.4.0), zstd, sqlite3, tar, python3. On macOS:
 #   brew install age zstd       (git, sqlite3, tar and python3 ship with macOS and its command-line tools)
-# GitHub access: the Owner's own (SSH key or gh auth); the backup and memory repositories are private.
+# GitHub access: the Owner's own (SSH key or gh auth); the backup repository is private.
 set -uo pipefail
 KEY=${1:?usage: owner-recovery-check.sh KEYFILE [DIR]}; DIR=${2:-$HOME/CascadeRecovery}
 GH=${CASCADE_RECOVERY_GITHUB:-git@github.com:WillWhittakerDHP}
 BACKUP_REPO=${CASCADE_RECOVERY_BACKUP_REPO:-$GH/Cascade-Case-Bank.git}
-REPOS=${CASCADE_RECOVERY_REPOS-"Cascade Cascade-Development-Environment Cascade-Research-Memory"}
-REQUIRE=" ${CASCADE_RECOVERY_REQUIRE:-bank research library lessons lab retired atlas} "   # kinds that must be present
+REPOS=${CASCADE_RECOVERY_REPOS-"Cascade Cascade-Development-Environment"}
+REQUIRE=" ${CASCADE_RECOVERY_REQUIRE:-bank commissions library lessons lab retired inherited inherited-records} "   # kinds that must be present
 [ -r "$KEY" ] || { echo "cannot read $KEY"; exit 2; }
 for b in git age zstd sqlite3 tar python3; do command -v $b >/dev/null || { echo "missing: $b (brew install age zstd)"; exit 2; }; done
 umask 077; mkdir -p "$DIR/archives" "$DIR/git"
@@ -78,7 +78,7 @@ done
 [ -f "$DIR/offsite/HEAD.txt" ] && cp -p "$DIR/offsite/HEAD.txt" "$DIR/archives/HEAD.txt"
 say "archives: $new new; held: $(find "$DIR/archives" -name '*.age' | wc -l | tr -d ' ') ($(du -sh "$DIR/archives" | cut -f1))"
 
-# 2. Mirrors of the repositories GitHub holds (published mathematics, environment, research memory).
+# 2. Mirrors of the repositories GitHub holds (published mathematics, environment).
 for r in $REPOS; do
   m=$DIR/git/$r.git
   if [ -d "$m" ]; then git -C "$m" remote update --prune >/dev/null 2>&1 || bad "mirror $r: update failed"
@@ -104,32 +104,24 @@ if f=$(open_ bank); then
   if [ -n "$h" ]; then say "bank: $f decrypts; snapshot head ${h:0:16} $([ "$h" = "$w" ] && echo "= HEAD.txt" || echo "(HEAD.txt ${w:0:16}: the newest bank archive may postdate it)")"
   else bad "bank: $f decrypts but holds no snapshot head"; fi
 fi
-if f=$(open_ research); then
-  C=$T/research/restored.git; git init -q --bare "$C"
-  if git -C "$C" fetch -q "$T/research/records.bundle" '+refs/*:refs/*' 2>/dev/null \
-     && git -C "$C" fsck --no-dangling --no-progress --connectivity-only >/dev/null 2>&1; then
-    want=$(cat "$T/research/HEAD"); n=$(git -C "$C" ls-tree -r --name-only "$want" 2>/dev/null | grep -c '\.md$')
-    gh=""; [ -d "$DIR/git/Cascade-Research-Memory.git" ] && \
-      gh=$(git -C "$DIR/git/Cascade-Research-Memory.git" cat-file -t "$want" 2>/dev/null)
-    if git -C "$C" cat-file -e "$want^{commit}" 2>/dev/null; then
-      say "research: $f decrypts; restored repository complete; HEAD ${want:0:12}, $n Markdown files; $([ "$gh" = commit ] && echo "that commit is on GitHub too" || echo "that commit is NOT in the GitHub mirror (unpushed, or the mirror is older)")"
-    else bad "research: $f: recorded HEAD ${want:0:12} not in the bundle"; fi
-  else bad "research: $f decrypts but the bundle does not restore"; fi
-  # Commissions (CE-37): after the transfer the commission records are a repository of their own, sealed in the same
-  # archive. Before it there is none (they live in the research repository above). CASCADE_RECOVERY_REQUIRE_COMMISSIONS=1
-  # makes its absence a failure: use it for the drill that precedes a production cutover's reversal, and afterwards.
-  if [ -f "$T/research/commissions/records.bundle" ]; then
-    CC=$T/research/commissions.git; git init -q --bare "$CC"
-    cw=$(cat "$T/research/commissions/HEAD" 2>/dev/null)
-    if git -C "$CC" fetch -q "$T/research/commissions/records.bundle" '+refs/*:refs/*' 2>/dev/null \
-       && git -C "$CC" fsck --no-dangling --no-progress --connectivity-only >/dev/null 2>&1 \
-       && git -C "$CC" cat-file -e "$cw^{commit}" 2>/dev/null; then
-      cn=$(git -C "$CC" ls-tree -r --name-only "$cw" 2>/dev/null | grep -c '/commission\.yaml$')
-      cp=$(git -C "$CC" show "$cw:legacy/ARCHIVE.json" 2>/dev/null | sed -n 's/.*"card_head": "\([0-9a-f]*\)".*/\1/p')
-      say "commissions: restored repository complete; HEAD ${cw:0:12}, $cn commissions; archive pin to the research repository ${cp:0:12}"
-    else bad "commissions: the bundle does not restore its recorded HEAD ${cw:0:12}"; fi
-  elif [ "${CASCADE_RECOVERY_REQUIRE_COMMISSIONS:-0}" = 1 ]; then bad "commissions: the research archive holds no commissions bundle"
-  else say "commissions: none in this archive (they are still inside the research repository)"; fi
+restores() {  # restores DIR: the bundle in it comes back whole, at the HEAD recorded beside it → $T/restored.git
+  local w; w=$(cat "$1/HEAD" 2>/dev/null); rm -rf "$T/restored.git"; git init -q --bare "$T/restored.git"
+  git -C "$T/restored.git" fetch -q "$1/records.bundle" '+refs/*:refs/*' 2>/dev/null \
+    && git -C "$T/restored.git" fsck --no-dangling --no-progress --connectivity-only >/dev/null 2>&1 \
+    && git -C "$T/restored.git" cat-file -e "$w^{commit}" 2>/dev/null
+}
+if f=$(open_ commissions); then
+  w=$(cat "$T/commissions/HEAD" 2>/dev/null)
+  if restores "$T/commissions"; then
+    say "commissions: $f decrypts; restored repository complete; HEAD ${w:0:12}, $(git -C "$T/restored.git" ls-tree -r --name-only "$w" | grep -c '/commission\.yaml$') commissions"
+  else bad "commissions: $f: the bundle does not restore its recorded HEAD ${w:0:12}"; fi
+fi
+# The registry's records as they stood before it was renewed (CE-40.6), sealed then.
+if f=$(open_ inherited-records); then
+  d=$T/inherited-records; w=$(cat "$d/commissions/HEAD" 2>/dev/null)
+  if (cd "$d" && sha256 -c MANIFEST) >/dev/null 2>&1 && restores "$d/commissions"; then
+    say "inherited-records: $f decrypts; $(wc -l < "$d/MANIFEST" | tr -d ' ') files match the manifest; the store restores at ${w:0:12}"
+  else bad "inherited-records: $f: its files do not match the manifest, or the store does not restore at ${w:0:12}"; fi
 fi
 # The inherited store (CE-40.6): the cards as frozen, their editions and the atlas, sealed once.
 if f=$(open_ inherited); then
@@ -156,17 +148,6 @@ if f=$(open_ lab); then
   nb=$(ls "$T"/lab/*.bundle 2>/dev/null | wc -l | tr -d ' '); nc=$(ls "$T"/lab/*-changes.tar 2>/dev/null | wc -l | tr -d ' ')
   [ -z "$b" ] && say "lab: $f decrypts; gateway state, /etc/cascade, $nb workspace bundles and $nc workspace change sets read" || bad "lab: unreadable:$b"
 fi
-# Historical archives (#433): staged originals that archive:sha256 citations name; each must match its digest.
-if f=$(open_ historical); then
-  b=""; n=0
-  if tar -C "$T/historical" -xf "$T/historical/historical.tar" 2>/dev/null; then
-    for e in "$T"/historical/historical-archives/*/; do
-      [ -d "$e" ] || continue; n=$((n + 1)); h=$(basename "$e")
-      [ "$(shasum -a 256 < "$e/source.zip" | cut -c1-64)" = "$h" ] || b="$b ${h:0:12}"
-    done
-  else b=" historical.tar"; fi
-  [ -z "$b" ] && say "historical: $f decrypts; $n staged originals match their SHA-256" || bad "historical: $f wrong:$b"
-fi
 # Retired workspaces: verify the sealed unpublished commits and changed-file archives.
 if f=$(open_ retired); then
   b=""
@@ -184,41 +165,6 @@ if f=$(open_ retired); then
     nu=$(find "$T/retired" -maxdepth 1 -name '*.uncopied' | wc -l | tr -d ' ')
     say "retired: $f decrypts; $nb bundles and $nc change sets readable; $nu oversized-file lists"
   else bad "retired: $f has unreadable files:$b"; fi
-fi
-
-# Atlas: check the immutable edition bytes against their sealed SHA-256 manifest.
-if f=$(open_ atlas); then
-  if n=$(python3 -I - "$T/atlas" <<'PY'
-import hashlib, pathlib, re, sys
-root = pathlib.Path(sys.argv[1])
-manifest = root / "SHA256SUMS"
-if not manifest.is_file():
-    sys.exit(1)
-entries = manifest.read_text().splitlines()
-if not entries:
-    sys.exit(1)
-seen = set()
-for line in entries:
-    digest, sep, rel = line.partition("  ")
-    parts = pathlib.PurePosixPath(rel).parts
-    if not sep or not re.fullmatch(r"[0-9a-f]{64}", digest) or len(parts) != 2 or parts[0] != "editions" or not parts[1].endswith(".json"):
-        sys.exit(1)
-    path = root.joinpath(*parts)
-    if path.is_symlink() or not path.is_file() or path.name in seen:
-        sys.exit(1)
-    seen.add(path.name)
-    h = hashlib.sha256()
-    with path.open("rb") as file:
-        for chunk in iter(lambda: file.read(1 << 20), b""):
-            h.update(chunk)
-    if h.hexdigest() != digest:
-        sys.exit(1)
-if seen != {p.name for p in (root / "editions").glob("*.json")}:
-    sys.exit(1)
-print(len(seen))
-PY
-  ); then say "atlas: $f decrypts; $n immutable edition files match SHA-256"
-  else bad "atlas: $f edition checksums or manifest failed"; fi
 fi
 
 rm -rf "$T"

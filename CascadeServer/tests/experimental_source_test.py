@@ -74,23 +74,23 @@ with tempfile.TemporaryDirectory(prefix="exp-source-") as tmp:
         pass
     else:
         raise AssertionError("protected Python was readable")
-    # An earlier-register record, named (as migrated cards' origins name it) by an abbreviated commit.
+    # A pin may be an abbreviated commit, and nothing looser.
+    full = git("rev-parse", "HEAD")
+    got = I.source_read(str(script.relative_to(root)), source="exp:" + full[:12])
+    assert full in got["url"], got
     reg = root / "RESEARCH/records/R-1.md"
     reg.parent.mkdir(parents=True)
-    reg.write_text("---\nstatus: partially-resolved\n---\n# R-1\n")
+    reg.write_text("# R-1\n")
     git("add", "."); git("commit", "-qm", "register")
-    full = git("rev-parse", "HEAD")
-    reg.write_text("-- later\n"); git("add", "."); git("commit", "-qm", "register later")
-    got = I.source_read("RESEARCH/records/R-1.md", source="exp:" + full[:12])
-    assert "partially-resolved" in got["text"] and full in got["url"], got
-    for bad in ("exp:" + full[:6], "exp:HEAD~1", "exp:" + "f" * 12):
+    for path, bad in ((str(script.relative_to(root)), "exp:" + full[:6]), (str(script.relative_to(root)), "exp:HEAD~1"),
+                      (str(script.relative_to(root)), "exp:" + "f" * 12), ("RESEARCH/records/R-1.md", "exp:" + git("rev-parse", "HEAD"))):
         try:
-            I.source_read("RESEARCH/records/R-1.md", source=bad)
+            I.source_read(path, source=bad)
         except (C.GatewayError, C.NotFound):
             pass
         else:
-            raise AssertionError(bad)
-    print("PASS: exact historical revision, declaration candidates, line windows, digest, missing revision, protected inputs, symlinks, traversal and mutable refs; register records by abbreviated commit")
+            raise AssertionError((path, bad))
+    print("PASS: exact historical revision, declaration candidates, line windows, digest, missing revision, protected inputs, symlinks, traversal and mutable refs; abbreviated commits")
 
 
     # Resolve a local import against the pinned tree, with a newer version in the worktree.

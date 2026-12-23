@@ -1,4 +1,4 @@
-"""Reviews of declarations and first readings in the memory service (DESIGN §9; CE-39.5): evidence is written once, at
+"""Reviews of declarations and first readings in the commission registry (CE-39.5): evidence is written once, at
 the digests given, beside the commissions; a reader's account comes before what it is compared with.
     python3 CascadeServer/research/declaration_reviews_test.py
 """
@@ -9,11 +9,11 @@ HERE = Path(__file__).resolve().parent
 T = Path(tempfile.mkdtemp(prefix="decl-reviews-test-"))
 vj = T / "VERSIONS.json"
 vj.write_text(json.dumps({"cascade": {"active_release": "1.0.0", "releases": {"1.0.0": {"source": "N-r2"}}}}))
-os.environ.update(CASCADE_RESEARCH_ROOT=str(T), CASCADE_RESEARCH_SOCKET=str(T / "s.sock"), CASCADE_RESEARCH_REMOTE="",
-                  CASCADE_VERSIONS_JSON=str(vj), CASCADE_RESEARCH_FORMAT=str(HERE / "FORMAT.md"))
+os.environ.update(CASCADE_RESEARCH_ROOT=str(T), CASCADE_COMMISSIONS_ROOT=str(T / "c"), CASCADE_RESEARCH_SOCKET=str(T / "s.sock"),
+                  CASCADE_VERSIONS_JSON=str(vj))
 spec = importlib.util.spec_from_file_location("svc", HERE / "cascade_research_service.py")
 m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
-m.init_repo(); m.ensure_skeleton()
+m.init_commissions()
 srv = m.Server(m.SOCK, m.Handler)
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 n = passed = failed = 0
@@ -87,18 +87,5 @@ ok("X.t" in cites["names"] and set(cites) <= {"ok", "names"}, "the integration c
 f = m.CREPO / m.DECL_REVIEWS / f"{r1['review_id']}.md"
 ok(f.exists() and "X.t" in f.read_text() and not m.cgit("status", "--porcelain").stdout.strip(), "kept as a committed file")
 
-# history: deliberate, labelled, and never a predecessor's lead openings
-r = call("/commission/return", as_(critic, report_request_id="report-1", text="The herring barrel leaks only when tilted."))
-ok(r["ok"], "a return is filed", r)
-call("/commission/return", as_("lead", report_request_id="openings-1", text="Does a tilted barrel leak in winter?"))
-call("/commission/state", {"commission": C, "state": "stopped", "reason": "done"})
-call("/commission/open", {"commission": "B1-A93", "text": "# Next", "continues": C})
-call("/commission/open", {"commission": "B1-A94", "text": "# Unrelated"})
-h = lambda **k: call("/history/search", {"query": "tilting barrels", **k})
-r = h(commission="B1-A93")
-ok([x["participant_id"] for x in r["history"]] == [critic] and "withheld" in r, "a successor is not shown its predecessor's openings", r)
-ok(len(h(commission="B1-A94")["history"]) == 2, "an unrelated inquiry is", h(commission="B1-A94"))
-ok(len(h()["history"]) == 1 and len(h(owner=True)["history"]) == 2, "a call naming no commission is not, unless the Owner's")
-ok("not established" in r["note"] and not h(query="zeppelin")["history"], "it is labelled history")
 print(f"\n{passed} passed, {failed} failed")
 raise SystemExit(bool(failed))

@@ -49,14 +49,15 @@ bank = subprocess.Popen([sys.executable, "-I", "-B", str(root / "code/cascade_ba
                                                        "CASCADE_BANK_LAB": str(REPO / "CascadeLab"), "CASCADE_RESOLVER_TABLE": str(TABLE)})
 vj = root / "VERSIONS.json"
 vj.write_text(json.dumps({"cascade": {"active_release": "1.0.0", "releases": {"1.0.0": {"source": "N-r2"}}}}))
-os.environ.update(CASCADE_RESEARCH_ROOT=str(root / "memory"), CASCADE_RESEARCH_SOCKET=str(root / "research.sock"),
-                  CASCADE_RESEARCH_REMOTE="", CASCADE_VERSIONS_JSON=str(vj), CASCADE_BANK_SOCKET=BSOCK,
-                  CASCADE_RESEARCH_FORMAT=str(REPO / "CascadeServer/research/FORMAT.md"), CASCADE_ROOT=str(root / "srv"),
+(root / "r").mkdir()
+os.environ.update(CASCADE_RESEARCH_ROOT=str(root / "r"), CASCADE_COMMISSIONS_ROOT=str(root / "c"), CASCADE_RESEARCH_SOCKET=str(root / "research.sock"),
+                  CASCADE_VERSIONS_JSON=str(vj), CASCADE_BANK_SOCKET=BSOCK,
+                  CASCADE_ROOT=str(root / "srv"),
                   CASCADE_GW_STATE=str(root / "gw"), CASCADE_LIBRARY_SOCKET=str(root / "no-library.sock"))
 spec = importlib.util.spec_from_file_location("rsvc", REPO / "CascadeServer/research/cascade_research_service.py")
 RS = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(RS)
-RS.init_repo(); RS.ensure_skeleton()
+RS.init_commissions()
 threading.Thread(target=RS.Server(RS.SOCK, RS.Handler).serve_forever, daemon=True).start()
 for _ in range(100):
     if os.path.exists(BSOCK):
@@ -271,8 +272,6 @@ try:
     j = {"line": ["RR-13"], "reviews": [{"id": "1", "independent": True, "verdict": "stands", "state": "current"}]}
     check((RV.conclusion(app, ev("T.main"), j)["standing"], RV.conclusion(app, ev("T.other"), j)["standing"],
            RV.conclusion(app, ev(None), j)["standing"]) == ("concluded", "provisional", "provisional"), "a recovery draw is tied to its claim")
-    check(all(w in RS.FROZEN_ROUTE["/settle"] for w in ("bank_apply(conclusion=", "scope=", "evidence=", "review_declaration(", "application=ID")),
-          "the refusal of research_settle names the route")
 finally:
     bank.terminate()
 print(f"\n{passed} passed, {failed} failed")

@@ -8,7 +8,7 @@
 #     URL: $CASCADE_LAB_URL, default https://api.cascadelab.dev;
 #   - GitHub through `gh api` (REST): open PRs, and open issues labelled `owner-action` or `engineering`;
 #   - VERSIONS.json: the active release, ordinary build and any open `cascade.transition` items.
-# Engineering sessions run this first (ENGINEERING.md §1).  It replaces the old hand-written handoff.
+# Engineering sessions run this first (ENGINEERING.md §1).
 set -uo pipefail
 repo="$(cd "$(dirname "$0")/.." && pwd)"
 python3 -I -B - "$repo" "$@" <<'PY'

@@ -8,7 +8,7 @@ gateway execute it.
 """
 from __future__ import annotations
 
-import asyncio, contextvars, errno, hashlib, hmac, json, os, re, secrets, shutil, socket, stat, subprocess, tempfile, time, uuid
+import asyncio, contextvars, errno, hashlib, hmac, json, os, re, secrets, shutil, stat, subprocess, tempfile, time, uuid
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
@@ -40,10 +40,9 @@ SCOPE_DESCRIPTIONS = {
     "lean": "create workspaces, write files, elaborate Lean, use Lean Beam, publish branches",
     "bank": "draw from, open, add to and annotate the living case bank",
     "library": "search, read and register in CascadeLibrary: sources, extraction cards, formalizations, bridges",
-    "memory": "search, read and contribute to the research memory (hypotheses, findings, questions, objections, "
-              "opportunities and their relations)",
+    "memory": "commissions and their participants, reviews of declarations and first readings",
     "lessons": "issue and revoke lesson invitations and read readers' feedback (the Owner's)",
-    "ops": "server operations: deploy merged commits, run e2e, health, the deploy log, reconcile (issued only by "
+    "ops": "server operations: deploy merged commits, run e2e, health, the deploy log (issued only by "
            "cascade-admin: a token, or a connect code made with --ops; never offered on the approval page)",
     "release": "publish Cascade branches (candidate/*, port/*) from release workspaces (issued only by cascade-admin: "
                "a token, or a connect code made with --release; never offered on the approval page)",
@@ -59,11 +58,10 @@ except ImportError:  # pragma: no cover - CLI-only installs
     _ToolBase = Exception
 
 
-# One rule for every request id the lab takes (bank, research memory, library, commissions), stated once here and
+# One rule for every request id the lab takes (bank, library, commissions, reviews), stated once here and
 # appended to every tool that takes one (app.document_request_ids). The services enforce the same pattern.
 REQUEST_ID_RE = re.compile(r"^[A-Za-z][A-Za-z0-9._-]{5,63}$")
-REQUEST_ID_RULE = ("Request ids (`request_id`, and a draw's id wherever one is named: `batch`, `report_request_id`, "
-                   "`evidence`): 6-64 characters of [A-Za-z0-9._-], starting with a letter, e.g. "
+REQUEST_ID_RULE = ("Request ids (`request_id`, and a draw's id wherever one is named: `batch`, `evidence`): 6-64 characters of [A-Za-z0-9._-], starting with a letter, e.g. "
                    "b3a14-critic-001. Optional `request_id`s are generated when omitted and returned; retrying with "
                    "the same id after an interruption never repeats the write, and reusing an id for a different "
                    "call is refused.")
@@ -109,7 +107,7 @@ def create_token(name: str, scopes: list[str], ttl: int | None = None, kind: str
                  owner: bool = False):
     """owner=True: an Owner token or connection (cascade-admin token create … --owner, connect-code --owner). Only
     these (and admin tokens, which the Owner creates on the server) may do what is the Owner's alone over MCP, e.g.
-    research_maintain(mark_reviewed=true) and library delivery decisions."""
+    library delivery decisions."""
     if not re.match(r"^[A-Za-z0-9._:-]{1,64}$", name):
         raise GatewayError("token name: 1-64 of [A-Za-z0-9._:-]")
     if not scopes or any(s not in SCOPES for s in scopes):

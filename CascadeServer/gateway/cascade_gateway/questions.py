@@ -29,14 +29,12 @@ KEY = re.compile(r"\bQ-([0-9a-f]{16})\b")
 SPECIALISTS = ("lexicographer", "formalizer", "critic", "architect", "migration-assistant")
 RESPONSES = ("deterministic remedy", "judgment-dependent", "premise disputed", "question reframed")
 DISPOSITIONS = ("open", "settled", "inapplicable")
-LABEL = re.compile(r"(?im)^[\s>*_`-]*(question|response|disposition|remedy|refer|discovery)[*_`]*\s*:[*_`]*\s*(.+?)[\s*_`]*$")
-LOST = 24 * 3600                    # a participant issued this long ago with no return was not dispatched, or was lost
+LOST = 24 * 3600                    # a participant issued this long ago with no answer was not dispatched, or was lost
 SHOWN = 5
-RETURN = ("In your return give these lines, each on its own: `Question: {key}`; `Response:` " + ", ".join(RESPONSES[:-1])
-          + f" or {RESPONSES[-1]}; `Disposition:` open, settled or inapplicable; with a deterministic remedy, `Remedy:` "
-          "the operation that settles it, in the words you would use for any other case of it; `Refer:` another "
-          "specialist, when the question is not yours; `Discovery:` anything found that was not asked. What you leave "
-          "out is recorded as unknown.")
+ANSWER = ("When it is settled in the Lean, or known to need nothing there, call question_answer with key={key}, a response ("
+          + ", ".join(RESPONSES) + "), a disposition (" + ", ".join(DISPOSITIONS) + ") and, when the question is not yours, "
+          "`refer`: another specialist. The mathematics goes in the corpus; what you found goes in your final message.")
+SAID = ("commission", "participant", "at", "response", "disposition", "handed_from")
 _LOCK = threading.RLock()
 
 
@@ -51,8 +49,13 @@ def _save(q):
     C.atomic_json(ROOT / f"{q['key']}.json", q)
 
 
+def _question(key):
+    q = _read(ROOT / f"{key}.json") if KEY.fullmatch(key or "") else None
+    return q and {**q, "answers": [{k: a[k] for k in SAID if a.get(k)} for a in q["answers"]]}
+
+
 def _all():
-    return [q for p in sorted(ROOT.glob("Q-*.json")) if (q := _read(p))]
+    return [q for p in sorted(ROOT.glob("Q-*.json")) if (q := _question(p.stem))]
 
 
 def specialist(asks):
@@ -180,7 +183,7 @@ def outstanding(commission):
 
 
 def packet(key, commission):
-    q = _read(ROOT / f"{key}.json") if KEY.fullmatch(key or "") else None
+    q = _question(key)
     if q is None or not _mine(q, commission):
         raise C.NotFound(f"no question {key} in this commission's view")
     f = F.load()[0]
@@ -194,8 +197,8 @@ def packet(key, commission):
         out["dispatch"] = {"issue": {"commission": commission, "role": q["asks"], "purpose": q["key"], "issuer_participant": "lead"},
                            "then": f"dispatch cascade-{q['asks']} with that participant_id, this commission and this packet. "
                                    "It has this commission's authority and no more: an engineering operation it finds "
-                                   "warranted is named in its return, for an engineering session.",
-                           "tell_it": RETURN.format(key=q["key"])}
+                                   "warranted is named in its final message, for an engineering session.",
+                           "tell_it": ANSWER.format(key=q["key"])}
     else:
         out["dispatch"] = "none: this was sent or answered on this evidence, and is not asked again until the evidence changes"
     return out
@@ -206,7 +209,7 @@ def issuing(commission, role, purpose):
     m = KEY.search(purpose or "")
     if not m:
         return None
-    q = _read(ROOT / f"{m.group(0)}.json")
+    q = _question(m.group(0))
     if q is None or not _mine(q, commission):
         raise C.NotFound(f"no question {m.group(0)} in this commission's view")
     if role != q["asks"]:
@@ -219,43 +222,36 @@ def issuing(commission, role, purpose):
 
 def issued(key, commission, participant):
     with _LOCK:
-        q = _read(ROOT / f"{key}.json")
+        q = _question(key)
         if not any((s["commission"], s["participant"]) == (commission, participant) for s in q["sent"]):
             q["sent"].append({"commission": commission, "participant": participant, "at": C.now(), "time": time.time()})
         q["state"] = "dispatched"
         _save(q)
 
 
-def labels(text):
-    """The labels a return gives.  A word outside the vocabulary is no label: it stays unknown."""
-    got = {}
-    for k, v in LABEL.findall(text or ""):
-        got.setdefault(k.lower(), v.strip())
-    pick = lambda k, among: next((x for x in among if got.get(k, "").lower().startswith(x)), None)  # noqa: E731
-    refer = pick("refer", SPECIALISTS) or pick("refer", [s.replace("-", " ") for s in SPECIALISTS])
-    return {k: v for k, v in {"response": pick("response", RESPONSES), "disposition": pick("disposition", DISPOSITIONS),
-                              "remedy": got.get("remedy"), "refer": refer and refer.replace(" ", "-"),
-                              "discovery": got.get("discovery")}.items() if v}
-
-
-def returned(commission, participant, text, return_id):
-    """A return by a participant that was sent for a question: its labels, and what they do to the question."""
+def answer(commission, participant, key, response, disposition, refer=None):
+    """What a participant sent for a question says of it: labels from fixed lists, and nothing else is kept."""
+    for name, value, among in (("response", response, RESPONSES), ("disposition", disposition, DISPOSITIONS),
+                               *([("refer", refer, SPECIALISTS)] if refer else [])):
+        if value not in among:
+            raise C.GatewayError(f"{name}: one of {', '.join(among)}")
     with _LOCK:
-        q = next((q for q in _all() if any((s["commission"], s["participant"]) == (commission, participant) for s in q["sent"])), None)
-        if q is None or any(a.get("return_id") == return_id for a in q["answers"]):
-            return None
-        said = labels(text)
-        q["answers"].append({"commission": commission, "participant": participant, "return_id": return_id, "at": C.now(), **said})
+        q = _question(key)
+        if q is None or not any((s["commission"], s["participant"]) == (commission, participant) for s in q["sent"]):
+            raise C.GatewayError(f"{participant} of {commission} was not issued for a question {str(key)[:40]}")
+        said = {"response": response, "disposition": disposition}
+        mine = {"commission": commission, "participant": participant}
+        if any(a.items() >= {**mine, **said}.items() for a in q["answers"]):
+            return {"question": key, "state": q["state"], "recorded": said, "replayed": True}
+        q["answers"].append({**mine, "at": C.now(), **said})
         asked = {q["asks"], *(a.get("handed_from") for a in q["answers"])}
-        to = said.get("refer")
-        if to and to not in asked and said.get("disposition") not in ("settled", "inapplicable"):
+        if refer and refer not in asked and disposition == "open":
             q["answers"][-1]["handed_from"] = q["asks"]          # handed on, once to each: it never goes back
-            q.update(asks=to, state="open")
+            q.update(asks=refer, state="open")
         elif q["state"] != "superseded":
-            # a remedy without a disposition settles nothing, and a dispute or a reframing leaves the matter open
-            q.update(state="answered", disposition=said.get("disposition", "open"))
+            q.update(state="answered", disposition=disposition)
         _save(q)
-        return {"question": q["key"], "state": q["state"], "recorded": said or "no labels: recorded as unknown",
+        return {"question": key, "state": q["state"], "recorded": said,
                 **({"asks": q["asks"]} if q["state"] == "open" else {"disposition": q.get("disposition")})}
 
 
@@ -276,7 +272,7 @@ def last_edition():
 
 
 def report(commission=None):
-    """What was settled mechanically, what needed a model, and what recurs.  Counts by question, never scores."""
+    """What was settled mechanically and what needed a model.  Counts by question, never scores."""
     absorb()
     comparisons, qs = [json.loads(x) for x in _lines()], _all()
     if not str(commission or "CE-").startswith("CE-"):
@@ -289,17 +285,11 @@ def report(commission=None):
         r["did_not_run"] += c["ran"] != "completed"
         r["settled_mechanically"] += sum((c.get("classes") or {}).values())
         r["unresolved"] += c.get("unresolved") or 0
-    pairs = {}
-    for q in qs:
-        for a in q["answers"]:
-            if a.get("response") == "deterministic remedy" and a.get("remedy") and q.get("disposition") == "settled":
-                k = (q["kind"], " ".join(a["remedy"].lower().split()).rstrip("."))
-                pairs.setdefault(k, set()).add(q["key"])
     answers = [(q, a) for q in qs for a in q["answers"]]
-    lead = lambda *rs: [f"{q['key']} · {a['response']}: {a['return_id']}" for q, a in answers if a.get("response") in rs]  # noqa: E731
+    lead = lambda *rs: [f"{q['key']} · {a['response']}" for q, a in answers if a.get("response") in rs]  # noqa: E731
     count = lambda xs: {k: xs.count(k) for k in sorted(set(xs))}  # noqa: E731
     return {**({"since_the_last_edition": e} if (e := last_edition()) else {}), "by_application": by,
-            "questions": {"all": len(qs), "sent": sum(bool(q["sent"]) for q in qs), "returned": sum(bool(q["answers"]) for q in qs),
+            "questions": {"all": len(qs), "sent": sum(bool(q["sent"]) for q in qs), "answered": sum(bool(q["answers"]) for q in qs),
                           "waiting": sum(awaiting(q) for q in qs),
                           "disposition": count(["superseded" if q["state"] == "superseded" else q.get("disposition") or "open" for q in qs]),
                           "kind": count([q["kind"] for q in qs]),
@@ -307,11 +297,8 @@ def report(commission=None):
             "each": [{"key": q["key"], "kind": q["kind"], "asks": q["asks"], "state": q["state"],
                       "response": (q["answers"] or [{}])[-1].get("response") or ("unknown" if q["answers"] else None),
                       "disposition": q.get("disposition") or "open"} for q in qs][-100:],
-            "operations_suggested": [{"obstruction": k, "remedy": r, "questions": sorted(v)} for (k, r), v in sorted(pairs.items()) if len(v) > 1],
             "judgments": lead("judgment-dependent"), "disputes_and_reframings": lead("premise disputed", "question reframed"),
-            "discoveries": [f"{q['key']}: {a['discovery'][:200]} ({a['return_id']})" for q, a in answers if a.get("discovery")],
-            "note": "Counts are of questions, not of effort, and none is a score. An operation is suggested only where the "
-                    "same remedy settled more than one question."}
+            "note": "Counts are of questions, not of effort, and none is a score."}
 
 
 async def beside(commission):

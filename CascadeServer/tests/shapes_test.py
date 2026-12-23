@@ -61,7 +61,7 @@ check(names["D.clash"]["same_type"] and names["D.clash"]["statement"] != decls["
 check("exact duplicate" not in r["note"] and "hash" in r["note"] and "not a check that the statements are identical" in r["note"]
       and "not the body" in r["note"], "note: same_type described as hash agreement, definitions as signatures")
 check("compare_unfolded" in r.get("next", "") and "Optional" in r["next"], "nonempty result: one optional compare_unfolded pointer")
-check("establishes no equivalence" in r["note"] and "experimental" in r["note"], "nonempty result keeps limits and coverage")
+check("establishes no equivalence" in r["note"] and "Mathlib or workspaces" in r["note"], "nonempty result keeps limits and coverage")
 check(r["group"]["qualifies"] and r["group"]["modules"] == 3 and r["tokens"] >= 20, "Tier 1 group filters evaluated")
 check("establishes no equivalence" in r["note"] and r["comparison"].startswith("text-level"), "labels and limits stated")
 r2 = I.search_shapes(long("Q", "w"), "b", {"build_id": "b", "release": "9"}, 20)
@@ -70,20 +70,5 @@ check(all("same_type" not in x for x in r2["results"]), "statement query: no sam
 r3 = I.search_shapes("C.other", "b", {"build_id": "b", "release": "9"}, 20)
 check(r3["count"] == 0 and not r3["group"]["qualifies"], "no mates: empty, not qualifying")
 check("next" not in r3 and "An empty result says only" in r3["note"], "empty result: explanation kept, no next-comparison hint")
-# the dossier block: cited declaration with qualifying mates; mates the card already cites are not offered
-I.resolve_build = lambda build=None, release=None: ("b", {"build_id": "b", "release": "9"})
-lb = I.shape_leads({"card1": ["A.comm", "Exp.notIndexed"], "card2": ["C.other"]})
-check(len(lb["leads"]) == 1 and lb["leads"][0]["cited"] == "A.comm" and
-      {x["name"] for x in lb["leads"][0]["read_with"]} == {"B.comm", "B.dup", "D.clash"}, "dossier lead for a qualifying group")
-check(lb["not_indexed"] == ["Exp.notIndexed"] and "establishes no equivalence" in lb["note"],
-      "unindexed citations labelled, limits stated")
-check("compare_unfolded" in lb.get("next", "") and "not that the statements are identical" in lb["note"],
-      "dossier leads: optional compare_unfolded pointer; same_type described as hash agreement")
-lb2 = I.shape_leads({"card1": ["A.comm", "B.comm", "B.dup", "D.clash"]})
-check(lb2["leads"] == [] and "next" not in lb2, "no lead (and no pointer) when the card already cites every mate")
-I.ref_index = lambda ident: (None, {"state": "unavailable", "why": "x"})
-lb3 = I.shape_leads({"c": ["A.comm"]})
-check(lb3["state"] == "unavailable" and "next" not in lb3, "no index: says so, never raises, no pointer")
-check(I.SHAPE_LEADS is (os.environ.get("CASCADE_SHAPE_LEADS", "1") != "0"), "automatic leads on by default; CASCADE_SHAPE_LEADS=0 turns them off")
 print(f"{'==' } {fails} failure(s)")
 sys.exit(1 if fails else 0)

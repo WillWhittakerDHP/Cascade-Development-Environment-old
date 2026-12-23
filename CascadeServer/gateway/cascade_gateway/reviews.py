@@ -1,6 +1,6 @@
 """Reviews of declarations, and first readings of their statements (DESIGN §9; CE-39.5).
 
-The memory service keeps them (`declaration-reviews/`, `first-readings/` beside the commissions). This module says
+The commission registry keeps them (`declaration-reviews/`, `first-readings/` beside the commissions). This module says
 what they mean today, by comparing the digests each was read at with the facts of the served edition:
 
     current   the closure and the gloss of every declaration it judged are what they were
@@ -247,7 +247,7 @@ async def gate(tool, args):
     try:
         r = await state(com, part)
     except (R.Unrouted, R.Unavailable):
-        return          # nothing opens while the memory is down; an outage of it does not stop the rest of the laboratory
+        return          # nothing opens while the registry is down; an outage of it does not stop the rest of the laboratory
     if r:
         raise C.Forbidden(f"{part} has a first reading of {r['declaration']} open: until it is recorded, only the statement "
                           "is shown. Call first_reading(declaration=…) for the statement, then first_reading(declaration=…, "

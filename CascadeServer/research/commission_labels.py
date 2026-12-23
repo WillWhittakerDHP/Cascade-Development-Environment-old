@@ -4,9 +4,9 @@
     commission_status("list") output | commission_labels.py write [--out ci/commission-labels.json]
     commission_labels.py check [--file ci/commission-labels.json]
 
-The file holds identifiers only: no brief, return, handoff, participant or transcript, and no credential, so CI reads it
-from the repository like any other file. `write` takes the registry's own list (the `ids` of `commission_status("list")`,
-or the store's `/commission/list`) on stdin, adds the commission directories already public under any COMMISSIONS/
+The file holds identifiers only: no brief, no participant and no credential, so CI reads it
+from the repository like any other file. `write` takes the next free number of each series (`commission_status("list")`)
+on stdin: every number below it is a label. It adds the commission directories already public under any COMMISSIONS/
 directory (top level or inside the corpus), keeps every label the file already holds (a label is never dropped), and
 the two fixed names DESIGN §6 names (`COMMISSIONS`, `RECOVERIES`). `check` verifies shape and that nothing is lost.
 
@@ -34,9 +34,10 @@ def public_dirs():
 
 
 def write(a):
-    ids = json.load(sys.stdin).get("ids")
-    if not isinstance(ids, list) or not ids:
-        sys.exit("stdin: the JSON of commission_status(\"list\") with its ids")
+    free = json.load(sys.stdin).get("next")
+    if not isinstance(free, dict) or not free:
+        sys.exit("stdin: the JSON of commission_status(\"list\") with its next free numbers")
+    ids = [f"{m[1]}{n:0{len(m[2])}d}" for x in free.values() if (m := re.fullmatch(r"(\D+)(\d+)", x)) for n in range(1, int(m[2]))]
     public = public_dirs()
     # a label once registered stays registered: the corpus check must keep refusing it after its directory has gone
     # (the reorganization moves commission directories out of module paths) and whether or not the registry holds it

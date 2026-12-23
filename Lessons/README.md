@@ -1,6 +1,6 @@
 # Lessons
 
-Teaching pages for Cascade, served openly at `https://cascadelab.dev`: anyone can read the lessons, `/slides/`, `/books/` and the [card atlas](https://github.com/WillWhittakerDHP/Cascade-Development-Environment/blob/atlas/Atlas/README.md) at `/atlas/`, with no invitation (Owner, 9 Dec 2026). A lesson is a teaching page, not a research record.
+Teaching pages for Cascade, served openly at `https://cascadelab.dev`: anyone can read the lessons, `/slides/`, `/books/` and the [Atlas](https://github.com/WillWhittakerDHP/Cascade-Development-Environment/blob/atlas/Atlas/README.md) at `/atlas/lean/`, with no invitation (Owner, 9 Dec 2026). A lesson is a teaching page, not a research record.
 
 The existing interactive slide deck opens at `/slides/` and `/` with the same station links and reader feedback.
 The `/books/` page currently says “Coming soon.” Its source is `Lessons/books.html`.
