@@ -180,8 +180,6 @@ end Restriction
 
 namespace Examples
 
-/-- A stage that matches on `k` coordinates followed by a local map, which gives the first coordinate the sum of
-all. -/
 theorem Parity.matchUpTo_not_comp (k : ℕ) :
     ∃ (D : Fin (k + 1) → Fin (k + 1) → Prop) (F : (Fin (k + 1) → ZMod 2) → Fin (k + 1) → ZMod 2), IsLocal D F ∧
       MatchUpTo (fun _ _ => False) (Parity.R k) k ∧
@@ -212,7 +210,6 @@ theorem not_pi : ¬ ∃ A : Bool → (Bool → Bool) → Set Bool, ∀ c d, R c 
   have h2 := (h (fun _ => true) fun _ => false).1 rfl
   exact Bool.noConfusion ((h (fun _ => true) id).2 (Bool.rec (h2 false) (h1 true)))
 
-/-- Every value at every coordinate, and then a copy of one coordinate. -/
 theorem comp_pi : Relation.Comp (fun _ d : Bool → Bool => ∀ y, d y ∈ Set.univ)
     (fun d e : Bool → Bool => ∀ y, e y ∈ ({d false} : Set Bool)) = R := by
   funext c e
@@ -239,7 +236,6 @@ theorem coherent : Coherent (· ≠ ·) R := by
   rintro (_ | _) hy
   exacts [hu (hy true (by decide)), hv (hy false (by decide))]
 
-/-- No local map that follows the law takes the state that is `false` twice to itself. -/
 theorem not_exists_isLocal : R (fun _ => false) (fun _ => false) ∧ ¬ ∃ F : (Bool → Bool) → Bool → Bool,
     IsLocal (· ≠ ·) F ∧ F (fun _ => false) = (fun _ => false) ∧ ∀ c, R c (F c) := by
   refine ⟨by simp [R], ?_⟩
@@ -265,7 +261,6 @@ theorem not_exists_isLocal : R (fun _ => false) (fun _ => false) ∧ ¬ ∃ F : 
 
 end NotBoth
 
-/-- The new value at `true` is the old one at `false`, so `{true}` does not read only itself. -/
 theorem copy_not_back : Coherent (fun x y => x = false ∧ y = true) (fun c d : Bool → Bool => d true = c false) ∧
     ¬ Relational.Back (({true} : Set Bool).domRestrict : (Bool → Bool) → ({true} : Set Bool) → Bool)
       fun c d => d true = c false := by

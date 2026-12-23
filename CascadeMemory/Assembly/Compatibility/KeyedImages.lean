@@ -148,7 +148,6 @@ theorem SingleOrigin.of_finer {key : O → K} {key' : O → K'} {f : O → X} {g
 
 namespace Examples.Parity
 
-/-- The key is the parity of the two attributes. -/
 theorem mixes_not_mixingClosed :
     Mixes (fun o : Bool × Bool => xor o.1 o.2) Prod.fst Prod.snd ∧
       ¬ MixingClosed (fun o : Bool × Bool => xor o.1 o.2) Prod.fst Prod.snd := by

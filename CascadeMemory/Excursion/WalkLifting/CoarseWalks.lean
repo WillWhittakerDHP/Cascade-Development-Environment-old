@@ -326,7 +326,6 @@ theorem walksLift_of_forth_at_sources (hf : Function.Surjective f)
     (h : ∀ w a b c, R a w → f a = f b → R c b → ∃ c', f c' = f c ∧ R c' a) : WalksLift f R :=
   walksLift_swap.1 (walksLift_of_back_at_targets hf h)
 
-/-- One loop at `true`; `false` lies in the same fibre and has no step. -/
 theorem back_at_targets_not_back :
     let f : Bool → Unit := fun _ => ()
     let R : Bool → Bool → Prop := fun a b => a = true ∧ b = true
@@ -335,7 +334,6 @@ theorem back_at_targets_not_back :
     obtain ⟨_, -, h, -⟩ := h false true true rfl ⟨rfl, rfl⟩
     exact Bool.false_ne_true h⟩
 
-/-- Steps from `false` to both points of one fibre, and none from `true`. -/
 theorem forth_at_sources_not_back_at_targets :
     let f : Bool → Unit := fun _ => ()
     let R : Bool → Bool → Prop := fun a _ => a = false

@@ -41,7 +41,6 @@ theorem covR_rtc_of_chain {U V : Set X} (h : ReflTransGen (CovR R) U V) : CovR (
     obtain ⟨a, ha, h⟩ := ih b hb
     exact ⟨a, ha, h.tail h'⟩
 
-/-- The steps `0 → 2 → 4` and `1 → 3 → 4`, and the regions `{0, 1}`, `{2}`, `{3}`, `{4}`. -/
 theorem cov_rtc_not_chain :
     let f : Fin 5 → Fin 4 := ![0, 0, 1, 2, 3]
     let R : Fin 5 → Fin 5 → Prop := fun x y => (x, y) ∈ [(0, 2), (1, 3), (2, 4), (3, 4)]
@@ -66,7 +65,6 @@ theorem cov_comp_of_cov_cov {I : X → G → Prop} {J : G → H → Prop} {k l :
   obtain ⟨y, hy, h⟩ := h x hx
   exact ⟨y, ⟨g', hy, hg'⟩, h⟩
 
-/-- The steps `0 → 2` and `1 → 3`; the small regions `{0, 1}`, `{2}`, `{3}`, of which the last two form one region. -/
 theorem cov_comp_not_cov_cov :
     let I : Fin 4 → Fin 3 → Prop := fun x g => (![0, 0, 1, 2] : Fin 4 → Fin 3) x = g
     let J : Fin 3 → Fin 2 → Prop := fun g k => (![0, 1, 1] : Fin 3 → Fin 2) g = k

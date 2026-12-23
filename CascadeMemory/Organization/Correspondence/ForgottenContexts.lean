@@ -54,8 +54,6 @@ theorem forget_sound_pull_iff :
   rw [transR_pull]
   exact ⟨x, y, hx, hy, by subst hp hq; exact s⟩
 
-/-- Positions are a body and a context; body `i` has the label `i`, in context `i` only.  The one step goes from body
-`0` to body `1` in context `1`. -/
 theorem forgotten_step_added :
     let J : Fin 2 × Fin 2 → Fin 2 → Prop := fun p o => p.1 = o ∧ p.2 = o
     let S : Fin 2 × Fin 2 → Fin 2 × Fin 2 → Prop := fun p q => p = (0, 1) ∧ q = (1, 1)
@@ -66,7 +64,6 @@ theorem forgotten_step_added :
   exact ⟨[0, 1], .cons ⟨(0, 0), rfl, rfl, rfl⟩ (.cons ⟨(1, 1), rfl, rfl, rfl⟩ .nil),
     .cons_cons ⟨(0, 1), (1, 1), rfl, rfl, rfl, rfl⟩ (.singleton _)⟩
 
-/-- Three bodies, each its own label in both contexts; the step `0 → 1` is in one context and `1 → 2` in the other. -/
 theorem forgotten_walk_added :
     let J : Fin 3 × Fin 2 → Fin 3 → Prop := fun p o => p.1 = o
     let S : Fin 3 × Fin 2 → Fin 3 × Fin 2 → Prop := fun p q => (p, q) ∈ [((0, 0), (1, 0)), ((1, 1), (2, 1))]

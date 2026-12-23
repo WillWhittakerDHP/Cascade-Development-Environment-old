@@ -60,7 +60,6 @@ theorem pairs_adequate_iff (hext : ∀ S, S ⊆ cl S) (hmono : Monotone cl) (hq 
   rw [e]
   exact ⟨Set.singleton_nonempty w, by rintro x rfl y rfl; rfl⟩
 
-/-- Each reading is replaced by all cases that have the first coordinate of one of its members. -/
 theorem Examples.single_not_pairs : ∃ cl : Set (Bool × Bool) → Set (Bool × Bool), (∀ S, S ⊆ cl S) ∧ Monotone cl ∧
     (∀ C, (∃ a, Field.Determined C Prod.fst a) → ∃ a, Field.Determined (cl C) Prod.fst a) ∧
       ¬ ∀ C C', (∃ a, Field.Determined (C ∩ C') Prod.fst a) → ∃ a, Field.Determined (cl C ∩ cl C') Prod.fst a := by

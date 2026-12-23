@@ -134,7 +134,6 @@ end Decide
 
 namespace Examples
 
-/-- `0 → 2`, with and without `2 → 1`, and the region `{0, 1}`. -/
 theorem excClosed_outside_matters :
     let U : Set (Fin 3) := {0, 1}
     let R : Fin 3 → Fin 3 → Prop := fun x y => x = 0 ∧ y = 2
@@ -163,7 +162,6 @@ theorem excClosed_singleton {X : Type*} (R : X → X → Prop) (a : X) : ExcClos
   rintro _ rfl _ rfl _
   exact .refl
 
-/-- On the cycle `0 → 1 → 2 → 0` the regions `{0}` and `{2}`, which steps leave, are closed; their union is not. -/
 theorem excClosed_not_union :
     let R : Fin 3 → Fin 3 → Prop := fun x y => y = x + 1
     ExcClosed {0} R ∧ ExcClosed {2} R ∧ ¬ NoExit {0} R ∧ ¬ NoExit {2} R ∧ ¬ ExcClosed ({0} ∪ {2}) R := by
@@ -175,7 +173,6 @@ theorem excClosed_not_union :
     · simp at h
     · simp at hc
 
-/-- Two ways from `0` to `1`, through `2` and through `3`: a region with one of them is closed, and `{0, 1}` is not. -/
 theorem excClosed_not_inter :
     let R : Fin 4 → Fin 4 → Prop := fun x y => (x = 0 ∧ (y = 2 ∨ y = 3)) ∨ ((x = 2 ∨ x = 3) ∧ y = 1)
     ExcClosed {0, 1, 2} R ∧ ExcClosed {0, 1, 3} R ∧ ¬ ExcClosed ({0, 1, 2} ∩ {0, 1, 3}) R := by
@@ -209,8 +206,6 @@ theorem excClosed_not_inter :
     · simp at hc
     · simp at h
 
-/-- Bearer and context are Booleans.  `(false, true) → (false, false) → (true, d)`: for `d = false` only an excursion
-that ends in the other context changes the bearer, for `d = true` only one that returns. -/
 theorem split_independent :
     let S : Bool → Bool × Bool → Bool × Bool → Prop := fun d p q =>
       (p = (false, true) ∧ q = (false, false)) ∨ (p = (false, false) ∧ q = (true, d))
@@ -242,8 +237,6 @@ theorem split_independent :
       · exact absurd (congrArg Prod.snd h).symm hd
       · exact absurd rfl h.1
 
-/-- `(0, true)` steps to `(0, d)`, and `(0, false)` to `(1, false)`: the steps of bearers in each context are the same
-for both `d`, and the bearer can change from context `true` only for `d = false`. -/
 theorem image_not_determining :
     let S : Bool → Bool × Bool → Bool × Bool → Prop := fun d p q =>
       (p = (false, true) ∧ q = (false, d)) ∨ (p = (false, false) ∧ q = (true, false))

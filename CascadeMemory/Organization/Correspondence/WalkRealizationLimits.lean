@@ -37,7 +37,6 @@ theorem transport_not_determines :
     revert this
     decide
 
-/-- The step is `0 → 1`; the labels are `{0, 1}` and `{2}`, or `{0}` and `{1, 2}`. -/
 theorem inclusions_not_determine :
     let I : Fin 3 → Fin 2 → Prop := fun x g => (![0, 0, 1] : Fin 3 → Fin 2) x = g
     let I' : Fin 3 → Fin 2 → Prop := fun x g => (![0, 1, 1] : Fin 3 → Fin 2) x = g
@@ -51,7 +50,6 @@ theorem inclusions_not_determine :
   revert this
   decide
 
-/-- The steps are `0 → 0`, `0 → 2`, `1 → 0`; the labels are `{0}` and `{1, 2}`, or both contain every bearer. -/
 theorem composite_not_determines :
     let I : Fin 3 → Fin 2 → Prop := fun x g => (![0, 1, 1] : Fin 3 → Fin 2) x = g
     let I' : Fin 3 → Fin 2 → Prop := fun _ _ => True
@@ -73,7 +71,6 @@ theorem composite_not_determines :
     revert this
     decide
 
-/-- The labels are `{false}` and everything, and the steps join the two bearers both ways. -/
 theorem connected_inside_not_walkExact :
     let I : Bool → Bool → Prop := fun x g => x = true → g = true
     let R : Bool → Bool → Prop := fun x y => x ≠ y
@@ -110,7 +107,6 @@ theorem not_segmented_of_stuck {n : ℕ} {C : Fin n → Fin 3 → Prop} {R : Fin
     · exact h2 d hd (e ▸ s2)
     · exact h1 x w.2.1 w.2.2
 
-/-- The labels are `{0}`, `{1, 2}`, `{3}`.  Between `1` and `2` there are the step `2 → 1` and the walk `1 → 4 → 2`. -/
 theorem joined_outside_not_segmented :
     let C : Fin 5 → Fin 3 → Prop := fun a y => (a, y) ∈ [(0, 0), (1, 1), (2, 1), (3, 2)]
     let R : Fin 5 → Fin 5 → Prop := fun a b => (a, b) ∈ [(0, 1), (1, 4), (4, 2), (2, 1), (2, 3)]
@@ -125,7 +121,6 @@ theorem joined_outside_not_segmented :
   · exact .cons_cons ⟨0, 1, by decide, by decide, by decide⟩
       (.cons_cons ⟨2, 3, by decide, by decide, by decide⟩ (.singleton _))
 
-/-- The labels are `{0}`, `{1, 2}`, `{3}`, and `2 → 1` is the only step between `1` and `2`. -/
 theorem one_way_not_segmented :
     let C : Fin 4 → Fin 3 → Prop := fun a y => (![0, 1, 1, 2] : Fin 4 → Fin 3) a = y
     let R : Fin 4 → Fin 4 → Prop := fun a b => (a, b) ∈ [(0, 1), (2, 1), (2, 3)]

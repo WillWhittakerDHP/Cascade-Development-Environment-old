@@ -55,7 +55,6 @@ theorem hall_of_unsplit (N : A → Finset B) (w : A → ℕ) (cap : B → ℕ) (
 
 namespace Examples
 
-/-- One source with demand `2` and two targets of capacity `1`. -/
 theorem hall_without_unsplit :
     (∀ s : Finset Unit, ∑ _a ∈ s, 2 ≤ ∑ _b ∈ s.biUnion fun _ => (Finset.univ : Finset Bool), 1) ∧
       ¬ ∃ f : Unit → Bool, ∀ (s : Finset Unit) (b : Bool), ∑ _a ∈ s with f _a = b, 2 ≤ 1 := by

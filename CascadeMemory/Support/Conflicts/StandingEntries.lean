@@ -101,7 +101,6 @@ theorem stands_chain_iff {m : ℕ} {K : Set ℕ} :
     simp only [Set.mem_ofPred_eq, Nat.even_iff]
     omega
 
-/-- Entries `0` and `1` say the same, and `2` says nothing and objects to `0` alone. -/
 theorem Examples.equal_readings_part : ∃ (obj : Fin 3 → Fin 3 → Prop) (c : Fin 3 → Set Bool), WellFounded obj ∧
     (Stands {0} obj {0} ∧ Stands {1} obj {1} ∧ ⋂ e ∈ ({0} : Set (Fin 3)), c e = ⋂ e ∈ ({1} : Set (Fin 3)), c e) ∧
       Stands {0, 2} obj {2} ∧ Stands {1, 2} obj {1, 2} ∧

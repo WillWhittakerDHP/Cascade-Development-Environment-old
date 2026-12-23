@@ -207,7 +207,6 @@ theorem open_term_subsingleton_iff_of_free [Nontrivial G] [IsAddTorsionFree G] :
 
 namespace Examples
 
-/-- One contributor, unread and listed twice, over `ZMod 2`: its flow is not determined and the unaccounted term is. -/
 theorem unread_twice : let A : ListedAccount Unit (ZMod 2) := ⟨{(), ()}, ∅, 0, 1⟩
     (Prod.snd '' {p : (Unit → ZMod 2) × ZMod 2 | p.1 ∈ A.fam p.2}).Subsingleton ∧
       ¬ ((fun p : (Unit → ZMod 2) × ZMod 2 => (({()} : Multiset Unit).map p.1).sum) ''

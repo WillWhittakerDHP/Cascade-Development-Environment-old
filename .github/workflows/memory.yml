@@ -35,11 +35,18 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
+          fetch-depth: 2
           persist-credentials: false
-      - name: Corpus integrity (sorry, axioms, duplicate homes, final names, commission labels)
+      - name: Corpus integrity (sorry, axioms, duplicate homes, final names, commission labels, theorem docstrings)
         # What the files alone decide (no Lean). `assessment` runs every check on the reading it makes. Each check is
         # enforced or reported per CascadeMemory/consolidation/integrity.json.
         run: python3 -I -B CascadeMemory/consolidation/integrity.py check
+      - name: The words the change adds to the corpus, for its reviewer
+        # HEAD^1 is the base a pull request would join. A step's summary holds at most 1 MiB; the log has the rest.
+        if: github.event_name == 'pull_request'
+        run: |
+          python3 -I -B CascadeMemory/consolidation/integrity.py prose --base HEAD^1 | tee "$RUNNER_TEMP/words.md"
+          head -c 1000000 "$RUNNER_TEMP/words.md" >> "$GITHUB_STEP_SUMMARY"
       - name: Consolidation index is the one its META describes, and the consolidation tools' own behaviours hold
         # The Lean-dependent tests of these tools run on the research server (they skip here); see the tools' README.
         run: |
@@ -99,7 +106,7 @@ jobs:
           export PATH="$(ls -d "$CASCADE_HOME"/runtime-home/toolchains/*/bin):$PATH"
           python3 -I -B CascadeMemory/consolidation/assess.py pair --base "${{ steps.plan.outputs.base }}" \
             --cited-url https://api.cascadelab.dev/status/cited --out "$RUNNER_TEMP/assessment" --summary "$GITHUB_STEP_SUMMARY"
-      - name: Corpus integrity over the whole reading (sorry, axioms, duplicate homes, final names, commission labels)
+      - name: Corpus integrity over the whole reading (sorry, axioms, duplicate homes, final names, commission labels, theorem docstrings)
         # the comparison read the changed corpus last, so .reading/dump is it; a dump of anything else is refused
         if: ${{ !cancelled() && steps.reading.outcome == 'success' }}
         run: |

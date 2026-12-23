@@ -96,7 +96,6 @@ end Courses
 
 namespace Examples.Kept
 
-/-- A coordinate that reads nothing and is not updated keeps the initial difference. -/
 theorem not_exact :
     ∃ F : (Unit → Bool) → Unit → Bool, IsLocal (fun _ _ => False) F ∧
       ∃ r r' : ℕ → Unit → Bool, (∀ n, r (n + 1) = (∅ : Set Unit).piecewise (F (r n)) (r n)) ∧

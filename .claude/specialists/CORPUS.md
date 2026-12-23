@@ -61,7 +61,7 @@ The Teacher and Migration assistant have separate remits.
 
 **Not yet recordable is a result.** Some findings cannot yet be stated as mathematics. Say so in your answer, with the obstruction. A useful partial formulation can go in as declarations. Never put prose in the corpus, or manufacture a declaration, to have something to place.
 
-**Glosses.** A docstring says only what the Lean cannot: the reference of a primitive symbol that faces the world, a modelling convention stated once at the primitive it governs, or a one-line reading where a primitive’s name misleads. It never carries an argument, a justification of a definition or a claim beyond the statement. A new theorem gets no authored reading: its meaning is its statement, and its reading is generated. Leave the docstrings that existing theorems carry unless one is wrong. Proof comments that help someone follow a difficult proof are ordinary Lean craft.
+**Glosses.** A docstring says only what the Lean cannot: the reference of a primitive symbol that faces the world, a modelling convention stated once at the primitive it governs, or a one-line reading where a primitive’s name misleads. It never carries an argument, a justification of a definition or a claim beyond the statement. A theorem carries no docstring, and the corpus check refuses one: its meaning is its statement, and its reading is generated. Proof comments that help someone follow a difficult proof are ordinary Lean craft.
 
 ## Warrant
 

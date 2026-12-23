@@ -275,7 +275,6 @@ theorem tc_exact_of_walkExact (h : WalkExact I R) {g k : G} (r : TransGen (trans
   | single r => exact ⟨[], .cons_cons r (.singleton k)⟩
   | @head a b r _ ih => exact ih.elim fun t ht => ⟨b :: t, .cons_cons r ht⟩
 
-/-- One step between two bearers of a single label. -/
 theorem tc_exact_not_walkExact :
     let I : Fin 2 → Unit → Prop := fun _ _ => True
     let R : Fin 2 → Fin 2 → Prop := fun x y => x = 0 ∧ y = 1

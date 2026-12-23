@@ -42,7 +42,6 @@ theorem rtc_lift_exact_iff_of_tgt (hR : ∀ a b, R a b → ∃ g, I b g) :
         ∀ g h k, transR I (ReflTransGen R) g h → transR I (ReflTransGen R) h k → transR I (ReflTransGen R) g k := by
   rw [rtc_lift_exact_iff, rtc_lift_complete_iff hR]
 
-/-- No steps; bearer `0` has the labels `0` and `1`, bearer `1` the labels `1` and `2`. -/
 theorem rtc_lift_sound_not_trans :
     let I : Fin 2 → Fin 3 → Prop := fun x g => g.val = x.val ∨ g.val = x.val + 1
     let R : Fin 2 → Fin 2 → Prop := fun _ _ => False
@@ -59,7 +58,6 @@ theorem rtc_lift_sound_not_trans :
     · exact (by decide : ∀ a, I a 0 → ¬ I a 2) a ha hb
     · exact r
 
-/-- Steps `1 → 0 → 2`.  Bearer `0` has the labels `1` and `2`, bearers `1` and `2` have the label `0`. -/
 theorem rtc_lift_sound_not_tc :
     let I : Fin 3 → Fin 3 → Prop := fun x g => (x = 0 ↔ g ≠ 0)
     let R : Fin 3 → Fin 3 → Prop := fun x y => (x = 1 ∧ y = 0) ∨ (x = 0 ∧ y = 2)

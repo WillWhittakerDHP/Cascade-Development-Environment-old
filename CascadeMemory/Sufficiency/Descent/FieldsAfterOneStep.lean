@@ -37,7 +37,6 @@ theorem field_after_eq_image {M O A : Type} {Γ : Set M} {next : M → Set M} {�
     Field (expand Γ next) (fun p => r (ρ p.2)) = (fun c => r (V c)) '' Field Γ ρ := by
   rw [field_after r hV, Set.sep_eq_self_iff_mem_true.2 h]
 
-/-- One case, whose two successors have different records. -/
 theorem field_after_not_image :
     ∃ (Γ : Set Bool) (next : Bool → Set Bool) (ρ : Bool → Bool), (∀ m, (next m).Nonempty) ∧
       ∀ V : Bool → Bool, Field (expand Γ next) (fun p => ρ p.2) ≠ V '' Field Γ ρ := by
@@ -50,8 +49,6 @@ theorem field_after_not_image :
     exact e.symm.trans (congrArg V hm)
   exact Bool.noConfusion ((key true).trans (key false).symm)
 
-/-- The cases are pairs; the record is constant, the question asks for the first coordinate, and the step copies the
-second coordinate to the first. -/
 theorem tracked_resolved_not_after :
     let Γ : Set (Bool × Bool) := {m | m.1 = false}
     let E := expand Γ fun m => {(m.2, m.2)}

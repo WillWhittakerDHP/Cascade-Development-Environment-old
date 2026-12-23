@@ -214,7 +214,6 @@ theorem reach_exact_not_chains_in_one :
     · exact absurd h2.1 (by decide)
     · exact absurd h1.2 (by decide)
 
-/-- Member `c` has only the loop at `c`. -/
 theorem chains_in_one_not_directed :
     let R : Bool → Bool → Bool → Prop := fun c x y => x = c ∧ y = c
     (∀ l : List Bool, l.IsChain (PooledStep R) → ∃ c, l.IsChain (R c)) ∧ ¬ Directed (· ≤ ·) R := by
@@ -232,7 +231,6 @@ theorem chains_in_one_not_directed :
     obtain ⟨c, h1, h2⟩ := h false true
     exact Bool.false_ne_true ((h1 _ _ ⟨rfl, rfl⟩).1.trans (h2 _ _ ⟨rfl, rfl⟩).1.symm)
 
-/-- One member has the steps `0 → 1 → 2`, the other the step `0 → 2`. -/
 theorem closure_directed_not_directed :
     let R : Bool → Fin 3 → Fin 3 → Prop := fun c => if c then step 0 2 else fun x y => y.val = x.val + 1
     Directed (· ≤ ·) (fun c => ReflTransGen (R c)) ∧ ¬ Directed (· ≤ ·) R := by

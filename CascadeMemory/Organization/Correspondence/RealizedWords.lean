@@ -168,8 +168,6 @@ namespace Examples
 theorem lifts_eq {X : Type} (R : X → X → Prop) : LiftsWords Eq R := fun w _ hc =>
   ⟨w, List.forall₂_same.2 fun _ _ => rfl, hc.imp fun _ _ ⟨_, _, h1, h2, h⟩ => h1 ▸ h2 ▸ h⟩
 
-/-- The members `false` and `true` have the steps `0 → 1` and `1 → 2` and every bearer labelled by itself; a third has
-both steps and no labels. -/
 theorem directed_steps_not_sufficient :
     let N : Option Bool → Fin 3 → Fin 3 → Prop := fun c x a => c.isSome ∧ x = a
     let R : Option Bool → Fin 3 → Fin 3 → Prop := fun c x y => (c ≠ some true ∧ x = 0 ∧ y = 1) ∨
@@ -197,7 +195,6 @@ theorem directed_steps_not_sufficient :
     obtain ⟨x, y, ⟨-, rfl⟩, ⟨-, rfl⟩, h2⟩ := List.isChain_pair.1 h2
     rcases c with _ | _ | _ <;> simp [R] at h0 h1 h2
 
-/-- Two members with one step each, and no label in common. -/
 theorem directed_not_necessary :
     let N : Bool → Bool → Bool × Bool → Prop := fun c x a => (c, x) = a
     let R : Bool → Bool → Bool → Prop := fun _ x y => x = false ∧ y = true
@@ -228,7 +225,6 @@ theorem directed_not_necessary :
     obtain ⟨_, _, h2, _⟩ := h2 (true, false) (true, true) ⟨false, true, rfl, rfl, rfl, rfl⟩
     exact Bool.false_ne_true ((congrArg Prod.fst h1).symm.trans (congrArg Prod.fst h2))
 
-/-- The label of a bearer is its member; the steps `0 → 2` and `2 → 1` change it, and no step keeps it. -/
 theorem separated_not_sufficient :
     let m : Fin 3 → Bool := fun x => x = 2
     let S : Fin 3 → Fin 3 → Prop := fun x y => (x = 0 ∧ y = 2) ∨ (x = 2 ∧ y = 1)
@@ -242,7 +238,6 @@ theorem separated_not_sufficient :
     obtain ⟨h1, h2⟩ := List.isChain_cons_cons.1 hc
     exact (by decide : ∀ x y z, m x = true → S x y → S y z → False) x y z hx h1 (List.isChain_pair.1 h2)
 
-/-- One label, with the steps `0 → 1` and `2 → 2`: carried by `0`, then also by `1`, then by all. -/
 theorem liftsWords_not_monotone :
     let R : Fin 3 → Fin 3 → Prop := fun x y => (x = 0 ∧ y = 1) ∨ (x = 2 ∧ y = 2)
     LiftsWords (fun x (_ : Unit) => x = 0) R ∧ ¬ LiftsWords (fun x (_ : Unit) => x = 0 ∨ x = 1) R ∧

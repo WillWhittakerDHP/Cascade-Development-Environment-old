@@ -55,8 +55,8 @@ def stand_in_final_name_check(corpus, foundation, plan):
 FINAL_NAME_CHECK = integrity.final_name_check_fn() or stand_in_final_name_check
 
 
-def row(name, kind="theorem", deps=(), sorry=False, axioms=None, generated=False):
-    r = {"name": name, "kind": kind, "auxiliary": generated, "sorry": sorry,
+def row(name, kind="theorem", deps=(), sorry=False, axioms=None, generated=False, doc=False):
+    r = {"name": name, "kind": kind, "auxiliary": generated, "sorry": sorry, "doc": doc,
          "type": {"c": list(deps)}, "value": {"c": []}}
     if axioms is not None:
         r["axioms"] = axioms
@@ -366,6 +366,66 @@ class WithoutLeanTest(unittest.TestCase):
         self.assertTrue({"sorry", "axioms", "final_names", "duplicates"} <= set(r["failed"]))
 
 
+class ProseTest(unittest.TestCase):
+    """Docstrings of theorems are refused, and every other word a change adds is listed."""
+
+    TOLD = "zqtold7f3a the first route was abandoned"
+
+    def refused(self, text, **kw):
+        f = Fixture({S + "Order/Chains.lean": text})
+        try:
+            r = f.run(enforce_all=True, **({"dump": f.dump(kw["units"])} if kw else {}))
+            self.assertEqual("theorem_docs" in r["failed"], bool(r["checks"]["theorem_docs"]["finding"]["items"]))
+            return [i["declaration"] for i in r["checks"]["theorem_docs"]["finding"]["items"]]
+        finally:
+            f.close()
+
+    def test_a_docstring_on_a_theorem_is_refused_however_it_is_written(self):
+        t = self.TOLD
+        for text in (f"/-- {t} -/\ntheorem a.b : True := trivial", f"/-- {t} -/ lemma b (h : True) : True := h",
+                     f"/-- {t} /- inner -/ -/ @[simp, foo [x]] private theorem b : True := trivial",
+                     f"/-- {t} -/\n-- between\n/- and /- again -/ -/\nprotected\n  theorem b : True := trivial",
+                     f"@[to_additive /-- {t} -/] theorem b : True := trivial",
+                     f"omit [X] in\n/-- {t} -/\n@[deprecated \"]\" (since := \"x\")] theorem b : True := trivial",
+                     f"def q := '\"'\n/-- {t} -/ theorem b : True := trivial -- \"",
+                     f"theorem b : True := trivial\n/-- {t} -/\nadd_decl_doc b"):
+            self.assertEqual([n.split(".")[-1] for n in self.refused(text)], ["b"], text)
+
+    def test_glosses_headers_and_mentions_of_theorems_pass(self):
+        self.assertEqual(self.refused("""/-! # Chains\n/-- theorem x -/ -/
+/-- What a step denotes; see theorem `a`. -/
+def step := 1
+theorem a : True := trivial
+/-- a structure -/ structure S where /-- a field -/ x : Nat
+def s := "/-- no -/ theorem c"
+theorem h' : True := trivial -- /-- no -/
+theorem d : True := trivial
+/-- a check -/ example : True := trivial"""), [])
+
+    def test_the_compiled_environment_shows_a_docstring_the_text_does_not(self):
+        units = {S + "Order/Chains.lean": ("research", "Order.Chains", "ok", [
+            row("Order.told", axioms=[], doc=True), row("Order.plain", axioms=[]), row("Order.step", kind="definition", axioms=[], doc=True),
+            row("Order.S.field", axioms=[], doc=True, generated=True)])}
+        self.assertEqual(self.refused("alias told := plain", units=units), ["Order.told"])
+
+    def test_every_word_a_change_adds_is_listed_and_a_moved_one_is_not(self):
+        f = Fixture({S + "Order/Old.lean": "/-! # Chains -/\n/-- A step. -/\ndef step := 1\n"})
+        git = lambda *a: subprocess.run(["git", "-C", str(f.repo), "-c", "user.name=t", "-c", "user.email=t@t", *a], check=True, capture_output=True)  # noqa: E731
+        try:
+            git("init", "-q"); git("add", "-A"); git("commit", "-qm", "x")
+            t = self.TOLD
+            (f.repo / S / "Order/Old.lean").rename(f.repo / S / "Order/New.lean")
+            with open(f.repo / S / "Order/New.lean", "a") as out:
+                out.write(f"/-! {t} 1 -/\n/-- {t} 2 -/\ndef a := \"{t} 3\"\n-- {t} 4\n/- {t} 5 -/\ndef b := \"code\"\n")
+            git("add", "-A")
+            got = integrity.new_prose(f.repo, f.cfg, "HEAD")
+            self.assertEqual([(k, w) for _, _, k, w in got],
+                             [(k, f"{t} {i + 1}") for i, k in enumerate(("header", "gloss", "string", "comment", "comment"))])
+            self.assertEqual(got[0][:2], (S + "Order/New.lean", 4))
+        finally:
+            f.close()
+
+
 class FinalNamesTest(unittest.TestCase):
     """Each kind of final-name collision through `relocate.final_name_check` (its stand-in where relocate.py is
     absent): module vs module, declaration vs declaration, and a corpus declaration vs a generated child of a
@@ -447,6 +507,9 @@ namespace Use
 theorem uses : 1 = 2 := Hole.holey
 theorem fine : 1 = 1 := rfl
 theorem classical (p : Prop) : p ∨ ¬p := Classical.em p
+/-- A gloss. -/
+def one := 1
+@[inherit_doc one] theorem told : 1 = 1 := rfl
 end Use
 """,
 }
@@ -498,6 +561,9 @@ class LeanTest(unittest.TestCase):
                  if i["axiom"] == "Weird"}
         self.assertEqual(found.get("Ax.direct"), ["Ax.direct", "Weird"])
         self.assertEqual(found.get("Mid.through"), ["Mid.through", "Ax.direct", "Weird"])
+
+    def test_a_docstring_a_theorem_inherits_is_refused(self):
+        self.assertEqual([i["declaration"] for i in self.r["checks"]["theorem_docs"]["finding"]["items"]], ["Use.told"])
 
     def test_standard_axioms_and_clean_declarations_pass(self):
         named = {i["declaration"] for c in ("sorry", "axioms") for i in self.r["checks"][c]["finding"]["items"]}
