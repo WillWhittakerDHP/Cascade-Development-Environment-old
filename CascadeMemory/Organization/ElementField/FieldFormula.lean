@@ -21,8 +21,7 @@ Bearers `X`; a value type `V` (a bearer's joint classification); per-bearer admi
   `nonrectangular_counterexample`: it fails for a non-rectangular `A` (two bearers).
 * `Integrated.landField_eq_elementField`, `Organization.Integrated.land_field_eq` (A4 i) and
   `Indispensable.landField_eq_elementField`, `Indispensable.landField_by_formula` (A4 ii).
-* `field_local` (A5): changing admissible sets, at any number of bearers, changes the field at most at the
-  bearers whose set changes.
+* `field_local` (A5): changing one `A y` changes the field at most at `y`.
 -/
 
 namespace Cascade.Organization.ElementField
@@ -31,12 +30,7 @@ open Cascade.Answer
 section General
 variable {X V : Type}
 
-/-- The family of (answer, per-bearer value assignment) pairs under element constraints.  There is one
-valuation: the record is taken to read it at the answer and at the index (time, condition) the question
-asks about, and each `A x` to be evidence about bearer `x` at that index.  Neither the index nor the source
-of a premise is represented; for a record read at another index take histories as values.  The answer is one
-bearer, so reading it as "the landing" of an occurrence presupposes that the occurrence has exactly one; a
-presentation, whose completions may add connections, cannot say so (`Organization.Rival.multiple_landings`). -/
+/-- The family of (answer, per-bearer value assignment) pairs under element constraints. -/
 def elementFamily (A : X → Set V) (Lic : X → Prop) (R : V → Prop) : Set (X × (X → V)) :=
   {p | Lic p.1 ∧ R (p.2 p.1) ∧ ∀ x, p.2 x ∈ A x}
 
@@ -122,16 +116,16 @@ theorem field_mono (A A' : X → Set V) (Lic : X → Prop) (R : V → Prop)
   rw [field_elementFamily A Lic R hA, field_elementFamily A' Lic R hA']
   rintro x ⟨hl, a, ha, hr⟩; exact ⟨hl, a, h x ha, hr⟩
 
-/-- **A5, locality**: the two fields agree at every bearer `x` where `A` and `A'` agree, however many
-other sets differ; so deleting premises changes the field at most at bearers whose admissible set changes.
-Both families must have every admissible set nonempty, **including the changed ones**: emptying one
-bearer's set empties the family and changes the field everywhere
-(`Limits.field_local_needs_new_nonempty`). -/
+/-- **A5, locality**: if `A` and `A'` agree at every bearer except `y`, the two fields agree at
+every bearer except `y` (the field is computed bearer by bearer).  Both families must have every
+admissible set nonempty, **including the changed `A' y`**: emptying one bearer's set empties the
+family and changes the field everywhere (critic-1, `Limits.field_local_needs_new_nonempty`). -/
 theorem field_local (A A' : X → Set V) (Lic : X → Prop) (R : V → Prop)
-    (hA : ∀ x, (A x).Nonempty) (hA' : ∀ x, (A' x).Nonempty) {x : X} (h : A x = A' x) :
+    (hA : ∀ x, (A x).Nonempty) (hA' : ∀ x, (A' x).Nonempty) (y : X)
+    (h : ∀ x, x ≠ y → A x = A' x) (x : X) (hx : x ≠ y) :
     x ∈ Field (elementFamily A Lic R) Prod.fst ↔ x ∈ Field (elementFamily A' Lic R) Prod.fst := by
   rw [field_elementFamily A Lic R hA, field_elementFamily A' Lic R hA']
-  simp only [reachSet, Set.mem_setOf_eq, h]
+  simp only [reachSet, Set.mem_setOf_eq, h x hx]
 
 /-- A bridge: a family whose answer-preserving encodings into and out of an element family exist
 has the same field. -/
@@ -291,8 +285,8 @@ theorem noPersp_field :
     rw [field_elementFamily _ _ _ (A_nonempty False)]
     simp only [Set.mem_setOf_eq, Set.mem_insert_iff, true_or, iff_true]
     exact ⟨by decide, (true, .body), ⟨trivial, fun h => absurd (Or.inl rfl) h, False.elim⟩, rfl⟩
-  · rw [← field_local (A True) (A False) LicX R (A_nonempty True) (A_nonempty False)
-        (noPersp_agrees_off_zero x hx),
+  · rw [← field_local (A True) (A False) LicX R (A_nonempty True) (A_nonempty False) 0
+        noPersp_agrees_off_zero x hx,
       field_elementFamily (A True) LicX R (A_nonempty True), reach_eq]
     simp [hx]
 

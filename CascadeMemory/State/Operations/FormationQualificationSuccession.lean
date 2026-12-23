@@ -190,12 +190,7 @@ theorem mirror_case_not_factor :
   exact absurd h2 (by simp [mirrorK])
 
 /-- If the fine compatibility factors through the summaries, the family-level order condition
-holds with the same witnesses.  With `F = Prod.map f g`, assembling first gives `F '' (Γ₁ ×ˢ Γ₂ ∩ K)` and redescribing
-first gives `F '' (Γ₁ ×ˢ Γ₂) ∩ k`.  When `K` is `F ⁻¹' k` their equality is Frobenius reciprocity for the image along `F`
-(Mathlib's `Set.image_inter_preimage`); it is not a Beck–Chevalley condition, which concerns substitution and
-quantification around a pullback square (`Assembly.Compatibility.BeckChevalley.BeckChevalley`).  When `k` is only the image
-of `K`, as in `order_exact_iff_image`, equality says that the image along `F` preserves the intersection of `Γ₁ ×ˢ Γ₂` and
-`K`, which in general is neither of the two. -/
+holds with the same witnesses. -/
 theorem order_exact_of_factor {X' Y' : Type} {f : X → X'} {g : Y → Y'} {Γ₁ : Set X} {Γ₂ : Set Y}
     {K : X → Y → Prop} {k : X' → Y' → Prop} (hk : ∀ x y, K x y ↔ k (f x) (g y)) :
     thenAssemble f g Γ₁ Γ₂ k ⊆ assembleThen f g Γ₁ Γ₂ K := by

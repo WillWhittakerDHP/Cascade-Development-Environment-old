@@ -5,12 +5,16 @@ open Cascade.Choice.Transversal.BoundaryWitnesses (Ind)
 
 
 /-!
-# Describability at bounded allowance
+# Cascade.Choice.Describability at bounded allowance: the four-point witness, and critic-1's conjecture
 
-* `four_depth2_not_describable`: the menus that settle the identity demand on four points in two readings are not
-  describable: the indicator menu is a maximal non-member whose joint cells are singletons.
-* `Examples.DoubledFourPoint`: a maximal non-member with only singleton joint cells is sufficient for a family not to
-  be describable (`not_describable_of_cells_subsingleton`), but not necessary. Doubling each of the four
+Research Lean (not adopted), commission B014, participant formalizer-1, against Cascade 1.0.1.
+Uses `Research/Choice/TransversalCritiqueDepth.lean` (B011 critic-1, @ 377b8d48) and A009's
+settling strategies (`Settling/Strategies/Settleability.lean`).
+
+* `four_depth2_not_describable`: B011's four-point witness, rederived from the describability
+  theorem: the indicator menu is a maximal depth-2 non-member whose joint cells are singletons.
+* `Doubled`: critic-1's conjecture ("describability fails exactly when some maximal insufficient
+  menu has only singleton joint cells") fails in the "only if" direction. Doubling each of the four
   points by a bit that only the low-bit test reports gives an identification demand whose depth-2
   settleable menus are not describable, although every menu outside the family has a joint cell
   with two points, and the full menu separates all points.
@@ -99,8 +103,10 @@ theorem t4_Ind_cells (x : Fin 4) : (jointCell t4 Ind Set.univ x).Subsingleton :=
   obtain ⟨i, hi, h⟩ := t4_indicators_separate y z hne
   exact h ((hy.2 i hi).trans (hz.2 i hi).symm)
 
-/-- The maximal non-member `Ind` has singleton joint cells.  The statement is that of
-`four_depth2_not_breaker_transversal`, which is proved directly. -/
+/-- **4 (first witness), via the describability theorem.** B011's four-point depth-2 family is not
+describable by breaker sets of parts of `Γ = univ`: its maximal non-member `Ind` has singleton
+joint cells. (Same content as `four_depth2_not_breaker_transversal`, which it recovers verbatim:
+given `⟨E, hE⟩` there, `⟨E, fun _ _ => Set.subset_univ _, hE⟩` is a description here.) -/
 theorem four_depth2_not_describable :
     ¬ Describable t4 Set.univ
       {M : Set (Fin 6) | Settleable (fun x y : Fin 4 => x = y) t4 M 2 Set.univ} :=
@@ -112,7 +118,7 @@ theorem four_depth2_not_describable :
 
 end Four
 
-/-! ## 3. Undescribable, although no maximal non-member has only singleton joint cells -/
+/-! ## 3. Critic-1's conjecture: the "only if" direction fails -/
 
 namespace Examples.DoubledFourPoint
 
@@ -122,7 +128,7 @@ abbrev Pt := Fin 4 × Bool
 /-- Demand: name the `Fin 4` coordinate (the bit is irrelevant). -/
 def R (x : Pt) (y : Fin 4) : Prop := x.1 = y
 
-/-- Tests as in `t4` on the `Fin 4` coordinate (0 = high bit, 1 = low bit, 2..5 =
+/-- Tests as in B011's `t4` on the `Fin 4` coordinate (0 = high bit, 1 = low bit, 2..5 =
 indicators); the low-bit test `1` also reports the hidden bit. -/
 def t (i : Fin 6) (x : Pt) : Bool × Bool :=
   (Transversal.BoundaryWitnesses.t4 i x.1, if i = 1 then x.2 else false)
@@ -272,9 +278,10 @@ theorem nonmember_has_big_cell (M : Set (Fin 6)) (hM : M ∉ F) :
       ⟨trivial, fun i hi => (hsame i (fun e => h1 (e ▸ hi))).symm⟩
     exact absurd this (by decide)
 
-/-- So the converse of `not_describable_of_cells_subsingleton` fails, for the family `F` of depth-2 settleable menus.
-Every menu outside `F`, maximal or not, has a two-point joint cell (`nonmember_has_big_cell`).  Since the full menu
-separates all points, reading "singleton" as "a class of the full menu" does not save it. -/
+/-- **3. Critic-1's conjecture fails ("only if").** Here: `F` (depth-2 settleable menus) is not
+describable, yet no maximal menu outside `F` has only singleton joint cells; indeed every menu
+outside `F` has a two-point joint cell, while the full menu separates all points (so "singleton"
+cannot be read as "a class of the full menu" either). -/
 theorem conjecture_only_if_fails :
     ¬ Describable t Set.univ F ∧
       (¬ ∃ M, Maximal (· ∉ F) M ∧ ∀ x ∈ (Set.univ : Set Pt), (jointCell t M Set.univ x).Subsingleton) ∧

@@ -23,9 +23,7 @@ variable {U T V : Type*}
 theorem hits_graph (f : U → T) (u : U) (S : Set T) : Hits (graph f) u S ↔ f u ∈ S :=
   ⟨fun ⟨t, ht, h⟩ => h ▸ ht, fun h => ⟨f u, h, rfl⟩⟩
 
-/-- `S'` is a union of cells of the partition of `T` by membership in the members of `𝒮`; this is
-`Cascade.FutureTests.Calculus.Saturated`.  It is not the saturation of an interface triple (`Cascade.Relational.RightSat`,
-`Cascade.Relational.LeftSat`), which asks that a relation be closed under equality of interface values. -/
+/-- `S'` is a union of cells of the partition of `T` by membership in the members of `𝒮`. -/
 def Sat (𝒮 : Set (Set T)) (S' : Set T) : Prop :=
   ∀ t t', (∀ S ∈ 𝒮, t ∈ S ↔ t' ∈ S) → (t ∈ S' ↔ t' ∈ S')
 

@@ -33,8 +33,7 @@ theorem exact_submenu_iff {P : Type*} {full seen : Set (Set P)} (h : seen ⊆ fu
     exact ⟨s, h hs, hsw⟩
 
 /-- The exact criterion on an arbitrary admitted family: each full route
-forces detection only in those admitted passing sets that contain it.  The admitted family `adm` is a supplied premise
-about which routes can pass together; agreement of the two readings in the observed cases does not establish it. -/
+forces detection only in those admitted passing sets that contain it. -/
 theorem relative_detection_iff {P : Type*} (full seen adm : Set (Set P)) :
     (∀ w ∈ adm, leaks full w → leaks seen w) ↔
       ∀ r ∈ full, ∀ w ∈ adm, r ⊆ w → ∃ s ∈ seen, s ⊆ w := by
@@ -158,8 +157,7 @@ theorem some_exterior_interface_iff (org : SealAndCheckValve.Org) :
   · exact fun h => ⟨Bool, exteriorCut org, rfl, rfl, (exterior_amalg_iff org).mpr h⟩
 
 /-- Every member can be closed simultaneously. The exceptional route families
-are precisely those with an empty, hence unconditionally traversable, route.  The type of route lists allows that route
-as a boundary case; it models no physical component. -/
+are precisely those with an empty, hence unconditionally traversable, route. -/
 theorem outside_interface_iff_empty_route (org : SealAndCheckValve.Org) :
     (∃ (I : Type) (S : PreSurgery (SealAndCheckValve.Γ org) SealAndCheckValve.Inside Drain.Outside I),
       S.ins = Prod.fst ∧ S.out = Prod.snd ∧ Amalg S) ↔ [] ∈ org := by

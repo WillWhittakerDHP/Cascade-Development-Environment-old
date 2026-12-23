@@ -1,18 +1,18 @@
 import Mathlib
 
 /-!
-# Two fixed local runs synchronizing on one shared event
+# B048 · Two fixed local runs synchronizing on one shared event
 
 Part A runs `a s d` through local states `0 1 0 1`; part B runs `b c s` through `0 1 2 1`.
 Only `s` is shared. A joint word is admitted when its projection to A's alphabet is `a s d`
 and its projection to B's alphabet is `b c s` (so `s` is one joint occurrence).
 The joint state after a prefix is the pair of local states reached.
 
-* The admitted words are the three of `admittedWords` (`ReturnGrades.ex1_realizes_iff`);
+Finite facts checked here by `decide`:
+* exactly three joint words are admitted;
 * through `s` (prefixes of length ≤ 4) the order `a b c s d` has no repeated joint state;
-* through `d` every admitted word has a repeated joint state (`certificate`);
-* no single pair of positions witnesses the repeat in every word (`no_uniform_positions`), and no single joint state
-  does (`ReturnGrades.ex1_not_certainState`).
+* through `d` every admitted word has a repeated joint state;
+* no single pair of positions, and no single joint state, witnesses the repeat in every word.
 -/
 
 namespace Cascade.Histories.JointReturns.Examples.TwoPartRun
@@ -61,6 +61,7 @@ theorem admittedWords_eq :
     admittedWords = [[a, b, c, s, d], [b, a, c, s, d], [b, c, a, s, d]] := by
   decide
 
+/-- Each merged word has the required projections. -/
 theorem admittedWords_admitted : ∀ w ∈ admittedWords, admitted w = «true» := by
   decide
 
@@ -83,13 +84,24 @@ theorem no_return_through_s : ¬ HasReturnUpTo [a, b, c, s, d] 4 := by decide
 theorem local_returns_through_s :
     statesA.getD 0 0 = statesA.getD 2 0 ∧ statesB.getD 1 0 = statesB.getD 3 0 := by decide
 
+/-- Through `d`, every admitted order has a joint return. -/
+theorem return_through_d : ∀ w ∈ admittedWords, HasReturnUpTo w 5 := by decide
+
+/-- No single pair of positions is a return in every admitted order. -/
 theorem no_uniform_positions :
     ¬ ∃ i ∈ Finset.range 6, ∃ j ∈ Finset.range 6, ∀ w ∈ admittedWords, ReturnAt w i j := by
   decide
 
-/-- If `a` precedes `c`, the joint state `(1, 1)` after `a` and `b` is also the last; if `b` precedes `a`, the state
-`(0, 1)` after `b` alone is also the state before `d`.  One of the two holds in every admitted word, so a return is
-certain. -/
+/-- No single joint state recurs in every admitted order. -/
+theorem no_uniform_state :
+    ¬ ∃ p ∈ ((Finset.range 3) ×ˢ (Finset.range 3)),
+      ∀ w ∈ admittedWords, ∃ i ∈ Finset.range 6, ∃ j ∈ Finset.range 6,
+        ReturnAt w i j ∧ joint w i = p := by
+  decide
+
+/-- The disjunctive certificate: `11` recurs at cuts `{a,b}` and the end exactly when `a`
+precedes `c`; `01` recurs at cuts `{b}` and `{a,b,c,s}` exactly when `b` precedes `a`.
+Every admitted word satisfies one of the two, so a return is certain. -/
 theorem certificate : ∀ w ∈ admittedWords,
     (w.idxOf a < w.idxOf c ∧ ReturnAt w 2 5) ∨ (w.idxOf b < w.idxOf a ∧ ReturnAt w 1 4) := by
   decide

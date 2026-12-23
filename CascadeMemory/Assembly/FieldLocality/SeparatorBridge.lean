@@ -2,18 +2,25 @@ import Cascade.Assembly.JoinTree
 import Cascade.TreeFamily
 
 /-!
-# The separator theorem and field locality at a tree cut have one premise
+# B1-A02 — the §5.4 separator theorem and §10.3 field locality share one premise: `Tree.cut_image`
 
-The separator theorem `Tree.separator` does not follow from `Amalg` or `FieldEq` alone: both hold vacuously for the
-empty family, and neither identifies the two sides with the families of the subtrees.  Separator and field locality
-both follow from the fibre-product theorem `Tree.cut_image`.
+RR-14 recorded that Book I identifies the separator theorem of §5.4 (`Tree.separator`) with the
+field locality of tree cuts (`Tree.fieldEq_cut`) only in prose.  critic-1 (B1-A02) showed the
+separator cannot be routed through `Amalg`/`FieldEq` (they hold vacuously on the empty family and
+do not identify the sides with the subtree families); what both rest on is the fibre-product
+theorem `Tree.cut_image`.  This file makes that common source explicit.
 
-* `iface_of_join`: if the image of a family under two readouts is a compatible join over an interface, the interface
-  values it realizes are the values realized on both sides.  The same premise gives amalgamation
-  (`CutImage.amalg_of_image_eq_join`), and so the field equations at a tree cut (`TreeCut.fieldEq_cut_of_cut_image`).
-* `feasible_append_of_cut_image`: the root projection of `Tree.cut_image`.
-* `separator_via_cut`: the statement of `Tree.separator`, from `Tree.cut_image`, `Tree.fits_edge_join` and
-  `Tree.mem_feasible`, one subtree at a time.
+* `iface_of_join`: for any family whose image under two readouts is a compatible join over an
+  interface, the interface values the family realizes are exactly the values realized on both
+  sides.  (The abstract separator.)
+* `Cascade.Assembly.CutImage.amalg_of_image_eq_join`: the same premise gives amalgamation.
+* `feasible_append_of_cut_image`: the feasible root values of a tree whose subtrees are `F ++ G`
+  are the values feasible for `F` and feasible for `G`; the root projection of `Tree.cut_image`.
+* `feasible_single`: one edge, by unfolding (`Tree.fits_edge_join`).
+* `separator_via_cut`: `Tree.separator` re-derived from `Tree.cut_image`,
+  `Tree.fits_edge_join` and `Tree.mem_feasible`, peeling subtrees one at a time.
+* `separator_and_fieldEq_of_cut_image`: the statement of `Tree.fieldEq_cut`, derived from
+  `Tree.cut_image` through the amalgamation above, side by side with the separator.
 -/
 
 namespace Cascade.Assembly.FieldLocality.SeparatorBridge
@@ -21,6 +28,9 @@ open Cascade.TreeFamily Cascade.Assembly
 
 variable {α : Type}
 
+/-- **The abstract separator.**  If the family's image under the two readouts is the compatible join
+of `Γ₁` and `Γ₂` over the interface, the interface values the family realizes are those realized on
+both sides. -/
 theorem iface_of_join {M X Y I : Type} {Γ : Set M} (ins : M → X) (out : M → Y) (ι : X → I)
     (κ : Y → I) (Γ₁ : Set X) (Γ₂ : Set Y)
     (h : (fun m => (ins m, out m)) '' Γ = join Γ₁ Γ₂ (fun x y => ι x = κ y)) (v : I) :
@@ -38,6 +48,8 @@ theorem iface_of_join {M X Y I : Type} {Γ : Set M} (ins : M → X) (out : M →
     simp only [he.1]
 
 
+/-- **Root projection of the cut theorem.**  Feasible root values of `⟨vals, F ++ G⟩` are the values
+feasible for `⟨vals, F⟩` and for `⟨vals, G⟩`.  Proved from `Tree.cut_image`. -/
 theorem feasible_append_of_cut_image (vals : List α) (F G : Forest α) (a : α) :
     a ∈ (⟨vals, F.append G⟩ : Tree α).feasible ↔
       a ∈ (⟨vals, F⟩ : Tree α).feasible ∧ a ∈ (⟨vals, G⟩ : Tree α).feasible := by
@@ -54,6 +66,8 @@ theorem feasible_append_of_cut_image (vals : List α) (F G : Forest α) (a : α)
   rw [e0, e0, e0, ← key]
   rfl
 
+/-- **One edge** (unfolding, via `Tree.fits_edge_join`): a root value is feasible for a root with a
+single subtree iff it is a local value compatible with some feasible value of the subtree. -/
 theorem feasible_single (vals : List α) (c : α → α → Bool) (v : List α) (k : Forest α) (a : α) :
     a ∈ (⟨vals, .cons c v k .nil⟩ : Tree α).feasible ↔
       a ∈ vals ∧ ∃ b ∈ (⟨v, k⟩ : Tree α).feasible, c a b = true := by
@@ -70,6 +84,8 @@ theorem feasible_single (vals : List α) (c : α → α → Bool) (v : List α) 
     exact ⟨.cons b kb .nil, (Tree.fits_edge_join vals c ⟨v, k⟩ .nil a b kb .nil).2
       ⟨hkb, ⟨ha, trivial⟩, hcab⟩⟩
 
+/-- **The separator theorem, re-derived from the cut fibre product**: peel the root's subtrees one
+at a time with `feasible_append_of_cut_image`, close each with `feasible_single`. -/
 theorem separator_via_cut : ∀ (vals : List α) (F : Forest α) (a : α),
     a ∈ (⟨vals, F⟩ : Tree α).feasible ↔
       a ∈ vals ∧ ∀ e ∈ F.trees, ∃ b ∈ e.2.feasible, e.1 a b = true
@@ -84,5 +100,15 @@ theorem separator_via_cut : ∀ (vals : List α) (F : Forest α) (a : α),
     rw [h, feasible_single, separator_via_cut vals r a]
     simp only [Forest.trees, List.forall_mem_cons]
     tauto
+
+
+/-- **Both consequences of one premise.**  From `Tree.cut_image` at a root split: the root's
+feasible values are the intersection of the two halves' (separator form), and the inside field
+satisfies the field equation for every evidence (field locality form). -/
+theorem separator_and_fieldEq_of_cut_image (vals : List α) (F G : Forest α) :
+    (∀ a, a ∈ (⟨vals, F.append G⟩ : Tree α).feasible ↔
+      a ∈ (⟨vals, F⟩ : Tree α).feasible ∧ a ∈ (⟨vals, G⟩ : Tree α).feasible) ∧
+    (∀ i o, FieldEq (Tree.cut ⟨vals, F.append G⟩ F.len) i o) :=
+  ⟨feasible_append_of_cut_image vals F G, Cascade.TreeFamily.Tree.fieldEq_cut vals F G⟩
 
 end Cascade.Assembly.FieldLocality.SeparatorBridge

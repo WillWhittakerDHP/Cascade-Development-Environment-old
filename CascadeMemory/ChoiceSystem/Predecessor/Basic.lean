@@ -19,7 +19,8 @@ is available at state `s`, and a response set `resp s c`.  Its one-step predeces
   stationary (`V_eq_iter_of_stable`), and equals `adm` exactly when `adm` is itself post-fixed
   (`adm_sub_P_iff`).
 
-This module holds the construction and its order-theoretic facts only.  Instances of it are:
+This module holds the construction and its order-theoretic facts only, and imports no commission's
+file.  The systems studied in the tree are instances of it:
 
 * `Cascade.ChoiceSystem.Viability.FormedPresents.viabChoice T` (a choice is an input together with
   an admitted successor; the response set is that successor alone): `P` is "admitted, with some
@@ -30,7 +31,8 @@ This module holds the construction and its order-theoretic facts only.  Instance
 * the systems of `ChoiceSystem/Simulation/Basic.lean` and `Inquiry/Horizons/FiniteSurvival.lean`.
 
 When `V = L` (the finite-witness condition, finite bases of choices) is the subject of
-`ChoiceSystem/Predecessor/FiniteWitness.lean`.
+`ChoiceSystem/Predecessor/FiniteWitness.lean`, where the construction was first written
+(commission B040; hence the namespace).
 -/
 
 set_option autoImplicit false
@@ -56,9 +58,7 @@ def iter : ℕ → Set S
   | 0 => M.adm
   | n + 1 => P M (iter n)
 
-/-- The finite-horizon limit `L = ⋂ₙ Fₙ`.  A finite horizon here examines the law, that is the choices
-and response sets of a given system.  It is not a finite record of observations, and nothing about
-`iter`, `L` or `V` warrants inferring long-run behaviour from such a record. -/
+/-- The finite-horizon limit `L = ⋂ₙ Fₙ`. -/
 def L : Set S := ⋂ n, iter M n
 
 /-- The greatest post-fixed point of `P`: Mathlib's greatest fixed point of the monotone map `P M`
@@ -85,10 +85,7 @@ theorem V_sub_L : V M ⊆ L M := Set.subset_iInter (V_sub_iter M)
 theorem V_eq_iter_of_stable {n : ℕ} (h : iter M (n + 1) = iter M n) : V M = iter M n :=
   (V_sub_iter M n).antisymm ((P M).le_gfp fun _ hs => (h ▸ hs : _ ∈ iter M (n + 1)))
 
-/-- **Admission is post-fixed exactly when it is its own kernel.**  Admission is a static property,
-as solving a balance equation is for a feedback loop: neither says what happens next.  An admitted
-state need not have an admitted continuation, and admission is the kernel exactly when every admitted
-state has an enabled choice with all its responses admitted. -/
+/-- **Admission is post-fixed exactly when it is its own kernel.** -/
 theorem adm_sub_P_iff : M.adm ⊆ P M M.adm ↔ V M = M.adm :=
   ⟨fun h => (V_sub_adm M).antisymm ((P M).le_gfp h), fun h => by
     have : V M ⊆ P M (V M) := (P M).map_gfp.ge

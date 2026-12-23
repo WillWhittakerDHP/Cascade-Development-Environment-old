@@ -1,22 +1,23 @@
 import CascadeMemory.ChoiceSystem.Viability.FiniteSuccessors
 
-open Cascade.ChoiceSystem.Viability.FormedPresents
-  (Sys viabChoice mem_iter_viabChoice_succ_iff exists_step_of_mem_V)
+open Cascade.ChoiceSystem.Viability.FormedPresents (Sys viabChoice mem_iter_viabChoice_succ_iff exists_step_of_mem_V)
 open Cascade.ChoiceSystem.Predecessor (iter L V V_sub_iter)
+
 
 /-!
 # Countdown chains: no uniform stopping stage, and failure of the limit with infinite branching
 
-Boundary cases of `viab_eq_iInter_of_finiteSucc`.  The `n`-step formed sets are `iter (viabChoice T) n`,
-their intersection is `L (viabChoice T)` and the viability kernel is `V (viabChoice T)`.
+Card pc3ewn6a (B3-A08), boundary cases for `viab_eq_iInter_of_finiteSucc`.
 
-* `Examples.Countdown`: disjoint finite countdown chains of every length (state `(c, k)`, `k ≤ c`,
-  stepping to `(c, k-1)`; at most one successor per state).  The formed sets never stabilize
-  (`never_stable`), so no finite stopping rule applies, although the limit theorem does
-  (`finiteSucc`; `V = ∅ = L`).
-* `Examples.InfiniteBranching`: the same chains with a root stepping to the top of every chain
-  (infinitely many successors).  The root lies in every formed set (`root_in_all`) but not in the
-  kernel (`root_not_viab`): the finite-successor hypothesis cannot be dropped.
+The `n`-step formed sets are `iter (viabChoice T) n`, their intersection `L (viabChoice T)` and the
+viability kernel `V (viabChoice T)` (`ChoiceSystem/Predecessor/Basic.lean` at A08's `viabChoice`).
+
+* `Countdown.*`: disjoint finite countdown chains of every length (state `(c, k)`, `k ≤ c`, stepping to
+  `(c, k-1)`; at most one successor per state).  The formed sets never stabilize
+  (`iter (n+1) ≠ iter n` for every `n`), so no finite stopping rule applies, although the limit
+  theorem does (`V = ∅ = L`).
+* `Branching.*`: add a root stepping to the top of every chain (infinitely many successors).  The root
+  lies in every formed set but not in the kernel: the finite-successor premise cannot be dropped.
 -/
 
 set_option autoImplicit false
@@ -130,6 +131,7 @@ theorem root_not_viab : none ∉ V (viabChoice T) := by
     rw [iter_some] at this
     omega
 
+/-- **Without finitely many successors the limit can strictly exceed the kernel.** -/
 theorem viab_ne_iInter : V (viabChoice T) ≠ L (viabChoice T) := by
   intro h
   apply root_not_viab

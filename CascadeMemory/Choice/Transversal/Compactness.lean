@@ -1,11 +1,18 @@
 import CascadeMemory.Choice.Transversal.BoundaryWitnesses
 
 /-!
-# When infinite access has a finite sufficient sub-choice
+# Cascade.Choice.Transversal.Compactness — when infinite access has a finite sufficient sub-choice
+
+Research Lean (not adopted), commission B014, participant formalizer-2, against Cascade 1.0.1.
+Built on `Choice/Transversal/Basic.lean` (`Sufficient`, `jointCell`, `DownClosed`),
+`Choice/Transversal/BoundaryWitnesses.lean` (`exists_settleable_iff_sufficient`, the Cantor and ℕ
+examples) and A009's settling framework, `Settling/Strategies/Settleability.lean` and
+`Settling/Strategies/FreeAccess.lean` (`Strat`, `settles`, `settlesAt`, `Settleable`,
+`PointSettleable`, `settleable_readAll`).
 
 **(A) Compactness theorem** (`exists_finset_of_isCompact`, dependent outcome types;
-`exists_finite_sufficient_iff_locallyCertified`, direction `←`, the `Sufficient` form). Tests `t i : X → O i`, each
-`O i` discrete; profile `x ↦ (t i x)_{i ∈ J}`. If the profile image of `Γ` is compact and every `x ∈ Γ`
+`exists_finite_sufficient_iff_locallyCertified`, direction `←`, the `Sufficient` form). Tests `t i : X → O i`, each `O i`
+discrete; profile `x ↦ (t i x)_{i ∈ J}`. If the profile image of `Γ` is compact and every `x ∈ Γ`
 has a finite `F ⊆ J` whose `F`-cell of `x` in `Γ` lies in the downward-closed demand `I` (*local
 certificates*, `LocallyCertified`), then some finite `K ⊆ J` is sufficient on `Γ`.
 With finite outcome types, compact image ⇔ closed image (`isCompact_iff_isClosed`).
@@ -19,8 +26,8 @@ With finite outcome types, compact image ⇔ closed image (`isCompact_iff_isClos
 
 **(C)** For `mentionSome R`, local certificates say: each case has a finite `F ⊆ J` and a response
 acceptable throughout its `F`-cell. This is exactly per-case settling with a per-case allowance
-(`locallyCertified_iff_forall_exists_settlesAt`). Every uniform `Settleable R t J n Γ` (any `J`) gives local
-certificates (`locallyCertified_of_settleable`); conversely under compact image and `[Nonempty Y]` local
+(`locallyCertified_iff_forall_exists_settlesAt`, using A009's `settlesAt`). Every uniform `Settleable R t J n Γ` (any `J`) gives local certificates
+(`locallyCertified_of_settleable`); conversely under compact image and `[Nonempty Y]` local
 certificates give `Settleable R t J K.card Γ` for a finite `K ⊆ J`
 (`exists_settleable_of_isCompact`), so settleable at some allowance ⇔ local certificates ⇔
 `∃ n, PointSettleable R t J n Γ` (`settleable_iff_locallyCertified_of_isCompact`,
@@ -57,11 +64,7 @@ theorem isOpen_agree (t : ∀ i, X → O i) (J : Set ι) (F : Finset ι) (x : X)
 
 /-- **Compactness theorem (A).** Discrete outcome types, `I` downward closed, the profile image of
 `Γ` compact, and every `x ∈ Γ` with a finite `F ⊆ J` whose `F`-cell of `x` in `Γ` lies in `I`:
-then one finite `K ⊆ J` has every `K`-cell of a point of `Γ` in `I`. This is the standard fact that a locally
-finitely determined verdict on a compact subspace of a product of discrete spaces depends on finitely many
-coordinates; its constructive counterpart is the fan theorem. Compare decision with certainty over compact data
-spaces (Kelly 1996); Moshkov's infinite information systems (Durdymyradov and Moshkov 2023) treat finite-dimensional
-problems and do not contain it. These references are recalled, not consulted. -/
+then one finite `K ⊆ J` has every `K`-cell of a point of `Γ` in `I`. -/
 theorem exists_finset_of_isCompact {I : Set (Set X)}
     (hI : ∀ s u : Set X, u ⊆ s → s ∈ I → u ∈ I)
     (t : ∀ i, X → O i) (J : Set ι) (Γ : Set X)
@@ -105,9 +108,8 @@ section Sufficient
 
 variable {X ι O : Type}
 
-/-- **Local certificates**: every `x ∈ Γ` has a finite `F ⊆ J` whose joint cell of `x`
-in `Γ` lies in `I`. Without compactness this is the analogue of a finite tell-tale in inductive inference (Mukouchi
-1992, recalled, not consulted): finitely many readings certify each case, but no one finite choice need serve all. -/
+/-- **Local certificates** (new notion): every `x ∈ Γ` has a finite `F ⊆ J` whose joint cell of `x`
+in `Γ` lies in `I`. -/
 def LocallyCertified (I : Issue X) (t : ι → X → O) (J : Set ι) (Γ : Set X) : Prop :=
   ∀ x ∈ Γ, ∃ F : Finset ι, ↑F ⊆ J ∧ jointCell t (↑F : Set ι) Γ x ∈ I
 
@@ -284,6 +286,14 @@ theorem certificate_of_settlesAt_card (R : X → Y → Prop) (t : ι → X → O
       rw [Finset.coe_insert]
       exact Set.insert_subset hiJ hFJ
 
+/-- The tests read along the route of `x` certify `x` (card bound dropped). -/
+theorem certificate_of_settlesAt (R : X → Y → Prop) (t : ι → X → O) (J : Set ι)
+    (σ : Strat ι O Y) (n : ℕ) (Γ : Set X) (x : X) (hw : σ.Within J n)
+    (hs : settlesAt R t σ Γ x) :
+    ∃ F : Finset ι, ↑F ⊆ J ∧ ∃ y, ∀ x' ∈ Γ, (∀ i ∈ F, t i x' = t i x) → R x' y :=
+  let ⟨F, hFJ, _, hy⟩ := certificate_of_settlesAt_card R t J σ n Γ x hw hs
+  ⟨F, hFJ, hy⟩
+
 /-- Read the tests of `L` in order whatever the outcomes, then answer `y`. -/
 def readThen : List ι → Y → Strat ι O Y
   | [], y => .stop y
@@ -327,9 +337,10 @@ theorem locallyCertified_iff_forall_exists_settlesAt (R : X → Y → Prop) (t :
     exact fun x' hx' hag => hy x' hx' fun i hi => hag i (Finset.mem_toList.2 hi)
   · rintro h x hx
     obtain ⟨n, σ, hw, hs⟩ := h x hx
-    obtain ⟨F, hFJ, -, hy⟩ := certificate_of_settlesAt_card R t J σ n Γ x hw hs
-    exact ⟨F, hFJ, hy⟩
+    exact certificate_of_settlesAt R t J σ n Γ x hw hs
 
+/-- Pointwise settleability at one allowance (A009's `PointSettleable`, any `J`) gives local
+certificates. -/
 theorem locallyCertified_of_pointSettleable (R : X → Y → Prop) (t : ι → X → O) (J : Set ι)
     (n : ℕ) (Γ : Set X) (h : PointSettleable R t J n Γ) :
     LocallyCertified (mentionSome R) t J Γ :=
@@ -364,6 +375,14 @@ theorem exists_settleable_of_isCompact [Nonempty Y] (R : X → Y → Prop) (t : 
   · rw [← Finset.length_toList]
     exact Settling.FreeAccess.settleable_readAll R t J K.toList (fun i hi => hKJ (Finset.mem_toList.1 hi)) Γ hcell
 
+/-- The same through B011's `exists_settleable_iff_sufficient`, with access `K`. -/
+theorem exists_settleable_of_isCompact' [Nonempty Y] (R : X → Y → Prop) (t : ι → X → O)
+    (J : Set ι) (Γ : Set X) (hc : IsCompact ((fun x (i : J) => t i x) '' Γ))
+    (h : LocallyCertified (mentionSome R) t J Γ) :
+    ∃ K : Finset ι, ↑K ⊆ J ∧ ∃ n, Settleable R t (↑K : Set ι) n Γ := by
+  obtain ⟨K, hKJ, hK⟩ := (exists_finite_sufficient_iff_locallyCertified (mentionSome_down R) hc).2 h
+  exact ⟨K, hKJ, (exists_settleable_iff_sufficient R t K Γ).2 hK⟩
+
 /-- **(C), the equivalence.** Under compact profile image and `[Nonempty Y]`: settleable with
 access `J` at some allowance ⇔ local certificates. -/
 theorem settleable_iff_locallyCertified_of_isCompact [Nonempty Y] (R : X → Y → Prop)
@@ -372,6 +391,8 @@ theorem settleable_iff_locallyCertified_of_isCompact [Nonempty Y] (R : X → Y �
   ⟨fun ⟨n, h⟩ => locallyCertified_of_settleable R t J n Γ h,
     fun h => let ⟨K, _, _, hK⟩ := exists_settleable_of_isCompact R t J Γ hc h; ⟨K.card, hK⟩⟩
 
+/-- **(C), against A009's pointwise notion.** Under compact profile image and `[Nonempty Y]`,
+local certificates ⇔ `PointSettleable` at some (uniform) allowance. -/
 theorem pointSettleable_iff_locallyCertified_of_isCompact [Nonempty Y] (R : X → Y → Prop)
     (t : ι → X → O) (J : Set ι) (Γ : Set X) (hc : IsCompact ((fun x (i : J) => t i x) '' Γ)) :
     (∃ n, PointSettleable R t J n Γ) ↔ LocallyCertified (mentionSome R) t J Γ :=
@@ -429,7 +450,9 @@ theorem list_no_small_certificate (n : ℕ) (F : Finset ℕ) (hF : F.card ≤ n)
   have := congrArg (fun l : List Bool => l[j]?) e
   simp [hj] at this
 
-/-- `PointSettleable` asks for one allowance for all cases, a local certificate for one per case. -/
+/-- Hence, for no allowance `n` is the inquiry pointwise settleable, although it is locally
+certified: A009's `PointSettleable` (one allowance for all cases) is strictly stronger than local
+certificates (a per-case allowance). -/
 theorem list_not_pointSettleable (n : ℕ) :
     ¬ PointSettleable lR lT Set.univ n (Set.univ : Set (List Bool)) := by
   intro h

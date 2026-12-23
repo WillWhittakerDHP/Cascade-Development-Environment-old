@@ -8,7 +8,7 @@ rejected reports `D e : Finset ι` and an answer `q e : α`.  Prices `w : ι →
 The cost of `e` is `K w e = c e + ∑ i ∈ D e, w i`; the answer field `F w` is the set of
 answers of explanations of finite, minimal cost (empty if every cost is `⊤`).
 
-Results:
+Results (B062):
 * `F_update_interval`: repricing one report, the set of prices giving a fixed field is
   order-convex (an interval of `ℕ∞`).
 * `F_update_threshold`: above the cost of an explanation rejecting nothing, the price of a
@@ -271,10 +271,7 @@ theorem F_update_threshold (w : ι → ℕ∞) (i : ι) {f : E} (hf : P.D f = �
 
 /-! ## The product record under overwrites -/
 
-/-- `a ~ᵢ b`: prices `a` and `b` of report `i` give the same field whatever the other prices.
-The class of a price is what a record must keep of it for later repricings although the present field need not show it,
-as the slack `r` of `Cascade.Balance.Meter.MeterRecord` is for later readings; the two are alike in this role, and no
-map between the models is meant. -/
+/-- `a ~ᵢ b`: prices `a` and `b` of report `i` give the same field whatever the other prices. -/
 def Equiv (i : ι) (a b : ℕ∞) : Prop := ∀ w : ι → ℕ∞, P.F (update w i a) = P.F (update w i b)
 
 lemma equiv_refl (i : ι) (a : ℕ∞) : P.Equiv i a a := fun _ => rfl

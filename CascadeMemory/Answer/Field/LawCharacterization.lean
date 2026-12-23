@@ -4,11 +4,11 @@ import Mathlib.Order.Interval.Set.Infinite
 import Mathlib.Order.Nat
 
 /-!
-# Which laws characterize the answer field?
+# B1-A02 — which laws characterize the answer field?
 
-The answer field `Field Γ q = q '' Γ` is monotone, preserves binary unions, obeys the trace law and depends only on
-the values of `q` on `Γ`.  These laws do not characterize it (`Counterexamples.Φ_not_field`, in
-`LawCharacterizationLimits`).  Among the operators `Φ : Set M → Set A` on families:
+Book I §4.5 lists four laws of `Field Γ q = q '' Γ` (monotone, binary unions, trace, locality) and
+says they explain the operations of Chapter 4.  It does not claim they characterize the field.  Here
+the field is characterized among operators `Φ : Set M → Set A` on families:
 
 * `relational_iff`: `Φ` preserves **arbitrary** unions iff it is the image of a set-valued question
   `R : M → Set A` (`Φ S = ⋃ m ∈ S, R m`).
@@ -16,7 +16,7 @@ the values of `q` on `Γ`.  These laws do not characterize it (`Counterexamples.
   field iff `Φ = Field · q` for some question `q`, which is then unique (`question_unique`).
 * `finite_field_iff`: on a finite carrier, the empty law `Φ ∅ = ∅`, binary unions and the
   singleton law suffice.
-* `InfiniteCounterexample`: on `ℕ`, binary unions, the empty law, monotonicity and the singleton law do **not**
+* `Infinite.*`: on `ℕ`, binary unions, the empty law, monotonicity and the singleton law do **not**
   suffice: `Φ S = S` for finite `S`, `univ` otherwise.
 -/
 
@@ -90,11 +90,11 @@ namespace InfiniteCounterexample
 
 open Classical in
 /-- Finite families answered as by the identity question; infinite families answered by everything. -/
-noncomputable def Φ {A : Type} (S : Set A) : Set A := if S.Finite then S else Set.univ
+noncomputable def Φ (S : Set ℕ) : Set ℕ := if S.Finite then S else Set.univ
 
-theorem empty_law : Φ (∅ : Set ℕ) = ∅ := by simp [Φ]
+theorem empty_law : Φ ∅ = ∅ := by simp [Φ]
 
-theorem union_law {A : Type} (S T : Set A) : Φ (S ∪ T) = Φ S ∪ Φ T := by
+theorem union_law (S T : Set ℕ) : Φ (S ∪ T) = Φ S ∪ Φ T := by
   unfold Φ
   by_cases hS : S.Finite <;> by_cases hT : T.Finite <;> simp [hS, hT, Set.finite_union]
 

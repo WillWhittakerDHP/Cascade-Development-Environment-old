@@ -1,17 +1,21 @@
 import CascadeMemory.Organization.Occupancy.Replacement.InstallBoundaries
 
 /-!
-# Boundary cases of change, revision and installation
+# RR-17 critic-1: boundary probes for jj4awee5, b28mnyfa, xf4hx5em
 
-* If the law is not reflexive, a change can fail to explain a narrowing that an admission explains, as the empty law
-  shows (`change_explains_of_revision_fails_irrefl`); `change_explains_revision_iff_refl` says that reflexivity is
-  sufficient and necessary.
-* Under a revision that falls back on the new ground, any two disjoint grounds that are not both empty give different
-  results in the two orders, from any starting attribution (`reviseFB_conflict_order_general`).
-* With a role, two configurations are future-equivalent under installation alone iff they have the same conditions of
-  the constituents and the same role state (`installs_future_equiv_iff`).
-* Without a role, future equivalence under repair and installation is not equality (`repairInstall_needs_role`), and
-  with trivial conditions constituent repairs do not show occupancy (`repairs_needs_nontrivial`).
+Nothing here is adopted.  Statements on the B3-A13 modules' own definitions.
+
+1. Reflexivity of the law is not only sufficient but necessary for "every admission-explicable
+   narrowing is change-explicable" (jj4awee5 §3): `change_explains_revision_iff_refl`, stated once
+   in `Inquiry/ChangeVersusRevision/Characterizations.lean` with both directions.
+2. `change_explains_of_revision_fails_irrefl`: without reflexivity, change can be refuted in
+   favour of admission (empty law).
+3. `reviseFB_conflict_order_general`: under the fallback revision, any two disjoint grounds that
+   are not both empty are order-dependent, from any starting attribution (b28mnyfa §4, general).
+4. `installs_future_equiv_iff`: with a role, the Nerode state under installation alone is
+   (cond, roleState) (xf4hx5em §10, argued there).
+5. `repairInstall_needs_role`, `repairs_needs_nontrivial`: the role / Nontrivial V hypotheses
+   are needed for the equality / occupancy conclusions.
 -/
 
 set_option autoImplicit false
@@ -30,7 +34,6 @@ theorem change_explains_of_revision_fails_irrefl :
   exact h
 
 open Classical in
-/-- Revision with a fallback: a ground that conflicts with the attribution takes its place. -/
 noncomputable def reviseFB (A φ : Set W) : Set W := if (A ∩ φ).Nonempty then A ∩ φ else φ
 
 theorem reviseFB_twice_disjoint (A ψ ψ' : Set W) (hd : ψ ∩ ψ' = ∅) :
@@ -45,6 +48,8 @@ theorem reviseFB_twice_disjoint (A ψ ψ' : Set W) (hd : ψ ∩ ψ' = ∅) :
     rw [hd] at this; exact this
   rw [reviseFB, if_neg this]
 
+/-- **Recency fallback: conflicting grounds are always order-dependent.**  For any starting
+attribution, two disjoint grounds not both empty give different results in the two orders. -/
 theorem reviseFB_conflict_order_general (A ψ ψ' : Set W) (hd : ψ ∩ ψ' = ∅)
     (hne : ψ.Nonempty ∨ ψ'.Nonempty) :
     reviseFB (reviseFB A ψ) ψ' ≠ reviseFB (reviseFB A ψ') ψ := by
@@ -74,8 +79,13 @@ theorem roleState_runInstalls [DecidableEq R] (σ : Config R K V) (w : List (R �
     (∃ k, (runInstalls σ w).occ r = k ∧ roleState (runInstalls σ w) r = σ.cond k) := by
   exact ⟨_, rfl, by simp [roleState, runInstalls_cond]⟩
 
-/-- Occupancy beyond what the role state shows is forgotten.  `Nonempty R` cannot be dropped
-(`install_no_role_trivial`, `installs_no_roles`). -/
+/-- **Nerode state under installation alone** (xf4hx5em item 10, argued there): with a role,
+two configurations are future-equivalent under {install} iff they have the same constituent
+conditions and the same role state.  (Occupancy beyond what the role state shows is forgotten.)
+No hypothesis on `V` or `K`; `Nonempty R` cannot be dropped
+(`install_no_role_trivial`, `installs_no_roles`).  This is also bz88ehfn's "argued, not in Lean"
+state (RR-17 critic-3) and Target 1 of `Organization/Occupancy/Replacement.lean`, which proved
+the same statement again; this is the one statement. -/
 theorem installs_future_equiv_iff [DecidableEq R] [Nonempty R] (σ σ' : Config R K V) :
     (∀ w : List (R × K), roleState (runInstalls σ w) = roleState (runInstalls σ' w)) ↔
       σ.cond = σ'.cond ∧ roleState σ = roleState σ' := by
@@ -118,3 +128,9 @@ theorem repairs_needs_nontrivial :
   simp [σ, σ'] at this
 
 end Cascade.Organization.Occupancy.Replacement
+
+#print axioms Cascade.Inquiry.ChangeVersusRevision.change_explains_revision_iff_refl
+#print axioms Cascade.Inquiry.ChangeVersusRevision.reviseFB_conflict_order_general
+#print axioms Cascade.Organization.Occupancy.Replacement.installs_future_equiv_iff
+#print axioms Cascade.Organization.Occupancy.Replacement.repairInstall_needs_role
+#print axioms Cascade.Organization.Occupancy.Replacement.repairs_needs_nontrivial

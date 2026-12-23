@@ -1,11 +1,14 @@
 import CascadeMemory.Choice.Transversal.Redescription
 
 /-!
-# A non-monotone joint observation that no reading order realizes
+# Cascade.Choice.Transversal.Redescription — a non-monotone joint observation that no reading order realizes
 
-The failure of monotonicity in `ExactConverses.disturbing_not_monotone` (the example `tEx`) is a loss of order:
-`tEx` has the cells of the order `[b, a]` (`tEx_cells_eq_ba`). This does not extend to every non-monotone joint
-observation. In an ordered observation the first
+Research Lean (not adopted), commission B014, participant critic-1, against Cascade 1.0.1.
+Built on `Research/Choice/Redescription.lean` @ 5b141880 (c632959n), unchanged.
+
+c632959n §2 explains `ExactConverses.disturbing_not_monotone` (the example `tEx`) as loss of order:
+`tEx` has the cells of the order `[b, a]`. This file shows that the explanation does not extend to
+every non-monotone joint observation of r36z8sbg's setting. In an ordered observation the first
 reading is always taken on the undisturbed state, so the cells of `ord J` refine the cells of the
 first test of `ord J`. A joint observation that forgets what each of its single tests reports is
 therefore not of the history form, whatever the readings, effects and orders:
@@ -21,9 +24,7 @@ namespace Cascade.Choice.Transversal.Redescription
 open _root_.Inquiry.Resolution Inquiry.Issues.MentionSome Transversal ExactConverses
 
 open Classical in
-/-- Each test alone reads the state; both together report a constant ("jamming").  This models simultaneous measurements
-that interfere with each other, not a test that disturbs those made after it: no reading order realizes it
-(`jam_not_ordered`). -/
+/-- Each test alone reads the state; both together report a constant ("jamming"). -/
 noncomputable def jam (J : Set Bool) (s : Bool) : Bool :=
   if true ∈ J ∧ false ∈ J then false else s
 

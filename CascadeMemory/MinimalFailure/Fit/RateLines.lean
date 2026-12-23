@@ -73,7 +73,7 @@ theorem lines_crit_card_le_one (a : ι → P → K) (b : ι → K) {p : P} {S : 
     exact hy i (Finset.mem_erase.2 ⟨huv, hi⟩)
   · exact hx i (Finset.mem_erase.2 ⟨hiu, hi⟩)
 
-/-- If the lines of each hypothesis on `S` are pairwise distinct, a minimal failure `S` has at most `max 3 m` rounds. -/
+/-- Every set of lines with no common point has a failing sub-family of at most three. -/
 theorem lines_minFail_card_le [Fintype P] (a : ι → P → K) (b : ι → K) {S : Finset ι}
     (hdist : ∀ p, ∀ i ∈ S, ∀ j ∈ S, i ≠ j → (a i p, b i) ≠ (a j p, b j))
     (h : MinFail (lineC a b) S) : S.card ≤ max 3 (Fintype.card P) := by

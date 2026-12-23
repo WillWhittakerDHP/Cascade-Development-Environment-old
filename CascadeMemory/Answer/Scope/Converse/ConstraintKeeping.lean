@@ -1,14 +1,15 @@
 import Cascade.Answer.RelationalScope
 
 /-!
-# Keeping constraints never turns a relational answer into a refusal
+# B1-A06 (formalizer-1) — keeping constraints never turns a relational answer into a refusal
 
-If a relational question is answered under a policy, then so is, under the same policy, the question with any subset of
-its constraints kept (`relational_keep_answered`).  So the scope of a relational report is never `notAnalysed`
-(`relational_scope_ne_notAnalysed`), and no ablation is `notRun` (`relational_ablation_ne_notRun`).
+Target A: if `Setting.relational.askWith p a` answers, then so does `askWith p (relationalCatalogue.keep a K)`
+for every `K`.  Consequences: the scope of `Setting.askScoped relationalCatalogue p a tags` is never
+`notAnalysed`, and no ablation is `notRun`.
 
-The reason is that validation and the implication class (`implicationApplies`) are closed under keeping a subset of the
-constraints, and that the open tuples, hence the allowance test of the enumeration, do not depend on the constraints.
+The key closure facts: validation (`relationalOK`) and the implication class (`implicationApplies`) are
+closed under keeping a subset of the constraints; the open tuples are unchanged, so the enumeration
+allowance test is unchanged.
 -/
 
 namespace Cascade.Answer.Scope.Converse.Relational
@@ -165,6 +166,8 @@ theorem answered_of_listed (p : RelationalPolicy) (a : RelationalAsk)
     rw [hv'] at hd; cases hd
   exact hA.reply
 
+/-- **Target A.**  If a relational question is answered under a policy, then so is the question with any
+subset of its constraint sentences kept, under the same policy. -/
 theorem relational_keep_answered {p : RelationalPolicy} {a : RelationalAsk} {v : Verdict}
     {r : RelationalRoute} (h : Setting.relational.askWith p a = .answered v r) (K : ℕ → Bool) :
     ∃ v' r', Setting.relational.askWith p (relationalCatalogue.keep a K) = .answered v' r' := by

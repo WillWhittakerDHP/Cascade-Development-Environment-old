@@ -5,7 +5,10 @@ import CascadeMemory.Form.Splits.Closure.Basic
 
 The product hull of a set of configurations along a block map, the least splitting superset
 (`hull_min`), and the canonical test `relSplits_iff_hull`: `C` splits along `blk` relative to `Γ` iff the
-hull of `C ∩ Γ` adds no admitted configuration outside `C`.
+hull of `C ∩ Γ` adds no admitted configuration outside `C`.  First proved by the critic of B3-A08
+(`Form/Splits/Closure/Counterexamples.lean`), whose probe uses it, as does
+`Form/Splits/RivalRoots.lean`; it is stated here, about `Cascade.Form.Splits.RelSplits`, so that
+neither imports the other.  Nothing here is adopted.
 -/
 
 open Cascade.Form.Splits (Agree Local RelSplits Splits glue)
@@ -15,8 +18,7 @@ namespace Cascade.Form.Splits.ProductHull
 section Hull
 variable {ι : Type} {X : ι → Type} {κ : Type}
 
-/-- The product hull of `D` along `blk`: configurations whose every block agrees with some member.
-By definition it is the local hull `LocalHull.H` with the fibres of `blk` as windows. -/
+/-- The product hull of `D` along `blk`: configurations whose every block agrees with some member. -/
 def hull (blk : ι → κ) (D : Set (∀ i, X i)) : Set (∀ i, X i) :=
   {x | ∀ k, ∃ z ∈ D, Agree blk k x z}
 
@@ -36,6 +38,11 @@ theorem hull_min (blk : ι → κ) {D E : Set (∀ i, X i)} (hE : Splits blk E) 
   have e : glue blk z = x := funext fun i => ((hxz (blk i)) i rfl).symm
   exact e ▸ hE z fun k => hDE (hz k)
 
+theorem splits_of_local {blk : ι → κ} {P : κ → (∀ i, X i) → Prop} (hl : ∀ k, Local blk k (P k)) :
+    Splits blk {x | ∀ k, P k x} := by
+  intro y hy k
+  exact ((hl k) _ _ (fun i hi => by simp [glue, hi])).2 (hy k k)
+
 /-- **Canonical test.**  Relative splitting holds iff the product hull of `C ∩ Γ` adds no admitted
 configuration outside `C`. -/
 theorem relSplits_iff_hull (blk : ι → κ) (Γ C : Set (∀ i, X i)) :
@@ -43,7 +50,7 @@ theorem relSplits_iff_hull (blk : ι → κ) (Γ C : Set (∀ i, X i)) :
   constructor
   · rintro ⟨P, hl, h⟩ x hx hh
     have hsub : C ∩ Γ ⊆ {x | ∀ k, P k x} := fun z ⟨hzC, hzΓ⟩ => (h z hzΓ).1 hzC
-    exact (h x hx).2 (hull_min blk ((splits_iff_conj _ _).2 ⟨P, hl, fun _ => Iff.rfl⟩) hsub hh)
+    exact (h x hx).2 (hull_min blk (splits_of_local hl) hsub hh)
   · intro h
     refine ⟨fun k x => ∃ z ∈ C ∩ Γ, Agree blk k x z, ?_, fun x hx => ⟨?_, fun hk => h x hx hk⟩⟩
     · intro k x y hxy

@@ -7,13 +7,16 @@ open Cascade.Feedback.Balance (DownSlope SlopeAgg loopG residual_slope unified_e
 open Cascade.Dynamics.Reactions (Consistent)
 open Cascade.Dynamics.Reactions.Compose (E2 Q par)
 
+
 /-!
 # Feedback warrants: loop transfer, scalar bracketing, broadcast multiplicity, residual relaxation
 
+Commission B031 (formalizer-2).  Builds on `B031.ResponseWarrants` (exp:98278f20…) and on verbatim
+excerpts of `B3A08.Feedback` / `B3A08.Step` (`A08Excerpts.lean`, from exp:65074903…).
+
 1. `LoopTransfer`: existence, `π`-determinacy, settling and necessity transfer across `loopEquiv`:
    a question `π` on interconnected pairs is determined iff `x2 ↦ π (g1 u x2, x2)` is determined
-   on the loop set.  A question that reads only `x2` is unchanged, and `f` read on `x1` becomes
-   `f ∘ g1 u`.  General form: any equivalence of admitted families that intertwines the questions.
+   on the loop set.  General form: any equivalence of admitted families that intertwines the questions.
 2. `Bracket`: a strictly increasing residual with `r a ≤ 0 ≤ r b` has exactly one zero, and it lies in
    `[a, b]`; exported for the scalar loop under the net-slope hypotheses (`c h < m`), as `Settles` and
    a band `Necessarily`, with the converse (`band_iff_residual_signs`).
@@ -21,8 +24,7 @@ open Cascade.Dynamics.Reactions.Compose (E2 Q par)
    exactly two consistent emission sets (`∅` and `{a, b}`) at the empty stimulus; and the loopEquiv
    form on `Bool` (identity loop: two balances; negation loop: none).
 4. `Relaxation`: `s ↦ s - κ r s` with lower slope `μ = m - c h > 0`, upper slope `L`, `0 < κ`,
-   `κ L ≤ 1` is a `(1 - κ μ)`-contraction; its fixed points are the balances and its iterates converge
-   geometrically to the balance.
+   `κ L ≤ 1` is a `(1 - κ μ)`-contraction; iterates converge geometrically to the balance.
 -/
 
 set_option autoImplicit false
@@ -118,6 +120,19 @@ theorem necessarily_interB_iff (g1 : U → X2 → X1) (R2 : U → X1 → X2 → 
       Necessarily (loopB g1 R2) (fun x2 => π (g1 u x2, x2)) P u :=
   necessarily_congr_equiv (loopEquiv g1 R2 u) (loopEquiv_intertwines g1 R2 u π) P
 
+/-- Special case: a question that reads only the loop variable `x2`. -/
+theorem determines_interB_snd_iff (g1 : U → X2 → X1) (R2 : U → X1 → X2 → Prop) (u : U)
+    (f : X2 → Ans) :
+    Determines (interB g1 R2) (fun p => f p.2) u ↔ Determines (loopB g1 R2) f u :=
+  determines_interB_iff g1 R2 u (fun p => f p.2)
+
+/-- Special case: a question that reads only `x1`; it becomes `f ∘ g1 u` on the loop set. -/
+theorem determines_interB_fst_iff (g1 : U → X2 → X1) (R2 : U → X1 → X2 → Prop) (u : U)
+    (f : X1 → Ans) :
+    Determines (interB g1 R2) (fun p => f p.1) u ↔
+      Determines (loopB g1 R2) (fun x2 => f (g1 u x2)) u :=
+  determines_interB_iff g1 R2 u (fun p => f p.1)
+
 /-- Adverse case: determinacy of the `x1`-question does not transfer to the `x2`-question.
 `g1` constant, `R2` everything: the interconnection is `{(0, false), (0, true)}`; `fst` is
 determined, `snd` is not. -/
@@ -169,10 +184,7 @@ open Feedback.Balance
 
 variable {pool tgt : ℝ → ℝ} {m c h u : ℝ}
 
-/-- The scalar loop as a behaviour: drive `u`, response `s`, balance `pool s = tgt (u - h s)`.  The reference `u`, the
-quantity `h s` read against it, their difference `u - h s`, the net drive `tgt (u - h s)` which that difference gives,
-and the response `s` permitted there are five things; the passage that carries a transfer and the actual transfer do not
-appear in the equation. -/
+/-- The scalar loop as a behaviour: drive `u`, response `s`, balance `pool s = tgt (u - h s)`. -/
 def loopR (pool tgt : ℝ → ℝ) (h : ℝ) : ℝ → ℝ → Prop := fun u s => pool s = tgt (u - h * s)
 
 theorem loopR_iff (u s : ℝ) : loopR pool tgt h u s ↔ loopG pool tgt h u s = 0 := by
@@ -241,6 +253,7 @@ open Classical in
 /-- Component `P`: `a / b` (emits `b` when `a` is present). -/
 noncomputable def P : Set E2 → Set E2 := fun S => if false ∈ S then {true} else ∅
 
+
 theorem P_total (E : Set E2) : ∃! G, Consistent Multiplicity.P E G := by
   classical
   by_cases ha : false ∈ E
@@ -252,6 +265,8 @@ theorem P_total (E : Set E2) : ∃! G, Consistent Multiplicity.P E G := by
       have : false ∈ Multiplicity.P (E ∪ G) := hG ▸ hg
       by_cases h : false ∈ E ∪ G <;> simp [Multiplicity.P, h] at this
     rw [hG]; simp [Multiplicity.P, ha, hg]
+
+/-! `Q` is B3-A08's `Compose.Q`, so its totality is `Cascade.Dynamics.Reactions.Compose.Q_total`. -/
 
 /-- **The composite's consistent steps at the empty stimulus are exactly `∅` and `{a, b}`.** -/
 theorem whole_consistent_iff (G : Set E2) :
@@ -278,9 +293,6 @@ theorem whole_consistent_iff (G : Set E2) :
       ext x; cases x <;> simp [ha, hb]
     subst hG; simp [Multiplicity.P, Q]
 
-/-- Two members with exactly one response each at every stimulus, whose broadcast has two at the empty one.  Uncoupled,
-such members have one pair of responses, so the second comes from the coupling; but the coupling alone does not fix the
-number either, since under the same broadcast `Compose.P` in place of `P` gives none (`Compose.whole_none`). -/
 theorem whole_two :
     (∀ E, ∃! G, Consistent Multiplicity.P E G) ∧ (∀ E, ∃! G, Consistent Q E G) ∧
       {G | Consistent (par Multiplicity.P Q) ∅ G} = {∅, Set.univ} ∧ (∅ : Set E2) ≠ Set.univ := by
@@ -289,6 +301,25 @@ theorem whole_two :
   · intro h
     have : true ∈ (Set.univ : Set E2) := trivial
     rw [← h] at this; exact this
+
+/-- The two consistent steps, as a cardinality. -/
+theorem whole_card : Nat.card {G // Consistent (par Multiplicity.P Q) ∅ G} = 2 := by
+  classical
+  have e : {G // Consistent (par Multiplicity.P Q) ∅ G} ≃ Bool :=
+    { toFun := fun G => decide (true ∈ G.1)
+      invFun := fun b => if b then ⟨Set.univ, (whole_consistent_iff _).2 (Or.inr rfl)⟩
+        else ⟨∅, (whole_consistent_iff _).2 (Or.inl rfl)⟩
+      left_inv := by
+        rintro ⟨G, hG⟩
+        rcases (whole_consistent_iff G).1 hG with rfl | rfl
+        · simp
+        · simp
+      right_inv := by
+        intro b
+        cases b
+        · simp
+        · simp }
+  rw [Nat.card_congr e]; simp
 
 /-! ### The loopEquiv form on `Bool` -/
 
@@ -407,7 +438,19 @@ theorem relax_tendsto (hS : SlopeAgg pool m) (hc : Continuous tgt) (hd : DownSlo
   rw [Real.norm_eq_abs]
   exact relax_rate hS hd hh hUp hκ hκL hstar s₀ n
 
-/-- Example: `pool s = 2 s`, `tgt y = y` (monotone, `c = 0`), `h = 1`, `u = 3`: residual
+/-- In the warrant vocabulary: the relaxation's fixed points are the loop family, and convergence
+settles every question (via `ResponseWarrants.determines_of_tendsto`). -/
+theorem relax_settles (hS : SlopeAgg pool m) (hc : Continuous tgt) (hd : DownSlope tgt c)
+    (hh : 0 ≤ h) (hgain : c * h < m)
+    (hUp : ∀ a b, a ≤ b → loopG pool tgt h u b - loopG pool tgt h u a ≤ L * (b - a))
+    (hκ : 0 < κ) (hκL : κ * L ≤ 1) :
+    Settles (loopR pool tgt h) id u := by
+  obtain ⟨sstar, hstar, hconv⟩ := relax_tendsto hS hc hd hh hgain hUp hκ hκL
+  have hfix : Function.fixedPoints (relax pool tgt h u κ) = B (loopR pool tgt h) u := by
+    ext s; exact relax_fixed_iff hκ.ne' s
+  exact ⟨⟨sstar, hstar⟩, determines_of_tendsto (π := id) hfix hconv⟩
+
+/-- Hand example: `pool s = 2 s`, `tgt y = y` (monotone, `c = 0`), `h = 1`, `u = 3`: residual
 `3 s - 3`, slopes `μ = 2`, `L = 3`, `κ = 1/3`: one step reaches the balance `s = 1`
 (rate `1 - 2/3 = 1/3` is an upper bound, attained exactly `0` here since `κ L = 1`). -/
 example : relax (fun s => 2 * s) (fun y => y) 1 3 (1 / 3) 7 = 1 := by

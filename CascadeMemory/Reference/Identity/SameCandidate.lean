@@ -134,9 +134,7 @@ def relabel (π : Equiv.Perm Nat) (c : Case H K) : Case H K :=
 
 /-- **No claim reads subject tokens.**  Renaming the subjects of a case changes no claim.  (This is
 a within-case sanity check: the families are closed under renaming subjects.  The cross-case supply
-is the fixed handle vocabulary.)  Two observations made at different stages can be renamed independently
-of each other, so one token occurring in both warrants no identity between their subjects; that needs a
-supplied link between the stages. -/
+is the fixed handle vocabulary.) -/
 theorem satD_relabel (π : Equiv.Perm Nat) (c : Case H K) (κ : Claim H K) :
     satD sub (relabel π c) κ ↔ satD sub c κ := by
   cases κ <;> simp [satD, relabel, Case.at]

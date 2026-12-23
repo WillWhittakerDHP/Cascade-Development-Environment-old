@@ -1,11 +1,12 @@
 import CascadeMemory.Inquiry.Issues.PartitionDecomposition
 
 /-!
-# Exact hypotheses of the partition decomposition and of Gilmore's criterion
+# B005 critic-1: probes on B004's PartitionDecomposition (partition decomposition, Gilmore)
 
-* `partition_iff_pairwise_transitive_of_down_cover`: in
-  `Issues.PartitionDecomposition.partition_iff_pairwise_transitive`, `IsIssue` can be weakened to downward closure +
-  covering (`∅ ∈ I` follows from `PairwiseWitnessed`).
+Research Lean (not adopted), commission B005, participant critic-1.
+
+* `partition_iff_pairwise_transitive_of_down_cover`: in the B004 decomposition, `IsIssue` can be
+  weakened to downward closure + covering (`∅ ∈ I` follows from `PairwiseWitnessed`).
 * `cover_needed`, `down_needed`: neither of those two can be dropped.
 * `gilmore_needs_nonempty`: `Nonempty A` is needed in `pairwiseWitnessed_mentionSome_iff_gilmore`.
 -/
@@ -20,6 +21,7 @@ variable {W : Type}
 theorem empty_mem_of_pairwiseWitnessed {I : Issue W} (h : PairwiseWitnessed I) : (∅ : Set W) ∈ I :=
   h ∅ fun _ hx => hx.elim
 
+/-- The B004 decomposition with `IsIssue` weakened to downward closure and covering. -/
 theorem partition_iff_pairwise_transitive_of_down_cover (I : Issue W)
     (hdown : ∀ s t, t ⊆ s → s ∈ I → t ∈ I) (hcover : ∀ w, ({w} : Set W) ∈ I) :
     (∃ f : W → Set W, I = partIssue f) ↔ PairwiseWitnessed I ∧ PairTransitive I := by

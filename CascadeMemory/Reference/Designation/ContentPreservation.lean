@@ -25,9 +25,7 @@ namespace Cascade.Reference.Designation.ContentPreservation
 variable {W H C₀ C₁ : Type}
 
 /-- Every yes/no assertion about the handle has the same truth value before and after, at every
-world admitted now.  This compares truth values, not grounds or warrant, so it can end when a source is withdrawn
-(`withdrawal_ends_preservation`).  Time is not modelled: `d₀`, `v₀` and `d₁`, `v₁` are the designation and evaluation before
-and after one change, not a dated history. -/
+admitted world. -/
 def Preserves (Γ : Set W) (v₀ : W → C₀ → Bool) (d₀ : H → C₀) (v₁ : W → C₁ → Bool) (d₁ : H → C₁)
     (h : H) : Prop :=
   ∀ w ∈ Γ, ∀ P : Bool → Prop, P (v₀ w (d₀ h)) ↔ P (v₁ w (d₁ h))

@@ -14,10 +14,10 @@ import CascadeMemory.Reports.FaultLedger.PositionWeights
    every `d`, yet after `B` they differ at `DDD` (the exchange witness §4 needs; the card's §2
    forgetting witness `[A, C]` vs `[A', C]` is not an exchange pair).
 4. `wed_ACB_d34`: at `d = 3, 4` the Wednesday answers of `CAB` and `ACB` agree (`{false}`),
-   although the best sets differ.
+   contrary to the docstring of `Examples.WallWetness.wed_CAB_ACB` ("changes the present answer at d
+   = 3,4,5,6").
 5. `transSkip`: a delivery-grouping rule (runs computed after dropping contentless entries)
-   keeps the CAB/ACB order effect but makes withdrawal equal deletion (in every log:
-   `TransmissionRule.transSkip_withdrawAt` in `TransmissionState`): the card's "exactly when
+   keeps the CAB/ACB order effect but makes withdrawal equal deletion: the card's "exactly when
    the fault model groups by delivery" needs "and a contentless occurrence still breaks a group".
 6. `primacy`: an additive, deterministic, pure-update rule whose increment depends only on the
    *set* of earlier reports (first report on a day is charged, later ones on that day are not).

@@ -11,8 +11,8 @@ equivalence closure of the union, `sup_is_closure`) into a distributive lattice 
 The proof is direct (three pair identifications violate distributivity), not through the singleton-
 extension embedding the card describes; the conclusion is the card's.  The relation to A07's
 `Reference.Presentations.Counterexamples.no_distributive_encoding` (stated on `Flags` with
-`joinF`/`meetF` on three handles) is that of a special case: `Counterexamples.flagsEquiv` carries flags with
-these operations to `Setoid (Fin 3)`.
+`joinF`/`meetF` on three handles) is by analogy of statement; no formal translation between `Flags`
+and `Setoid (Fin 3)` is given here.
 -/
 
 set_option autoImplicit false
@@ -68,10 +68,7 @@ theorem not_distrib {a b c : α} (hab : a ≠ b) (hbc : b ≠ c) (hac : a ≠ c)
 
 /-- **No distributive encoding of identifications on any carrier with three distinct handles**,
 finite or infinite: no injective map into a distributive lattice carries equivalence-closure of union to
-`⊔` and common refinement to `⊓`.  The two operations are supplied, and with merge alone there are faithful encodings
-(`FaithfulEncodings.exists_merge_encoding`).  The carrier is fixed and every handle designates: partial designation, varying
-handles and re-identification between occasions are not covered, and nothing is said about whether identity depends on
-existence (for which see `Cascade.Reference.Identity.PairwiseLinks.links_iff`). -/
+`⊔` and common refinement to `⊓`. -/
 theorem no_distributive_encoding {D : Type*} [DistribLattice D] {a b c : α}
     (hab : a ≠ b) (hbc : b ≠ c) (hac : a ≠ c) (φ : Setoid α → D) (hinj : Function.Injective φ)
     (hjoin : ∀ r s, φ (r ⊔ s) = φ r ⊔ φ s) (hmeet : ∀ r s, φ (r ⊓ s) = φ r ⊓ φ s) : False := by

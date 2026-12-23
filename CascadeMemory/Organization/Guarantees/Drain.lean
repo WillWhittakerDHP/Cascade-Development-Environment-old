@@ -130,9 +130,7 @@ theorem compliantFailures_orgOut : compliantFailures Set.univ (W orgOut) duty = 
 
 /-- Packaged: one and the same window-local duty assignment is a sound division of isolation
 under the outdoor organization and fails under the indoor one, where every compliant
-configuration is a failure. Both organizations are supplied, and every configuration, faults included, is admitted.
-Nothing here says which organization was planned or which was installed: to tell one installed contrary to plan from one
-planned so, or from an occasion outside service, takes evidence about the plan and the occasion. -/
+configuration is a failure. -/
 theorem organization_decides_soundness :
     Sound Set.univ (W orgOut) duty ∧ ¬ Sound Set.univ (W orgIn) duty ∧
       compliantFailures Set.univ (W orgIn) duty = {x | allPartsOK x = true} :=

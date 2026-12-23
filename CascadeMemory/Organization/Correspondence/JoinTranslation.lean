@@ -29,9 +29,7 @@ variable {X : Type u} {Y : Type v} {W : Type w} {W' : Type z}
 /-- Join of two relations on their shared last variable. -/
 def join (R : X → W → Prop) (S : Y → W → Prop) (x : X) (y : Y) (t : W) : Prop := R x t ∧ S y t
 
-/-- Translate the shared variable of a binary relation.  For an incidence and a map `f` that merges wholes this is the
-merged incidence.  A question naming an old whole `U` is asked of it only through `f U`, and `U` and `V` with
-`f U = f V` can no longer be named apart. -/
+/-- Translate the shared variable of a binary relation. -/
 def push (f : W → W') (R : X → W → Prop) (x : X) (t' : W') : Prop := ∃ t, f t = t' ∧ R x t
 
 /-- Translate the shared variable of a ternary relation. -/

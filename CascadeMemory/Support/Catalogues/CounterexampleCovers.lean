@@ -42,9 +42,7 @@ theorem small_support_of_cover {M P A : Type} {base : Set M} {prem : P → M →
        _ = R.card := by simp
 
 /-- In the diagonal example every bad row has just one possible blocker.
-    Excluding all rows needs every such premise, so the full catalogue is its own only support:
-    as many premises as rows, which is the bound of `small_support_of_cover` with every row a
-    representative, and an infinite support when `P` is infinite. -/
+    Excluding all rows needs every such premise. -/
 theorem diagonal_excludes_iff {P : Type} (S : Set P) :
     Excludes Set.univ (fun p m : P => p ≠ m) (fun _ : P => ()) Set.univ S ↔ S = Set.univ := by
   constructor

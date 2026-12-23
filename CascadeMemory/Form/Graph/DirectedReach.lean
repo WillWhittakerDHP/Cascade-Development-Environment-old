@@ -29,7 +29,7 @@ variable {V : Type*}
 
 abbrev Graph (V : Type*) := V → V → Prop
 /-- `G` with the arc `u → v` added.  For a free internal step between two ports this is port
-contraction (`Form/Graph/Certificates/TranslatedObservation.lean`). -/
+contraction (`Form/Graph/Certificates/TranslatedObservation.lean`, D4). -/
 def add (G : Graph V) (u v : V) : Graph V := fun i j => G i j ∨ i = u ∧ j = v
 abbrev reach (G : Graph V) := ReflTransGen G
 def together (G : Graph V) (x y : V) := reach G x y ∧ reach G y x
@@ -173,11 +173,17 @@ theorem onlyBound (G : Graph V) (x y z : V) (h : reach (keep G (only x y)) x z) 
     rcases e with ⟨e, rfl, rfl⟩
     exact .inr e
 
-/-- Delete all arcs except the tested pair, then overlay `probe x y`. A loop cannot be tested in this way
-(`loops_invisible`). -/
+/-- Delete all arcs except the tested pair, then apply the one-bit probe. -/
 theorem mixedTest (G : Graph V) (x y : V) (ne : x ≠ y) :
     allConnected (overlay (keep G (only x y)) (probe x y)) ↔ G x y := by
   rw [oneBit]
   exact ⟨fun h => (onlyBound G x y y h).resolve_left ne, fun h => .single ⟨h,rfl,rfl⟩⟩
+
+#print axioms returnLink
+#print axioms togetherFutures
+#print axioms oneBit
+#print axioms oneBitFutures
+#print axioms redundant_iff_reach
+#print axioms mixedTest
 
 end Cascade.Form.Graph.DirectedReach

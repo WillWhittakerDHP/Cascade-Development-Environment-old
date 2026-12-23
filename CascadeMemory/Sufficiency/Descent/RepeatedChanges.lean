@@ -63,10 +63,7 @@ theorem indist_now {δ : C → M → M} {q : M → A} {m m' : M} (h : Indist δ 
 theorem indist_step {δ : C → M → M} {q : M → A} {m m' : M} (h : Indist δ q m m') (c : C) :
     Indist δ q (δ c m) (δ c m') := fun w => h (c :: w)
 
-/-- The key `κ` keeps answering `q` after every finite sequence of commands.  Sufficiency of a key is relative to the
-situations admitted (here all of `M`), the continuations `δ` and the question `q`, and a claim that a key preserves what a
-later inquiry needs must name them.  It tests a proposed key and does not define state, which may have a meaning and
-operations of its own. -/
+/-- The key `κ` keeps answering `q` after every finite sequence of commands. -/
 def SuffAlong (δ : C → M → M) (κ : M → K) (q : M → A) : Prop :=
   ∀ m m', κ m = κ m' → ∀ w, q (run δ w m) = q (run δ w m')
 

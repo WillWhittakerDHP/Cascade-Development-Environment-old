@@ -1,12 +1,5 @@
 import CascadeMemory.Form.LeafClaim.PortionFormulas
 
-/-!
-# Portion formulas do not count
-
-No claim of `QF`, with or without route and incidence atoms, says over the completions of the one-holder presentation
-that at most one portion has a given feature (`allQF_cannot_count`).
--/
-
 open Form Form.Pres Cascade.Form.LeafClaim.PortionFormulas Cascade.Form.LeafClaim.PortionFormulas.OneHolder
 namespace Cascade.Form.LeafClaim.CountingLimits
 
@@ -48,7 +41,7 @@ theorem eraseInc_sound {G : Comp} (h : G.E = []) (P : Pres) (w : LVal) (p : QF) 
 theorem edgeless_pair_agrees (p : QF) :
     p.holds OneHolder.P (dupC Gr 100 101) (dupW wr2 100 101) ↔ p.holds OneHolder.P Gr wr2 := by
   rw [← eraseInc_sound (G := dupC Gr 100 101) rfl, ← eraseInc_sound (G := Gr) rfl]
-  exact Counterexamples.dup_invariant_routes (by decide) (by decide) (by simp [Gr])
+  exact Counterexamples.dup_invariant_routes (by decide) (by decide) (by simp [Gr]) (by simp [Gr])
     (eraseInc p) (eraseInc_free p)
 
 theorem allQF_cannot_count :

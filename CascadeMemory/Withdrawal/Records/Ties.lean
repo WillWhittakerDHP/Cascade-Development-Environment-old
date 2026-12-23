@@ -79,9 +79,7 @@ theorem sameAnswers_iff (r : ℕ) (Δ Δ' : ℤ) :
       simp only [answer, Prod.mk.injEq, decide_eq_decide]
       constructor <;> constructor <;> intro <;> omega
 
-/-- The canonical representative of a class: clamp to `[-(r+1), r+1]`.  Later reports can expose the gap only up to the
-number `r` still to come, a residual budget in its smallest form: compare the unspent budget of the two-branch meter,
-`Cascade.Balance.Meter.remainingBudget`. -/
+/-- The canonical representative of a class: clamp to `[-(r+1), r+1]`. -/
 def clamp (r : ℕ) (Δ : ℤ) : ℤ := max (-((r : ℤ) + 1)) (min Δ ((r : ℤ) + 1))
 
 /-- E: the equivalence is exactly the kernel of `clamp r`. -/

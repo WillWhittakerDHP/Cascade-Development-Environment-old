@@ -3,67 +3,80 @@ import Cascade.Sufficiency
 import Mathlib.Data.Fintype.Prod
 
 /-!
-# Harel configurations as conditions of one bearer
+# Harel configurations as conditions of one bearer (B3-A04, Phase A, on locked N-r2)
 
-**Source fragment.**  Harel 1987 (*Statecharts*, Sci. Comput. Program. 8), §3, Figs. 19–20, pp. 242–243, as stated in
-the text: `Y` is the orthogonal product of `A` (states `B`, `C`) and `D` (states `E`, `F`, `G`); entering `Y` by
-default is entering `(B, F)`; `α` at `(B, F)` gives `(C, G)` (both components move); `μ` at `(B, F)` gives `(B, E)`
-(only `D` moves); the `β`-transition from `C` to `B` carries the condition "in G".  Fig. 20 is the six-state AND-free
-equivalent, with the condition explicit.  Only the transitions named in the text are used; the figure has further
-arrows, which are not represented here.
+Nothing here is adopted.  Books I–II are unchanged; this file only imports them.
+
+**Source fragment.**  Harel 1987 (*Statecharts*, Sci. Comput. Program. 8), §3, Figs. 19–20,
+pp. 242–243, as stated in the text: `Y` is the orthogonal product of `A` (states `B`, `C`) and `D`
+(states `E`, `F`, `G`); entering `Y` by default is entering `(B, F)`; `α` at `(B, F)` gives `(C, G)`
+(both components move); `μ` at `(B, F)` gives `(B, E)` (only `D` moves); the `β`-transition from
+`C` to `B` carries the condition "in G".  Fig. 20 is the six-state AND-free equivalent, with the
+condition explicit.  Only the transitions named in the text are used; the remaining arrows of the
+figure were not available to this investigation (see README).
 
 **Three carriers, kept apart.**
 
-* *State-description nodes*: the blob symbols `Fin 8` of a `Cascade.FinHigraph` presentation (`Y19`).
-  `0 Y, 1 A, 2 D, 3 B, 4 C, 5 E, 6 F, 7 G`.
-* *Configuration values*: (i) Harel–Naamad legal configurations, sets of nodes (`Legal`, on 8-bit masks `CSet`); (ii)
-  the label-ordered meaning of the root `Y` under the **tag model** `tag x = [x]`, in which each atomic blob means
-  its own occurrence tag; (iii) Harel's own 1988 set-of-entries meaning of the root under the same model.  **For this
-  presentation under the tag model** all three are in bijection with `Cfg = AMode × DMode` (`legal_iff`,
-  `means_root_iff`, `setMeans_root_iff`).  The tag model is the syntactic model: its root values are basic
-  configurations written in node names.  Under other disjoint models a value's configuration is the atoms its entries
-  come from, not the value itself (`Counterexamples.gap_loses_configs`, `Counterexamples.dup_more_values`).
-* *The bearer*: one identified bearer, fixed throughout.  A situation `w` of an inquiry attributes to it one
-  configuration value (`cond : W → Cfg`).  Alternative modes `B`, `C` are values of the bearer's one condition, not
-  further bearers.  The bearer is not in Harel's semantics: that the two component values are simultaneous conditions
-  of **one** bearer is supplied by the identification of the situation (`cond`), not by the product meaning
-  (`Counterexamples.occ_mixed_value`, `Counterexamples.occ_diagonal`).
+* *State-description nodes*: the blob symbols `Fin 8` of a `Cascade.FinHigraph` presentation
+  (`Y19`).  `0 Y, 1 A, 2 D, 3 B, 4 C, 5 E, 6 F, 7 G`.
+* *Configuration values*: (i) Harel–Naamad legal configurations, sets of nodes (`Legal`, on
+  8-bit masks `CSet`); (ii) Cascade's label-ordered meaning of the root `Y` under the **tag
+  model** `tag x = [x]`, in which each atomic blob means its own occurrence tag; (iii) Harel's own
+  1988 set-of-entries meaning of the root under the same model.  **For this presentation under
+  the tag model** all three are in bijection with `Cfg = AMode × DMode` (`legal_iff`,
+  `means_root_iff`, `setMeans_root_iff`).  The tag model is the syntactic model: its root values
+  are basic configurations written in node names.  Under other disjoint models a value's
+  configuration is the atoms its entries come from, not the value itself (critic,
+  `gap_loses_configs`, `dup_more_values`).
+* *The bearer*: one identified bearer, fixed for this experiment.  A situation `w` of an inquiry
+  attributes to it one configuration value (`cond : W → Cfg`).  Alternative modes `B`, `C` are
+  values of the bearer's one condition, not further bearers.  The bearer is not in Harel's
+  semantics: that the two component values are simultaneous conditions of **one** bearer is supplied
+  by the identification of the situation (`cond`), not by the product meaning (critic,
+  `occ_mixed_value`, `occ_diagonal`).
 
-**The failed placement.**  Putting the bearer (or a situation of it) into `μ` of each atomic blob it is "in" violates
-atomic disjointness, so it is not a Harel model at all (`Counterexamples.sit_not_disjoint`).  In every disjoint model
-the two entries of a root value are distinct domain elements (`root_entries_ne`); over a one-element domain, where
-the bearer can be in at most one atom, the root means nothing (`one_element_root_empty`; for Harel's own
-`meaningSet`, `one_element_setMeans_empty`).  This rules out that placement only, not occurrence or aspect readings.
+**The failed placement.**  Putting the bearer (or a situation of it) into `μ` of each atomic blob it
+is "in" violates atomic disjointness, so it is not a Harel model at all (critic,
+`sit_not_disjoint`).  In every disjoint model the two entries of a root value are distinct domain
+elements (`root_entries_ne`); over a one-element domain, where the bearer can be in at most one
+atom, the root means nothing (`one_element_root_empty`; Harel's own `meaningSet`:
+`one_element_setMeans_empty`).  This rules out that placement only, not occurrence or aspect
+readings.
 
-**The operation.**  `β` with guard `in(G)`, read as in Harel–Naamad: enabledness is evaluated on the configuration at
-the start of the step; a disabled `β` leaves the configuration unchanged.  These are named semantic choices; `stepβ`
-also presumes that event `β` occurs (`Configurations/Events.lean` drops this).  The guard-at-step-start choice is
-idle for `β` alone and consequential once a `D`-transition fires in the same step
-(`Counterexamples.start_vs_sequential`).  The source step `Trans.fire` acts on legal configurations; `opV` is a
-value-level step **supplied here**, since meaning values carry no labelled operation of their own: a guarded update
-of the first tuple coordinate that reads the second.  Both are conjugate to one step on `Cfg` with its labelled
-outcome (`fire_commutes`, `opV_commutes`). `Configurations/GenericStep.lean` defines the value-level step from
-transition data alone and proves the bridge for every transition between distinct sibling basic states and every
-guard. The static higraph (Harel 1988 appendix, `PriorArt.Harel`) does not determine the operation: the same
-presentation and edge carry `β` and an unguarded variant with different outcomes
-(`same_higraph_different_operation`).
+**The operation.**  `β` with guard `in(G)`, read as in Harel–Naamad: enabledness is evaluated on
+the configuration at the start of the step; a disabled `β` leaves the configuration unchanged.
+These are named semantic choices; `stepβ` also presumes that event `β` occurs (see
+`Correspondence/Harel/Configurations/Events.lean`). The guard-at-step-start choice is idle for `β`
+alone and consequential once a `D`-transition fires in the same step (critic,
+`start_vs_sequential`).  The source step `Trans.fire` acts on legal configurations; `opV` is a
+value-level step **supplied here** (N-r2 has no labelled operation on meaning values), a guarded
+update of the first tuple coordinate that reads the second.  Both are conjugate to one step on `Cfg`
+with its labelled outcome (`fire_commutes`, `opV_commutes`).
+`Correspondence/Harel/Configurations/GenericStep.lean` defines the value-level step from transition
+data alone and proves the bridge for every sibling transition and guard.
+The static higraph (Harel 1988 appendix, N-r2's `PriorArt.Harel`) does not determine the
+operation: the same presentation and edge carry `β` and an unguarded variant with different
+outcomes (`same_higraph_different_operation`).
 
 **Sufficiency in the use.**  The `A`-subsystem description answers "is the bearer in `B`?" now
-(`viewA_sufficient_now`), but not "would it be in `B` after `β`?" (`viewA_not_sufficient_after`); by
-`Sufficiency.image_update_iff` no update of the retained `A`-image computes the fired cases (`no_update_from_viewA`).
-The repaired view keeps `A`'s mode and the guard's own condition `in(G)` (`viewAG`): sufficient for the use
-(`viewAG_sufficient_after`), recognizing the firing (`viewAG_recognizes_fired`), strictly coarser than the
-configuration and not the answer bit (`viewAG_not_injective`, `viewAG_not_answer`); every sufficient view separates
-`(C, G)` from `(C, E)` and `(C, F)` (`sufficient_view_separates`).
+(`viewA_sufficient_now`), but not "would it be in `B` after `β`?" (`viewA_not_sufficient_after`);
+Book I's `image_update_iff` shows that no update of the retained `A`-image computes the fired
+cases (`no_update_from_viewA`).  The repaired view keeps `A`'s mode and the guard's own
+condition `in(G)` (`viewAG`): sufficient for the use (`viewAG_sufficient_after`), recognizing the
+firing (`viewAG_recognizes_fired`), strictly coarser than the configuration and not the answer
+bit (`viewAG_not_injective`, `viewAG_not_answer`); every sufficient view separates what it
+separates on the relevant cases (`sufficient_view_separates`).
 
-**Inquiry consequence.**  With evidence of `A` only, the present question about `A` is determined while the question
-about `β`'s possible results is not (`present_determined_result_open`); two families with the same `A`-image, which
-therefore agree on every question that factors through the `A`-view, have different result fields
-(`same_present_different_results`); guard evidence settles it (`guard_evidence_settles`).  Because this step is a
-function of the configuration, every result question here is the present question `q ∘ step` (on `ΓA`, "in `B` after
-`β`?" is "in `G`?": `Counterexamples.afterB_eq_inG_on_ΓA`).  The scope of the evidence is one thing, what the guard
-reads another. A result question that no present-configuration question answers needs status beyond the
-configuration, such as whether the event occurs (`Configurations/Events.lean`).
+**Inquiry consequence.**  With evidence of `A` only, the present question about `A` is determined
+while the question about `β`'s possible results is not (`present_determined_result_open`);
+families agreeing on every question that factors through the `A`-view have different result
+fields (`same_present_different_results`); guard evidence settles it (`guard_evidence_settles`).
+Because this step is a function of the configuration, every result question here is the present
+question `q ∘ step` (on `ΓA`, "in `B` after `β`?" is "in `G`?": critic,
+`afterB_eq_inG_on_ΓA`).  What the experiment separates is the scope of the evidence from what the
+guard reads.  A result question that no present-configuration question answers needs status
+beyond the configuration, such as whether the event occurs
+(`Correspondence/Harel/Configurations/Events.lean`).
 -/
 
 namespace Cascade.Correspondence.Harel.Configurations
@@ -194,7 +207,7 @@ theorem means_root_iff (v : Value (Fin 8)) : OrdMeans Y19 tag 0 v ↔ ∃ c : Cf
 
 open Cascade.Correspondence.Harel in
 /-- **Harel's set-of-entries meaning of the root, under the tag model, is the set of basic
-configurations**; an instance of `setMeans_iff_exists_ordMeans`. -/
+configurations**, by N-r2's general correspondence `setMeans_iff_exists_ordMeans` (direct reuse). -/
 theorem setMeans_root_iff (w : PriorArt.Harel.SVal (Fin 8)) :
     PriorArt.Harel.SetMeans (toSource Y19) (toModel Y19 tag tag_disj) 0 w ↔
       ∃ c : Cfg, w = .tuple {c.1.blob, c.2.blob} := by
@@ -211,7 +224,7 @@ theorem setMeans_root_iff (w : PriorArt.Harel.SVal (Fin 8)) :
     rfl
 
 /-- Here the flattening loses nothing: distinct configurations have distinct entry sets
-(the component unions are disjoint; `Cascade.Correspondence.Harel.means_forget_injOn_iff` is the general criterion). -/
+(the component unions are disjoint; cf. N-r2's `means_forget_injOn_iff`). -/
 theorem entries_injective (a b : Cfg)
     (h : ({a.1.blob, a.2.blob} : Set (Fin 8)) = {b.1.blob, b.2.blob}) : a = b := by
   have key : ∀ x : Fin 8, (x = a.1.blob ∨ x = a.2.blob) ↔ (x = b.1.blob ∨ x = b.2.blob) := by
@@ -340,7 +353,7 @@ theorem fire_legal (S : CSet) (h : Legal S) : Legal (β.fire S).1 := by
 
 /-- **A value-level step supplied here** (transcribed for `β`): a guarded update of the first
 label-ordered coordinate (component `A`) that reads the second (component `D`).  The uniform
-construction from transition data is `opT`, which agrees with `opV` on configurations (`opV_eq_opT`). -/
+construction from transition data is `Generic.opT` (`opV_eq_opT`). -/
 def opV : Value (Fin 8) → Value (Fin 8) × Bool
   | .tup [.atom a, .atom d] =>
       if a = 4 ∧ d = 7 then (.tup [.atom 3, .atom d], true) else (.tup [.atom a, .atom d], false)
@@ -402,6 +415,8 @@ theorem viewA_not_sufficient_after : ¬ ∃ q' : AMode → Bool, SuffOn Set.univ
   rw [← h1] at h2
   exact absurd h2 (by decide)
 
+/-- **Direct reuse of Book I (`Sufficiency.image_update_iff`).**  No function of the retained
+`A`-image of a family computes the `A`-image of the cases in which `β` fires. -/
 theorem no_update_from_viewA :
     ¬ ∃ Φ : Set AMode → Set AMode, ∀ Γ ⊆ (Set.univ : Set Cfg),
       Φ (viewA '' Γ) = viewA '' restrict Γ fired := by
@@ -458,7 +473,7 @@ def obsG (c : Cfg) : Prop := c.2 = .G
 instance : DecidablePred obsC := fun c => by unfold obsC; infer_instance
 instance : DecidablePred obsG := fun c => by unfold obsG; infer_instance
 
-/-- The family admitted by the `A`-evidence (`restrict`). -/
+/-- The family admitted by the `A`-evidence (Book I's `restrict`). -/
 def ΓA : Set Cfg := restrict Set.univ obsC
 
 /-- **Present answer determined; result answer open.**  On `ΓA`, "is the bearer in `C`?" is
@@ -479,8 +494,9 @@ theorem present_determined_result_open :
       · exact ⟨(.C, .G), rfl, rfl⟩
       · exact ⟨(.C, .E), rfl, rfl⟩
 
-/-- Since the step is a function of the configuration, the field of results is also the field of the present question
-`inB ∘ step` on the same family. -/
+/-- The possible-results field is the present field of the image family under the step (Book I's
+trace law `Field.comp`, direct reuse).  Since the step is a function of the configuration, this is
+also the field of the present question `inB ∘ step` on the same family. -/
 theorem results_field_is_image (Γ : Set Cfg) :
     Answer.Field Γ afterB = Answer.Field ((fun c => (stepβ c).1) '' Γ) inB := by
   rw [← Answer.Field.comp]; rfl
@@ -488,7 +504,7 @@ theorem results_field_is_image (Γ : Set Cfg) :
 /-- **Same `A`-image, different result fields.**  `ΓA` and its restriction by guard evidence agree
 on every question factoring through `viewA` (here: the same `A`-image and the same field for
 "in `C`?") and disagree on the result.  They do not agree on every present question: "in `G`?"
-differs (`Counterexamples.present_G_fields_differ`). -/
+differs (critic, `present_G_fields_differ`). -/
 theorem same_present_different_results :
     viewA '' ΓA = viewA '' restrict ΓA obsG ∧
       Answer.Field ΓA inC = Answer.Field (restrict ΓA obsG) inC ∧
@@ -526,7 +542,7 @@ theorem guard_evidence_settles :
   · rintro ⟨a, d⟩ ⟨⟨-, ha⟩, -⟩
     simp only [obsC] at ha; subst ha; rfl
 
-/-- The bounds of `Sufficiency.survivors_between` on the fired cases are as far apart as they can be here: from the
+/-- The `A`-image brackets the fired cases (Book I's `survivors_between`, direct reuse): from the
 `A`-image `{C}` alone, `β` may fire in every case or in none. -/
 theorem fired_bracketed :
     lowerS Set.univ viewA fired (viewA '' ΓA) = ∅ ∧

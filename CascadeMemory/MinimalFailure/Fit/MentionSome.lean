@@ -14,10 +14,7 @@ namespace Cascade.MinimalFailure
 
 variable {ι P X : Type}
 
-/-- Response relation of the disjunctive fit.  The fit set of a record is the set of its common responses.  For the join of
-two records the rounds are the two records, a hypothesis fixes which occurrences correspond and how the clocks are
-calibrated, and the parameters are the courses: the fit set is the pairs of a hypothesis and a course under which that
-one course reproduces both records, and questions about the course are read on it (`Cascade.Answer.Field.Determined`). -/
+/-- Response relation of the disjunctive fit. -/
 def fitR (C : P → ι → Set X) : ι → P × X → Prop := fun i q => q.2 ∈ C q.1 i
 
 theorem fits_iff_mem_mentionSome (C : P → ι → Set X) (S : Finset ι) :

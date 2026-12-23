@@ -1,7 +1,7 @@
 import CascadeMemory.Form.Splits.RelativeSplits
 
 /-!
-# The relative-split classification: an instance and a needed hypothesis
+# Probes of the relative-split classification (B035, critic-1)
 
 * Non-vacuity of `Bool3.classification`: a concrete role form (majority on the
   admitted set where `H → L`).

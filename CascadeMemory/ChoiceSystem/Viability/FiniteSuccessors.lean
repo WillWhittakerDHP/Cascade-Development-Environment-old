@@ -1,20 +1,24 @@
 import Mathlib
 import CascadeMemory.ChoiceSystem.Viability.FormedPresents
 
-open Cascade.ChoiceSystem.Viability.FormedPresents
-  (Sys viabChoice mem_P_viabChoice_iff mem_iter_viabChoice_succ_iff)
+open Cascade.ChoiceSystem.Viability.FormedPresents (Sys viabChoice mem_P_viabChoice_iff mem_iter_viabChoice_succ_iff)
 open Cascade.ChoiceSystem.Predecessor (P iter L V V_sub_L iter_antitone)
 
 /-!
 # Finitely many admitted successor states per state suffice for the viability limit
 
-For the choice system `viabChoice T` of a relational system
-(`ChoiceSystem/Viability/FormedPresents.lean`), the viability kernel `V (viabChoice T)` equals the
-intersection `L (viabChoice T)` of the `n`-step formed sets when each state of that intersection has only
-finitely many admitted successor states, over all inputs (`viab_eq_iInter_of_finiteSucc`).  States and
-inputs may be infinite; on a finite state type the hypothesis always holds.  For a hypothesis
-`hfin : ∀ s ∈ T.adm, (succSet T s).Finite` on all admitted states, use
-`viab_eq_iInter_of_finiteSucc T fun s hs => hfin s (Set.mem_iInter.1 hs 0)`.
+Card pc3ewn6a (B3-A08).  `Sys` and its choice system `viabChoice` are those of
+`Cascade.ChoiceSystem.Viability.FormedPresents` (`ChoiceSystem/Viability/FormedPresents.lean`),
+which this file imports; the predecessor `P`, the `n`-step formed sets `iter (viabChoice T) n`,
+their intersection `L (viabChoice T)` and the viability kernel `V (viabChoice T)` are the general
+construction of `ChoiceSystem/Predecessor/Basic.lean` at that system.  For a finite state type
+`V (viabChoice T) = L (viabChoice T)`; that statement is the case of the theorem below in which
+every `succSet` is finite because the state type is.
+
+* `viab_eq_iInter_of_finiteSucc`: the same equality when each state of `L (viabChoice T)` (in particular:
+  each admitted state) has only finitely many admitted successor states (over all inputs).  States and
+  inputs may be infinite.  For a hypothesis `hfin : ∀ s ∈ T.adm, (succSet T s).Finite` on all admitted
+  states, use `viab_eq_iInter_of_finiteSucc T fun s hs => hfin s (Set.mem_iInter.1 hs 0)`.
 -/
 
 set_option autoImplicit false
@@ -31,6 +35,9 @@ variable (T : Sys S X)
 /-- Admitted successor states of `s`, over all inputs. -/
 def succSet (s : S) : Set S := {t | t ∈ T.adm ∧ ∃ x, T.step s x t}
 
+/-- **Finitely many admitted successors suffice for the viability kernel to be the limit of the
+formed sets**: at each state of the limit (so, in particular, when every admitted state has finitely
+many admitted successors). -/
 theorem viab_eq_iInter_of_finiteSucc (hfin : ∀ s ∈ L (viabChoice T), (succSet T s).Finite) :
     V (viabChoice T) = L (viabChoice T) := by
   apply Set.Subset.antisymm

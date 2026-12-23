@@ -2,12 +2,15 @@ import Cascade.Observation
 import Mathlib.Tactic
 
 /-!
-# The consequences of adding a new distinction
+# B003 Target A — the consequences of adding a new distinction
+
+Research Lean (not adopted), commission B003, participant formalizer-1.
 
 Fix an available observation `s : M → B`, a question `q : M → A` and a candidate new observation
-`o : M → C`, over a family `Γ : Set M`.  Everything is stated with
-`Cascade.Observation.Resolves`, `Cascade.Answer.Field` and `Cascade.Family.restrict`, and with one further
-notion, `Confused Γ s q x y`: the pairs of situations that `s` leaves together although their answers differ.
+`o : M → C`, over a family `Γ : Set M`.  Everything is stated with the adopted
+`Cascade.Observation.Resolves`, `Cascade.Answer.Field` and `Cascade.Family.restrict`.
+
+The one new notion is `Confused Γ s q x y` (the residual pair catalogue of `s`).
 -/
 
 namespace Cascade.Family.Expansion.Refinement
@@ -47,7 +50,7 @@ theorem resolves_pair_iff {Γ : Set M} {s : M → B} {o : M → C} {q : M → A}
     by_contra hq
     exact h x y ⟨hx, hy, congrArg Prod.fst he, hq⟩ (congrArg Prod.snd he)
 
-/-- Completion by outcomes: every joint outcome `(b, c)` leaves at most one answer. -/
+/-- Completion in the adopted outcome form: every joint outcome `(b, c)` leaves at most one answer. -/
 theorem resolves_pair_iff_outcomes {Γ : Set M} {s : M → B} {o : M → C} {q : M → A} :
     (∀ x y, Confused Γ s q x y → o x ≠ o y) ↔
       ∀ bc : B × C,
@@ -183,13 +186,16 @@ def q : Bool × Bool → Bool := fun m => xor m.1 m.2
 def o₁ : Bool × Bool → Bool := Prod.snd
 
 /-! Two axes complete `s`: the second coordinate `o₁`, and the question `q` itself (the xor of the
-two coordinates), which always does (`Refinement.resolves_self_pair`).  Neither is a function of the other. -/
+two coordinates), which always does (`resolves_self_pair`).  Neither is a function of the other. -/
 
 theorem completes₁ : Resolves Set.univ (fun m => (s m, o₁ m)) q := by
   rintro ⟨a, b⟩ - ⟨c, d⟩ - h
   simp only [s, o₁, Prod.mk.injEq] at h
   obtain ⟨rfl, rfl⟩ := h
   rfl
+
+theorem completes₂ : Resolves Set.univ (fun m => (s m, q m)) q :=
+  Refinement.resolves_self_pair Set.univ s q
 
 /-- `q` does not factor through `o₁`. -/
 theorem q_not_through_o₁ : ¬ ∃ f : Bool → Bool, ∀ m, q m = f (o₁ m) := by
@@ -223,12 +229,12 @@ theorem joint_kernels_equal (x y : Bool × Bool) :
   obtain ⟨c, d⟩ := y
   cases a <;> cases b <;> cases c <;> cases d <;> decide
 
+/-- Item 6 assembled. -/
 theorem not_unique :
     Resolves Set.univ (fun m => (s m, o₁ m)) q ∧ Resolves Set.univ (fun m => (s m, q m)) q ∧
     (¬ ∃ f : Bool → Bool, ∀ m, q m = f (o₁ m)) ∧ (¬ ∃ f : Bool → Bool, ∀ m, o₁ m = f (q m)) ∧
     (∀ (C : Type) (c : C), ¬ Resolves Set.univ (fun m => (s m, c)) q) :=
-  ⟨completes₁, Refinement.resolves_self_pair Set.univ s q, q_not_through_o₁, o₁_not_through_q,
-    fun _ c => not_constant c⟩
+  ⟨completes₁, completes₂, q_not_through_o₁, o₁_not_through_q, fun _ c => not_constant c⟩
 
 end Cascade.Family.Expansion.Examples.XorAxis
 
@@ -268,21 +274,25 @@ theorem indep_fails : ¬ Resolves Γindep (fun p => (s p, o p)) q := by
   have := h (0, 0, 0) trivial (0, 1, -1) trivial (by decide)
   exact absurd this (by decide)
 
-/-- On the shared family the control alone does not settle `m`; it does not even narrow it (`control_silent`). -/
+/-- The control alone says nothing about `m` on the shared family. -/
 theorem control_alone_fails : ¬ Resolves Γshared o q := by
   intro h
   have := h (0, 0, 0) rfl (0, 0, 1) rfl rfl
   exact absurd this (by decide)
 
+/-- ... equivalently, `q` does not factor through `o` on `Γshared`. -/
+theorem q_not_through_o : ¬ ∃ f : ℤ → ℤ, ∀ p ∈ Γshared, q p = f (o p) := by
+  rintro ⟨f, hf⟩
+  have h1 := hf (0, 0, 0) rfl
+  have h2 := hf (0, 0, 1) rfl
+  simp only [q, o] at h1 h2
+  omega
+
 end Cascade.Family.Expansion.Examples.Differential
 namespace Cascade.Family.Expansion.Refinement
 open Cascade.Observation Cascade.Family
 
-/-! ## 8. Restriction
-
-On a subfamily there are no new confused pairs, so completion and any other resolution survive there
-(`Cascade.Reference.Kinds.DegreesOfFreedom.resolves_antitone`), and an observation that separates none on the family
-separates none on the subfamily. -/
+/-! ## 8. Restriction -/
 
 section Restriction
 
@@ -291,6 +301,11 @@ variable {M B C A : Type}
 theorem confused_mono {Γ Γ' : Set M} (h : Γ' ⊆ Γ) {s : M → B} {q : M → A} {x y : M}
     (hc : Confused Γ' s q x y) : Confused Γ s q x y :=
   ⟨h hc.1, h hc.2.1, hc.2.2⟩
+
+/-- Completion is preserved under restriction. -/
+theorem completes_restrict {Γ Γ' : Set M} (h : Γ' ⊆ Γ) {s : M → B} {o : M → C} {q : M → A}
+    (hc : Resolves Γ (fun m => (s m, o m)) q) : Resolves Γ' (fun m => (s m, o m)) q :=
+  resolves_pair_iff.2 fun x y hxy => resolves_pair_iff.1 hc x y (confused_mono h hxy)
 
 end Restriction
 

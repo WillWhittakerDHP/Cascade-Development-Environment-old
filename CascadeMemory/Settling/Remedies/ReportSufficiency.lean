@@ -212,10 +212,7 @@ end Examples.TwoSwitchParity
 
 /-! ## Lifts: a new case dimension alone changes nothing -/
 
-/-- Pull the problem back along `π`: same question, same tests, read through `π`.  A lifted problem keeps the question
-when its relation is `R ∘ π`, whatever its tests; a strategy settling `π ⁻¹' Γ` then gives every lift of every case of
-`Γ` a response acceptable for that case (`BlockSensitivity.settles_leaf`), robustly over the hidden coordinate.  A remedy
-whose lifted relation does not factor through `π` has made a different question answerable. -/
+/-- Pull the problem back along `π`: same question, same tests, read through `π`. -/
 theorem settles_lift_iff {X' : Type} (π : X' → X) (hπ : Function.Surjective π)
     (R : X → Y → Prop) (t : ι → X → O) :
     ∀ (σ : Strat ι O Y) (Γ : Set X),
@@ -232,10 +229,6 @@ theorem settles_lift_iff {X' : Type} (π : X' → X) (hπ : Function.Surjective 
       simp only [settles]
       exact forall_congr' fun o => by rw [hc o]; exact settles_lift_iff π hπ R t (k o) _
 
-/-- Take `X' = X × M` for the possible meanings `M` of a mark, or behaviours of an instrument, with `M` nonempty.  While the
-question and every test are read through the first coordinate, this expansion is idle.  Supplying a meaning `m` is
-confinement to the cases `(x, m)`, and it can help only if the question or some test depends on the second coordinate, as
-in `Settling.Examples.Uncalibrated`. -/
 theorem settleable_lift_iff {X' : Type} (π : X' → X) (hπ : Function.Surjective π)
     (R : X → Y → Prop) (t : ι → X → O) (A : Set ι) (n : ℕ) (Γ : Set X) :
     Settleable (fun x' y => R (π x') y) (fun i x' => t i (π x')) A n (π ⁻¹' Γ) ↔

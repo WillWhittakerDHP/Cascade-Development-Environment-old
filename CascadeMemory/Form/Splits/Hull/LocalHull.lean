@@ -6,7 +6,12 @@ import CascadeMemory.Form.Glue.Windows.JoinDependency
 /-!
 # The least local-conjunction superset is the greatest family with the same local projections
 
-Complete assignments `x : ∀ i, X i`; windows `u j : Set ι` indexed by any type
+Copy of `Research/Organized/LocalHull.lean` at exp:3b4f40628651b0b8d5038f1ba2b40792215af987
+(card am6vc59s), unchanged except the import line (`import Mathlib` replaced by narrow imports, as
+the umbrella module is not built on this foundation).  Imported only by the B056 bridge
+`DutyAssignment/Rules/HullBridge.lean`.
+
+Card bb76fpct (B3-A08).  Complete assignments `x : ∀ i, X i`; windows `u j : Set ι` indexed by any type
 `J` (overlapping, noncovering, any number).  `H D = {x | ∀ j, ∃ d ∈ D, x and d agree on u j}`.
 
 * `subset_hull`, `proj_hull`: `D ⊆ H D` and the projection of `H D` to each window equals that of `D`.
@@ -14,7 +19,7 @@ Complete assignments `x : ∀ i, X i`; windows `u j : Set ι` indexed by any typ
 * `hull_localConj`, `hull_least`: `H D` is a conjunction of window-local predicates, and every such
   conjunction containing `D` contains `H D`.
 * `relLocal_iff`: `C` has a window-local conjunctive presentation on `Γ` iff `Γ ∩ H (C ∩ Γ) = C ∩ Γ`.
-* `Examples.OverlappingWindows.*`: on `{0,1}³` with `D = {x₀ = x₂}` and windows `{0,1}`, `{1,2}`, `H D` is everything.
+* `Example.*`: on `{0,1}³` with `D = {x₀ = x₂}` and windows `{0,1}`, `{1,2}`, `H D` is everything.
 -/
 
 set_option autoImplicit false
@@ -40,8 +45,7 @@ def ReadsOnly (s : Set ι) (P : (∀ i, X i) → Prop) : Prop := ∀ x y, AgreeO
 def LocalConj (E : Set (∀ i, X i)) : Prop :=
   ∃ P : J → (∀ i, X i) → Prop, (∀ j, ReadsOnly (u j) (P j)) ∧ ∀ x, x ∈ E ↔ ∀ j, P j x
 
-theorem proj_eq_iff (s : Set ι) (x y : ∀ i, X i) :
-    Glue.Windows.JoinDependency.res s x = Glue.Windows.JoinDependency.res s y ↔ AgreeOn s x y := by
+theorem proj_eq_iff (s : Set ι) (x y : ∀ i, X i) : Glue.Windows.JoinDependency.res s x = Glue.Windows.JoinDependency.res s y ↔ AgreeOn s x y := by
   constructor
   · intro h i hi; exact congrFun h ⟨i, hi⟩
   · intro h; funext i; exact h i i.2
@@ -49,8 +53,7 @@ theorem proj_eq_iff (s : Set ι) (x y : ∀ i, X i) :
 theorem subset_hull (D : Set (∀ i, X i)) : D ⊆ H u D := fun x hx _ => ⟨x, hx, fun _ _ => rfl⟩
 
 /-- **Same window projections.** -/
-theorem proj_hull (D : Set (∀ i, X i)) (j : J) :
-    Glue.Windows.JoinDependency.res (u j) '' H u D = Glue.Windows.JoinDependency.res (u j) '' D := by
+theorem proj_hull (D : Set (∀ i, X i)) (j : J) : Glue.Windows.JoinDependency.res (u j) '' H u D = Glue.Windows.JoinDependency.res (u j) '' D := by
   apply Set.Subset.antisymm
   · rintro _ ⟨x, hx, rfl⟩
     obtain ⟨d, hd, hxd⟩ := hx j
@@ -58,8 +61,7 @@ theorem proj_hull (D : Set (∀ i, X i)) (j : J) :
   · exact Set.image_mono (subset_hull u D)
 
 /-- **Greatest**: any family with window projections inside those of `D` lies in `H D`. -/
-theorem hull_greatest (D E : Set (∀ i, X i))
-    (hE : ∀ j, Glue.Windows.JoinDependency.res (u j) '' E ⊆ Glue.Windows.JoinDependency.res (u j) '' D) :
+theorem hull_greatest (D E : Set (∀ i, X i)) (hE : ∀ j, Glue.Windows.JoinDependency.res (u j) '' E ⊆ Glue.Windows.JoinDependency.res (u j) '' D) :
     E ⊆ H u D := by
   intro x hx j
   obtain ⟨d, hd, e⟩ := hE j ⟨x, hx, rfl⟩
@@ -80,10 +82,7 @@ theorem hull_least (D E : Set (∀ i, X i)) (hE : LocalConj u E) (hDE : D ⊆ E)
   obtain ⟨d, hd, hxd⟩ := hx j
   exact (hP j x d hxd).2 ((hEq d).1 (hDE hd) j)
 
-/-- **Relative presentation test.**  Read `Γ` as the behaviour of a plant and `C ∩ Γ` as a desired behaviour: the
-latter is obtained by adding laws that each read one window iff the hull adds nothing to it within `Γ`.  This is a
-static model of decentralized control by interconnection; a correspondence with canonical controllers of behavioural
-systems theory is an unverified analogy.  Latent variables and a restricted stock of laws are in `LatentVariables`. -/
+/-- **Relative presentation test.** -/
 theorem relLocal_iff (Γ C : Set (∀ i, X i)) :
     (∃ P : J → (∀ i, X i) → Prop, (∀ j, ReadsOnly (u j) (P j)) ∧ ∀ x ∈ Γ, x ∈ C ↔ ∀ j, P j x) ↔
       Γ ∩ H u (C ∩ Γ) = C ∩ Γ := by
@@ -135,8 +134,7 @@ theorem D_ne_univ : D ≠ Set.univ := by
 
 /-- The window projections of `D` and of the whole cube coincide: the local data have a joint
 realization (`D`) but do not determine it. -/
-theorem same_projections (j : Bool) : Glue.Windows.JoinDependency.res (win j) '' D =
-    Glue.Windows.JoinDependency.res (win j) '' (Set.univ : Set Cfg) := by
+theorem same_projections (j : Bool) : Glue.Windows.JoinDependency.res (win j) '' D = Glue.Windows.JoinDependency.res (win j) '' (Set.univ : Set Cfg) := by
   rw [← hull_univ, proj_hull]
 
 end Examples.OverlappingWindows

@@ -140,12 +140,7 @@ theorem local_pipe : Local pipeView (Fun : Set (P → Set O)) := ⟨_, fun_eq_pi
 
 variable {G H : Type*}
 
-/-- Grouping `α`, keeping for each group the tuple of its constituents' outlet sets.  This moves any dependency between
-constituents of a group into that group's signature, so the locality in `fun_localDescends_groupTuple` is no evidence
-that the parts warrant the law.  Whole-level content can likewise be moved into the admitted class
-(`Cascade.Organization.Views.Examples.Coupled.separates`) or into an interface: the witnesses in
-`Cascade.Assembly.setRep_always` are the pairs of the relation itself.  The warrant has to be supplied, for instance by
-records, an alignment of occurrences or a response law. -/
+/-- Grouping `α`, keeping for each group the tuple of its constituents' outlet sets. -/
 def groupTuple (α : P → G) (R : P → Set O) : ∀ g : G, {p // α p = g} → Set O :=
   fun _ q => R q.1
 

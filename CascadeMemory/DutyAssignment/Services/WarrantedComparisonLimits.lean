@@ -7,33 +7,32 @@ import Cascade.Observation
 import CascadeMemory.DutyAssignment.Services.WarrantedComparison
 import CascadeMemory.DutyAssignment.Services.Location
 
-open Cascade.DutyAssignment.Services.WarrantedComparison (PathState PathState.filter PathState.inlet allFilter allValve
-  endpoints reversedOutlet sameOutlet crossed)
+open Cascade.DutyAssignment.Services.WarrantedComparison (PathState PathState.filter PathState.inlet allFilter allValve endpoints reversedOutlet sameOutlet crossed)
+
 
 /-!
-# Limits of the comparison of attributions
+# Critic probes for `Cascade.DutyAssignment.Services.WarrantedComparison` (B008, critic-1)
 
-A correspondence chosen after the fact to make answers agree tests only the partitions, location to a set of components
-lies between a violation and a located fault, and the midpoint reading settles only the valve's share, and only when
-it is taken on the same occasion.  The path states and outlet sets are those of
-`DutyAssignment/Services/WarrantedComparison.lean`.
+It imports the definitions it probes: the path states and outlet sets from
+`DutyAssignment/Services/WarrantedComparison.lean`, and coordinatewise location (`CoordLocatedTo`,
+this critic's notion, whose one definition lives in `DutyAssignment/Services/Location.lean`).
 -/
 
 namespace Cascade.DutyAssignment.Services.WarrantedComparison.Limits
 
 open Cascade Cascade.Answer Cascade.Observation
 
-/-! ## Correspondences chosen after the fact -/
+/-! ## Claim 3: the correspondence theorem -/
 
 section Correspondence
 variable {M A B : Type}
 
-/-! Some relabelling `σ` with `p = σ ∘ q` on the family exists iff `q` resolves `p`
-(`Cascade.Observation.resolves_iff_factor`), not only when the partitions agree.  So agreement under a correspondence
-chosen afterwards tests refinement of partitions and nothing finer: a pointwise discrepancy, or a false one, is relative
-to a correspondence warranted on other grounds. -/
+/-! Rival: only the direction `Resolves Γ q p` is used, and the release already has it as
+`Cascade.Observation.resolves_iff_factor`: `Resolves Γ q p ↔ ∃ σ : B → A, ∀ m ∈ Γ, p m = σ (q m)`.
+And it is exact: a post-hoc correspondence exists iff `q` resolves `p` (one-directional), not iff
+the partitions agree. -/
 
-/-- A correspondence can exist while the partitions differ: `σ` need not be injective. -/
+/-- Converse limit: a correspondence exists while the partitions differ (σ not a relabelling). -/
 theorem correspondence_without_restates :
     (∃ σ : Bool → Unit, ∀ m ∈ (Set.univ : Set Bool), (fun _ => ()) m = σ (id m)) ∧
     ¬ Restates (Set.univ : Set Bool) (fun _ : Bool => ()) (id : Bool → Bool) := by
@@ -59,7 +58,7 @@ theorem restates_iff_injective_correspondence [Nonempty A] (Γ : Set M) (p : M �
 
 end Correspondence
 
-/-! ## The crossed evidence *is* the reversed permission set -/
+/-! ## Claim 2: the crossed evidence *is* the reversed permission set -/
 
 theorem crossed_eq_reversed : crossed = reversedOutlet := by
   ext ⟨a, b⟩; cases a <;> cases b <;> simp [crossed, reversedOutlet]
@@ -67,7 +66,7 @@ theorem crossed_eq_reversed : crossed = reversedOutlet := by
 theorem crossed_eq_compl_same : crossed = sameOutletᶜ := by
   ext ⟨a, b⟩; simp [crossed, sameOutlet]
 
-/-! ## Location to a set of components -/
+/-! ## Claim 4: location to a set of components -/
 
 section Location
 variable {ι : Type} {X : ι → Type}
@@ -111,7 +110,7 @@ theorem locatedTo_mono {J : Set (∀ i, X i)} {P : ∀ i, Set (X i)} {K K' : Set
 end Location
 
 /-- Three valves, report "valve 0 or valve 1 open": located to {0,1}, to no singleton,
-and valve 2 is cleared.  This lies between a mere violation (∀∃) and a fault located at one component (∃∀). -/
+and valve 2 is cleared. A located-to-a-set verdict the ∀∃/∃∀ dichotomy has no name for. -/
 def report01 : Set (Fin 3 → Bool) := {v | (v 0 = true ∨ v 1 = true) ∧ v 2 = false}
 
 theorem report01_located_pair :
@@ -129,7 +128,8 @@ theorem report01_no_singleton (i : Fin 3) :
     exact h (fun j => decide (j = 1)) (by simp [report01]) (by simp)
   · exact h (fun j => decide (j = 0)) (by simp [report01]) (by simp [hi])
 
-/-! ## The midpoint fixes the valve share but not the filter share; and occasion -/
+/-! ## Claim 5: the midpoint fixes the valve share but not the filter share; and occasion -/
+
 
 def withMid (m : ℚ) : Set PathState := {x | x ∈ endpoints ∧ x.s - x.line - x.filter = m}
 
@@ -161,3 +161,5 @@ theorem valve_open_across_occasions :
    by norm_num [allFilter, allValve]⟩
 
 end Cascade.DutyAssignment.Services.WarrantedComparison.Limits
+
+

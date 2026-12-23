@@ -1,24 +1,24 @@
 import CascadeMemory.Assembly.Ports.Translation
 
 /-!
-# Limits of translating pressure reports into allocations
+# B018 critic-1: checks on the pressure-report translation account (cv6sa43z)
 
-* When `z ∉ Tot` and `∃ t ∈ Tot, t ≠ z` agree (`polarity_coincide_iff_singleton`).
-* The negated midpoint report against the total of the valve block, with one endpoint report withdrawn: they agree with
-  the outlet report alone (`negMid_eq_valve_outlet_only`) and differ with the inlet report alone
-  (`negMid_ne_valve_inlet_only`).
-* Latent families that answer every sequence of acceptances and negations alike are equal (`future_equiv_iff_eq`).
-* If labelled reports can also be withdrawn, and acceptances and negations are permanent and unlabelled, two report
-  states behave alike iff their families agree after every set of withdrawals (`future_equiv_withdraw_iff`).
-* Equal drops on two occasions do not carry a midpoint reading from the second back to the first
-  (`equalDrops_valve_open`); equal supply as well does (`equalDrops_equalSupply_valve`).
+A. Possibility polarity: when `z ∉ Tot` and `∃ t ∈ Tot, t ≠ z` coincide.
+B. Negating the midpoint report against the valve total, under withdrawal of
+   each endpoint report separately.
+C. Future equivalence of latent families (no withdrawal) is equality.
+D. Future equivalence of labelled report states with permanent unlabelled
+   acceptances/negations and withdrawal by label is equality of
+   `W ↦ Fam (S without the labels in W)`.
+E. Occasion coupling (nk57zfda §6): equal drops alone do not carry a
+   midpoint reading from a second occasion back to the first.
 -/
 
 namespace Cascade.Assembly.Ports.Limits
 
 open Ports
 
-/-! ## Polarity -/
+/-! ## A. Polarity -/
 
 /-- At reference value 0 the empty family separates the two polarities,
 although it has at most one element. -/
@@ -35,6 +35,8 @@ theorem polarity_coincide_two :
   · intro _
     norm_num
 
+/-- Uniformly in the reference value, `z ∉ Tot` and `∃ t ∈ Tot, t ≠ z`
+coincide iff `Tot` is a singleton (exactly one possible total). -/
 theorem polarity_coincide_iff_singleton (Tot : Set ℝ) :
     (∀ z : ℝ, (z ∉ Tot ↔ ∃ t ∈ Tot, t ≠ z)) ↔ ∃ t, Tot = {t} := by
   constructor
@@ -65,7 +67,7 @@ theorem polarity_coincide_iff_singleton (Tot : Set ℝ) :
       rw [Set.mem_singleton_iff] at hu hz
       exact hne (hu.trans hz.symm)
 
-/-! ## Negation of the midpoint report under withdrawal of one endpoint -/
+/-! ## B. Negation of the midpoint report under withdrawal of one endpoint -/
 
 /-- With only the outlet report (node3 = 8) standing, `¬(node2 = 20)` and
 `valve ≠ 12` still restrict to the same family. -/
@@ -96,7 +98,7 @@ theorem negMid_ne_valve_inlet_only :
   simp only [pressure_two, Matrix.cons_val_zero, Matrix.cons_val_one]
   norm_num
 
-/-! ## Future equivalence without withdrawal -/
+/-! ## C. Future equivalence without withdrawal -/
 
 theorem alloc_accept_node0_slice (F : Set Latent) (r : ℝ) :
     alloc (accept F ⟨0, r⟩) = {d | (r, d) ∈ F} := by
@@ -109,6 +111,8 @@ theorem alloc_accept_node0_slice (F : Set Latent) (r : ℝ) :
   · intro hd
     exact ⟨(r, d), ⟨hd, rfl⟩, rfl⟩
 
+/-- Two latent families give the same allocation answer after every finite
+sequence of acceptances and negations iff they are equal (cv6sa43z §5, first bullet). -/
 theorem future_equiv_iff_eq (F G : Set Latent) :
     (∀ ss, alloc (applySteps F ss) = alloc (applySteps G ss)) ↔ F = G := by
   constructor
@@ -120,7 +124,7 @@ theorem future_equiv_iff_eq (F G : Set Latent) :
   · rintro rfl _
     rfl
 
-/-! ## Future equivalence with withdrawal by label -/
+/-! ## D. Future equivalence with withdrawal by label -/
 
 /-- Operations: accept or negate an (unlabelled, permanent) raw report, or withdraw a label. -/
 inductive Op
@@ -198,6 +202,10 @@ lemma cons_map_append (L : List Label) (os : List Op) :
   | nil => simp
   | cons l L ih => simp only [List.map_cons, List.cons_append, cons, ih]
 
+/-- cv6sa43z §5 second bullet, made formal in this model: with permanent
+unlabelled acceptances and negations and withdrawal by label, two labelled
+states are future equivalent for the allocation observation iff they have
+the same family after every withdrawal set. -/
 theorem future_equiv_withdraw_iff (S S' : Finset LReport) :
     (∀ os, obs (run (S, Set.univ) os) = obs (run (S', Set.univ) os)) ↔
       ∀ W : Finset Label, Fam (strip S W) = Fam (strip S' W) := by
@@ -217,12 +225,10 @@ theorem future_equiv_withdraw_iff (S S' : Finset LReport) :
   · intro h os
     simp only [obs, run_eq, h]
 
-/-! ## Two occasions -/
+/-! ## E. Occasion coupling (nk57zfda §6) -/
 
 /-- Two occasions: inlet 60 and outlet 8 on the first, midpoint 20 on the
-second, drops equal on both.  The lone midpoint bounds no block on its own occasion, so equal drops carry nothing back
-from it.  Equal supply as well carries the inlet and the midpoint together, which bound the block before the valve
-(`PathReadings.drop_determined_iff` is the general criterion for proportional drops). -/
+second, drops equal on both. -/
 def twoOcc : Set (Latent × Latent) :=
   {u | u.1 ∈ base ∧ u.2 ∈ base ∧ pressure u.1 0 = 60 ∧ pressure u.1 3 = 8 ∧
     pressure u.2 2 = 20 ∧ u.1.2 = u.2.2}

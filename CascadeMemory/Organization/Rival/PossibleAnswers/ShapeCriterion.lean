@@ -107,10 +107,7 @@ theorem table_exact (P : Pres) (G : Comp) : (compTable P G).toInterp = compInter
       | nil => simp [compTable,compHolds,Pres.denB_iff]
       | cons b tail => simp [compTable,compHolds]
 
-/-- Compare the rival's greatest model with the at most three admitted one-edge representatives.  At most four finite
-structures are examined, whatever the sentence; the cost of evaluating the sentence in them is not bounded.  The test
-decides agreement for positive existential sentences, which read no attribute (`agree_correct`), and describes no form that
-the agreeing ones have. -/
+/-- Compare the rival's greatest model with the at most three admitted one-edge representatives. -/
 def agree? (T : Prem) (φ : Formula compSig) : Bool :=
   let P := τ T
   φ.eval (compTable P P.top) Assign.empty ==

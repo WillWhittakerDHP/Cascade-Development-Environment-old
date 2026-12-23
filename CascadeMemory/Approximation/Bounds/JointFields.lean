@@ -1,14 +1,8 @@
 import Cascade.Approximation
 import CascadeMemory.Organization.Views.Separation
 
-/-!
-# Joint answer fields of an intermediate family
-
-Which lists of answer fields, one for each question, can belong to a single family between two bounds?  Prescribed
-fields can iff the compatible elements of the upper bound realize each of them (`simultaneous_iff`).  The fields can
-vary independently between the bounds iff each available answer has a witness whose other answers all lie in the lower
-fields (`independent_intervals_iff`).
--/
+/-! Which lists of separate answer fields can belong to one intermediate family?
+    Retrospective comparison using Version M's definitions at the 1.0.1 pin. -/
 
 namespace Cascade.Approximation.Bounds.JointFields
 
@@ -16,8 +10,8 @@ open Cascade.Answer Cascade.Approximation
 
 variable {M I : Type} {A : I → Type}
 
-/-- The largest candidate for `G` consists of the elements of `U` all of whose answers are prescribed, so each
-prescribed answer needs a witness in it. -/
+
+/-- Fixed prescribed fields: keep all compatible rows and check each positive answer on one row. -/
 theorem simultaneous_iff {L U : Set M} (hLU : L ⊆ U)
     (q : (i : I) → M → A i) (F : (i : I) → Set (A i)) :
     (∃ G, Bounds L G U ∧ ∀ i, Field G (q i) = F i) ↔
@@ -41,6 +35,8 @@ theorem simultaneous_iff {L U : Set M} (hLU : L ⊆ U)
     rintro _ ⟨m, hm, rfl⟩
     exact hm.2 i
 
+/-- One can vary each coordinate field independently throughout the single-question
+    intervals exactly if each available answer has a witness anchored in every other lower field. -/
 theorem independent_intervals_iff {L U : Set M} (hLU : L ⊆ U) (q : (i : I) → M → A i) :
     (∀ F : (i : I) → Set (A i),
       (∀ i, Field L (q i) ⊆ F i ∧ F i ⊆ Field U (q i)) →
@@ -82,8 +78,8 @@ theorem independent_intervals_iff {L U : Set M} (hLU : L ⊆ U) (q : (i : I) →
       simpa [he] using ha
     · exact (hF j).1 (hrest j h)
 
-/-- With an empty lower bound and the intermediate family required to be nonempty, independence of two questions is that
-every pair of attained answers is attained jointly. -/
+/-- Without an inner witness, if the target is required nonempty, the correct
+    binary universal condition changes to the full rectangle of attained pairs. -/
 theorem inhabited_binary_iff {B C : Type} (U : Set M) (q : M → B) (r : M → C) :
     (∀ X : Set B, ∀ Y : Set C, X.Nonempty → Y.Nonempty →
        X ⊆ Field U q → Y ⊆ Field U r →

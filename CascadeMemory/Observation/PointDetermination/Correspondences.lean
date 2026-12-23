@@ -89,9 +89,9 @@ theorem ext_eq_biUnion (R : M → Set X) (Γ : Set M) :
     PointDetermination.ext R Γ = ⋃ m ∈ Γ, R m := by
   ext x; simp [PointDetermination.ext]
 
-/-! RR-06's `outputs` (`RECOVERIES/RR-06/Fields.lean` at exp:f089b4dd) was `Cascade.Sufficiency.PointDetermination.ext`
-by `rfl`, and its `every_image_iff` had the statement of `Cascade.Sufficiency.PointDetermination.ext_descent_iff` up to
-unfolding `Resolves`; both are now that one definition and that one theorem. -/
+/-! RR-06's `outputs` (`RECOVERIES/RR-06/Fields.lean` at exp:f089b4dd) was `Cascade.Sufficiency.PointDetermination.ext` by `rfl`, and
+its `every_image_iff` had the statement of `Cascade.Sufficiency.PointDetermination.ext_descent_iff` up to unfolding `Resolves`; both
+are now that one definition and that one theorem. -/
 
 end Additive
 
@@ -104,10 +104,8 @@ value (`∀ m ∈ Γ, ∀ m' ∈ Γ, val S m = val S m' → S.out m = S.out m'`,
 are the adopted `Resolves Γ (val S) S.out` and `Resolves Γ (val S) S.ins`: B1A03's hypothesis and
 RR14C2's are one predicate.  B1A03 has no counterpart of RR14C2's `amalg_of_fdins`. -/
 
-/-- With `amalg_without_fd`: the product amalgamates, and neither readout is a function of the interface value. -/
-theorem prod_no_fdins :
-    ¬ Resolves Set.univ (val Surgery.Examples.ProductOfBits.prodS) Surgery.Examples.ProductOfBits.prodS.ins :=
-  fun h => by
+/-- RR14C2's `prod_amalg_no_fd` has one more conjunct than B1A03's `amalg_without_fd`. -/
+theorem prod_no_fdins : ¬ Resolves Set.univ (val Surgery.Examples.ProductOfBits.prodS) Surgery.Examples.ProductOfBits.prodS.ins := fun h => by
   have := h (true, true) trivial (false, true) trivial rfl
   simp [Surgery.Examples.ProductOfBits.prodS] at this
 

@@ -1,5 +1,5 @@
 /-!
-# Census of rival AND/OR roots on two Boolean cuts
+# Independent census of rival AND/OR roots on two Boolean cuts (B061 critic-1)
 
 Points of {0,1}^n are numbers < 2^n; families are bitmasks over points.
 Cut P = P1 | P2 (AND root, coordinate mask p1), Q = Q1 | Q2 (OR root, mask q1).
@@ -8,7 +8,7 @@ N ∩ H_P(Y) = ∅, Y ∩ H_Q(N) = ∅ and every coordinate i has x ∈ Y, x xor
 
 Indispensability is computed DIRECTLY: a hole x is indispensable when both
 (Y ∪ {x}, N) and (Y, N ∪ {x}) fail the two-hull test. Separately the forced-verdict
-formulas of `Form/Splits/RivalRoots.lean` (type I, type II) are evaluated and compared with the
+formulas of vtv682xs §2 (type I, type II) are evaluated and compared with the
 direct computation.
 -/
 namespace Cascade.Form.Splits.CrossedCuts.Census
@@ -194,8 +194,8 @@ open Cascade.Form.Splits.CrossedCuts.Census in
 #eval squarePairs
 
 /- Every pair of two-block cuts on 4 bits (each cut named by its block containing bit 0).
-All 49 pairs have noIndisp = 0 (every rival has an indispensable hole) and formulaMismatch = 0;
-the rival counts are 0, 1536, 7808, 20352 or 25032, by arrangement of the cuts. -/
+Recorded result (check d1d4bda9..., 226 s): all 49 pairs have noIndisp = 0 and
+formulaMismatch = 0; rival counts 0 / 1536 / 7808 / 20352 / 25032 by arrangement. -/
 open Cascade.Form.Splits.CrossedCuts.Census in
 #eval Id.run do
   let mut out : List (Nat × Nat × Nat × Nat × Nat × Nat × Nat × Nat) := []

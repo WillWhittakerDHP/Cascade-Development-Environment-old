@@ -2,10 +2,11 @@ import Cascade.Support
 import Cascade.Answer.RelationalScope
 
 /-!
-# The scope report of a relational question, read through supports
+# RR-13 Target B: the scope report of a relational question, read through supports (Cascade 1.0.1)
 
-If the scope report of a relational question is "rests on added supply", no support of the corresponding exclusion
-lies inside the premises that were not added.
+Research corollaries, not adopted mathematics.  Book I §15.5 states in prose that for a relational
+question whose scope report is "rests on added supply", no support of the corresponding exclusion lies
+inside the premises that were not added.  Here that is proved against the declarations.
 
 **Premises as a catalogue in the sense of `Cascade.Support`.**  For a relational question `a` with `n`
 constraint sentences, the premises are the numbers `i < n` (`Finset.range n`), the background is the
@@ -84,6 +85,7 @@ theorem keep_superset (K : ℕ → Bool) : a.family.denote ⊆ (a.family.keepCon
   simp only [kept, Finset.coe_filter, Set.mem_ofPred_eq] at hi ⊢
   exact ⟨hi.1, by simp⟩
 
+/-- `Verdict.ofPoss` is injective. -/
 theorem ofPoss_injective : Function.Injective Cascade.Verdict.ofPoss := by
   rintro ⟨y, n, i⟩ ⟨y', n', i'⟩ h
   cases y <;> cases n <;> cases i <;> cases y' <;> cases n' <;> cases i' <;>
@@ -129,6 +131,7 @@ theorem correct_iff (K : ℕ → Bool) (u : Verdict) :
       u = a.q.verdict (a.family.keepConstraints K).denote :=
   keepPremises_correct_iff a K u
 
+/-- **Rests on added supply ⇒ no support inside the unadded premises** (Book I §15.5). -/
 theorem restsOnAdded_no_support (h : Setting.relational.askWith p a = .answered v r)
     (hs : (Setting.askScoped relationalCatalogue p a tags).scope = .restsOnAdded w) :
     ∀ S, Supp a S → ¬ S ⊆ ↑(kept a (unaddedSet tags)) := by

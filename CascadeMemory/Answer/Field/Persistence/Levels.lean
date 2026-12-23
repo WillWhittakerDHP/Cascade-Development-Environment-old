@@ -1,21 +1,21 @@
 import Mathlib
 
 /-!
-# Persistence collapses the three levels of agreement
+# B067 Part 1 — persistence collapses the three levels of agreement
 
 A type `H` of histories, a cost `f : H → ℕ`, the minimisers `best f` and the present answer
 `ans π f = π '' best f`. A continuation is a further cost `g : H → ℕ` added to `f`.
 
 The continuations `g` model independent later reports whose added penalty does not depend on
-what came before (the penalty of the later file is a function of the history alone).  Where a later report from a
-source already charged costs nothing more, the added penalty depends on the earlier reports, and equal costs no longer
-give equal answers later; the ledger of `Reports/FaultLedger/Ledger.lean` keeps what is then needed.
+what came before (the penalty of the later file is a function of the history alone). Part 3
+(`Reports/FaultLedger/Ledger.lean`) shows what changes when the added penalty depends on earlier
+reports (a later report from an already-charged source costs nothing more).
 
 Results:
 * `best_persist_iff`: agreement of minimiser sets under every continuation iff the costs differ by
   an integer constant.
 * `ans_persist_iff`: the same for answer sets, provided every history has a history with a
-  different answer (`Sep π`); `sep_needed` shows that this cannot be dropped.
+  different answer (`Sep π`); `ans_persist_of_const_proj` and `sep_needed` show `Sep` is needed.
 * `oneShot_best_not_const`, `oneShot_ans_not_best`: the one-shot comparisons are strictly weaker.
 
 No finiteness of `H` is needed for the two characterisations; only `Nonempty H` is used to name
@@ -119,7 +119,7 @@ lemma shiftEq_of_pairwise [Nonempty H] {f f' : H → ℕ}
   obtain ⟨h0⟩ := ‹Nonempty H›
   exact ⟨(f h0 : ℤ) - f' h0, fun h => by have := hp h h0; omega⟩
 
-/-- Minimiser sets agree under every continuation iff the costs differ by a constant. -/
+/-- **(1a)** Minimiser sets agree under every continuation iff the costs differ by a constant. -/
 theorem best_persist_iff [Nonempty H] (f f' : H → ℕ) :
     (∀ g : H → ℕ, best (f + g) = best (f' + g)) ↔ ∃ c : ℤ, ∀ h, (f h : ℤ) = f' h + c := by
   refine ⟨fun hg => shiftEq_of_pairwise fun h k => ?_, fun hc g => best_eq_of_shift hc g⟩
@@ -130,7 +130,7 @@ theorem best_persist_iff [Nonempty H] (f f' : H → ℕ) :
   have hk := e ▸ tie_best_k f f' hne
   exact diff_of_both f f' hne (hh := hh) (hk := hk)
 
-/-- Answer sets agree under every continuation iff the costs differ by a constant,
+/-- **(1b)** Answer sets agree under every continuation iff the costs differ by a constant,
 provided every history has a history with a different answer. -/
 theorem ans_persist_iff [Nonempty H] (π : H → α) (hs : Sep π) (f f' : H → ℕ) :
     (∀ g : H → ℕ, ans π (f + g) = ans π (f' + g)) ↔ ∃ c : ℤ, ∀ h, (f h : ℤ) = f' h + c := by
@@ -174,7 +174,7 @@ theorem ans_persist_of_const_proj [Fintype H] [Nonempty H] (a : α) (f f' : H �
     ans (fun _ : H => a) (f + g) = ans (fun _ : H => a) (f' + g) := by
   rw [ans, ans, (best_nonempty _).image_const, (best_nonempty _).image_const]
 
-/-- **`Sep` is needed in `ans_persist_iff`.** On `Fin 2` with a constant answer, answer sets agree under
+/-- **`Sep` is needed in (1b).** On `Fin 2` with a constant answer, answer sets agree under
 every continuation, yet the costs `![0,1]` and `![0,2]` do not differ by a constant. -/
 theorem sep_needed :
     (∀ g : Fin 2 → ℕ, ans (fun _ : Fin 2 => ()) (![0, 1] + g) = ans (fun _ => ()) (![0, 2] + g)) ∧
@@ -185,7 +185,7 @@ theorem sep_needed :
   simp at a b
   omega
 
-/-! ## One-shot comparisons are strictly weaker -/
+/-! ## (1c) One-shot comparisons are strictly weaker -/
 
 /-- Computable minimiser set on a finite type. -/
 def bestF [Fintype H] [DecidableEq H] (f : H → ℕ) : Finset H :=

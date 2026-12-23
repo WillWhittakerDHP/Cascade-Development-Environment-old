@@ -3,11 +3,9 @@ import CascadeMemory.Withdrawal.Exclusion
 import CascadeMemory.Inquiry.RestrictionFutures.Compression
 
 /-!
-# The hypotheses of the obstruction criterion, and the relation to withdrawal
+# B005 critic-2 probes on RestrictionFutures (and the relation to withdrawal)
 
-In `rfut_iff_Obs_eq` downward closure cannot be dropped (`hdown_needed`).  Obstruction completeness is sufficient and
-not necessary for a given pair (`obsComplete_not_necessary`; for a pair of different families see
-`ObstructionFree.paired_univ`).
+Research Lean (not adopted), commission B005, participant critic-2.
 -/
 
 namespace Cascade.Inquiry.RestrictionFutures.Limits
@@ -15,7 +13,7 @@ namespace Cascade.Inquiry.RestrictionFutures.Limits
 open _root_.Inquiry.Resolution Issues.MentionSome RestrictionFutures
 open Cascade.Withdrawal (SameFuture)
 
-/-! ## A family with a residual pair is the projection of its pair catalogue -/
+/-! ## P1. SameFuture for a partition issue is almost the identity -/
 
 theorem eq_fst_image_Delta {W B : Type} (q : W → B) {Γ : Set W} (h : (Delta q Γ).Nonempty) :
     Γ = Prod.fst '' Delta q Γ := by
@@ -29,7 +27,7 @@ theorem eq_fst_image_Delta {W B : Type} (q : W → B) {Γ : Set W} (h : (Delta q
   · rintro ⟨p, hp, rfl⟩; exact hp.1
 
 
-/-! ## Downward closure cannot be dropped in `rfut_iff_Obs_eq` -/
+/-! ## P2. Downward closure is necessary in `rfut_iff_Obs_eq` -/
 
 /-- A non-downward-closed issue on `Fin 2`: `{∅, {1}, {0,1}}`. -/
 def Ibad : Issue (Fin 2) := {s | 0 ∈ s → 1 ∈ s}
@@ -44,6 +42,8 @@ theorem Ibad_obstruction_of_not_mem (T : Set (Fin 2)) (hT : T ∉ Ibad) : IsObst
   · exact h0
   · exact absurd hx hT.2
 
+/-- **P2.** Without downward closure, `rfut_iff_Obs_eq`'s conclusion fails although both families
+are obstruction-complete and have equal obstruction catalogues. -/
 theorem hdown_needed :
     ¬ (∀ s t, t ⊆ s → s ∈ Ibad → t ∈ Ibad) ∧
     ObsComplete Ibad {0} ∧ ObsComplete Ibad Set.univ ∧
@@ -65,8 +65,9 @@ theorem hdown_needed :
     · rfl
     · exact absurd hx h1.2
 
-/-! ## Obstruction completeness is not necessary for a given pair -/
+/-! ## P3. "exactly when" is sufficiency only -/
 
+/-- **P3.** The characterization can hold for a pair that is not obstruction-complete. -/
 theorem obsComplete_not_necessary :
     ¬ ObsComplete finIssue Set.univ ∧
       (SameFuture finIssue Set.univ Set.univ ↔ Obs finIssue Set.univ = Obs finIssue Set.univ) := by
@@ -76,15 +77,15 @@ theorem obsComplete_not_necessary :
   rw [Obs_finIssue] at this
   exact this
 
-/-! ## Withdrawal futures are restriction futures
+/-! ## P4. Withdrawal futures are restriction futures (C8 is an instance of C3)
 
 Both are `Cascade.Withdrawal.SameFuture`: the catalogues that do not establish an exclusion are the complement of
 `Cascade.Withdrawal.Excluding` (`sameFuture_compl`), withdrawing `Y` is restricting to `Yᶜ`
 (`sameFuture_iff_sdiff`), and supports are the obstructions of that complement (`grounds_excluding_iff`,
 `Obs_eq_grounds`). -/
 
-/-- The non-excluding catalogues of `Cascade.Support.Infinite` are the finite sets of naturals.  So
-`Cascade.Withdrawal.Survival.future_needs_minComplete` and `finIssue_Obs_eq_not_rfut` are one example. -/
+/-- The release's infinite countermodel is literally `finIssue`: its non-excluding catalogues are the
+finite sets of naturals.  So `future_needs_minComplete` and `finIssue_Obs_eq_not_rfut` are one example. -/
 theorem excluding_infinite_compl_eq_finIssue :
     (Cascade.Withdrawal.Excluding Set.univ Cascade.Support.Infinite.prem Cascade.Support.Infinite.q Set.univ)ᶜ =
       finIssue := by

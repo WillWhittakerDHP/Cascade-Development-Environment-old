@@ -1,17 +1,15 @@
 import CascadeMemory.Answer.Scope.Converse.PremiseFamilies
-import Cascade.Answer.PolarScope
-import Cascade.Answer.Readings
 import Cascade.Answer.RelationalScope
 import Cascade.Answer.SuppliedScope
 
 /-!
-# The polar, relational and supplied catalogues are premise-family catalogues
+# B1A06.ScopeInstances — the relational and the supplied catalogues are premise-family catalogues
 
-So `Cascade.Answer.Scope.Converse.label_iff` and the reading of single removals in `SingleRemoval` apply to them.  The
-premises are the constraints and then the reports for polar questions, over the candidate lists and existence as
-background; the constraint sentences for relational questions, over the constraint-free model; and the constraints and
-then the reports for reference questions over declared suppliers, with those suppliers in the background.  Families need
-not be listed.
+So `Cascade.Answer.Scope.Converse.label_iff` applies to both Book I settings with a catalogue: for relational
+questions (constraint sentences as premises, the constraint-free model as background) and for reference
+questions over declared suppliers (constraints then reports as premises; background: the declared
+suppliers, candidate lists and existence), the scope label of an answered, fully analysed report is
+exactly the location of the supports of the reply's exclusion.  No "listed" hypothesis is used.
 -/
 
 set_option linter.unusedSectionVars false
@@ -28,63 +26,12 @@ theorem possOf_has (X : Set Ans) (b : Ans) : (Converse.possOf X).has b = true �
   cases b <;> simp [Converse.possOf, Poss.has]
 
 /-- A verdict determines its set of possible answers. -/
-theorem ofPoss_possOf_inj (X Y : Set Ans)
-    (h : Verdict.ofPoss (Converse.possOf X) = Verdict.ofPoss (Converse.possOf Y)) :
+theorem ofPoss_possOf_inj (X Y : Set Ans) (h : Verdict.ofPoss (Converse.possOf X) = Verdict.ofPoss (Converse.possOf Y)) :
     X = Y := by
   have h' := congrArg Verdict.toPoss h
   rw [Verdict.toPoss_ofPoss, Verdict.toPoss_ofPoss] at h'
   ext b
   rw [← Converse.possOf_has X b, ← Converse.possOf_has Y b, h']
-
-theorem space_verdict_eq {X Sig : Type} (S : Readings.Space X Sig Ans) (M : X → Sig) :
-    S.verdict M = Verdict.ofPoss (Converse.possOf (S.field M)) := rfl
-
-/-! ## The polar catalogue -/
-
-/-- The premises of a polar question at an interpretation: the constraints, then the reports, each under its
-source's policy. -/
-def polarPrem (I : Input) (i : ℕ) (W : World) : Prop :=
-  (∀ h : i < I.constraints.length, fsem I W I.laws [] I.constraints[i]) ∧
-  (∀ j (h : j < I.reports.length), i = I.constraints.length + j →
-      reportHolds W I.reports[j] (I.policyOf I.reports[j].source))
-
-theorem mem_fam_polar (a : PolarAsk) (K : ℕ → Bool) (W : World) :
-    W ∈ fam {W | Admissible (a.keepPremises fun _ => false).I W} (polarPrem a.I)
-        {i | i < polarCatalogue.size a ∧ K i = true} ↔ Admissible (a.keepPremises K).I W := by
-  have hz : polarCatalogue.size a = a.I.constraints.length + a.I.reports.length := rfl
-  simp only [fam, Set.mem_ofPred_eq]
-  rw [admissible_keepPremises_iff, admissible_keepPremises_iff, hz]
-  constructor
-  · rintro ⟨⟨h1, h2, -, -⟩, h⟩
-    exact ⟨h1, h2, fun i hi hK => (h i ⟨by omega, hK⟩).1 hi, fun j hj hK => (h _ ⟨by omega, hK⟩).2 j hj rfl⟩
-  · rintro ⟨h1, h2, h3, h4⟩
-    refine ⟨⟨h1, h2, by simp, by simp⟩, fun i hi => ⟨fun h => h3 i h hi.2, fun j h e => ?_⟩⟩
-    subst e; exact h4 j h hi.2
-
-/-- **The polar catalogue is a premise-family catalogue.** -/
-noncomputable def polarFamCat : FamCat Setting.polar polarCatalogue where
-  M _ := World
-  B _ := Ans
-  base a := {W | Admissible (a.keepPremises fun _ => false).I W}
-  prem a := polarPrem a.I
-  ask a W := answerOf a.I a.q W
-  enc _ X := Verdict.ofPoss (Converse.possOf X)
-  enc_inj _ X Y h := ofPoss_possOf_inj X Y h
-  correct a K v := by
-    change v = semanticAnswer (a.keepPremises K).I a.q ↔ _
-    have ha : ∀ W, answerOf (a.keepPremises K).I a.q W = answerOf a.I a.q W := fun W => by
-      unfold answerOf
-      rw [propext (fsem_keepPremises a K W _ [] a.q.presup), propext (fsem_keepPremises a K W _ [] a.q.body)]
-      rfl
-    have : semanticAnswer (a.keepPremises K).I a.q =
-        Verdict.ofPoss (Converse.possOf (Field (fam {W | Admissible (a.keepPremises fun _ => false).I W}
-          (polarPrem a.I) {i | i < polarCatalogue.size a ∧ K i = true}) (answerOf a.I a.q))) := by
-      unfold semanticAnswer
-      apply ofPoss_eq_of_has
-      intro b
-      rw [possSem_has, Converse.possOf_has, Field.mem_iff]
-      exact exists_congr fun W => and_congr (mem_fam_polar a K W).symm (by rw [ha W])
-    rw [this]
 
 /-! ## The relational catalogue -/
 
@@ -172,10 +119,14 @@ noncomputable def suppliedFamCat : FamCat Setting.supplied suppliedCatalogue whe
         exact ⟨x.1, hA, x.2, hW, hb⟩
     rw [this]
 
-/-! ## The location of the supports for supplied questions
+/-! ## The converse, stated for the two settings -/
 
-For relational questions, where the scope is never `notAnalysed`, see `Relational.relational_label_iff`. -/
+/- **Relational questions**: the scope label of an answered report is the location of the supports.
+For relational questions the "not `notAnalysed`" hypothesis always holds, so the statement is the one
+theorem `Cascade.Answer.Scope.Converse.Relational.relational_label_iff`
+(Answer/Scope/Converse/Relational.lean), which carries no such hypothesis. -/
 
+/-- **Reference questions over declared suppliers**: the same, with constraints and reports as premises. -/
 theorem supplied_label_iff {a : SuppliedAsk} {tags : List Status} {v : Verdict} {r : SuppliedRoute}
     (h : Setting.supplied.askWith Setting.supplied.default a = .answered v r)
     (hna : ∀ w, (askSuppliedScoped a tags).scope ≠ .notAnalysed w) :

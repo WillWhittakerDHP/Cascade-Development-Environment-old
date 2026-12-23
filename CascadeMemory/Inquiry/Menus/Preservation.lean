@@ -1,14 +1,12 @@
 import Mathlib
 
 /-!
-# Menu preservation
+# Menu preservation (B053, item 1)
 
-`P`: procedures of component C; `R`: procedures of component D; `Q`: questions.  A procedure is
-everything committed before the client's later choice is known: arming, configuration, the first test.
-It delivers a first verdict, after which a continuation may use whatever record is retained.
-`SC p` (resp. `SD r`) is the set of questions (functions of the hidden case, with any codomain) that
-some continuation after procedure `p` (resp. `r`) answers correctly on every admitted run.
-A component *offers* a menu `M : Set Q` iff some single procedure guarantees every question in `M`.
+`P`: procedures of component C; `R`: procedures of component D; `Q`: questions.
+`SC p` (resp. `SD r`) is the set of questions a continuation can guarantee after
+procedure `p` (resp. `r`). A component *offers* a menu `M : Set Q` iff some single
+procedure guarantees every question in `M`.
 
 There is one preservation predicate, `Preserves 𝓜 SC SD`, relative to a class `𝓜` of menus.
 Preservation of all menus is `Preserves Set.univ SC SD`; preservation of finite menus is
@@ -19,24 +17,16 @@ namespace Cascade.Inquiry.Menus.Preservation
 
 variable {P R Q : Type*}
 
-/-- `S` offers the menu `M`: some single procedure guarantees all of `M`.  A menu is a set of
-alternatives from which the client will later name one, after the procedure is committed. -/
+/-- `S` offers the menu `M`: some single procedure guarantees all of `M`. -/
 def Offers (S : P → Set Q) (M : Set Q) : Prop := ∃ p, M ⊆ S p
 
 /-- Menu preservation over a class `𝓜` of menus: every menu of `𝓜` offered by `SC` is offered by
 `SD`.  At `𝓜 = Set.univ` this is menu preservation; at `𝓜 = {M | M.Finite}`, finite-menu
-preservation.  Menus matter because the procedure is committed before the client chooses: a follow-up that is
-a known function of the first verdict makes, with the verdict, a single question.  If a restriction on
-testing leaves each question of a menu guaranteed by some procedure, it can lose the menu only through what it
-forces to be committed before the client chooses. -/
+preservation. -/
 def Preserves (𝓜 : Set (Set Q)) (SC : P → Set Q) (SD : R → Set Q) : Prop :=
   ∀ M ∈ 𝓜, Offers SC M → Offers SD M
 
-/-- Menu preservation holds iff every procedure of C is dominated by a procedure of D: the Hoare (lower)
-lifting of inclusion to the two families.  Per question, `r` may depend on the question; here one `r` serves
-whichever question the client names.  That domination is necessary is a statement about clients only if every
-set of questions, `SC p` included, can be named as a menu, and naming is evidence-free: any question of the
-menu may be named whatever the case. -/
+/-- Menu preservation holds iff every procedure of C is dominated by a procedure of D. -/
 theorem preserves_univ_iff (SC : P → Set Q) (SD : R → Set Q) :
     Preserves Set.univ SC SD ↔ ∀ p, ∃ r, SC p ⊆ SD r := by
   constructor
@@ -164,7 +154,7 @@ end Agree
 /-! ## Directedness cannot be dropped: an antichain example
 
 `SD k = ℕ \ {k}`: the family is an antichain (so every directed subfamily is a singleton and
-trivially bounded), finite menus are preserved from `Examples.OfferedMenus.SC`, all menus are not. -/
+trivially bounded), finite menus are preserved from `Example.SC`, all menus are not. -/
 
 namespace Antichain
 

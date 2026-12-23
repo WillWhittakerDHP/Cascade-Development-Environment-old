@@ -1,6 +1,5 @@
 import Cascade.Answer.Field
 import Cascade.Family
-import CascadeMemory.ChoiceSystem.Viability.FormedPresents
 import Mathlib.Data.Set.Image
 
 /-!
@@ -21,13 +20,8 @@ claims were made.  Three different operations can change an answer.
    evidence, re-reading every assertion about a handle under a corrected designation preserves its content
    exactly when the correction leaves that handle's designatum unchanged (`asMade_preserved_iff`).
 3. **Formed presents are a derived, input-relative carrier.**  For a coupled formation with admissible
-   conditions and a response relation, whose responses need not be admissible conditions, the conditions
-   underlying formed presents at an input are
-   exactly the admissible conditions with a successor (`formed_fst`), which is `formedTo` into the set of all
-   conditions (`formed_fst_eq_formedTo`).  So they are the conditions with an *admissible* response at every
-   input exactly when each admissible condition with a response at an input has an admissible one there
-   (`Cascade.ChoiceSystem.Viability.FormedPresents.Comparison.a08_eq_a10_iff`), as when `Adm` is closed under
-   `Resp`; questions about the present condition
+   conditions and an admissible response relation, the conditions underlying formed presents at an input are
+   exactly the admissible conditions with a successor (`formed_fst`); questions about the present condition
    have, over formed presents, the field of the non-deadlocked conditions (`field_formed`), which equals the
    field over all admissible conditions exactly when every realized answer is realized without deadlock
    (`field_formed_eq_iff`).  A deadlocked admissible condition can carry an answer that no formed present has
@@ -119,9 +113,7 @@ end Socket
 section AsMade
 variable {W H C : Type}
 
-/-- The content of an assertion "the attribute of what handle `h` concerns has value `v`" under a designation.
-It is `Cascade.Organization.Occupancy.DatedResolution.asMade` for a designation that is the same in every world and at every
-time; as there, it is a set of worlds and carries no warrant. -/
+/-- The content of an assertion "the attribute of what handle `h` concerns has value `v`" under a designation. -/
 def content (val : W → C → Bool) (d : H → C) (h : H) (v : Bool) (w : W) : Prop := val w (d h) = v
 
 /-- **Retaining the subject.**  Suppose the admitted worlds separate candidates.  Then every assertion about `h`
@@ -145,13 +137,11 @@ end AsMade
 section Formation
 variable {C U A : Type}
 
-/-- Formed presents at input `u`: an admissible condition together with a response
-`Resp` allows it, which need not lie in `Adm`.  The input is whatever the law of change takes from outside the subject: an
-exogenous supply or command, or the condition of something coupled to the subject at its boundary. -/
+/-- Formed presents at input `u`: an admissible condition together with an admissible response. -/
 def Formed (Adm : Set C) (Resp : C → U → C → Prop) (u : U) : Set (C × C) :=
   {p | p.1 ∈ Adm ∧ Resp p.1 u p.2}
 
-/-- The condition has a response at `u`; no admissible set is consulted. -/
+/-- The condition has an admissible response at `u`. -/
 def HasSucc (Resp : C → U → C → Prop) (u : U) (c : C) : Prop := ∃ c', Resp c u c'
 
 /-- **The conditions underlying formed presents.** -/
@@ -161,11 +151,6 @@ theorem formed_fst (Adm : Set C) (Resp : C → U → C → Prop) (u : U) :
   constructor
   · rintro ⟨⟨c, c'⟩, ⟨hc, hr⟩, rfl⟩; exact ⟨hc, c', hr⟩
   · rintro ⟨hc, c', hr⟩; exact ⟨(c, c'), ⟨hc, hr⟩, rfl⟩
-
-open Cascade.ChoiceSystem.Viability.FormedPresents (formedTo) in
-theorem formed_fst_eq_formedTo (Adm : Set C) (Resp : C → U → C → Prop) (u : U) :
-    Prod.fst '' Formed Adm Resp u = formedTo ⟨Adm, Resp⟩ Set.univ u := by
-  rw [formed_fst]; ext c; simp [HasSucc, formedTo]
 
 /-- **Present-condition questions see only non-deadlocked conditions.** -/
 theorem field_formed (Adm : Set C) (Resp : C → U → C → Prop) (u : U) (q : C → A) :

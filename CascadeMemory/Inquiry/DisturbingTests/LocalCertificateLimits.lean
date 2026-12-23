@@ -7,17 +7,20 @@ open Cascade.Inquiry.DisturbingTests.BoundedDisturbance.Tree (Answers LocallyCer
 
 
 /-!
-# Local certificates do not give a terminating inquiry
+# Local certificates do not give a terminating inquiry (B044 critic-1)
 
-That the target is locally constant at the true law does not say that an inquiry can finish.
+Review of card c5pnem75 §5, first bullet ("whether it can finish is whether the target is
+locally constant at the true law"). The definitions `Tree`, `run`, `UsesOnly`, `Answers`,
+`LocallyCertified` are `BoundedDisturbance.Tree.*`, and `V`, `U`, `admitted` are
+`BoundedDisturbance.Gentle`'s, imported from `Inquiry/DisturbingTests/BoundedDisturbance.lean` (the
+review was written against exp:7bc89c2027a84264785a51cd9a9e8f95c77282ba, with verbatim copies).
 
 * `eq_locallyCertified` / `eq_no_tree`: with `Θ = D = ℕ` and the equality test, the identity
   is locally certified at every law (one reading suffices at each), yet no terminating inquiry
   answers it. The converse of `Tree.locallyCertified_of_answers` fails without further
-  hypotheses; compactness of the joint record is one that suffices (`Tree.findsCells_of_isCompact`).
+  hypotheses (kngy96wj's compactness is one such).
 * `gentle_U_certified_at_half`: in the gentle family itself, `U` is locally constant at the
-  law `θ = 1/2` (one gentle reading at `1/4` fixes it), although no gentle inquiry answers `U` on `[0,1]`
-  (`Gentle.U_not_answerable`).
+  law `θ = 1/2` (one gentle reading at `1/4` fixes it), although `U_not_answerable`.
 -/
 
 namespace Cascade.Inquiry.DisturbingTests.BoundedDisturbance.LocalCertificates
@@ -70,6 +73,7 @@ theorem eq_no_tree :
   rw [run_off T b hb2] at e2
   exact hb1 (e2.symm.trans e1)
 
+/-- The converse of `locallyCertified_of_answers` fails in general. -/
 theorem locallyCertified_not_tree :
     ∃ (r : ℕ → ℕ → Bool) (q : ℕ → ℕ), LocallyCertified r Set.univ Set.univ q ∧
       ¬ ∃ T : Tree ℕ Bool ℕ, UsesOnly Set.univ T ∧ Answers r Set.univ q T :=
@@ -77,6 +81,10 @@ theorem locallyCertified_not_tree :
 
 /-! ## The gentle family: local constancy at a true law without a finishing inquiry -/
 
+
+/-- At the true law `θ = 1/2`, the gentle reading at `i = 1/4` fixes `θ`, hence `U`: `U` is
+locally constant there for the transcript-cell topology (with `U_not_answerable` of
+c5pnem75, no gentle terminating inquiry answers `U` on `[0,1]`). -/
 theorem gentle_U_certified_at_half :
     ∀ θ' ∈ admitted, V θ' (1/4) = V (1/2) (1/4) → U θ' = U (1/2) := by
   intro θ' hθ' h

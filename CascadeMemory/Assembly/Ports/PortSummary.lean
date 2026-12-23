@@ -1,13 +1,13 @@
-import Mathlib.Logic.Relation
+/-
+Gen 9 recovery, portion A (records A10, F06, J03.1): the port-summary factorization of reach
+across an assembly of blocks ("Book II 6.3" of the Gen 9 second draft), which Gen 9 left as paper +
+random testing and recorded as an outstanding Lean result.
 
-/-!
-# Port summaries for reach across blocks
-
-`B i` are blocks, `Rl i` step relations inside them, and `Glob Rl` is their union.  A bearer is *shared* when it lies in
-two distinct blocks.  The port summary of block `i` is local reach `(Rl i)*` between shared bearers of `B i`, and
-`PortStep` is the union of the summaries.  Reach in the union factors through them (`reach_iff_factored`); the blocks
-and their shared bearers alone do not determine it (`membership_not_summary`).
+Mathlib only.  Blocks `B i`, local step relations `Rl i` inside their blocks, `R` their union.
+A bearer is *shared* when it lies in two distinct blocks.  The port summary of block `i` is local
+reach `(Rl i)*` restricted to shared bearers of `B i`; `PortStep` is the union of the summaries.
 -/
+import Mathlib.Logic.Relation
 
 namespace Cascade.Assembly.Ports
 
@@ -34,9 +34,15 @@ def Factored (B : ι → Set X) (Rl : ι → X → X → Prop) (x y : X) : Prop 
     ∃ i j p q, Shared B p ∧ Shared B q ∧ p ∈ B i ∧ q ∈ B j ∧
       ReflTransGen (Rl i) x p ∧ ReflTransGen (PortStep B Rl) p q ∧ ReflTransGen (Rl j) q y
 
+theorem rtg_mono {r p : X → X → Prop} (hrp : ∀ a b, r a b → p a b) {a b : X}
+    (h : ReflTransGen r a b) : ReflTransGen p a b := by
+  induction h with
+  | refl => exact ReflTransGen.refl
+  | tail _ hs ih => exact ih.tail (hrp _ _ hs)
+
 theorem local_le_glob {Rl : ι → X → X → Prop} {i : ι} {a b : X}
     (h : ReflTransGen (Rl i) a b) : ReflTransGen (Glob Rl) a b :=
-  ReflTransGen.mono (fun _ _ hab => ⟨i, hab⟩) _ _ h
+  rtg_mono (fun _ _ hab => ⟨i, hab⟩) h
 
 theorem port_le_glob {B : ι → Set X} {Rl : ι → X → X → Prop} {p q : X}
     (h : ReflTransGen (PortStep B Rl) p q) : ReflTransGen (Glob Rl) p q := by
@@ -104,8 +110,8 @@ theorem reach_congr [DecidableEq ι] {B : ι → Set X} {Rl Rl' : ι → X → X
     ⟨fun ⟨i, a, b, c, d, e⟩ => ⟨i, a, b, c, d, (hloc i p q).1 e⟩,
      fun ⟨i, a, b, c, d, e⟩ => ⟨i, a, b, c, d, (hloc i p q).2 e⟩⟩
   have hps : ∀ p q, ReflTransGen (PortStep B Rl) p q ↔ ReflTransGen (PortStep B Rl') p q :=
-    fun p q => ⟨fun h => ReflTransGen.mono (fun a b hab => (hport a b).1 hab) _ _ h,
-                fun h => ReflTransGen.mono (fun a b hab => (hport a b).2 hab) _ _ h⟩
+    fun p q => ⟨fun h => rtg_mono (fun a b hab => (hport a b).1 hab) h,
+                fun h => rtg_mono (fun a b hab => (hport a b).2 hab) h⟩
   rw [reach_iff_factored hB, reach_iff_factored hB']
   unfold Factored
   simp only [hloc, hps]

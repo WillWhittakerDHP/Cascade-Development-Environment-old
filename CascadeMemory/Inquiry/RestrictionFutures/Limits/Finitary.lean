@@ -1,13 +1,15 @@
 import CascadeMemory.Inquiry.RestrictionFutures.Compression
 
 /-!
-# A singleton future class need not equal its core when the issue is not finitary
+# B005 critic-3: `Finitary` is needed for `→` of `rfut_class_singleton_iff`
+
+Research Lean (not adopted), commission B005, participant critic-3.
 
 `I` on `ℕ`: a state resolves iff it contains no pair `{n+1, n+2}` and, if it contains `0`, it is
 finite.  `I` is a genuine downward-closed issue.  The future class of `univ` is the singleton
-`{univ}`, yet `0` lies in no obstruction, so `core I univ ≠ univ`: from left to right
-`rfut_class_singleton_iff` fails without `Finitary`.  Leaving out `0` changes the future only through
-infinite non-resolving states such as `evens`, whose every finite part resolves.
+`{univ}`, yet `0` lies in no obstruction, so `core I univ ≠ univ`: clause (a) of the
+characterization fails although the class is a singleton.  (`0` is pinned only by the infinite
+non-resolving state `evens`, whose every finite part resolves.)
 -/
 
 namespace Cascade.Inquiry.RestrictionFutures.Limits.Finitary
@@ -107,6 +109,8 @@ theorem core_univ_ne : core Ipin Set.univ ≠ Set.univ := by
   obtain ⟨S, hS, h0⟩ := this
   exact zero_not_mem_obstruction S hS.2 h0
 
+/-- **Witness.** For a genuine downward-closed issue, the future class of `univ` is a singleton while
+`core ≠ univ`: the `→` direction of `rfut_class_singleton_iff` fails without `Finitary`. -/
 theorem finitary_needed :
     IsIssue Ipin ∧ (∀ Γ', SameFuture Ipin Set.univ Γ' → Γ' = Set.univ) ∧
       core Ipin Set.univ ≠ Set.univ ∧ ¬ Finitary Ipin :=

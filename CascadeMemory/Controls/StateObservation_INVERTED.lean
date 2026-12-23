@@ -1,53 +1,49 @@
 /-
-# Negative control: when observations distinguish two proposed states
+B3-A01 · When do the available observations distinguish two proposed states of one organized bearer?
 
-This file must fail to compile.  It is `CascadeMemory/State/Observation/Distinguishability.lean` with one guard
-inverted: it asserts that on an all-band record the two beginnings give the same stage-2 state.  That the guard
-fails shows that such a record does not forget the beginning, on which `determined_iff_edged` and
-`decider_reads_beginning` rest.  The theorems and the other guards pass.
+Downstream research on the locked N-r2 (archive 4af9ec4a…5ec4, manifest 3d348586…39a8, build key 0100a243…9dea).
+Not native.  Elaborate with `lake env lean <absolute path>` in the verified r2 project.
+Revision 2, after an independent critic's review of revision 1 (see `RETURN.md` § Critic).
 
-**Setting.**  A *declared cut*: the situations `M` that a bearer and the organization supplied for it give (the
-bearer's attributes, and the constituents and routes of the organization, which are not parts of the bearer),
-and a proposed state coordinate `S`.  The admissible family is `Γ' ⊆ M × S`, with any supplied coupling laws (an
-expansion `Cascade.Family.expand Γ I` restricted by laws).  An *available observation* is a channel `f : M → O`
-reading the situation.
+**Setting.**  A *declared cut*: the Books I–II situations `M` of the bearer that an organization supplies
+(constituents, attributes, routes), and a proposed state coordinate `S`.  The admissible family is `Γ' ⊆ M × S`, with
+any supplied coupling laws (an N expansion `Cascade.Family.expand Γ I` restricted by laws).  An *available observation*
+is a channel `f : M → O` reading the situation.
 
 **Two accounts of state.**
 * *Readout* (supervenience): a state is a function of the situation, `σ m`.
-* *Expansion* (an added degree of freedom): a state is a coordinate adjoined to the situation, not dependent on
-  it.  "Not dependent" has two readings, kept apart in 4.
+* *Expansion* (an added degree of freedom): a state is a coordinate adjoined to the situation, "a new variable fact,
+  which is not dependent on anything in book one or book two" (Owner, G9R-D-07 N, P; G9R-D-08).  This file renders the
+  recovery author's reading of it as an expansion; "not dependent" is read in two ways, kept apart below.
 
+**Findings.**
 1. *On one admissible family, what an available channel distinguishes does not depend on the account*
-   (`expansion_is_readout`, for every channel, by definition: both verdicts are computed on the same `Γ'`).  A
-   readout of the projected situations alone can give a different verdict; that gap is exactly
-   non-supervenience on the cut.
-2. *Supervenience is pairwise distinguishability under complete observation*
-   (`resolves_iff_complete_distinguishes`, which is `Resolves` unfolded), and a supervening family is the graph
-   of a readout (`graph_of_resolves`, for a nonempty state type).
-3. *A channel of the cut resolves the state exactly when the state supervenes on the cut and the channel
-   resolves that readout* (`resolves_of_channel`, `resolves_channel_iff`).  Without supervenience no channel of
-   the cut resolves the state on the whole family (a single reading may still warrant it, `low_warrants_on`); to
-   resolve it, a channel beyond the cut, a history, or a coupling law is needed.
-4. *Two readings of "not dependent".*  Independence (`Cascade.Assembly.Rect`) makes every inhabited state
-   compatible with every admitted situation (`rect_every_situation_every_state`): when at least two states are
-   inhabited, no reading of the cut excludes either of them.  Non-supervenience (`¬ Resolves`) is weaker: some
-   readings warrant, others confound (the thermostat).
+   (`expansion_is_readout`, for every channel, by definition: both verdicts are computed on the same `Γ'`).  A readout
+   of the projected situations alone can give a different verdict; that gap is exactly non-supervenience on the cut.
+2. *Supervenience is pairwise distinguishability under complete observation* (`resolves_iff_complete_distinguishes`,
+   which is N's `Resolves` unfolded), and a supervening family is the graph of a readout (`graph_of_resolves`).
+3. *A channel of the cut resolves the state exactly when the state supervenes on the cut and the channel resolves that
+   readout* (`resolves_of_channel`, `resolves_channel_iff`).  Without supervenience no channel of the cut resolves the
+   state on the whole family (a single reading may still warrant it, `low_warrants_on`); to resolve it, a channel
+   beyond the cut, a history, or a coupling law is needed.
+4. *Two readings of "not dependent".*  Independence (`Cascade.Assembly.Rect`) makes every inhabited state compatible
+   with every admitted situation (`rect_every_situation_every_state`): when at least two states are inhabited, no
+   reading of the cut excludes either of them.  Non-supervenience (`¬ Resolves`) is weaker: some readings warrant, others confound (the thermostat).
 5. *Non-circularity.*  "The premise alone leaves the question open" certifies nothing: a premise built from the
    conclusion passes it (`gerrymander`, `gerrymander_decides_of_two`).  A premise that does not read the state
-   coordinate, one that factors through the cut, cannot split a situation that admits two states
+   coordinate — one that factors through the cut — cannot split a situation that admits two states
    (`stateBlind_cannot_decide`).  This criterion is relative to the declared cut.
-6. *Witness, two supplied cuts.*  A thermostat with a dead band.  With the sensor as the cut, the state does not
-   supervene (`present_not_resolves`), the expansion is conservative (`conservative`), a reading outside the band
-   warrants the state and one inside does not.  With the relay's contact added to the cut, the state is a
-   readout (`relay_grain_resolves`).  The sensor channel distinguishes the same states under both cuts, by
-   definition (`sensor_channel_same_at_both_grains`).  Which account holds is relative to the supplied cut, not
-   an observational fact.  The comparison does not make the relay a part or constituent of the bearer, nor show
-   that one bearer has two grains.  It leaves untested whether some whole-level condition is not a function of
-   constituent attributes under *any* admissible organization.
-7. *Witness over time, unknown beginning.*  The stage-2 state is determined by the temperature record exactly
-   when the record touches an edge (`determined_iff_edged`).  On an all-band record any premise that determines
-   it must separate the two beginnings (`decider_reads_beginning`): it reads the heater's state before the
-   record, which the sensor channel never observes.
+6. *Witness, one bearer at two grains.*  A thermostat with a dead band.  With the sensor as the cut, the state does not
+   supervene (`present_not_resolves`), the expansion is conservative (`conservative`), a reading outside the band warrants
+   the state and one inside does not.  With the relay's contact counted in the cut, the state is a readout
+   (`relay_grain_resolves`).  The sensor channel distinguishes the same states at both grains, by definition
+   (`sensor_channel_same_at_both_grains`).  *For this bearer*, which account holds is a choice of organization, not an
+   observational fact.  This does not test the Owner's sharpened hypothesis (G9R-D-08): a whole-level condition that is
+   not a function of constituent attributes under *any* admissible organization.  That remains the next question.
+7. *Witness over time, unknown beginning.*  The stage-2 state is determined by the temperature record exactly when the
+   record touches an edge (`determined_iff_edged`).  On an all-band record any premise that determines it must
+   separate the two beginnings (`decider_reads_beginning`): it reads the heater's state before the record, which the
+   sensor channel never observes.
 -/
 import Cascade.Observation
 import Cascade.Supply
@@ -65,7 +61,7 @@ variable {M S O : Type}
 /-! ## The question, in its two senses -/
 
 /-- **Worst case.**  The channel `f` distinguishes the proposed states `s₁`, `s₂` on `Γ'`: no reading is compatible
-with both (their supports are disjoint).  Vacuously true if either state is uninhabited. -/
+with both (their supports are disjoint, prepared opening §4.3).  Vacuously true if either state is uninhabited. -/
 def Distinguishes (Γ' : Set (M × S)) (f : M → O) (s₁ s₂ : S) : Prop :=
   ∀ p ∈ Γ', ∀ p' ∈ Γ', p.2 = s₁ → p'.2 = s₂ → f p.1 ≠ f p'.1
 
@@ -89,9 +85,9 @@ theorem distinguishes_iff_no_confounder {Γ' : Set (M × S)} {f : M → O} {s₁
 
 /-! ## 1. The account does not change what a channel distinguishes -/
 
-/-- **Every expansion is a readout of the expanded description** (by definition): for every channel
-of the cut, the expansion verdict is the readout verdict with `σ = Prod.snd` on `Γ'` itself.  The accounts can only
-differ in *which* description counts as the bearer's situation. -/
+/-- **Every expansion is a readout of the expanded description** (critic's observation, by definition): for every
+channel of the cut, the expansion verdict is the readout verdict with `σ = Prod.snd` on `Γ'` itself.  The accounts can
+only differ in *which* description counts as the bearer's Books I–II situation. -/
 theorem expansion_is_readout (Γ' : Set (M × S)) (f : M → O) (s₁ s₂ : S) :
     Distinguishes Γ' f s₁ s₂ ↔ DistinguishesR Γ' Prod.snd (f ∘ Prod.fst) s₁ s₂ := Iff.rfl
 
@@ -107,8 +103,8 @@ theorem distinguishes_graph {Γ : Set M} {σ : M → S} {f : M → O} {s₁ s₂
 
 /-! ## 2. Supervenience -/
 
-/-- **Supervenience on the cut is pairwise distinguishability under complete observation of the cut** (`Resolves`
-unfolded). -/
+/-- **Supervenience on the cut is pairwise distinguishability under complete observation of the cut** (N's `Resolves`
+unfolded; critic's formulation). -/
 theorem resolves_iff_complete_distinguishes (Γ' : Set (M × S)) :
     Resolves Γ' Prod.fst Prod.snd ↔ ∀ s₁ s₂, s₁ ≠ s₂ → Distinguishes Γ' id s₁ s₂ := by
   constructor
@@ -157,7 +153,7 @@ theorem resolves_channel_iff (Γ : Set M) (σ : M → S) (f : M → O) :
     rw [ht, ht']
     exact h m hm m' hm' he
 
-/-! ## 4. Two readings of "not dependent on the situation" -/
+/-! ## 4. Two readings of "not dependent on anything in books one or two" -/
 
 /-- **Independence (`Rect`): every inhabited state is compatible with every admitted situation**, so no reading of the
 cut — at any grain of observation — warrants anything about the state. -/
@@ -215,7 +211,7 @@ theorem stateBlind_cannot_decide {Γ' : Set (M × S)} (L : M → Prop) (f : M �
   have e₂ := hall (m, s₂) ⟨⟨h₂, hL⟩, rfl⟩
   exact hne (e₁.trans e₂.symm)
 
-/-! ## 6. Witness: a thermostat under two cuts -/
+/-! ## 6. Witness: one thermostat at two grains -/
 
 namespace Hysteresis
 
@@ -241,10 +237,10 @@ def admits : Temp → Heat → Bool
   | high, on => false
   | high, off => true
 
-/-- **The sensor as the cut.**  The cut is the sensor reading; the heater state is the proposed coordinate. -/
+/-- **Sensor grain.**  The cut is the sensor reading; the heater state is the proposed coordinate. -/
 def Γ' : Set (Temp × Heat) := {p | admits p.1 p.2 = true}
 
-/-- The candidate states at each reading, as an expansion of the reading family. -/
+/-- The candidate states at each reading, as an N expansion of the reading family. -/
 def I : Temp → Set Heat := fun x => {h | admits x h = true}
 
 theorem Γ'_eq_expand : Γ' = expand Set.univ I := by
@@ -266,7 +262,7 @@ theorem not_rect : ¬ Assembly.Rect Γ' := by
   have : admits low off = true := h (low, on) rfl (high, off) rfl
   exact absurd this (by decide)
 
-/-- **Under the sensor cut the state does not supervene**: inside the band both states are admitted. -/
+/-- **At the sensor grain the state does not supervene**: inside the band both states are admitted. -/
 theorem present_not_resolves : ¬ Resolves Γ' Prod.fst Prod.snd := by
   intro h
   exact absurd (h (mid, on) rfl (mid, off) rfl rfl) (by decide)
@@ -288,18 +284,18 @@ theorem sensorBlind_never_decides_mid (L : Temp → Prop) (hL : L mid) (f : Temp
     ¬ ∃ a, Field.Determined (withReading (restrict Γ' (fun p => L p.1)) f (f mid)) Prod.snd a :=
   stateBlind_cannot_decide (s₁ := on) (s₂ := off) L f (by decide) rfl rfl hL
 
-/-- **The finer cut.**  The cut is the pair of sensor reading and heater state (the relay's contact), and the state is
-its readout `Prod.snd`.  Complete observation of this cut resolves the state. -/
+/-- **Relay grain.**  Count the relay's contact (the heater state) as an attribute of a constituent: the cut is the
+pair, and the state is its readout `Prod.snd`.  Complete observation of this cut resolves the state. -/
 theorem relay_grain_resolves : Resolves Γ' id Prod.snd := fun p _ p' _ h => by rw [show p = p' from h]
 
-/-- **The available sensor channel distinguishes the same states under both cuts** — by definition (an instance of
-`expansion_is_readout`): under the finer cut the sensor is the partial channel `Prod.fst`, and its
+/-- **The available sensor channel distinguishes the same states at both grains** — by definition (an instance of
+`expansion_is_readout`): at the relay grain the sensor is the partial channel `Prod.fst` of the finer cut, and its
 verdict is computed on the same family. -/
 theorem sensor_channel_same_at_both_grains (s₁ s₂ : Heat) :
     Distinguishes Γ' id s₁ s₂ ↔ DistinguishesR Γ' Prod.snd Prod.fst s₁ s₂ :=
   expansion_is_readout Γ' id s₁ s₂
 
-/-- And the sensor does not distinguish "on" from "off" under either cut. -/
+/-- And the sensor does not distinguish "on" from "off" at either grain. -/
 theorem sensor_not_distinguishes : ¬ Distinguishes Γ' id on off :=
   distinguishes_iff_no_confounder.not_left.2 ⟨mid, mid, rfl, rfl, rfl⟩
 
@@ -364,8 +360,8 @@ theorem determined_iff_edged (t : Fin 3 → Temp) :
     rw [he']
     exact edged_forgets t h on hE
 
-/-- **On an all-band record, any premise that determines the stage-2 state separates the two beginnings**:
-it reads the heater's state before the record — a fact the sensor channel never observes. -/
+/-- **On an all-band record, any premise that determines the stage-2 state separates the two beginnings** (critic's
+formulation): it reads the heater's state before the record — a fact the sensor channel never observes. -/
 theorem decider_reads_beginning (t : Fin 3 → Temp) (hE : ¬ Edged t) (L : Case → Prop)
     (hd : ∃ a, Field.Determined (restrict (restrict ΓH (fun c => c.1 = t)) L) (fun c => stateAt c.1 c.2 2) a) :
     ¬ (L (t, on) ↔ L (t, off)) := by

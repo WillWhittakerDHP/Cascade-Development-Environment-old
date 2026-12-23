@@ -1,13 +1,15 @@
 import Mathlib
 import CascadeMemory.DutyAssignment.Contribution.ButFor
 
-open Cascade.DutyAssignment.Contribution (JointButFor MinimalCause OnlyOn)
+open Cascade.DutyAssignment.Contribution (JointButFor OnlyOn)
+
 
 /-!
 # Joint defeating changes and positive certificates are edges and transversals of one hypergraph
 
-Fix `x ∈ Γ ∩ C`; for `y ∈ Γ \ C` the difference set is `Δ x y = {i | x i ≠ y i}`.  Joint but-for sets and minimal
-causes are those of `DutyAssignment.Contribution`.
+Card eba3qr2p (B3-A08).  `OnlyOn`, `JointButFor` and `MinimalCause` are copied verbatim from
+`B3A08.Contribution` (lab/rr15-a08 6507490, Contribution.lean, sha256 a6ccfc62…).  Fix `x ∈ Γ ∩ C`; for
+`y ∈ Γ \ C` the difference set is `Δ x y = {i | x i ≠ y i}`.
 
 * `jointButFor_iff`: `S` is a joint but-for set at `x` iff it contains some `Δ x y`.
 * `minimalCause_iff`: minimal joint but-for sets are exactly the inclusion-minimal difference sets.
@@ -23,6 +25,10 @@ set_option linter.style.longLine false
 namespace Cascade.Causation.DifferenceHypergraph
 
 variable {ι : Type} {X : ι → Type}
+
+
+def MinimalCause (Γ C : Set (∀ i, X i)) (S : Set ι) (x : ∀ i, X i) : Prop :=
+  JointButFor Γ C S x ∧ ∀ S', S' ⊂ S → ¬ JointButFor Γ C S' x
 
 /-- The difference set. -/
 def Δ (x y : ∀ i, X i) : Set ι := {i | x i ≠ y i}

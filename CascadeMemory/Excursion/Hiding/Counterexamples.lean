@@ -4,7 +4,11 @@ import CascadeMemory.ChoiceSystem.Viability.FormationComparison
 import CascadeMemory.ChoiceSystem.Viability.Robust
 
 /-!
-# Restricted contexts and endpoints, waiting, branching and quantifier patterns: counterexamples
+# B3-A11 · Critic — rival constructions and counterexamples
+
+Independent critic's probe.  Nothing here is adopted; nothing in the investigator's modules is edited.
+Imports locked N-r2, the returned A08/A10 modules (through the investigator's modules), and B3-A11's
+passage, port-testing, retention, route-isolation and formation modules.
 
 1. **Full abstraction is relative to the experimenter's context class** (`dominateW`,
    `restricted_bounded_full_abstraction`, `bypass_conceals_passage`, `empty_ctx_suffices`).
@@ -17,18 +21,14 @@ import CascadeMemory.ChoiceSystem.Viability.Robust
 2. **Accessible endpoints in the actual drain** (`drain_accessible_conceals_trap`): with the house
    fixed and the experimenter restricted to sewer, room and outdoors, a dry and a wet trap behind a
    closing valve give identical walks of every length, while their port behaviours differ.
-3. **The criterion on a route list** (`isolates_iff_cutset`): `Form.Graph.RouteIsolation.isolates_iff`
-   coincides with a route-list (cut-set) criterion on the same four Boolean coordinates.  The list is written by
-   hand, in the form of the one in `Inspection/HiddenConditions/SealAndCheckValve.lean`, whose model has more
-   coordinates (`Excursion/Hiding/DrainModels.lean`).
+3. **What A05 already derived** (`isolates_iff_cutset`): `Form.Graph.RouteIsolation.isolates_iff`
+   coincides with A05's own route-list (cut-set) criterion on the same four parts.
 4. **Concealment is single-time** (`run_evap`, `trap_fut_iff`): under the declared evaporation law,
    repeated exterior observation recovers the trap's depth exactly; the "threshold class `≥ 2`" is
    a horizon-one artefact.
-5. **Nondeterministic operations** (`Branch.may_equiv`, `Branch.must_separates`): the retained record depends on
-   the question asked of the set of possible states (may, must).  For each such question the
-   least record is given by `Observation.Retention.relational_record`; branching is compared by bisimilarity.
-6. **A fourth quantifier pattern** (`rviabChoice`, `rviab_sub_viab`,
-   `ChoiceSystem.Viability.Counterexamples.QuantifierSquare.quantifier_square`): controller-input /
+5. **Nondeterminism is outside `Retention`** (`Branch.may_equiv`, `Branch.must_separates`): for
+   relational operations the retained record depends on a chosen semantics (may/must/branching).
+6. **The missing quantifier pattern** (`rviabChoice`, `rviab_sub_viab`, `Square.*`): controller-input /
    nature-response viability `∃x ∀s'` — the kernel `V (rviabChoice T)` of the general choice-system
    construction (`ChoiceSystem/Predecessor/Basic.lean`) — is strictly inside the viability kernel
    `V (viabChoice T)` and incomparable with `Inv`.
@@ -112,8 +112,8 @@ theorem restricted_bounded_full_abstraction {In Face : V → Prop} {C0 P P' : WR
   · rintro ⟨h₁, h₂⟩ C hC S T hS hT ℓ
     exact ⟨restricted_sound_dir hP hpos h₁ C hC hS hT, restricted_sound_dir hP' hpos' h₂ C hC hS hT⟩
 
-/-- **One context suffices for completeness**: agreement on exact routes in the *empty* context, with
-endpoints at the ports, already forces agreement in every context (parts of positive weight). -/
+/-- **The contexts are idle in the investigator's completeness proof**: agreement on exact routes in
+the *empty* context, with endpoints at the ports, already forces agreement in every context. -/
 theorem empty_ctx_suffices {In Face : V → Prop} {P P' : WRel V}
     (hP : PartOf P In Face) (hP' : PartOf P' In Face) (hpos : Pos P) (hpos' : Pos P')
     (h : ∀ x y, Face x → Face y → ∀ k, 1 ≤ k →
@@ -234,8 +234,8 @@ theorem dry_to_wet {k : Nat} {a b : Fin 8} (w : Steps (E dry) k a b) (hb : ¬ (b
     exact .cons (dry_sub _ _ he hm) (ih hb)
 
 /-- **With the house fixed and only sewer, room and outdoors accessible, a dry and a wet trap behind a
-closing valve give identical walks of every length** — while their port behaviours differ.  The
-endpoints that `Interfaces.bounded_full_abstraction` allows include the junction `1`. -/
+closing valve give identical walks of every length** — while their port behaviours differ.  What the
+investigator's full-abstraction theorem calls "exterior" includes standing at the junction `1`. -/
 theorem drain_accessible_conceals_trap :
     (∀ a b : Fin 8, Acc b → ∀ k, Steps (E dry) k a b ↔ Steps (E wetC) k a b) ∧
       ¬ BoolEq (Trav (trap dry) trapFace) (Trav (trap wetC) trapFace) := by
@@ -249,31 +249,28 @@ theorem drain_accessible_conceals_trap :
     have := ((trav_trap_iff wetC).1 ht).2.1
     exact absurd this (by decide)
 
-/-! ## 3. The criterion on a hand-written route list -/
+/-! ## 3. A05's cut-set criterion -/
 
 inductive Pt | trap | valve | plug | vent
   deriving DecidableEq
 
-/-- When each of the four parts lets gas pass. -/
+/-- A05-style local passage meanings on the same four parts. -/
 def passesP : Pt → Cfg → Bool
   | .trap, c => !wet c
   | .valve, c => !closes c
   | .plug, c => !seated c
   | .vent, c => !outdoor c
 
-/-- The routes from sewer to room, listed by hand; nothing here computes them from the graph `E`.
-`Cascade.Excursion.SimpleRoutes.simpleRoutes` lists the routes of any finite graph. -/
+/-- A05's organization: the enumerated routes from sewer to room. -/
 def routes : List (List Pt) := [[.trap, .valve], [.plug], [.vent]]
 
-/-- Every listed route has a part that does not pass: the form of the whole condition
-`Inspection.HiddenConditions.SealAndCheckValve.isolates`, over the four Boolean coordinates only.  The trap
-depth, sewer charge, detection law and clear or blocked vent of that model have no counterpart here;
-`Cascade.Excursion.Hiding.DrainModels.isolates_iff_graph` compares the two models. -/
+/-- A05's whole condition (`Inspection.HiddenConditions.SealAndCheckValve.isolates`): every route
+has a part that does not pass. -/
 def cutIsolates (c : Cfg) : Bool := routes.all (fun r => r.any (fun p => !passesP p c))
 
-/-- **No walk from sewer to room exists exactly when every route of the hand-written list `routes` has a part that
-does not pass.**  This is agreement with that list on the four-coordinate model, not with the model of
-`SealAndCheckValve`. -/
+/-- **`Form.Graph.RouteIsolation.isolates_iff` coincides with A05's own route-list criterion.**  The
+new content is that the route list is computed from a graph, not that the criterion stops being
+stipulated. -/
 theorem isolates_iff_cutset (c : Cfg) : Isolates c ↔ cutIsolates c = «true» := by
   rw [isolates_iff]; revert c; decide
 
@@ -310,6 +307,9 @@ theorem trap_fut_iff (d d' : Nat) : Fut evaporate passes Set.univ d d' ↔ d = d
       simp [passes] at this
       omega
   · rintro rfl; intro w _; rfl
+
+theorem two_three_separated : ¬ Fut evaporate passes Set.univ 2 3 := fun h =>
+  absurd ((trap_fut_iff 2 3).1 h) (by decide)
 
 end TrapTime
 
@@ -365,7 +365,7 @@ open ChoiceSystem.Viability.FormedPresents
 open ChoiceSystem.Predecessor (ChoiceSys P V_sub_adm)
 
 /-- Controller-input, nature-response viability is the kernel `V (rviabChoice T)` of the choice
-system `rviabChoice` (`ChoiceSystem/Viability/Robust.lean`); it lies inside the viability kernel `V (viabChoice T)`. -/
+system `rviabChoice` (`ChoiceSystem/Viability/Robust.lean`); it lies inside A08's viability. -/
 theorem rviab_sub_viab {S X : Type} (T : Sys S X) :
     ChoiceSystem.Predecessor.V (ChoiceSystem.Viability.rviabChoice T) ⊆ ChoiceSystem.Predecessor.V (viabChoice T) := by
   apply OrderHom.le_gfp
@@ -385,8 +385,8 @@ open Examples.AdmittedConditions (T₂ inv_strict)
 
 /-- Nature may answer the only input with an inadmissible response. -/
 def U : Sys Bool Unit := ⟨{true}, fun s _ _ => s = true⟩
-/-! The second system — one input is a dead end, the other is safe — is
-`ChoiceSystem.Viability.FormedPresents.Examples.AdmittedConditions.T₂`, and `true ∉ Inv T₂` is
+/-! The second system — one input is a dead end, the other is safe — is A08's
+`ChoiceSystem.Viability.FormedPresents.Examples.AdmittedConditions.T₂`, and `true ∉ Inv T₂` is A08's
 `ChoiceSystem.Viability.FormedPresents.Examples.AdmittedConditions.inv_strict`. -/
 
 theorem U_viab : true ∈ Predecessor.V (viabChoice U) :=
@@ -407,7 +407,7 @@ theorem T₂_rviab : true ∈ Predecessor.V (rviabChoice T₂) :=
     fun _ h => h.2.2⟩) rfl
 
 /-- **The four quantifier patterns do not form a chain**: `∃x∀s'` is strictly inside `∃x∃s'` and
-incomparable with `∀x∃s'` (`Inv`). -/
+incomparable with A08's `∀x∃s'`. -/
 theorem quantifier_square :
     (true ∈ Predecessor.V (viabChoice U) ∧ true ∈ Inv U ∧ true ∉ Predecessor.V (rviabChoice U)) ∧
       (true ∈ Predecessor.V (rviabChoice T₂) ∧ true ∉ Inv T₂) :=

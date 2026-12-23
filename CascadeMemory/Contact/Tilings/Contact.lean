@@ -2,7 +2,9 @@ import Mathlib
 import Cascade.Observation
 
 /-!
-# Contact of intervals in a tiling factors through the index order
+# B023 Target A: contact of intervals in a tiling factors through the index order
+
+Research Lean, commission B023 (formalizer-1). Not part of any release.
 
 Setting: `n + 1` closed intervals `[a i, b i]`, `i : Fin (n + 1)`, in a densely ordered linear
 order `α` (ℝ is an instance).
@@ -12,17 +14,15 @@ order `α` (ℝ is an instance).
 * `IsTiling a b`: both.
 
 Results.
-* In a tiling consecutive endpoints coincide (`IsTiling.b_eq_a_succ`), and intervals `i`, `j` meet iff
-  `|i - j| ≤ 1` (`IsTiling.meets_iff_adj`).
-* The contact relation is therefore constant on the tilings (`contact_eq_adj_on_tile`), so every
-  observation resolves it there, the left-endpoint order and a constant observation included
-  (`resolves_tile`; `contact_factor_tile` is the factoring form).
-* If gaps are allowed, the left-endpoint order does not resolve contact, already for two intervals of ℝ
-  (`not_resolves_sorted_leftOrder`); a constant observation, which says less, does not either.
-* Relative to `Sorted`, covering, coinciding consecutive endpoints, contact of consecutive intervals and
-  "contact is adjacency" are equivalent (`Sorted.covers_iff_localNoGap`,
-  `Sorted.localNoGap_iff_consecutive_meet`, `Sorted.covers_iff_contact_eq_adj`): the covering premise is
-  equivalent to the conclusion about contact that it is used to derive.
+* A1: `IsTiling.b_eq_a_succ` (consecutive endpoints coincide) and `IsTiling.meets_iff_adj`
+  (intervals `i`, `j` meet iff `|i - j| ≤ 1`).
+* A2: `contact_eq_adj_on_tile`, `resolves_tile` (any observation, in particular the left-endpoint
+  order or the constant observation, resolves the contact relation on the tilings),
+  `contact_factor_tile` (via `Cascade.Observation.resolves_iff_factor`).
+* A3: `not_resolves_sorted_leftOrder`, `not_resolves_sorted_const` (ℝ, two intervals).
+* A4: `Sorted.covers_iff_localNoGap`, `Sorted.localNoGap_iff_consecutive_meet`,
+  `Sorted.covers_iff_contact_eq_adj`: relative to `Sorted`, the covering premise, the local no-gap
+  premise and "contact is adjacency" are equivalent.
 -/
 
 set_option linter.unusedSectionVars false
@@ -116,6 +116,8 @@ theorem consecutive_meets_iff (h : Sorted a b) {i j : Fin (n + 1)} (hij : i.val 
   · intro e
     exact ⟨b i, ⟨(h.nondeg i).le, le_rfl⟩, ⟨e.ge, e ▸ (h.nondeg j).le⟩⟩
 
+/-- **A4 (local form).** Under `Sorted`, the local no-gap premise says exactly that consecutive
+intervals meet. -/
 theorem localNoGap_iff_consecutive_meet (h : Sorted a b) :
     LocalNoGap a b ↔ ∀ i j : Fin (n + 1), i.val + 1 = j.val → Meets a b i j :=
   forall₂_congr fun _ _ => forall_congr' fun hij => (h.consecutive_meets_iff hij).symm
@@ -126,6 +128,7 @@ theorem union_subset (h : Sorted a b) :
   obtain ⟨k, hk⟩ := mem_iUnion.mp hx
   exact ⟨(h.mono (Fin.zero_le k)).trans hk.1, hk.2.trans (h.b_mono (Fin.le_last k))⟩
 
+/-- **A4 (global form).** Under `Sorted`, covering is equivalent to local no-gap. -/
 theorem covers_iff_localNoGap (h : Sorted a b) : Covers a b ↔ LocalNoGap a b := by
   constructor
   · intro hc i j hij
@@ -171,10 +174,13 @@ namespace IsTiling
 
 variable {a b : Fin (n + 1) → α}
 
+/-- **A1 (endpoints).** In a tiling, consecutive intervals share their endpoint. -/
 theorem b_eq_a_succ (h : IsTiling a b) {i j : Fin (n + 1)} (hij : i.val + 1 = j.val) :
     b i = a j :=
   (h.toSorted.covers_iff_localNoGap.mp h.cover) i j hij
 
+/-- **A1 (contact).** In a tiling, intervals `i` and `j` meet iff `i`, `j` are equal or
+consecutive. -/
 theorem meets_iff_adj (h : IsTiling a b) (i j : Fin (n + 1)) : Meets a b i j ↔ Adj i j := by
   refine ⟨h.toSorted.adj_of_meets, ?_⟩
   rintro (rfl | hij | hji)
@@ -184,6 +190,9 @@ theorem meets_iff_adj (h : IsTiling a b) (i j : Fin (n + 1)) : Meets a b i j ↔
 
 end IsTiling
 
+/-- **A4 (contact form).** Under `Sorted`, covering holds iff the contact relation is index
+adjacency. So, relative to the sorted family, the covering premise is equivalent to the contact
+conclusion it is used to derive. -/
 theorem Sorted.covers_iff_contact_eq_adj {a b : Fin (n + 1) → α} (h : Sorted a b) :
     Covers a b ↔ Meets a b = Adj := by
   constructor
@@ -195,7 +204,7 @@ theorem Sorted.covers_iff_contact_eq_adj {a b : Fin (n + 1) → α} (h : Sorted 
     intro i j hij
     rw [he]; exact Or.inr (Or.inl hij)
 
-/-! ## The contact relation factors through the index order on tilings -/
+/-! ## A2: the contact relation factors through the index order on tilings -/
 
 /-- Configurations: left and right endpoint functions. -/
 abbrev Config (α : Type) (n : ℕ) := (Fin (n + 1) → α) × (Fin (n + 1) → α)
@@ -221,15 +230,28 @@ theorem contact_eq_adj_on_tile : ∀ c ∈ GammaTile α n, Meets c.1 c.2 = Adj :
   funext i j
   exact propext (IsTiling.meets_iff_adj hc i j)
 
+/-- **A2.** Every observation resolves the contact relation on `Γ_tile` (it is constant there). -/
 theorem resolves_tile {O : Type} (obs : Config α n → O) :
     Resolves (GammaTile α n) obs (fun c => Meets c.1 c.2) := by
   intro c hc c' hc' _
   exact (contact_eq_adj_on_tile c hc).trans (contact_eq_adj_on_tile c' hc').symm
 
+/-- **A2, factoring form** through `Cascade.Observation.resolves_iff_factor`. -/
 theorem contact_factor_tile {O : Type} (obs : Config α n → O) :
     ∃ g : O → (Fin (n + 1) → Fin (n + 1) → Prop),
       ∀ c ∈ GammaTile α n, Meets c.1 c.2 = g (obs c) :=
   resolves_iff_factor.mp (resolves_tile obs)
+
+/-- A2 with the index order (left-endpoint order) as the observation. -/
+theorem resolves_tile_leftOrder : Resolves (GammaTile α n) leftOrder (fun c => Meets c.1 c.2) :=
+  resolves_tile leftOrder
+
+/-- A2 with the constant observation, one pair `i, j` at a time. -/
+theorem resolves_tile_const_pair (i j : Fin (n + 1)) :
+    Resolves (GammaTile α n) (fun _ => ()) (fun c => Meets c.1 c.2 i j) := by
+  intro c hc c' hc' _
+  show Meets c.1 c.2 i j = Meets c'.1 c'.2 i j
+  rw [contact_eq_adj_on_tile c hc, contact_eq_adj_on_tile c' hc']
 
 /-- On the larger family, contact is still contained in adjacency (the non-adjacent separation
 does not use the covering premise). -/
@@ -238,7 +260,7 @@ theorem contact_le_adj_on_sorted : ∀ c ∈ GammaSorted α n, ∀ i j, Meets c.
 
 end General
 
-/-! ## Separation on the sorted family (ℝ, two intervals) -/
+/-! ## A3: separation on the sorted family (ℝ, two intervals) -/
 
 section Separation
 
@@ -297,11 +319,21 @@ theorem same_leftOrder : leftOrder cTouch = leftOrder cGap := by
   funext i j
   fin_cases i <;> fin_cases j <;> norm_num [leftOrder, cTouch, cGap]
 
+/-- **A3.** On the sorted family (gaps allowed), the left-endpoint order does not resolve contact
+of intervals 0 and 1. -/
 theorem not_resolves_sorted_leftOrder :
     ¬ Resolves (GammaSorted ℝ 1) leftOrder (fun c => Meets c.1 c.2 0 1) := by
   intro h
   have h2 : Meets cTouch.1 cTouch.2 0 1 = Meets cGap.1 cGap.2 0 1 :=
     h cTouch cTouch_sorted cGap cGap_sorted same_leftOrder
+  exact cGap_not_meets (h2 ▸ cTouch_meets)
+
+/-- **A3**, constant observation form. -/
+theorem not_resolves_sorted_const :
+    ¬ Resolves (GammaSorted ℝ 1) (fun _ => ()) (fun c => Meets c.1 c.2 0 1) := by
+  intro h
+  have h2 : Meets cTouch.1 cTouch.2 0 1 = Meets cGap.1 cGap.2 0 1 :=
+    h cTouch cTouch_sorted cGap cGap_sorted rfl
   exact cGap_not_meets (h2 ▸ cTouch_meets)
 
 end Separation

@@ -1,7 +1,7 @@
 import Mathlib
 
 /-!
-# Record-determined questions, critical decomposition, a separating example
+# B069: record-determined questions, critical decomposition, a separating example
 
 Finite and elementary throughout.  A *law* (weight) on a finite type is a function into `ℚ`;
 the probability of an event `E` is the sum of the weight over `E`.
@@ -204,18 +204,13 @@ section Critical
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- Weight of an event on configurations.  A configuration is what one demand produces, and `w` is the joint law of
-the parts; nothing assumes them independent.  With `E` a success question, `P w E` is the reliability.  A question
-that turns on something the configuration does not carry, such as how long an outage lasts, is outside the model
-until that is made part of the state. -/
+/-- Weight of an event on configurations. -/
 def P (w : (ι → Bool) → ℚ) (E : (ι → Bool) → Bool) : ℚ := ∑ ω, if E ω then w ω else 0
 
 /-- Set part `i` to `b`. -/
 def setPart (i : ι) (b : Bool) (ω : ι → Bool) : ι → Bool := Function.update ω i b
 
-/-- Part `i` is critical for `Q` at `ω`.  A reliability figure carried for the part counts towards `Q` only through
-these occasions (`critical_decomposition`): the figure over all demands, or on some other tested occasion, does not
-fix what the part contributes. -/
+/-- Part `i` is critical for `Q` at `ω`. -/
 def critical (Q : (ι → Bool) → Bool) (i : ι) (ω : ι → Bool) : Bool :=
   Q (setPart i true ω) && !Q (setPart i false ω)
 

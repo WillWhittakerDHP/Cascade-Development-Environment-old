@@ -10,11 +10,13 @@ open Cascade.Inquiry.DisturbingTests.AdaptivePlans (Tree preset)
 
 
 /-!
-# Experiments, inputs, adaptivity and model alternatives
+# Experiments, inputs, adaptivity and model alternatives (B3-A09, Phase A, on locked N-r2)
+
+Nothing here is adopted.  Books I–II are unchanged; this file only imports them.
 
 Observability theory is usually stated for a *fixed* observation.  Inquiry chooses what to observe,
 what input to apply and in what order — and some acts of inquiry change the condition they inquire
-about.  This module develops that difference with `Observation.Resolves` as the common yardstick.
+about.  This module develops that difference with N-r2's `Resolves` as the common yardstick.
 
 **1. Repeatable experiments.**  If every experiment can be run on the same unit without changing it,
 the strongest possible evidence is the joint record `Cascade.Agreement.view obs`; a single chosen experiment can be
@@ -31,10 +33,7 @@ Experiments are compared for *every* question at once by resolution of one recor
 read (a pressure test that empties a trap, a destructive assay), adaptivity changes what can be
 learned at all.  `destructive_adaptive_resolves` and `destructive_no_fixed_plan` give a three-test
 unit where a two-stage adaptive plan settles the question and **no** fixed sequence of tests, of
-any length, does.  The joint record, every test read on the original unit, would settle it
-(`destructive_joint_resolves`); the alterations put that record out of
-reach of every strategy, adaptive ones included (`destructive_joint_unattainable`).  Test `0` alone leaves the question
-open and only shows which destructive test to spend.  This is a logical model, not a law about diagnosis.
+any length, does.
 
 **3. Known inputs (Hermann–Krener).**  For a system whose output is a function of the initial
 condition *plus* a function of a *known* input, an input distinguishes two initial conditions iff
@@ -42,43 +41,18 @@ every input does
 (`additive_input_independent`); linear systems with known inputs are the standard instance
 (`linear_output_split`, `linear_input_independent`).  A bilinear system breaks this: the zero input
 hides a coordinate that a constant unit input reveals (`bilinear_zero_input_hides`,
-`bilinear_unit_input_resolves`).  Hermann–Krener (1977, §III) state both facts in prose.
+`bilinear_unit_input_resolves`).  Hermann–Krener (1977, §III) state both facts in prose; the
+proofs here are ours.
 
 **Excitation.**  Reading the state exactly does not identify an unknown gain unless the input
 excites it (`unexcited_not_identified`, `pulse_identifies`): state observability and parameter
 identifiability are different capabilities, and the second depends on the experiment.
 
-**What is compared in 3 and 4.**  The input, or the configuration imposed, is known and supplied by the experimenter,
-never inferred.  Each experiment has its own record, of a fresh run from the same initial condition, so the results
-compare alternative experiments.  They say nothing of a sequence on one unit in which earlier tests alter later
-readings.
-
-**4. Model alternatives and interventions.**  When the *organization* is itself unknown, it can be added to the
-carrier and asked about like any other target.  For two valves in series or in parallel, passive flow observation
-identifies neither the organization nor the valve states; an intervention that forces the valves identifies the
-organization on every condition while overriding — and therefore not revealing — the present valve states
-(`valves_*`). "Overriding" means only that the forced readings ignore the positions: no change of the unit is modelled
-here (`DisturbingSteps.Examples.Valves.vEff` supplies one).  Both arrangements have the same coordinates, so
-organizations with different parts are not covered.
-
-**What the choice of experiment does.**  It can leave what is resolved unchanged (known inputs to one linear law),
-decide what is resolved (the bilinear and unknown-gain models), or impose the positions that it reads (forced valves).
-The size of the disturbances allowed matters besides.  In the gentle family of `BoundedDisturbance` the gentle
-currents separate every two cases (`Gentle.separated`) and give the unloaded value to any precision (`Gentle.approx`),
-yet no terminating inquiry using only them gives it exactly (`Gentle.U_not_answerable`), while one reading at the
-stronger current `2` does (`Gentle.strong_answers`).
-
-**Open.**  A family of experiments suffices iff it separates every two admitted cases, organization included, with
-different answers (`joint_resolves_iff`), and if tests alter later ones, iff there is no adaptive trap
-(`AdaptivePlans.Model.no_adaptive_iff`); total amounts can lose what the amounts by path keep
-(`Quantities.aggregate_not_sufficient`).  Which structural features of operating states, readings and sources make a
-family sufficient for which classes of organizational questions, and what limits the feasible experiments, is open: a
-model of operating states, a class of questions and a class of feasible experiments would have to be supplied.
-
-Open too is an account of views of a whole whose coordinates, admission and operations depend on its organization,
-built from attributed, uncertain and changing conditions of the components, and adequate for observation, intervention
-and later revision.  The valves are one case.  A type of such views, a model of attributions and their revision, and
-the questions and operations to be served would have to be supplied.
+**4. Model alternatives and interventions.**  When the *organization* is itself unknown, it can be
+added to the carrier and asked about like any other target.  For two valves in series or in
+parallel, passive flow observation identifies neither the organization nor the valve states; an
+intervention that forces the valves identifies the organization on every condition while
+overriding — and therefore not revealing — the present valve states (`valves_*`).
 -/
 
 namespace Cascade.Inquiry.DisturbingTests
@@ -90,8 +64,8 @@ variable {M E O A : Type}
 
 /-! ## 1. Repeatable experiments -/
 
-/-! The joint record of every experiment run on the same unit is the joint observation view
-`Cascade.Agreement.view obs`. -/
+/-! The joint record of every experiment run on the same unit is N-r2's joint observation view
+`Cascade.Agreement.view obs` (Book I §6.2). -/
 
 /-- Settling by one chosen experiment. -/
 def SettlesBySome (Γ : Set M) (obs : E → M → O) (q : M → A) : Prop := ∃ e, Resolves Γ (obs e) q
@@ -108,13 +82,9 @@ theorem settlesBySome_joint {Γ : Set M} {obs : E → M → O} {q : M → A}
   exact fun m hm m' hm' hj => he m hm m' hm' (congrFun hj e)
 
 
-/-- **Comparing experiments (deterministic Blackwell order).**  One record settles every question the other settles
-iff it resolves the other record itself.  Blackwell's probabilistic comparison replaces "resolves" by "garbles through
-a Markov kernel"; for finite experiments it is `Cascade.Observation.Calibration.garbles_iff_forall_loss`.  The order
-depends only on `Γ` and the two records, so it says nothing of cost, risk, time or feasibility: two records equivalent
-in it can differ in each of these either way.  The records are what is displayed; that a display shows an internal
-condition is a further premise.  For first tests that any strategy may follow, chosen for each question, see
-`AdaptivePlans.Model.dominates_iff_settledAfter`. -/
+/-- **Comparing experiments (deterministic Blackwell order).**  One record settles every question
+the other settles iff it resolves the other record itself.  Blackwell's probabilistic comparison
+replaces "resolves" by "garbles through a Markov kernel"; that version is not formalized here. -/
 theorem more_informative_iff {O₁ O₂ : Type} (Γ : Set M) (o₁ : M → O₁) (o₂ : M → O₂) :
     (∀ (B : Type) (q : M → B), Resolves Γ o₂ q → Resolves Γ o₁ q) ↔ Resolves Γ o₁ o₂ :=
   ⟨fun h => h O₂ o₂ (resolves_self o₂), fun h _ _ hq => h.trans hq⟩
@@ -197,31 +167,6 @@ theorem destructive_no_fixed_plan (es : List (Fin 3)) :
   · have := h (true, true, false) trivial (true, false, false) trivial (hb true true false false)
     simp [dQ] at this
 
-theorem destructive_joint_resolves : Resolves Set.univ (view dObs) dQ := by
-  rintro ⟨a, b, c⟩ - ⟨a', b', c'⟩ - h
-  have h0 := congrFun h 0
-  have h1 := congrFun h 1
-  have h2 := congrFun h 2
-  simp [view, dObs] at h0 h1 h2
-  simp [h0, h1, h2]
-
-theorem destructive_joint_unattainable (t : Tree (Fin 3) Bool) :
-    ¬ Resolves Set.univ ((tests dStep).run t) (view dObs) := by
-  obtain ⟨p, q, hne, he⟩ : ∃ p q : Bool × Bool, p ≠ q ∧
-      (tests dStep).run t (true, p) = (tests dStep).run t (true, q) := by
-    induction t with
-    | stop => exact ⟨(true, true), (false, false), by simp, rfl⟩
-    | ask e k ih =>
-      match e with
-      | 0 =>
-        obtain ⟨p, q, hne, he⟩ := ih true
-        exact ⟨p, q, hne, by simpa [AdaptivePlans.Model.run, dObs, dStep] using he⟩
-      | 1 => exact ⟨(true, true), (true, false), by simp, by simp [AdaptivePlans.Model.run, dObs, dStep]⟩
-      | 2 => exact ⟨(true, true), (false, true), by simp, by simp [AdaptivePlans.Model.run, dObs, dStep]⟩
-  intro h
-  have hj := h _ trivial _ trivial he
-  exact hne (Prod.ext (congrFun hj 1) (congrFun hj 2))
-
 /-! ## 3. Inputs: when the choice of input matters -/
 
 /-- **Hermann–Krener's linear remark, abstracted.**  If the output under input `u` is
@@ -256,10 +201,9 @@ theorem linear_output_split (A : Module.End K V) (B : U →ₗ[K] V) (C : V →�
     (x : V) (n : ℕ) : C (traj A B u x n) = C ((A ^ n) x) + C (traj A B u 0 n) := by
   rw [traj_split, map_add]
 
-/-- **For linear systems a known input is irrelevant to what can be resolved.**  The input is supplied, not inferred;
-with unknown inputs placed in the carrier this fails (`Observation.Recovery.Exactness.unknown_input_hides`).  The law
-is fixed and known: when it is part of the unknown the input matters (`unexcited_not_identified`, `pulse_identifies`).
--/
+/-- **For linear systems a known input is irrelevant to what can be resolved.**  The input is
+supplied, not inferred; with unknown inputs placed in the carrier this fails (the critic's
+`unknown_input_hides`). -/
 theorem linear_input_independent {Z : Type} (A : Module.End K V) (B : U →ₗ[K] V)
     (C : V →ₗ[K] W) (u u' : ℕ → U) (N : ℕ) (Γ : Set V) (F : V → Z) :
     Resolves Γ (fun x (k : Fin N) => C (traj A B u x k)) F ↔
@@ -401,10 +345,8 @@ theorem valves_interventions_leave_state_open :
   simp at this
 
 /-- Joining the passive reading with every intervention identifies the organization (by
-`valves_force_identifies_org`), yet in the parallel arrangement two different valve conditions still agree on
-everything: the passive reading only reports whether *some* path is open.  The joint record is an ideal one, of
-supplied outcomes: nothing says that all of them can be collected from one unit without resetting it.  The model is a
-logical example, not a law for diagnosing plumbing. -/
+`valves_force_identifies_org`), yet in the parallel arrangement two different valve conditions
+still agree on everything: the passive reading only reports whether *some* path is open. -/
 theorem valves_joint_not_state :
     ¬ Resolves Set.univ (view vObs) Prod.snd := by
   intro h

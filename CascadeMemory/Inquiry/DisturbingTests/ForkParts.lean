@@ -19,7 +19,7 @@ between two parts `P` and `{j}`, each fixed-solvable, whose union is not.
 
 We prove the version with `P ∪ Q = S` (the minimal set), not with `P ∪ Q`
 covering every reading: readings outside `S` cannot in general be added to `P`
-while keeping `P` solvable (`FourModes.no_cover`).
+while keeping `P` solvable.
 -/
 
 namespace Cascade.Inquiry.DisturbingTests.AdaptivePlans
@@ -118,8 +118,8 @@ State: a mode `i : ℕ` and a bit `b`. `M` reads the mode and changes nothing.
 `T j` reads `b` when the mode is below `j` (otherwise it reads `false`) and clears
 `b`. Target: the bit. Every list collapses all modes from some point on, so no
 fixed list exists; after `M`, mode `i` is settled by `T (i + 1)`. A set of mode
-readings has a common list exactly when it is bounded (`fixed_part_M_iff`), and for every
-test the union of two solvable sets is solvable (`fixed_part_union`): `fork_two_parts` fails without `Finite Y`. -/
+readings has a common list exactly when it is bounded, so adding one reading to a
+solvable set never makes it unsolvable: `fork_two_parts` fails without `Finite Y`. -/
 
 namespace Thresholds
 
@@ -189,31 +189,50 @@ theorem branch_T_reading {k : ℕ} {y : ℕ ⊕ Bool} {u v : ℕ × Bool}
 theorem branch_T_diag (k : ℕ) : inst.branch Dm (.T k) (.inr false) (k, false) (k, false) :=
   ⟨(k, true), (k, false), Dm_pair k, by simp [inst], by simp [inst], rfl, rfl⟩
 
-theorem fixed_part_M_iff (P : Set (ℕ ⊕ Bool)) : inst.fixed (inst.part Dm .M P) ↔ BddAbove (Sum.inl ⁻¹' P) := by
-  constructor
-  · rintro ⟨w, hw⟩
-    obtain ⟨N, hN⟩ := collapse_above w
-    refine ⟨N, fun i hi => le_of_not_ge fun h => ?_⟩
-    exact hw _ _ ⟨_, hi, _, _, Dm_pair i, rfl, rfl, rfl, rfl⟩ (hN i h)
-  · rintro ⟨B, hB⟩
-    refine ⟨[.T (B + 1)], ?_⟩
-    rintro _ _ ⟨_, hy, ⟨a, b⟩, ⟨a', b'⟩, ⟨-, -, hq⟩, rfl, h, rfl, rfl⟩ he
-    obtain rfl : a' = a := Sum.inl.inj h
-    have : ¬ B + 1 ≤ a' := by have := hB hy; omega
-    exact hq (by simpa [inst, Model.run, preset, this] using he)
-
-theorem fixed_part_union {e : Test} {P Q : Set (ℕ ⊕ Bool)} (hP : inst.fixed (inst.part Dm e P))
-    (hQ : inst.fixed (inst.part Dm e Q)) : inst.fixed (inst.part Dm e (P ∪ Q)) := by
+/-- For every test, adding one solvable reading to a solvable set of readings
+keeps it solvable. -/
+theorem no_two_parts (e : Test) (P : Set (ℕ ⊕ Bool)) (j : ℕ ⊕ Bool)
+    (hP : inst.fixed (inst.part Dm e P)) (hj : inst.fixed (inst.part Dm e {j})) :
+    inst.fixed (inst.part Dm e (P ∪ {j})) := by
   cases e with
   | M =>
-    rw [fixed_part_M_iff] at *
-    exact hP.union hQ
+    obtain ⟨w, hw⟩ := hP
+    obtain ⟨N, hN⟩ := collapse_above w
+    have hbound : ∀ i, Sum.inl i ∈ P → i < N := by
+      intro i hi
+      by_contra hlt
+      exact hw _ _ ⟨_, hi, _, _, Dm_pair i, rfl, rfl, rfl, rfl⟩ (hN i (not_lt.mp hlt))
+    let B := N + Sum.elim (fun n => n + 1) (fun _ => 0) j
+    refine ⟨[.T B], ?_⟩
+    rintro u v ⟨y, hy, ⟨a, b⟩, ⟨a', b'⟩, ⟨-, -, hq⟩, h1, h2, rfl, rfl⟩ heq
+    change Sum.inl a = y at h1
+    change Sum.inl a' = y at h2
+    subst h1
+    have h2' : a = a' := (Sum.inl.inj h2).symm
+    subst h2'
+    have haB : a < B := by
+      rcases hy with hy | hy
+      · have := hbound a hy
+        omega
+      · rw [Set.mem_singleton_iff] at hy
+        subst hy
+        simp only [B, Sum.elim_inl]
+        omega
+    have hnot : ¬ B ≤ a := not_le.mpr haB
+    simp [inst, Model.run, preset] at heq
+    simp [hnot] at heq
+    exact hq heq
   | T k =>
-    have key {S} (h : inst.fixed (inst.part Dm (.T k) S)) : .inr false ∉ S := fun hS =>
-      h.elim fun _ hw => hw _ _ ⟨_, hS, branch_T_diag k⟩ rfl
-    refine ⟨[], ?_⟩
-    rintro u v ⟨y, hy, hb⟩
-    exact ((branch_T_reading hb ▸ hy).elim (key hP) (key hQ)).elim
+    by_cases hin : (Sum.inr false : ℕ ⊕ Bool) ∈ P ∪ {j}
+    · exfalso
+      rcases hin with hin | hin
+      · obtain ⟨w, hw⟩ := hP
+        exact hw _ _ ⟨_, hin, branch_T_diag k⟩ rfl
+      · obtain ⟨w, hw⟩ := hj
+        exact hw _ _ ⟨_, hin, branch_T_diag k⟩ rfl
+    · refine ⟨[], ?_⟩
+      rintro u v ⟨y, hy, hb⟩
+      exact absurd (branch_T_reading hb ▸ hy) hin
 
 /-- The conclusion of `fork_two_parts` fails here, though `Dm` is a fork. -/
 theorem fork_two_parts_fails :
@@ -224,7 +243,7 @@ theorem fork_two_parts_fails :
         ¬ inst.fixed (inst.part Dm e (P ∪ {j})) := by
   refine ⟨fork, ?_⟩
   rintro ⟨e, -, P, j, -, hP, hj, hn⟩
-  exact hn (fixed_part_union hP hj)
+  exact hn (no_two_parts e P j hP hj)
 
 end Thresholds
 end Cascade.Inquiry.DisturbingTests.AdaptivePlans

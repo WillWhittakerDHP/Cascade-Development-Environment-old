@@ -5,48 +5,56 @@ import Mathlib.Tactic
 import Cascade.Family
 
 /-!
-# Revision: what an inquiry must retain, and what its acts do
+# B3-A10 · Revision: what an inquiry must retain, and what its acts do
 
-Admitting, withdrawing, correcting, objecting, corroborating and reconstructing are treated as acts on inquiry states.
-Premise catalogues with supports are those of `Cascade.Support`, acts with traces those of `Cascade.Supply`.
+Nothing here is adopted.  This module imports locked N-r2 and Mathlib.
 
-**Retention relative to a consumer.**  For a class `Ω` of operations on inquiry states and a present answer `obs`, two
-states are *future-equivalent* (`Fut`) when every sequence of operations from `Ω` leads to the same answer.  This is the
-Myhill–Nerode equivalence of automata theory: the coarsest relation that refines the present answer and is preserved by
-the operations (`le_fut`), and an equivalence that is itself so preserved (`fut_equivalence`, `fut_act`).  A retained
-summary suffices for every future answer exactly when its kernel lies inside it (`summary_suffices_iff`).  More
-operations mean a finer equivalence (`fut_mono`).  So each class of consumers has a smallest retained information, and
-it depends on the class: no summary is smallest for every use.
+PA-E asks what admitting, withdrawing, correcting, objecting, corroborating and reconstructing do to an
+inquiry.  Book I already supplies the two main instruments: premise catalogues with supports
+(`Cascade.Support`) and acts with traces (`Cascade.Supply`, including `no_withdraw_on_families`).  This
+module puts them to work on inquiry states and adds the general theory of *retention*.
 
-**Sourced entries and dependence.**  An inquiry has tokens with contents, a relation saying which entries rest on which
-(a copy rests on its original, an inference on its premises), and an active set.  Withdrawing tokens removes everything
-that rests on them.  For a finite active set, an exclusion survives a withdrawal exactly when one of its supports has no
-member that rests on a withdrawn token (`exclusion_survives_iff`, through `Cascade.Support.recorded_iff_support`).
+**1. Retention relative to a consumer** (`§1`).  For any class `Ω` of operations on inquiry states and
+any present answer `obs`, two states are *future-equivalent* (`Fut`) when every sequence of operations
+from `Ω` leads to the same answer.  This is the Myhill–Nerode equivalence of automata theory.  It is the
+coarsest relation that refines the present answer and is preserved by the operations (`le_fut`), and a
+retained summary suffices for every future answer exactly when its kernel lies inside it
+(`summary_suffices_iff`).  More operations mean a finer equivalence (`fut_mono`).  So there *is* a
+smallest retained information for each class of consumers, but it depends on the class: no summary is
+smallest for every use (`§3`).
 
-**What must be kept.**  The formed family suffices for admissions of entries not yet active (`Inquiry.fam_admit`) and
-fails for withdrawals: an independent corroboration and a copy have the same tokens, contents, active set and family,
-and withdraw differently (`Copy.copy_vs_independent`).  So the catalogue of contents is not enough either
-(`Copy.dependence_is_retained`): dependence is retained information.  For consumers that withdraw token sets and read
-the family, the exact retained record is the *withdrawal profile* `W ↦ fam (withdraw W)` (`fut_withdraw_iff_profile`).
-It can forget differences between contents that the base family already settles (`Redundant.profile_forgets_content`),
-so retaining every original constraint verbatim is sufficient, not necessary.
+**2. Sourced entries and dependence** (`§2`).  An inquiry has tokens with contents, a relation saying
+which entries rest on which (a copy rests on its original; an inference on its premises), and an active
+set.  Withdrawing tokens removes everything that rests on them.  A determination or exclusion survives
+a withdrawal exactly when one of its Book I supports avoids everything withdrawn
+(`exclusion_survives_iff`, through `Cascade.Support.recorded_iff_support`).
 
-**Objection.**  An objection may be unresolved, upheld or defeated.  Under a skeptical policy an unresolved objection
-suspends its target; under a credulous one it does not.  Credulous families lie inside skeptical ones
-(`credulous_sub_skeptical`).  Under either policy the family with an unresolved objection coincides with one of the
-resolved families (`unresolved_coincides`), yet the three statuses are three different inquiry states: resolution
-distinguishes them (`Objection.three_states`).
+**3. What must be kept** (`§3`).  The formed family suffices for admissions (`fam_admit`) and fails for
+withdrawals: an independent corroboration and a copy have the same tokens, contents, active set and
+family, and withdraw differently (`Copy.copy_vs_independent`).  This strengthens A02's
+`no_withdraw_on_contents`: the content catalogue is not enough either; dependence is retained
+information.  For withdrawal consumers the exact retained record is the *withdrawal profile*
+`W ↦ fam (withdraw W)` (`fut_withdraw_iff_profile`); it can forget differences between contents that
+the base family already settles (`Redundant.profile_forgets_content`), so retaining every original
+constraint verbatim is sufficient, not necessary.
 
-**Correction.**  Correcting an entry changes its content and keeps what rests on it, which is not withdrawal followed by
-admission (`Correct.correction_not_withdraw_admit`).  Whether a copy follows its corrected original (reference) or keeps
-what it said (snapshot) is a supplied policy that changes the answer (`Correct.reference_vs_snapshot`).
+**4. Objection** (`§4`).  An objection may be unresolved, upheld or defeated.  Under a skeptical policy an
+unresolved objection suspends its target; under a credulous one it does not.  Credulous fields lie
+inside skeptical ones (`credulous_sub_skeptical`).  Under either policy the family with an unresolved
+objection coincides with one of the resolved families (`unresolved_coincides`), yet the three statuses
+are three different inquiry states: resolution distinguishes them (`Objection.three_states`).
 
-**Answers as of a stage, and physical change.**  An inquiry log determines the answer as of any earlier stage
-(`asOf_prefix`); the present state does not (`AsOf.present_forgets_past_answer`).  Admitting evidence, including
-evidence that the subject itself changed, only restricts the family, so it leaves no question more answers than before
-(`Cascade.Family.restrict_field_sub`); a correction can (`AsOf.correction_reopens`).  "The subject changed" and "we were
-wrong" can give the same present answer about the present and the same earlier answer about the past; the question about
-the earlier valid time, asked at the later stage, then separates them (`AsOf.changed_vs_wrong`).
+**5. Correction** (`§5`).  Correcting an entry changes its content and keeps what rests on it, which is
+not withdrawal followed by admission (`Correct.correction_not_withdraw_admit`).  Whether a copy follows
+its corrected original (reference) or keeps what it said (snapshot) is a supplied policy that changes
+the answer (`Correct.reference_vs_snapshot`).
+
+**6. Answers as of a stage, and physical change** (`§6`).  An inquiry log determines the answer as of
+any earlier stage (`asOf_prefix`); the present state does not (`AsOf.present_forgets_past_answer`).
+Admitting evidence, including evidence that the subject itself changed, never reopens any question
+(`evidence_never_reopens`); a correction can (`AsOf.correction_reopens`).  "The subject changed" and
+"we were wrong" give the same present answer and are separated only by a second index: the valid time
+of the question together with the admission stage (`AsOf.changed_vs_wrong`).
 -/
 
 set_option autoImplicit false
@@ -56,10 +64,10 @@ namespace Cascade.Inquiry.Revision
 open Cascade.Answer Cascade.Family
 open Withdrawal.Ledgers.EntryLedger (runOps Fut le_fut fut_mono)
 
-/-! ## Retention relative to a class of operations -/
+/-! ## §1 Retention relative to a class of operations -/
 
 section Retention
-variable {S Op O : Type*} (act : S → Op → S) (obs : S → O)
+variable {S Op O : Type} (act : S → Op → S) (obs : S → O)
 
 -- Running a sequence of operations (`runOps`) and **future equivalence** for the operations in `Ω`
 -- (`Fut`: every admissible sequence of operations leads to the same answer) are `EntryLedger`'s, with
@@ -77,6 +85,8 @@ theorem fut_act {Ω : Set Op} {s s' : S} (h : Fut act obs Ω s s') {o : Op} (ho 
 theorem fut_equivalence (Ω : Set Op) : Equivalence (Fut act obs Ω) :=
   ⟨fun _ _ _ => rfl, fun h w hw => (h w hw).symm, fun h h' w hw => (h w hw).trans (h' w hw)⟩
 
+/-- **A retained summary suffices for every future answer exactly when its kernel lies inside future
+equivalence.** -/
 theorem summary_suffices_iff {K : Type} (Ω : Set Op) (κ : S → K) [Nonempty O] :
     (∃ r : K → List Op → O, ∀ s w, (∀ o ∈ w, o ∈ Ω) → obs (runOps act s w) = r (κ s) w) ↔
       ∀ s s', κ s = κ s' → Fut act obs Ω s s' := by
@@ -93,7 +103,7 @@ theorem summary_suffices_iff {K : Type} (Ω : Set Op) (κ : S → K) [Nonempty O
 
 end Retention
 
-/-! ## Sourced entries, dependence and withdrawal -/
+/-! ## §2 Sourced entries, dependence and withdrawal -/
 
 /-- An inquiry with tokens `Tok` over situations `M`. -/
 structure Inquiry (M Tok : Type) where
@@ -107,7 +117,7 @@ variable {M Tok : Type}
 
 namespace Inquiry
 
-/-- The admitted family: the base situations that satisfy the contents of the active entries. -/
+/-- The admitted family: Book I's family of a premise set. -/
 def fam (I : Inquiry M Tok) : Set M := Cascade.Support.fam I.base I.content I.active
 
 /-- `t` depends on `s`: a chain of resting from `t` reaches `s`. -/
@@ -117,8 +127,7 @@ def Depends (I : Inquiry M Tok) (t s : Tok) : Prop := Relation.ReflTransGen I.re
 def withdraw (I : Inquiry M Tok) (W : Set Tok) : Inquiry M Tok :=
   { I with active := {t | t ∈ I.active ∧ ∀ s ∈ W, ¬ I.Depends t s} }
 
-/-- Admit a token with its content, resting on nothing.  A token already present gets the new content and loses what it
-rested on. -/
+/-- Admit a fresh token with its content, resting on nothing. -/
 def admit [DecidableEq Tok] (I : Inquiry M Tok) (t : Tok) (c : M → Prop) : Inquiry M Tok :=
   ⟨I.base, Function.update I.content t c, fun u s => I.rests u s ∧ u ≠ t, insert t I.active⟩
 
@@ -130,10 +139,12 @@ theorem withdraw_withdraw (I : Inquiry M Tok) (W W' : Set Tok) :
   · rintro ⟨⟨ha, h1⟩, h2⟩; exact ⟨ha, fun s hs => hs.elim (h1 s) (h2 s)⟩
   · rintro ⟨ha, h⟩; exact ⟨⟨ha, fun s hs => h s (Or.inl hs)⟩, fun s hs => h s (Or.inr hs)⟩
 
+/-- **Withdrawals commute.** -/
 theorem withdraw_comm (I : Inquiry M Tok) (W W' : Set Tok) :
     (I.withdraw W).withdraw W' = (I.withdraw W').withdraw W := by
   rw [withdraw_withdraw, withdraw_withdraw, Set.union_comm]
 
+/-- **Admitting an independent fresh entry restricts the family by its content.** -/
 theorem fam_admit [DecidableEq Tok] (I : Inquiry M Tok) (t : Tok) (c : M → Prop) (ht : t ∉ I.active) :
     (I.admit t c).fam = restrict I.fam c := by
   ext m
@@ -150,6 +161,8 @@ theorem fam_admit [DecidableEq Tok] (I : Inquiry M Tok) (t : Tok) (c : M → Pro
 
 end Inquiry
 
+/-- **An exclusion survives a withdrawal exactly when one of its Book I supports avoids everything the
+withdrawal removes** (finite active catalogue). -/
 theorem exclusion_survives_iff {A : Type} [DecidableEq Tok] (I : Inquiry M Tok) (C : Finset Tok)
     (hC : I.active = ↑C) (q : M → A) (X : Set A) (W : Set Tok) :
     Cascade.Support.Excludes I.base I.content q X (I.withdraw W).active ↔
@@ -164,7 +177,7 @@ theorem exclusion_survives_iff {A : Type} [DecidableEq Tok] (I : Inquiry M Tok) 
   · rintro ⟨S, hS, hav⟩
     exact ⟨S, hS, fun s hs => Finset.mem_filter.2 ⟨by exact_mod_cast hS.1 hs, hav s hs⟩⟩
 
-/-! ## What must be kept -/
+/-! ## §3 What must be kept -/
 
 namespace Copy
 
@@ -210,8 +223,9 @@ theorem copy_vs_independent :
 /-- The same report alone. -/
 def sole : Inquiry Bool (Fin 2) := ⟨Set.univ, fun _ m => m = true, fun _ _ => False, {0}⟩
 
-/-- The withdrawn entry is the sole support: the field reopens.  A second, independent entry: it stays determined.  An
-apparent second entry that copies the first: it reopens, because withdrawing an entry withdraws what rests on it. -/
+/-- **The PA-E02 discriminator.**  The withdrawn entry is the sole support: the field reopens.  A second,
+independent entry: it stays determined.  An apparent second entry that copies the first: it reopens,
+because withdrawing an entry withdraws what rests on it. -/
 theorem discriminator :
     sole.fam = {true} ∧ (sole.withdraw {0}).fam = Set.univ ∧
       (indep.withdraw {0}).fam = {true} ∧ (copied.withdraw {0}).fam = Set.univ := by
@@ -235,6 +249,8 @@ theorem dependence_is_retained :
 
 end Copy
 
+/-- **Withdrawal-future equivalence is equality of withdrawal profiles.**  For the consumer that
+withdraws token sets and reads the family, the exact retained record is `W ↦ fam (withdraw W)`. -/
 theorem fut_withdraw_iff_profile (I J : Inquiry M Tok) :
     Fut (fun K W => Inquiry.withdraw K W) Inquiry.fam Set.univ I J ↔
       ∀ W, (I.withdraw W).fam = (J.withdraw W).fam := by
@@ -285,18 +301,14 @@ theorem profile_forgets_content :
 
 end Redundant
 
-/-! ## Objection -/
+/-! ## §4 Objection -/
 
-/-- The standing of an objection against an entry.  It is supplied: who may raise an objection, and by what rule it
-is upheld or defeated, is left open here. -/
+/-- The standing of an objection against an entry. -/
 inductive Status
   | none | unresolved | upheld | defeated
   deriving DecidableEq
 
-/-- Whether a policy keeps the target of an objection active.  Such a policy only retains or suspends entries.  It
-is not Dung's theory of argumentation: an objection brings no contrary evidence, and the statuses are taken as given.
-For statuses that follow from objections to objections see `Justification.status`.  For objections to a
-content, a source, a law or a meaning see `objection_targets`. -/
+/-- Whether a policy keeps the target of an objection active. -/
 def keeps (skeptical : Bool) : Revision.Status → Prop
   | .none => True
   | .unresolved => skeptical = false
@@ -307,6 +319,7 @@ def keeps (skeptical : Bool) : Revision.Status → Prop
 def famObj (I : Inquiry M Tok) (obj : Tok → Revision.Status) (skeptical : Bool) : Set M :=
   Cascade.Support.fam I.base I.content {t | t ∈ I.active ∧ keeps skeptical (obj t)}
 
+/-- **Credulous families lie inside skeptical ones.** -/
 theorem credulous_sub_skeptical (I : Inquiry M Tok) (obj : Tok → Revision.Status) :
     famObj I obj false ⊆ famObj I obj «true» :=
   by
@@ -330,8 +343,7 @@ namespace Objection
 def I : Inquiry Bool Unit := ⟨Set.univ, fun _ m => m = true, fun _ _ => False, Set.univ⟩
 
 /-- Resolve every unresolved objection in favour of the entry. -/
-def resolveFor (obj : Unit → Revision.Status) : Unit → Revision.Status :=
-  fun t => if obj t = .unresolved then .defeated else obj t
+def resolveFor (obj : Unit → Revision.Status) : Unit → Revision.Status := fun t => if obj t = .unresolved then .defeated else obj t
 
 /-- Resolve every unresolved objection against the entry. -/
 def resolveAgainst (obj : Unit → Revision.Status) : Unit → Revision.Status :=
@@ -363,7 +375,7 @@ theorem three_states :
 
 end Objection
 
-/-! ## Correction -/
+/-! ## §5 Correction -/
 
 /-- Correct the content of an entry, keeping what rests on it. -/
 def Inquiry.correct [DecidableEq Tok] (I : Inquiry M Tok) (t : Tok) (c : M → Prop) : Inquiry M Tok :=
@@ -426,7 +438,7 @@ theorem reference_vs_snapshot :
 
 end Correct
 
-/-! ## Answers as of a stage; physical change against inquiry change -/
+/-! ## §6 Answers as of a stage; physical change against inquiry change -/
 
 section AsOfGeneral
 variable {S Op O : Type} (act : S → Op → S) (obs : S → O)
@@ -434,6 +446,7 @@ variable {S Op O : Type} (act : S → Op → S) (obs : S → O)
 /-- The answer as of stage `k` of a log. -/
 def asOf (s₀ : S) (log : List Op) (k : ℕ) : O := obs (runOps act s₀ (log.take k))
 
+/-- **A log determines every earlier answer, whatever is appended later.** -/
 theorem asOf_prefix (s₀ : S) (log more : List Op) {k : ℕ} (hk : k ≤ log.length) :
     asOf act obs s₀ (log ++ more) k = asOf act obs s₀ log k := by
   simp [asOf, List.take_append_of_le_length hk]
@@ -452,8 +465,7 @@ inductive Act
   /-- Replace the whole body of admitted evidence (a correction of what was said). -/
   | rebase (e : H → Prop)
 
-/-- The inquiry state: the evidence admitted so far, as one constraint.  An inquiry state holds possibilities and
-grounds for conclusions; answering a question changes it and need not change the bearer. -/
+/-- The inquiry state: the evidence admitted so far, as one constraint. -/
 def act : (H → Prop) → Act → (H → Prop)
   | ev, .admit e => fun h => ev h ∧ e h
   | _, .rebase e => e

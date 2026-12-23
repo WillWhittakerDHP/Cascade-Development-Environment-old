@@ -1,28 +1,23 @@
 import Form.Pres
 
 /-!
-# What the top transfer needs of its structure
+# CT-03 — what the top transfer needs of its structure
 
-`Form.Pres.ans_top` assumes `P.Completes G`.  Two conditions on the connections of `G` suffice (`ans_top_of_edgeOK`):
-each endpoint is unowned or owned by a holder, and each connection is licensed between the owners of its endpoints.  The
-leaves of `G`, the presence of settled referents, the known connections and the point clause of ownership play no part.
-
-A completion has the two conditions because of three of its fields: connections run between leaves, leaves are owned by
-holders, and connections are licensed.  None of the three can be dropped while the other fields stay:
-
-* licensing: `Witnesses.Unlicensed`, an unlicensed connection between two points;
-* ownership by holders: `Witnesses.NonHolderOwner`, a loop on a leaf owned by a closed whole;
-* connections between leaves: `Witnesses.OffLeafEdge`, the same loop on a vertex that is not a leaf.  Here too the
-  endpoint has an owner that is not a holder.
-
-The conditions are sufficient, not necessary.  When they fail, routes can still transfer along another map
-(`NonNecessity.Examples.UnlicensedConnection`, `EdgeHomomorphism.Examples.HomomorphismNotToTop`) or because there are
-none (`EdgeHomomorphism.Examples.VacuousTransfer`).
+`Form.Pres.ans_top` takes `P.Completes G`.  Its proof uses only conditions on the
+connections of `G`: each endpoint is unowned or owned by a holder, and each connection is
+licensed between the owners of its endpoints.  `G.leaves`, `pres`, `kn` and the point clause of
+`own` play no part.  None of the three remaining `Completes`-shaped conditions (edges, the
+holder clause of own, lic) can be dropped while the other fields stay: witnesses below.  They are
+sufficient, not necessary: the transfer can hold through another map, or vacuously, when they fail
+(CT-03 critic-1 `UnlicW`, `NonHolderW`; formalizer-1 `HomNotToTop`, `Vacuous`).  EdgesW shows the
+same phenomenon as OwnW (a non-holder owner on an endpoint), placed off the leaves.
 -/
 
 namespace Cascade.Form.Pres.TopTransfer.EdgeConditions
 open _root_.Form
 
+/-- **The top transfer for any structure whose connections are licensed between holders or
+unowned endpoints.** -/
 theorem ans_top_of_edgeOK (P : Pres) {G : Comp}
     (hown : ∀ e ∈ G.E, ∀ a ∈ [e.1, e.2], ∀ o, G.owner a = some o → P.isHolder o = true)
     (hlic : ∀ e ∈ G.E, P.lic (G.owner e.1) (G.owner e.2) = true)
@@ -61,7 +56,8 @@ theorem ans_top_of_edgeOK (P : Pres) {G : Comp}
   · rintro a ⟨⟨x, hx, hd⟩, ha⟩; exact ⟨x, hx, den a ha x hd⟩
   · rintro c ⟨⟨y, hy, hd⟩, hc⟩; exact ⟨y, hy, den c hc y hd⟩
 
-/-- `Form.Pres.ans_top` is the instance for completions. -/
+/-- `Form.Pres.ans_top` is the instance for completions: it uses edges, the holder clause of own,
+and lic, nothing else. -/
 example (P : Pres) {G : Comp} (hG : P.Completes G) {S T : List Nat} {ℓ : Nat}
     (h : P.Ans G S T ℓ) : P.Ans P.top S T ℓ :=
   ans_top_of_edgeOK P
@@ -72,7 +68,7 @@ example (P : Pres) {G : Comp} (hG : P.Completes G) {S T : List Nat} {ℓ : Nat}
       · exact (hG.own _ (hG.edges e he).2 o ho).1)
     hG.lic h
 
-/-! ## Licensing cannot be dropped: an unlicensed connection between two points -/
+/-! ## lic cannot be dropped: an unlicensed connection between two points -/
 
 namespace Witnesses.Unlicensed
 /-- Points 1 and 2; the boundary of 1 is closed and nothing authorizes crossing it. -/
@@ -89,8 +85,7 @@ theorem own : ∀ a ∈ Unlicensed.G.leaves, ∀ o, Unlicensed.G.owner a = some 
 theorem pres : ∀ x ∈ P.refs, x ∉ P.unsettled → ∃ a ∈ Unlicensed.G.leaves, P.den Unlicensed.G x a := by
   intro x hx _
   exact ⟨x, by simpa [Unlicensed.G, P] using hx, x, rfl, P.self_mem_ups x⟩
-theorem kn : ∀ e ∈ P.known, ∃ f ∈ Unlicensed.G.E,
-    P.den Unlicensed.G e.1 f.1 ∧ P.den Unlicensed.G e.2 f.2 := by
+theorem kn : ∀ e ∈ P.known, ∃ f ∈ Unlicensed.G.E, P.den Unlicensed.G e.1 f.1 ∧ P.den Unlicensed.G e.2 f.2 := by
   simp [P]
 theorem not_lic : ¬ ∀ e ∈ Unlicensed.G.E, P.lic (Unlicensed.G.owner e.1) (Unlicensed.G.owner e.2) = true := by decide
 
@@ -101,7 +96,7 @@ theorem not_ans_top : ¬ P.Ans P.top [1] [2] 1 := by
   rw [P.ans_top_iff]; decide
 end Witnesses.Unlicensed
 
-/-! ## Ownership by holders cannot be dropped: a connection on a leaf owned by a closed whole -/
+/-! ## The holder clause of own cannot be dropped: a connection on a leaf owned by a closed whole -/
 
 namespace Witnesses.NonHolderOwner
 /-- Closed whole 1 with point parts 2 and 3, both boundaries closed, every connection among the
@@ -112,13 +107,11 @@ def P : Pres := ⟨[1, 2, 3], [(2, 1), (3, 1)], [], [2, 3], [], [],  [],
 def G : Comp := ⟨[1, 2, 3], some, [(1, 1)]⟩
 
 theorem edges : ∀ e ∈ NonHolderOwner.G.E, e.1 ∈ NonHolderOwner.G.leaves ∧ e.2 ∈ NonHolderOwner.G.leaves := by decide
-theorem lic : ∀ e ∈ NonHolderOwner.G.E, P.lic (NonHolderOwner.G.owner e.1) (NonHolderOwner.G.owner e.2) = true := by
-  decide
+theorem lic : ∀ e ∈ NonHolderOwner.G.E, P.lic (NonHolderOwner.G.owner e.1) (NonHolderOwner.G.owner e.2) = true := by decide
 theorem pres : ∀ x ∈ P.refs, x ∉ P.unsettled → ∃ a ∈ NonHolderOwner.G.leaves, P.den NonHolderOwner.G x a := by
   intro x hx _
   exact ⟨x, by simpa [NonHolderOwner.G, P] using hx, x, rfl, P.self_mem_ups x⟩
-theorem kn : ∀ e ∈ P.known, ∃ f ∈ NonHolderOwner.G.E,
-    P.den NonHolderOwner.G e.1 f.1 ∧ P.den NonHolderOwner.G e.2 f.2 := by
+theorem kn : ∀ e ∈ P.known, ∃ f ∈ NonHolderOwner.G.E, P.den NonHolderOwner.G e.1 f.1 ∧ P.den NonHolderOwner.G e.2 f.2 := by
   simp [P]
 theorem not_holder : P.isHolder 1 = false := by decide
 
@@ -129,7 +122,7 @@ theorem not_ans_top : ¬ P.Ans P.top [1] [1] 1 := by
   rw [P.ans_top_iff]; decide
 end Witnesses.NonHolderOwner
 
-/-! ## Connections must run between leaves: the same loop on a vertex that is not a leaf -/
+/-! ## edges cannot be dropped from the leaf-shaped form: the same loop on a non-leaf -/
 
 namespace Witnesses.OffLeafEdge
 open NonHolderOwner (P)
@@ -150,15 +143,14 @@ theorem pres : ∀ x ∈ P.refs, x ∉ P.unsettled → ∃ a ∈ OffLeafEdge.G.l
   · exact ⟨2, by simp [OffLeafEdge.G], 2, rfl, by decide⟩
   · exact ⟨2, by simp [OffLeafEdge.G], 2, rfl, by decide⟩
   · exact ⟨3, by simp [OffLeafEdge.G], 3, rfl, by decide⟩
-theorem kn : ∀ e ∈ P.known, ∃ f ∈ OffLeafEdge.G.E,
-    P.den OffLeafEdge.G e.1 f.1 ∧ P.den OffLeafEdge.G e.2 f.2 := by
+theorem kn : ∀ e ∈ P.known, ∃ f ∈ OffLeafEdge.G.E, P.den OffLeafEdge.G e.1 f.1 ∧ P.den OffLeafEdge.G e.2 f.2 := by
   simp [P]
 theorem not_edges : ¬ ∀ e ∈ OffLeafEdge.G.E, e.1 ∈ OffLeafEdge.G.leaves ∧ e.2 ∈ OffLeafEdge.G.leaves := by decide
 
 theorem ans : P.Ans OffLeafEdge.G [1] [1] 1 :=
   ⟨1, 1, 1, ⟨1, by simp, 1, rfl, P.self_mem_ups 1⟩, ⟨1, by simp, 1, rfl, P.self_mem_ups 1⟩,
     le_rfl, le_rfl, .cons (by simp [OffLeafEdge.G]) (.nil 1)⟩
-/- The top has no such route, by `NonHolderOwner.not_ans_top`: the presentation and the question are the same. -/
+/- The top has no such route: `OwnW.not_ans_top` (same presentation, same question). -/
 end Witnesses.OffLeafEdge
 
 end Cascade.Form.Pres.TopTransfer.EdgeConditions

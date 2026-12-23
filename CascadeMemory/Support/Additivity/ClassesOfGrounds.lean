@@ -90,9 +90,7 @@ theorem edgeOf_sameFaces : SameFaces f (edgeOf f) := by
   · rintro (⟨rfl, h⟩ | ⟨_, h⟩) <;> exact h
 
 /-- The monotone warrants with the faces of `f` are exactly those lying between
-`edgeOf f` and `prodOf f`.  What separate accounts of dependence on each class leave open is the pairing: which grounds
-of one class work with which of the other.  The witnesses `f1`, `f2` and `prodOf f1` below have the same faces,
-`A ∨ B` and `p ∨ q`; their minimal sufficient sets are `Ap, Bq`, then `Ap, Aq, Bq`, then all four pairs. -/
+`edgeOf f` and `prodOf f`. -/
 theorem sameFaces_iff_between {f' : Finset R → Finset P → Prop} (hf' : Mono2 f') :
     SameFaces f f' ↔
       (∀ r p, edgeOf f r p → f' r p) ∧ (∀ r p, f' r p → prodOf f r p) := by
@@ -246,15 +244,7 @@ theorem entails_mono {T T' : Finset G} (h : T ⊆ T') : Entails c C T → Entail
   fun hE m hm => hE m fun g hg => hm g (h hg)
 
 /-- An admitted state: at most `k` faulty units, and every present ground whose unit is
-sound is true at `m`.  The contents `c`, the producer map `u` and the bound `k` are separate supplies: that two reports
-concern the same object is the content of a ground, who produced a ground is `u`, and how far producers are trusted is
-`k`.  The model does not say when two grounds have one producer, such as two traces read by one examiner; the verdict
-can turn on it (`triple_injective_established`, `triple_shared_not_established`).  The bound counts faulty units in the
-world, present or not.  To bound the faults of present reporters only, count `F ∩ T.image u`: then learning that an
-absent unit is faulty changes nothing, whereas the condition `F ⊆ T.image u` in `Established` admits no state with such
-a unit in `F`.  The map `u` and the bound express dependence between grounds only as one shared producer, not as partial
-correlation of two; which units can fail together is a condition on `F` in `Established`.  Only present grounds constrain
-a state, so the silence of a sound unit is not used. -/
+sound is true at `m`. -/
 def Admitted (k : ℕ) (T : Finset G) (m : M) (F : Finset U) : Prop :=
   F.card ≤ k ∧ ∀ g ∈ T, u g ∉ F → m ∈ c g
 
@@ -262,18 +252,12 @@ def Admitted (k : ℕ) (T : Finset G) (m : M) (F : Finset U) : Prop :=
 admitted state `(m, F)` satisfying `cond`.  By default `cond` is no condition, and this is
 establishment outright.  Established given that unit `v` is faulty is the case
 `fun _ F => v ∈ F` (only states with `v ∈ F` are admitted); established given that `v` is sound
-is the case `fun _ F => v ∉ F`.  When no state satisfying `cond` is admitted, every `C` is established, the empty set
-included: at bound `0` with an inconsistent unit (`established_zero_of_unitInconsistent`) or given a faulty one
-(`establishedGiven_zero`).  That is explosion, which shows that the bound contradicts the grounds or the condition, and
-no warrant for `C`. -/
+is the case `fun _ F => v ∉ F`. -/
 def Established (k : ℕ) (T : Finset G) (cond : M → Finset U → Prop := fun _ _ => True) : Prop :=
   ∀ m F, cond m F → Admitted c u k T m F → m ∈ C
 
 /-- (2a) Established iff the entailment warrant survives the withdrawal of the grounds of
-every set of at most `k` units.  So with the map from grounds to the documents holding them in place of `u`,
-`Established` is resistance to withdrawing `k` documents.  Document and producer are different maps: two reports in
-separate documents with one producer survive either withdrawal and fail together (`copies_distinct_established`,
-`copies_same_not_established`), and with the two maps exchanged one withdrawal removes what no one fault defeats. -/
+every set of at most `k` units. -/
 theorem established_iff_survives (k : ℕ) (T : Finset G) :
     Established c u C k T ↔
       ∀ F : Finset U, F.card ≤ k → Entails c C (T.filter (fun g => u g ∉ F)) := by
@@ -626,8 +610,7 @@ theorem copy_one_producer_reserve_not_fault :
 
 /-- Shared identification: `x` (0) "the photographed pipe is cracked", `y` (1) "the
 photographed pipe is in service", `i` (2) "both photographs are of the same pipe";
-the conclusion "some in-service pipe is cracked" needs all three.  This is a skeleton: three independent Boolean
-contents and their conjunction.  Pipes, photographs and sameness of object are labels on it and are not modelled. -/
+the conclusion "some in-service pipe is cracked" needs all three. -/
 def CI : Set World3 := {m | m 0 && m 1 && m 2}
 
 /-- `x` and `i` share a producing unit. -/

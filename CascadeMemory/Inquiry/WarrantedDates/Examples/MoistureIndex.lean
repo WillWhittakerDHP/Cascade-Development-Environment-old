@@ -75,7 +75,7 @@ theorem courses_agree_under_r (x : ℕ) (hx : x ≤ 1) (e : ℕ) : course x e 1 
 
 /-- Learning `d ≥ 1` *conscripts* `r` at date 4: before, there was no yes and `r` was not
 needed; after, yes holds and rests on `r`.  (Learning only retires grounds for verdicts
-already reached: `WarrantedDates.Limits.needed_after_shrink`.) -/
+already reached: `WarrantedDates.needed_after_learning`.) -/
 theorem conscription_d_ge_1 : 4 ∉ needR [0, 1, 2] ∧ 4 ∈ needR [1, 2] := by decide
 
 /-- Learning `d = 2` *retires* `r` at date 4 without changing any course under `r`. -/

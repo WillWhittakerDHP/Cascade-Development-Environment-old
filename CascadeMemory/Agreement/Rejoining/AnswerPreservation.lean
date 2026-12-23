@@ -4,12 +4,8 @@ import CascadeMemory.Agreement.Rejoining.Reconstruction
 /-!
 # Which answers survive reconstruction from local descriptions
 
-Reconstructing a family inside a carrier from its images under local descriptions loses no answer to a view, but it can
-add some.  It adds none, for any family inside the carrier, iff at each admitted case some single description settles
-the view among the admitted cases (`preserves_all_iff`).  For several questions at once, the joint profile is preserved
-iff at each case one description settles all of them (`profile_preserves_all_iff`), while for the separate fields the
-description may depend on the question (`each_preserves_all_iff`).  Two Boolean coordinates, each read by its own
-description, separate the two conditions (`Examples.Rectangle`).
+Verbatim copy of Research/B026/AnswerPreservation.lean at
+exp:88dc060a47c07bea86bf39e3471fbe3f121609bf (sha256 82ed2577...), for re-elaboration by B026 critic-1.
 -/
 
 set_option autoImplicit false
@@ -57,14 +53,11 @@ theorem preserves_all_iff_eq (S : Set X) (r : ∀ i, X → L i) (v : X → Ω) :
 
 variable {Q : Type} {Ans : Q → Type}
 
-/-- The joint profile of a family of questions.  Separate fields can survive reconstruction while the joint profile
-does not (`Examples.Rectangle.joint_profile_lost`).  This has the shape of
-`Organization.Redescription.Joint.Atomic.single_not_joint` without being an instance: that compares a coarse and a fine
-presentation, this a family with its own reconstruction.  A redescription that keeps one whole profile field and
-changes another corresponds instead to descriptions that settle one view and not another
-(`Examples.Diagonal.view_relative`). -/
+/-- The joint profile of a family of questions. -/
 def profile (w : ∀ q, X → Ans q) : X → ∀ q, Ans q := fun x q => w q x
 
+/-- **Joint profile**: preserved for every family iff at each case one description settles every
+question at once. -/
 theorem profile_preserves_all_iff (S : Set X) (r : ∀ i, X → L i) (w : ∀ q, X → Ans q) :
     (∀ A ⊆ S, profile w '' R S r (E r A) ⊆ profile w '' A) ↔
       ∀ x ∈ S, ∃ i, ∀ a ∈ S, r i a = r i x → ∀ q, w q a = w q x := by
@@ -73,15 +66,16 @@ theorem profile_preserves_all_iff (S : Set X) (r : ∀ i, X → L i) (w : ∀ q,
     imp_congr_right fun _ => ?_
   exact ⟨fun h q => congrFun h q, fun h => funext h⟩
 
+/-- **Separate fields**: each question's field is preserved for every family iff for each question
+and case some description (depending on both) settles that question. -/
 theorem each_preserves_all_iff (S : Set X) (r : ∀ i, X → L i) (w : ∀ q, X → Ans q) :
     (∀ q, ∀ A ⊆ S, w q '' R S r (E r A) ⊆ w q '' A) ↔
       ∀ q, ∀ x ∈ S, ∃ i, ∀ a ∈ S, r i a = r i x → w q a = w q x :=
   forall_congr' fun q => preserves_all_iff S r (w q)
 
+/-! ## Separating example: every field survives, the joint profile does not -/
+
 end Cascade.Agreement.Rejoining.AnswerPreservation
-
-/-! ## Every field survives, the joint profile does not -/
-
 namespace Cascade.Agreement.Rejoining.Examples.Rectangle
 open Cascade.Agreement.Rejoining.Reconstruction (E R le_R_E)
 variable {X ι Ω : Type} {L : ι → Type}

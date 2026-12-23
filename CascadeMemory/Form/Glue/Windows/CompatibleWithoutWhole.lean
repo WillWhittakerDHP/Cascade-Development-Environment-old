@@ -1,7 +1,7 @@
 import Mathlib
 
 /-!
-# Lamps in countably many rows: compatible windows without a whole
+# B065: a countable lamp-row installation (compatible windows without a whole)
 
 Lamps are `ℕ × ℕ` (row, column). An inspection `I = (F, ℓ)` sees every lamp of a row
 `r ∈ F` and, in a row `r ∉ F`, the lamps of column `< ℓ r`.
@@ -11,11 +11,6 @@ Representation of readings. A reading of a window is modelled by a total assignm
 proves that `Allowed I z` depends only on `z` restricted to `window I`. "Restriction of a
 reading on `W'` to `W`" is then the same function read on `W`, and "`z'` extends `z`"
 means `∀ x ∈ window I, z' x = z x`.
-
-For `window I ⊆ window I'` the allowed readings on `I'` restrict to allowed readings on `I`
-(`allowed_restrict`), and every allowed reading on `I` is such a restriction (`allowed_extend`).
-No assignment is allowed on every inspection (`no_whole`), though every sequence of inspections
-has a common one (`countable_passes`).
 -/
 
 namespace Cascade.Form.Glue.Windows.CompatibleWithoutWhole
@@ -86,7 +81,7 @@ theorem exists_allowed (I : Inspection) :
   · intro r hr
     exact ⟨0, by simp [hr]⟩
 
-/-! ## Compatibility -/
+/-! ## (1) Compatibility -/
 
 lemma F_subset_of_window_subset {I I' : Inspection} (h : window I ⊆ window I') :
     I.F ⊆ I'.F := by
@@ -174,7 +169,14 @@ theorem allowed_extend {I : Inspection} {z : ℕ × ℕ → Bool} (hz : Allowed 
   · intro r hr
     exact fill_row_lit hz (fun _ => le_refl _) hr
 
-/-! ## The sharp criterion: one light per row -/
+/-- **(1) Compatibility.** For windows `window I ⊆ window I'`, the allowed readings on `I'`
+restrict to allowed readings on `I`, and every allowed reading on `I` is such a restriction. -/
+theorem compatible {I I' : Inspection} (h : window I ⊆ window I') :
+    (∀ z, Allowed I' z → Allowed I z) ∧
+    (∀ z, Allowed I z → ∃ z', Allowed I' z' ∧ ∀ x ∈ window I, z' x = z x) :=
+  ⟨fun _ hz => allowed_restrict h hz, fun _ hz => ⟨_, allowed_extend hz I'⟩⟩
+
+/-! ## (4) The sharp criterion: one light per row -/
 
 /-- `g` has exactly one lit lamp in each row `r`, at column `p r`. -/
 def OneLightAt (g : ℕ × ℕ → Bool) (p : ℕ → ℕ) : Prop := ∀ r c, g (r, c) = true ↔ c = p r
@@ -195,7 +197,7 @@ theorem eventuallyLE_of_allowed {g : ℕ × ℕ → Bool} {p : ℕ → ℕ} (hp 
   simp only [Set.mem_ofPred_eq, not_le] at hr
   exact ⟨(r, p r), ⟨Or.inr hr, hp r⟩, rfl⟩
 
-/-- **Sharp form.** For `g` with exactly one light per row, at column `p r`, `g` passes `I`
+/-- **(4) Sharp form.** For `g` with exactly one light per row, at column `p r`, `g` passes `I`
 iff only finitely many rows outside `F` have their light inside the window. -/
 theorem allowed_iff_finite {g : ℕ × ℕ → Bool} {p : ℕ → ℕ} (hg : OneLightAt g p)
     (I : Inspection) : Allowed I g ↔ {r | r ∉ I.F ∧ p r < I.ℓ r}.Finite := by
@@ -221,7 +223,7 @@ theorem allowed_iff_finite {g : ℕ × ℕ → Bool} {p : ℕ → ℕ} (hg : One
     · intro r _
       exact ⟨p r, (hg r (p r)).2 rfl⟩
 
-/-- **Sharp form, filter version.** For `g` with exactly one light per row at column `p r`,
+/-- **(4) Sharp form, filter version.** For `g` with exactly one light per row at column `p r`,
 `g` passes `(F, ℓ)` iff `ℓ ≤ p` eventually (`F` plays no role). -/
 theorem allowed_iff_eventuallyLE {g : ℕ × ℕ → Bool} {p : ℕ → ℕ} (hg : OneLightAt g p)
     (I : Inspection) : Allowed I g ↔ I.ℓ ≤ᶠ[atTop] p := by
@@ -241,7 +243,7 @@ theorem allowed_iff_eventuallyLE {g : ℕ × ℕ → Bool} {p : ℕ → ℕ} (hg
     rintro r ⟨_, hr⟩
     simpa using hr
 
-/-- **Families.** A family `J` of inspections admits a common assignment with exactly one
+/-- **(4) Families.** A family `J` of inspections admits a common assignment with exactly one
 light per row, allowed in every member, iff the `ℓ`'s of `J` are bounded in eventual domination. -/
 theorem exists_oneLight_common_iff (J : Set Inspection) :
     (∃ g p, OneLightAt g p ∧ ∀ I ∈ J, Allowed I g) ↔ ∃ p : ℕ → ℕ, ∀ I ∈ J, I.ℓ ≤ᶠ[atTop] p := by
@@ -252,7 +254,7 @@ theorem exists_oneLight_common_iff (J : Set Inspection) :
     exact ⟨lightAt p, p, oneLightAt_lightAt p,
       fun I hI => (allowed_iff_eventuallyLE (oneLightAt_lightAt p) I).2 (hp I hI)⟩
 
-/-- **Families, any assignment.** If every row is seen in full by some member of `J`,
+/-- **(4) Families, any assignment.** If every row is seen in full by some member of `J`,
 then `J` admits a common allowed assignment iff its `ℓ`'s are bounded in eventual domination.
 (`J` refutes the existence of a whole iff its `ℓ`'s are unbounded.) -/
 theorem exists_common_iff_bounded (J : Set Inspection) (hJ : ∀ r, ∃ I ∈ J, r ∈ I.F) :
@@ -269,9 +271,9 @@ theorem exists_common_iff_bounded (J : Set Inspection) (hJ : ∀ r, ∃ I ∈ J,
     exact ⟨lightAt p, fun I hI =>
       (allowed_iff_eventuallyLE (oneLightAt_lightAt p) I).2 (hp I hI)⟩
 
-/-! ## No whole -/
+/-! ## (2) No whole -/
 
-/-- **No whole.** No assignment is allowed on every inspection. -/
+/-- **(2) No whole.** No assignment is allowed on every inspection. -/
 theorem no_whole : ¬ ∃ g : ℕ × ℕ → Bool, ∀ I, Allowed I g := by
   rintro ⟨g, hg⟩
   have hrow : ∀ r, ∃ c, g (r, c) = true := fun r =>
@@ -281,7 +283,7 @@ theorem no_whole : ¬ ∃ g : ℕ × ℕ → Bool, ∀ I, Allowed I g := by
   obtain ⟨r, hr⟩ := h.exists
   simp at hr
 
-/-! ## Countable lists pass -/
+/-! ## (3) Countable lists pass -/
 
 lemma le_diag (W : ℕ → Inspection) (I₀ : Inspection) {k r : ℕ} (hkr : k ≤ r) :
     (W k).ℓ r ≤ I₀.ℓ r + ∑ j ∈ Finset.range (r + 1), (W j).ℓ r := by
@@ -290,7 +292,7 @@ lemma le_diag (W : ℕ → Inspection) (I₀ : Inspection) {k r : ℕ} (hkr : k 
       (Finset.mem_range.2 (by omega))
   omega
 
-/-- **Countable lists pass.** For any sequence of inspections and any allowed reading `z`
+/-- **(3) Countable lists pass.** For any sequence of inspections and any allowed reading `z`
 on any inspection `I₀`, some assignment extends `z` and is allowed on every member. -/
 theorem countable_passes (W : ℕ → Inspection) (I₀ : Inspection) (z : ℕ × ℕ → Bool)
     (hz : Allowed I₀ z) :
@@ -318,7 +320,7 @@ theorem countable_passes (W : ℕ → Inspection) (I₀ : Inspection) (z : ℕ �
   · intro r _
     exact fill_row_lit hz hq (Set.mem_univ r)
 
-/-! ## Master switch variant -/
+/-! ## (5) Master switch variant -/
 
 /-- Lamps plus a master switch (`none`), visible to every inspection. -/
 def VisibleS (I : Inspection) : Option (ℕ × ℕ) → Prop
@@ -333,7 +335,7 @@ def AllowedS (I : Inspection) (g : Option (ℕ × ℕ) → Bool) : Prop :=
   (g none = true ∧ Allowed I (fun x => g (some x)))
 
 open Classical in
-/-- **Compatibility** of the switched system. -/
+/-- **(5) Compatibility** of the switched system. -/
 theorem compatibleS {I I' : Inspection} (h : window I ⊆ window I') :
     (∀ g, AllowedS I' g → AllowedS I g) ∧
     (∀ g, AllowedS I g → ∃ g', AllowedS I' g' ∧ ∀ o ∈ windowS I, g' o = g o) := by
@@ -360,17 +362,17 @@ theorem compatibleS {I I' : Inspection} (h : window I ⊆ window I') :
         simp only [Option.elim_some]
         exact fill_agree (I := I) (z := fun x => g (some x)) ho
 
-/-- A whole exists: switch off, all dark. -/
+/-- **(5)** A whole exists: switch off, all dark. -/
 theorem whole_existsS : ∃ g : Option (ℕ × ℕ) → Bool, ∀ I, AllowedS I g :=
   ⟨fun _ => false, fun _ => Or.inl ⟨rfl, fun _ _ => rfl⟩⟩
 
-/-- Every window has a switch-on allowed reading. -/
+/-- **(5)** Every window has a switch-on allowed reading. -/
 theorem exists_switchOn (I : Inspection) :
     ∃ g : Option (ℕ × ℕ) → Bool, g none = true ∧ AllowedS I g :=
   ⟨fun o => Option.elim o true (fun x => decide (x.1 ∈ I.F ∧ x.2 = 0)), rfl,
     Or.inr ⟨rfl, exists_allowed I⟩⟩
 
-/-- A switch-on reading at any window is never the restriction of a whole. -/
+/-- **(5)** A switch-on reading at any window is never the restriction of a whole. -/
 theorem switchOn_not_restriction (I : Inspection) (g : Option (ℕ × ℕ) → Bool)
     (hon : g none = true) :
     ¬ ∃ G : Option (ℕ × ℕ) → Bool, (∀ I', AllowedS I' G) ∧ ∀ o ∈ windowS I, G o = g o := by
@@ -383,7 +385,7 @@ theorem switchOn_not_restriction (I : Inspection) (g : Option (ℕ × ℕ) → B
   · rw [hGon] at h0; exact absurd h0 (by decide)
   · exact hA
 
-/-! ## Variant: at most one light in full rows -/
+/-! ## (6) Variant: at most one light in full rows -/
 
 /-- Rules (a) and (b) only; (c) weakened to "at most one", which (b) already says. -/
 def AllowedLe (I : Inspection) (z : ℕ × ℕ → Bool) : Prop :=
@@ -396,7 +398,7 @@ theorem allowedLe_restrict {I I' : Inspection} (h : window I ⊆ window I') {z :
     fun r c c' hv hv' h1 h2 => hz.2 r c c' (h hv) (h hv') h1 h2⟩
 
 open Classical in
-/-- **Exact realization.** Every allowed reading extends to a whole by leaving every other
+/-- **(6) Exact realization.** Every allowed reading extends to a whole by leaving every other
 lamp dark. -/
 theorem allowedLe_whole {I : Inspection} {z : ℕ × ℕ → Bool} (hz : AllowedLe I z) :
     (∀ x ∈ window I, (fun x => if Visible I x then z x else false) x = z x) ∧

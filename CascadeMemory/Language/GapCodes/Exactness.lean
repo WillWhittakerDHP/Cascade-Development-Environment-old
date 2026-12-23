@@ -1,5 +1,5 @@
 import CascadeMemory.Language.GapCodes.PairCode
-import CascadeMemory.Correspondence.Presentations.Repertoires
+import CascadeMemory.Correspondence.Presentations.Transfer
 import Cascade.Language.Polarity
 
 open Cascade.Withdrawal.Ledgers.EntryLedger (runOps runOps_nil runOps_cons runOps_append)
@@ -87,12 +87,7 @@ variable {S₁ S₂ Op₁ Op₂ Q₁ Q₂ A₁ A₂ : Type*}
   (obs₁ : S₁ → Q₁ → A₁) (obs₂ : S₂ → Q₂ → A₂)
   (σ : Q₁ → Q₂) (ρ : A₁ → A₂) (ω : Op₁ → List Op₂) (τ : S₁ → S₂)
 
-/-- The conclusion of `obs_transfer`, for all states, is equivalent to its hypotheses.  `obs₂` may itself record answers
-after further target words.  For any set `L` of words and `Q` of questions, let the questions on both sides be the pairs
-`(u, q)` of `L × Q`, answered in `t` by the answer to `q` after `u`, let `σ` and `ρ` be the identity, and answer in `s`
-as in `τ s`: then `HObs` is trivial, and translation commutes with every source word, up to `L` and `Q`, exactly when it
-commutes with every single operation before every translated word.  `fut_transfer_iff` treats the words over a
-repertoire of target operations. -/
+/-- The conclusion of `obs_transfer`, for all states, is equivalent to its hypotheses. -/
 theorem transfer_iff :
     (∀ (s : S₁) (w : List Op₁) (q : Q₁),
       obs₂ (runOps act₂ (τ s) (w.flatMap ω)) (σ q) = ρ (obs₁ (runOps act₁ s w) q)) ↔
@@ -107,12 +102,19 @@ theorem transfer_iff :
   · rintro ⟨ho, hw⟩ s w q
     exact obs_transfer act₁ act₂ obs₁ obs₂ σ ρ ω τ ho hw w s q
 
-/-- The conclusion of `futFull_transfer` is equivalent to `HWeakFull`: `fut_transfer_iff` for the whole repertoire. -/
+/-- The conclusion of `futFull_transfer` is equivalent to `HWeakFull`. -/
 theorem futFull_transfer_iff :
     (∀ (s : S₁) (w : List Op₁),
       Withdrawal.Ledgers.EntryLedger.Fut act₂ obs₂ Set.univ (runOps act₂ (τ s) (w.flatMap ω)) (τ (runOps act₁ s w))) ↔
-    HWeakFull act₁ act₂ obs₂ ω τ :=
-  fut_transfer_iff act₁ act₂ obs₂ ω τ fun _ _ _ => trivial
+    HWeakFull act₁ act₂ obs₂ ω τ := by
+  constructor
+  · intro C s o u hu
+    have := C s [o] u hu
+    simp only [List.flatMap_cons, List.flatMap_nil, List.append_nil, runOps_cons,
+      runOps_nil] at this
+    exact this.symm
+  · intro h s w
+    exact futFull_transfer act₁ act₂ obs₂ ω τ h w s
 
 end
 

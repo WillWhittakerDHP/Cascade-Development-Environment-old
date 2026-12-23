@@ -1,9 +1,11 @@
 import Mathlib
 
 /-!
-# Response profiles on a tree of cuts
+# Response profiles on a tree of cuts (B035)
 
-A whole criterion `Q : A → B → C → O` with the tree `((A,B),C)`. The response profile
+Self-contained development (Mathlib only).
+
+Part 1. A whole criterion `Q : A → B → C → O` with the tree `((A,B),C)`. The response profile
 of a block state is the function from exterior assignments to outcomes. `O` is arbitrary, so an
 inadmissibility outcome (e.g. `O := Option V`, `none`) is just one more outcome.
 
@@ -16,7 +18,7 @@ inadmissibility outcome (e.g. `O := Option V`, `none`) is just one more outcome.
 * `node_profile_congr`: n-ary node with a finite family of children (`Π j, Y j`) and exterior `E`:
   equal child profiles give equal node profiles; `node_profile_factors` gives the combining map.
 
-Real tolerance `|a + b - t| ≤ ε`: the a-side profile is injective on unrestricted partners
+Part 2. Real tolerance `|a + b - t| ≤ ε`: the a-side profile is injective on unrestricted partners
 (`tolerance_profile_injective`), but restricted to partners in `[0,1]` all states whose window misses
 `[0,1]` share one profile (`restricted_profile_collapse`).
 -/
@@ -53,7 +55,7 @@ theorem factor_iff_refines {X S P : Type*} (s : X → S) (prof : X → P) :
     refine ⟨fun u => prof u.2.choose, fun x => ?_⟩
     exact h _ _ (Exists.choose_spec (⟨x, rfl⟩ : ∃ x', s x' = s x)).symm
 
-/-! ## The tree ((A,B),C) -/
+/-! ## Part 1: the tree ((A,B),C) -/
 
 section Binary
 
@@ -152,7 +154,7 @@ example (a a' : Bool) : profA (fun (_ _ _ : Bool) => (none : Option Bool)) a =
 
 end Examples
 
-/-! ### An n-ary node with finitely many children -/
+/-! ### Optional generalization: an n-ary node with finitely many children -/
 
 section Nary
 
@@ -196,7 +198,7 @@ theorem node_profile_factors :
 
 end Nary
 
-/-! ## Real tolerance -/
+/-! ## Part 2: real tolerance -/
 
 section Real
 
@@ -249,9 +251,7 @@ theorem balance_profile_injective (t : ℝ) :
 /-- The window of yes-partners of `a`, namely `[t - a - ε, t - a + ε]`, misses `[0,1]`. -/
 def windowMisses (t ε a : ℝ) : Prop := t - a + ε < 0 ∨ 1 < t - a - ε
 
-/-- The profile restricted to partners in `[0,1]`.  The restriction models a promise about the other side of the cut: a
-summary by restricted profiles is coarser and is warranted only while the promise holds, and messages justified one
-part at a time under such a promise need not suffice together (`PromiseCut.const_pair_not_adequate`). -/
+/-- The profile restricted to partners in `[0,1]`. -/
 def restrictedProf (t ε a : ℝ) : Set.Icc (0 : ℝ) 1 → Prop := fun b => tol t ε a b
 
 theorem restricted_profile_no (t ε a : ℝ) (ha : windowMisses t ε a) (b : Set.Icc (0 : ℝ) 1) :

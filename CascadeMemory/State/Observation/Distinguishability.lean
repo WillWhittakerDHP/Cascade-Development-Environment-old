@@ -1,14 +1,12 @@
 /-
-B3-A01 · When do the available observations distinguish two proposed states of one bearer for which
-an organization is supplied?
+B3-A01 · When do the available observations distinguish two proposed states of one organized bearer?
 
 Downstream research on the locked N-r2 (archive 4af9ec4a…5ec4, manifest 3d348586…39a8, build key 0100a243…9dea).
 Not native.  Elaborate with `lake env lean <absolute path>` in the verified r2 project.
 Revision 2, after an independent critic's review of revision 1 (see `RETURN.md` § Critic).
 
-**Setting.**  A *declared cut*: the Books I–II situations `M` that the bearer and the organization supplied for it
-give (the bearer's attributes, and the constituents and routes of the organization, which are not parts of the bearer),
-and a proposed state coordinate `S`.  The admissible family is `Γ' ⊆ M × S`, with
+**Setting.**  A *declared cut*: the Books I–II situations `M` of the bearer that an organization supplies
+(constituents, attributes, routes), and a proposed state coordinate `S`.  The admissible family is `Γ' ⊆ M × S`, with
 any supplied coupling laws (an N expansion `Cascade.Family.expand Γ I` restricted by laws).  An *available observation*
 is a channel `f : M → O` reading the situation.
 
@@ -35,14 +33,12 @@ is a channel `f : M → O` reading the situation.
    conclusion passes it (`gerrymander`, `gerrymander_decides_of_two`).  A premise that does not read the state
    coordinate — one that factors through the cut — cannot split a situation that admits two states
    (`stateBlind_cannot_decide`).  This criterion is relative to the declared cut.
-6. *Witness, two supplied cuts.*  A thermostat with a dead band.  With the sensor as the cut, the state does not
+6. *Witness, one bearer at two grains.*  A thermostat with a dead band.  With the sensor as the cut, the state does not
    supervene (`present_not_resolves`), the expansion is conservative (`conservative`), a reading outside the band warrants
-   the state and one inside does not.  With the relay's contact added to the cut, the state is a readout
-   (`relay_grain_resolves`).  The sensor channel distinguishes the same states under both cuts, by definition
-   (`sensor_channel_same_at_both_grains`).  Which account holds is relative to the supplied cut, not an
-   observational fact.  The comparison is between a cut and a refinement of it on one admitted family.  It does not make
-   the relay a part or constituent of the bearer, nor claim that one bearer has two grains; that would need its own
-   argument.  This does not test the Owner's sharpened hypothesis (G9R-D-08): a whole-level condition that is
+   the state and one inside does not.  With the relay's contact counted in the cut, the state is a readout
+   (`relay_grain_resolves`).  The sensor channel distinguishes the same states at both grains, by definition
+   (`sensor_channel_same_at_both_grains`).  *For this bearer*, which account holds is a choice of organization, not an
+   observational fact.  This does not test the Owner's sharpened hypothesis (G9R-D-08): a whole-level condition that is
    not a function of constituent attributes under *any* admissible organization.  That remains the next question.
 7. *Witness over time, unknown beginning.*  The stage-2 state is determined by the temperature record exactly when the
    record touches an edge (`determined_iff_edged`).  On an all-band record any premise that determines it must
@@ -215,7 +211,7 @@ theorem stateBlind_cannot_decide {Γ' : Set (M × S)} (L : M → Prop) (f : M �
   have e₂ := hall (m, s₂) ⟨⟨h₂, hL⟩, rfl⟩
   exact hne (e₁.trans e₂.symm)
 
-/-! ## 6. Witness: a thermostat under two cuts -/
+/-! ## 6. Witness: one thermostat at two grains -/
 
 namespace Hysteresis
 
@@ -241,7 +237,7 @@ def admits : Temp → Heat → Bool
   | high, on => false
   | high, off => true
 
-/-- **The sensor as the cut.**  The cut is the sensor reading; the heater state is the proposed coordinate. -/
+/-- **Sensor grain.**  The cut is the sensor reading; the heater state is the proposed coordinate. -/
 def Γ' : Set (Temp × Heat) := {p | admits p.1 p.2 = true}
 
 /-- The candidate states at each reading, as an N expansion of the reading family. -/
@@ -266,7 +262,7 @@ theorem not_rect : ¬ Assembly.Rect Γ' := by
   have : admits low off = true := h (low, on) rfl (high, off) rfl
   exact absurd this (by decide)
 
-/-- **Under the sensor cut the state does not supervene**: inside the band both states are admitted. -/
+/-- **At the sensor grain the state does not supervene**: inside the band both states are admitted. -/
 theorem present_not_resolves : ¬ Resolves Γ' Prod.fst Prod.snd := by
   intro h
   exact absurd (h (mid, on) rfl (mid, off) rfl rfl) (by decide)
@@ -288,19 +284,18 @@ theorem sensorBlind_never_decides_mid (L : Temp → Prop) (hL : L mid) (f : Temp
     ¬ ∃ a, Field.Determined (withReading (restrict Γ' (fun p => L p.1)) f (f mid)) Prod.snd a :=
   stateBlind_cannot_decide (s₁ := on) (s₂ := off) L f (by decide) rfl rfl hL
 
-/-- **The finer cut.**  Supply the pair of sensor reading and heater state (the relay's contact) as the cut: the state
-is its readout `Prod.snd`.  The relay is not thereby a constituent of the thermostat as a bearer.  Complete observation
-under the finer cut resolves the state. -/
+/-- **Relay grain.**  Count the relay's contact (the heater state) as an attribute of a constituent: the cut is the
+pair, and the state is its readout `Prod.snd`.  Complete observation of this cut resolves the state. -/
 theorem relay_grain_resolves : Resolves Γ' id Prod.snd := fun p _ p' _ h => by rw [show p = p' from h]
 
-/-- **The available sensor channel distinguishes the same states under both cuts** — by definition (an instance of
-`expansion_is_readout`): under the finer cut the sensor is the partial channel `Prod.fst`, and its
+/-- **The available sensor channel distinguishes the same states at both grains** — by definition (an instance of
+`expansion_is_readout`): at the relay grain the sensor is the partial channel `Prod.fst` of the finer cut, and its
 verdict is computed on the same family. -/
 theorem sensor_channel_same_at_both_grains (s₁ s₂ : Heat) :
     Distinguishes Γ' id s₁ s₂ ↔ DistinguishesR Γ' Prod.snd Prod.fst s₁ s₂ :=
   expansion_is_readout Γ' id s₁ s₂
 
-/-- And the sensor does not distinguish "on" from "off" under either cut. -/
+/-- And the sensor does not distinguish "on" from "off" at either grain. -/
 theorem sensor_not_distinguishes : ¬ Distinguishes Γ' id on off :=
   distinguishes_iff_no_confounder.not_left.2 ⟨mid, mid, rfl, rfl, rfl⟩
 

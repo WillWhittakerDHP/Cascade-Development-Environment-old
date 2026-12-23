@@ -219,10 +219,7 @@ inductive Ref | A | A2 | B
 
 instance : Fintype Ref := ⟨{Ref.A, Ref.A2, Ref.B}, by intro x; cases x <;> simp⟩
 
-/-- Structures `(routeA, routeB)`; the drain cannot be routed to the furnace.  This couples the drain bit of the
-referent with `routeB`: the structure `(false, true)` is compatible with `A` and not with `B`.  An interface that keeps
-the possible referents and the possible structures apart (`const_not_adequate`) loses the coupling, and would admit "yes"
-at the referent `B` with `routeB = true`, which the family excludes (`yes_excluded`). -/
+/-- Structures `(routeA, routeB)`; the drain cannot be routed to the furnace. -/
 abbrev pΓ (x : Ref) (p : Bool × Bool) : Prop := ¬(x = Ref.B ∧ p.2 = true)
 
 /-- "Is the referent routed to the furnace?" -/
@@ -684,11 +681,7 @@ def replEvidence (τ : X → T) (φ : T → Prop) (Rest : Set X) : Set X :=
 theorem mem_replEvidence {τ : X → T} {φ : T → Prop} {Rest : Set X} {x : X} :
     x ∈ replEvidence τ φ Rest ↔ x ∈ Rest ∧ φ (τ x) := Iff.rfl
 
-/-- `φ` replaces `E` for partner `R`.  When `E ⊆ Rest` and `φ` is true on `E`, this is replacement of a premise
-(`Cascade.Substitution.Replaceable`) at a cut: the fact is read through the interface and the evidence meets a partner.
-`Replaceable` builds these two conditions in; here they are hypotheses of `replaces_answer`, which corresponds to
-`Cascade.Substitution.Replaceable.answer`, and without them the replacing evidence need not give `E`'s answer.  A change of partner has no counterpart there; what it needs is given by
-`replaces_iff_meets`. -/
+/-- `φ` replaces `E` for partner `R`. -/
 def Replaces (Γ : X → Y → Prop) (q : X → Y → A) (τ : X → T) (φ : T → Prop)
     (E Rest : Set X) (R : Set Y) : Prop :=
   (field Γ q E R).Nonempty ∧ ∃ a, ∀ b ∈ field Γ q (replEvidence τ φ Rest) R, b = a

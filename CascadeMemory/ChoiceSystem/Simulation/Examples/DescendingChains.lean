@@ -1,19 +1,15 @@
 import CascadeMemory.ChoiceSystem.Simulation.FreshState
 
 /-!
-# Limits of the horizon-preorder results
+# Boundary examples (B068, target 5)
 
-* `Examples.DescendingChains`: states `Option ℕ` (`none` = start, `some i` = `R i`), all admitted; the
-  start has a choice `i` into `R i` for every `i`; `R (i+1)` has one choice, into `R i`; `R 0` has none.
+* `MachineB`: states `Option ℕ` (`none` = start, `some i` = `R i`), all admitted; the start has a
+  choice `i` into `R i` for every `i`; `R (i+1)` has one choice, into `R i`; `R 0` has none.
   Every response set is a singleton.  Here `hle` is a simulation, `P L = ∅`, `L = {start}` and
-  `V = ∅`; so without the adjoined state of `V_eq_L_iff_star_isSim`, `hle` being a simulation does not
-  give `V = L`.
-* `Examples.EmptyResponse`: with an empty response set a simulation that preserves admission need not
-  lie in `hle` nor transport membership in `V`: `NoEmptyResp` is needed in `sim_le_hle` and
-  `sim_preserves_V`.
-* `Examples.VacuousDescendingChains`: the descending chains with an adjoined state whose only choice has
-  no response.  Here `hle` is a simulation while `P L ≠ ∅` and `V ≠ L`, so `NoEmptyResp` is needed in
-  `hle_isSim_iff_dichotomy_of_ne`.
+  `V = ∅`; so without the adjoined state, `hle` being a simulation does not give `V = L`.
+* `EmptyResponse`: one choice with an empty response set breaks 1(a) and 1(b).
+* `VacMachineB`: `vac M` breaks the literal dichotomy `IsSim (hle) → P L = ∅ ∨ V = L`
+  when empty response sets are allowed.
 -/
 
 set_option autoImplicit false
@@ -83,8 +79,10 @@ theorem start_not_mem_V : (none : Option ℕ) ∉ V M := by rw [V_eq_empty]; exa
 
 theorem V_ne_L : V M ≠ L M := fun h => start_not_mem_V (h ▸ start_mem_L)
 
+/-- **5(i).** In machine B the horizon preorder is a simulation, although `V ≠ L`. -/
 theorem hle_isSim : IsSim M (hle M) := hle_isSim_of_dichotomy M (Or.inl P_L_eq_empty)
 
+/-- With the self-loop adjoined, the horizon preorder of machine B is not a simulation. -/
 theorem not_star_isSim : ¬ IsSim (star M) (hle (star M)) :=
   fun h => V_ne_L ((V_eq_L_iff_star_isSim M).2 h)
 
@@ -107,6 +105,7 @@ theorem R_isSim : IsSim M R := by
 
 theorem R_admPres : AdmPres M R := fun _ _ _ _ => trivial
 
+/-- **5(ii).** Without `NoEmptyResp`, 1(a) fails: `R` is not contained in `hle`. -/
 theorem not_hle : ¬ hle M true «false» := by
   intro h
   obtain ⟨-, c, hc, -⟩ := h 1 ⟨trivial, (), rfl, Set.empty_subset _⟩
@@ -120,6 +119,7 @@ theorem false_not_mem_V : false ∉ V M := by
   obtain ⟨-, c, hc, -⟩ := (P M).map_gfp.ge h
   exact Bool.false_ne_true hc
 
+/-- **5(ii).** Without `NoEmptyResp`, 1(a) and 1(b) both fail. -/
 theorem sim_le_hle_fails :
     IsSim M R ∧ AdmPres M R ∧ R true false ∧ ¬ hle M true false ∧ true ∈ V M ∧ false ∉ V M :=
   ⟨R_isSim, R_admPres, ⟨rfl, rfl⟩, not_hle, true_mem_V, false_not_mem_V⟩
@@ -128,7 +128,7 @@ end Examples.EmptyResponse
 
 namespace Examples.VacuousDescendingChains
 
-/-- The descending chains with an adjoined state whose only choice has an empty response set. -/
+/-- Machine B with an adjoined state whose only choice has an empty response set. -/
 abbrev N := vac DescendingChains.M
 
 theorem L_eq : L N = lift (L DescendingChains.M) := L_adjoin _ (Set.empty_subset _)
@@ -165,6 +165,8 @@ theorem P_neChoices_L_eq_empty : P (neChoices N) (L N) = ∅ := by
 
 theorem hle_isSim : IsSim N (hle N) := (hle_isSim_iff_dichotomy N).2 (Or.inl P_neChoices_L_eq_empty)
 
+/-- **5(ii).** With an empty response set, `hle` is a simulation while `P L ≠ ∅` and `V ≠ L`:
+the direction `IsSim → P L = ∅ ∨ V = L` of the dichotomy needs `NoEmptyResp`. -/
 theorem literal_dichotomy_fails :
     IsSim N (hle N) ∧ P N (L N) ≠ ∅ ∧ V N ≠ L N :=
   ⟨hle_isSim, P_L_ne_empty, V_ne_L⟩

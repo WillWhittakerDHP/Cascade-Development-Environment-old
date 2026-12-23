@@ -148,11 +148,7 @@ theorem withdraw_horizon (j : Fin d) (S : Finset (Fin d)) {h : ℕ} (hS : S.card
 
 /-! ## A4 -/
 
-/-- Inclusion-minimal members.  Here a ground supports: admitting one never ends survival, a withdrawal acts on sources,
-and both act on this record (`CorrectionReadiness.minimals_withdraw`, `minimals_insert_dominated`,
-`minimals_insert_undominated`).  Where a ground instead narrows a family of cases, the record after withdrawing one need
-not be a function of the current record (`Histories.Records.Examples.WithdrawalWitness.no_withdrawal_map`), and what must
-be kept is the base record with the admitted grounds up to inert ones (`Histories.Records.opEquiv_iff_grounds`). -/
+/-- Inclusion-minimal members. -/
 def minimals (G : Finset (Finset (Fin d))) : Finset (Finset (Fin d)) :=
   G.filter (fun A => ∀ B ∈ G, B ⊆ A → B = A)
 

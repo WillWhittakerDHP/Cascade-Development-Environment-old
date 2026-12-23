@@ -17,17 +17,8 @@ namespace Cascade.JointIdentification.Trials
 
 variable {H α β : Type*} (S : Set H) (πA : H → α) (πB : H → β)
 
-/-- One history yields both records. -/
 def OneTrial (a : α) (b : β) : Prop := ∃ h ∈ S, πA h = a ∧ πB h = b
 
-/-- Each record comes from some history, possibly not the same one.  With this as the alternative, whatever fits one trial
-fits two (`OneTrial.twoTrial`).  So no agreement of the records, such as a shared signal that never repeats, a
-conservation law across both or a coincidence of fine detail, establishes that they are of one course; it can only be
-refuted.  That is a premise: a known pairing of rounds, completeness, a kind that occurs only once, or a common
-identifier.  Merging words by shared labels (`Histories.JointReturns.exists_merge_iff`), matching occurrences by their
-order, and coverage that forces two names to one occurrence (`Histories.Records.coverage_forces_iff`) all start from one
-course.  With the pairing left open the possibilities are the union over the pairings
-(`Histories.Records.unknown_eq_union`). -/
 def TwoTrial (a : α) (b : β) : Prop := (∃ h ∈ S, πA h = a) ∧ ∃ h' ∈ S, πB h' = b
 
 /-- Joint image of the histories. -/

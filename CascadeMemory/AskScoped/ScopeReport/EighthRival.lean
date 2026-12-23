@@ -2,16 +2,24 @@ import Cascade.AskScoped
 import CascadeMemory.AskScoped.ScopeReport.Collisions
 
 /-!
-# Eight sufficient families under one scope report
+# B012 — every account of R₈ is realized under ScopeCollision's shared scope report
 
-The sets `K ⊆ {0,1,2}` of kept premises are coded by bit masks `m < 8`, with premise `j` kept iff `m.testBit j`, as in
-`yesOn`.  An upward-closed family that omits `∅` and contains the three pairs is given by the set of single premises
-that suffice, coded by `s < 8`: it is `inR8 s`, and there are no others (`r8_eq`).
+Research Lean (not adopted), commission B012, participant formalizer-2.
 
-The question `witness s` has the tables, target and constant sorts of `one`; its premise `j` is `atom 0` when
-`s.testBit j`, and `atom 0 ∨ atom (j+1)` otherwise.  So `witness 7` is `one` and `witness 0` is `two`.  All eight
-questions have the complete scope report of `one` (`witness_report`), and the sets of premises that determine `yes` for
-`witness s` are the family `inR8 s` (`witness_family`).  So each of the eight families occurs under this one report.
+Setting: `Cascade.AskScoped.ScopeReport.Collisions` (RECOVERIES/RR-11/ScopeCollision.lean @
+exp:9e32001a). Its definitions `arity`, `atom`, `row`, `mk`, `one`, `two`, `allAdded`, `yesOn` are
+imported (an earlier version of this file restated them verbatim, so as to be self-contained); the
+original's `same_scope_report` is re-derived below (as an `example`) from the case `s = 0` of
+`witness_report`, and its `different_support_profiles` is `one_family` and `two_family`.
+
+Retained premise sets `K ⊆ {0,1,2}` are coded by bitmasks `m < 8` (premise `j` kept iff
+`m.testBit j`), exactly as in the original `yesOn`.  An R₈ account is coded by `s < 8`, the set of
+singleton premises that suffice: `inR8 s m` is `false` at `m = 0`, `s.testBit j` at `m = 2^j`, and
+`true` at every mask with at least two bits.
+
+`witness s` keeps the same tables, target and constant sorts (it is `mk` applied to three premises):
+premise `j` is `atom 0` when `s.testBit j`, and `atom 0 ∨ atom (j+1)` otherwise.  So
+`witness 7 = one` and `witness 0 = two`.
 -/
 
 set_option maxRecDepth 16000
@@ -21,9 +29,9 @@ namespace Cascade.AskScoped.ScopeReport.Collisions
 open Cascade Cascade.Answer Cascade.Language
 open Collisions (allAdded arity atom mk one row two yesOn)
 
-/-! ## The families, coded by singleton bits -/
+/-! ## R₈, coded by singleton bits -/
 
-/-- The family in which the single premises of `s` suffice, as a predicate on masks `m < 8`. -/
+/-- The R₈ account with singleton bits `s`, as a predicate on retained-set masks `m < 8`. -/
 def inR8 (s m : Nat) : Bool :=
   match m with
   | 0 => false
@@ -32,7 +40,7 @@ def inR8 (s m : Nat) : Bool :=
   | 4 => s.testBit 2
   | _ => true
 
-/-- A family of subsets of `{0,1,2}` is coded by `n < 256`
+/-- **R₈ is exactly the eight `inR8 s`.** A family of subsets of `{0,1,2}` is coded by `n < 256`
 (mask `m` is a member iff `n.testBit m`).  It is upward closed, omits `∅` and contains the three
 pairs (masks 3, 5, 6) iff it is `inR8 s` for some `s < 8`. -/
 theorem r8_eq : ∀ n < 256,
@@ -41,7 +49,7 @@ theorem r8_eq : ∀ n < 256,
       ∃ s < 8, ∀ m < 8, n.testBit m = inR8 s m := by
   decide
 
-/-- `inR8 7` consists of the nonempty sets, `inR8 0` of those with at least two elements. -/
+/-- `inR8 7` is U₁ (nonempty sets); `inR8 0` is U₂ (at least two elements). -/
 theorem inR8_extremes :
     (∀ m < 8, inR8 7 m = decide (m ≠ 0)) ∧
     (∀ m < 8, inR8 0 m = decide (2 ≤ (m.testBit 0).toNat + (m.testBit 1).toNat
@@ -54,18 +62,38 @@ theorem inR8_extremes :
 def prem (s j : Nat) : Formula (codedSig arity) :=
   if s.testBit j then atom 0 else .or (atom 0) (atom (j + 1))
 
-/-- The question in which the single premises of `s` suffice. -/
+/-- The witness inquiry for the R₈ account with singleton bits `s`. -/
 def witness (s : Nat) : RelationalAsk := mk [prem s 0, prem s 1, prem s 2]
 
 theorem witness_seven : witness 7 = one := rfl
 theorem witness_zero : witness 0 = two := rfl
 
+/-- **Same complete scope report** (reply with route, scope, and all three single-deletion
+ablations) as `one` (hence as `two`), for every choice of singleton bits. -/
 theorem witness_report : ∀ s < 8,
     askRelationalScoped (witness s) allAdded = askRelationalScoped one allAdded := by
   decide
 
+/-- **The yes-determining family of `witness s` is the R₈ account `inR8 s`**, on all 8 masks. -/
 theorem witness_family : ∀ s < 8, ∀ m < 8, yesOn (witness s) m = inR8 s m := by
   decide
+
+/-- `one` realizes U₁ (every nonempty retained set) and `two` realizes U₂ (size ≥ 2). -/
+theorem one_family : ∀ m < 8, yesOn one m = decide (m ≠ 0) := by decide
+theorem two_family : ∀ m < 8, yesOn two m =
+    decide (2 ≤ (m.testBit 0).toNat + (m.testBit 1).toNat + (m.testBit 2).toNat) := by decide
+
+/-- The original collision (`Cascade.AskScoped.ScopeReport.Collisions.same_scope_report`), re-derived. -/
+example : askRelationalScoped one allAdded = askRelationalScoped two allAdded :=
+  (witness_report 0 (by decide)).symm
+
+/-- **Main result.** Every one of the eight R₈ accounts is the yes-determining family of a listed
+relational inquiry with the same tables, constant sorts, target and three hypothetical premises as
+`one`, and the same complete scope report as `one` and `two`. -/
+theorem every_r8_account_realized : ∀ s < 8, ∃ a : RelationalAsk,
+    askRelationalScoped a allAdded = askRelationalScoped one allAdded ∧
+    ∀ m < 8, yesOn a m = inR8 s m :=
+  fun s hs => ⟨witness s, witness_report s hs, witness_family s hs⟩
 
 /-- A mixed witness spelled out: only the first singleton suffices. -/
 def onlyFirst : RelationalAsk := mk [atom 0, .or (atom 0) (atom 2), .or (atom 0) (atom 3)]

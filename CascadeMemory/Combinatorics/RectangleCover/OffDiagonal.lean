@@ -4,7 +4,7 @@ import Mathlib.Data.Nat.Choose.Basic
 import Mathlib.Data.Fin.VecNotation
 
 /-!
-# Rectangle (biclique) cover number of the n × n off-diagonal table
+# Rectangle (biclique) cover number of the n × n off-diagonal table (B059)
 
 The table is `M r c := r ≠ c` on `Fin n × Fin n`.  A rectangle inside its 1-entries is a pair
 `R × C` of row and column sets with `R ∩ C = ∅`.  A cover by `k` rectangles covers every
@@ -14,8 +14,9 @@ off-diagonal cell.  `coverNumber n` is the least such `k`.
   ⊆-incomparable subsets of `Fin k` (the standard reduction: row `r` ↦ the rectangles using `r`
   as a row).
 * `coverNumber_two` … `coverNumber_six`: the values 2, 3, 4, 4, 4 for n = 2..6, decided.
-* For every `n` the cover number is the least `k` with `n ≤ C(k, ⌊k/2⌋)` (de Caen, Gregory and Pullman,
-  via Sperner's theorem): `coverNumber_le_iff` in `SpernerNumber.lean`.
+* `coverNumber_eq_sperner_small`: for n = 2..6 these equal the least `k` with
+  `n ≤ C(k, ⌊k/2⌋)`.  Only these five cases are proved; the general identity (de Caen, Gregory
+  and Pullman, via Sperner's theorem) is not formalized here.
 -/
 
 namespace Cascade.Combinatorics.RectangleCover.OffDiagonal
@@ -30,6 +31,7 @@ structure Cover (n k : ℕ) where
 /-- `n` pairwise ⊆-incomparable subsets of `Fin k` (indexed, so distinct indices). -/
 def AntichainOf (n k : ℕ) : Prop := ∃ f : Fin n → Finset (Fin k), ∀ r c, r ≠ c → ¬ f r ⊆ f c
 
+/-- A cover by `k` rectangles exists iff there are `n` pairwise ⊆-incomparable subsets of `Fin k`. -/
 theorem hasCover_iff_antichain (n k : ℕ) : Nonempty (Cover n k) ↔ AntichainOf n k := by
   constructor
   · rintro ⟨S⟩
@@ -112,5 +114,20 @@ theorem coverNumber_five : coverNumber 5 = 4 :=
 theorem coverNumber_six : coverNumber 6 = 4 :=
   coverNumber_eq antichain_6_4
     (fun h => not_antichain_4_3 (antichain_mono_n (by decide) h)) (by decide)
+
+/-- For n = 2..6 the cover number is the least `k` with `n ≤ C(k, ⌊k/2⌋)`: stated as
+`n ≤ C(c, ⌊c/2⌋)` and `C(j, ⌊j/2⌋) < n` for every `j < c`, where `c = coverNumber n`. -/
+theorem coverNumber_eq_sperner_small :
+    ∀ n ∈ ({2, 3, 4, 5, 6} : Finset ℕ),
+      n ≤ Nat.choose (coverNumber n) (coverNumber n / 2) ∧
+        ∀ j < coverNumber n, Nat.choose j (j / 2) < n := by
+  intro n hn
+  simp only [Finset.mem_insert, Finset.mem_singleton] at hn
+  rcases hn with rfl | rfl | rfl | rfl | rfl
+  · rw [coverNumber_two]; decide
+  · rw [coverNumber_three]; decide
+  · rw [coverNumber_four]; decide
+  · rw [coverNumber_five]; decide
+  · rw [coverNumber_six]; decide
 
 end Cascade.Combinatorics.RectangleCover.OffDiagonal

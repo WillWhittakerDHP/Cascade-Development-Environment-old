@@ -3,21 +3,30 @@ import CascadeMemory.Assembly.Ports.AffineWriterReader
 
 open Cascade.Assembly.Ports.AffineWriterReader (Cons Rd St W rport wport)
 
-/-!
-# Value preservation versus port-state preservation for an affine writer
 
-`AffineWriterReader.preserved_iff` is about the assembled *value* `v`: it equals the unloaded value `E` iff `R g = 0`.
-If the writer's operating point is read as its port state `(v, i)`, the unloaded operating point is `(E, 0)` and the
-assembly preserves it iff `g = 0` (`portState_preserved_iff`).  For an ideal writer `R = 0` with `g = 1` the value is
-preserved and the port state is not (`ideal_writer_value_not_portState`).
+/-!
+# Value preservation versus port-state preservation for an affine writer (B044 critic-1)
+
+Review of card br783kqt item 2. `W`, `Rd`, `St`, `wport`, `rport`, `Cons` are verbatim copies
+of `ReaderLoading.*` at exp:2dadc05db098aad2f713a59714c68d5660726e8e
+(Research/ReaderLoading.lean).
+
+`Cascade.Assembly.Ports.AffineWriterReader.preserved_iff` is about the assembled *value* `v`: it equals the unloaded value
+`E` iff `R g = 0`. If the writer's operating point is read as its port state `(v, i)`, the
+unloaded operating point is `(E, 0)` and the assembly preserves it iff `g = 0`
+(`portState_preserved_iff`): for an ideal writer `R = 0` with `g = 1`, the value is preserved
+and the port state is not (`ideal_writer_value_not_portState`).
 -/
 
 namespace Cascade.Assembly.Ports.AffineWriterReader
 
 variable {K : Type} [Field K]
 
+
 variable [LinearOrder K] [IsStrictOrderedRing K]
 
+/-- For `R, g ≥ 0` and `E ≠ 0`, every conserving state leaves the writer at its unloaded port
+state `(E, 0)` iff `g = 0`. -/
 theorem portState_preserved_iff {E R g : K} (hR : 0 ≤ R) (hg : 0 ≤ g) (hE : E ≠ 0) :
     (∀ m ∈ Cons E R g, wport m = (E, 0)) ↔ g = 0 := by
   have hpos : 0 < 1 + R * g := by have := mul_nonneg hR hg; linarith
@@ -45,6 +54,7 @@ theorem portState_preserved_iff {E R g : K} (hR : 0 ≤ R) (hg : 0 ≤ g) (hE : 
     simp only [mul_zero, sub_zero] at h1
     rw [h1]
 
+/-- Ideal writer, conducting reader: the value is preserved, the port state is not. -/
 theorem ideal_writer_value_not_portState {E : K} (hE : E ≠ 0) :
     (∀ m ∈ Cons E 0 1, m.1 = E) ∧ ¬ ∀ m ∈ Cons E 0 1, wport m = (E, 0) := by
   refine ⟨?_, ?_⟩

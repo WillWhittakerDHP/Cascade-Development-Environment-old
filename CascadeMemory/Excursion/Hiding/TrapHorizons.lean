@@ -1,13 +1,6 @@
 import CascadeMemory.Excursion.Hiding.Counterexamples
 
-/-!
-# Fixed surroundings, added operations and finite horizons
-
-Two parts behave alike in every context containing a fixed background exactly when the background with either
-part has the same weighted walks between ports (`background_exact_iff`).  Added operations cost no distinctions
-exactly when they respect the future equivalence already retained (`future_absorption_iff`).  For the evaporating
-trap, `h` steps of waiting separate the depths up to `h` and leave the greater ones together (`trap_horizon_iff`).
--/
+/-! Retrospective consequences over the experimental B3-A11 return, on N-r2. -/
 namespace Cascade.Excursion.Hiding.TrapHorizons
 
 open Cascade.Excursion Passage Interfaces

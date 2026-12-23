@@ -29,9 +29,9 @@ would force an identification.
 **Scope.**  This is a two-handle instance; no theorem relates it to the abstract `Flags` bridge for
 `n` handles.  Native co-reference supplies transitivity of identity only for *present* subjects;
 for three or more handles, absent subjects need explicit triangle couplings
-(`Counterexamples.intransitive_absent_admitted`, `Counterexamples.transitive_when_present`).  Only existence
+(`CriticProbe.intransitive_absent_admitted`, `CriticProbe.transitive_when_present`).  Only existence
 and identity are linked to native reference: the anchor's `sA` flag is not coupled to the native
-attribute of the referent (`Counterexamples.hybrid_attribute_disconnect`).
+attribute of the referent (`CriticProbe.hybrid_attribute_disconnect`).
 -/
 
 namespace Cascade.Reference.Identity.AnchorFlags
@@ -49,13 +49,7 @@ theorem coref_forces_existence {A : Atoms} {I : InputA} {W : World} (h : Admissi
   obtain ⟨b, hb, -⟩ := hc
   exact ⟨b, hb, h.exist d b hd hb⟩
 
-/-- The anchor attribute whose value is read as "handle `h` exists".  These numerical addresses serve the handles used
-here, 1 and 2, and collide further out: `eA 101 = sA 1`, so "101 exists" and "1 is called for" have one value in every
-interpretation.  Values given to labels can all be carried by addresses iff labels with one address always agree
-(`Cascade.Sufficiency.cache_sound_iff`, for each assignment of values), so an injective address removes this
-obstruction; reading the flag as a claim, and coupling it to existence, are supplied besides. -/
 def eA (h : Nat) : Nat := 100 + h
-/-- The anchor attribute whose value is read as "handle `h` is called for"; see `eA` for its range. -/
 def sA (h : Nat) : Nat := 200 + h
 def idF : Nat := 300
 
@@ -63,10 +57,7 @@ def flag (a : Nat) : Fml := .attrIs a (.d 0) true
 def imp (p q : Fml) : Fml := .or (.not p) q
 def iff (p q : Fml) : Fml := .and (imp p q) (imp q p)
 
-/-- Standing couplings for two handles.  They link only existence and identity to native reference.  A flag of another
-kind at the anchor and the attribute with the same address at the referent of `.d h` are values at two bearers, and may
-differ (`Counterexamples.hybrid_attribute_disconnect`); reading one as the other needs, for each such kind, a further
-constraint that they agree when `.d h` denotes. -/
+/-- Standing couplings for two handles. -/
 def couplings : List Fml :=
   [ iff (flag (eA 1)) (.denotes (.d 1)),
     iff (flag (eA 2)) (.denotes (.d 2)),

@@ -260,10 +260,7 @@ theorem mono_spec (Q : Set (M → Prop)) : ∀ q ∈ Q, Mono (spec Q) q :=
 
 /-- **For a mere class of questions, exactness of the top search does not give a top in the
 class's own specialization relation**: two questions, each exact at `2` over `{0, 1}`, but no member
-lies above `2` for both.  The converse holds when the up-set `spec Q t` is itself in `Q`
-(`Limits.tops_spec_iff_of_principal`), or, for finite `Γ`, when `Q` contains the true question and is closed under
-binary conjunction (`Limits.tops_spec_iff_of_finite`); `Bracket.tops_iff` uses the up-set of `t` and the
-complement of its down-set, not meets. -/
+lies above `2` for both (the converse needs the class closed under the meets that `tops_iff` uses). -/
 theorem class_exact_not_tops :
     ∃ (Q : Set (Fin 3 → Prop)) (Γ : Set (Fin 3)) (t : Fin 3),
       (∀ q ∈ Q, (∃ m ∈ Γ, q m) ↔ q t) ∧ ¬ Tops (spec Q) Γ t := by

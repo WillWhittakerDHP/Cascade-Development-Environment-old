@@ -7,17 +7,14 @@ open Cascade.Inquiry.ChangeVersusRevision (before lawful present)
 
 
 /-!
-# Exact conditions for change, separation and replacement
+# B3-A13 · Bridge: the critic's sharpened theorems on the modules' own definitions (RR-15)
 
-* Change explains every narrowing that revision explains iff the law is reflexive (`change_explains_revision_iff_refl`),
-  and the present determines the effect of every later ground about the past iff the law is backward-deterministic
-  (`present_sufficient_iff`).
-* Finitely many views that separate the attributions within a finite `S` have at least `|S|` local values in all
-  (`separates_card`).
-* Under repair and installation, one further step of role observation separates configurations (`one_step_separates`);
-  under repairs alone a constituent in no role is invisible (`shelf_invisible_under_repairs`).
-* Role-addressed repair does not commute with installation (`repairRole_install_not_comm`): commutation is a property
-  of constituent-addressed operations, not of "condition versus organization".
+Added in RR-15 (retrospective recovery, Cascade 1.0.1, build 1.0.1+lean4.36.0).  Nothing here is
+adopted.  The B3-A13 critic probe (`Inquiry/ChangeVersusRevision/Counterexamples.lean`) restated the
+definitions it needed rather than importing the modules, so its theorems concerned copies.  This
+file proves the same statements about `Cascade.Inquiry.ChangeVersusRevision`,
+`Cascade.Organization.Views` and `Cascade.Organization.Occupancy.Replacement` themselves, so a
+record can cite one set of declarations.  Proofs follow the probe's.
 -/
 
 set_option autoImplicit false
@@ -26,7 +23,10 @@ namespace Cascade.Inquiry.ChangeVersusRevision
 
 variable {W : Type}
 
-/-- For a law that is not reflexive, `change_explains_of_revision_fails_irrefl` shows the failure at the empty law. -/
+/-- Change explains every narrowing that revision explains exactly when the law is reflexive.
+Sufficiency is the probe's theorem; necessity (RR-17 critic-1, jj4awee5 §3) is read at a
+singleton.  `change_explains_of_revision_fails_irrefl` (`ChangeReplacementBoundaries`) is the
+empty-law instance of the failure. -/
 theorem change_explains_revision_iff_refl (τ : W → W → Prop) :
     (∀ A B : Set W, (∃ φ, revise A φ = B) → ∃ φ, update τ A φ = B) ↔ ∀ w, τ w w := by
   constructor
@@ -81,8 +81,7 @@ theorem present_sufficient_iff (τ : W → W → Prop) :
 /-- The book-and-magazine law is not backward-deterministic: this is exactly why
 `Examples.BookTable.present_forgets_past` can occur under it. -/
 theorem Table.onlyBook_not_backward :
-    ¬ ∀ w v w' : Examples.BookTable.C,
-      Examples.BookTable.onlyBook w w' → Examples.BookTable.onlyBook v w' → w = v := by
+    ¬ ∀ w v w' : Examples.BookTable.C, Examples.BookTable.onlyBook w w' → Examples.BookTable.onlyBook v w' → w = v := by
   intro h
   have := h (true, false) (false, false) (true, false) rfl rfl
   simp at this
@@ -118,6 +117,7 @@ namespace Cascade.Organization.Occupancy.Replacement
 
 variable {R K V : Type}
 
+/-- Role-addressed repair does not commute with installation. -/
 theorem repairRole_install_not_comm :
     repairRole () true (install () 1 Examples.Pump.start) ≠ install () 1 (repairRole () true Examples.Pump.start) := by
   intro h

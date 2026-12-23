@@ -3,22 +3,23 @@ import Mathlib
 /-!
 # Future connectivity under edge deletion recovers the edge set
 
-Simple graphs on a fixed labelled vertex type `V`; the observation is
+Card fw794ta5 (B3-A07).  Simple graphs on a fixed finite labelled vertex type `V`; the observation is
 the reachability relation (equivalently the connected-component partition); an operation deletes one
 candidate edge (absent edges allowed); a word is a finite list of deletions applied in order.
 
 * `run_adj`: the graph after a word is `G` with the word's edges removed.
-* `future_eq_iff`: with finitely many vertices, two graphs give identical observations after every deletion word iff
-  they are equal.  The word for a pair `{u,v}` deletes every other possible edge (`isolating_word`).
-* `reachable_sup_iff`, `additions_preserve`: under additions, present reachability is sufficient
+* `future_eq_iff`: two graphs give identical observations after every deletion word iff they are equal.
+  The word for a pair `{u,v}` deletes every other possible edge (`isolating_word`).
+* `reachable_sup_determined`, `additions_preserve`: under additions, present reachability is sufficient
   (reachability of `G ⊔ K` depends only on reachability of `G` and on `K`).
-* `Examples.ChainTriangle`: the three-vertex chain and triangle have equal present reachability, and deleting
+* `ChainTriangle.*`: the three-vertex chain and triangle have equal present reachability, and deleting
   `{0,1}` separates them.
 -/
 
 set_option autoImplicit false
 set_option linter.deprecated false
 set_option linter.unusedSimpArgs false
+set_option linter.style.longLine false
 
 namespace Cascade.Dynamics.FutureEquivalence.EdgeDeletion
 

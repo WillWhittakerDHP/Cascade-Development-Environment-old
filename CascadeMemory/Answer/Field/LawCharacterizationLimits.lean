@@ -3,37 +3,42 @@ import Cascade.Assembly
 import Mathlib.Data.Set.Finite.Basic
 import Mathlib.Order.Interval.Set.Infinite
 import CascadeMemory.Agreement.Rejoining.MarginalHull
-import CascadeMemory.Answer.Field.LawCharacterization
 
 open Cascade.Agreement.Rejoining.MarginalHull (hull)
 
 
 /-!
-# Limits of the laws of the answer field, and errors from ignoring a coupling
+# B1-A02 critic-2 probes
 
-* The monotone, union, trace and locality laws, together with the empty and singleton laws, do not characterize the
-  field, even as laws of a functional `Φ Γ q` over all questions, where trace and locality can be stated
-  (`Φ_not_field`).
-* The empty law is not idle in `finite_field_iff` (`empty_law_needed`).
-* Ignoring a coupling over a nonempty join can turn one answer into several (`coupling_false_underdetermined`), so
-  the error is not confined to a field that is empty with the coupling and has one answer without it.
-* Over an empty join it can also turn no answer into several (`coupling_empty_to_several`).
-* For a nonempty family, the hull determines an answer iff every family with the same marginals determines it
-  (`hull_determined_iff`).
+(A1) The full table of Book I §4.5 — monotone, unions, trace, locality — together with the empty
+     and singleton laws, does not characterize the field, even when the laws are read as laws of a
+     functional `Ψ Γ q` over all questions (so that trace and locality are statable).
+(A2) The empty law is not idle in `finite_field_iff`.
+(B1) Ignoring a coupling over a NONEMPTY join can make the `{b} → several` step (false
+     underdetermination), so the coupling error is not confined to `∅ → {b}`.
+(B2) Ignoring a coupling over an empty join can also make the `∅ → several` step.
+(B3) Verdict-level optimality of the hull: the hull is determined iff every family with the same
+     marginals is (for nonempty Γ).
 -/
 
 namespace Cascade.Answer.Field.LawCharacterization.Counterexamples
 open Cascade.Answer
 
-/-! ## The laws as laws of a functional -/
+/-! ## (A1) the four laws as laws of a functional -/
+
+open Classical in
+noncomputable def Ψ {A : Type} (S : Set A) : Set A := if S.Finite then S else Set.univ
 
 /-- A field-like functional: the image when it is finite, everything otherwise. -/
-noncomputable def Φ {M A : Type} (Γ : Set M) (q : M → A) : Set A :=
-  InfiniteCounterexample.Φ (q '' Γ)
+noncomputable def Φ {M A : Type} (Γ : Set M) (q : M → A) : Set A := Ψ (q '' Γ)
+
+theorem Ψ_union {A : Type} (S T : Set A) : Ψ (S ∪ T) = Ψ S ∪ Ψ T := by
+  unfold Ψ
+  by_cases hS : S.Finite <;> by_cases hT : T.Finite <;> simp [hS, hT, Set.finite_union]
 
 theorem Φ_union {M A : Type} (Γ Γ' : Set M) (q : M → A) :
     Φ (Γ ∪ Γ') q = Φ Γ q ∪ Φ Γ' q := by
-  unfold Φ; rw [Set.image_union, InfiniteCounterexample.union_law]
+  unfold Φ; rw [Set.image_union, Ψ_union]
 
 theorem Φ_mono {M A : Type} {Γ Γ' : Set M} (h : Γ ⊆ Γ') (q : M → A) : Φ Γ q ⊆ Φ Γ' q := by
   have := Φ_union Γ Γ' q
@@ -48,21 +53,21 @@ theorem Φ_congr {M A : Type} {Γ : Set M} {q q' : M → A} (h : Set.EqOn q q' �
     Φ Γ q = Φ Γ q' := by
   unfold Φ; rw [Set.image_congr h]
 
-theorem Φ_empty {M A : Type} (q : M → A) : Φ (∅ : Set M) q = ∅ := by simp [Φ, InfiniteCounterexample.Φ]
+theorem Φ_empty {M A : Type} (q : M → A) : Φ (∅ : Set M) q = ∅ := by simp [Φ, Ψ]
 
-theorem Φ_singleton {M A : Type} (m : M) (q : M → A) : Φ {m} q = {q m} := by simp [Φ, InfiniteCounterexample.Φ]
+theorem Φ_singleton {M A : Type} (m : M) (q : M → A) : Φ {m} q = {q m} := by simp [Φ, Ψ]
 
 theorem Φ_not_field : ¬ ∀ (Γ : Set ℕ) (q : ℕ → ℕ), Φ Γ q = Field Γ q := by
   intro h
   have h1 := h (Set.Ioi 0) id
   have hinf : ¬ (id '' Set.Ioi (0 : ℕ)).Finite := by
     rw [Set.image_id]; exact Set.Ioi_infinite 0
-  have h0 : (0 : ℕ) ∈ Φ (Set.Ioi 0) id := by simp only [Φ, InfiniteCounterexample.Φ, hinf, if_false]; trivial
+  have h0 : (0 : ℕ) ∈ Φ (Set.Ioi 0) id := by simp only [Φ, Ψ, hinf, if_false]; trivial
   rw [h1, Field] at h0
   obtain ⟨n, hn, rfl⟩ := h0
   exact absurd hn (by simp)
 
-/-! ## The empty law is not idle on a finite carrier -/
+/-! ## (A2) the empty law is not idle on a finite carrier -/
 
 def Φu (_ : Set Unit) : Set Unit := Set.univ
 
@@ -74,7 +79,7 @@ theorem empty_law_needed :
   have := hq ∅
   simp [Φu, Field] at this
 
-/-! ## Ignoring a coupling -/
+/-! ## (B1, B2) the coupling error is not confined to `∅ → {b}` -/
 
 open Cascade.Assembly in
 /-- Nonempty coupled join, determined; the factor alone is underdetermined. -/
@@ -94,7 +99,8 @@ theorem coupling_empty_to_several :
   · ext b; simp [Field, join]
   · simp [Field]
 
-/-! ## When the hull determines an answer -/
+/-! ## (B3) verdict-level optimality of the hull -/
+
 
 theorem hull_determined_iff {X Y A : Type} (Γ : Set (X × Y)) (hΓ : Γ.Nonempty)
     (q : X × Y → A) (b : A) :

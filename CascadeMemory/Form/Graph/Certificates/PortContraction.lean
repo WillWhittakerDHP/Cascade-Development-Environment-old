@@ -1,14 +1,15 @@
 import CascadeMemory.Form.Graph.Certificates.TranslatedObservation
 
 /-!
-# When port contraction is exact for bounded reachability, and when all readings fail
+# Critic supplement to `TranslatedObservation` (B016, critic-1)
 
-* Adding the free step `p → q` preserves every bounded reachability verdict iff `p = q` or `E p q`
-  (`contract_reachLe_exact_iff`). In the second case it does not change the network at all (`contract_eq_of_edge`).
-* A missing designation makes only the designated reading fail: installation `H2` designates no exit, yet its only exit
-  is `a`, so the ∃- and the ∀-reading hold (`designation_fails_not_all_false`).
-* Under a consistent designation an empty observation makes all three readings false (`empty_all_false`);
-  `empty_all_negations` is an example.
+* `contract_reachLe_exact_iff`: adding the free step `p → q` preserves every bounded
+  reachability verdict iff `p = q` or `E p q`; i.e. exactly when contraction changes nothing
+  that matters. `contract_reachLe_iff_of_edge` is the case where it changes nothing at all.
+* `designation_fails_not_all_false`: a failed designation does not make all three readings
+  false (`H2`), correcting a prose sentence of rhnb22wa item 4.
+* `empty_all_false`: under a consistent designation, an empty observation makes all three
+  readings false (the general form of `empty_all_negations`).
 -/
 
 namespace Cascade.Form.Graph.Certificates.TranslatedObservation

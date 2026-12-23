@@ -2,7 +2,7 @@ import Mathlib
 import CascadeMemory.Records.Determination.Reliability
 
 /-!
-# Which records determine `P(Q)`: the inclusion–exclusion criterion
+# B069: which records determine `P(Q)` — the inclusion–exclusion criterion
 
 Configurations `ω : ι → Bool` on a finite set of parts; a law is `w : (ι → Bool) → ℚ`;
 `P w E = ∑ ω, if E ω then w ω else 0` (`Cascade.Records.Determination.Reliability.P`, imported).
@@ -112,8 +112,7 @@ theorem P_expansion (w : (ι → Bool) → ℚ) (Q : (ι → Bool) → Bool) :
 def res (R : Finset ι) (ω : ι → Bool) : R → Bool := fun i => ω i
 
 /-- The record (marginal) of `w` on `R`: for each `v : R → Bool`, the weight of the
-configurations whose restriction to `R` is `v`.  Separate records are separate marginals: nothing links a demand in
-one with a demand in another, so they are not a joint table with missing columns. -/
+configurations whose restriction to `R` is `v`. -/
 def record (w : (ι → Bool) → ℚ) (R : Finset ι) (v : R → Bool) : ℚ :=
   ∑ ω, if res R ω = v then w ω else 0
 
@@ -152,9 +151,7 @@ def SameRecords (R : κ → Finset ι) (μ ν : (ι → Bool) → ℚ) : Prop :=
 
 /-- The records on the `R j` determine `P(Q)` over **nonnegative** laws vanishing off the
 admissible configurations `G`.  With `G = Set.univ` (every configuration admissible, no
-vanishing condition) this is determination over all nonnegative laws.  Every joint law counts, independent or not.
-The laws are not normalized; with at least one record, equal records force equal total mass, so asking only about
-probability laws comes to the same. -/
+vanishing condition) this is determination over all nonnegative laws. -/
 def RecordsDetermineOn (G : Set (ι → Bool)) (R : κ → Finset ι)
     (Q : (ι → Bool) → Bool) : Prop :=
   ∀ μ ν : (ι → Bool) → ℚ, (∀ ω, 0 ≤ μ ω) → (∀ ω, 0 ≤ ν ω) →
@@ -432,8 +429,7 @@ section Four
 /-- `Q0 = AB ∨ CD` on parts `A,B,C,D = 0,1,2,3`. -/
 def Q0 (ω : Fin 4 → Bool) : Bool := ω 0 && ω 1 || ω 2 && ω 3
 
-/-- `Q1 = AB ∨ CD ∨ BC`: the routes `A`, `B` and `C`, `D` of `Q0`, with a link added from just after `C` to just
-before `B`, usable in that direction only, so that `C`, `B` is the one new route. -/
+/-- `Q1 = AB ∨ CD ∨ BC`. -/
 def Q1 (ω : Fin 4 → Bool) : Bool := ω 0 && ω 1 || ω 2 && ω 3 || ω 1 && ω 2
 
 /-- Records `{A,B,C}` and `{B,C,D}`. -/

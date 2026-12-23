@@ -44,9 +44,7 @@ def relaxF (full : List K → List (K → V)) : (ℕ → List ℕ → Bool) → 
 def relax (full : List K → List (K → V)) (D : List ℕ → Bool) (T : RelTree K V) : RelTree K V :=
   ⟨T.S, if D [] then full T.S else T.R, relaxF full (fun j q => D (j :: q)) T.kids⟩
 
-/-- **J(D)**: global tuples satisfying the relation of every node that is not withdrawn.  The carrier is all of `K → V`:
-this is `Windows.J` with `Γ = Set.univ`.  A constraint on the carrier enters only as further nodes of the tree, whose
-schemas must keep running intersection; for other carriers `exact_at_withdrawn` says nothing. -/
+/-- **J(D)**: global tuples satisfying the relation of every node that is not withdrawn. -/
 def J (D : List ℕ → Bool) (T : RelTree K V) : Set (K → V) :=
   {u | ∀ (p : List ℕ) (U : RelTree K V), T.sub p = some U → D p = false → NodeSat U u}
 

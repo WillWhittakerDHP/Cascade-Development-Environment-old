@@ -1,7 +1,7 @@
 import Mathlib
 
 /-!
-# Admitted-only messages need not compose
+# B035: admitted-only messages need not compose
 
 Two Boolean parts, admitted family `Γ = {(0,0),(1,1)}`, verdict `Q (a,b) = a`.
 Each part alone may send a constant message: against every admitted partner, its two
@@ -41,9 +41,7 @@ theorem const_pair_not_adequate :
   rw [h0] at h1
   exact Bool.false_ne_true h1
 
-/-- Marked profile: inadmissibility as a distinct outcome (`none`).  Marked profiles are the least messages of both
-sides at once.  Messages that need be correct on admitted pairs only have no least pair here: either side may send its
-state and the other nothing.  So the marked profile, not an admitted-only least message, is canonical at a cut. -/
+/-- Marked profile: inadmissibility as a distinct outcome (`none`). -/
 def markedProfile (a : Bool) : Bool → Option Bool :=
   fun b => if a = b then some (Q a b) else none
 

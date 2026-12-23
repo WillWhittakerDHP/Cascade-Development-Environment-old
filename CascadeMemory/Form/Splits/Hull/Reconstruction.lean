@@ -7,14 +7,24 @@ import CascadeMemory.Form.Splits.Hull.LocalHull
 import CascadeMemory.Form.Glue.Windows.FiniteLocalSets
 
 /-!
-# Local hulls and join dependencies as extraction and reconstruction
+# Bridges for the extraction/reconstruction account (B026 critic-1)
 
+* `Cascade.Assembly.CutImage.image_eq_join_iff`: B002's statement has a second proof as an instance of
+  `Cascade.Agreement.Rejoining.Reconstruction.recon_eq_iff` (the unnamed `example` in
+  `Agreement/Rejoining/Reconstruction.lean`).
 * `Cascade.Form.Splits.LocalHull.inter_hull_eq_R`: `Γ ∩ H u D = R Γ proj (E proj D)` (any carrier, any windows);
   `relLocal_iff_recovery`: window-local presentability of `C` on `Γ` is recovery of `C ∩ Γ`.
-* `Compact.glue_iff_jd_finite`: with finite value types, on all finite windows of an arbitrary type `Q` (no
-  countability), every pairwise compatible family is realized in the full product by its canonical candidate
-  (`Cascade.Form.Glue.Windows.FiniteLocalSets.realized_canon_univ_of_finite`, which needs only finite local sets),
-  so gluing is the join dependency.
+* `AnswerPreservation` is stated over `Agreement.Rejoining.Reconstruction.E/R` themselves (its own
+  copies were merged into them).
+* `Compact.glue_iff_jd_finite`: with finite value
+  types, on all finite windows of an ARBITRARY type `Q` (no countability), every pairwise
+  compatible family is realized in the full product by its canonical candidate
+  (`Cascade.Form.Glue.Windows.FiniteLocalSets.realized_W_of_finite`, which needs only finite local sets),
+  so gluing is the join dependency.  The extension step is
+  `Cascade.Form.Glue.Windows.FiniteLocalSets.extend_of_finite` at the windows `W` (`W_directed`, `W_cover`,
+  every local set finite because the windows and the value types are): the Tychonoff proof for
+  finite value types that stood here as `extend_finite` was that theorem's special case and is
+  no longer stated separately.
 -/
 
 set_option autoImplicit false
@@ -42,8 +52,7 @@ theorem inter_hull_eq_R (u : J → Set ι) (Γ D : Set (∀ i, X i)) :
 theorem relLocal_iff_recovery (u : J → Set ι) (Γ C : Set (∀ i, X i)) :
     (∃ P : J → (∀ i, X i) → Prop, (∀ j, ReadsOnly (u j) (P j)) ∧ ∀ x ∈ Γ, x ∈ C ↔ ∀ j, P j x) ↔
       Agreement.Rejoining.Reconstruction.R Γ (fun j => Glue.Windows.JoinDependency.res (V := X) (u j))
-        (Agreement.Rejoining.Reconstruction.E (fun j => Glue.Windows.JoinDependency.res (V := X) (u j))
-          (C ∩ Γ)) = C ∩ Γ := by
+        (Agreement.Rejoining.Reconstruction.E (fun j => Glue.Windows.JoinDependency.res (V := X) (u j)) (C ∩ Γ)) = C ∩ Γ := by
   rw [relLocal_iff, inter_hull_eq_R]
 
 end Cascade.Form.Splits.LocalHull
@@ -59,8 +68,7 @@ theorem glue_iff_jd_finite [∀ p, Finite (V p)] (S : Set (∀ p, V p)) :
     Glue S (W (Q := Q)) ↔ JD S W := by
   classical
   rw [glue_iff_jd_and_free W_cover]
-  exact ⟨fun h => h.1, fun h => ⟨h, Glue.Windows.FiniteLocalSets.free_of_finite_windows_values
-    Glue.Windows.FiniteLocalSets.W_directed W_cover S⟩⟩
+  exact ⟨fun h => h.1, fun h => ⟨h, Glue.Windows.FiniteLocalSets.free_finite_W S⟩⟩
 
 /-- Instance: Boolean values on the uncountable `ℝ` (contrast `Uncountable.real_univ_not_glue`). -/
 theorem real_bool_univ_glue : Glue (V := fun _ : ℝ => Bool) Set.univ W :=

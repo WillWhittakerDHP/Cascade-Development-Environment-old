@@ -1,28 +1,52 @@
-import Cascade.Observation
 import Mathlib
 import CascadeMemory.Histories.Records.Retention
 
 /-!
-# Clearing reads: settling versus the value of an unperformed act
+# Clearing reads: settling versus the value of an unperformed act (B049)
 
 A controller state is a pair `(a, b) : Bool × Bool` (flag of pump A, flag of pump B).
 `read X` returns the flag of `X` and leaves the state `(false, false)`.
 A roster names a pump; the rule is: read the flag of the pump the roster names.
 
 1. `read B` settles `b` at every state, yet the value of `read B` is not a function of the
-   record `(act, reading, post-state)` left by an actual `read A` (`settles_but_value_not_recorded`).
-2. Under the ground `a = b` on the *initial* state it is (`ground_restores_value_determined`); that ground
-   commutes with the step (`GroundStep.filt_step`). The same sentence admitted about the *post*-state is vacuous
-   after a clearing read, and gives the opposite value after a setting read.
-3. The order in which two reports arrive decides what a single reading shows, though it does not change their
-   reconciliation (`order_changes_evidence_not_reconciliation`).
-4. A lost roster is recoverable under "followed the rule", which the log alone cannot refute;
+   record `(act, reading, post-state)` left by the actual `read A`.
+2. Under the ground `a = b` on the *initial* state it is; that ground commutes with the step
+   (an instance of `GroundStep.filt_step`, first proved by B039's critic at exp:75654b7b and
+   defined only here now). The same sentence
+   admitted about the *post*-state is vacuous after a clearing read, and gives the opposite
+   value after a setting read.
+3. Order of learning with one triggered reading.
+4. Lost roster: recoverable under "followed the rule", which the log alone cannot refute;
    an accurate independent record of the roster makes it refutable.
 -/
 
 namespace Cascade.Inquiry.DisturbingTests.ClearingReads
 
-open Observation (Resolves)
+/-! ### Determination of one function by another (general) -/
+
+/-- `g` is a function of `f` on the family `P`. -/
+def DeterminedOn {S R Z : Type*} (P : S → Prop) (f : S → R) (g : S → Z) : Prop :=
+  ∃ h : R → Z, ∀ s, P s → h (f s) = g s
+
+theorem determinedOn_iff {S R Z : Type*} [Nonempty Z] (P : S → Prop) (f : S → R) (g : S → Z) :
+    DeterminedOn P f g ↔ ∀ s t, P s → P t → f s = f t → g s = g t := by
+  classical
+  constructor
+  · rintro ⟨h, hh⟩ s t hs ht hst
+    rw [← hh s hs, ← hh t ht, hst]
+  · intro H
+    refine ⟨fun r => if hr : ∃ s, P s ∧ f s = r then g hr.choose else Classical.arbitrary Z, ?_⟩
+    intro s hs
+    have hr : ∃ s', P s' ∧ f s' = f s := ⟨s, hs, rfl⟩
+    simp only [hr, dite_true]
+    exact H _ _ hr.choose_spec.1 hs hr.choose_spec.2
+
+/-- Twins obstruction: two members of the family with the same `f` and different `g`. -/
+theorem not_determinedOn_of_twins {S R Z : Type*} (P : S → Prop) (f : S → R) (g : S → Z)
+    (s t : S) (hs : P s) (ht : P t) (hf : f s = f t) (hg : g s ≠ g t) :
+    ¬ DeterminedOn P f g := by
+  rintro ⟨h, hh⟩
+  exact hg (by rw [← hh s hs, ← hh t ht, hf])
 
 /-! ### The model -/
 
@@ -48,19 +72,29 @@ def record (p : Pump) (s : St) : Rec := (p, flag p s, eff p s)
 /-- The counterfactual value of `read B` at the initial state. -/
 def valB (s : St) : Bool := flag .B s
 
+/-! ### Item 1 -/
+
+/-- `read B` settles whether B ran: its record determines `b` at every state. -/
+theorem readB_settles_b : ∀ s t : St, record .B s = record .B t → s.2 = t.2 := by decide
+
 /-- Twins: `(true,false)` and `(true,true)` leave the same record under `read A`
 (same act, same reading, same post-state) and differ on the value of `read B`. -/
 theorem twins_under_readA :
     record .A (true, false) = record .A (true, true) ∧ valB (true, false) ≠ valB (true, true) := by
   decide
 
-/-- `read B` would settle `b`, but no function of the record actually left by `read A` equals the value of `read B`
-(`Observation.resolves_iff_factor`). -/
+/-- **Item 1.** `read B` would settle `b` (its own record determines `b`, at every state), but
+no function of the record actually left by `read A` equals the value of `read B`. -/
 theorem settles_but_value_not_recorded :
-    Resolves Set.univ (record .B) valB ∧ ¬ Resolves Set.univ (record .A) valB :=
-  ⟨fun s _ t _ h => congrArg (·.2.1) h, fun h => twins_under_readA.2 (h _ trivial _ trivial twins_under_readA.1)⟩
+    (∀ s t : St, record .B s = record .B t → s.2 = t.2) ∧
+    DeterminedOn (fun _ => True) (record .B) valB ∧
+    ¬ ∃ g : Rec → Bool, ∀ s : St, g (record .A s) = valB s := by
+  refine ⟨readB_settles_b, ⟨fun r => r.2.1, fun s _ => by cases s; rfl⟩, ?_⟩
+  rintro ⟨g, hg⟩
+  exact not_determinedOn_of_twins (fun _ => True) (record .A) valB (true, false) (true, true)
+    trivial trivial twins_under_readA.1 twins_under_readA.2 ⟨g, fun s _ => hg s⟩
 
-/-! ### An independent ground about the initial state -/
+/-! ### Item 2: an independent ground about the initial state -/
 
 /-- The ground `a = b`. -/
 def Gab : Set St := {s | s.1 = s.2}
@@ -71,24 +105,25 @@ theorem ground_restores_value :
     ∀ s : St, s ∈ Gab → (record .A s).2.1 = valB s := by
   rintro ⟨a, b⟩ (h : a = b); subst h; rfl
 
-/-- On the states with `a = b` the reading of pump A's flag determines pump B's.  That a reading determines a
-condition on the admitted states does not say that the condition is located where the reading was taken. -/
-theorem ground_restores_value_determined : Resolves Gab (record .A) valB := fun s hs t ht h => by
-  rw [← ground_restores_value s hs, ← ground_restores_value t ht, h]
+theorem ground_restores_value_determined :
+    DeterminedOn (· ∈ Gab) (record .A) valB :=
+  ⟨fun r => r.2.1, ground_restores_value⟩
 
 /-! #### Relations, steps and grounds
 
-A relation `H` pairs originals with current states; admitting a ground about the original is `Histories.Records.adm`. -/
+The step and its commutation with admitting a ground (`filt_step`) were first stated in
+`GroundStep` of `Research/DestructiveSettlingCritique.lean` (exp:75654b7bc873f9501690e41116e6914528b55d4f,
+tcfe7q6n item 1).  Their one definition is here; the critique imports this file.  Admitting a
+ground is B027's `adm`. -/
 
 end Cascade.Inquiry.DisturbingTests.ClearingReads
-
 namespace Cascade.Inquiry.DisturbingTests.GroundStep
 
 variable {F X Y : Type*} (r : X → Y) (T : X → X)
 
-/-- Perform the test with reading `r` and effect `T`, and observe `y`. -/
 def step (y : Y) (H : Set (F × X)) : Set (F × X) :=
   {p | ∃ q ∈ H, r q.2 = y ∧ p = (q.1, T q.2)}
+
 
 theorem filt_step (G : Set F) (y : Y) (H : Set (F × X)) :
     Histories.Records.adm G (step r T y H) = step r T y (Histories.Records.adm G H) := by
@@ -100,11 +135,10 @@ theorem filt_step (G : Set F) (y : Y) (H : Set (F × X)) :
   · rintro ⟨q, ⟨hq, hG⟩, hy, rfl⟩
     exact ⟨⟨q, hq, hy, rfl⟩, hG⟩
 
-/-- Admit a ground about the *current* state (second coordinate). -/
+/-- New here: a ground about the *current* state (second coordinate). -/
 def filtCur (G : Set X) (H : Set (F × X)) : Set (F × X) := {p | p ∈ H ∧ p.2 ∈ G}
 
 end Cascade.Inquiry.DisturbingTests.GroundStep
-
 namespace Cascade.Inquiry.DisturbingTests.ClearingReads
 
 open GroundStep
@@ -115,6 +149,8 @@ def H0 : Set (St × St) := {p | p.1 = p.2}
 /-- Knowledge after the actual `read A` with reading `y`. -/
 def afterA (y : Bool) : Set (St × St) := step (flag .A) (eff .A) y H0
 
+/-- **Item 2, survival.** The ground about the initial state may be admitted before or after the
+clearing step with the same result (instance of `filt_step`). -/
 theorem ground_survives_step (y : Bool) :
     Histories.Records.adm Gab (afterA y) = step (flag .A) (eff .A) y (Histories.Records.adm Gab H0) :=
   filt_step _ _ Gab y H0
@@ -128,9 +164,10 @@ theorem ground_determines_b (y : Bool) : ∀ p ∈ Histories.Records.adm Gab (af
   simp only [flag] at hy
   rw [← hG, hq, hy]
 
-theorem b_open_without_ground (y : Bool) :
-    ((y, false), (false, false)) ∈ afterA y ∧ ((y, true), (false, false)) ∈ afterA y :=
-  ⟨⟨((y, false), (y, false)), rfl, rfl, rfl⟩, ⟨((y, true), (y, true)), rfl, rfl, rfl⟩⟩
+/-- Without the ground, after `read A` reading `true`, `b` is open. -/
+theorem b_open_without_ground :
+    ((true, false), (false, false)) ∈ afterA true ∧ ((true, true), (false, false)) ∈ afterA «true» :=
+  ⟨⟨((true, false), (true, false)), rfl, rfl, rfl⟩, ⟨((true, true), (true, true)), rfl, rfl, rfl⟩⟩
 
 /-- **Failure 1: the same sentence about the post-state, clearing read.** Every post-state of a
 clearing read satisfies `a = b`, so admitting it is vacuous ... -/
@@ -141,20 +178,20 @@ theorem post_ground_vacuous (y : Bool) : filtCur Gab (afterA y) = afterA y := by
   simp [eff, Gab]
 
 /-- ... and it does not commute with the step: admitted before the step (where current =
-original) it excludes `(y, !y)`, admitted after it does not. -/
-theorem post_ground_not_commute (y : Bool) :
-    filtCur Gab (afterA y) ≠ step (flag .A) (eff .A) y (filtCur Gab H0) := by
+original) it excludes `(true,false)`, admitted after it does not. -/
+theorem post_ground_not_commute :
+    filtCur Gab (afterA true) ≠ step (flag .A) (eff .A) true (filtCur Gab H0) := by
   intro h
-  have hmem : ((y, !y), (false, false)) ∈ filtCur Gab (afterA y) := by
-    rw [post_ground_vacuous]; exact ⟨((y, !y), (y, !y)), rfl, rfl, rfl⟩
+  have hmem : ((true, false), (false, false)) ∈ filtCur Gab (afterA true) := by
+    rw [post_ground_vacuous]; exact b_open_without_ground.1
   rw [h] at hmem
   obtain ⟨q, ⟨hq, hG⟩, _, he⟩ := hmem
   simp only [H0, Set.mem_ofPred_eq] at hq
   simp only [Gab, Set.mem_ofPred_eq] at hG
-  have h1 : q.1 = (y, !y) := (Prod.mk.inj he).1.symm
+  have h1 : q.1 = (true, false) := (Prod.mk.inj he).1.symm
   rw [hq] at h1
   rw [h1] at hG
-  cases y <;> exact absurd hG (by decide)
+  exact absurd hG (by decide)
 
 /-- A *setting* read of A: flag A latched to `true`, B untouched. -/
 def effSet (s : St) : St := (true, s.2)
@@ -173,8 +210,7 @@ theorem set_post_vs_original :
     (∀ p ∈ filtCur Gab (step (flag .A) effSet false H0), p.1.2 = true) ∧
     ((false, false), (true, false)) ∈ Histories.Records.adm Gab (step (flag .A) effSet false H0) ∧
     ((false, true), (true, true)) ∈ filtCur Gab (step (flag .A) effSet false H0) ∧
-    Histories.Records.adm Gab (step (flag .A) effSet false H0) =
-      step (flag .A) effSet false (Histories.Records.adm Gab H0) := by
+    Histories.Records.adm Gab (step (flag .A) effSet false H0) = step (flag .A) effSet false (Histories.Records.adm Gab H0) := by
   refine ⟨?_, ?_, ⟨⟨((false, false), (false, false)), rfl, rfl, rfl⟩, rfl⟩,
     ⟨⟨((false, true), (false, true)), rfl, rfl, rfl⟩, rfl⟩, filt_step _ _ _ _ _⟩
   · rintro p ⟨⟨q, hq, hy, rfl⟩, hG⟩
@@ -187,7 +223,7 @@ theorem set_post_vs_original :
     simp only [Gab, Set.mem_ofPred_eq, effSet] at hG
     simp only [hq, ← hG]
 
-/-! ### Order of learning with a single triggered reading -/
+/-! ### Item 3: order of learning with a single triggered reading -/
 
 inductive Order | rosterFirst | auditFirst
   deriving DecidableEq, Repr
@@ -208,25 +244,20 @@ def evidence (o : Order) (s : St) : Rec := record (triggered o) s
 def AuditPrecedence (rec : Order → Option Pump → Option Pump → Option Pump) : Prop :=
   ∀ o r x, rec o r (some x) = some x
 
-/-- For every reconciliation policy giving the audit precedence: in both orders the
+/-- **Item 3.** For every reconciliation policy giving the audit precedence: in both orders the
 reconciled assignment is B; with the audit first the evidence settles `b`; with the roster first
-the evidence settles `a` and leaves `b` open. Which flag is read depends on which report came first even though the
-reconciled reports agree, so the record of the actual inquiry can leave open what today's rules, applied to the
-material then available, would have found. Withdrawing the roster afterwards leaves the audit's answer B in either
-order, but does not undo the reading it triggered: with the roster first, that reading was performed and still leaves
-`b` open. -/
+the evidence settles `a` and leaves `b` open. -/
 theorem order_changes_evidence_not_reconciliation
     (rec : Order → Option Pump → Option Pump → Option Pump) (hrec : AuditPrecedence rec) :
     rec .rosterFirst (some rosterSays) (some auditSays) = some .B ∧
     rec .auditFirst (some rosterSays) (some auditSays) = some .B ∧
-    (∀ o, rec o none (some auditSays) = some .B) ∧
     (∀ s t, evidence .auditFirst s = evidence .auditFirst t → s.2 = t.2) ∧
     (∀ s t, evidence .rosterFirst s = evidence .rosterFirst t → s.1 = t.1) ∧
     (evidence .rosterFirst (true, false) = evidence .rosterFirst (true, true) ∧
       (true, false).2 ≠ (true, true).2) := by
-  refine ⟨hrec _ _ _, hrec _ _ _, fun _ => hrec _ _ _, by decide, by decide, by decide⟩
+  refine ⟨hrec _ _ _, hrec _ _ _, by decide, by decide, by decide⟩
 
-/-! ### A lost roster -/
+/-! ### Item 4: lost roster and the circle -/
 
 /-- A world: the roster, the act the inspector performed, the initial state, and an
 independently produced report of the roster. -/
@@ -245,6 +276,7 @@ def FollowedRule (w : ClearingReads.World) : Prop := w.act = w.roster
 /-- "The independent report is accurate." -/
 def ReportAccurate (w : ClearingReads.World) : Prop := w.report = w.roster
 
+/-- Under the rule, the roster is recovered from the log. -/
 theorem roster_recoverable (w : ClearingReads.World) (h : FollowedRule w) : w.roster = (log w).1 := h.symm
 
 /-- The log alone cannot refute the rule: every world's log is the log of a rule-following
@@ -253,24 +285,19 @@ theorem rule_untestable_from_log :
     ∀ w : ClearingReads.World, ∃ w' : ClearingReads.World, FollowedRule w' ∧ log w' = log w :=
   fun w => ⟨⟨w.act, w.act, w.init, w.report⟩, rfl, rfl⟩
 
-theorem exists_followed_accurate_iff (w : ClearingReads.World) :
-    (∃ w' : ClearingReads.World, FollowedRule w' ∧ ReportAccurate w' ∧ (log w', w'.report) = (log w, w.report)) ↔
-      (log w).1 = w.report := by
-  constructor
-  · rintro ⟨⟨r, a, s, p⟩, h1, h2, h⟩
-    simp only [FollowedRule, ReportAccurate, log, record, Prod.mk.injEq] at *
-    rw [← h.1.1, h1, ← h2, h.2]
-  · exact fun h => ⟨⟨w.act, w.act, w.init, w.report⟩, rfl, h.symm, rfl⟩
-
 /-- With an accurate independent record of the roster, "followed the rule" becomes refutable:
 the observation (log shows `read A`, report says B) is produced by no rule-following world with an
-accurate report. The refuting observations are exactly those whose logged act differs from the report
-(`exists_followed_accurate_iff`). -/
+accurate report. -/
 theorem rule_refutable_with_report :
     ∃ w : ClearingReads.World, ∀ w' : ClearingReads.World, FollowedRule w' → ReportAccurate w' →
-      (log w', w'.report) ≠ (log w, w.report) :=
-  ⟨⟨.B, .A, (false, false), .B⟩, fun w' hf ha h =>
-    absurd ((exists_followed_accurate_iff _).1 ⟨w', hf, ha, h⟩) (by decide)⟩
+      (log w', w'.report) ≠ (log w, w.report) := by
+  refine ⟨⟨.B, .A, (false, false), .B⟩, ?_⟩
+  rintro ⟨r, a, s, rep⟩ (hf : a = r) (ha : rep = r) h
+  simp only [log, record, Prod.mk.injEq] at h
+  obtain ⟨⟨h1, -⟩, h2⟩ := h
+  subst hf ha
+  rw [h1] at h2
+  exact absurd h2 (by decide)
 
 /-- The refutation is of the conjunction: without the accuracy assumption on the report, the
 pair (log, report) is again reproduced by a rule-following world. -/
@@ -278,8 +305,15 @@ theorem report_alone_untestable :
     ∀ w : ClearingReads.World, ∃ w' : ClearingReads.World, FollowedRule w' ∧ (log w', w'.report) = (log w, w.report) :=
   fun w => ⟨⟨w.act, w.act, w.init, w.report⟩, rfl, rfl⟩
 
-theorem accuracy_alone_untestable (w : ClearingReads.World) :
-    ∃ w' : ClearingReads.World, ReportAccurate w' ∧ (log w', w'.report) = (log w, w.report) :=
-  ⟨⟨w.report, w.act, w.init, w.report⟩, rfl, rfl⟩
-
 end Cascade.Inquiry.DisturbingTests.ClearingReads
+
+#print axioms Cascade.Inquiry.DisturbingTests.ClearingReads.settles_but_value_not_recorded
+#print axioms Cascade.Inquiry.DisturbingTests.ClearingReads.ground_restores_value_determined
+#print axioms Cascade.Inquiry.DisturbingTests.ClearingReads.ground_survives_step
+#print axioms Cascade.Inquiry.DisturbingTests.ClearingReads.ground_determines_b
+#print axioms Cascade.Inquiry.DisturbingTests.ClearingReads.post_ground_not_commute
+#print axioms Cascade.Inquiry.DisturbingTests.ClearingReads.set_post_vs_original
+#print axioms Cascade.Inquiry.DisturbingTests.ClearingReads.order_changes_evidence_not_reconciliation
+#print axioms Cascade.Inquiry.DisturbingTests.ClearingReads.rule_refutable_with_report
+#print axioms Cascade.Inquiry.DisturbingTests.ClearingReads.rule_untestable_from_log
+#print axioms Cascade.Inquiry.DisturbingTests.ClearingReads.determinedOn_iff

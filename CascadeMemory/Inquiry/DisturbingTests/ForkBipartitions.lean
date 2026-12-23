@@ -3,13 +3,13 @@ import CascadeMemory.Inquiry.DisturbingTests.DecisionCounts
 /-!
 # A fork's branches can always be grouped into two incompatible parts
 
-The conflict on instrument 1 (`Modes.inst n false`) is
+Critic note on xp9pa67r §2. The conflict on instrument 1 (`Modes.inst n false`) is
 n-ary among the *individual* branches of the mode reading (`Modes.pair_solved`,
 `Modes.no_common_solution`). But grouping the branches into two parts (unions of
 reading classes) gives two parts, separated by the same reading, whose fixed
 solution sets are disjoint, while each part separately has a fixed solution.
-So if a selecting reading's parts may be arbitrary subsets of a cell, two of them suffice for the conflict on this
-example; `Model.fork_two_parts` gives this for every fork over finitely many readings.
+So the two-part ("pairwise") form of the selecting-reading conjecture, read with
+parts as arbitrary subsets of a cell, holds on this example.
 -/
 
 namespace Cascade.Inquiry.DisturbingTests.AdaptivePlans
@@ -28,7 +28,7 @@ theorem split_disjoint (M : Model X E Y) (B : Y → Pairs X)
   rintro ⟨w, h1, h2⟩
   exact h ⟨w, fun y => (Classical.em (S y)).elim (h1 y) (h2 y)⟩
 
-/-- Instrument 1, three modes: the branch of mode `i`. The parts below are the modes `{0, 1}` and `{2}`. -/
+/-- Instrument 1, three modes: part P = modes {0,1}, part Q = mode {2}. -/
 def B3 (i : Fin 3) : Pairs (Fin 3 × Bool) := (inst 3 false).branch (Dm 3) .M (.inl i)
 
 theorem P_solved : ∀ i : Fin 3, i ≠ 2 →

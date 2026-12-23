@@ -1,14 +1,13 @@
 import CascadeMemory.ChoiceSystem.Predecessor.FiniteWitness
 
 /-!
-# Limits of the finite-witness theorem
+# Boundary of the finite-witness limit theorem (B040, critic-1)
 
-* `V_eq_L_iff`: for any choice system, `V = L ↔ L ⊆ P L`, the exact condition on the system.
-* `Examples.Uncountable`: on every uncountable state type, a choice system whose `P` commutes with all
-  ℕ-indexed intersections, antitone or not, although `FW` fails at every state.  So
-  co-continuity along ℕ-chains does not give `FW` there, and `P` does not commute with all codirected
-  intersections (`not_codirected`).  Moreover `V = L` (`fw_not_necessary`): `FW` on `L` is sufficient for
-  `V = L`, not necessary.
+* `V_eq_L_iff`: for any choice system, `V = L ↔ L ⊆ P L` (the exact, system-level condition).
+* `Examples.Countable.V_eq_L` / `fw_not_necessary`: FW fails at every point of `L` and still
+  `V = L`; so FW on `L` is sufficient, not necessary, for `V = L`.
+* `ExampleUncountable`: on *every* uncountable state type, a choice system whose `P` commutes with
+  all ℕ-indexed intersections but where FW fails everywhere (generalizes `ExampleCountable` from ℝ).
 -/
 
 set_option autoImplicit false
@@ -34,11 +33,24 @@ theorem fw_congr_P {C' : Type} (M' : ChoiceSys S C') (hP : ∀ D, P M D = P M' D
 
 end
 
+namespace Examples.Countable
+
+theorem V_eq_univ : V M = Set.univ :=
+  Set.eq_univ_of_univ_subset ((P M).le_gfp fun s _ => (mem_P_iff _ s).2 (by simp))
+
+theorem V_eq_L : V M = L M :=
+  (V_sub_L M).antisymm (by rw [V_eq_univ]; exact Set.subset_univ _)
+
+/-- FW at every point of `L` is not necessary for `V = L`. -/
+theorem fw_not_necessary : V M = L M ∧ ∀ s ∈ L M, ¬ FW M s :=
+  ⟨V_eq_L, fun s _ => not_fw s⟩
+
+end Examples.Countable
+
 namespace Examples.Uncountable
 
 variable (S : Type)
 
-/-- All states are admitted; a choice is a countable set `A`, with response set `Aᶜ`. -/
 def M : ChoiceSys S (Set S) where
   adm := Set.univ
   en _ A := A.Countable
@@ -69,18 +81,6 @@ theorem mem_P_iInter (s : S) (D : ℕ → Set S) (h : ∀ n, s ∈ P (M S) (D n)
   simp only [mem_P_iff] at h ⊢
   rw [Set.compl_iInter]
   exact Set.countable_iUnion h
-
-theorem not_codirected (hS : ¬ (Set.univ : Set S).Countable) (s : S) :
-    ¬ ∀ 𝒟 : Set (Set S), 𝒟.Nonempty → DirectedOn (· ⊇ ·) 𝒟 →
-      (s ∈ P (M S) (⋂₀ 𝒟) ↔ ∀ D ∈ 𝒟, s ∈ P (M S) D) :=
-  fun h => not_fw S hS s ((fw_iff_codirected (M S) (Set.mem_univ s)).2 h)
-
-theorem V_eq_univ : V (M S) = Set.univ :=
-  Set.eq_univ_of_univ_subset ((P (M S)).le_gfp fun s _ => (mem_P_iff S _ s).2 (by simp))
-
-theorem fw_not_necessary (hS : ¬ (Set.univ : Set S).Countable) :
-    V (M S) = L (M S) ∧ ∀ s ∈ L (M S), ¬ FW (M S) s :=
-  ⟨(V_sub_L (M S)).antisymm (by rw [V_eq_univ]; exact Set.subset_univ _), fun s _ => not_fw S hS s⟩
 
 end Examples.Uncountable
 

@@ -50,9 +50,7 @@ def gF {O O' : Org} (g : Nat → Nat) (hr : ∀ X, X < O.n → g X < O'.n) (X : 
 removed.  `g` embeds the old blobs injectively, sends out-of-range indices out of range,
 preserves and reflects (reflexive) containment among old blobs, keeps every old bearer a
 constituent of exactly the images of the old blobs it was a constituent of, and every blob of
-`O'` that is not an image lies strictly beneath the image of an old *atomic* blob.  It compares two
-organizations along `g`, as the correspondences do; it does not say that a whole of `O` is the same
-whole, over time, as its image. -/
+`O'` that is not an image lies strictly beneath the image of an old *atomic* blob. -/
 structure Refines (O O' : Org) (g : Nat → Nat) : Prop where
   range : ∀ X, X < O.n → g X < O'.n
   out : ∀ X, O.n ≤ X → O'.n ≤ g X
@@ -150,8 +148,7 @@ image of an old atomic blob is unpartitioned. -/
 def NoNewOrthogonality : Prop :=
   ∀ X : Fin O.n, O.H.sub X = [] → ∀ y, O'.H.SubStar (gF g hr X) y → O'.H.partitioned y = false
 
-/-- (E2) **Old compound places keep their immediate parts**: no new child of an old compound blob.  With (E3) and (E4) it says that
-the change is conservative at old compound places: their parts, orthogonality status and component labels are the old ones. -/
+/-- (E2) **Old compound places keep their immediate parts**: no new child of an old compound blob. -/
 def KeepsChildren : Prop :=
   ∀ X : Fin O.n, O.H.sub X ≠ [] → O'.H.sub (gF g hr X) = (O.H.sub X).map (gF g hr)
 
@@ -288,8 +285,7 @@ def ReachCorrespondence (O O' : Org) (g : Nat → Nat) (bs : Nat → Prop) : Pro
       (∃ hY : Y < O.n, ∃ y a : Fin O.n, O.H.sub y = [] ∧ b ∈ O.μ y ∧
         O.H.SubStar a y ∧ ∃ k ≤ ℓ, O.H.Walk k a ⟨Y, hY⟩))
 
-/-- (E5) **No new edges**: the edges of `O'` are exactly the images of the edges of `O`.  Unlike (E2)–(E4) this is not local to old
-compound places: it excludes any added or removed edge, also one between two old atomic places or one among new blobs. -/
+/-- (E5) **No new edges**: the edges of `O'` are exactly the images of the edges of `O`. -/
 def NoNewEdges (O O' : Org) (g : Nat → Nat) (hr : ∀ X, X < O.n → g X < O'.n) : Prop :=
   ∀ u v : Fin O'.n, (u, v) ∈ O'.H.edge ↔
     ∃ x y : Fin O.n, (x, y) ∈ O.H.edge ∧ u = gF g hr x ∧ v = gF g hr y

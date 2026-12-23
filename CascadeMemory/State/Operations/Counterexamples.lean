@@ -41,9 +41,7 @@ theorem adm0 : AdmissibleA noAtoms I (W false) := by
   · intro d b _ _; rfl
   · intro c hc; simp [I] at hc; subst hc; simp only [fsemA]; right; simp [W, noAtoms, Tm.eval]
   · intro r hr; simp [I] at hr
-/-- Both answers are possible over the family `{noAtoms, A1}`: organization is open within one admissible family.  What
-varies is which static supplier holds at a single occasion.  Nothing here changes in time, and the input has no report of
-the reach atom, let alone one attributed to a source, so the example says nothing about either. -/
+-- Both answers possible over the family {noAtoms, A1}: organization open within one admissible family.
 theorem org_open : PossibleAnsOver {noAtoms, A1} I q .yes ∧ PossibleAnsOver {noAtoms, A1} I q .no := by
   refine ⟨⟨A1, by simp, W true, adm1, ?_⟩, ⟨noAtoms, by simp, W false, adm0, ?_⟩⟩
   · simp [answerOfA, q, fsemA, W, A1, Tm.eval]

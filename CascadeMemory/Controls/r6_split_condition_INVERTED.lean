@@ -1,29 +1,28 @@
 /-
-# Negative control: the split condition for open classes
+Probe r6_split_condition — B3-A01 repair of N, finding C1 (Book II §3.3, "What a classification asserts").
 
-This file must fail to compile.  It is `CascadeMemory/Organization/CellScope/SplitCondition.lean` with one guard
-of (5) inverted: it asserts that the per-class layout answers "is 21 in C2?" with a `listed` no, although that
-membership is open.  That the guard fails shows that it would catch a layout that certified the open
-membership.  The theorems and the other guards pass.
+The repaired sentence (N-r2, after the commissioner's review of N-r1): splitting a record's perspectives so that, in each
+new perspective and for EVERY bearer, the record either decides every class of that perspective or places the bearer in
+none of them PROTECTS a `listed` answer — an open membership in a perspective read prevents `listed` (this file, (1)–(2)).
+It does not preserve the record; see Organization/CellScope/SplitLimits.lean.  The signed per-class
+construction (one perspective per class, with an explicit "not" class) meets the condition and also
+preserves every yes, no and open entry ((3) here; r7 (2)–(3)).
 
-Split a record's perspectives so that, in each new perspective and for EVERY bearer, the record either decides
-every class of that perspective or places the bearer in none of them.  This PROTECTS a `listed` answer: an open
-membership in a perspective read prevents `listed` ((1), (2)).  It does not preserve the record; see
-`Organization/CellScope/SplitLimits.lean`.  The signed per-class construction (one perspective per class, with
-an explicit "not" class) meets the condition ((3)) and also preserves every yes, no and open entry.
-
-For any record and any specification encoding it:
+This file is detached evidence, not native.  It uses only N's definitions (`Spec`, `Spec.inPersp`, `Spec.cellScope`,
+`Spec.cellScope_listed_covered`) and proves, for any record and any specification encoding it:
   (1) `open_not_inPersp`: under the split condition a candidate left open in a class is in no class of that
       class's perspective;
-  (2) `listed_decides`: under the split condition, a `listed` marker certifies that the record decides every
-      class of every perspective read, for every candidate, so the marker cannot certify an open membership;
-  (3) `perClass_encodes`, `perClass_split`: the per-class construction with "not" classes encodes the record
-      and meets the condition, for every record.
-For the record of `r5_move_open_classes_INVERTED_b.lean`, with unequal, overlapping open sets:
-  (4) the layout SM, which moves only bearer 20's open classes, encodes the record, violates the condition, and
-      certifies 21's open membership in C2 as a `listed` no (the defect);
+  (2) `listed_decides`: under the split condition, a `listed` marker certifies that the record decides every class of
+      every perspective read, for every candidate — the marker cannot certify an open membership;
+  (3) `perClass_encodes`, `perClass_split`: the per-class construction with "not" classes encodes the record and meets
+      the condition, for every record.
+It then replays the r5 counterexample (unequal, overlapping open sets) and checks the construction on it:
+  (4) the r5 layout SM encodes the record, violates the condition, and certifies 21's open membership in C2 as a
+      `listed` no (the defect);
   (5) the per-class layout flags both open memberships in C2 and 20's open C1, answers 21 ∈ C1 `listed` yes, and
-      answers the decided negative "20 ∈ C0" `listed` no, which SM marks unclassified.
+      answers the decided negative "20 ∈ C0" `listed` no (r5's SM over-marked it, guard (d)).
+
+Run: lake env lean <absolute path to this file>   (in the built project)
 -/
 import Cascade.AskScoped
 
@@ -99,7 +98,7 @@ theorem perClass_split (n : Nat) (bs : List Nat) (r : Record) : SplitOK (perClas
     rw [hks k hk] at hkp
     simp only [splitRec, hkp, hr]; split <;> simp
 
-/-! ## A layout that violates the condition -/
+/-! ## The r5 counterexample, replayed against the condition -/
 
 /-- Classes C0 atmospheric, C1 power-vented, C2 sealed.  Bearer 20: not C0, C1 and C2 open.  Bearer 21: not C0,
 in C1, C2 open — overlapping but unequal open sets. -/
@@ -108,7 +107,7 @@ def rec : Record
   | 0, 21 => some false | 1, 21 => some true | 2, 21 => none
   | _, _ => some false
 
-/-- The layout SM: bearer 20's open classes {C1, C2} moved into a perspective of their own. -/
+/-- r5's layout SM: bearer 20's open classes {C1, C2} moved into a perspective of their own. -/
 def SM : Spec := ⟨2, [0, 1, 1], [20, 21], fun k b => k == 1 && b == 21⟩
 
 theorem SM_encodes : Encodes SM rec := by
@@ -135,8 +134,7 @@ def no : Verdict := .determined .no
 -- (4) the defect: SM encodes the record, violates the condition, and certifies 21's OPEN membership in C2 (blob 5)
 #guard vs (askCellScoped SM (Iw SM 21) (inBlob 5)) == some (no, .listed)
 
-/-- The per-class layout: perspectives p_j = {C j, not C j}; class blobs 4 + k: C0 4, ¬C0 5, C1 6, ¬C1 7,
-C2 8, ¬C2 9. -/
+/-- The per-class layout: perspectives p_j = {C j, not C j}; class blobs 4 + k: C0 4, ¬C0 5, C1 6, ¬C1 7, C2 8, ¬C2 9. -/
 def SP : Spec := perClass 3 [20, 21] rec
 
 #guard SP.np == 3 && SP.ks == [0, 0, 1, 1, 2, 2]
@@ -146,7 +144,7 @@ def SP : Spec := perClass 3 [20, 21] rec
 #guard vs (askCellScoped SP (Iw SP 20) (inBlob 6)) == some (no, .unclassifiedAlong [(1, [20])])
 -- a decided membership: listed yes
 #guard vs (askCellScoped SP (Iw SP 21) (inBlob 6)) == some (yes, .listed)
--- a decided negative: listed no (SM marks it unclassified)
+-- a decided negative: listed no (r5's SM marked it unclassified, guard (d))
 #guard vs (askCellScoped SP (Iw SP 20) (inBlob 4)) == some (no, .listed)
 #guard vs (askCellScoped SP (Iw SP 20) (inBlob 5)) == some (yes, .listed)
 -- the "not" class of an open membership is flagged too

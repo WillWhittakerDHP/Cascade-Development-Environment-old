@@ -1,11 +1,6 @@
 import CascadeMemory.Assembly.FieldLocality.Reroot
 
-/-!
-# Rerooting a small tree
-
-The relabelling of `Reroot` computed at an inner node, at a leaf below it and at a leaf below the root, and what the
-proofs of `Reroot` rest on.
--/
+/-! # B002 — tests and constant scans for `CascadeMemory.Assembly.FieldLocality.Reroot` -/
 
 namespace Cascade.Assembly.Reroot.Examples.SmallTree
 open Cascade.Assembly Cascade.TreeFamily Assembly CutImage TreeCut Reroot
@@ -25,7 +20,7 @@ theorem sub1 : T.sub [1] = some ⟨[0, 1], .nil⟩ := rfl
 #eval (T.reroot [0]).joint.length
 #eval T.joint.map (rerootAsg [0, 0])
 
-/-- At the inner node A the relabelling round-trips through `Tree.unreroot` on every
+/-- Computed (u = A, internal non-root): the relabelling round-trips through `Tree.unreroot` on every
 assignment, lands in the rerooted family, the two families have equal size, and `asgAt s [0]` is the
 inside half. -/
 theorem check0 :
@@ -35,7 +30,7 @@ theorem check0 :
       T.joint.length = (T.reroot [0]).joint.length ∧ T.joint.length = 11 := by
   decide
 
-/-- The same at the leaf B of depth 2, cut after no subtree. -/
+/-- Computed (u = B, a leaf at depth 2; boundary): same checks, cut after `0` subtrees. -/
 theorem check00 :
     T.joint.all (fun s => T.unreroot [0, 0] (rerootAsg [0, 0] s) == s &&
         (T.reroot [0, 0]).joint.contains (rerootAsg [0, 0] s) &&
@@ -43,7 +38,7 @@ theorem check00 :
       T.joint.length = (T.reroot [0, 0]).joint.length := by
   decide
 
-/-- The same at the leaf C of depth 1. -/
+/-- Computed (u = C, a leaf at depth 1). -/
 theorem check1 :
     T.joint.all (fun s => T.unreroot [1] (rerootAsg [1] s) == s &&
         (T.reroot [1]).joint.contains (rerootAsg [1] s) &&
@@ -51,7 +46,7 @@ theorem check1 :
       T.joint.length = (T.reroot [1]).joint.length := by
   decide
 
-/-- At A, the node cut of `T`'s own family is the fibre product. -/
+/-- Semantic instance of R2 at A: the node cut of `T`'s own family is the fibre product. -/
 example : ∃ (c' : ℕ → ℕ → Bool) (t' : Tree ℕ),
     (T.reroot [0]).kids = B.append (.cons c' t'.vals t'.kids .nil) ∧
     (fun s => (((T.reroot [0]).cut 1).ins (rerootAsg [0] s),
@@ -60,28 +55,60 @@ example : ∃ (c' : ℕ → ℕ → Bool) (t' : Tree ℕ),
         {y | (⟨[0, 1, 2], .cons c' t'.vals t'.kids .nil⟩ : Tree ℕ).Fits y} (fun x y => x.1 = y.1) :=
   node_cut_image T sub0 (List.cons_ne_nil _ _)
 
-/-- C has no values, so both families are empty. -/
-def T₀ : Tree ℕ :=
-  ⟨[0, 1], .cons (fun p a => decide (p ≤ a)) [0, 1, 2] B (.cons (fun _ _ => true) [] .nil .nil)⟩
+/-- Boundary: an empty family (C has no values). The bijection is between empty families. -/
+def T₀ : Tree ℕ := ⟨[0, 1], .cons (fun p a => decide (p ≤ a)) [0, 1, 2] B (.cons (fun _ _ => true) [] .nil .nil)⟩
 
 theorem check_empty : T₀.joint = [] ∧ (T₀.reroot [0]).joint = [] := by decide
 
+/-- Computed: the separator's two sides agree on `T` (root feasible values `[0, 1]`) — consistent with
+`Cascade.TreeFamily.Tree.separator`. -/
 theorem feasible_T : T.feasible = [0, 1] := by decide
 
 end Cascade.Assembly.Reroot.Examples.SmallTree
 
-/-! ## What the proofs of `Reroot` rest on -/
+/-! ## Uncapped constant scans (same traversal as the critic's `reachAll`) -/
 
-#avoids Cascade.Assembly.Reroot.sep_fits_peel Cascade.TreeFamily.Tree.separator
+open Lean in
+partial def Cascade.Assembly.Reroot.reachAll (env : Environment) (root : Name) : NameSet :=
+  go {} #[root]
+where
+  go (seen : NameSet) (todo : Array Name) : NameSet :=
+    if todo.isEmpty then seen else
+    let n := todo.back!
+    let todo := todo.pop
+    if seen.contains n then Cascade.Assembly.Reroot.reachAll.go seen todo else
+    let seen := seen.insert n
+    match env.find? n with
+    | some ci => Cascade.Assembly.Reroot.reachAll.go seen (ci.getUsedConstantsAsSet.toList.foldl (fun t c => t.push c) todo)
+    | none => Cascade.Assembly.Reroot.reachAll.go seen todo
+
+open Lean Elab Command in
+elab "#reroot_scan " root:ident targets:ident* : command => do
+  let r := Cascade.Assembly.Reroot.reachAll (← getEnv) root.getId
+  let hits := targets.filter (fun t => r.contains t.getId) |>.map (·.getId)
+  logInfo m!"{root.getId}: uncapped {r.size}; hits {hits.toList}"
+
+-- R3: must hit none of the first six; the last four are the route actually used.
+#reroot_scan Cascade.TreeFamily.Tree.separator Cascade.TreeFamily.Tree.separator
   Cascade.TreeFamily.Forest.msgs_eq_trees Cascade.TreeFamily.Forest.admits_msgs_iff
   Cascade.TreeFamily.Tree.mem_feasible Cascade.TreeFamily.Tree.separator_fits
   Cascade.TreeFamily.Forest.exists_fits_iff
-#avoids Cascade.Assembly.Reroot.amalg_own Cascade.TreeFamily.Tree.amalg_cut Cascade.TreeFamily.Tree.amalg_at
-  Cascade.TreeFamily.Tree.fieldEq_cut
-#rests_on Cascade.Assembly.Reroot.amalg_own Cascade.TreeFamily.Tree.cut_image Cascade.Assembly.TreeCut.cut_image_at
-#avoids Cascade.Assembly.Reroot.node_cut_image Cascade.TreeFamily.Tree.amalg_cut Cascade.TreeFamily.Tree.amalg_at
-#rests_on Cascade.TreeFamily.Tree.separator Cascade.TreeFamily.Forest.msgs_eq_trees
-#rests_on Cascade.TreeFamily.Tree.mem_feasible Cascade.TreeFamily.Forest.admits_msgs_iff
+  Cascade.Assembly.CutImage.iface_of_ins_ident Cascade.Assembly.TreeCut.ins_image_cut Cascade.TreeFamily.Tree.fits_edge_join
+  Cascade.TreeFamily.Tree.cut_image
+#reroot_scan Cascade.Assembly.Reroot.sep_fits_peel Cascade.TreeFamily.Tree.separator
+  Cascade.TreeFamily.Forest.msgs_eq_trees Cascade.TreeFamily.Forest.admits_msgs_iff
+  Cascade.TreeFamily.Tree.mem_feasible Cascade.TreeFamily.Tree.separator_fits
+  Cascade.TreeFamily.Forest.exists_fits_iff
+-- R2: route through `cut_image_at` / `Tree.cut_image`; must not reach `amalg_cut`/`amalg_at`.
+#reroot_scan Cascade.Assembly.Reroot.amalg_own Cascade.TreeFamily.Tree.amalg_cut
+  Cascade.TreeFamily.Tree.amalg_at Cascade.TreeFamily.Tree.fieldEq_cut Cascade.TreeFamily.Tree.cut_image
+  Cascade.Assembly.TreeCut.cut_image_at Cascade.TreeFamily.Tree.reroot_fits
+#reroot_scan Cascade.Assembly.Reroot.node_cut_image Cascade.TreeFamily.Tree.amalg_cut
+  Cascade.TreeFamily.Tree.amalg_at Cascade.TreeFamily.Tree.reroot_fits
+-- Controls: the scan detects the release's own dependencies.
+#reroot_scan Cascade.TreeFamily.Tree.separator Cascade.TreeFamily.Forest.msgs_eq_trees
+  Cascade.TreeFamily.Forest.admits_msgs_iff
+#reroot_scan Cascade.TreeFamily.Tree.mem_feasible Cascade.TreeFamily.Forest.admits_msgs_iff
 
 #print axioms Cascade.Assembly.Reroot.rerootEquiv
 #print axioms Cascade.Assembly.Reroot.image_rerootAsg

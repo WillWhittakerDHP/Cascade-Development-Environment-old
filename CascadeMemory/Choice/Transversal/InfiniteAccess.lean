@@ -7,12 +7,12 @@ open Cascade.Choice.Transversal (jointCell)
 /-!
 # Choice under infinite access: breaking every obstruction is not finite settleability
 
-For any access `A`, finite or not, every joint cell of the tests in `A` (the cases of `Γ` agreeing with `x` on all of
-them) is warranted iff every nonempty `A`-inseparable part of `Γ` is warranted: this is
-`sufficient_iff_no_obstruction` for the issue `mentionSome R`.  It concerns *joint observation* of all of `A`.
+`jointCellsWarranted_iff_no_obstruction` (any access `A`, any `Γ`): every joint cell of the
+accessible tests (the cases of `Γ` agreeing with `x` on all tests of `A`) is warranted iff every
+nonempty `A`-inseparable part of `Γ` is warranted, i.e. iff the chosen tests break every
+obstruction. This is sufficiency of *joint observation* of all of `A`.
 
-With finite `A`, and some response, it also characterizes finite settleability
-(`Cascade.Settling.settleable_iff_no_obstruction`).
+With finite `A` it also characterizes finite settleability (`Cascade.Settling.settleable_iff_no_obstruction`).
 With infinite `A` it does not: in the ℕ example (`X = Y = ι = ℕ`, `R` equality, test `i` asks
 "is it `i`?") every joint cell of all tests is a singleton, so the condition holds, yet no finite
 allowance settles `ℕ` (`Cascade.Settling.Limits.InfiniteFamily.never`).
@@ -21,6 +21,23 @@ allowance settles `ℕ` (`Cascade.Settling.Limits.InfiniteFamily.never`).
 namespace Cascade.Choice.Transversal.InfiniteAccess
 
 open _root_.Inquiry.Resolution Settling
+
+variable {X Y ι O : Type}
+
+
+/-- General: every joint cell warranted ↔ no obstruction (no finiteness of `A` needed). -/
+theorem jointCellsWarranted_iff_no_obstruction (R : X → Y → Prop) (t : ι → X → O)
+    (A : Set ι) (Γ : Set X) :
+    (∀ x ∈ Γ, jointCell t A Γ x ∈ mentionSome R) ↔
+      ∀ Δ ⊆ Γ, Δ.Nonempty → Inseparable t A Δ → Δ ∈ mentionSome R := by
+  constructor
+  · rintro h Δ hΔ ⟨d, hd⟩ hsep
+    obtain ⟨y, hy⟩ := h d (hΔ hd)
+    exact ⟨y, fun x hx => hy x ⟨hΔ hx, fun i hi => hsep i hi x hx d hd⟩⟩
+  · intro h x hx
+    refine h _ (fun x' hx' => hx'.1) ⟨x, hx, fun _ _ => rfl⟩ ?_
+    intro i hi a ha b hb
+    exact (ha.2 i hi).trans (hb.2 i hi).symm
 
 namespace Examples.Naturals
 

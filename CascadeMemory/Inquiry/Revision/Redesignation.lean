@@ -1,33 +1,23 @@
 import Mathlib
 
 /-!
-# Re-designation with two bearers, and revising which events are shared
+# A010: re-designation with two bearers; revising which events are shared
 
-**Re-designation.**  Two bearers (valves `v1`, `v2`) have a joint history `Bearer → α`; each report constrains the
-trajectory of ONE bearer, the one the attribution `att : R → Bearer` assigns it.  The joint family keeps the admissible
-joint histories that satisfy every kept report under the attribution.  Re-designating report `r0` to `v2` is
-`Function.update att r0 .v2`; deleting it is keeping only `r ≠ r0`.  The family after re-designation lies inside the
-family after deletion, for any law (`redesignate_sub_delete`).
+Self-contained (imports Mathlib only).
 
-* When the law is a product of a law for each bearer, re-designating `r0` to `v2` leaves `v1` with exactly the warrants
-  and possibilities that deleting `r0` leaves, provided that `v2` can satisfy its law, its own reports and `r0`
-  (`redesignate_eq_delete_of_product`).  If it cannot, the joint family is empty, and nothing is warranted or possible
-  (`redesignate_warrant_iff`, `redesignate_possible_iff`).
-* Under a law that links the bearers, re-designation is not withdrawal: it can preserve a warrant for `v1` that deletion
-  removes (`a2_redesignated_preserves`, `a2_delete_removes`).
-* Without a linking law, it can remove a warrant for `v1` and add one for `v2` (`a3_before`, `a3_after`).
+Target A. Two bearers (valves `v1`, `v2`), joint histories `Bearer → α`, reports each carrying a
+content constraint on ONE bearer's trajectory, and an attribution map `att : R → Bearer`.
+The joint family keeps the admissible joint histories satisfying every kept report under the
+attribution. Re-designating report `r0` to `v2` is `Function.update att r0 .v2`; deleting it is
+keeping only `r ≠ r0`.
 
-**Shared events.**  For deterministic labelled transition systems composed synchronously and without time over alphabets
-`A` and `B`, the joint present at a prefix of a joint word is the pair of the components' presents on the projections
-(`jointPresent_eq_sync`).  With disjoint alphabets, a return of one component gives a joint word along which the joint
-present returns (`jointReturns_of_disjoint`).  When a label is shared, each component can return along its own run while
-no joint word for the two runs has a joint return (`shared_no_joint_return`); the same runs with that label made private
-have one (`private_joint_returns`).
+Target B. Deterministic labelled transition systems, untimed synchronous composition over Boolean
+alphabets `A`, `B`, projections, and the joint present at a prefix of a joint word.
 -/
 
 namespace Cascade.Inquiry.Revision.Redesignation
 
-/-! ## Re-designation -/
+/-! ## Target A: re-designation as a finding -/
 
 inductive Bearer
   | v1
@@ -121,6 +111,9 @@ theorem receiverConsistent_of_redesignate {Adm : (Bearer → α) → Prop} {L1 L
       simpa using this
     · rwa [Function.update_of_ne e, hr] at this
 
+/-- (A1) Independent bearers: re-designating `r0` to `v2` leaves `v1` with exactly the warrant
+deletion of `r0` would, conjoined with the receiver's consistency (without which the joint family is
+empty and nothing is warranted). -/
 theorem redesignate_warrant_iff {Adm : (Bearer → α) → Prop} {L1 L2 : α → Prop}
     (hP : ProductLaw Adm L1 L2) (content : R → α → Prop) (att : R → Bearer) (r0 : R)
     (Q : α → Prop) :
@@ -137,6 +130,7 @@ theorem redesignate_warrant_iff {Adm : (Bearer → α) → Prop} {L1 L2 : α →
     obtain ⟨h'', hh'', _⟩ := delete_sub_redesignate_v1 hP hrecv h hh
     exact ⟨⟨h'', hh''⟩, fun h' hh' => hall h' (redesignate_sub_delete _ _ _ _ _ _ hh')⟩
 
+/-- (A1, possibility) Independent bearers: the same for possibility. -/
 theorem redesignate_possible_iff {Adm : (Bearer → α) → Prop} {L1 L2 : α → Prop}
     (hP : ProductLaw Adm L1 L2) (content : R → α → Prop) (att : R → Bearer) (r0 : R)
     (Q : α → Prop) :
@@ -149,6 +143,8 @@ theorem redesignate_possible_iff {Adm : (Bearer → α) → Prop} {L1 L2 : α �
     obtain ⟨h'', hh'', he⟩ := delete_sub_redesignate_v1 hP hrecv h hh
     exact ⟨h'', hh'', by rw [he]; exact hq⟩
 
+/-- (A1) With the receiver consistent: re-designation to `v2` acts on `v1`'s warrant exactly as
+deletion. -/
 theorem redesignate_eq_delete_of_product {Adm : (Bearer → α) → Prop} {L1 L2 : α → Prop}
     (hP : ProductLaw Adm L1 L2) (content : R → α → Prop) (att : R → Bearer) (r0 : R)
     (hrecv : ReceiverConsistent L2 content att r0) (Q : α → Prop) :
@@ -168,7 +164,7 @@ abbrev Traj := Fin 3 → Bool
 /-- The return: same position at occasions 0 and 2. -/
 def Ret (x : Traj) : Prop := x 0 = x 2
 
-/-! #### A law linking the bearers -/
+/-! #### (A2) a law linking the bearers -/
 
 /-- Two reports: "closed at 0" and "closed at 2". -/
 inductive RepA
@@ -209,8 +205,8 @@ theorem a2_before : Warranted (Fam Linked contentA attA everyReport) .v1 Ret := 
   show h .v1 0 = h .v1 2
   rw [c0, c2]
 
-/-- After re-designating "closed at 2" from `v1` to `v2` under the linking law, `v1`'s return is still warranted: `v2`
-closed at 2 forces `v1` closed at 2. -/
+/-- (A2) Re-designating "closed at 2" from `v1` to `v2` under the linking law PRESERVES the
+warrant for `v1`'s return. -/
 theorem a2_redesignated_preserves :
     Warranted (Fam Linked contentA (Function.update attA .closed2 .v2) everyReport) .v1 Ret := by
   refine ⟨⟨glue (fun _ => false) (fun _ => false), linked_allClosed,
@@ -227,8 +223,8 @@ theorem a2_redesignated_preserves :
     rw [c2] at this
     cases this
 
-/-- Deleting "closed at 2" removes the warrant, though the return stays possible.  So under a linking law re-designation
-is not withdrawal. -/
+/-- (A2) whereas deleting "closed at 2" from `v1`'s evidence removes the warrant (the return stays
+possible). So under a linking law re-designation is not withdrawal. -/
 theorem a2_delete_removes :
     ¬ Warranted (Fam Linked contentA attA (allBut .closed2)) .v1 Ret ∧
       Possible (Fam Linked contentA attA (allBut .closed2)) .v1 Ret := by
@@ -241,7 +237,7 @@ theorem a2_delete_removes :
       · exact absurd rfl hr⟩
   simp [Ret, glue] at this
 
-/-! #### Independent bearers: removal for `v1`, addition for `v2` -/
+/-! #### (A3) independent bearers: removal for `v1`, addition for `v2` -/
 
 /-- Reports: `v1` closed at 0, closed at 2, and `v2` closed at 0. -/
 inductive RepB
@@ -280,7 +276,7 @@ theorem a3_before :
       ⟨trivial, fun r _ => by cases r <;> rfl⟩
     simp [Ret, glue] at this
 
-/-- Re-attributing "closed at 2" from `v1` to `v2`: `v1`'s return is no longer warranted
+/-- (A3) Re-attributing "closed at 2" from `v1` to `v2`: `v1`'s return is no longer warranted
 (still possible) and `v2`'s return becomes warranted. -/
 theorem a3_after :
     ¬ Warranted (Fam Free contentB (Function.update attB .c2 .v2) everyReport) .v1 Ret ∧
@@ -300,7 +296,7 @@ theorem a3_after :
     show h .v2 0 = h .v2 2
     rw [c0, c2]
 
-/-- For `v1`, this re-attribution is exactly deletion of the report. -/
+/-- (A3 as an instance of A1) For `v1`, this re-attribution is exactly deletion of the report. -/
 theorem a3_v1_is_deletion :
     (Warranted (Fam Free contentB (Function.update attB .c2 .v2) everyReport) .v1 Ret ↔
       Warranted (Fam Free contentB attB (allBut .c2)) .v1 Ret) ∧
@@ -309,7 +305,7 @@ theorem a3_v1_is_deletion :
   redesignate_eq_delete_of_product free_product contentB attB .c2
     ⟨fun _ => false, trivial, rfl, fun r _ => by cases r <;> rfl⟩ Ret
 
-/-! ## Revising which events are shared -/
+/-! ## Target B: revising which events are shared -/
 
 section Sync
 
@@ -485,7 +481,7 @@ theorem cuts_of_jointReturns {A B : L → Bool} {S : DLTS σ L} {T : DLTS τ L} 
   · simp only [present, ← kB1, hst.2, Option.isSome_some]
   · simp only [present, ← kB1, ← kB2, hst.2, hst2.2]
 
-/-- If the alphabets share no label, `u` lies in `A` and `v` in
+/-- (B, general, no shared labels) If the alphabets share no label, `u` lies in `A` and `v` in
 `B`, and `S` returns along `u`, then the joint word `u ++ v` projects to `u` and `v` and the joint
 present returns along it (`T` idles at its initial present). -/
 theorem jointReturns_of_disjoint {A B : L → Bool} {S : DLTS σ L} {T : DLTS τ L} {u v : List L}
@@ -597,7 +593,7 @@ theorem private_joint_returns :
     ∃ w, JointWord AS BPrivate uS (vT .s') w ∧ JointReturns AS BPrivate Sc (Tc .s') w :=
   ⟨_, jointReturns_of_disjoint (by intro l; cases l <;> decide) (by decide) (by decide) S_returns⟩
 
-/-- Shared label: joint words for `u` and `v` exist (so `shared_no_joint_return` is not vacuous). -/
+/-- Shared label: joint words for `u` and `v` exist (the next theorem is not vacuous). -/
 theorem shared_joint_word : JointWord AS BShared uS (vT .s) [.y, .s, .x, .y', .s] := by
   refine ⟨rfl, rfl, by decide⟩
 

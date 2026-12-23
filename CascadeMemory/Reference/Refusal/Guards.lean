@@ -117,12 +117,7 @@ theorem run_declared_nothing :
     (by decide), semantic_declared_nothing]
 
 /-- **The summary.**  The semantics gives the undeclared question and its declared twin the same
-verdict; only the procedure tells them apart, by refusing one and answering the other.
-
-That a refusal is not an answer rests on three things of different kinds.  Refusals have their own constructors in
-`Listed.Outcome`.  The contract `Listed.Outcome.Sound` asks nothing of them, so `Listed.unsupported_uninformative` holds
-by the definition of `Sound`.  Both of these hold of a procedure that refuses everything.  Only the scope checks, on
-which `Supplied.run_eq_semanticAnswerA` is conditioned, limit what is refused. -/
+verdict; only the procedure tells them apart, by refusing one and answering the other. -/
 theorem refusal_separates_what_semantics_merges :
     (∀ A, semanticAnswerA A Ione qDrain = semanticAnswerA A I1 qDrain) ∧
     (∃ s, Supplied.run Ione D0 (.polar qDrain) none = .unsupported (.outOfScope s)) ∧

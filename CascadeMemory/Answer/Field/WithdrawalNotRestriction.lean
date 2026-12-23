@@ -1,7 +1,7 @@
 import CascadeMemory.Answer.Field.Realization
 
 /-!
-# The last supplier: withdrawal that removes `no` is not restriction
+# The last supplier: withdrawal that removes `no` is not restriction (B033)
 
 Outcomes of a diagnostic question, with `uninterpreted` as a value. If withdrawing the last
 supplier `A` turned the field `{no}` into `{uninterpreted}`, no carrier, readout and premises

@@ -61,9 +61,7 @@ theorem common_warrant_iff (R : M → A → Prop) (base : Set M) (prem : P → M
     exact ⟨a, fun S hS m hm => ha m (Set.mem_biUnion hS hm)⟩
 
 /-- Hence two relations with the same mention-some issue on `base` have the same co-warranting
-pattern. They need not be relabellings of one another: `Grounds.Limits.flat_sameIssue` gives two
-relations with one issue, and `Grounds.Limits.Withdrawal.flat_not_relabelling` says that no injective
-relabelling of answers carries the second into the first. -/
+pattern: they differ only in the names of the answers. -/
 theorem common_warrant_congr {A' : Type} {R : M → A → Prop} {R' : M → A' → Prop}
     {base : Set M} (prem : P → M → Prop)
     (h : ∀ T ⊆ base, T ∈ mentionSome R ↔ T ∈ mentionSome R') (𝒮 : Set (Set P)) :

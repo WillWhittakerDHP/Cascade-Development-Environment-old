@@ -102,10 +102,7 @@ theorem free_conj {x : ℕ} : ∀ l : List (Formula σ), free x (Formula.conj l)
 
 /-- **The disjoint union** of a family over a common carrier: carrier `↥Γ × E`, domains and extents
 componentwise, no denoting constants.  Tuples on elements outside every domain (ghosts) are carried
-over unchanged.  The union is not over the members' carrier `E`, so it is no candidate for
-`Bracket.Tops HomLE Γ` and `tops_iff_posEx` does not apply to it: in `union_decides_iff` directedness of the
-family takes the place of "the representative maps into some member".  Names are dropped because a name would
-have to identify elements of different members. -/
+over unchanged. -/
 def union (Γ : Set (Interp σ E)) : Interp σ (↥Γ × E) where
   dom s := {p | p.2 ∈ p.1.1.dom s}
   const _ := none
@@ -359,9 +356,7 @@ def named : Interp sig1 Unit := ⟨fun _ => Set.univ, fun c => if c = 0 then som
   fun _ _ => False⟩
 
 /-- **Constants matter**: for a one-member family whose member names an element, the family is
-directed but the union (which has no denoting constants) misses `0 = 0`.
-Reading each name in the only copy repairs this case (`sat_union_singleton_iff` in `DisjointUnion.Components`); the
-obstruction that no reading of the names repairs is `no_reading_of_names` there. -/
+directed but the union (which has no denoting constants) misses `0 = 0`. -/
 theorem const_counterexample :
     DisjointUnion.Directed ({named} : Set (Interp sig1 Unit)) ∧ ¬ UnionDecides ({named} : Set (Interp sig1 Unit)) := by
   refine ⟨?_, fun h => ?_⟩

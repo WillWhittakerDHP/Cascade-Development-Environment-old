@@ -1,22 +1,31 @@
 /-!
-# Compatible assembly, derived coordinates, hiding and replacement
+# Book II — compatible assembly, derived-condition extension, hiding and replacement
 
-Fix types of *formed presents* `X₁ X₂ Wh` (an element is an already-formed present), boundary maps into a type `K` of
-boundary descriptions, and readings `π₁ : Wh → X₁`, `π₂ : Wh → X₂` of a larger account's presents.  The word "present"
-suggests an interpretation only: no time or dynamics is assumed.
+STATUS: Prepared Gen9 placement; local Gen9 compilation and assessment are pending.
+Inherited source: ASIMath/Assembly.lean in the exact closed V3Migration tree.
+The original bytes, hash, prior verification scope and namespace-only mathematical diff are carried.
+This chapter uses only types, maps and predicates: its assembly results require no time or dynamics.
+The inherited terminology "present" below supplies an optional interpretation, not temporal axioms.
+Core Lean only. The original CascadeLink bridge was not selected for this setup slice; do not
+claim that bridge has been placed or reverified here. See CURRENT.md for recovery routes.
 
-* `Compat`: two presents *match* when their boundaries agree (the pullback `X₁ ×_K X₂`).
-* `Reconstructs`: every matching pair is the pair of readings of ONE larger present (the shared witness).  Pairwise
-  possibility does not give this (`coarse_not_reconstructs`).  Together with `ReadsMatch` it says that the square of
-  readings and boundaries is a weak pullback (`BeckChevalley.bc_iff_weakPullback`).
-* `reconstructs_iff_mixingClosed`: when the readings match and are onto, reconstruction is mixing closure at the key
-  `b₁ ∘ π₁`.
-* `Ext`: extension by a derived coordinate, through the graph of a function or through an implicit relation.
-* Hiding and replacement: an outer context sees an inner account only through its *boundary image* `Img`; replacement is
-  exact iff the images are equal, over the class of all outer contexts that read the inner account through the boundary
-  (`replace_exact_iff_image_eq`).
+## Level of this file: generic structure
 
-That regrouping three parts along two boundaries changes nothing is `Cascade.Assembly.join_assoc`.
+Nothing here mentions bearing, heat or any physical narrative.  Fix *types of formed presents*
+`X₁ X₂ Wh` (an element is an already-formed present), boundary maps into a type `K` of boundary
+descriptions, and readings `π₁ : Wh → X₁`, `π₂ : Wh → X₂` of a larger account's presents.
+
+* `Compat` — two presents *match* when their boundaries agree (the pullback `X₁ ×_K X₂`).
+* `Reconstructs` — every matching pair is the pair of readings of ONE larger present (the shared
+  witness).  Pairwise possibility does not give this (`coarse_not_reconstructs`).
+* `reconstructs_iff_mixingClosed` — with the two readings onto, reconstruction is exactly the
+  keyed mixing-closure property at the key `b₁ ∘ π₁` (the shape of `Cascade.Reconstruction.
+  KeyedMixingClosed`; connected to the actual Cascade declaration in `ASIMath.CascadeLink`).
+* `chain_compat_assoc` — regrouping three presents along two boundaries.
+* Derived-condition extension (`Ext`), graph versus implicit relation.
+* Hiding and replacement: the outer context sees an inner account only through its *boundary
+  image* `Img`; exact replacement is *equivalent* to equality of images over the class of outer
+  contexts that read the inner account through the boundary (`replace_exact_iff_image_eq`).
 -/
 
 set_option autoImplicit false
@@ -44,8 +53,8 @@ def Reconstructs {Wh : Type x} (b₁ : X₁ → K) (b₂ : X₂ → K) (π₁ : 
 def ReadsMatch {Wh : Type x} (b₁ : X₁ → K) (b₂ : X₂ → K) (π₁ : Wh → X₁) (π₂ : Wh → X₂) : Prop :=
   ∀ w : Wh, Compat b₁ b₂ (π₁ w) (π₂ w)
 
-/-- Mixing closure at the key `key`: two presents of the larger account with the same key can have their
-readings swapped. -/
+/-- Keyed mixing closure at the key `key` (same shape as `Cascade.Reconstruction.KeyedMixingClosed`):
+two presents of the larger account with the same key can have their readings swapped. -/
 def MixingClosed {Wh : Type x} (key : Wh → K) (π₁ : Wh → X₁) (π₂ : Wh → X₂) : Prop :=
   ∀ w w' : Wh, key w = key w' → ∃ w'' : Wh, key w'' = key w ∧ π₁ w'' = π₁ w ∧ π₂ w'' = π₂ w'
 
@@ -64,7 +73,9 @@ theorem mixingClosed_of_reconstructs {Wh : Type x} {b₁ : X₁ → K} {b₂ : X
   show b₁ (π₁ w'') = b₁ (π₁ w)
   rw [h1]
 
-/-- That the readings are onto is used only from mixing closure to reconstruction. -/
+/-- **Assembly adequacy = mixing closure at the boundary key** (for onto readings).  The new
+direction: mixing closure implies reconstruction, when every present of each component is the
+reading of some larger present. -/
 theorem reconstructs_iff_mixingClosed {Wh : Type x} {b₁ : X₁ → K} {b₂ : X₂ → K}
     {π₁ : Wh → X₁} {π₂ : Wh → X₂} (hm : ReadsMatch b₁ b₂ π₁ π₂)
     (s₁ : ∀ x₁, ∃ w, π₁ w = x₁) (s₂ : ∀ x₂, ∃ w, π₂ w = x₂) :
@@ -81,7 +92,7 @@ theorem reconstructs_iff_mixingClosed {Wh : Type x} {b₁ : X₁ → K} {b₂ : 
   obtain ⟨w'', _, h1, h2⟩ := hc w w' hk
   exact ⟨w'', h1.trans hw, h2.trans hw'⟩
 
-/-- With onto matching readings, a boundary key that determines the larger present therefore reconstructs. -/
+/-- A boundary that determines the larger present (injective key on larger presents) reconstructs. -/
 theorem mixingClosed_of_injective {Wh : Type x} {key : Wh → K} (π₁ : Wh → X₁) (π₂ : Wh → X₂)
     (hi : ∀ w w', key w = key w' → w = w') : MixingClosed key π₁ π₂ := by
   intro w w' hk
@@ -91,7 +102,7 @@ theorem mixingClosed_of_injective {Wh : Type x} {key : Wh → K} (π₁ : Wh →
 
 end Assembly
 
-/-! ### Pairwise possibility is not a joint witness; a finer boundary repairs it
+/-! ### Adverse evidence: pairwise possibility is not a joint witness; a finer boundary repairs it
 
 The larger account is two perfectly correlated bits (`Wh = Bool`, both components read the same bit). -/
 
@@ -123,7 +134,29 @@ theorem fine_reconstructs :
 
 end Adverse
 
-/-! ## 2. Derived-condition extension -/
+/-! ## 2. Regrouping three presents along two boundaries -/
+
+section Regroup
+
+variable {X₁ : Type u} {X₂ : Type v} {X₃ : Type w} {K L : Type x}
+
+/-- A triple of presents matching along two boundaries: `X₂` has a left boundary `l₂ : X₂ → K` and
+a right boundary `r₂ : X₂ → L`. -/
+def Chain (b₁ : X₁ → K) (l₂ : X₂ → K) (r₂ : X₂ → L) (b₃ : X₃ → L)
+    (x₁ : X₁) (x₂ : X₂) (x₃ : X₃) : Prop :=
+  Compat b₁ l₂ x₁ x₂ ∧ Compat r₂ b₃ x₂ x₃
+
+/-- Assembling left-first (the pair `(x₁,x₂)` first, then the right boundary of the middle) and
+right-first agree: the two boundary conditions are independent conditions on the same middle
+present.  No hypothesis is needed — and none of the larger-account reconstruction claims is made. -/
+theorem chain_compat_assoc (b₁ : X₁ → K) (l₂ : X₂ → K) (r₂ : X₂ → L) (b₃ : X₃ → L)
+    (x₁ : X₁) (x₂ : X₂) (x₃ : X₃) :
+    (Compat b₁ l₂ x₁ x₂ ∧ Compat r₂ b₃ x₂ x₃) ↔ (Compat r₂ b₃ x₂ x₃ ∧ Compat b₁ l₂ x₁ x₂) :=
+  And.comm
+
+end Regroup
+
+/-! ## 3. Derived-condition extension -/
 
 section Extension
 
@@ -168,7 +201,7 @@ theorem ext_implicit_two_completions :
 
 end Extension
 
-/-! ## 3. Hiding and replacement: what an outer context can see of an inner account -/
+/-! ## 4. Hiding and replacement: what an outer context can see of an inner account -/
 
 section Replacement
 

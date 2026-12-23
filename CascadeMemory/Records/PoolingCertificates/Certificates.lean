@@ -3,7 +3,8 @@ import Mathlib
 /-!
 # Certificates for order-d joint records
 
-A case assigns a value to each bay, `Case I V := I → V`.
+Standalone model (no Cascade imports), generalizing `PoolingChoices` of
+workspace `pooling-choices-8fb31b` from Boolean cases to `Case I V := I → V`.
 
 * `invariant_certain_iff`: a claim's certainty is invariant under agreement of
   order-d joint records, among subfamilies of a background `B`, exactly when every
@@ -11,7 +12,7 @@ A case assigns a value to each bay, `Case I V := I → V`.
   where it holds, by a pattern on at most `d` bays.
 * `invariant_possible_iff`: the dual for possibility.
 * `wins_iff_of_le`: plan-winning (adaptive reads) is preserved at order `k + 1` among subfamilies
-  of a background, as a corollary; the background of all cases allows any two families.
+  of a background, as a corollary; at the background of all cases it is `Cascade.Inquiry.DecisionTrees.PartialMatchings.wins_iff`.
 * `sUnion_pooling_iff`, `iUnion_pooling_iff`: unrestricted pooling boundary for set predicates.
 * `menu_wins_iff`, `Mark.*`: observation menus with supports, and the four-bay mark example.
 -/
@@ -31,10 +32,6 @@ def Covers (d : ℕ) (F G : Family I V) : Prop :=
   ∀ x, F x → ∀ s : Finset I, s.card ≤ d →
     ∃ y, G y ∧ ∀ i ∈ s, x i = y i
 
-/-- `F` and `G` have equal order-`d` records: for each set `s` of at most `d` bays, the patterns on `s` that occur
-together in some member.  Order 1 is the ordinary pool, which keeps the local facts that some reading supplies but not
-which of them belonged to the same reading.  The set `s = ∅` counts, so at every `d` the record shows whether the family
-is nonempty. -/
 def Same (d : ℕ) (F G : Family I V) : Prop :=
   Covers d F G ∧ Covers d G F
 
@@ -43,12 +40,7 @@ def Certain (F : Family I V) (C : Case I V → Prop) : Prop := ∀ x, F x → C 
 def Possible (F : Family I V) (C : Case I V → Prop) : Prop := ∃ x, F x ∧ C x
 
 /-- Every background case where `C` fails is separated from every background case
-where `C` holds by its own pattern on at most `d` bays.  The least such `d`, if there is one, is the largest over the
-failing cases of the size of the smallest refuting pattern: the number of facts that must be known to come from the same
-reading for the failure to be exhibited, and so the alignment that certainty of `C` demands.  For a plan that
-names a bay
-it is at most the bays read along one run plus the named one (`succeeds_locallyRefutable`), since a later choice uses
-what earlier replies ruled out about that reading. -/
+where `C` holds by its own pattern on at most `d` bays. -/
 def LocallyRefutable (d : ℕ) (B : Family I V) (C : Case I V → Prop) : Prop :=
   ∀ x, B x → ¬ C x → ∃ s : Finset I, s.card ≤ d ∧
     ∀ y, B y → C y → ¬ (∀ i ∈ s, x i = y i)
@@ -172,12 +164,14 @@ theorem succeeds_locallyConfirmable {k : ℕ} (good : V → Prop) (p : Plan I V 
   have := succeeds_locallyRefutable (fun v => ¬ good v) p B
   exact this
 
-/-- The plan names a bay with value `true` in every case of the family. -/
+/-- Boolean winning, as in `Cascade.Inquiry.DecisionTrees.PartialMatchings`. -/
 def Wins {k : ℕ} (p : Plan I Bool k) (F : Family I Bool) : Prop :=
   Certain F (Succeeds (· = true) p)
 
 /-- Plan-winning is preserved at order `k + 1` among the subfamilies of an arbitrary background
-`B`, from the certificate criterion.  With `B := fun _ => True` it holds for any two families. -/
+`B`, from the certificate criterion.  At the background of all cases (`B := fun _ => True`, both
+inclusions trivial) this is `wins_iff` of `Cascade.Inquiry.DecisionTrees.PartialMatchings`,
+re-derived. -/
 theorem wins_iff_of_le {k : ℕ} {B F G : Family I Bool} (hF : F ≤ B) (hG : G ≤ B)
     (h : Same (k + 1) F G) (p : Plan I Bool k) : Wins p F ↔ Wins p G :=
   (invariant_certain_iff (k + 1) B _).mpr (succeeds_locallyRefutable _ p B) F G hF hG h

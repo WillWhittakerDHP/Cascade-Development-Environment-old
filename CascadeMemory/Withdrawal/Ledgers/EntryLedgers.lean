@@ -28,9 +28,7 @@ variable {S Op O : Type*} (act : S → Op → S) (obs : S → O)
 /-- Run a word of operations. -/
 def runOps (s : S) (w : List Op) : S := w.foldl act s
 
-/-- Future equivalence for the operations in `Ω`.  It is a relation between two states and quantifies over all
-words from `Ω`, so it says which states later observations distinguish and not whether a state can continue.  Viability
-(`V (viabChoice T)`) is instead a set of states, each with some continuation inside the set. -/
+/-- Future equivalence for the operations in `Ω`. -/
 def Fut (Ω : Set Op) (s s' : S) : Prop :=
   ∀ w : List Op, (∀ o ∈ w, o ∈ Ω) → obs (runOps act s w) = obs (runOps act s' w)
 
@@ -61,6 +59,15 @@ theorem fut_comp {O' : Type*} (g : O → O') {Ω : Set Op} {s s' : S} (h : Fut a
 /-- Fewer operations, fewer futures. -/
 theorem fut_mono {Ω Ω' : Set Op} (hΩ : Ω ⊆ Ω') {s s' : S} (h : Fut act obs Ω' s s') :
     Fut act obs Ω s s' := fun w hw => h w (fun o ho => hΩ (hw o ho))
+
+/-- Future equivalence for the whole repertoire is an equivalence relation. -/
+theorem fut_univ_equivalence : Equivalence (Fut act obs (Set.univ : Set Op)) :=
+  ⟨fun _ _ _ => rfl, fun h w hw => (h w hw).symm, fun h₁ h₂ w hw => (h₁ w hw).trans (h₂ w hw)⟩
+
+/-- Future equivalence for the whole repertoire is a congruence for one operation. -/
+theorem fut_univ_step {s s' : S} (h : Fut act obs Set.univ s s') (o : Op) :
+    Fut act obs Set.univ (act s o) (act s' o) :=
+  fun w _ => h (o :: w) (by simp)
 
 /-- Future equivalence for the whole repertoire is a congruence for runs. -/
 theorem fut_univ_runOps {s s' : S} (h : Fut act obs Set.univ s s') (u : List Op) :
@@ -376,9 +383,7 @@ theorem fut_withdraw_iff_index (S S' : State P D) :
   · intro h; funext p; ext d; exact h p d
   · intro h p d; exact Set.ext_iff.1 (congrFun h p) d
 
-/-- Recorded-only entries are forgettable under withdrawals when the contents in force are the only output.  An output
-that also names the contents merely recorded, to say what they do not establish, separates `[(p, d, false)]` from `[]`
-at once. -/
+/-- Recorded-only entries are forgettable under withdrawals. -/
 theorem fut_withdraw_forget_recorded (S : State P D) :
     Fut act inForce withdrawals S (S.filter (fun e => e.accepted)) := by
   rw [fut_withdraw_iff]

@@ -1,15 +1,55 @@
 import CascadeMemory.Records.PoolingCertificates.Certificates
 import CascadeMemory.Records.PoolingCertificates.Limits
+import CascadeMemory.Inquiry.DecisionTrees.PartialMatchings
 
 /-!
-# Order 1 in the exactly-one background
+# Critic probes for zysrx2x6 (B064)
 
-In the four-bay exactly-one background, order-1 agreement already forces equality of subfamilies, so every claim, in
-particular naming the survivor by the mark plan, is order-1 locally refutable there.  The menu bound
-`k * m + 1 = 5` is only an upper bound, far from the order needed.
+1. `OrigModel`: `PoolingChoices.Plan/run/Wins` (workspace pooling-choices-8fb31b; the probe
+   first copied them verbatim, it now imports them) with a translation into `PoolingCertificates.Plan I Bool k`
+   that commutes with `run` and `Wins`; hence the original `wins_iff` follows from
+   `Cascade.Records.PoolingCertificates.wins_iff_of_le` at `B := fun _ => True` (claim 4's "case B = all cases").
+2. In the four-bay exactly-one background, order-1 agreement already forces equality of
+   subfamilies, so every claim (in particular naming the survivor by the mark plan) is
+   order-1 locally refutable there; the menu path bound `k * m + 1 = 5` is far from the
+   order actually needed (upper bound, not exact).
 -/
 
-/-! ## The exactly-one background: order 1 is already complete -/
+/-! ## 1. The original model through the generalization -/
+
+namespace Cascade.Records.PoolingCertificates.Comparisons.OriginalModel
+open Cascade.Records.PoolingCertificates
+
+variable {I : Type}
+
+def tr {k : ℕ} : Inquiry.DecisionTrees.PartialMatchings.Plan I k → PoolingCertificates.Plan I Bool k
+  | .name i => .name i
+  | .read i next => .read i fun b => tr (next b)
+
+theorem run_tr {k : ℕ} (p : Inquiry.DecisionTrees.PartialMatchings.Plan I k) (x : I → Bool) :
+    PoolingCertificates.run (tr p) x = Inquiry.DecisionTrees.PartialMatchings.run p x := by
+  induction p with
+  | name i => rfl
+  | read i next ih => simp only [tr, PoolingCertificates.run, Inquiry.DecisionTrees.PartialMatchings.run, ih]
+
+theorem wins_tr {k : ℕ} (p : Inquiry.DecisionTrees.PartialMatchings.Plan I k) (F : (I → Bool) → Prop) :
+    PoolingCertificates.Wins (tr p) F ↔ Inquiry.DecisionTrees.PartialMatchings.Wins p F := by
+  simp only [PoolingCertificates.Wins, Certain, Succeeds, Inquiry.DecisionTrees.PartialMatchings.Wins, run_tr]
+
+theorem same_iff {d : ℕ} {F G : (I → Bool) → Prop} :
+    Inquiry.DecisionTrees.PartialMatchings.Same d F G ↔ PoolingCertificates.Same d F G := Iff.rfl
+
+/-- The original `Cascade.Inquiry.DecisionTrees.PartialMatchings.wins_iff`, recovered from the generalization (an `example`; this
+file first named it `wins_iff_orig`). -/
+example {k : ℕ} {F G : (I → Bool) → Prop} (h : Inquiry.DecisionTrees.PartialMatchings.Same (k + 1) F G)
+    (p : Inquiry.DecisionTrees.PartialMatchings.Plan I k) : Inquiry.DecisionTrees.PartialMatchings.Wins p F ↔ Inquiry.DecisionTrees.PartialMatchings.Wins p G := by
+  rw [← wins_tr, ← wins_tr]
+  exact PoolingCertificates.wins_iff_of_le (B := fun _ => True) (fun _ _ => trivial)
+    (fun _ _ => trivial) h (tr p)
+
+end Cascade.Records.PoolingCertificates.Comparisons.OriginalModel
+
+/-! ## 2. The exactly-one background: order 1 is already complete -/
 
 namespace Cascade.Records.PoolingCertificates.Comparisons.MarkOrder
 open Cascade.Records.PoolingCertificates
@@ -42,7 +82,7 @@ theorem mark_menu_bound {F G : Family (Fin 4) Bool} (h : Same (2 * 2 + 1) F G) :
 
 end Cascade.Records.PoolingCertificates.Comparisons.MarkOrder
 
-/-! ## Necessity of the background restriction:
+/-! ## 3. Necessity of the background restriction in claim 1:
 order-1 agreement among arbitrary families does not preserve `MWins plan`
 (the two families leave the exactly-one background). -/
 

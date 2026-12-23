@@ -43,8 +43,7 @@ further construction does work.
 The positive free semantics is not a new logic invented here: it is the dual-domain semantics of positive free
 logic (Leblanc–Thomason; Lambert), where singular terms may denote members of an outer domain of non-existent
 objects.  What the research adds is the identification of N-r2's reference with its inner restriction and the
-precise information lost.  Standard dual-domain semantics gives every singular term a denotation in the outer
-domain; here a designation may fail (`desig = none`), and `positiveRead` then keeps a gap.
+precise information lost.
 -/
 
 set_option autoImplicit false
@@ -127,10 +126,7 @@ section Dual
 variable {C : Type}
 
 /-- **A dual-domain case** (positive free semantics).  A designation can concern any candidate, existing or not;
-attributes are meaningful of every candidate; `ex` marks the inner domain.  Reading designation this way is a
-modelling choice: it does not show that every intended designation is to an object of an outer domain, and a
-plan that designates one entry inconsistently has no case here.  Unlike a term of standard dual-domain
-semantics, a designation may be to nothing. -/
+attributes are meaningful of every candidate; `ex` marks the inner domain. -/
 structure DualCase (C : Type) where
   desig : Option C
   ex : C → Bool
@@ -232,10 +228,7 @@ there is no valve at the site establishes that `0` does not exist. -/
 def plannedFamily : Set (DualCase Cand) :=
   {w | w.desig = some 0 ∧ w.called 0 = true ∧ w.ex 0 = false}
 
-/-- Conformance of the designated candidate: it exists if it was called for.  Conformance is determined `some false`
-exactly when the family is nonempty and every admitted case designates a candidate that is called for and absent;
-the candidate may vary with the case.  A determined absence of a named candidate, `w.ex c = false` throughout a
-nonempty family, puts no condition on `desig`. -/
+/-- Conformance of the designated candidate: it exists if it was called for. -/
 def conforms (w : DualCase Cand) : Option Bool := w.desig.map fun c => !w.called c || w.ex c
 
 /-- **A coherent discrepancy.**  The family is nonempty; conformance is determined *no*; actual existence is

@@ -6,19 +6,22 @@ import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Tactic.FinCases
 
 /-!
-# When is a count set an interval?
+# A005: when is a count set an interval? (abstract part)
 
-* `ivt_up`: a discrete intermediate value theorem along paths whose steps change a natural-number function by at most
-  one (going down is the same theorem along the reversed path).
-* `image_ordConnected_iff`: the exact criterion, essentially a restatement: `f '' S` is gap-free iff `S` is connected
-  under moves changing `f` by at most one.
-* `count_image_ordConnected_of_flipConnected`: for Boolean vectors, connectivity under single-coordinate flips
-  (Hamming distance ≤ 1) is sufficient for the image of the number-of-`true`-coordinates map to be gap-free;
-  `count_image_eq_Icc_of_flipConnected` gives the `[min, max]` form for nonempty finite sets.
-* `flipConnected_of_mixClosed`: a set closed under coordinatewise mixing (a product set) is flip-connected.
-* Flip-connectedness is not necessary: `converse_witness` (`{01, 10}` has count image `{1}` and is not
-  flip-connected); there is no such set in dimension 1 (`fin_one_flipConnected`).  Some condition is needed:
-  `coupled_shape_not_interval` (`{00, 11}`).
+Commission A005, formalizer-1.
+
+* `ivt_up`: a discrete intermediate value theorem along paths whose steps change a
+  natural-number function by at most one (going down is the same theorem along the reversed path).
+* `image_ordConnected_iff`: the exact (and essentially tautological) criterion: `f '' S` is
+  gap-free iff `S` is connected under moves changing `f` by at most one.
+* `count_image_ordConnected_of_flipConnected` (part A): for Boolean vectors, connectivity under
+  single-coordinate flips (Hamming distance ≤ 1) is sufficient for the image of the
+  number-of-`true`-coordinates map to be gap-free; `count_image_eq_Icc_of_flipConnected` gives the
+  `[min, max]` form for finite sets.
+* `flipConnected_of_mixClosed`: a set closed under coordinatewise mixing (a product set) is
+  flip-connected.
+* Part B witnesses: `converse_witness` ({01,10} ⊆ Bool², interval image {1}, not flip-connected);
+  `fin_one_flipConnected` (no witness in dimension 1); `coupled_shape_not_interval` ({00,11}).
 -/
 
 namespace Cascade.DescriptionCount.Intervals
@@ -53,6 +56,8 @@ theorem ivt_up {β : Type*} (f : β → ℕ) (S : Set β) {a b : β} (ha : a ∈
     · exact ih k h1 hk
     · exact ⟨c, hc, by omega⟩
 
+/-- **Exact criterion (essentially a restatement).** The image `f '' S` is gap-free iff any two
+points of `S` are joined inside `S` by moves that change `f` by at most one. -/
 theorem image_ordConnected_iff {β : Type*} (f : β → ℕ) (S : Set β) :
     (f '' S).OrdConnected ↔ ∀ a ∈ S, ∀ b ∈ S, ReflTransGen (StepLE1 f S) a b := by
   constructor
@@ -134,6 +139,7 @@ theorem flipAdj_le_step (S : Set (α → Bool)) {v w : α → Bool} (h : FlipAdj
   exact ⟨hv, hw, wt_le_of_agree_off i hi,
     wt_le_of_agree_off i (fun j hj => (hi j hj).symm)⟩
 
+/-- **(A)** Flip-connected sets of Boolean vectors have gap-free count images. -/
 theorem count_image_ordConnected_of_flipConnected (S : Set (α → Bool)) (hS : FlipConnected S) :
     (wt '' S).OrdConnected :=
   (image_ordConnected_iff wt S).mpr fun v hv w hw => by
@@ -143,6 +149,8 @@ theorem count_image_ordConnected_of_flipConnected (S : Set (α → Bool)) (hS : 
     | refl => exact ReflTransGen.refl
     | tail _ hbc ih => exact ih.tail (flipAdj_le_step S hbc)
 
+/-- **(A), finite form.** For a nonempty finite flip-connected set, the attained counts are exactly
+`[min, max]`. -/
 theorem count_image_eq_Icc_of_flipConnected (S : Finset (α → Bool)) (hne : S.Nonempty)
     (hS : FlipConnected (S : Set (α → Bool))) :
     S.image wt = Finset.Icc ((S.image wt).min' (hne.image wt)) ((S.image wt).max' (hne.image wt)) := by
@@ -182,11 +190,12 @@ theorem flipConnected_of_mixClosed (S : Set (α → Bool)) (hS : MixClosed S) : 
   have : mix v w Finset.univ = w := by funext j; simp [mix]
   simpa [this] using key Finset.univ
 
-/-! ## The converse fails, first in dimension two -/
+/-! ## (B) The converse fails; minimal witness -/
 
 /-- `{01, 10}` in `Bool²`. -/
 def antiDiag : Set (Fin 2 → Bool) := {![false, true], ![true, false]}
 
+/-- **(B)** Its count image is `{1}`, an interval, -/
 theorem antiDiag_image : wt '' antiDiag = {1} := by
   ext k
   simp only [antiDiag, Set.image_insert_eq, Set.image_singleton, Set.mem_insert_iff,
@@ -195,6 +204,7 @@ theorem antiDiag_image : wt '' antiDiag = {1} := by
   have h2 : wt ![true, false] = 1 := by decide
   rw [h1, h2]; simp
 
+/-- **(B)** but it is not flip-connected. -/
 theorem antiDiag_not_flipConnected : ¬ FlipConnected antiDiag := by
   intro h
   have hpath := h ![false, true] (by simp [antiDiag]) ![true, false] (by simp [antiDiag])
@@ -217,11 +227,12 @@ theorem antiDiag_not_flipConnected : ¬ FlipConnected antiDiag := by
   have := congrFun this 0
   simp at this
 
+/-- **(B)** The converse fails: a gap-free count image from a set that is not flip-connected. -/
 theorem converse_witness :
     ∃ S : Set (Fin 2 → Bool), (wt '' S).OrdConnected ∧ ¬ FlipConnected S :=
   ⟨antiDiag, by rw [antiDiag_image]; exact Set.ordConnected_singleton, antiDiag_not_flipConnected⟩
 
-/-- So the converse has no counterexample in dimension one. -/
+/-- Minimality in the dimension: in dimension ≤ 1 every set is flip-connected. -/
 theorem fin_one_flipConnected (S : Set (Fin 1 → Bool)) : FlipConnected S :=
   fun _ hv _ hw => ReflTransGen.single ⟨hv, hw, 0, fun j hj => absurd (Subsingleton.elim j 0) hj⟩
 

@@ -36,11 +36,7 @@ open Answer.Field.Persistence
 
 variable {H σ : Type*} [DecidableEq σ]
 
-/-- A labelled report: a source and the histories violating it.  Three orders are kept apart: that of the events belongs
-to the history `h`; that of production and delivery may enter the label, if the fault model says so; that of a list of
-labelled reports is the order of reading, and only this one is claimed to be invisible (`ledger_perm`).  Two deliveries
-of the same reports may be labelled differently and give opposite answers
-(`Examples.WallWetness.order_matters_d6`). -/
+/-- A labelled report: a source and the histories violating it. -/
 structure LReport (H σ : Type*) where
   src : σ
   viol : H → Bool
@@ -60,14 +56,6 @@ def ledger (xs : List (LReport H σ)) (e : H × Finset σ) : WithTop ℕ :=
 /-- Sources of the reports violated by `h`. -/
 def violSrc (xs : List (LReport H σ)) (h : H) : Finset σ :=
   ((xs.filter (·.viol h)).map (·.src)).toFinset
-
-lemma violSrc_append (xs ys : List (LReport H σ)) (h : H) :
-    violSrc (xs ++ ys) h = violSrc xs h ∪ violSrc ys h := by
-  simp [violSrc, List.filter_append, List.map_append, List.toFinset_append]
-
-lemma mem_violSrc {xs : List (LReport H σ)} {h : H} {p : σ} :
-    p ∈ violSrc xs h ↔ ∃ r ∈ xs, r.viol h = true ∧ r.src = p := by
-  simp [violSrc, List.mem_toFinset, List.mem_map, List.mem_filter, and_assoc]
 
 /-- The per-source cost. -/
 def pcost (xs : List (LReport H σ)) (h : H) : ℕ := b h + ∑ s ∈ violSrc xs h, cost s

@@ -14,9 +14,6 @@ namespace Cascade.Inspection.HiddenConditions.ObservationScope
 open Cascade.Answer Cascade.Family SealAndCheckValve
 open Drain (Depth Outside Plug Sewer Vent)
 
-/-- Gas passing the trap and check valve, the only route this detector reads.  Its exact reading answers the room-wide
-question only if every listed route is covered, as in `gasAtFixture org` (which also reads a vent listed indoors), or if a
-separately supplied transport relation carries it to the room; `fixtureFamily` supplies neither. -/
 def fixtureRouteGas (x : Inside) : Bool :=
   (x.sewer == .charged) && passes .trap x && passes .check x
 
@@ -69,10 +66,7 @@ theorem robust_future_iff (x : Inside) :
   decide
 
 /-- A current whole value can forget a distinction needed by a later whole question:
-depths 1 and 2 with a stuck valve both isolate now, but their later answer fields differ.  The later depth is any that the
-loss law allows, not a function of the present inside and an operation: at depth 1 both later answers remain possible with
-the whole inside fixed.  So this is neither an equivalence of states by their single answers after each word of
-deterministic operations nor an update of a state of information along a history. -/
+depths 1 and 2 with a stuck valve both isolate now, but their later answer fields differ. -/
 theorem same_current_whole_different_future_fields :
     isolates orgOut (xs 1 .stuck .seated .clear .charged) = true ∧
     isolates orgOut (xs 2 .stuck .seated .clear .charged) = true ∧

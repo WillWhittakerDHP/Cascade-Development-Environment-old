@@ -2,23 +2,26 @@ import Mathlib
 import CascadeMemory.Support.Comparisons.Menus
 
 /-!
-# The boundary of an upper set, determining sets, interval classes, and blocker duality
+# B012 — the boundary of an upper set: pointwise certificates, determining (teaching) sets,
+# interval classes, and blocker duality
 
-Pure order theory.  `D` determines `U` in a class of sets when `U` is the only member of the class that meets `D` as
-`U` does; a determining set is also called a teaching set.
+Research Lean (not adopted), commission B012, participant formalizer-1, against Cascade 1.0.1
+(build 1.0.1+lean4.36.0). Pure order theory: nothing here uses Cascade definitions.
 
-* `exists_minimal_le_of_mem`, `exists_le_maximal_of_not_mem`: in a finite poset every member of `U` lies above a
-  minimal member and every non-member below a maximal non-member.  `U` need not be upper.
-* `determinesIn_interval_iff`: in the class `Interval L H` of upper sets `V` with `L ⊆ V ⊆ H`, over a finite poset, `D`
-  determines `U` iff `D` contains every minimal `m` of `U` with `m ∉ L` and every maximal `n` of `Uᶜ` with `n ∈ H`.
-* `determines_iff`, the case `L = ∅`, `H = univ`: `D` determines `U` among all upper sets iff `boundary U ⊆ D`, so
-  `boundary U` is the least determining set.
-* `mem_blocker_iff`, `compl_image_maximalsCompl_eq_minimals_blocker`, `blocker_blocker`: on `Set β`, with no finiteness,
-  the transversal family of an upper family `U` is `{T | Tᶜ ∉ U}`, complementation carries the maximal non-members of
-  `U` bijectively onto the minimal transversals, and `blocker (blocker U) = U`.
-* `R₈_eq_interval`, `determinesIn_R₈_iff`: the class `R₈` of upper families on `Finset (Fin 3)` omitting `∅` and
-  containing every pair (`Cascade.Support.Comparisons.R₈`) is an interval class, and every member has the three
-  singletons as its unique minimum teaching set within the class.
+* (a) `exists_minimal_le_of_mem`, `exists_le_maximal_of_not_mem`: in a finite poset every member of
+  `U` lies above a minimal member, every non-member below a maximal non-member (no upperness needed).
+* (d) `determinesIn_interval_iff`: for the class `Interval L H` of upper sets `V` with `L ⊆ V ⊆ H`,
+  `D` determines `U` in the class iff `D` contains every minimal `m` of `U` with `m ∉ L` and every
+  maximal `n` of `Uᶜ` with `n ∈ H`.
+* (b) `determines_iff` (corollary of (d), `L = ∅`, `H = univ`): `D` determines `U` among all upper
+  sets iff `boundary U ⊆ D`; `boundary U` is the least determining set.
+* (c) `mem_blocker_iff`, `compl_image_maximalsCompl_eq_minimals_blocker`, `blocker_blocker`: on
+  `Set β` (no finiteness needed) the transversal family of an upper family `U` is `{T | Tᶜ ∉ U}`,
+  complementation carries the maximal non-members of `U` bijectively onto the minimal
+  transversals, and `blocker (blocker U) = U`.
+* (e) `R₈_eq_interval`, `determinesIn_R₈_iff`: the class `R₈` of upper families on `Finset (Fin 3)`
+  omitting `∅` and containing every pair (`Cascade.Support.Comparisons.R₈`) is an interval class, and
+  every member has the three singletons as its unique minimum teaching set.
 -/
 
 namespace Cascade.Family.UpperSets.Boundary
@@ -36,13 +39,13 @@ def maximalsCompl (U : Set α) : Set α := {n | Maximal (· ∉ U) n}
 /-- The boundary of `U`: its minimal members and its maximal non-members. -/
 def boundary (U : Set α) : Set α := minimals U ∪ maximalsCompl U
 
-/-- Every member lies above a minimal member (finite poset; `U` need not be upper). -/
+/-- (a) Every member lies above a minimal member (finite poset; `U` need not be upper). -/
 theorem exists_minimal_le_of_mem [Finite α] {U : Set α} {x : α} (hx : x ∈ U) :
     ∃ m ∈ minimals U, m ≤ x := by
   obtain ⟨m, hmx, hm⟩ := (Set.toFinite U).exists_le_minimal hx
   exact ⟨m, hm, hmx⟩
 
-/-- Every non-member lies below a maximal non-member. -/
+/-- (a) Every non-member lies below a maximal non-member. -/
 theorem exists_le_maximal_of_not_mem [Finite α] {U : Set α} {x : α} (hx : x ∉ U) :
     ∃ n ∈ maximalsCompl U, x ≤ n := by
   obtain ⟨n, hxn, hn⟩ := (Set.toFinite (Uᶜ)).exists_le_maximal (show x ∈ Uᶜ from hx)
@@ -77,7 +80,7 @@ theorem isUpperSet_insert_maximal {U : Set α} (hU : IsUpperSet U) {n : α}
     · exact Or.inl (le_antisymm (hn.2 hbU hab) hab)
   · exact Or.inr (hU hab haU)
 
-/-- **Determining sets in an interval class.** For `U ∈ I(L,H)` in a finite poset, `D`
+/-- (d) **Determining sets in an interval class.** For `U ∈ I(L,H)` in a finite poset, `D`
 determines `U` within `I(L,H)` iff `D` contains every minimal member of `U` outside `L` and every
 maximal non-member of `U` inside `H`. (`L`, `H` arbitrary sets.) -/
 theorem determinesIn_interval_iff [Finite α] {L H U D : Set α} (hU : U ∈ Interval L H) :
@@ -136,7 +139,7 @@ theorem interval_empty_univ : Interval (∅ : Set α) Set.univ = {V | IsUpperSet
   ext V
   simp [Interval]
 
-/-- **Determining sets among all upper sets** (corollary of `determinesIn_interval_iff`): for `U` upper in a finite
+/-- (b) **Determining sets among all upper sets** (corollary of (d)): for `U` upper in a finite
 poset, `D` determines `U` among upper sets iff `minimals U ∪ maximals Uᶜ ⊆ D`. -/
 theorem determines_iff [Finite α] {U D : Set α} (hU : IsUpperSet U) :
     Determines D U ↔ boundary U ⊆ D := by
@@ -150,12 +153,12 @@ theorem determines_iff [Finite α] {U D : Set α} (hU : IsUpperSet U) :
   · intro h
     exact ⟨fun m hm _ => h (Or.inl hm), fun n hn _ => h (Or.inr hn)⟩
 
-/-- The boundary determines `U`. -/
+/-- (b) The boundary determines `U`. -/
 theorem determines_boundary [Finite α] {U : Set α} (hU : IsUpperSet U) :
     Determines (boundary U) U :=
   (determines_iff hU).2 subset_rfl
 
-/-- Unique minimum: a determining set no larger than the boundary is the boundary. -/
+/-- (b) Unique minimum: a determining set no larger than the boundary is the boundary. -/
 theorem eq_boundary_of_determines_of_ncard_le [Finite α] {U D : Set α} (hU : IsUpperSet U)
     (hD : Determines D U) (hcard : D.ncard ≤ (boundary U).ncard) : D = boundary U :=
   (Set.eq_of_subset_of_ncard_le ((determines_iff hU).1 hD) hcard
@@ -163,7 +166,7 @@ theorem eq_boundary_of_determines_of_ncard_le [Finite α] {U D : Set α} (hU : I
 
 end Poset
 
-/-! ## Blocker duality on the Boolean lattice `Set β` -/
+/-! ## (c) Blocker duality on the Boolean lattice `Set β` -/
 
 section Blocker
 
@@ -172,7 +175,7 @@ variable {β : Type*}
 /-- The transversal (blocker) family of `U`: sets meeting every member of `U`. -/
 def blocker (U : Set (Set β)) : Set (Set β) := {T | ∀ S ∈ U, (S ∩ T).Nonempty}
 
-/-- For an upper family, `T` is a transversal iff its complement is not in `U`. -/
+/-- (c) For an upper family, `T` is a transversal iff its complement is not in `U`. -/
 theorem mem_blocker_iff {U : Set (Set β)} (hU : IsUpperSet U) (T : Set β) :
     T ∈ blocker U ↔ Tᶜ ∉ U := by
   constructor
@@ -194,7 +197,7 @@ theorem isUpperSet_blocker (U : Set (Set β)) : IsUpperSet (blocker U) := by
   obtain ⟨x, hxS, hxT⟩ := hT S hS
   exact ⟨x, hxS, hTT' hxT⟩
 
-/-- Pointwise: `n` is a maximal non-member of `U` iff `nᶜ` is a minimal transversal. -/
+/-- (c) Pointwise: `n` is a maximal non-member of `U` iff `nᶜ` is a minimal transversal. -/
 theorem maximal_compl_iff_minimal_blocker {U : Set (Set β)} (hU : IsUpperSet U) (n : Set β) :
     Maximal (· ∉ U) n ↔ Minimal (· ∈ blocker U) nᶜ := by
   constructor
@@ -213,7 +216,7 @@ theorem maximal_compl_iff_minimal_blocker {U : Set (Set β)} (hU : IsUpperSet U)
     have h2 : nᶜ ⊆ Tᶜ := hmin hTb (Set.compl_subset_compl.2 hnT)
     exact Set.compl_subset_compl.1 h2
 
-/-- Complementation maps the maximal non-members of `U` onto the minimal transversals. -/
+/-- (c) Complementation maps the maximal non-members of `U` onto the minimal transversals. -/
 theorem compl_image_maximalsCompl_eq_minimals_blocker {U : Set (Set β)} (hU : IsUpperSet U) :
     compl '' maximalsCompl U = minimals (blocker U) := by
   ext T
@@ -226,7 +229,7 @@ theorem compl_image_maximalsCompl_eq_minimals_blocker {U : Set (Set β)} (hU : I
     rw [maximal_compl_iff_minimal_blocker hU, compl_compl]
     exact hT
 
-/-- Bijection form: complementation is a bijection from the maximal non-members of `U` onto
+/-- (c) Bijection form: complementation is a bijection from the maximal non-members of `U` onto
 the minimal transversals of `U`. -/
 theorem bijOn_compl_maximalsCompl_minimals_blocker {U : Set (Set β)} (hU : IsUpperSet U) :
     Set.BijOn compl (maximalsCompl U) (minimals (blocker U)) := by
@@ -235,14 +238,14 @@ theorem bijOn_compl_maximalsCompl_minimals_blocker {U : Set (Set β)} (hU : IsUp
   rw [← compl_image_maximalsCompl_eq_minimals_blocker hU]
   exact Set.surjOn_image _ _
 
-/-- `blocker (blocker U) = U` for upper `U`. -/
+/-- (c) Sanity check: `blocker (blocker U) = U` for upper `U`. -/
 theorem blocker_blocker {U : Set (Set β)} (hU : IsUpperSet U) : blocker (blocker U) = U := by
   ext T
   rw [mem_blocker_iff (isUpperSet_blocker U), mem_blocker_iff hU, compl_compl, not_not]
 
 end Blocker
 
-/-! ## The rival class `R₈` on three premises is an interval class; teaching dimension 3 -/
+/-! ## (e) The rival class `R₈` on three premises is an interval class; teaching dimension 3 -/
 
 section R8
 
@@ -259,7 +262,7 @@ theorem mem_L₈_iff (K : F3) : K ∈ L₈ ↔ 2 ≤ K.card := by
   · rintro ⟨P, hPK, hP⟩; exact hP ▸ Finset.card_le_card hPK
   · intro h; exact Finset.exists_subset_card_eq h
 
-/-- `R₈ = I(L₈, H₈)`. -/
+/-- (e) `R₈ = I(L₈, H₈)`. -/
 theorem R₈_eq_interval : R₈ = Interval L₈ H₈ := by
   ext U
   constructor
@@ -273,7 +276,7 @@ theorem card_eq_one_of {K : F3} (h1 : K.card < 2) (h0 : K ≠ ∅) : ∃ i, K = 
   have := Finset.card_pos.2 (Finset.nonempty_iff_ne_empty.2 h0)
   omega
 
-/-- **Teaching sets in `R₈`.** For every `U ∈ R₈`, `D` determines `U` within `R₈` iff `D`
+/-- (e) **Teaching sets in `R₈`.** For every `U ∈ R₈`, `D` determines `U` within `R₈` iff `D`
 contains the three singletons. -/
 theorem determinesIn_R₈_iff {U D : Set F3} (hU : U ∈ R₈) :
     DeterminesIn R₈ D U ↔ ∀ i : Fin 3, ({i} : F3) ∈ D := by
@@ -313,7 +316,7 @@ theorem ncard_singletons3 : singletons3.ncard = 3 := by
   rw [Set.ncard_range_of_injective (fun a b h => Finset.singleton_injective h)]
   simp
 
-/-- Every member of `R₈` has the three singletons as its unique minimum teaching set within
+/-- (e) Every member of `R₈` has the three singletons as its unique minimum teaching set within
 `R₈`: `D` determines `U` iff `singletons3 ⊆ D`, and `singletons3` has three elements. -/
 theorem teaching_R₈ {U : Set F3} (hU : U ∈ R₈) :
     (∀ D, DeterminesIn R₈ D U ↔ singletons3 ⊆ D) ∧ singletons3.ncard = 3 := by

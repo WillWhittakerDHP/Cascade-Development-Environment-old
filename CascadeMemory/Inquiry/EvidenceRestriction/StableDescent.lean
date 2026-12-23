@@ -4,7 +4,7 @@ import CascadeMemory.Organization.Correspondence.Wholes
 import CascadeMemory.Assembly.Surgery.Zigzag
 
 /-!
-# Stable descent under evidence restriction
+# Stable descent under evidence restriction (B041)
 
 Setting: inside values `X`, outside readings `Y`, admitted edges `R : X → Y → Prop`,
 an interface `I : X → V` (with, where needed, a compatible `J : Y → V`), and a target `q : X → B`.
@@ -14,16 +14,17 @@ Evidence restricts the relation to `Restrict R U W x y := R x y ∧ x ∈ U ∧ 
 * `IfaceDet R I q` : `q` factors through `I` on realized inside values.
 
 Main results:
-* One target: `descent_all_restrictions_iff` (stable descent is the crossing condition) and `descent_iff_nested`.
-* All targets: `descent_all_targets_iff_fiberFerrers`.
-* Ferrers relations do not split: `Ferrers.common_reading`, `Ferrers.comp`, `Ferrers.restrict`.
-* Components: `fiberFerrers_iff_retains_and_compFerrers`, `compFerrers_iff_noSplit`,
-  `not_compFerrers_box_splits`, `descent_all_targets_iff_retains_and_compFerrers`.
+* `descent_all_restrictions_iff` (Theorem 1: stable descent is the crossing condition) and
+  `descent_iff_nested` (Theorem 1').
+* `descent_all_targets_iff_fiberFerrers` (Theorem 2).
+* `Ferrers.common_reading`, `Ferrers.comp`, `Ferrers.restrict` (Theorem 3a).
+* `fiberFerrers_iff_retains_and_compFerrers`, `compFerrers_iff_noSplit`,
+  `not_compFerrers_box_splits`, `descent_all_targets_iff_retains_and_compFerrers` (Theorem 3b).
 * Examples `E1`, `E2`, `E3`.
-* The answer field: `fieldStable_iff`, `verdictStable_iff`, `absorbing_iff_equal_readings`,
-  `FieldStable.descentStable`, `fieldStable_all_targets_iff`; it asks more than stable descent (`E2_separates`).
-* `Bridge.zigzag_iff_retainsComp`: for a case family, retaining components is the zigzag condition
-  `Assembly.Surgery.Zigzag.Zigzag`.
+* Theorem 4 (answer field): `fieldStable_iff`, `verdictStable_iff`,
+  `absorbing_iff_equal_readings`, `FieldStable.descentStable`, `fieldStable_all_targets_iff`,
+  separation `E2_separates`.
+* Bridge to B3-A06 `Zigzag`: `Bridge.zigzag_iff_retainsComp`.
 
 Compatibility `Pres1 R I J`, that is `∀ x y, R x y → I x = J y`, is used only where a component must lie in one
 interface fiber (`fiberFerrers_iff_retains_and_compFerrers` and its corollaries).
@@ -36,10 +37,7 @@ open Organization.Correspondence.Wholes (Pres1)
 
 variable {X Y V B : Type*}
 
-/-- Restriction of admitted edges by evidence `U ⊆ X`, `W ⊆ Y`.  It narrows inside values and readings already in
-`X` and `Y`, so a new kind of observation counts as restriction only if every future test is in `Y` from the start.
-Evidence on readings alone and deletion of single pairs are other models; which one fits an inquiry depends on its
-acts of observation. -/
+/-- Restriction of admitted edges by evidence `U ⊆ X`, `W ⊆ Y`. -/
 def Restrict (R : X → Y → Prop) (U : Set X) (W : Set Y) : X → Y → Prop :=
   fun x y => R x y ∧ x ∈ U ∧ y ∈ W
 
@@ -54,14 +52,11 @@ def IfaceDet (R : X → Y → Prop) (I : X → V) (q : X → B) : Prop :=
 /-! Compatibility of the interface pair `(I, J)` with `R` is `Pres1 R I J`
 (`Cascade.Organization.Correspondence.Wholes.Pres1`): every admitted edge joins equal interface values. -/
 
-/-- Ferrers relation: also called a biorder, or a perfect Guttman scale; as a bipartite graph, one with no
-induced `2K₂` (a chain or difference graph). -/
+/-- Ferrers relation. -/
 def Ferrers (R : X → Y → Prop) : Prop :=
   ∀ x x' y y', R x y → R x' y' → (R x y' ∨ R x' y)
 
-/-- Ferrers on each interface fiber.  Within one interface value the readings then act like a pass/fail test on
-one scale: under any narrowing, whenever they settle a target the interface settles it too (nothing is said of
-narrowings where they do not). -/
+/-- Ferrers on each interface fiber. -/
 def FiberFerrers (R : X → Y → Prop) (I : X → V) : Prop :=
   ∀ x x' y y', R x y → R x' y' → I x = I x' → (R x y' ∨ R x' y)
 
@@ -70,9 +65,9 @@ implies interface determination. -/
 def DescentStable (R : X → Y → Prop) (I : X → V) (q : X → B) : Prop :=
   ∀ (U : Set X) (W : Set Y), ExtDet (Restrict R U W) q → IfaceDet (Restrict R U W) I q
 
-/-! ## One target -/
+/-! ## Theorem 1 -/
 
-/-- Stable descent of a fixed target under all restrictions is equivalent to
+/-- **Theorem 1.** Stable descent of a fixed target under all restrictions is equivalent to
 the crossing condition: two realized inside values in one interface fiber with different targets
 have a crossing edge. -/
 theorem descent_all_restrictions_iff (R : X → Y → Prop) (I : X → V) (q : X → B) :
@@ -99,7 +94,7 @@ theorem descent_all_restrictions_iff (R : X → Y → Prop) (I : X → V) (q : X
     · exact hq (hext x x' y' ⟨hc, hx, hy'⟩ ⟨hx'y', hx', hy'⟩)
     · exact hq (hext x x' y ⟨hxy, hx, hy⟩ ⟨hc, hx', hy⟩)
 
-/-- Neighbourhood form: for realized `x, x'` in one interface fiber with
+/-- **Theorem 1'.** Neighbourhood form: for realized `x, x'` in one interface fiber with
 different targets, their reading sets are `⊆`-comparable. -/
 theorem descent_iff_nested (R : X → Y → Prop) (I : X → V) (q : X → B) :
     DescentStable R I q ↔
@@ -120,9 +115,9 @@ theorem descent_iff_nested (R : X → Y → Prop) (I : X → V) (q : X → B) :
     · exact Or.inr (hs hxy)
     · exact Or.inl (hs hx'y')
 
-/-! ## All targets -/
+/-! ## Theorem 2 -/
 
-/-- Stable descent of every target (into any nontrivial type) under every
+/-- **Theorem 2.** Stable descent of every target (into any nontrivial type) under every
 restriction is equivalent to `R` being Ferrers on each interface fiber: the crossing condition for
 every target is the fiberwise Ferrers condition. -/
 theorem descent_all_targets_iff_fiberFerrers [Nontrivial B] (R : X → Y → Prop) (I : X → V) :
@@ -138,6 +133,16 @@ theorem descent_all_targets_iff_fiberFerrers [Nontrivial B] (R : X → Y → Pro
     simp [Ne.symm hxx, hb]
   · intro h q x x' y y' hxy hx'y' hI _
     exact h x x' y y' hxy hx'y' hI
+
+/-- Theorem 2 for Boolean targets. -/
+theorem descent_all_bool_targets_iff (R : X → Y → Prop) (I : X → V) :
+    (∀ q : X → Bool, DescentStable R I q) ↔ FiberFerrers R I :=
+  descent_all_targets_iff_fiberFerrers R I
+
+/-- Theorem 2 for Prop-valued targets. -/
+theorem descent_all_prop_targets_iff (R : X → Y → Prop) (I : X → V) :
+    (∀ q : X → Prop, DescentStable R I q) ↔ FiberFerrers R I :=
+  descent_all_targets_iff_fiberFerrers R I
 
 /-! ## Components of the bipartite graph -/
 
@@ -200,7 +205,7 @@ theorem iface_const_on_comp {R : X → Y → Prop} {I : X → V} {J : Y → V}
       (fun x y hxy => by simp [hc x y hxy]) h
   simpa using (key (I x')).mpr rfl
 
-/-! ## Ferrers relations do not split -/
+/-! ## Theorem 3(a): Ferrers relations do not split -/
 
 theorem Ferrers.restrict {R : X → Y → Prop} (hF : Ferrers R) (U : Set X) (W : Set Y) :
     Ferrers (Restrict R U W) := by
@@ -224,13 +229,13 @@ theorem Ferrers.common_value {R : X → Y → Prop} (hF : Ferrers R) {x x' : X} 
   · exact ⟨x, hxy, h⟩
   · exact ⟨x', h, hx'y'⟩
 
-/-- The realized part of a Ferrers relation is one component. -/
+/-- **Theorem 3(a).** The realized part of a Ferrers relation is one component. -/
 theorem Ferrers.comp {R : X → Y → Prop} (hF : Ferrers R) {x x' : X} {y y' : Y}
     (hxy : R x y) (hx'y' : R x' y') : StableDescent.Comp R (Sum.inl x) (Sum.inl x') := by
   obtain ⟨z, h1, h2⟩ := hF.common_reading hxy hx'y'
   exact comp_of_common_reading h1 h2
 
-/-! ## Retaining components, and Ferrers components -/
+/-! ## Theorem 3(b) -/
 
 /-- `I` retains components: two realized inside values in one interface fiber are connected. -/
 def RetainsComp (R : X → Y → Prop) (I : X → V) : Prop :=
@@ -244,7 +249,7 @@ def CompFerrers (R : X → Y → Prop) : Prop :=
 theorem Ferrers.compFerrers {R : X → Y → Prop} (hF : Ferrers R) : CompFerrers R :=
   fun x x' y y' h h' _ => hF x x' y y' h h'
 
-/-- Under compatibility, fiberwise Ferrers is equivalent to
+/-- **Theorem 3(b), first form.** Under compatibility, fiberwise Ferrers is equivalent to
 (i) `I` retains components and (ii) each component is Ferrers. -/
 theorem fiberFerrers_iff_retains_and_compFerrers {R : X → Y → Prop} {I : X → V} {J : Y → V}
     (hc : Pres1 R I J) : FiberFerrers R I ↔ RetainsComp R I ∧ CompFerrers R := by
@@ -291,14 +296,13 @@ theorem not_compFerrers_box_splits {R : X → Y → Prop} (h : ¬ CompFerrers R)
   obtain ⟨x, x', y, y', hxy, hx'y', hcomp, h1, h2⟩ := h
   exact ⟨x, x', y, y', hcomp, box_splits hxy hx'y' h1 h2⟩
 
-/-- Each component is Ferrers iff no restriction splits a
+/-- **Theorem 3(b), second form.** Each component is Ferrers iff no restriction splits a
 component: surviving edges in one component of `R` stay in one component of the restricted
 relation. (The converse inclusion always holds: `Comp.of_restrict`.) -/
 theorem compFerrers_iff_noSplit (R : X → Y → Prop) :
     CompFerrers R ↔
       ∀ (U : Set X) (W : Set Y) x x' y y', Restrict R U W x y → Restrict R U W x' y' →
-        StableDescent.Comp R (Sum.inl x) (Sum.inl x') →
-          StableDescent.Comp (Restrict R U W) (Sum.inl x) (Sum.inl x') := by
+        StableDescent.Comp R (Sum.inl x) (Sum.inl x') → StableDescent.Comp (Restrict R U W) (Sum.inl x) (Sum.inl x') := by
   refine ⟨?_, fun h => ?_⟩
   · rintro h U W x x' y y' ⟨hxy, hx, hy⟩ ⟨hx'y', hx', hy'⟩ hcomp
     rcases h x x' y y' hxy hx'y' hcomp with h1 | h1
@@ -321,10 +325,10 @@ components and no restriction splits a component. -/
 
 /-! ## Examples -/
 
-/-- The diagonal `{00, 11}`. -/
+/-- E1: the diagonal `{00, 11}`. -/
 def E1 : Fin 2 → Fin 2 → Prop := fun x y => x = y
 
-/-- With the constant interface the crossing condition fails for `q = id`, hence stable
+/-- E1 with constant interface: the crossing condition fails for `q = id`, hence stable
 descent fails. -/
 theorem E1_not_stableDescent : ¬ DescentStable E1 (fun _ => ()) (id : Fin 2 → Fin 2) := by
   rw [descent_all_restrictions_iff]
@@ -332,18 +336,19 @@ theorem E1_not_stableDescent : ¬ DescentStable E1 (fun _ => ()) (id : Fin 2 →
   have := h 0 1 0 1 rfl rfl rfl (by decide)
   simp [E1] at this
 
-/-- The pairs `{00, 10, 11}`. -/
+/-- E2: `{00, 10, 11}`. -/
 def E2 : Fin 2 → Fin 2 → Prop := fun x y => y ≤ x
 
 theorem E2_ferrers : Ferrers E2 := by
   unfold Ferrers E2; decide
 
+/-- E2 with constant interface: every target descends under every restriction. -/
 theorem E2_stableDescent (B : Type*) (q : Fin 2 → B) : DescentStable E2 (fun _ => ()) q := by
   rw [descent_all_restrictions_iff]
   intro x x' y y' h h' _ _
   exact E2_ferrers x x' y y' h h'
 
-/-- The pairs `A0, A1, B1, B2, C3` with `A, B, C = 0, 1, 2`. -/
+/-- E3: `A0, A1, B1, B2, C3` with `A, B, C = 0, 1, 2`. -/
 def E3 : Fin 3 → Fin 4 → Prop := fun x y =>
   (x = 0 ∧ y = 0) ∨ (x = 0 ∧ y = 1) ∨ (x = 1 ∧ y = 1) ∨ (x = 1 ∧ y = 2) ∨ (x = 2 ∧ y = 3)
 
@@ -354,11 +359,12 @@ theorem E3_not_ferrers : ¬ FiberFerrers E3 (fun _ => ()) := by
   have := h 0 1 0 2 (by decide) (by decide) rfl
   revert this; decide
 
-/-- `A` and `B` are in one component, through reading `1`. -/
+/-- In E3, `A` and `B` are in one component (through reading 1). -/
 theorem E3_comp_AB : StableDescent.Comp E3 (Sum.inl 0) (Sum.inl 1) :=
   comp_of_common_reading (y := 1) (by decide) (by decide)
 
-/-- Removing reading `1` splits the component of `A` and `B`: both keep edges (`A0`, `B2`) but are not connected. -/
+/-- Removing reading 1 splits the component containing `A` and `B`: both keep edges
+(`A0`, `B2`) but are no longer connected. -/
 theorem E3_restriction_splits :
     Restrict E3 Set.univ {y | y ≠ 1} 0 0 ∧ Restrict E3 Set.univ {y | y ≠ 1} 1 2 ∧
       ¬ StableDescent.Comp (Restrict E3 Set.univ {y | y ≠ 1}) (Sum.inl 0) (Sum.inl 1) := by
@@ -372,10 +378,11 @@ theorem E3_restriction_splits :
   have := (comp_invariant P hP hc).mp (by simp [P])
   simp [P] at this
 
+/-- E3 fails stable descent for some Boolean target (consistent with Theorem 2). -/
 theorem E3_not_all_targets : ¬ ∀ q : Fin 3 → Bool, DescentStable E3 (fun _ => ()) q := by
-  rw [descent_all_targets_iff_fiberFerrers]; exact E3_not_ferrers
+  rw [descent_all_bool_targets_iff]; exact E3_not_ferrers
 
-/-! ## The answer field at a reading, stable under evidence -/
+/-! ## Theorem 4: the answer field at a reading, stable under evidence -/
 
 /-- The answers the inside values admitted at reading `y` give. -/
 def FieldAt (R : X → Y → Prop) (q : X → B) (y : Y) : Set B :=
@@ -398,7 +405,7 @@ def VerdictStable (R : X → Y → Prop) (I : X → V) (J : Y → V) (q : X → 
     (∀ x', Restrict R U W x' y → q x' = q x) →
     ∀ x' y', Restrict R U W x' y' → I x' = J y → q x' = q x
 
-/-- The condition that characterizes field stability (`fieldStable_iff`): in one interface fiber, an inside value with a
+/-- The characterizing condition of Theorem 4: in one interface fiber, an inside value with a
 different answer reads every reading the other one reads. -/
 def Absorbing (R : X → Y → Prop) (I : X → V) (q : X → B) : Prop :=
   ∀ x x' y y', R x y → R x' y' → I x = I x' → q x ≠ q x' → R x' y
@@ -413,7 +420,7 @@ theorem fieldAt_subset_ifaceField {R : X → Y → Prop} {I : X → V} {J : Y �
     FieldAt R q y ⊆ IfaceField R I q (J y) := by
   rintro b ⟨x, hxy, rfl⟩; exact ⟨x, y, hxy, hc x y hxy, rfl⟩
 
-/-- Field stability under every restriction is the absorbing condition. -/
+/-- **Theorem 4.** Field stability under every restriction is the absorbing condition. -/
 theorem fieldStable_iff {R : X → Y → Prop} {I : X → V} {J : Y → V}
     (hc : Pres1 R I J) (q : X → B) : FieldStable R I J q ↔ Absorbing R I q := by
   constructor
@@ -435,7 +442,7 @@ theorem fieldStable_iff {R : X → Y → Prop} {I : X → V} {J : Y → V}
     · exact ⟨x0, ⟨hx0y, hx0, hy⟩, hq⟩
     · exact ⟨x', ⟨h x0 x' y y' hx0y hx'y' ((hc x0 y hx0y).trans hI.symm) hq, hx', hy⟩, rfl⟩
 
-/-- The verdict-only form has the same characterization. -/
+/-- **Theorem 4, verdict-only form.** Same characterization. -/
 theorem verdictStable_iff {R : X → Y → Prop} {I : X → V} {J : Y → V}
     (hc : Pres1 R I J) (q : X → B) : VerdictStable R I J q ↔ Absorbing R I q := by
   constructor
@@ -456,7 +463,7 @@ theorem fieldStable_iff_verdictStable {R : X → Y → Prop} {I : X → V} {J : 
     (hc : Pres1 R I J) (q : X → B) : FieldStable R I J q ↔ VerdictStable R I J q := by
   rw [fieldStable_iff hc, verdictStable_iff hc]
 
-/-- Neighbourhood form.  Realized inside values in one fiber with different
+/-- **Theorem 4, neighbourhood form.** Realized inside values in one fiber with different
 answers have equal reading sets. -/
 theorem absorbing_iff_equal_readings (R : X → Y → Prop) (I : X → V) (q : X → B) :
     Absorbing R I q ↔
@@ -500,7 +507,7 @@ theorem fiberRect_iff_equal_readings (R : X → Y → Prop) (I : X → V) :
     have hy : y ∈ {y | R x y} := hxy
     rw [he] at hy; exact hy
 
-/-- Field stability for every target into a nontrivial type iff each
+/-- **Theorem 4, all targets.** Field stability for every target into a nontrivial type iff each
 interface fiber's realized part is a full rectangle. -/
 theorem fieldStable_all_targets_iff [Nontrivial B] {R : X → Y → Prop} {I : X → V} {J : Y → V}
     (hc : Pres1 R I J) : (∀ q : X → B, FieldStable R I J q) ↔ FiberRect R I := by
@@ -516,7 +523,7 @@ theorem fieldStable_all_targets_iff [Nontrivial B] {R : X → Y → Prop} {I : X
   · intro h q x x' y y' hxy hx'y' hI _
     exact h x x' y y' hxy hx'y' hI
 
-/-- With no restriction (`U = W = univ`), the answer `0` is in the
+/-- E2 separation witness: with no restriction (`U = W = univ`), the answer `0` is in the
 interface field but not in the field at reading `1`. -/
 theorem E2_field_gap :
     (0 : Fin 2) ∈ IfaceField (Restrict E2 Set.univ Set.univ) (fun _ => ()) id () ∧
@@ -535,16 +542,18 @@ theorem E2_not_fieldStable :
   rw [← he] at this
   exact this.2 this.1
 
-/-- Stable descent does not give field stability. -/
+/-- E2 separates Theorem 1 from Theorem 4: stable descent holds, field stability fails. -/
 theorem E2_separates :
     DescentStable E2 (fun _ => ()) (id : Fin 2 → Fin 2) ∧
       ¬ FieldStable E2 (fun _ => ()) (fun _ => ()) (id : Fin 2 → Fin 2) :=
   ⟨E2_stableDescent _ _, E2_not_fieldStable⟩
 
-/-! ## Case families and the zigzag condition
+/-! ## Bridge to the B3-A06 zigzag condition
 
-`Cascade.Assembly.Surgery.Zigzag.Zigzag` is stated for a `Cascade.Assembly.PreSurgery` over a case family `Γ`.  It is
-`RetainsComp` for the incidence relation of the family. -/
+`Cascade.Assembly.Surgery.Zigzag.Zigzag` (exp:669544bb, `COMMISSIONS/B3-A06/observability/CriticProbe.lean`) is
+stated for a `Cascade.Assembly.PreSurgery` over a case family `Γ`. Its `Link` and `Zigzag` are
+imported from `Assembly/Surgery/Zigzag.lean` (an earlier version copied them here). The bridge shows
+that `Zigzag S` is exactly `RetainsComp` for the incidence relation of `S`. -/
 
 namespace Bridge
 
@@ -615,6 +624,8 @@ theorem eqvGen_link_of_comp (S : PreSurgery Γ X Y I) {a b : X ⊕ Y}
     exact Or.inr ⟨h1, h3, fun m hm m' hm' ha hc =>
       EqvGen.trans _ _ _ (f1 m hm mb hmb ha hb) (f2 mb hmb m' hm' hb hc)⟩
 
+/-- **Bridge.** The B3-A06 zigzag condition is exactly "`ι` retains components" for the incidence
+relation of the case family. -/
 theorem zigzag_iff_retainsComp (S : PreSurgery Γ X Y I) :
     Zigzag S ↔ RetainsComp (incidence S) S.ι := by
   constructor
@@ -627,7 +638,7 @@ theorem zigzag_iff_retainsComp (S : PreSurgery Γ X Y I) :
     · exact f m hm m' hm' (rfl : S.ins m = S.ins m) (rfl : S.ins m' = S.ins m')
 
 /-- For a case family: stable descent of every target under every restriction of the incidence
-relation iff the zigzag condition holds and each component is Ferrers (equivalently, by
+relation iff the B3-A06 zigzag condition holds and each component is Ferrers (equivalently, by
 `compFerrers_iff_noSplit`, no restriction splits a component). -/
 theorem descent_all_targets_iff_zigzag_and_compFerrers {B : Type*} [Nontrivial B]
     (S : PreSurgery Γ X Y I) :

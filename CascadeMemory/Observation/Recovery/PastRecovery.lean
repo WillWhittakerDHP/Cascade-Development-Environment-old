@@ -10,10 +10,6 @@ when it is constant on the endpoint map's fibres within the compatible initial f
 `Resolves P (f^[k]) g`.  That is Cascade 1.0.1's `Cascade.Observation.resolves_iff_factor`
 instantiated at `obs = f^[k]` (it needs a nonempty answer type).
 
-Under the law `f^[k] x = y`, with initial family `P` and an exactly known endpoint, `Resolves P (f^[k]) g` is also the
-condition of `Cascade.Histories.Records.reading_exact_iff` for all the grounds `{x | g x = a}` together: membership in
-each is constant on the predecessors in `P` of every endpoint.
-
 * `past_recoverable_iff`: the instantiation.
 * `Erase.*`: `f (b, c) = (b, false)` loses `c` but preserves the past `b`, at every horizon `k ≥ 1`,
   on the whole family.

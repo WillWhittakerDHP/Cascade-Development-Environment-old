@@ -2,17 +2,9 @@ import Cascade.Agreement
 import Mathlib.Data.Fintype.Card
 import Mathlib.Data.Fintype.Prod
 
-/-!
-# Boolean tests of profiles and finite matching
-
-The tests of a profile are the finite Boolean formulas over an arbitrary index type.  One family has its answer fields
-inside those of another for every premise and question iff each of its profiles is matched in the other on every finite
-list of indices (`field_subset_iff_finiteMatch`).  This forces inclusion of the families themselves, whatever the first
-family, iff the second contains every profile that its members match on every finite list
-(`finite_closure_criterion`).  The last section reads two classifications at the same leaf: the pairs of features that
-occur together can be prescribed on a given set of leaves iff it has a distinct leaf for each pair
-(`realizesPairs_iff`).
--/
+/-! Retrospective comparison for the November 28 Integrated program. These are new
+proofs. The profile grammar is ordinary finite Boolean syntax on an arbitrary
+index type. The final section reads two classifications at the very same leaf. -/
 namespace Cascade.Agreement.ProfileTests
 
 variable {I : Type}
@@ -105,11 +97,7 @@ variable {A B L : Type}
 
 /-- Two feature inventories on one carrier. A leaf can have at most one feature
 of each inventory. The cross-inventory same-leaf readings must be exactly R.
-There is no independent marginal-presence or total-classification requirement.
-The carrier `L` is fixed, so `realizesPairs_iff` counts the leaves that must be available as
-distinct witnesses, not physical constituents observed: further leaves may be unlabelled or
-repeat a pair already witnessed. The count needs both exclusivity clauses: without them one
-leaf carrying every feature of both inventories realizes all pairs. -/
+There is no independent marginal-presence or total-classification requirement. -/
 def RealizesPairs (R : A → B → Prop) (L : Type) : Prop :=
   ∃ (left : L → A → Prop) (right : L → B → Prop),
     (∀ l a a', left l a → left l a' → a = a') ∧

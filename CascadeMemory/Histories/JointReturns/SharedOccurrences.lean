@@ -3,14 +3,15 @@ import Cascade.Family
 
 
 /-!
-# Joint histories: what shared witnesses supply, and what marginals lose
+# B3-A10 · Joint histories: what shared witnesses supply, and what marginals lose
+
+Nothing here is adopted.  This module imports locked N-r2 (through `Runs`) and Mathlib.
 
 Two systems present together act on a common stock of labels.  System `S` takes part in the labels
 satisfying `A`, system `T` in those satisfying `B`; a label in both alphabets is a **shared
 occurrence** that both must perform together, and a label in only one leaves the other where it is.
 This is the synchronous parallel composition of Hoare's *Communicating Sequential Processes* (1985,
-ch. 2), for words over the two alphabets (a label in neither is an inert step of `sync`): composition is defined on
-the systems, not on their separately described histories.
+ch. 2): composition is defined on the systems, not on their separately described histories.
 
 **The trace theorem of synchronous composition** (`run_sync_iff`): a joint run along `w` is exactly
 a pair of component runs along the two projections of `w`.  Composition is therefore *exact* when
@@ -24,15 +25,16 @@ stage supplies it (`Swap.endpoints_agree_no_joint`).
 
 **Marginals lose correlation** (`Swap.marginals_lose_correlation`): the pairs of component histories
 that some joint history projects to form a strict subset of the product of the two component fields.
-Reasoning from each system's possibilities separately admits impossible combinations.
+Reasoning from each system's possibilities separately admits impossible combinations (PA-B03).
 
 **Unrecorded occurrences** (`postObs`, `Examples.HiddenSteps.hidden_steps_grow`): when only some
 occurrences are recorded, even deterministic dynamics entered from a known beginning can leave
 several presents open.
 
-What this does not do.  It is untimed: joint histories under a supplied clock map, with an interface condition at
-every time of a segment, are `timedJoint` in `TimedJointHistories.lean`.  It takes the alphabets, and so the
-identification of shared occurrences, as supplied (`Histories/Records/Alignments.lean` studies supplied alignments).
+What this does not do.  It is untimed: the clock-aligned joint histories of the Dynamics18 replay
+(`TimedInput/Joint.lean`) remain historical, unproved on N-r2.  It takes the alphabets, and so the
+identification of shared occurrences, as supplied (`Histories/Records/Alignments.lean` studies
+supplied alignments).
 -/
 
 set_option autoImplicit false
@@ -43,9 +45,7 @@ open Cascade.Answer
 
 variable {X Y L : Type}
 
-/-- Synchronous composition over the alphabets `A` and `B`.  A label in neither alphabet is a step at which both parts
-stand still, so it can be inserted anywhere in a word; Hoare's trace law is `run_sync_iff` for words whose labels
-all lie in `A` or `B`.  Time is not represented. -/
+/-- Synchronous composition over the alphabets `A` and `B`. -/
 def sync (S : Dynamics.Runs.LTS X L) (T : Dynamics.Runs.LTS Y L) (A B : L → Prop) : Dynamics.Runs.LTS (X × Y) L where
   step p a q := (A a → S.step p.1 a q.1) ∧ (¬ A a → q.1 = p.1) ∧
     (B a → T.step p.2 a q.2) ∧ (¬ B a → q.2 = p.2)
@@ -67,8 +67,7 @@ theorem proj_append (A : L → Prop) [DecidablePred A] (u v : List L) :
 /-- **The trace theorem of synchronous composition.** -/
 theorem run_sync_iff (S : Dynamics.Runs.LTS X L) (T : Dynamics.Runs.LTS Y L) (A B : L → Prop) [DecidablePred A]
     [DecidablePred B] {x x' : X} {y y' : Y} {w : List L} :
-    Dynamics.Runs.Run (sync S T A B) (x, y) w (x', y') ↔
-      Dynamics.Runs.Run S x (proj A w) x' ∧ Dynamics.Runs.Run T y (proj B w) y' := by
+    Dynamics.Runs.Run (sync S T A B) (x, y) w (x', y') ↔ Dynamics.Runs.Run S x (proj A w) x' ∧ Dynamics.Runs.Run T y (proj B w) y' := by
   induction w generalizing x y with
   | nil => simp [Dynamics.Runs.Run.nil_iff, Prod.ext_iff]
   | cons a w ih =>
@@ -170,9 +169,7 @@ theorem proj_eq_nil_iff (A : L → Prop) [DecidablePred A] {w : List L} :
 
 
 /-- **Joinability of separately realized histories.**  Component runs along `u` and `v` are the two
-projections of one joint run exactly when the shared occurrences agree in order.  So the endpoints of joint runs with
-projections `u` and `v` are all pairs of endpoints of a run along `u` and one along `v` if these agree, and none
-otherwise; a joint loop with these projections exists when this relation from starts to ends meets the diagonal. -/
+projections of one joint run exactly when the shared occurrences agree in order. -/
 theorem joinable_iff (S : Dynamics.Runs.LTS X L) (T : Dynamics.Runs.LTS Y L) (A B : L → Prop) [DecidablePred A]
     [DecidablePred B] {x x' : X} {y y' : Y} {u v : List L} (hu : ∀ a ∈ u, A a) (hv : ∀ b ∈ v, B b)
     (r₁ : Dynamics.Runs.Run S x u x') (r₂ : Dynamics.Runs.Run T y v y') :
@@ -238,13 +235,11 @@ instance : DecidablePred all := fun _ => isTrue trivial
 /-- The interface key: how many shared occurrences have happened. -/
 def key : Fin 4 → ℕ := fun x => if x = 0 then 0 else if x = 3 then 2 else 1
 
-theorem run_cd : Dynamics.Runs.Run C 0 [0, 1] 3 :=
-  Dynamics.Runs.Run.cons (Or.inl ⟨rfl, rfl, rfl⟩)
-    (Dynamics.Runs.Run.single (Or.inr (Or.inr (Or.inl ⟨rfl, rfl, rfl⟩))))
+theorem run_cd : Dynamics.Runs.Run C 0 [0, 1] 3 := Dynamics.Runs.Run.cons (Or.inl ⟨rfl, rfl, rfl⟩) (Dynamics.Runs.Run.single (Or.inr (Or.inr
+  (Or.inl ⟨rfl, rfl, rfl⟩))))
 
-theorem run_dc : Dynamics.Runs.Run C 0 [1, 0] 3 :=
-  Dynamics.Runs.Run.cons (Or.inr (Or.inl ⟨rfl, rfl, rfl⟩))
-    (Dynamics.Runs.Run.single (Or.inr (Or.inr (Or.inr ⟨rfl, rfl, rfl⟩))))
+theorem run_dc : Dynamics.Runs.Run C 0 [1, 0] 3 := Dynamics.Runs.Run.cons (Or.inr (Or.inl ⟨rfl, rfl, rfl⟩)) (Dynamics.Runs.Run.single (Or.inr
+  (Or.inr (Or.inr ⟨rfl, rfl, rfl⟩))))
 
 /-- **Endpoints and the interface key agree, and still no joint history exists.**  One component does
 `c` then `d`, the other `d` then `c`.  They start together and end together, and at every stage both

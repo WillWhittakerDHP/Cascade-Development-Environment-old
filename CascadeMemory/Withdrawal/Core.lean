@@ -81,9 +81,7 @@ theorem dies_iff {U : Set (Set α)} (hU : IsUpperSet U) {C : Set α} (hc : MinCo
   simp only [not_exists, not_and, Set.not_disjoint_iff_nonempty_inter]
 
 /-- **Completeness is exactly what the criterion asks.**  For an upward-closed family, the survival
-criterion holds for every withdrawal from `C` if and only if `C` is minimal-ground complete.  An incomplete stock
-need not fail it at each withdrawal: for the infinite sets of naturals and `C` all of them, withdrawing everything
-makes both sides false. -/
+criterion holds for every withdrawal from `C` if and only if `C` is minimal-ground complete. -/
 theorem minComplete_iff_survives {U : Set (Set α)} (hU : IsUpperSet U) (C : Set α) :
     MinComplete U C ↔ ∀ Y, C \ Y ∈ U → ∃ S ∈ Grounds U C, Disjoint S Y := by
   constructor

@@ -1,15 +1,16 @@
 import CascadeMemory.Inquiry.EvidenceRestriction.StableDescent
 
 /-!
-# Limits of stable descent: splitting alone, no compatibility, and evidence on readings only
+# Critic probes for n87gt9ep (B041, critic-1)
 
-1. `P4`: a single non-Ferrers component under a constant interface.  `RetainsComp` holds and `CompFerrers` fails (a
-   restriction splits the component, `compFerrers_iff_noSplit`), so stable descent of all targets fails for splitting
-   alone.  `E3` also fails `RetainsComp`, through its isolated inside value `2`.
-2. An injective interface always has Ferrers fibres, whether or not it is compatible.  So without compatibility a
-   restriction can split a component although every target descends stably (`P4_id_stable_but_splits`).
-3. One-sided evidence (only readings restricted): every target descends stably iff any two readings realized in a fibre
-   share an inside neighbour, and a triangle separates this condition from `FiberFerrers`.
+1. `P4`: a single non-Ferrers component under a constant interface. RetainsComp holds,
+   CompFerrers fails (a restriction splits the component, `compFerrers_iff_noSplit`), so stable descent of all targets fails for splitting alone
+   (E3 of the card also fails RetainsComp, through its isolated component C3).
+2. Without compatibility, an injective interface always has Ferrers fibres: the
+   "timing matters" reading needs compatibility.
+3. One-sided evidence (only readings restricted): exact all-target criterion
+   "any two readings realized in a fibre share an inside neighbour", and the
+   triangle witness separating it from FiberFerrers.
 -/
 
 namespace Cascade.Inquiry.EvidenceRestriction.StableDescent.Counterexamples
@@ -62,7 +63,7 @@ theorem fiberFerrers_of_injective {X Y V : Type*} (R : X → Y → Prop) (I : X 
   cases hI hxx
   exact Or.inl h'
 
-/-- `descent_all_targets_iff_retains_and_compFerrers` needs compatibility: with the identity interface on P4
+/-- The title's second equivalence needs compatibility: with the identity interface on P4
 (not compatible with any `J`, since reading 1 sees both inside values) every target is
 stably descending, yet a restriction splits P4's component. -/
 theorem P4_id_stable_but_splits :

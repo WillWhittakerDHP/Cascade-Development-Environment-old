@@ -3,6 +3,13 @@ import CascadeMemory.ChoiceSystem.Predecessor.FiniteWitness
 /-!
 # What the entire sequence of finite survival sets can miss
 
+Transcribed unchanged (apart from this provenance note) from the Cascade Lab
+workspace `horizons-and-infinite-runs` (branch lab/horizons-and-infinite-runs,
+created 2026-12-12, unpublished), file `Research/AfterEveryFiniteHorizon.lean`,
+for commission B068. Its import `Research.ChoicePredecessor.FiniteWitness` is
+the file of WillWhittakerDHP/Cascade-Development-Environment at commit
+c357979846dc3fd459562162ad2a0451ac5ca0ae, on Cascade 1.0.1 with Lean 4.36.0.
+
 Give each original state the option of entering any finite countdown.
 All original admitted states now survive every finite horizon. At the
 intersection the countdowns are gone and the original problem starts again.

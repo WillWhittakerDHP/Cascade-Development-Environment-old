@@ -30,9 +30,8 @@ readings are told apart by the history they are evaluated against (`occ` or its 
 and the theorems below (`frozen_not_stable`, `replacement_contrast`) state the difference.
 
 The release examples (`Cascade.anchored_report_stays`, `Cascade.location_report_follows_place`)
-are concrete instances in the release's `World`/`Admissible` semantics. The correspondence with this
-model is proved in `CascadeMemory.Organization.Occupancy.PlaceAndAnchoredReports`
-(`place_report_iff`, `anchored_report_iff`, `ref_occupant`).
+are concrete instances in the release's `World`/`Admissible` semantics; this file does not derive
+them, it states the general pattern in a separate minimal model.
 -/
 
 namespace Cascade.Organization.Occupancy.Attribution

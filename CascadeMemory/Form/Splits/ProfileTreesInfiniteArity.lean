@@ -1,7 +1,7 @@
 import Mathlib
 
 /-!
-# The n-ary node substitution needs finitely many children
+# The n-ary node substitution needs finitely many children (B035, critic-1)
 
 `Cascade.Form.Splits.ProfileTrees.node_profile_congr` assumes `[Fintype J]`. This file shows the
 assumption is necessary: with children indexed by `ℕ`, each `Bool`, the criterion

@@ -9,59 +9,65 @@ import Mathlib.Tactic.FinCases
 import Mathlib.Data.Fintype.Card
 import CascadeMemory.Form.Splits.Closure.Basic
 
-open Cascade.Form.Splits (RelSplits Splits SplitsS splits_iff_conj glue relSplits_iff_of_splits splitsS_inf
-  splitsS_top splits_meet splits_of_ker splits_trivial)
+open Cascade.Form.Splits (RelSplits Splits SplitsS splits_iff_conj glue relSplits_iff_of_splits splitsS_inf splitsS_top splits_meet splits_of_ker splits_trivial)
 
 
 /-!
-# How far does a whole criterion distribute?  Groupings, splittings and their meets
+# How far does a whole criterion distribute?  Groupings, splittings and their meets (B3-A08, on N-r2)
+
+Nothing here is adopted.  Books I–II are imported, not changed.
+The splitting vocabulary (`glue`, `Splits`, `SplitsS`, `Agree`, `Local`, `RelSplits`) and its first
+lemmas (`splits_iff_conj`, `splits_meet`, `splits_of_ker`, `splitsS_inf`, `splitsS_top`,
+`splits_trivial`, `relSplits_iff_of_splits`) were first stated here; they are now declared once, in
+`Form/Splits/Closure/Basic.lean` (namespace `Cascade.Form.Splits`), and imported.
 
 A **whole criterion** is a set `C` of joint configurations `x : ∀ i, X i` of heterogeneous coordinates.
-A **grouping** of the coordinates is a map `blk : ι → κ` (its fibres are the groups).  The criterion
-`(trap sealed ∨ valve closes) ∧ plug seated` is not a conjunction of unary predicates on the three
-coordinates, but it is one of group-local conditions once trap and valve are grouped.  This file asks the
-general question: *relative to which groupings is a criterion a conjunction of group-local conditions,
-and is there a canonical answer?*  The vocabulary (`glue`, `Splits`, `SplitsS`, `Agree`, `Local`,
-`RelSplits`) and its first lemmas are in `Form/Splits/Closure/Basic.lean`.
+A **grouping** of the coordinates is a map `blk : ι → κ` (its fibres are the groups).  B3-A05 proved
+that one particular criterion — `(trap sealed ∨ valve closes) ∧ plug seated` — is not a conjunction of
+unary predicates on the original coordinates, and noted that grouping trap and valve changes the
+answer.  This file asks the general question: *relative to which groupings is a criterion a conjunction
+of group-local conditions, and is there a canonical answer?*
+
+## Results
 
 * `splits_iff_conj`: `C` is a conjunction of conditions each reading only one group iff `C` is
   closed under **gluing** — taking each group's coordinates from a possibly different member of `C`
   (`Splits`).  On the free product of coordinates this is the product decomposition of `C` along the
-  grouping; for two groups it is `Assembly.Rect` (`splits_two_iff_rect`).
+  grouping; for two groups it is N-r2's `Assembly.Rect` (`splits_two_iff_rect`).
 * `splits_coarsen`, `splits_trivial`: coarser groupings preserve splitting; the one-group grouping always
   splits.  So "not partwise" is always relative to a grouping.
 * `splits_meet` (**the meet theorem**): if `C` splits along two groupings it splits along their common
   refinement.  No nonemptiness or finiteness is needed.
 * `exists_finest` (**finest conjunctive splitting**): for finitely many coordinates and nonempty `C`
-  there is a finest grouping along which `C` splits, and every splitting grouping is coarser; being least, it is
-  unique (`IsLeast.unique`).  This is the semantic (configuration-set) form of Parikh's finite splitting
-  theorem; Schlechta calls it factorization, and it is the prime product decomposition of a relation over a
-  partition of its attributes.  **Some hypothesis is needed for infinitely many coordinates**:
-  `Counterexamples.Infinite.no_finest` is a set of configurations without a finest splitting (Kourousias and
-  Makinson's infinite theorem relies on logical closure); finite exclusion is enough
-  (`exists_finest_of_finiteExclusion`).
-* `Examples.RouteIsolation.*`: the criterion `(¬trap ∨ ¬valve) ∧ ¬plug` (passing = `true`) splits along
+  there is a unique finest grouping along which `C` splits, and every splitting grouping is coarser.
+  This is the semantic (configuration-set) form of Parikh's finite splitting theorem; Schlechta calls it
+  factorization, and it is the prime product decomposition of a relation over a partition of its
+  attributes.  **Finiteness is essential**: the independent critic's `CriticProbe.Infinite.no_finest`
+  shows a set of configurations on infinitely many coordinates with no finest splitting (Kourousias and
+  Makinson's infinite theorem relies on logical closure).
+* `Route.*`: the A05-shaped criterion `(¬trap ∨ ¬valve) ∧ ¬plug` (passing = `true`) splits along
   `{trap, valve} | {plug}` and along no grouping separating trap from valve: the series route is a
   block of its finest *conjunctive* splitting.  That block is not "irreducible interaction": the route is
   itself a *disjunction* of unary conditions (`Examples.RouteIsolation.route_disj`, its complement
   splits), so the whole criterion is read-once — every member a leaf of an ∧/∨ tree
-  (`Examples.RouteIsolation.isolates_tree`).  A parity or balance coupling is a conjunctive
-  block that is not disjunctive either (`Counterexamples.Atoms.parity_compl_not_splits`).  The canonical
+  (`Examples.RouteIsolation.isolates_tree`).  A parity or balance coupling would be a conjunctive
+  block that is not disjunctive either (`CriticProbe.Atoms.parity_compl_not_splits`).  The canonical
   object for "what a whole criterion concerns" is therefore a decomposition *tree* with ∧, ∨ and
-  prime nodes (Ashenhurst–Curtis / read-once decomposition; `existsUnique_gateTree`), not a single partition.
-* **On a correlated admitted family the canonical answer can be lost.**  Relative splitting
-  (`RelSplits`) asks for group-local conditions agreeing with `C` only on the admitted family `Γ`.
+  prime nodes (Ashenhurst–Curtis / read-once decomposition), not a single partition — a correction
+  due to the critic (finding 3).
+* **On a correlated admitted family the canonical answer is lost.**  Relative splitting
+  (`RelSplits Γ`) asks for group-local conditions agreeing with `C` only on the admitted family `Γ`.
   `Examples.CorrelatedFamily.no_meet`: with `Γ = {x | x₀ = x₁}` and `C = {x | x₀ ≠ x₂}`, `C` splits
   relative to `Γ` along `{0,2}|{1}` and along `{1,2}|{0}`, but not along their meet, the discrete
   grouping. Both are minimal and both *cut the correlation that defines `Γ`*.
 * **Canonical among groupings that respect `Γ`.**  `relSplits_iff_of_splits`: if `Γ` splits along
   `blk`, relative splitting of `C` is splitting of `C ∩ Γ`; `relSplits_meet`: the meet theorem returns
-  for groupings along which `Γ` also splits, and `finest_respecting` gives the finest of them when `Γ` and
-  `C ∩ Γ ≠ ∅` have finest splittings.  For groupings that cut `Γ`'s correlation, the hull test
-  (`Cascade.Form.Splits.ProductHull.relSplits_iff_hull`) still *decides* relative splitting, but minimal
-  answers may be several.  A grouping that separates coordinates the admitted family couples is no longer a
-  grouping of independent participants; restricting to an acceptable or correlated family before asking the
-  distribution question can therefore change its answer.
+  for groupings along which `Γ` also splits, so a finest relative splitting exists in that class.  For
+  groupings that cut `Γ`'s correlation, the critic's hull test (`Cascade.Form.Splits.ProductHull.relSplits_iff_hull`) still
+  *decides* relative splitting canonically, but minimal answers may be several.  A grouping that
+  separates coordinates the admitted family couples is no longer a grouping of independent
+  participants; restricting to an acceptable or correlated family before asking the distribution
+  question can therefore change its answer.
 -/
 
 set_option autoImplicit false
@@ -94,9 +100,7 @@ instance [Finite ι] : Finite (Setoid ι) :=
     (fun r s h => Setoid.ext fun a b => Iff.of_eq (congrFun (congrFun h a) b))
 
 /-- **Finest splitting.**  With finitely many coordinates, a nonempty criterion has a finest grouping
-along which it splits; every splitting grouping is coarser.  It is canonical for the given coordinates
-only: parity of two bits does not split, but after a bijective recoding of the pair it is a condition
-on one new bit (`Recoding.XorRecoding.rect_image`). -/
+along which it splits; every splitting grouping is coarser. -/
 theorem exists_finest [Finite ι] (C : Set (∀ i, X i)) (hne : C.Nonempty) :
     ∃ r : Setoid ι, SplitsS r C ∧ ∀ s : Setoid ι, SplitsS s C → r ≤ s := by
   obtain ⟨r, -, hr⟩ := exists_minimal_le_of_wellFoundedLT (fun r : Setoid ι => SplitsS r C) ⊤
@@ -106,9 +110,15 @@ theorem exists_finest [Finite ι] (C : Set (∀ i, X i)) (hne : C.Nonempty) :
   have := hr.eq_of_le hrs inf_le_left
   exact this ▸ inf_le_right
 
+/-- The finest splitting is unique. -/
+theorem finest_unique [Finite ι] {C : Set (∀ i, X i)} {r r' : Setoid ι}
+    (hr : SplitsS r C ∧ ∀ s : Setoid ι, SplitsS s C → r ≤ s)
+    (hr' : SplitsS r' C ∧ ∀ s : Setoid ι, SplitsS s C → r' ≤ s) : r = r' :=
+  le_antisymm (hr.2 _ hr'.1) (hr'.2 _ hr.1)
+
 end Finest
 
-/-! ## Two groups: rectangles -/
+/-! ## Two groups: N-r2's rectangles -/
 
 section Two
 
@@ -128,7 +138,8 @@ theorem ofPi_toPi (p : A × B) : ofPi (toPi p) = p := rfl
 theorem toPi_ofPi (x : ∀ b, pr A B b) : toPi (ofPi x) = x := by
   funext b; cases b <;> rfl
 
-/-- **For two groups, splitting is rectangularity**; `Assembly.rect_iff_product` gives the product form. -/
+/-- **For two groups, splitting is N-r2's rectangularity** (`Assembly.Rect`, equivalently
+`Assembly.rect_iff_product`). -/
 theorem splits_two_iff_rect (Γ : Set (A × B)) :
     Splits (id : Bool → Bool) (ofPi ⁻¹' Γ) ↔ Rect Γ := by
   constructor
@@ -144,7 +155,7 @@ theorem splits_two_iff_rect (Γ : Set (A × B)) :
 
 end Two
 
-/-! ## A route-shaped criterion -/
+/-! ## A route-shaped criterion (the A05 shape, made general) -/
 
 namespace Examples.RouteIsolation
 
@@ -302,8 +313,7 @@ theorem not_rel_discrete : ¬ RelSplits (id : Fin 3 → Fin 3) Γ C :=
   not_rel_of_sep id (by decide) (by decide)
 
 /-- **Two incomparable minimal answers**: relative splitting along both groupings, not along their
-meet.  The correlation `x 0 = x 1` lets either of the pairs `{0, 2}` and `{1, 2}` carry `C`: they are
-alternative supports, as when a target has several incomparable minimal determining sets of views. -/
+meet. -/
 theorem no_meet : RelSplits g₁ Γ C ∧ RelSplits g₂ Γ C ∧ ¬ RelSplits (fun i => (g₁ i, g₂ i)) Γ C :=
   ⟨rel_g₁, rel_g₂, not_rel_of_sep _ (by decide) (by decide)⟩
 

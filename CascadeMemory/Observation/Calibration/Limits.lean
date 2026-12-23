@@ -95,8 +95,6 @@ theorem shared_reference_error_raw :
 
 /-! ## 5. A supplied restriction on the error itself pins the subject without a reference -/
 
-/-- The restriction comes from outside the readings, as from a maker's specification.  The readings do not test it against
-accounts related by a shift that preserves them; it chooses among those accounts. -/
 theorem known_accuracy_settles (x x' : Bool) (h : (x ^^ false) = (x' ^^ false)) : x = x' := by
   simpa using h
 

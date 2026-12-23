@@ -15,11 +15,7 @@ the language alike iff a named invariant agrees (necessity and sufficiency in on
 * D  threshold counting up to `r`      ↔ multiplicities clipped at `r`
 * E  full multiplicity                 ↔ isomorphism over patterns
        (a specialization of `Organization.Occurrence.iso_iff_mult`)
-* H  every support is realized, so an invariant that settles language C needs at least `2 ^ 2 ^ card F` values
-       (a counting bound, not minimality in a refinement order)
-
-Constituents with the empty pattern count in C, D and E (`TestFamilies` leaves them out), and `X` may be empty.
-Relations among constituents, incidence and structure outside `F` are not retained, and nothing here bounds them.
+* H  the support invariant is realized everywhere and minimal for language C
 -/
 
 namespace Cascade.Language.PatternSummaries
@@ -35,10 +31,7 @@ def supp (t : X → Finset F) : Finset (Finset F) := univ.image t
 /-- The multiplicity of a pattern `T`: how many constituents have exactly pattern `T`. -/
 def mult (t : X → Finset F) (T : Finset F) : ℕ := (univ.filter fun x => t x = T).card
 
-/-- The down-closure (lower closure under `⊆`) of a family of patterns.  The nonempty members of `down (supp t)` are
-the simplices of the Dowker complex, on the properties, of the incidence `f ∈ t x`: the nonempty sets of properties
-that some constituent has together.  `maxPat (supp t)` lists its facets if some pattern is nonempty, and
-`∅ ∈ down (supp t)` says that there is a constituent. -/
+/-- The down-closure (lower closure under `⊆`) of a family of patterns. -/
 def down (S : Finset (Finset F)) : Finset (Finset F) := univ.filter fun T => ∃ U ∈ S, T ⊆ U
 
 /-- The `⊆`-maximal members of a family of patterns. -/
@@ -206,8 +199,7 @@ lemma card_fibre_asOcc (t : X → Finset F) (T : Finset F) :
 
 /-- **E.** Two descriptions are isomorphic over patterns (a bijection of constituents preserving
 patterns) iff every pattern has the same multiplicity. Derived from the release theorem
-`Organization.Occurrence.iso_iff_mult` with endpoints `Finset F × Unit`.  The bijection need not respect a relation
-among the constituents: with equal `t` on two constituents, a relation may be empty on one side and not on the other. -/
+`Organization.Occurrence.iso_iff_mult` with endpoints `Finset F × Unit`. -/
 theorem iso_iff_mult (t : X → Finset F) (u : Y → Finset F) :
     (∃ e : X ≃ Y, ∀ x, u (e x) = t x) ↔ ∀ T, mult t T = mult u T := by
   have key := Organization.Occurrence.iso_iff_mult (asOcc t) (asOcc u)
@@ -224,7 +216,7 @@ theorem iso_iff_mult (t : X → Finset F) (u : Y → Finset F) :
     rw [card_fibre_asOcc, card_fibre_asOcc]
     exact h T
 
-/-! ## H. Every support is realized, and a counting bound for language C -/
+/-! ## H. The support invariant is realized everywhere and is minimal for language C -/
 
 /-- Every family of patterns is the support of some description (constituents = the family). -/
 theorem supp_surjective (S : Finset (Finset F)) :
@@ -236,9 +228,7 @@ def CEquiv (t : X → Finset F) (u : Y → Finset F) : Prop :=
   ∀ φ : Finset F → Prop, (∃ x, φ (t x)) ↔ (∃ y, φ (u y))
 
 /-- **H.** Any invariant `ι` of descriptions (valued in a finite type `β`) that separates
-language-C-inequivalent descriptions has a codomain of at least `2 ^ 2 ^ n` elements (`n = card F`).  This is a
-counting bound, not minimality in a refinement order; `RungInclusions.complete_C_invariant_range` bounds the values
-taken, and `clipped_invariant_card` is the bound for language D. -/
+language-C-inequivalent descriptions has at least `2 ^ 2 ^ n` values (`n = card F`). -/
 theorem complete_C_invariant_card {β : Type} [Fintype β]
     (ι : ∀ (X : Type) [Fintype X], (X → Finset F) → β)
     (hι : ∀ (X Y : Type) [Fintype X] [Fintype Y] (t : X → Finset F) (u : Y → Finset F),

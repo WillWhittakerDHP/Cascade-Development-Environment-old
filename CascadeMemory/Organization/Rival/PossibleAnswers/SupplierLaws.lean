@@ -4,11 +4,6 @@ import Cascade.Examples.SuppliedLanding
 namespace Cascade.Organization.Rival.PossibleAnswers.SupplierLaws
 open Cascade Cascade.Reference Cascade.Examples.SuppliedLanding
 
-/-- The full premises with each of the three laws on classifications kept or deleted.  A law restricts which
-organizations are admitted and changes none of them, so whether a law premise is essential is relative to the family
-it restricts: over the family deleting any one of them reopens the landing, while a verdict read from one
-organization chosen without regard to the laws, such as `baseOrg`, is the same under all eight selections
-(`base_agrees_iff`).  A member that depends on the laws, such as the upper end, can register them. -/
 def laws (a l b : Bool) : Premises :=
   { Premises.full with perspA := a, lawA := l, perspB := b }
 

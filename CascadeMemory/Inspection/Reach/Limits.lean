@@ -27,8 +27,7 @@ open Set Reach
 variable {α : Type*}
 
 /-- Under any exclusion-yielding restriction the load is the set of compatible `Q`-patterns of
-`Adm₀`: an invariant of `(L, Adm₀, Q)`, not of the restriction.  At a fixed reading a restriction thus adds nothing beyond the
-exclusion; it has content only as a law established across readings, independently of these. -/
+`Adm₀`: an invariant of `(L, Adm₀, Q)`, not of the restriction. -/
 theorem loadSet_eq_of_excluded {L Adm₀ Adm : Set (Set α)} {Q : Set α → Prop}
     (h : Excluded L Adm Q) :
     loadSet L Adm₀ Adm Q = {P | P ∈ clearCompat L Adm₀ ∧ Q P} := by

@@ -3,21 +3,22 @@ import Mathlib.Order.Basic
 import Mathlib.Tactic.IntervalCases
 
 /-!
-# Localizing a failure along a chain
+# Duty assignment IV: localizing a failure along a chain (B056, item 4)
 
-A chain of stages `P 0, P 1, …, P n` (propositions about one history); link `i` (for `i < n`) is `P i → P (i+1)`.
-Some links are *assigned* (a component carries the duty that the link hold).
+A chain of stages `P 0, P 1, …, P n` (propositions about one history); link `i` (for `i < n`) is
+`P i → P (i+1)`.  Some links are *assigned* (a component carries the duty that the link hold).
 
-* `thermostat`, `compose3`: the four-stage instance (demand, signal, relay, heat) directly.
-* `chain_holds`: all links holding carries `P 0` to `P n`.
-* `exists_failing_link`: `P 0 ∧ ¬ P n` gives a failing link.
-* `localize`: if moreover every assigned link holds, some unassigned link fails.
-* `all_assigned_breach`: if every link is assigned, a failure is a breach of some assigned duty.
-* `thermoChain`: the thermostat as a chain of links, to which `localize` applies.
-* `subdivide_sound`: two sub-duties through an intermediate stage imply the composite duty.
-* `Subdivision.*`: a finite witness that, once a link is subdivided and only one sub-link is assigned, a failure of
-  the composite need breach no assigned duty, although the undivided assigned link would have been breached.
-* `localize_hist`: the same localization for predicates on histories, pointwise.
+* `thermostat`, `compose3` : the four-stage instance (demand, signal, relay, heat) done by hand.
+* `chain_holds` : all links holding carries `P 0` to `P n`.
+* `exists_failing_link` : `P 0 ∧ ¬ P n` gives a failing link.
+* `localize` : if every assigned link holds, some unassigned link fails.
+* `all_assigned_breach` : if every link is assigned, a failure is a breach of some assigned duty.
+* `thermoChain` : the thermostat as a chain of links, to which `localize` applies.
+* `subdivide_sound` : two sub-duties through an intermediate stage imply the composite duty.
+* `Subdivision.*` : a finite witness that, once a link is subdivided and only one sub-link is
+  assigned, a failure of the composite need breach no assigned duty, although the undivided
+  assigned link would have been breached.
+* `localize_hist` : the same localization for predicates on histories, pointwise.
 -/
 
 set_option autoImplicit false
@@ -31,35 +32,41 @@ theorem thermostat {D S R Hh : Prop} (hDS : D → S) (hRH : R → Hh) (hD : D) (
     S ∧ ¬ R :=
   ⟨hDS hD, fun hR => hH (hRH hR)⟩
 
+/-- Composition of the three thermostat links. -/
 theorem compose3 {D S R Hh : Prop} : (D → S) ∧ (S → R) ∧ (R → Hh) → (D → Hh) :=
   fun ⟨h1, h2, h3⟩ hD => h3 (h2 (h1 hD))
 
+/-- All links holding carries the first stage to the last. -/
 theorem chain_holds (P : ℕ → Prop) (n : ℕ) (h0 : P 0) (hl : ∀ i < n, P i → P (i + 1)) : P n := by
   induction n with
   | zero => exact h0
   | succ k ih =>
     exact hl k (Nat.lt_succ_self k) (ih fun i hi => hl i (Nat.lt_succ_of_lt hi))
 
+/-- If the first stage holds and the last fails, some link fails. -/
 theorem exists_failing_link (P : ℕ → Prop) (n : ℕ) (h0 : P 0) (hn : ¬ P n) :
     ∃ i < n, P i ∧ ¬ P (i + 1) := by
   by_contra hc
   push Not at hc
   exact hn (chain_holds P n h0 hc)
 
-/-- Where one device's output is identified with the next device's input, that identification
-is itself a link `P i → P (i + 1)`: it too is assigned to some component or left unassigned. -/
+/-- **Localization.** If the first stage holds, the last fails and every assigned link holds, then
+some unassigned link fails. -/
 theorem localize (P : ℕ → Prop) (assigned : ℕ → Prop) (n : ℕ) (h0 : P 0) (hn : ¬ P n)
     (hasg : ∀ i < n, assigned i → P i → P (i + 1)) :
     ∃ i < n, ¬ assigned i ∧ P i ∧ ¬ P (i + 1) := by
   obtain ⟨i, hi, hPi, hPi1⟩ := exists_failing_link P n h0 hn
   exact ⟨i, hi, fun ha => hPi1 (hasg i hi ha hPi), hPi, hPi1⟩
 
+/-- **Every link assigned.** A failure of the whole is a breach of some assigned duty. -/
 theorem all_assigned_breach (P : ℕ → Prop) (assigned : ℕ → Prop) (n : ℕ)
     (hall : ∀ i < n, assigned i) (h0 : P 0) (hn : ¬ P n) :
     ∃ i < n, assigned i ∧ P i ∧ ¬ P (i + 1) := by
   obtain ⟨i, hi, hPi, hPi1⟩ := exists_failing_link P n h0 hn
   exact ⟨i, hi, hall i hi, hPi, hPi1⟩
 
+/-- Localization for predicates on histories: at a history `h` where the chain starts and does not
+finish and every assigned link holds, some unassigned link fails at `h`. -/
 theorem localize_hist {H : Type*} (P : ℕ → Set H) (assigned : ℕ → Prop) (n : ℕ) (h : H)
     (h0 : h ∈ P 0) (hn : h ∉ P n) (hasg : ∀ i < n, assigned i → h ∈ P i → h ∈ P (i + 1)) :
     ∃ i < n, ¬ assigned i ∧ h ∈ P i ∧ h ∉ P (i + 1) :=
@@ -73,6 +80,7 @@ def thermoChain (D S R Hh : Prop) : ℕ → Prop
   | _ => Hh
 
 
+/-- Subdividing a link: the two sub-duties imply the composite duty. -/
 theorem subdivide_sound {A Q B : Prop} (h1 : A → Q) (h2 : Q → B) : A → B :=
   fun hA => h2 (h1 hA)
 

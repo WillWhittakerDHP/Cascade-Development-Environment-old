@@ -3,7 +3,7 @@ import CascadeMemory.DutyAssignment.Services.FiniteSeparations
 open Cascade.DutyAssignment.Services.PumpDuties
 
 #print axioms Contribution.pivotal_congr
-#print axioms Cascade.DutyAssignment.Contribution.not_pivotal_of_readsOnly
+#print axioms Contribution.not_pivotal_of_reads_other
 #print axioms Obstructed.same_pump_record
 #print axioms Obstructed.A_same_B_differs
 #print axioms Obstructed.develop_local

@@ -1,37 +1,38 @@
 import CascadeMemory.Inquiry.Revision.Acts
 
 /-!
-# Withdrawal computed from justifications
+# B3-A10 · Withdrawal rebuilt on justifications (the repair the critique asked for)
 
-`Revision.Inquiry.withdraw` filters an active set by a dependence relation.  It takes unions of withdrawals to
-intersections, so no dependence relation represents a conclusion supported by one source *or* another
-(`Revision.Counterexamples.no_rests_for_alternative_support`); it is destructive, so re-admission does not restore what
-rested on the readmitted entry (`Revision.Counterexamples.readmit_does_not_restore_copy`); and `Revision.famObj` removes
-the target of an objection and not what depends on it (`Revision.Counterexamples.upheld_objection_spares_copy`).
+Nothing here is adopted.  This module imports locked N-r2 (through `Revision`) and Mathlib.
 
-Here, as in truth maintenance (Doyle's JTMS, de Kleer's ATMS), a **persistent justification structure** is kept and the
-acts edit only an **environment** of asserted entries.  A node is *in* when it is asserted or when every antecedent of
-one of its justifications is in (`In`, the least fixed point).
+The critique showed that `Revision.Inquiry.withdraw` filters an active set by a dependence relation.
+It is union-distributive, so no dependence relation can represent a conclusion supported by one source
+*or* another; it is destructive, so re-admission does not restore what rested on the readmitted entry;
+and the objection semantics of `Revision` §4 ignored dependence.  The repair follows truth maintenance
+(Doyle's JTMS; de Kleer's ATMS): keep a **persistent justification structure** and let the acts edit
+only an **environment** of asserted entries.  A node is *in* when it is asserted or when every
+antecedent of one of its justifications is in (`In`, the least fixed point).
 
-* **Alternative support is expressible** (`Examples.Alternatives.alternative_support`): a conclusion justified by `0` or
-  by `1` survives withdrawing either and falls when both go.
-* **Acts are edits of the environment.**  Withdrawal is subtraction, admission is insertion.  Withdrawals compose by
-  union (`Set.sdiff_sdiff`), withdrawing an asserted entry and admitting it again restores the environment and with it
-  everything derived (`Set.insert_sdiff_self_of_mem`), and admitting an entry commutes with withdrawing others
-  (`Set.insert_sdiff_of_notMem`).
-* **Survival of an exclusion is a question about its supports** (`exclusion_survives_iff_labels`): when the nodes that
-  are in form a finite set, an exclusion survives a withdrawal exactly when one of its supports consists of nodes still
-  in.  A node survives exactly when some sub-environment avoiding the withdrawn entries derives it (`in_diff_iff`); when
-  finitely many entries are asserted, a minimal one does, an environment of its ATMS label.
-* **An objection acts as a withdrawal** (`objection_is_withdrawal`): under a policy it removes entries from the
-  environment, and with them everything justified only through them (`Examples.Copy.upheld_objection_removes_copy`).
-* **Copy against independent corroboration** has the verdict it has for `Revision.Inquiry`
-  (`Examples.Copy.copy_vs_independent`), with the copy as a *derived* node.
+* **Alternative support is expressible** (`Examples.Alternatives.alternative_support`): a conclusion
+  justified by `0` or by `1` survives withdrawing either and falls when both go.
+* **Acts are environment edits.**  Withdrawal is subtraction, admission is insertion; withdrawals
+  compose by union (`withdraw_union`), re-admission restores everything (`readmit_restores`), and
+  admitting one entry commutes with withdrawing others (`admit_withdraw_comm`).
+* **Survival is still a Book I support question** (`exclusion_survives_iff_labels`): an exclusion survives a
+  withdrawal exactly when one of its supports consists of nodes still derivable.  A node survives exactly
+  when some sub-environment avoiding the withdrawn entries derives it (`in_diff_iff`): its ATMS label has
+  an environment disjoint from the withdrawal.
+* **Objection now shares withdrawal's dependence semantics** (`objection_is_withdrawal`): an objection
+  status under a policy removes entries from the environment, and with them everything justified only
+  through them (`Copy.upheld_objection_removes_copy`).
+* **Copy against independent corroboration** keeps its verdict (`Copy.copy_vs_independent`), now with a
+  copy as a *derived* node rather than a filtered one.
 
-Contents are hard constraints, so independent agreement adds nothing until something is withdrawn; with a fault policy
-on sources, corroboration matters at once
-(`Histories.Records.Counterexamples.corroboration_changes_present_answer`).  Justifications are supplied, not derived
-from shared witnesses.  Correction of a derived node's content by re-derivation is not modelled.
+What the repair does not do.  Contents are still hard constraints, so independent agreement adds nothing
+until something is withdrawn; the critic's
+`Histories.Records.Counterexamples.corroboration_changes_present_answer` shows that a fault policy
+on sources makes corroboration matter at once.  Justifications are supplied, not derived from shared
+witnesses.  Correction of a derived node's content by re-derivation is not modelled here.
 -/
 
 set_option autoImplicit false
@@ -43,17 +44,13 @@ open Cascade.Answer Cascade.Family
 variable {M Tok : Type}
 
 /-- Entries with contents and a persistent justification structure: each node has a set of
-justifications, each a set of antecedents.  A justification is supplied, with no proof that the contents of its
-antecedents imply that of the node (`derivation_unsound_incomplete`). -/
+justifications, each a set of antecedents. -/
 structure JInquiry (M Tok : Type) where
   base : Set M
   content : Tok → M → Prop
   just : Tok → Set (Set Tok)
 
-/-- A node is in under the environment `E` of asserted entries: the least fixed point of the justifications.  Being in
-is neither physical warrant nor reliable reporting.  Of assumption-based truth maintenance this is the closure only:
-minimal consistent labels, nogoods and an algorithm that updates labels are not constructed here (for adding a
-justification see `covers_addJust`). -/
+/-- A node is in under the environment `E` of asserted entries. -/
 inductive In (J : JInquiry M Tok) (E : Set Tok) : Tok → Prop
   | asserted {t : Tok} : t ∈ E → In J E t
   | derived {t : Tok} {A : Set Tok} : A ∈ J.just t → (∀ s ∈ A, In J E s) → In J E t
@@ -70,9 +67,35 @@ theorem in_mono {J : JInquiry M Tok} {E E' : Set Tok} (h : E ⊆ E') {t : Tok} (
 theorem fam_anti_env (J : JInquiry M Tok) {E E' : Set Tok} (h : E ⊆ E') : fam J E' ⊆ fam J E :=
   Cascade.Support.fam_anti fun _ ht => in_mono h ht
 
-/-- **A node survives a withdrawal exactly when some environment avoiding it derives the node.**  That environment
-need not be minimal.  If `E` is finite it contains a minimal one, so some environment of the node's ATMS label avoids the
-withdrawal; for infinite `E` a node that is in can have an empty label (`no_minimal_environment`). -/
+/-- Withdrawals compose by union. -/
+theorem withdraw_union (E W W' : Set Tok) : E \ (W ∪ W') = (E \ W) \ W' := by
+  ext u; simp only [Set.mem_diff, Set.mem_union]; tauto
+
+/-- **Re-admission restores.** -/
+theorem readmit_restores {E : Set Tok} {t : Tok} (ht : t ∈ E) : insert t (E \ {t}) = E := by
+  ext u; simp only [Set.mem_insert_iff, Set.mem_diff, Set.mem_singleton_iff]
+  constructor
+  · rintro (rfl | ⟨hu, -⟩)
+    · exact ht
+    · exact hu
+  · intro hu; by_cases h : u = t
+    · exact Or.inl h
+    · exact Or.inr ⟨hu, h⟩
+
+/-- **Admitting one entry commutes with withdrawing others.** -/
+theorem admit_withdraw_comm (E W : Set Tok) {t : Tok} (ht : t ∉ W) :
+    insert t E \ W = insert t (E \ W) := by
+  ext u; simp only [Set.mem_diff, Set.mem_insert_iff]
+  constructor
+  · rintro ⟨rfl | hu, hw⟩
+    · exact Or.inl rfl
+    · exact Or.inr ⟨hu, hw⟩
+  · rintro (rfl | ⟨hu, hw⟩)
+    · exact ⟨Or.inl rfl, ht⟩
+    · exact ⟨Or.inr hu, hw⟩
+
+/-- **A node survives a withdrawal exactly when some environment avoiding it derives the node** (an
+environment of its ATMS label is disjoint from the withdrawal). -/
 theorem in_diff_iff (J : JInquiry M Tok) (E W : Set Tok) (t : Tok) :
     In J (E \ W) t ↔ ∃ E' ⊆ E, Disjoint E' W ∧ In J E' t := by
   constructor
@@ -80,6 +103,9 @@ theorem in_diff_iff (J : JInquiry M Tok) (E W : Set Tok) (t : Tok) :
   · rintro ⟨E', hE', hd, h⟩
     exact in_mono (fun u hu => (⟨hE' hu, Set.disjoint_left.1 hd hu⟩ : u ∈ E \ W)) h
 
+/-- **Survival of an exclusion is a Book I support question.**  With the nodes in under `E` forming a
+finite catalogue, an exclusion survives withdrawing `W` exactly when one of its supports consists of
+nodes still in. -/
 theorem exclusion_survives_iff_labels {A : Type} [DecidableEq Tok] (J : JInquiry M Tok) (E : Set Tok)
     (C : Finset Tok) (hC : {t | In J E t} = ↑C) (q : M → A) (X : Set A) (W : Set Tok) :
     Cascade.Support.Excludes J.base J.content q X {t | In J (E \ W) t} ↔
@@ -139,14 +165,12 @@ theorem in_two_iff (E : Set (Fin 3)) (h2 : (2 : Fin 3) ∉ E) : In J E 2 ↔ (0 
       · exact Or.inl ((base 0 (by decide)).1 (hall 0 rfl))
       · exact Or.inr ((base 1 (by decide)).1 (hall 1 rfl))
   · rintro (h | h)
-    · exact In.derived (A := {0}) (by simp [J]) fun s hs => by
-        rw [Set.mem_singleton_iff] at hs; subst hs; exact In.asserted h
-    · exact In.derived (A := {1}) (by simp [J]) fun s hs => by
-        rw [Set.mem_singleton_iff] at hs; subst hs; exact In.asserted h
+    · exact In.derived (A := {0}) (by simp [J]) fun s hs => by rw [Set.mem_singleton_iff] at hs; subst hs; exact In.asserted h
+    · exact In.derived (A := {1}) (by simp [J]) fun s hs => by rw [Set.mem_singleton_iff] at hs; subst hs; exact In.asserted h
 
 /-- **Alternative support.**  With both sources asserted, the conclusion survives withdrawing either one
-and falls when both are withdrawn, which no dependence filter can express
-(`Revision.Counterexamples.no_rests_for_alternative_support`). -/
+and falls when both are withdrawn — which no dependence filter can express (critic's
+`Counterexamples.no_rests_for_alternative_support`). -/
 theorem alternative_support :
     In J ({0, 1} \ {0}) 2 ∧ In J ({0, 1} \ {1}) 2 ∧ ¬ In J ({0, 1} \ {0, 1}) 2 := by
   refine ⟨(in_two_iff _ (by simp)).2 (Or.inr (by simp)), (in_two_iff _ (by simp)).2 (Or.inl (by simp)), ?_⟩
@@ -222,7 +246,7 @@ theorem upheld_objection_removes_copy :
 
 /-- **Re-admission restores the copy.** -/
 theorem readmit_restores_copy : fam copyJ (insert 0 ({0} \ {0})) = fam copyJ {0} := by
-  rw [Set.insert_sdiff_self_of_mem (Set.mem_singleton 0)]
+  rw [readmit_restores (Set.mem_singleton 0)]
 
 end Examples.Copy
 

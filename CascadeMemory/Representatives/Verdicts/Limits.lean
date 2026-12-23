@@ -1,5 +1,5 @@
 import CascadeMemory.Representatives.Verdicts.Basic
-import CascadeMemory.Language.DisjointUnion.Components
+import CascadeMemory.Language.DisjointUnion.PositiveExistential
 import CascadeMemory.RankedRuns.Field.Modalities
 
 /-!
@@ -12,8 +12,7 @@ import CascadeMemory.RankedRuns.Field.Modalities
    "x = 0", "x = 1" and their conjunction: decided by `Poss`, not pairwise directed.
 2. `union_unary_witness`: a union witness lying in one component is a witness in that very member
    (the carrier `↥Γ × E` keeps the member tag), so for the disjoint union more than existential
-   closures transfer.  It is the unary case of `Language.DisjointUnion.union_holds_cons_iff`, which treats
-   tuples of any positive length.
+   closures transfer.
 3. `determined_iff`: the exact condition under which the `Qs`-profile of a family determines
    possibility of a predicate `p` (families ranging over all subsets): `p` is pointwise a union of
    questions of `Qs`.  Applied to `p = e ∧ q` it is the exact condition for the profile map to
@@ -69,8 +68,13 @@ variable {σ : Signature} {E : Type}
 /-- A union element `(k, a)` satisfying a unary relation in the union satisfies it, as `a`, in
 the member `k`. -/
 theorem union_unary_witness {Γ : Set (Interp σ E)} (k : ↥Γ) (a : E) (r : σ.rel)
-    (h : (union Γ).holds r [(k, a)]) : k.1.holds r [a] :=
-  (union_holds_cons_iff.1 h).2
+    (h : (union Γ).holds r [(k, a)]) : k.1.holds r [a] := by
+  obtain ⟨k', es, heq, hk⟩ := h
+  match es, heq with
+  | [e], heq =>
+    simp only [List.map_cons, List.map_nil, List.cons.injEq, Prod.mk.injEq, and_true] at heq
+    obtain ⟨rfl, rfl⟩ := heq
+    exact hk
 
 end Union
 

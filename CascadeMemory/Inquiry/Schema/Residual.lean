@@ -5,24 +5,19 @@ import CascadeMemory.Inquiry.Schema.OutcomeCells
 open Cascade.Family.Expansion.Refinement (Confused)
 open Cascade.Inquiry.Schema.OutcomeCells (cell)
 
+
 /-!
-# Schema flags against confused pairs
+# A005 follow-up — schema flags against the residual pair catalogue
 
-A pair of situations is *confused* by `s` when `s` does not tell them apart and the question `q` does
-(`Cascade.Family.Expansion.Refinement.Confused`).  An observation `o` beside `s` can stand in three relations to these
-pairs.  It *contributes* when it separates some of them (`Residual.Contributes`; for a schema,
-`Residual.RContributes`).  It *completes* `q` on `Γ` when the paired observation resolves it,
-`Resolves Γ (fun m => (s m, o m)) q`, which says that it separates all of them
-(`Cascade.Family.Expansion.Refinement.resolves_pair_iff_kernel`).  It is *needed* when it completes `q` and `s` alone does
-not resolve it (`Residual.Needed`).
-
-That nothing is known yet, "`s` is constant on `Γ`", is `Resolves Γ (fun _ => ()) s`: the observation that sees nothing
-resolves `s`.  Then a split contributes (`Residual.rcontributes_of_someSplit`), `allResolve` is completion
-(`Residual.allResolve_iff_resolves_pair`), and needed is `allResolve` and `allReduce` on a nonempty family
-(`Residual.needed_iff`).  The converse of the first fails, and the four flags do not determine whether an observation
-contributes (`Examples.ResidualCatalogue.contributes_not_split`,
-`Examples.ResidualCatalogue.flags_do_not_determine_contributes`).  For other `s` the statements hold cell by cell, except
-that needed is not `allResolve` and `allReduce` on every cell (`Residual.needed_iff_cells`).
+`Confused` is `Cascade.Family.Expansion.Refinement.Confused`
+(Family/Expansion/ConsequentialRefinement.lean), imported. Of the three senses of the record
+2026-12-08-consequential-refinement-residual-pair-catalogue, *contributes* and *needed* are defined
+here from its prose.  *Completes* has no definition of its own: `(s, o)` completes `q` on `Γ` when
+the paired observation resolves it, `Resolves Γ (fun m => (s m, o m)) q` (the adopted
+`Cascade.Observation.Resolves`; written out by
+`Cascade.Family.Expansion.Refinement.resolves_pair_iff_kernel`).  Likewise "`s` is constant on `Γ`"
+("nothing yet known") is `Resolves Γ (fun _ => ()) s`: the observation that sees nothing resolves
+`s`.
 -/
 
 namespace Cascade.Inquiry.Schema.Bridge
@@ -47,10 +42,12 @@ variable {Adm P ans}
 theorem feasible_iff_fld (c : O) : Feasible Adm P c ↔ ∃ a, Fld Adm P ans a c :=
   ⟨fun ⟨w, h1, h2⟩ => ⟨_, w, h1, rfl, h2⟩, fun ⟨_, w, h1, _, h2⟩ => ⟨w, h1, h2⟩⟩
 
+/-- (c) reduce ⇒ split, when some outcome is feasible. -/
 theorem someSplit_of_allReduce (h : AllReduce Adm P ans) (hf : ∃ c, Feasible Adm P c) :
     SomeSplit Adm P ans :=
   let ⟨c, hc⟩ := hf; ⟨c, hc, h c hc⟩
 
+/-- (c) resolve with two possible answers ⇒ reduce. -/
 theorem allReduce_of_allResolve (h : AllResolve Adm P ans) {a₁ a₂ : A}
     (h₁ : Rel.PossibleAns Adm ans a₁) (h₂ : Rel.PossibleAns Adm ans a₂) (hne : a₁ ≠ a₂) :
     AllReduce Adm P ans := by
@@ -60,6 +57,7 @@ theorem allReduce_of_allResolve (h : AllResolve Adm P ans) {a₁ a₂ : A}
   · exact ⟨a₂, h₂, fun hf => hne (e.trans (h c a₀ a₂ h₀ hf))⟩
   · exact ⟨a₁, h₁, fun hf => e (h c a₁ a₀ hf h₀)⟩
 
+/-- reduce with a feasible outcome ⇒ two possible answers. -/
 theorem two_answers_of_allReduce (h : AllReduce Adm P ans) (hf : ∃ c, Feasible Adm P c) :
     ∃ a a', Rel.PossibleAns Adm ans a ∧ Rel.PossibleAns Adm ans a' ∧ a ≠ a' := by
   obtain ⟨c, hc⟩ := hf
@@ -69,21 +67,22 @@ theorem two_answers_of_allReduce (h : AllReduce Adm P ans) (hf : ∃ c, Feasible
 
 end Rel
 
-/-! ## Confused pairs -/
+/-! ## The residual pair catalogue (B003) -/
 
 namespace Residual
 
 variable {M B C A : Type}
 
-/-- `o` separates some confused pair. -/
+
+/-- contributes: `o` separates some confused pair. -/
 def Contributes (Γ : Set M) (s : M → B) (q : M → A) (o : M → C) : Prop :=
   ∃ x y, Confused Γ s q x y ∧ o x ≠ o y
 
-/-- In context `s`, `s` alone does not resolve `q`, the pair `(s, o)` does (`o` completes `s`). -/
+/-- needed (in context `s`): `s` does not resolve `q`, the pair `(s, o)` does (`o` completes `s`). -/
 def Needed (Γ : Set M) (s : M → B) (q : M → A) (o : M → C) : Prop :=
   ¬ Resolves Γ s q ∧ Resolves Γ (fun m => (s m, o m)) q
 
-/-- Contribution of a schema: some confused pair is separated by the schema, in
+/-- Relational contribution (my definition): some confused pair is separated by the schema, in
 that one of them predicts an outcome the other does not. -/
 def RContributes (Γ : Set M) (s : M → B) (q : M → A) (P : M → C → Prop) : Prop :=
   ∃ x y, Confused Γ s q x y ∧ ∃ c, P x c ∧ ¬ P y c
@@ -101,7 +100,7 @@ theorem rcontributes_graph_iff {Γ : Set M} {s : M → B} {q : M → A} {o : M �
 
 /-! Below, `s` constant on `Γ` ("nothing yet known") is the hypothesis `Resolves Γ (fun _ => ()) s`. -/
 
-/-! ### A split contributes -/
+/-! ### (b) split ⇒ contributes (relational, hence functional) -/
 
 theorem rcontributes_of_someSplit {Γ : Set M} {s : M → B} {q : M → A} {P : M → C → Prop}
     (hs : Resolves Γ (fun _ => ()) s) (h : Rel.SomeSplit (· ∈ Γ) P q) : RContributes Γ s q P := by
@@ -113,8 +112,9 @@ theorem contributes_of_someSplit {Γ : Set M} {s : M → B} {q : M → A} {o : M
     (hs : Resolves Γ (fun _ => ()) s) (h : Rel.SomeSplit (· ∈ Γ) (graph o) q) : Contributes Γ s q o :=
   rcontributes_graph_iff.mp (rcontributes_of_someSplit hs h)
 
-/-! ### `allResolve` is completion, for a function and `s` constant -/
+/-! ### (a) resolve ⇔ completes (functional, `s` constant) -/
 
+/-- With `s` constant on `Γ`, the pair `(s, o)` resolves `q` exactly when `o` alone does. -/
 theorem resolves_pair_iff_of_const {Γ : Set M} {s : M → B} {q : M → A} {o : M → C}
     (hs : Resolves Γ (fun _ => ()) s) :
     Resolves Γ (fun m => (s m, o m)) q ↔ Resolves Γ o q := by
@@ -130,7 +130,7 @@ theorem allResolve_iff_resolves_pair {Γ : Set M} {s : M → B} {q : M → A} {o
   rw [resolves_pair_iff_of_const hs]
   exact Rel.allResolve_iff_resolves_of_exact _ _ q o (fun _ _ => rfl) (fun _ _ _ h => h.symm)
 
-/-! ### Needed, for a function and `s` constant -/
+/-! ### (d) needed = allResolve ∧ allReduce on a nonempty family (functional, `s` constant) -/
 
 theorem not_resolves_const_iff {Γ : Set M} {s : M → B} {q : M → A} (hs : Resolves Γ (fun _ => ()) s) :
     ¬ Resolves Γ s q ↔ ∃ a a', Rel.PossibleAns (· ∈ Γ) q a ∧ Rel.PossibleAns (· ∈ Γ) q a' ∧ a ≠ a' := by
@@ -167,7 +167,8 @@ theorem contributes_iff_field {Γ : Set M} {s : M → B} {q : M → A} {o : M �
   · rintro ⟨_, _, _, _, ⟨x, hx, rfl, rfl⟩, ⟨y, hy, rfl, rfl⟩, hq, ho⟩
     exact ⟨x, y, ⟨hx, hy, hs x hx y hy rfl, hq⟩, ho⟩
 
-/-! ### Any `s`: cell by cell -/
+/-! ### (e) nonconstant `s`: cellwise -/
+
 
 /-- The pair `(s, o)` resolves `q` on `Γ` exactly when `o` resolves it on every `s`-cell. -/
 theorem resolves_pair_iff_cells {Γ : Set M} {s : M → B} {q : M → A} {o : M → C} :
@@ -218,7 +219,7 @@ theorem needed_iff_cells {Γ : Set M} {s : M → B} {q : M → A} {o : M → C} 
 
 end Residual
 
-/-! ## Counterexamples on four points: `Bool × Bool`, `q = fst` -/
+/-! ## Counterexamples (lead's four-point family): `Bool × Bool`, `q = fst` -/
 
 namespace Examples.ResidualCatalogue
 
@@ -234,13 +235,13 @@ abbrev o₂ : Bool × Bool → Bool := fun _ => false
 theorem fld₁ (a c : Bool) : Fld (· ∈ Γ) (graph o₁) q a c := ⟨(a, c), trivial, rfl, rfl⟩
 theorem fld₂ (a : Bool) : Fld (· ∈ Γ) (graph o₂) q a «false» := ⟨(a, false), trivial, rfl, rfl⟩
 
-/-- The converse of `Residual.contributes_of_someSplit` fails: `o₁` contributes, yet no outcome splits. -/
+/-- (b) The converse fails: `o₁` contributes, yet no outcome splits. -/
 theorem contributes_not_split :
     Contributes Γ s q o₁ ∧ ¬ SomeSplit (· ∈ Γ) (graph o₁) q :=
   ⟨⟨(false, false), (true, true), ⟨trivial, trivial, rfl, by decide⟩, by decide⟩,
    fun ⟨c, _, a, _, hn⟩ => hn (fld₁ a c)⟩
 
-/-- The four flags do not determine contribution: `o₁` and `o₂` agree on all four flags
+/-- (d) The four flags do not determine contribution: `o₁` and `o₂` agree on all four flags
 (no split, no reduce, no resolve, covers), but only `o₁` contributes. -/
 theorem flags_do_not_determine_contributes :
     (¬ SomeSplit (· ∈ Γ) (graph o₁) q ∧ ¬ AllReduce (· ∈ Γ) (graph o₁) q ∧
@@ -263,7 +264,7 @@ theorem flags_do_not_determine_contributes :
 
 end Examples.ResidualCatalogue
 
-/-! ## A schema on a conditioned input: the field on the accepted cell -/
+/-! ## (e) Cascade: a schema on a conditioned input is the abstract field on the accepted cell -/
 
 open Cascade _root_.Inquiry in
 theorem predicts_cond_iff (I : Input) (φ : Fml) (m : Obs) (W : World) (o : Nat) :

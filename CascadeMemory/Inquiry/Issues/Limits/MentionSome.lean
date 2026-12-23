@@ -1,23 +1,25 @@
 import CascadeMemory.Inquiry.Issues.ResidualPairs
 
 /-!
-# Limits of the statements on mention-some issues
+# B004 critic-1 probes on the formal-b004-overlap candidate (commit 6058772)
 
-Which hypotheses of `Issues.MentionSome` cannot be dropped: `Finite W` in `pairwiseWitnessed_iff`, and a nonempty state
-in `graph_up_nonempty_iff_subsingleton`.
+Research Lean (not adopted), commission B004, participant critic-1.
 -/
 
 namespace Cascade.Inquiry.Issues.Limits.MentionSome
 
 open _root_.Inquiry.Resolution _root_.Organization.Incidence Issues.MentionSome
 
-/-- Over an infinite type, the right side of `pairwiseWitnessed_iff`
+/-! P1. The finiteness in C1 can be put on the state, not the situation type (a finite
+non-resolving state of a downward-closed issue contains an obstruction): this is now the statement
+of `Cascade.Inquiry.Issues.MentionSome.not_mem_iff_exists_obstruction` itself, and the proof below it
+(`exists_obstruction_of_not_mem`, strong induction on `ncard`) is the one found here. -/
+
+/-- P2. `ncard` artefact: over an infinite type, the right side of `pairwiseWitnessed_iff`
 can hold while `PairwiseWitnessed` fails, because an infinite obstruction has `ncard = 0`.
 `I = {s | s ≠ univ}` on `ℕ` is downward closed, contains `∅`, has `univ` as its only
-obstruction (with `ncard = 0`), and is not pairwise witnessed. So `[Finite W]` cannot be dropped.
-Replacing `ncard` by `encard` removes this artefact but is not enough beyond finite types: it must also be assumed that
-every unresolved state contains an obstruction (`RestrictionFutures.ObsComplete I Set.univ`). The finite subsets of `ℕ`
-contain `∅` and have no obstruction, yet are not pairwise witnessed (`finIssue_not_pairwiseWitnessed`). -/
+obstruction (with `ncard = 0`), and is not pairwise witnessed. So `[Finite W]` is load-bearing,
+and an `encard` formulation would be the honest one beyond finite types. -/
 theorem ncard_artefact :
     let I : Issue ℕ := {s | s ≠ Set.univ}
     (∀ s t, t ⊆ s → s ∈ I → t ∈ I) ∧ (∅ : Set ℕ) ∈ I ∧
@@ -43,9 +45,9 @@ theorem ncard_artefact :
       rw [e] at hfin
       exact Set.infinite_univ hfin
 
-/-- The hypothesis `Γ.Nonempty` of `graph_up_nonempty_iff_subsingleton` is needed when there are no answers: with `A`
-and `M` empty, at `Γ = ∅` the up-set is empty but the image is a subsingleton.  That of `up_subset_exImg` is needed only
-when `A` is nonempty. -/
+/-- P3. `up_subset_exImg` fails at the empty state only when `A` is nonempty; the
+nonemptiness hypothesis in `graph_up_nonempty_iff_subsingleton` is needed: with `A` empty
+and `M` empty, at `Γ = ∅` the up-set is empty but the image is a subsingleton. -/
 theorem graph_needs_nonempty :
     ¬ ((up (fun (m : Empty) (a : Empty) => (fun e : Empty => e) m = a) (∅ : Set Empty)).Nonempty ↔
       (exImg (fun (m : Empty) (a : Empty) => (fun e : Empty => e) m = a) (∅ : Set Empty)).Subsingleton) := by

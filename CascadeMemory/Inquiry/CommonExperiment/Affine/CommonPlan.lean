@@ -54,10 +54,7 @@ theorem blend_self (h : Hist Y n) (t : ℝ) : blend n t h h = h := by
     change (blend n t h h, (1 - t) * u + t * u, (1 - t) • y + t • y) = (h, u, y)
     rw [ih, ← add_mul, ← add_smul, sub_add_cancel, one_mul, one_smul]
 
-/-- The last command cannot prevent some return reading from keeping P live.
-This is the predecessor of the discriminating kernel (for every input some reply, as in
-`Cascade.ChoiceSystem.Viability.FormedPresents.Inv`), taken on histories; `trapped` iterates it over a
-finite horizon and adds an existential first reading. -/
+/-- The last command cannot prevent some return reading from keeping P live. -/
 def back (S : Set ℝ) (P : Hist Y (n + 1) → Prop) (h : Hist Y n) : Prop :=
   ∀ u ∈ S, ∃ y : Y, P (h, u, y)
 
@@ -98,6 +95,7 @@ remains. With m obstructions any m+1 distinct settings suffice. -/
 def Wide (ι : Type) (S : Set ℝ) : Prop :=
   ∀ f : ι → ℝ, ∃ u ∈ S, ∀ i, u ≠ f i
 
+/-- In particular, the menu can consist of any m+1 distinct real numbers. -/
 theorem wide_of_more [Fintype ι] {J : Type} [Fintype J]
     (more : Fintype.card ι < Fintype.card J) (s : J → ℝ)
     (inj : Function.Injective s) : Wide ι (Set.range s) := by
@@ -162,6 +160,8 @@ theorem trapped_union (hs : Wide ι S) (P : ι → Hist Y n → Prop)
     rw [eq]
     exact ih (fun i => back Set.univ (P i)) (fun i => flat_back (hp i))
 
+/-- Avoiding each affine obstruction separately with all real commands is
+equivalent to avoiding all of them in a single feedback experiment using S. -/
 theorem common_experiment (hs : Wide ι S) (P : ι → Hist Y n → Prop)
     (hp : ∀ i, Flat (P i)) :
     (¬ trapped S n (fun r => ∃ i, P i r)) ↔ ∀ i, ¬ trapped Set.univ n (P i) := by

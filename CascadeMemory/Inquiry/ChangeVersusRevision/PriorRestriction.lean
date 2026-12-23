@@ -5,12 +5,14 @@ open Cascade.Inquiry.ChangeVersusRevision (before lawful present)
 
 
 /-!
-# Sufficiency of the present relative to a fixed prior
+# RR-15 critic-2: sufficiency of the present relative to a fixed prior
+
+Nothing here is adopted.  Statements on `Cascade.Inquiry.ChangeVersusRevision`'s own definitions.
 
 `present_sufficient_iff` quantifies over *all* lawful history attributions.  Restricting the
 history attributions instead of the grounds also weakens the law condition: if every history
 attribution considered has its earlier coordinate in a fixed prior `A₀`, the present suffices for
-every later ground about the past iff `τ` is backward-deterministic **on `A₀`** (`present_sufficient_on_iff`).
+every later ground about the past iff `τ` is backward-deterministic **on `A₀`**.
 
 For the book-and-magazine law, `onlyBook` is not backward-deterministic
 (`Table.onlyBook_not_backward`) but it is backward-deterministic on the prior
@@ -62,8 +64,8 @@ theorem present_sufficient_on_iff (τ : W → W → Prop) (A₀ : Set W) :
 
 /-- `onlyBook` is backward-deterministic on the prior "exactly one is on the table". -/
 theorem Table.onlyBook_backward_on_A :
-    ∀ w ∈ Examples.BookTable.A, ∀ v ∈ Examples.BookTable.A, ∀ w' : Examples.BookTable.C,
-      Examples.BookTable.onlyBook w w' → Examples.BookTable.onlyBook v w' → w = v := by
+    ∀ w ∈ Examples.BookTable.A, ∀ v ∈ Examples.BookTable.A, ∀ w' : Examples.BookTable.C, Examples.BookTable.onlyBook w w' → Examples.BookTable.onlyBook v w' →
+      w = v := by
   rintro ⟨b, m⟩ hw ⟨b', m'⟩ hv ⟨x, y⟩ h1 h2
   simp only [Examples.BookTable.A, Examples.BookTable.onlyBook, Set.mem_ofPred_eq] at hw hv h1 h2
   subst h1; subst h2
@@ -73,10 +75,12 @@ theorem Table.onlyBook_backward_on_A :
 /-- Hence, among history attributions whose past lies in `A`, the present determines the effect
 of every later ground about the past, although `onlyBook` is not backward-deterministic. -/
 theorem Table.present_sufficient_on_A :
-    ∀ H H' : Set (Examples.BookTable.C × Examples.BookTable.C),
-      H ⊆ lawful Examples.BookTable.onlyBook ∩ before Examples.BookTable.A →
+    ∀ H H' : Set (Examples.BookTable.C × Examples.BookTable.C), H ⊆ lawful Examples.BookTable.onlyBook ∩ before Examples.BookTable.A →
       H' ⊆ lawful Examples.BookTable.onlyBook ∩ before Examples.BookTable.A → present H = present H' →
       ∀ ψ : Set Examples.BookTable.C, present (H ∩ before ψ) = present (H' ∩ before ψ) :=
   (present_sufficient_on_iff _ _).mpr Table.onlyBook_backward_on_A
 
 end Cascade.Inquiry.ChangeVersusRevision
+
+#print axioms Cascade.Inquiry.ChangeVersusRevision.present_sufficient_on_iff
+#print axioms Cascade.Inquiry.ChangeVersusRevision.Table.present_sufficient_on_A

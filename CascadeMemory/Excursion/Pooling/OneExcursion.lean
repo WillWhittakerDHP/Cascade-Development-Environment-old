@@ -2,33 +2,43 @@ import Cascade.Excursion.Seal
 import Cascade.Assembly
 
 /-!
-# Union-pooling of excursion relations is exact for walks using at most one excursion
+# RR-14 — union-pooling of excursion relations is exact for walks using at most one excursion
 
-Pooling the excursion relations of a family of outsides by union is not exact for
+From Cascade-Development-Environment commit 5e46744d534c23288fed441aa11ce0abeb1019df,
+`Research/RR14/OneExcursion.lean`, with some long docstrings shortened (statements and proofs
+unchanged), followed by what only the `lab/formal-rr14-one-excursion` version held: the boundary,
+two hand examples, and the set-valued message.
+
+Book I §10.2: pooling the excursion relations of a family of outsides by union is not exact for
 route possibility (`Cascade.Excursion.Correlated.union_not_exact`), though it is with a greatest
 member (`Cascade.Excursion.union_exact_of_top`).  This file counts excursion steps:
 
 * `union_exact_one`: for one inside step relation `Ein` and a nonempty family `Fm` of excursion
   relations, a route from `S` to `T` of length at most `ℓ` using at most one excursion exists
   through the union of the family's excursions iff one exists through some single member's
-  excursions.  Nonemptiness is needed (`empty_family_boundary`).
+  excursions.
 * `union_exact_le`: in general, a route using at most `m` excursions exists through the pool iff
   one exists through the pool of some list of at most `m` members.  (`union_exact_one` is its
   `m = 1` case, with `m = 0` handled by nonemptiness.)
-* `Examples.Correlated.not_exact_of_two_le`: the bound is sharp: for every
+* `Correlated.two_not_exact`, `Correlated.not_exact_of_two_le`: the bound is sharp: for every
   `m ≥ 2`, the family `{σ₁, σ₂}` of `Correlated` has a pooled route with at most `m` excursions
-  (it uses two) and no member has a route at all.  At one excursion the same family behaves
-  as `union_exact_one` says (`no_pool_route_one`, `one_excursion_example`).
+  (it uses two) and no member has a route at all.
+
+The boundary, the examples and the set-valued message (the last sections of this file):
+
+* `empty_family_boundary`: nonemptiness is needed for `union_exact_one`.
+* `Correlated.no_pool_route_one`, `Correlated.one_excursion_example`: the correlated family at one
+  excursion, on the negative and the positive side.
 * `shareMsg_single_use`, `shareSurvivors_iff_single`, `shareMsg_two_not_exact`: the same shape for
-  the set-valued message `Cascade.Assembly.shareMsg`: a use of the pooled message that consumes one witness is
-  answered by one outside carrying that witness; a use consuming two witnesses is not always.
+  the set-valued message of §10.4: a use of the pooled message that consumes one witness is
+  answered by one outside carrying that witness; a use consuming two witnesses is not.
 
 Definitions:
 
 * `CSteps Ein σ n k a b`: a summary walk of total length `k` from `a` to `b` whose steps are
   in-steps of `Ein` (length `1`) or excursions of `σ` (their own length), using exactly `n`
-  excursion steps.  `wsteps_iff_csteps` ties it to `Cascade.Excursion.WSteps (Summary Ein σ)`.
-* `RouteC Ein σ S T ℓ m`: the bounded route question `Cascade.Excursion.RouteW` restricted to walks with at most
+  excursion steps.  `wsteps_iff_csteps` ties it to the release's `WSteps (Summary Ein σ)`.
+* `RouteC Ein σ S T ℓ m`: the release's bounded route question restricted to walks with at most
   `m` excursion steps.
 * `pool Fm`: the union of the family's excursion relations.
 -/
@@ -70,6 +80,7 @@ theorem zero_any {n k : Nat} {a b : V} (w : CSteps Ein σ n k a b) (hn : n = 0) 
 
 end CSteps
 
+/-- **Counted walks are the release's summary walks, with the count made explicit.** -/
 theorem wsteps_iff_csteps {Ein : V → V → Prop} {σ : Nat → V → V → Prop} {k : Nat} {a b : V} :
     WSteps (Summary Ein σ) k a b ↔ ∃ n, CSteps Ein σ n k a b := by
   constructor
@@ -92,6 +103,7 @@ vertex of `T` by a summary walk of total length `1 … ℓ` that uses at most `m
 def RouteC (Ein : V → V → Prop) (σ : Nat → V → V → Prop) (S T : V → Prop) (ℓ m : Nat) : Prop :=
   ∃ a c k n, S a ∧ T c ∧ 1 ≤ k ∧ k ≤ ℓ ∧ n ≤ m ∧ CSteps Ein σ n k a c
 
+/-- The release's route question is the union over excursion budgets. -/
 theorem routeW_iff_exists_routeC {Ein : V → V → Prop} {σ : Nat → V → V → Prop} {S T : V → Prop}
     {ℓ : Nat} : RouteW (Summary Ein σ) S T ℓ ↔ ∃ m, RouteC Ein σ S T ℓ m := by
   constructor
@@ -204,6 +216,11 @@ theorem pool_route_two : RouteC Ein (pool Fm) (· = 0) (· = 5) 10 2 := by
   have h0 : CSteps Ein (pool Fm) 2 5 0 5 := .inStep e01 h1
   exact ⟨0, 5, 5, 2, rfl, rfl, by omega, by omega, le_refl _, h0⟩
 
+/-- **At two excursions union-pooling is not exact.** -/
+theorem two_not_exact :
+    RouteC Ein (pool Fm) (· = 0) (· = 5) 10 2 ∧ ¬ ∃ σ ∈ Fm, RouteC Ein σ (· = 0) (· = 5) 10 2 :=
+  ⟨pool_route_two, no_member_route 2⟩
+
 /-- **Sharpness for every budget `m ≥ 2`.** -/
 theorem not_exact_of_two_le {m : Nat} (hm : 2 ≤ m) :
     RouteC Ein (pool Fm) (· = 0) (· = 5) 10 m ∧ ¬ ∃ σ ∈ Fm, RouteC Ein σ (· = 0) (· = 5) 10 m :=
@@ -248,7 +265,7 @@ theorem one_excursion_example :
 
 end Examples.Correlated
 
-/-! ## The set-valued message in the same shape -/
+/-! ## The set-valued message of §10.4 in the same shape -/
 
 section Share
 open Cascade.Assembly

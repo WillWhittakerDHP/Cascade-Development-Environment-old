@@ -8,8 +8,9 @@ import Mathlib.Data.Set.Lattice.Order
 /-!
 # What can be established without assuming a signal's own status?
 
-A response is a set of signals, with external inputs already fixed.  This is one particular notion of justification.
-Each rule can use its whole Boolean function on all completions of established inputs.
+A conversational probe.  A response is a set of signals, with external inputs
+already fixed.  This is one particular notion of justification.  Each rule
+can use its whole Boolean function on all completions of established inputs.
 Execution of individual guards can require finer information.
 -/
 

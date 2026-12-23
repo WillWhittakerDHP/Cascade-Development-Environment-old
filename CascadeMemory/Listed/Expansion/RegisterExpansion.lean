@@ -23,7 +23,6 @@ The missing positive statement, for a relation read on listed bearers:
   where the small listing shows no successor, there is no unlisted successor there.
 
 The premise is a closed-register premise about one bearer and one relation, not about the whole listing.
-`TwoGrowths.lean` relates this expansion to the enlargement of the family.
 -/
 
 namespace Cascade.Listed.Expansion

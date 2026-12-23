@@ -71,11 +71,7 @@ example {R R' : A → B → C → Prop} (h : shadow R' = shadow R) {a b c}
     (hr : R' a b c) : join (shadow R) a b c := by
   rw [← h]; exact le_join_shadow R' hr
 
-/-- Pairwise-decomposable: the relation is the join of its own shadow.  An account that keeps only pairwise shadows gets a
-decomposable relation back by `join`, provided it knows that the relation is decomposable; other knowledge that leaves
-one relation with that shadow also suffices.  Without such knowledge it must keep the common occurrence with its argument
-positions (`rel`).  Whether a given triple is the shadow of any relation is a different question
-(`exists_shadow_eq_iff`). -/
+/-- Pairwise-decomposable: the relation is the join of its own shadow. -/
 def Decomposable (R : A → B → C → Prop) : Prop := join (shadow R) = R
 
 /-- Decomposable iff in the range of `join`. -/
@@ -168,8 +164,7 @@ open _root_.Organization.Occurrence
 def rel {O : Type} (ends : O → A × (B × C)) : A → B → C → Prop :=
   fun a b c => img ends a (b, c)
 
-/-- The canonical occurrence structure of a relation: one occurrence per tuple.  It represents the
-tuples it is given, and does not establish that the related things are in fact so related, a contact among them. -/
+/-- The canonical occurrence structure of a relation: one occurrence per tuple. -/
 def occOf (R : A → B → C → Prop) : {t : A × (B × C) // R t.1 t.2.1 t.2.2} → A × (B × C) :=
   Subtype.val
 
@@ -188,10 +183,7 @@ theorem occ_determines {R R' : A → B → C → Prop}
   rwa [rel_occOf, rel_occOf] at h
 
 /-- Forgetting the occurrence node: pairwise co-occurrence at two argument positions is
-exactly the pairwise shadow of the carried relation.  The right side is `Organization.Incidence.ShareW` of the
-participation incidence with positions kept apart: for `ends : O → (i : ι) → V i`, with any number of positions, unfolding
-`ShareW` for `fun (p : Σ i, V i) o => ends o p.1 = p.2` gives the realized tuples with the two given entries.
-`Organization.Occurrence.partInc` pools the positions, so its `ShareW` is the union over them and not the shadow. -/
+exactly the pairwise shadow of the carried relation. -/
 theorem shadow_rel {O : Type} (ends : O → A × (B × C)) :
     shadow (rel ends) =
       ⟨fun a b => ∃ o, (ends o).1 = a ∧ (ends o).2.1 = b,

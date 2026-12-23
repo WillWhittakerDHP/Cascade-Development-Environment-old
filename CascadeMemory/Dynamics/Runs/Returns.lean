@@ -5,16 +5,18 @@ import Cascade.Supply
 import Mathlib.Tactic
 
 /-!
-# Runs: stages, return, irreversibility, missing stages and unknown beginnings
+# B3-A10 · Runs: stages, return, irreversibility, missing stages and unknown beginnings
+
+Nothing here is adopted.  This module imports only locked N-r2 and Mathlib.
 
 A **history** is studied here in its most austere form: a run of a labelled transition system.  The
 carrier `X` is whatever the inquiry has supplied as a *present* (a joint configuration, a formed
 present, a record state); the labels `L` are the operations or occurrences.  Nothing below says that
-`X` is "the state" of a physical subject.  The module separates claims that questions about stages
-easily run together:
+`X` is "the state" of a physical subject.  The point of the module is to separate claims that the
+Owner's stage questions run together:
 
 * **Return of a configuration is not recurrence of a process.**  A linearly ordered sequence of
-  occasions may revisit a present (`Returns`).  Under a stationary deterministic law a
+  occasions may revisit a present (`Trajectory.Returns`).  Under a stationary deterministic law a
   return forces eventual periodicity (`periodic_of_return`); under a relation it does not
   (`return_without_repetition`), and a return of an *observation class* forces nothing even under a
   deterministic law (`class_return_without_repetition`).
@@ -24,17 +26,18 @@ easily run together:
   selected class can cycle while the potential grows (`wear_and_switch`).  Deterioration and on/off
   behaviour can be two coordinates of one history.
 * **Two steps and longer processes; missing stages.**  Runs compose and cut at every position of
-  the word without premises (`run_append_iff`); a run with timed segments needs one, because a cut can
-  fall inside a segment.  What an unrecorded interval permits is governed by *excursions*: a condition seen
+  the word without premises (`run_append_iff`), which is the untimed form of the preparation's
+  `Run.cut`/`Run.seq` (Cuts 13.4; there a `mono` premise was needed because a cut can fall inside
+  a timed segment).  What an unrecorded interval permits is governed by *excursions*: a condition seen
   at both ends of an unobserved stretch holds throughout every lawful filling iff the law admits no
   excursion out of it and back (`throughout_iff_no_excursion`).  Forward invariance is a sufficient,
   stronger law (`throughout_of_invariant`).
 * **Entering a history in the middle.**  With an unknown beginning in a set `A`, what an observed word
   leaves possible now is the post-image `post A w` (`post_append`).  For deterministic total
-  dynamics and finitely many beginnings the number of possibilities never grows along the word
-  (`post_ncard_le`), and the present can be settled while the beginning stays open
-  (`Merge.present_settled_beginning_open`).  For nondeterministic dynamics it can grow
-  (`Fork.post_grows`).  What the present can be is an answer field (`present_field_eq_post`).
+  dynamics the number of possibilities never grows along the word (`post_ncard_le`), and the present
+  can be settled while the beginning stays open (`Merge.present_settled_beginning_open`).  For
+  nondeterministic dynamics it can grow (`Fork.post_grows`).  These are Book I answer fields
+  (`present_field_eq_post`).
 -/
 
 set_option autoImplicit false
@@ -303,6 +306,7 @@ theorem post_append (A : Set X) (u v : List L) : post S A (u ++ v) = post S (pos
 observed word, and its present end. -/
 def entered (A : Set X) (w : List L) : Set (X × X) := {p | p.1 ∈ A ∧ Run S p.1 w p.2}
 
+/-- **What the present can be is a Book I answer field.** -/
 theorem present_field_eq_post (A : Set X) (w : List L) : Field (entered S A w) Prod.snd = post S A w := by
   ext z; simp [Cascade.Answer.Field, entered, post]
 

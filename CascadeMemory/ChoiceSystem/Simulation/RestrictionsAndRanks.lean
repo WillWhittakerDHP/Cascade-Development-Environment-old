@@ -1,17 +1,17 @@
 import CascadeMemory.ChoiceSystem.Simulation.Certificates
 
 /-!
-# The restrictions in the simulation clause, and finite ranks
+# Critic probe for ekeen34e (B068, critic-1)
 
-1. `IsSimFull` is alternating simulation with no restriction on the matched choice.  Both restrictions
-   built into `IsSim` (admitted responses, nonempty responses) are needed for `V_eq_L_iff_star_isSim`:
-   `Examples.EmptyChoice` and `Examples.ExitingAdmitted` have `V = L`, so `hle (star M)` is a simulation
-   in the sense of `IsSim`, but it is not one in the sense of `IsSimFull`.
+1. `IsSimFull`: alternating simulation with no restriction on the matched choice.  Both
+   restrictions built into `IsSim` (admitted responses, nonempty responses) are load-bearing for
+   `V_eq_L_iff_star_isSim`: `EmptyChoice` and `ExitAdm` have `V = L` (so the restricted `IsSim`
+   holds for `hle (star M)`) while `hle (star M)` is not an unrestricted simulation.
    Conversely, under `IsSimFull` the inclusion in `hle` needs no `NoEmptyResp`
    (`simFull_le_hle`): the hypothesis of `sim_le_hle` is the price of the nonempty restriction.
-2. A state is lost at a finite horizon iff some ordinal ranking certifies it with a finite rank
-   (`not_mem_L_iff_finite_rank`), so `s ∈ L ∖ V` iff `s ∉ V` and every ranking certifying it gives it
-   rank at least `ω` (`mem_L_diff_V_iff`).
+2. General finite-rank lemma behind the card's "combined reading":
+   `not_mem_L_iff_finite_rank` (s ∉ L iff some ordinal ranking certifies s with a finite rank)
+   and `mem_L_diff_V_iff` (s ∈ L ∖ V iff s is lost and every ranking certifying it gives rank ≥ ω).
 -/
 
 set_option autoImplicit false
@@ -32,6 +32,7 @@ def IsSimFull (R : S → S → Prop) : Prop :=
 theorem isSim_of_isSimFull {R : S → S → Prop} (h : IsSimFull M R) : IsSim M R :=
   fun x y hxy hx c hc _ _ => h x y hxy hx c hc
 
+/-- Under the unrestricted notion, simulations lie below `hle` with no `NoEmptyResp`. -/
 theorem simFull_le_hle {R : S → S → Prop} (hR : IsSimFull M R)
     (ha : AdmPres M R) : ∀ x y, R x y → hle M x y := by
   intro x y hxy n
@@ -69,7 +70,7 @@ theorem not_mem_iter_of_rank_le {W : Set S} {ρ : S → Ordinal.{0}} (h : IsRank
     have h2 : ρ w' ≤ m := Order.lt_add_one_iff.1 h1
     exact ih w' hw'W h2 (hr hw')
 
-/-- The least horizon a state fails; `0`, with no meaning, for a state of `L`. -/
+/-- The least horizon a state fails. -/
 noncomputable def finRank (s : S) : ℕ := sInf {n | s ∉ iter M n}
 
 theorem finRank_spec {s : S} (hs : s ∉ L M) : s ∉ iter M (finRank M s) := by
@@ -96,6 +97,7 @@ theorem natRanking_compl_L :
     rw [hkw]
     exact lt_of_le_of_lt (finRank_le M hw'n) (Nat.lt_succ_self j)
 
+/-- `s ∉ L` iff some ordinal ranking certificate gives `s` a finite rank. -/
 theorem not_mem_L_iff_finite_rank (s : S) :
     s ∉ L M ↔ ∃ (W : Set S) (ρ : S → Ordinal.{0}), s ∈ W ∧ IsRanking M W ρ ∧ ρ s < omega0 := by
   constructor
@@ -108,6 +110,8 @@ theorem not_mem_L_iff_finite_rank (s : S) :
     obtain ⟨n, hn⟩ := Ordinal.lt_omega0.1 hlt
     exact not_mem_iter_of_rank_le M hR n s hsW hn.le ((mem_L_iff M).1 hL (n + 1))
 
+/-- The card's "combined reading", proved: `s ∈ L ∖ V` iff `s` is lost and every ranking
+certificate containing `s` gives it rank at least `ω`. -/
 theorem mem_L_diff_V_iff (s : S) :
     (s ∈ L M ∧ s ∉ V M) ↔
       (s ∉ V M ∧ ∀ (W : Set S) (ρ : S → Ordinal.{0}), s ∈ W → IsRanking M W ρ → ω ≤ ρ s) := by

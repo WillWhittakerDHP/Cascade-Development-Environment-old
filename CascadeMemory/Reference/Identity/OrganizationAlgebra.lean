@@ -61,12 +61,7 @@ def adj (E : Links) (i j : Fin 3) : Bool :=
   | none => false
   | some e => E e
 
-/-- The grouping into connected wholes.  Read as an account of organization, it takes an existence layer (which links
-there are) onto an identity layer (which parts are one whole), keeping union as merge and losing common refinement, and
-the later operations decide which layer must be kept: the grouping if links are only added
-(`Dynamics.FutureEquivalence.EdgeDeletion.additions_future_eq`), all the links if named ones may be deleted
-(`Dynamics.FutureEquivalence.EdgeDeletion.future_eq_iff`).  This is a way of describing undirected links among fixed
-labelled parts under these operations, not a theorem about organization. -/
+/-- The grouping into connected wholes. -/
 def comp (E : Links) : Kinds.DegreesOfFreedom.Flags := fun i j =>
   decide (i = j) || adj E i j || (adj E i 0 && adj E 0 j) || (adj E i 1 && adj E 1 j) || (adj E i 2 && adj E 2 j)
 

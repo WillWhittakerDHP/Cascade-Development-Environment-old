@@ -3,15 +3,14 @@ import CascadeMemory.Balance.Meter.Basic
 /-!
 # The date `t` is not part of the least record when the field is degenerate
 
-At rate `1/2` the record `(t, s t, Q_t, r)`, with `Q_t` the field and `r q = ρ_t + t q / 2`, determines the field after
-every finite continuation, but it is not the least that does. Prepending a zero reading to a history that starts at `0`
-changes the date `t`, and with it `r` off the field, and changes no future field (`field_consZero`). So `(0, 1)` at
-`t = 1` and `(0, 0, 1)` at `t = 2` both have field `{0}`, current reading `1` and unspent budget `3` at `q = 0`, while
-`r` is `3 + q / 2` for one and `3 + q` for the other, and no continuation separates them
-(`fields_agree_after_continuation`). When the fields are nonempty, two histories have the same future fields iff they
-agree in field, current reading and `r` on the field (`field_half_continued_eq_iff`, in
-`Balance/Meter/RealizedRecords.lean`).  An inconsistent history has the empty field for good, whatever its current
-reading (`field_empty_forever`).
+Claim under review: at rate `1/2`, the least record that determines the field after
+every finite continuation is `(t, s_t, Q_t, r)` with `r q = ρ_t + t q / 2`.
+
+Witness: prepending a zero reading to any history that starts at `0` changes the
+date `t` (and the function `r` off the field) but never changes any future field.
+Concretely `(0, 1)` at `t = 1` and `(0, 0, 1)` at `t = 2` both have field `{0}`,
+current reading `1` and unspent budget `3` at `q = 0`, yet `r` is `3 + q/2`
+versus `3 + q`. No continuation separates them.
 -/
 
 open Finset
@@ -102,6 +101,8 @@ theorem fields_agree_after_continuation (a : ℝ) (c : ℕ → ℝ) (n : ℕ) :
     field a (histA c) (1 + n) = field a (histB c) (2 + n) := by
   rw [histB, show 2 + n = (1 + n) + 1 by omega, field_consZero _ _ (histA_zero c)]
 
+/-- An inconsistent history: `(0, 10)` and `(0, 20)` at `t = 1` both have empty field,
+different current readings, and every continuation of either has empty field. -/
 theorem field_empty_ten : field (1 / 2) (fun k => if k = 0 then 0 else 10) 1 = ∅ := by
   ext q
   rw [field_half_eq]

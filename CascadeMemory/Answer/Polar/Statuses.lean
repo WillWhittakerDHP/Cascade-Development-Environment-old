@@ -2,20 +2,25 @@ import Cascade.Answer.Field
 import Cascade.Observation
 
 /-!
-# The four statuses of a yes/no question
+# Cascade.Answer.Polar.Statuses — the Gen 9 four statuses are Version N's answer field of a yes/no question
 
-A family `Γ` and a yes/no question `φ` are *inconsistent*, *entailed*, *excluded* or *mixed*.  The four statuses are
-read off the answer field `Cascade.Answer.Field Γ φ`, so what holds of fields (`Field.mono`, `Field.union`,
-`Field.comp`, `Field.congr`) holds of them:
+Gen 9 (and the pinned Cascade 3.0.0 it inherited) stated every result about a family `F : σ → Prop` and a
+question `φ : σ → Prop` through four statuses: *inconsistent*, *entailed*, *excluded*, *mixed answers*.
+Version N states results through the answer field `Cascade.Answer.Field Γ q` of a question with an arbitrary
+answer type.  This module is the dictionary, proved, so that a Gen 9 statement can be read as a statement
+about fields and inherit N's laws (`Field.mono`, `Field.union`, `Field.comp`, `Field.congr`):
 
-| status | field |
+| Gen 9 status of `φ` on `F` | Version N |
 |---|---|
-| `Inconsistent Γ` | `Field Γ φ = ∅`, i.e. `Γ = ∅` (`inconsistent_iff`) |
-| `Entailed Γ φ` | `Field.Determined Γ φ True` (`entailed_iff`) |
-| `Excluded Γ φ` | `Field.Determined Γ φ False` (`excluded_iff`) |
-| `Mixed Γ φ` | `Field.Underdetermined Γ φ` (`mixed_iff`) |
+| `Inconsistent F` | `Field Γ φ = ∅`, i.e. `Γ = ∅` (`inconsistent_iff`) |
+| `Entailed F φ` | `Field.Determined Γ φ True` (`entailed_iff`) |
+| `Excluded F φ` | `Field.Determined Γ φ False` (`excluded_iff`) |
+| `MixedAnswers F φ` | `Field.Underdetermined Γ φ` (`mixed_iff`) |
 
-Two family–question pairs with the same field have the same four statuses (`statuses_eq_of_field_eq`).
+`statuses_eq_of_field_eq` — two family–question pairs with the same field have the same four statuses; and
+`determinesOn_iff_resolves` — Gen 9's `DeterminesOn` (equal record values force equal answers on the family)
+is N's `Cascade.Observation.Resolves`.  The Gen 9 definitions are restated here on sets; they are the
+definitions of `Cascade.lean` 3.0.0 lines 3442–3471 with `F s` written `s ∈ Γ`.
 -/
 
 namespace Cascade.Answer.Polar.Statuses
@@ -70,5 +75,10 @@ theorem statuses_eq_of_field_eq {M' : Type} {Γ' : Set M'} {ψ : M' → Prop} (h
   · rw [entailed_iff, entailed_iff, Field.determined_iff, Field.determined_iff, h]
   · rw [excluded_iff, excluded_iff, Field.determined_iff, Field.determined_iff, h]
   · rw [mixed_iff, mixed_iff, Field.underdetermined_iff, Field.underdetermined_iff, h]
+
+/-- Gen 9's `DeterminesOn F obs φ` is `Cascade.Observation.Resolves`. -/
+theorem determinesOn_iff_resolves {O A : Type} (obs : M → O) (q : M → A) :
+    (∀ s t, s ∈ Γ → t ∈ Γ → obs s = obs t → q s = q t) ↔ Cascade.Observation.Resolves Γ obs q :=
+  ⟨fun h m hm m' hm' he => h m m' hm hm' he, fun h s t hs ht he => h s hs t ht he⟩
 
 end Cascade.Answer.Polar.Statuses

@@ -1,10 +1,9 @@
 import Mathlib
-import Cascade.Assembly
 
 /-!
 # An invertible mixing of coordinates turns a nonrectangular criterion into a unary one
 
-On two bits, `A = {x ≠ y}` is not rectangular (`Cascade.Assembly.Rect`: not a conjunction of unary
+Card j6fbh7z7 (B3-A08).  On two bits, `A = {x ≠ y}` is not rectangular (not a conjunction of unary
 conditions); the involution `(x, y) ↦ (x xor y, y)` carries it to `{u = true}`, which is unary.  Flipping
 `y` alone (a single-coordinate intervention in the original presentation) changes both new coordinates.
 -/
@@ -16,7 +15,8 @@ set_option linter.style.longLine false
 
 namespace Cascade.Form.Splits.Recoding.XorRecoding
 
-open Cascade.Assembly (Rect)
+/-- Rectangularity on two coordinates (two-group splitting). -/
+def Rect (A : Set (Bool × Bool)) : Prop := ∀ p ∈ A, ∀ q ∈ A, (p.1, q.2) ∈ A
 
 def A : Set (Bool × Bool) := {p | p.1 ≠ p.2}
 

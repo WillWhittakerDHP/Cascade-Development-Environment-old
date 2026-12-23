@@ -1,20 +1,8 @@
 import Cascade.Language.Sandwich
 import Form.OpenGlue.Extremal
 
-/-!
-# Route transfer along homomorphisms of completion interpretations
-
-Which of the two structures must have its connections between its own leaves?  Only the source.
-
-* The route formula holds in the interpretation of a structure iff the structure answers the route question yes, when
-  its connections run between its leaves (`ans_iff_sat_of_edges'`).  From satisfaction to the answer nothing is needed
-  (`ans_of_sat`).
-* So routes transfer along a homomorphism whose source has this property, whatever the target (`ans_of_hom_src`), and
-  the property cannot be dropped at the source (`Examples.SourceEdgeNeeded.need_src`).
-* `Cascade.Language.Completions.ans_of_ans_bot_struct` needs containment to be sound but not the presentation to be
-  resolved, nor the bottom to be a completion (`Examples.WholeAttached`).  Without resolution, though, the bottom does
-  not decide no: every completion can answer yes while the bottom answers no (`unresolved_bot_not_exact`).
--/
+/-! CT-02 critic-1 (jury reading): route transfer along homomorphisms of completion
+interpretations, against adopted 1.0.1. Which edge-closure hypotheses are needed. -/
 
 namespace Cascade.Form.Pres.RouteTransfer
 open Cascade.Language Cascade.Language.Completions _root_.Form
@@ -22,7 +10,7 @@ open Cascade.Language Cascade.Language.Completions _root_.Form
 section General
 variable {P : Pres} {G : Comp}
 
-/-- `Cascade.Language.Completions.sat_walkTo` for any structure whose connections run between its leaves. -/
+/-- The probe's `sat_walkTo`, reproved here against 1.0.1 (edge closure only). -/
 theorem sat_walkTo' (hG : ∀ e ∈ G.E, e.1 ∈ G.leaves ∧ e.2 ∈ G.leaves) (T : List ℕ) :
     ∀ (k v : ℕ) (ρ : Assign ℕ) (a : ℕ), ρ v = some a →
       (sat (compInterp P G) ρ (walkTo T k v) ↔
@@ -52,6 +40,7 @@ theorem sat_walkTo' (hG : ∀ e ∈ G.E, e.1 ∈ G.leaves ∧ e.2 ∈ G.leaves) 
         refine ⟨m, hm, ⟨[a, m], by simp only [Term.evalList, Term.eval, h1, Function.update_self], he⟩, ?_⟩
         exact (sat_walkTo' hG T k (v + 1) _ m (by simp)).2 ⟨c, w, hl, hT⟩
 
+/-- Satisfaction to answer needs no edge closure. -/
 theorem walkTo_mp (T : List ℕ) :
     ∀ (k v : ℕ) (ρ : Assign ℕ) (a : ℕ), ρ v = some a →
       sat (compInterp P G) ρ (walkTo T k v) → ∃ c, Walk G.E k a c ∧ ∃ y ∈ T, P.den G y c
@@ -68,7 +57,7 @@ theorem walkTo_mp (T : List ℕ) :
     obtain ⟨c, w, hT⟩ := walkTo_mp T k (v + 1) _ b (by simp) hw
     exact ⟨c, .cons he w, hT⟩
 
-/-- `Cascade.Language.Completions.ans_iff_sat` for any structure whose connections run between its leaves. -/
+/-- **(A) reproduced against 1.0.1**: the probe's `ans_iff_sat_of_edges`. -/
 theorem ans_iff_sat_of_edges' (hG : ∀ e ∈ G.E, e.1 ∈ G.leaves ∧ e.2 ∈ G.leaves)
     (S T : List ℕ) (ℓ : ℕ) :
     P.Ans G S T ℓ ↔ sat (compInterp P G) Assign.empty (routeFml S T ℓ) := by
@@ -90,6 +79,7 @@ theorem ans_iff_sat_of_edges' (hG : ∀ e ∈ G.E, e.1 ∈ G.leaves ∧ e.2 ∈ 
     exact ⟨a, c, i + 1, ⟨x, hx, hdx⟩, ⟨y, hy, hdy⟩, by omega, by
       have := List.mem_range.1 hi; omega, w⟩
 
+/-- The reverse direction holds on every structure, edge-closed or not. -/
 theorem ans_of_sat {S T : List ℕ} {ℓ : ℕ}
     (h : sat (compInterp P G) Assign.empty (routeFml S T ℓ)) : P.Ans G S T ℓ := by
   rw [routeFml, sat_bigOr] at h
@@ -99,18 +89,19 @@ theorem ans_of_sat {S T : List ℕ} {ℓ : ℕ}
   exact ⟨a, c, i + 1, ⟨x, hx, hdx⟩, ⟨y, hy, hdy⟩, by omega, by
     have := List.mem_range.1 hi; omega, w⟩
 
+/-- **`ans_of_hom` without the target's edge closure** (the probe's `hB` does no work). -/
 theorem ans_of_hom_src {A B : Comp} (f : Hom (compInterp P A) (compInterp P B))
     (hA : ∀ e ∈ A.E, e.1 ∈ A.leaves ∧ e.2 ∈ A.leaves) {S T : List ℕ} {ℓ : ℕ}
     (h : P.Ans A S T ℓ) : P.Ans B S T ℓ :=
   ans_of_sat (f.sentence_of_posEx (routeFml_posEx S T ℓ) ((ans_iff_sat_of_edges' hA S T ℓ).1 h))
 
-/-- If there is any completion, the top is one. -/
+/-! ### (C) htop from any completion -/
 example (hG : P.Completes G) : P.Completes P.top := by
   obtain ⟨h1, h2⟩ := (P.nonempty_iff).1 ⟨G, hG⟩; exact P.top_completes h1 h2
 
 end General
 
-/-! ### The source's connections must run between its leaves -/
+/-! ### The source's edge closure is needed -/
 namespace Examples.SourceEdgeNeeded
 def P : Pres := ⟨[1], [], [], [], [], [], [], []⟩
 /-- No leaves; an edge on the unlisted vertex `1`, owned by `1`. -/
@@ -136,12 +127,13 @@ theorem B_no : ¬ P.Ans B [1] [1] 1 := by
   simp [B] at ho
 
 theorem B_edges : ∀ e ∈ B.E, e.1 ∈ B.leaves ∧ e.2 ∈ B.leaves := by decide
-/-- There is a homomorphism `f` from `A` to `B`, and only `B` has its connections between its leaves. -/
+/-- **Witness**: a homomorphism into an edge-closed structure, a route at the source, none at the
+target: the source's edge closure cannot be dropped. -/
 theorem need_src : P.Ans A [1] [1] 1 ∧ ¬ P.Ans B [1] [1] 1 ∧
     (∀ e ∈ B.E, e.1 ∈ B.leaves ∧ e.2 ∈ B.leaves) := ⟨A_yes, B_no, B_edges⟩
 end Examples.SourceEdgeNeeded
 
-/-! ### Transfer from a bottom that is not a completion: a known connection attached to a closed whole -/
+/-! ### (D) WholeAttached, against 1.0.1 (bottom transfer by the adopted hr-free lemma) -/
 namespace Examples.WholeAttached
 def P : Pres := ⟨[1, 2, 3], [(2, 1), (3, 1)], [], [], [], [(1, 1)], [], []⟩
 def G : Comp := ⟨[2, 3], fun a => if a = 2 then some 2 else if a = 3 then some 3 else none, [(2, 3)]⟩
@@ -154,11 +146,17 @@ theorem bot_yes : P.Ans P.bot [1] [1] 1 := (P.ans_bot_iff _ _ _).2 (by decide)
 theorem transfer : P.Ans WholeAttached.G [1] [1] 1 := ans_of_ans_bot_struct struct G_completes bot_yes
 end Examples.WholeAttached
 
-/-! ### Without resolution the bottom does not decide no -/
+/-! ### Without resolution the bottom transfers but does not decide `no`
+(Form.Pres.Open.Unresolved: determined yes, the bottom answers no). -/
 open Form.Pres.Open.Unresolved in
 theorem unresolved_bot_not_exact :
     Form.Pres.Open.Unresolved.R.struct = true ∧
     (∀ G, R.Completes G → R.Ans G [1] [2, 3] 4) ∧ ¬ R.Ans R.bot [1] [2, 3] 4 :=
   ⟨by decide, determined_yes_or, fun h => absurd ((R.ans_bot_iff _ _ _).1 h) (by decide)⟩
+
+#print axioms ans_of_hom_src
+#print axioms Examples.SourceEdgeNeeded.need_src
+#print axioms RouteTransfer.Examples.WholeAttached.transfer
+#print axioms unresolved_bot_not_exact
 
 end Cascade.Form.Pres.RouteTransfer

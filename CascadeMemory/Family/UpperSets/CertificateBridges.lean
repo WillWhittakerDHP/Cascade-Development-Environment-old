@@ -6,26 +6,31 @@ open Cascade.Support.Comparisons (Determined Fits agree_iff_fits)
 open Cascade.Support.Comparisons (Agree Settles)
 open Cascade.Withdrawal (IsGround)
 open Cascade.Inquiry.RestrictionFutures.MeetFutures (IsMaxOut)
-open Cascade.Family.UpperSets.Boundary (boundary)
+
 
 /-!
-# Upper-set certificates, duality of minimal members and maximal non-members, and comparisons
+# Bridges from `Cascade.Family.UpperSets.Certificates` to B005 (duality) and B010 (comparisons)
 
-Duality.  An upper set of finsets is determined by its minimal members and also by its maximal non-members
-(`finset_min_eq_iff_maxOut_eq`).  Transport along `Finset α → Set α` gives a second derivation of
-`Cascade.Inquiry.RestrictionFutures.MeetFutures.min_eq_iff_maxOut_eq` from
-`Cascade.Family.UpperSets.Certificates.eq_of_agree_on_boundary`; it is kept as an `example`.  Minimal members are there
-`Cascade.Withdrawal.IsGround`, and maximal non-members `MeetFutures.IsMaxOut`.
+Research Lean (not adopted), commission B013, participant formalizer-1.
 
-Comparisons.  `Boundary.determines_iff` says that the menu `T` identifies the upper set `U` among upper sets iff it
-contains the boundary of `U` (`teaches_iff_agree`).  Equivalently every comparison's answer is determined by the results
-of `U` on `T` (`teaches_iff_forall_determined`), or every `K₀` lies in
-`upperClosure (T ∩ U) ∪ lowerClosure (T \ U)` (`boundary_subset_iff_up_down`; pointwise, for consistent results, this
-is `Cascade.Support.Comparisons.determined_iff`).
+When this file was written the B005 and B010 modules were not on its workspace's base, and it
+copied the few definitions it needed (`IsMinU`, `IsMaxOut` from `B005.MeetFutures`; `Agree`,
+`Settles`, `Up`, `Down`, `Fits`, `Determined` from `B010.Comparisons`).  In the successor tree it
+imports them: minimal members are the maintained subject's `Cascade.Withdrawal.IsGround` (B005's
+`IsMinU`), maximal non-members `Cascade.Inquiry.RestrictionFutures.MeetFutures.IsMaxOut`, the closures Mathlib's `upperClosure`
+and `lowerClosure` (B010's `Up`, `Down`), and the comparisons B010's own.
 
-To settle the identity of the family is to settle every membership bit (`settles_id_iff_forall_settles_mem`).  A menu
-settles "`K₀ ∈ U`" over all upper sets iff `K₀` is on it (`Cascade.Support.Comparisons.settles_upper_mem_iff`), so the
-identity is settled over all upper sets at once only by the whole carrier.
+Part A. The statement of `Cascade.Inquiry.RestrictionFutures.MeetFutures.min_eq_iff_maxOut_eq` is derived a second way, from
+`Cascade.Family.UpperSets.Certificates.eq_of_agree_on_boundary` by transport along `Finset α → Set α`; the derivation
+is kept as an `example` of that statement.
+
+Part B. `teaches_iff` read in B010's vocabulary: it is "the menu `T` settles the identity of `U`
+among upper sets" (`teaches_iff_agree`), equivalently "every comparison's answer is determined by
+`U`'s results on `T`" (`teaches_iff_forall_determined`), equivalently
+`∀ K₀, K₀ ∈ upperClosure (T ∩ U) ∪ lowerClosure (T \ U)` (`boundary_subset_iff_up_down`, the form that B010's
+`determined_iff` gives pointwise). Over all upper sets at once the identity is settled only by the
+whole carrier (`settles_id_iff_univ`), matching B010's `settles_upper_mem_iff` bit by bit
+(`settles_id_iff_forall_settles_mem`).
 -/
 
 namespace Cascade.Family.UpperSets.Certificates.Bridges
@@ -34,9 +39,9 @@ open Certificates
 
 set_option linter.unusedSectionVars false
 
-/-! ## Duality -/
+/-! ## Part A. B005 duality (G5) -/
 
-section Duality
+section B005
 
 section FinsetLevel
 
@@ -59,6 +64,7 @@ theorem eq_of_maximal_iff {U V : Set (Finset α)} (hU : IsUpperSet U) (hV : IsUp
   obtain ⟨M, hmM, hM⟩ := exists_maximal_ge_of_wellFoundedGT (· ∉ V) _ hmV
   exact ((h M).2 hM).prop (hU hmM hm.prop)
 
+/-- B005's G5 duality on `Finset α`, in Mathlib's `Minimal`/`Maximal`. -/
 theorem finset_min_eq_iff_maxOut_eq {U V : Set (Finset α)} (hU : IsUpperSet U)
     (hV : IsUpperSet V) :
     ((∀ S, Minimal (· ∈ U) S ↔ Minimal (· ∈ V) S) ↔ U = V) ∧
@@ -115,15 +121,9 @@ theorem isMaxOut_coe (U : Set (Set α)) (s : Finset α) :
     obtain ⟨hst, hts⟩ := ssubset_iff_subset_not_subset.1 hT
     exact hts (Finset.coe_subset.2 (@h2 t hTU (Finset.coe_subset.1 hst)))
 
-end Transport
-
-/-- The statement of `Cascade.Inquiry.RestrictionFutures.MeetFutures.min_eq_iff_maxOut_eq`, derived from
-`Cascade.Family.UpperSets.Certificates.eq_of_agree_on_boundary`. -/
-example {α : Type} [Finite α] {U V : Set (Set α)} (hU : IsUpperSet U)
+theorem min_eq_iff_maxOut_eq_of_fintype {U V : Set (Set α)} (hU : IsUpperSet U)
     (hV : IsUpperSet V) :
     ((∀ S, IsGround U S ↔ IsGround V S) ↔ U = V) ∧ ((∀ M, IsMaxOut U M ↔ IsMaxOut V M) ↔ U = V) := by
-  haveI := Fintype.ofFinite α
-  classical
   refine ⟨⟨fun h => pull_injective (eq_of_minimal_iff (isUpperSet_pull hU) (isUpperSet_pull hV)
       fun s => ?_), fun h => h ▸ fun _ => Iff.rfl⟩,
     ⟨fun h => pull_injective (eq_of_maximal_iff (isUpperSet_pull hU) (isUpperSet_pull hV)
@@ -131,26 +131,27 @@ example {α : Type} [Finite α] {U V : Set (Set α)} (hU : IsUpperSet U)
   · exact (isGround_coe U s).symm.trans ((h _).trans (isGround_coe V s))
   · exact (isMaxOut_coe U s).symm.trans ((h _).trans (isMaxOut_coe V s))
 
-end Duality
+end Transport
 
-/-! ## Comparisons -/
+/-- **Bridge (a).** The statement of `Cascade.Inquiry.RestrictionFutures.MeetFutures.min_eq_iff_maxOut_eq`, derived from
+`Cascade.Family.UpperSets.Certificates.eq_of_agree_on_boundary`. -/
+example {α : Type} [Finite α] {U V : Set (Set α)} (hU : IsUpperSet U)
+    (hV : IsUpperSet V) :
+    ((∀ S, IsGround U S ↔ IsGround V S) ↔ U = V) ∧ ((∀ M, IsMaxOut U M ↔ IsMaxOut V M) ↔ U = V) := by
+  haveI := Fintype.ofFinite α
+  classical
+  exact min_eq_iff_maxOut_eq_of_fintype hU hV
 
-section Comparisons
+end B005
 
-section AnyOrder
+/-! ## Part B. B010 comparisons -/
 
-/-- Pointwise agreement on `T` is agreement of the traces on `T`. -/
-theorem agree_iff_inter_eq {X : Type*} (U V T : Set X) :
-    (∀ K ∈ T, K ∈ U ↔ K ∈ V) ↔ V ∩ T = U ∩ T := by
-  constructor
-  · intro h
-    ext K
-    exact ⟨fun ⟨hV, hT⟩ => ⟨(h K hT).2 hV, hT⟩, fun ⟨hU, hT⟩ => ⟨(h K hT).1 hU, hT⟩⟩
-  · intro h K hK
-    exact ⟨fun hU => ((Set.ext_iff.1 h K).2 ⟨hU, hK⟩).1,
-      fun hV => ((Set.ext_iff.1 h K).1 ⟨hV, hK⟩).1⟩
+section B010
 
-variable {X : Type}
+section Copies
+
+variable {X D : Type}
+
 
 /-- Settling the identity of the family is settling every membership bit, on any rival class. -/
 theorem settles_id_iff_forall_settles_mem {R : Set (Set X)} {M : Set X} :
@@ -162,37 +163,44 @@ theorem settles_id_iff_forall_settles_mem {R : Set (Set X)} {M : Set X} :
     ext K
     exact Iff.of_eq (h K U hU V hV ha)
 
-end AnyOrder
+end Copies
 
 variable {α : Type} [Fintype α] [DecidableEq α]
 
-/-- `Boundary.determines_iff` for menus: among upper sets, every rival agreeing with `U` on the menu `T` is `U` iff `T`
-contains the boundary of `U`. -/
+/-- **Bridge (b), identity form.** `teaches_iff` in B010's words: among upper sets, every rival
+agreeing with `U` on the menu `T` is `U` iff `T` contains the boundary of `U`. -/
 theorem teaches_iff_agree {U : Set (Finset α)} (hU : IsUpperSet U) (T : Set (Finset α)) :
     (∀ V ∈ {W : Set (Finset α) | IsUpperSet W}, Agree T U V → U = V) ↔ boundary U ⊆ T := by
-  rw [← Boundary.determines_iff hU]
-  exact ⟨fun h V hV ha => (h V hV ((agree_iff_inter_eq U V T).2 ha)).symm,
-    fun h V hV ha => (h V hV ((agree_iff_inter_eq U V T).1 ha)).symm⟩
+  rw [← Certificates.teaches_iff hU T]
+  constructor
+  · intro h V hV ha
+    exact (h V hV ha).symm
+  · intro h V hV ha
+    exact (h V hV ha).symm
 
-/-- `T` contains the boundary of `U` iff every comparison `K₀` is `Determined` by `U`'s results on `T` (positives
-`T ∩ U`, negatives `T \ U`). -/
+/-- **Bridge (b), determination form.** `T` contains the boundary of `U` iff every comparison
+`K₀` is `Determined` by `U`'s results on `T` (positives `T ∩ U`, negatives `T \ U`). -/
 theorem teaches_iff_forall_determined {U : Set (Finset α)} (hU : IsUpperSet U)
     (T : Set (Finset α)) :
     boundary U ⊆ T ↔ ∀ K₀, Determined (T ∩ U) (T \ U) K₀ := by
-  rw [← teaches_iff_agree hU T]
+  rw [← Certificates.teaches_iff hU T]
   constructor
   · intro h K₀ V W hV hW hfV hfW
-    rw [← h V hV (agree_iff_fits.2 hfV), ← h W hW (agree_iff_fits.2 hfW)]
+    have hV' : Agree T U V := agree_iff_fits.2 hfV
+    have hW' : Agree T U W := agree_iff_fits.2 hfW
+    rw [h V hV hV', h W hW hW']
   · intro h V hV ha
+    have ha' : Agree T U V := ha
     have hfU : Fits (T ∩ U) (T \ U) U := agree_iff_fits.1 (fun _ _ => Iff.rfl)
     ext K
-    exact h K U V hU hV hfU (agree_iff_fits.1 ha)
+    exact (h K U V hU hV hfU (agree_iff_fits.1 ha')).symm
 
-/-- `T` contains the boundary of `U` iff every comparison lies above a positive result or below a negative one. -/
+/-- **Bridge (b), closure form.** `T` contains the boundary of `U` iff every comparison lies above
+a positive result or below a negative one; B010's `determined_iff` is the pointwise version of
+this, for consistent results. -/
 theorem boundary_subset_iff_up_down {U : Set (Finset α)} (hU : IsUpperSet U)
     (T : Set (Finset α)) :
-    boundary U ⊆ T ↔
-      ∀ K₀, K₀ ∈ (upperClosure (T ∩ U) : Set (Finset α)) ∪ (lowerClosure (T \ U) : Set (Finset α)) := by
+    boundary U ⊆ T ↔ ∀ K₀, K₀ ∈ (upperClosure (T ∩ U) : Set (Finset α)) ∪ (lowerClosure (T \ U) : Set (Finset α)) := by
   constructor
   · intro h K₀
     by_cases hK : K₀ ∈ U
@@ -217,7 +225,22 @@ theorem boundary_subset_iff_up_down {U : Set (Finset α)} (hU : IsUpperSet U)
         rw [← hnK]
         exact hnT
 
-end Comparisons
+/-- **Bridge (b), global form.** Over the class of all upper sets, a menu settles the identity of
+the family iff it is the whole carrier `Finset α`; by `settles_id_iff_forall_settles_mem` this is
+B010's `settles_upper_mem_iff` (a menu settles "`K₀ ∈ U`" iff `K₀` is on it) for every `K₀` at
+once. Derived from `teaches_iff`. -/
+theorem settles_id_iff_univ (T : Set (Finset α)) :
+    Settles {W : Set (Finset α) | IsUpperSet W} T id ↔ ∀ K, K ∈ T := by
+  constructor
+  · intro h K
+    have hU : IsUpperSet {L : Finset α | K ⊆ L} := fun _ _ hab ha => Finset.Subset.trans ha hab
+    have hK : K ∈ boundary {L : Finset α | K ⊆ L} :=
+      Or.inl ⟨(Finset.Subset.refl K : K ⊆ K), fun L hL _ => hL⟩
+    exact (teaches_iff_agree hU T).1 (fun V hV ha => h {L : Finset α | K ⊆ L} hU V hV ha) hK
+  · intro h U hU V hV ha
+    exact (teaches_iff_agree hU T).2 (fun K _ => h K) V hV ha
+
+end B010
 
 /-! ## Small examples -/
 
@@ -237,14 +260,14 @@ theorem boundary_univ_fin2 : boundary (Set.univ : Set (Finset (Fin 2))) = {∅} 
 theorem teaches_univ_fin2 :
     ∀ V : Set (Finset (Fin 2)), IsUpperSet V →
       (∀ K ∈ ({∅} : Set (Finset (Fin 2))), K ∈ Set.univ ↔ K ∈ V) → V = Set.univ :=
-  fun V hV h => ((teaches_iff_agree isUpperSet_univ _).2 boundary_univ_fin2.le V hV h).symm
+  (Certificates.teaches_iff isUpperSet_univ _).2 (fun K hK => by rw [boundary_univ_fin2] at hK; exact hK)
 
 /-- Boundary case: the empty menu does not single out `univ`. -/
 theorem not_teaches_univ_fin2_empty :
     ¬ ∀ V : Set (Finset (Fin 2)), IsUpperSet V →
       (∀ K ∈ (∅ : Set (Finset (Fin 2))), K ∈ Set.univ ↔ K ∈ V) → V = Set.univ := by
-  intro H
-  have h := (teaches_iff_agree isUpperSet_univ _).1 fun V hV ha => (H V hV ha).symm
+  rw [Certificates.teaches_iff isUpperSet_univ]
+  intro h
   have hmem : (∅ : Finset (Fin 2)) ∈ boundary (Set.univ : Set (Finset (Fin 2))) := by
     rw [boundary_univ_fin2]
     exact Set.mem_singleton _

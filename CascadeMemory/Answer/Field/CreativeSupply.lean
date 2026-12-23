@@ -2,14 +2,15 @@ import CascadeMemory.Answer.Field.Realization2
 import CascadeMemory.Answer.Field.WithdrawalNotRestriction
 
 /-!
-# Creative supply can have an antitone field
+# Creative supply can have an antitone field (critic of yme2gvq5 §4(iii))
 
 A supplier that *makes* a meaning available (availability strictly grows with the standing
 suppliers) can still produce an antitone answer field, which is then a restriction field by
-`Cascade.Answer.Field.Realization.field_anti_converse`.  That creating a meaning is not a restriction holds for the
-expansion family (`expansion_not_fam`, by `Cascade.Support.fam_anti`), not for the field.
+`Cascade.Answer.Field.Realization.field_anti_converse`. The separation in yme2gvq5 §4(iii) holds at the level of the
+expansion family (by `Cascade.Support.fam_anti`), not at the level of the field.
 
-A case with no available meaning reads `uninterpreted`; an interpreted pair reads out its value (here always `no`).
+Encoding (a) of nb729bxa: a case whose fibre of available meanings is empty reads
+`uninterpreted`; an interpreted pair reads out its value (here always `no`).
 -/
 
 namespace Cascade.Answer.Field.CreativeSupply
@@ -31,8 +32,9 @@ theorem avail_creates : avail ∅ false = ∅ ∧ () ∈ avail {()} «false» :=
   · ext m; simp [avail]
   · simp [avail]
 
-/-- The field of this supply is `lastSupplierField`.  The left-hand side collects the readouts of interpreted pairs, and
-`uninterpreted` for each case with no available meaning. -/
+/-- The creative-supply field is B033's last-supplier field.  The left-hand side is the field in
+encoding (a): readouts of interpreted pairs, plus `uninterpreted` for each case with an empty
+fibre. -/
 theorem creativeField_eq (S : Set Unit) :
     {o | (∃ x m, m ∈ avail S x ∧ o = Outcome.no) ∨
         (∃ x, avail S x = ∅ ∧ o = Outcome.uninterpreted)} = lastSupplierField S := by
@@ -63,8 +65,8 @@ theorem creativeField_realized :
 /-- The expansion family itself grows with supply. -/
 def expansion (S : Set Unit) : Set (Bool × Unit) := {p | p.2 ∈ avail S p.1}
 
-/-- So it is not `Support.fam` of any fixed base and premises, although its field is that of some restriction
-(`creativeField_realized`). -/
+/-- ... so it is not `Support.fam` of any fixed base and premises (family-level separation,
+from `Support.fam_anti`, not from the field statement `withdrawal_not_restriction`). -/
 theorem expansion_not_fam :
     ¬ ∃ (base : Set (Bool × Unit)) (prem : Unit → Bool × Unit → Prop),
       ∀ S, Support.fam base prem S = expansion S := by

@@ -5,8 +5,11 @@ import Cascade.Assembly
 
 One closed example: the cases are pairs of bits, the inside reads the first, the outside the second,
 and the interface carries nothing.  It amalgamates, and neither readout is a function of the interface
-value (`Cascade.Observation.FibreConstancy.amalg_without_fd` for the outside,
-`Cascade.Observation.PointDetermination.Correspondences.prod_no_fdins` for the inside).
+value.  B1-A03's lead (`Observation/FibreConstancy/Resolution.lean`, `amalg_without_fd`), RR-14's
+second critic (`Assembly/FieldLocality/Dependencies.lean`, `prod_amalg_no_fd`), the Chapter 10
+critic (`Assembly/FieldLocality/DiagonalEvidence.lean`) and the B1-B91 lexical probes
+(`Observation/PointDetermination/Correspondences.lean`) all state results about this one value; it
+is here so that none of them imports another for it.  Nothing here is adopted.
 -/
 
 namespace Cascade.Assembly.Surgery.Examples.ProductOfBits

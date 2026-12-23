@@ -20,10 +20,6 @@ namespace Cascade.Observation.Calibration
 section General
 variable {M S : Type*} (wins : S → M → Prop)
 
-/-- A calibration is meant to have an outcome in every mode: one that can fail to answer in some mode is not a means of
-learning in that mode.  Neither this definition nor `Refines` requires it, and at a mode without outcomes both hold
-vacuously (`Limits.empty_sufficient_wins3`, `Limits.empty_refines`); so statements about which calibrations exist or are
-weakest are to be read for those with an outcome in every mode, while the characterizations of the order hold for all. -/
 def Sufficient {O : Type*} (R : M → O → Prop) : Prop :=
   ∃ σ : O → S, ∀ m o, R m o → wins (σ o) m
 

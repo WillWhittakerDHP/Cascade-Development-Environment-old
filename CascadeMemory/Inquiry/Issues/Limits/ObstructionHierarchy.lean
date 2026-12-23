@@ -2,13 +2,18 @@ import CascadeMemory.Inquiry.Issues.ObstructionBreaking
 
 open Cascade.Inquiry.Issues.ObstructionBreaking (KWitnessed)
 
-/-!
-# Exact hypotheses for breaking obstructions, and the hierarchy on one infinite type
 
+/-!
+# B005 critic-1: probes on B004's OverlapResolution / Progress
+
+Research Lean (not adopted), commission B005, participant critic-1.
+
+* `pairwiseWitnessed_iff` holds without downward closure: now its own statement in
+  `Cascade.Inquiry.Issues.MentionSome`; the proof through the k-witnessed hierarchy is kept as an
+  `example`.
 * `breaksSomeIn_partIssue_iff_exact_of_isEmpty`: when there are no answers, the obstruction-breaking
   correspondence holds iff `Nonempty O ∨ IsEmpty B` (so `Nonempty A ∨ Nonempty O ∨ IsEmpty B` is the
-  exact condition).  With no answers, outcomes or values of `s` it holds because the obstruction `∅` lies in no
-  `s`-cell.
+  exact condition).
 * `kWitnessed_strict_on_nat`: on the single infinite type `ℕ` the k-witnessed hierarchy is strict at
   every level `k ≥ 1` (no growing situation set needed).
 -/
@@ -18,7 +23,8 @@ namespace Cascade.Inquiry.Issues.Limits.ObstructionBreaking
 open _root_.Inquiry.Resolution _root_.Organization.Incidence Issues.MentionSome Family.Expansion.Refinement
   ResidualPairs Issues.ObstructionBreaking
 
-/-- `Cascade.Inquiry.Issues.MentionSome.pairwiseWitnessed_iff` through the k-witnessed hierarchy. -/
+/-- Second proof of `Cascade.Inquiry.Issues.MentionSome.pairwiseWitnessed_iff` (which no longer assumes
+downward closure), through the k-witnessed hierarchy. -/
 example {W : Type} [Finite W] (I : Issue W) :
     PairwiseWitnessed I ↔ (∅ : Set W) ∈ I ∧ ∀ S, IsObstruction I S → S.ncard ≤ 2 := by
   rw [pairwiseWitnessed_iff_kWitnessed_two, kWitnessed_iff, and_comm]
@@ -68,6 +74,8 @@ theorem isIssue_notRange (k : ℕ) (hk : 1 ≤ k) : IsIssue (NotRange k) := by
     have e1 : (1 : ℕ) = w := h h1
     omega
 
+/-- **Strictness on one infinite type.** For every `k ≥ 1`, `NotRange k` is an issue on `ℕ` that is
+`(k+1)`-witnessed but not `k`-witnessed. -/
 theorem kWitnessed_strict_on_nat (k : ℕ) (hk : 1 ≤ k) :
     IsIssue (NotRange k) ∧ KWitnessed (k + 1) (NotRange k) ∧ ¬ KWitnessed k (NotRange k) := by
   have hcard : ((↑(Finset.range (k + 1)) : Set ℕ)).encard = (k + 1 : ℕ) := by

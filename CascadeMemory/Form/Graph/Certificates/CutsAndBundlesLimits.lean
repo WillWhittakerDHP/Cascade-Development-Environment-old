@@ -1,16 +1,17 @@
 import CascadeMemory.Form.Graph.Certificates.CutsAndBundles
 
 /-!
-# Known edges, the least certificate, and pairwise verdicts under withdrawal
+# Critic supplement to `Cascade.Form.Graph.Certificates.CutsAndBundles` (B016, critic-1)
 
-* The reachability certificate is the least certificate (`reach_le_of_cert`).
-* `Between K U Bs` are the installations that contain the known edges `K`, lie in the pool `U` and avoid the bundles
-  `Bs`.  When `K` and the family are nonempty it is not down-closed (`not_downClosed_between_of_nonempty`, and
-  `not_downClosed_between` for an example), so `exists_reach_iff_exists_walk` does not apply.  Possible reach asks for a
-  walk whose edges together with `K` are allowed (`exists_between_reach_iff_walk`).  Necessary reach is reach along `K`
-  when `K` itself is allowed (`necessary_between_iff`).
-* The presentations `P1` and `P2` give equal verdicts on every pair at every set of sources, and a withdrawal followed
-  by one accepted claim about a pair tells them apart (`C3_pairs_defeated_after_withdraw_accept`).
+* `reach_le_of_cert`: the reachability certificate is the least certificate (stated in
+  pr9nm2f6 prose, not proved in the cited file).
+* `Between K U Bs`: installations with mandatory known edges `K`, inside pool `U`, avoiding
+  bundles. Not down-closed when `K` is nonempty (`not_downClosed_between`), so
+  `exists_reach_iff_exists_walk` does not apply directly to a `Form.Pres`-style interval;
+  the corrected criterion is `exists_between_reach_iff_walk` (walk edges united with `K`).
+  `necessary_between_iff`: the bottom half survives when `K` itself is allowed.
+* `C3_pairs_defeated_after_withdraw_accept`: in the C3 example, per-pair verdicts are defeated by
+  a withdrawal followed by one accepted pair claim.
 -/
 
 namespace Cascade.Form.Graph.Certificates.CutsAndBundles
@@ -24,10 +25,7 @@ theorem reach_le_of_cert {V Sel : Type*} {E : Sel → V → V → Prop} {s t : V
 section Between
 variable {V : Type*}
 
-/-- Installations containing the known edges `K`, inside the pool `U`, avoiding every bundle. This models
-only the edge interval of a presentation whose known connections each have one candidate edge
-(`Cascade.Form.Pres.no_least_connections`), not its leaves, their variation across completions, or ownership;
-bundles in a presentation are `CompletesAvoiding`, with criteria of their own. -/
+/-- Installations containing the known edges `K`, inside the pool `U`, avoiding every bundle. -/
 def Between (K U : Set (V × V)) (Bs : Set (Set (V × V))) : Set (Set (V × V)) :=
   {F | K ⊆ F ∧ F ⊆ U ∧ F ∈ AllowedBy Bs}
 

@@ -9,9 +9,7 @@ namespace Cascade.Organization.Redescription.PointSplit.CommutingTests
 
 variable {I : Type*} [DecidableEq I]
 
-/-- The seed makes the list of fine profiles nonempty, even when the seed is empty.  Every nonempty finite family of
-profiles counts as a split, and `T` reads one profile: nothing is said of formulas that combine several leaves, and when
-only some families can be fibres more tests may commute (`commutes_with_nested`). -/
+/-- The seed makes the list of fine profiles nonempty, even when the seed is empty. -/
 def Commuting (T : Finset I → Prop) : Prop :=
   ∀ (seed : Finset I) (others : List (Finset I)),
     T (others.foldr (· ∪ ·) seed) ↔ T seed ∨ ∃ a ∈ others, T a

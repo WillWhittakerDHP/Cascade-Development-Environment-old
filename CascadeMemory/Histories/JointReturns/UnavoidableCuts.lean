@@ -1,22 +1,22 @@
 import CascadeMemory.Histories.JointReturns.OrderedCuts
 
 /-!
-# Unavoidable cuts and grades of warrant for a joint return
+# B048 · Unavoidable cuts and grades of warrant for a joint return
 
-A cut is unavoidable when every joint word realizing the two local words passes through it (`Unavoidable`).  For a
-joinable pair, a cut is unavoidable iff it is consistent and comparable with every consistent cut (`unavoidable_iff`).
-That this suffices rests on `no_jump`: between consecutive prefix cuts of a realizing word there is no consistent cut.
+Nothing here is adopted.  Builds on `Research/B048/OrderedCuts.lean` (Dev-Env commit
+`7028eb83ec805cabdd6cacd445789bdc47f8fe8e`, unchanged).
 
-That a joint return occurs can be warranted to four degrees, each implying the next for a joinable pair
-(`grades_chain`):
-* (iv) `IdentifiedReturn`: two fixed cuts with equal states are passed through by every realizing word;
-* (iii) `CertainState`: one fixed joint state recurs in every realizing word;
-* (ii) `CertainReturn`: every realizing word has a joint return;
-* (i) `PossibleReturn`: some realizing word has one; `joint_return_iff` decides it by consistent cuts.
-
-(iv) holds iff two distinct unavoidable cuts have equal states (`identifiedReturn_iff`), which
-`identifiedReturn_iff_consistent` states by consistent cuts alone.  `merges` lists all realizing words
-(`realizes_iff_mem_merges`); `Examples/ReturnGrades.lean` uses it to show that no implication reverses.
+* `Unavoidable A B u v c`: `c` is a cut and every realizing joint word passes through it.
+* `unavoidable_iff` (target 1): for a joinable pair and a cut `c`, unavoidable iff consistent and
+  comparable with every consistent cut.  The "if" direction uses `no_jump`: consecutive prefix
+  cuts of a realizing word have no consistent cut strictly between them.
+* Grades (target 3): `PossibleReturn` (i), `CertainReturn` (ii), `CertainState` (iii),
+  `IdentifiedReturn` (iv), with `certainState_of_identified`, `certainReturn_of_certainState`,
+  `possibleReturn_of_certainReturn` and `grades_chain`.
+* `identifiedReturn_iff` (target 2): (iv) iff two distinct unavoidable cuts have equal states;
+  `identifiedReturn_iff_consistent` restates it through target 1.
+* `merges`, `realizes_iff_mem_merges`: the finite list of all realizing words, used by the examples
+  in `Histories/JointReturns/Examples/ReturnGrades.lean`.
 -/
 
 set_option autoImplicit false
@@ -82,11 +82,9 @@ theorem no_jump {w u v : List L} (hw : Realizes A B w u v) {k : ℕ} (hk : k < w
       (proj P (w.take (k + 1))).length = (proj P (w.take k)).length := by
     intro P _ h
     rw [hsucc, proj_append, proj_cons_neg P h, proj_nil, List.append_nil]
-  have sA : ∀ m, proj (fun a => A a ∧ B a) (u.take (cutAt A B w m).1) =
-      proj (fun a => A a ∧ B a) (w.take m) := fun m => by
+  have sA : ∀ m, proj (fun a => A a ∧ B a) (u.take (cutAt A B w m).1) = proj (fun a => A a ∧ B a) (w.take m) := fun m => by
     rw [← proj_take_eq_A A B hw m, shared_proj_left]
-  have sB : ∀ m, proj (fun a => A a ∧ B a) (v.take (cutAt A B w m).2) =
-      proj (fun a => A a ∧ B a) (w.take m) := fun m => by
+  have sB : ∀ m, proj (fun a => A a ∧ B a) (v.take (cutAt A B w m).2) = proj (fun a => A a ∧ B a) (w.take m) := fun m => by
     rw [← proj_take_eq_B A B hw m, shared_proj_right]
   rw [Prod.le_def] at h1 h2
   rw [Ne, Prod.ext_iff] at n1 n2
@@ -113,6 +111,8 @@ theorem no_jump {w u v : List L} (hw : Realizes A B w u v) {k : ℕ} (hk : k < w
   · rcases hw.1 _ hmem with h | h
     exacts [hA h, hB h]
 
+/-- **Target 1 (unavoidable cut).**  For a joinable pair and a bounded cut `c`, every realizing
+joint word passes through `c` iff `c` is consistent and comparable with every consistent cut. -/
 theorem unavoidable_iff {u v : List L} (hu : ∀ a ∈ u, A a) (hv : ∀ b ∈ v, B b)
     (hj : proj (fun a => A a ∧ B a) u = proj (fun a => A a ∧ B a) v) {c : ℕ × ℕ} (hcut : IsCut u v c) :
     Unavoidable A B u v c ↔
@@ -146,6 +146,7 @@ theorem unavoidable_iff {u v : List L} (hu : ∀ a ∈ u, A a) (hv : ∀ b ∈ v
     rw [cutAt_length A B hw]
     exact le_antisymm this (Prod.le_def.2 hcut)
 
+/-- Two unavoidable cuts of a joinable pair are comparable. -/
 theorem unavoidable_comparable {u v : List L} (hu : ∀ a ∈ u, A a) (hv : ∀ b ∈ v, B b)
     (hj : proj (fun a => A a ∧ B a) u = proj (fun a => A a ∧ B a) v) {c d : ℕ × ℕ}
     (hc : Unavoidable A B u v c) (hd : Unavoidable A B u v d) : c ≤ d ∨ d ≤ c := by
@@ -231,6 +232,16 @@ theorem grades_chain {u v : List L} (hu : ∀ a ∈ u, A a) (hv : ∀ b ∈ v, B
   exact ⟨certainState_of_identified A B, certainReturn_of_certainState A B,
     possibleReturn_of_certainReturn A B ⟨w, hw⟩⟩
 
+/-- Grade (i) restated through `joint_return_iff` (the earlier file's theorem). -/
+theorem possibleReturn_iff {u v : List L} (hu : ∀ a ∈ u, A a) (hv : ∀ b ∈ v, B b)
+    (hj : proj (fun a => A a ∧ B a) u = proj (fun a => A a ∧ B a) v) (sA : ℕ → X) (sB : ℕ → Y) :
+    PossibleReturn A B u v sA sB ↔
+      ∃ c₁ c₂ : ℕ × ℕ, c₁ ≤ c₂ ∧ c₁ ≠ c₂ ∧ ConsistentCut A B u v c₁ ∧
+        ConsistentCut A B u v c₂ ∧ sA c₁.1 = sA c₂.1 ∧ sB c₁.2 = sB c₂.2 :=
+  joint_return_iff A B hu hv hj sA sB
+
+/-- **Target 2 (uniform witness of return).**  Grade (iv) holds iff there are two distinct
+unavoidable cuts with equal `A`-states and equal `B`-states. -/
 theorem identifiedReturn_iff {u v : List L} (hu : ∀ a ∈ u, A a) (hv : ∀ b ∈ v, B b)
     (hj : proj (fun a => A a ∧ B a) u = proj (fun a => A a ∧ B a) v) (sA : ℕ → X) (sB : ℕ → Y) :
     IdentifiedReturn A B u v sA sB ↔
@@ -247,6 +258,7 @@ theorem identifiedReturn_iff {u v : List L} (hu : ∀ a ∈ u, A a) (hv : ∀ b 
     · exact ⟨c₂, c₁, lt_of_le_of_ne h hne.symm, h₂.1, h₁.1, eA.symm, eB.symm,
         fun w hw => ⟨h₂.2 w hw, h₁.2 w hw⟩⟩
 
+/-- Target 2 with target 1 substituted: grade (iv) in terms of consistent cuts only. -/
 theorem identifiedReturn_iff_consistent {u v : List L} (hu : ∀ a ∈ u, A a)
     (hv : ∀ b ∈ v, B b) (hj : proj (fun a => A a ∧ B a) u = proj (fun a => A a ∧ B a) v) (sA : ℕ → X) (sB : ℕ → Y) :
     IdentifiedReturn A B u v sA sB ↔

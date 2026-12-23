@@ -3,25 +3,27 @@ import CascadeMemory.DutyAssignment.Services.Selection
 
 open Cascade.DutyAssignment.Services.Selection (hull_mono)
 
-/-!
-# Window choice, choice of the intended histories, and the remedies compared
 
-* `division_mono_G`: widening `G` never makes an undividable service dividable.
-* `lost_call_iff`: for the lost-call windows on the full cube, a sound clearing division exists iff
-  `G` does not contain both a night with the mark reached and a night without delivery.
-* `pump_sees_send`: if the pump's window is `{s, r, d}` (it can read whether the call was sent),
-  a sound clearing division exists for `G = {1111, 0000}` and its canonical pump duty is breached by
-  the lost call `1100`: window-locality attributes the lost call to a part that never received it.
-* `sound_of_subset`, `admit_G_idle`, `law_not_idle`: when every admitted history has the service, every
-  assignment is sound, so admitting only `G` makes the empty demand (no duties) sound;
-  under the transmission law the empty demand is not sound.  Restricting `Γ` to `G` and to `{s = r}` are
-  different restrictions with different consequences.
-* `law_blames_pump`: with receipt unknown (`Eunk`), the law-restricted evidence `Eunk ∩ {s = r}` is
-  `{1110}`, nonempty, and the breach is located to the pump, by a law that may be unwarranted.
-* `embA`: sending and receipt as one event is the transmission law transported along the bijection `HistA ≃ {s = r}`.
+/-!
+# Critique of je8trn4m (B055 critic-2): window choice, choice of G, and the remedies compared
+
+1. `hull_mono`, `division_mono_G`: widening G never makes an undividable service dividable
+   (the card's Open item, proved).
+2. `lost_call_iff`: for the lost-call windows on the full cube, a sound clearing division exists iff
+   G does not contain both a night with the mark reached and a night without delivery.
+3. `pump_sees_send`: if the pump's window is {s, r, d} (it can read whether the call was sent),
+   a sound clearing division exists for G = {1111, 0000} and its canonical pump duty is breached by
+   the lost call 1100: window-locality attributes the lost call to a part that never received it.
+4. `admit_G_idle`, `law_not_idle`: admitting only G makes the empty demand (no duties) sound;
+   under the transmission law the empty demand is not sound. Restricting Γ to G and to {s = r} are
+   different restrictions with different consequences.
+5. `law_blames_pump`: with receipt unknown (Eunk), the law-restricted evidence Eunk ∩ {s = r} is
+   {1110}, nonempty, and the breach is located to the pump alone.
+6. `embA`: remedy (a) is remedy (b) transported along the bijection HistA ≃ {s = r}.
 -/
 
 set_option autoImplicit false
+set_option linter.style.longLine false
 
 namespace Cascade.DutyAssignment.Services.Division.WindowChoice
 
@@ -38,13 +40,9 @@ theorem division_mono_G (Γ W : Set (∀ i, X i)) {G G' : Set (∀ i, X i)} (h :
   rw [division] at hd ⊢
   exact fun x hx => hd ⟨hx.1, hull_mono u h hx.2⟩
 
-/-- When only histories with the service are admitted, every assignment of duties is sound, the empty one included. -/
-theorem sound_of_subset {Γ W : Set (∀ i, X i)} (h : Γ ⊆ W) (D : J → Set (∀ i, X i)) : Sound Γ W D :=
-  Set.inter_subset_left.trans h
-
 end General
 
-/-! ## The lost call holds for every G with a high-water night and a no-delivery night -/
+/-! ## 2. The lost call holds for every G with a high-water night and a no-delivery night -/
 
 theorem lost_call_iff (G' : Set Hist) :
     (∃ D : Two → Set Hist, WindowLocal win2 D ∧ Clears G' D ∧ Sound Set.univ W D) ↔
@@ -72,7 +70,7 @@ theorem lost_call_iff (G' : Set Hist) :
     have hd' : g2 .d = «false» := by rw [← e2]; simpa using hd
     exact hn ⟨⟨g1, hg1, e1 ▸ hm⟩, ⟨g2, hg2, hd'⟩⟩
 
-/-! ## Give the pump a view of the send: the lost call becomes the pump's breach -/
+/-! ## 3. Give the pump a view of the send: the lost call becomes the pump's breach -/
 
 def winS : Two → Set Coord
   | .controller => {.m, .s}
@@ -99,14 +97,14 @@ theorem pump_sees_send :
     have es := hag .s (by simp [winS]); have er := hag .r (by simp [winS])
     rcases hg with rfl | rfl <;> simp_all [h3, Services.Division.h1, Services.Division.h2]
 
-/-! ## Admitting only G versus the transmission law -/
+/-! ## 4. Admitting only G versus the transmission law -/
 
 /-- The empty demand: no part has any duty. -/
 def idle : Two → Set Hist := fun _ => Set.univ
 
 theorem admit_G_idle : WindowLocal win2 idle ∧ Clears Division.G idle ∧ Sound Division.G W idle := by
   refine ⟨fun _ _ _ _ => Iff.rfl, fun _ _ => Set.mem_iInter.2 fun _ => trivial, ?_⟩
-  exact sound_of_subset G_sub_W _
+  exact fun x hx => G_sub_W hx.1
 
 theorem law_not_idle : ¬ Sound ΓLaw W idle := by
   intro h
@@ -114,7 +112,7 @@ theorem law_not_idle : ¬ Sound ΓLaw W idle := by
     Set.mem_iInter.2 fun _ => trivial⟩
   simp [W] at this
 
-/-! ## An unwarranted law blames the pump when receipt is unknown -/
+/-! ## 5. An unwarranted law blames the pump when receipt is unknown -/
 
 theorem law_restricts_Eunk : Eunk ∩ ΓLaw = {mk true true true false} := by
   ext x; constructor
@@ -130,7 +128,7 @@ theorem law_blames_pump : (Eunk ∩ ΓLaw).Nonempty ∧ LocatedTo (Eunk ∩ ΓLa
   intro v hv; rw [Set.mem_singleton_iff] at hv; subst hv
   exact ⟨.pump, rfl, by simp [dutyB, imp]⟩
 
-/-! ## One event for sending and receipt is the transmission law, along `HistA ≃ {s = r}` -/
+/-! ## 6. Remedy (a) is remedy (b) transported along HistA ≃ {s = r} -/
 
 def embA (x : HistA) : Hist := mk (x .m) (x .s) (x .s) (x .d)
 

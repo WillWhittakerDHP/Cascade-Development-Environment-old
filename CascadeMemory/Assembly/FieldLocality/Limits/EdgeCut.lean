@@ -1,19 +1,15 @@
 import CascadeMemory.Assembly.FieldLocality.TreeCut
 
-/-!
-# Limits of the characterization of a fibre product
-
-* If the side sets are the realized halves, two of the three conditions of `CutImage.image_eq_join_iff` always hold
-  (`proj_conditions_trivial`), and the characterization says that `Amalg` is equivalent to the image being the join of
-  its projections, which is `Cascade.Assembly.irect_iff`.
-* The family of a tree with one edge is a join over the compatibility of that edge (`Tree.fits_edge_join`), but if the
-  compatibility is `p ≤ a` on two values it is a join over no single-valued interface (`edge_not_eq_interface`): on the
-  feasible halves the relation is not difunctional.
--/
+/-! Critic probes for B002 cut claim (critic-1). -/
 
 namespace Cascade.Assembly.CutImage.Limits
 open Cascade.Assembly Cascade.TreeFamily CutImage TreeCut
 
+variable {α : Type}
+
+
+/-- With the side sets taken to be the realized halves, (ii) and (iii) hold for every PreSurgery,
+so T1 collapses to `Amalg ↔ image = join of projections` (i.e. `irect_iff`). -/
 theorem proj_conditions_trivial {M X Y I : Type} {Γ : Set M} (S : PreSurgery Γ X Y I) :
     S.ins '' Γ = {x | x ∈ S.ins '' Γ ∧ ∃ y ∈ S.out '' Γ, S.ι x = S.κ y} ∧
     S.out '' Γ = {y | y ∈ S.out '' Γ ∧ ∃ x ∈ S.ins '' Γ, S.ι x = S.κ y} := by
@@ -26,7 +22,9 @@ theorem proj_conditions_trivial {M X Y I : Type} {Γ : Set M} (S : PreSurgery Γ
     · exact fun h => h.1
 
 /-! Edge cut: root values {false,true}, one leaf child {false,true}, compatibility `p ≤ a`
-(i.e. `!p || a`). -/
+(i.e. `!p || a`).  By `Tree.fits_edge_join` the family is the join of child halves and parent
+halves over `c y.1 x.1`; on the feasible halves that relation is not difunctional, so no
+single-valued interface (ι, κ) represents it there. -/
 
 def leaf : Tree Bool := ⟨[false, true], .nil⟩
 def cle : Bool → Bool → Bool := fun p a => !p || a
@@ -55,7 +53,7 @@ theorem edge_not_eq_interface :
   have hm := (h (false, .nil) (true, .nil)).2 ⟨leaf_fits false, rest_fits true, this⟩
   exact absurd hm.2.2 (by decide)
 
-/-- The family of `edgeT` is that join. -/
+/-- The edge-cut family is genuinely that join (pointwise, from the adopted theorem). -/
 example (p a : Bool) (ka ra : Labels Bool) :
     edgeT.Fits (p, .cons a ka ra) ↔
       ((a, ka), (p, ra)) ∈ join {x | leaf.Fits x} {y | (⟨[false, true], .nil⟩ : Tree Bool).Fits y}
@@ -63,6 +61,36 @@ example (p a : Bool) (ka ra : Labels Bool) :
   Tree.fits_edge_join _ _ _ _ p a ka ra
 
 end Cascade.Assembly.CutImage.Limits
+
+/-! Uncapped reachability scan, with sizes. -/
+open Lean in
+partial def Cascade.Assembly.CutImage.Limits.reachAll (env : Environment) (root : Name) : NameSet :=
+  go {} #[root]
+where
+  go (seen : NameSet) (todo : Array Name) : NameSet :=
+    if todo.isEmpty then seen else
+    let n := todo.back!
+    let todo := todo.pop
+    if seen.contains n then Cascade.Assembly.CutImage.Limits.reachAll.go seen todo else
+    let seen := seen.insert n
+    match env.find? n with
+    | some ci => Cascade.Assembly.CutImage.Limits.reachAll.go seen (ci.getUsedConstantsAsSet.toList.foldl (fun t c => t.push c) todo)
+    | none => Cascade.Assembly.CutImage.Limits.reachAll.go seen todo
+
+open Lean Elab Command in
+elab "#critic_scan " root:ident targets:ident* : command => do
+  let env ← getEnv
+  let r := Cascade.Assembly.CutImage.Limits.reachAll env root.getId
+  let capped := Cascade.Assembly.TreeCut.reach env root.getId
+  let hits := targets.filter (fun t => r.contains t.getId) |>.map (·.getId)
+  logInfo m!"{root.getId}: uncapped {r.size}, capped {capped.size}; hits {hits.toList}"
+
+#critic_scan Cascade.Assembly.TreeCut.amalg_cut_of_cut_image Cascade.TreeFamily.Tree.amalg_cut Cascade.TreeFamily.Tree.amalg_at Cascade.TreeFamily.Tree.fieldEq_cut Cascade.TreeFamily.Forest.fits_append
+#critic_scan Cascade.Assembly.TreeCut.fieldEq_cut_of_cut_image Cascade.TreeFamily.Tree.amalg_cut Cascade.TreeFamily.Tree.amalg_at Cascade.TreeFamily.Tree.fieldEq_cut Cascade.Assembly.fieldEq_iff_amalg
+#critic_scan Cascade.Assembly.TreeCut.amalg_at_of_cut_image_at Cascade.TreeFamily.Tree.amalg_cut Cascade.TreeFamily.Tree.amalg_at Cascade.TreeFamily.Tree.fieldEq_cut
+#critic_scan Cascade.TreeFamily.Tree.cut_image Cascade.TreeFamily.Tree.amalg_cut Cascade.TreeFamily.Tree.amalg_at
+#critic_scan Cascade.Assembly.TreeCut.ins_image_cut Cascade.TreeFamily.Tree.amalg_cut Cascade.TreeFamily.Tree.cut_image Cascade.TreeFamily.Forest.fits_append Cascade.TreeFamily.Forest.fits_append_split
+#critic_scan Cascade.Assembly.TreeCut.ins_image_cut Cascade.TreeFamily.Tree.amalg_cut Cascade.TreeFamily.Tree.cut_image
 
 #print axioms Cascade.Assembly.CutImage.Limits.edge_not_eq_interface
 #print axioms Cascade.Assembly.TreeCut.ins_image_cut

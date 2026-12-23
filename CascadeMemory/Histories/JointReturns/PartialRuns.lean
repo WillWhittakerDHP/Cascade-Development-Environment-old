@@ -1,12 +1,18 @@
 import CascadeMemory.Histories.JointReturns.DeterministicRuns
 
 /-!
-# One shared occurrence gives a joint return even when the runs stop
+# B048 critic · One shared occurrence needs no full-run hypothesis
 
-If two deterministic parts share exactly one occurrence and each returns, some joint word has a joint return, whether
-or not the parts execute their whole runs (`jointReturns_of_one_shared`).  The state after the empty prefix is always
-defined, and a part's return supplies a defined state in every block it touches.  For one given joint word,
-`jointReturns_iff` does need the whole runs (`Examples.DeadComponent.jointReturns_iff_needs_full_run`).
+Nothing here is adopted.  Builds on `Research/B048/BlockReturnsDLTS.lean`
+(lab/formal-b048-block-returns @ dad72d95), unchanged.
+
+Card f2r6x642 §5 states the one-occurrence theorem in A010's deterministic terms
+under the added hypothesis that each component executes its whole
+run, and says (argued) that this hypothesis is needed.  For the per-word bridge `jointReturns_iff`
+it is needed (`jointReturns_iff_needs_full_run`).  For the one-occurrence theorem it is not:
+`jointReturns_of_one_shared` has no hypothesis `(S.exec S.init u).isSome`,
+`(T.exec T.init v).isSome`.  The reason: `present _ _ 0` is always
+defined, and a component's return supplies a defined present in every block it touches.
 -/
 
 set_option autoImplicit false
@@ -19,6 +25,8 @@ open Inquiry.Revision.Redesignation (CompReturns DLTS DLTS.exec JointReturns Joi
 
 variable {L σ τ : Type}
 
+/-- Two ordered, distinct consistent cuts with equal, defined presents on both sides give a joint
+word with an A010 `JointReturns` (no full-run hypothesis). -/
 theorem jointReturns_of_cuts (A B : L → Bool) (S : DLTS σ L) (T : DLTS τ L)
     {u v : List L} (hu : ∀ l ∈ u, A l = true) (hv : ∀ l ∈ v, B l = true)
     (hj : proj (fun a => P A a ∧ P B a) u = proj (fun a => P A a ∧ P B a) v)
@@ -57,10 +65,13 @@ theorem jointReturns_of_cuts (A B : L → Bool) (S : DLTS σ L) (T : DLTS τ L)
   · exact ⟨k₁, k₂, h, hk₂, hsome, heq⟩
   · exact ⟨k₂, k₁, h, hk₁, by rw [← heq]; exact hsome, heq.symm⟩
 
+/-- **One shared occurrence, deterministic form (partial runs allowed).**  If `u` (over `A`) and
+`v` (over `B`) agree on shared letters, with exactly one shared occurrence, and each component
+returns (`CompReturns`), then some joint word has a joint return (`JointReturns`).  No full-run
+hypothesis `(S.exec S.init u).isSome`, `(T.exec T.init v).isSome` is needed. -/
 theorem jointReturns_of_one_shared (A B : L → Bool) (S : DLTS σ L) (T : DLTS τ L)
     {u v : List L} (hu : ∀ l ∈ u, A l = true) (hv : ∀ l ∈ v, B l = true)
-    (hj : Inquiry.Revision.Redesignation.proj B u = Inquiry.Revision.Redesignation.proj A v)
-    (h1 : (Inquiry.Revision.Redesignation.proj B u).length = 1)
+    (hj : Inquiry.Revision.Redesignation.proj B u = Inquiry.Revision.Redesignation.proj A v) (h1 : (Inquiry.Revision.Redesignation.proj B u).length = 1)
     (hS : CompReturns S u) (hT : CompReturns T v) :
     ∃ w, JointWord A B u v w ∧ JointReturns A B S T w := by
   have hj' : proj (fun a => P A a ∧ P B a) u = proj (fun a => P A a ∧ P B a) v := by
@@ -119,7 +130,7 @@ def Aa : Bool → Bool := fun b => b
 def Bb : Bool → Bool := fun b => !b
 
 /-- With `S` dead on `u = [true, true]` and `v = []`, the joint word `[true, true]` has a
-`jointState` return (undefined = undefined at prefixes 1 and 2) but no `JointReturns`:
+`jointState` return (undefined = undefined at prefixes 1 and 2) but no A010 `JointReturns`:
 `jointReturns_iff` fails without `(S.exec S.init u).isSome`. -/
 theorem jointReturns_iff_needs_full_run :
     JointWord Aa Bb [true, true] [] [true, true] ∧

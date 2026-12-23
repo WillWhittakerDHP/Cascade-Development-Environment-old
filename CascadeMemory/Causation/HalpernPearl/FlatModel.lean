@@ -4,19 +4,22 @@ import CascadeMemory.DutyAssignment.Contribution.ButFor
 /-!
 # Original, updated and modified Halpern–Pearl causation in a flat root-copy model
 
-The model: finitely many individually intervenable Boolean roots, each copying a fixed actual value `a j`; every
-configuration is admitted; the effect is a Boolean formula `C` of the roots; the candidate cause is a singleton
-`X_i = a i`.  Under an intervention setting `X_i := v` and a set `W` of other roots to `w`, every remaining root keeps
-its actual value (`cfg`).  Since roots have no parents, resetting variables of `Z` to their actual values changes
-nothing, so the three AC2 clauses take the forms below (Halpern 2015, section 2.3: AC2(a), AC2(b), AC2(bᵘ), AC2(aᵐ)).
-These definitions are a reading of Halpern's clauses in this model; they are not a general structural-equation
-semantics.  `Pivotal`, `OnlyAt` and `CanMatterAt` are those of `DutyAssignment.Contribution`.
+Card s6kn8mzg (B3-A08).  Supplied model (the card's bridge): finitely many individually intervenable
+Boolean roots, each copying a fixed actual value `a j`; every configuration is admitted; the effect is a
+Boolean formula `C` of the roots; the candidate cause is a singleton `X_i = a i`.  Under an intervention
+setting `X_i := v` and a set `W` of other roots to `w`, every remaining root keeps its actual value
+(`cfg`).  Since roots have no parents, resetting variables of `Z` to their actual values changes nothing,
+so the three AC2 clauses take the forms below (Halpern 2015, §2.3: AC2(a), AC2(b), AC2(bᵘ), AC2(aᵐ)).
+These definitions are this file's reading of the source in this model; they are not a general
+structural-equation semantics.
 
-* `origHP_iff_canMatterAt`: original HP singleton causation ⇔ `CanMatterAt` on the full cube.
+`Pivotal`, `OnlyAt`, `CanMatterAt` are those of `Cascade.DutyAssignment.Contribution`, imported.
+
+* `origHP_iff_canMatterAt`: original HP singleton causation ⇔ A08 `CanMatterAt` on the full cube.
 * `modHP_iff_pivotal`: modified HP singleton causation ⇔ actual but-for (`Pivotal` at the actual
   configuration).
-* `Examples.IdleRoots.orig`, `not_upd`, `not_mod`: for `C = x₁ ∨ (x₀ ∧ x₂)` at `(1,1,0)`,
-  `x₀ = 1` is an original-HP cause, but neither an updated-HP nor a modified-HP cause.
+* `Idle.*`: for `C = x₁ ∨ (x₀ ∧ x₂)` at `(1,1,0)`, `x₀ = 1` is an original-HP cause, but neither an
+  updated-HP nor a modified-HP cause.
 -/
 
 set_option autoImplicit false
@@ -46,11 +49,15 @@ def UpdHP (C : (ι → Bool) → Bool) (a : ι → Bool) (i : ι) : Prop :=
 def ModHP (C : (ι → Bool) → Bool) (a : ι → Bool) (i : ι) : Prop :=
   C a = true ∧ ∃ W : Finset ι, i ∉ W ∧ ∃ v : Bool, C (cfg a i v W a) = false
 
+/-! `OnlyAt`, `Pivotal` and `CanMatterAt` are `Cascade.DutyAssignment.Contribution`'s, at Boolean
+roots (`X := fun _ => Bool`). -/
+
 open DutyAssignment.Contribution (OnlyAt Pivotal CanMatterAt)
 
 /-- The formula as a set of configurations. -/
 def toSet (C : (ι → Bool) → Bool) : Set (ι → Bool) := {x | C x = true}
 
+/-- **Original HP singleton causation is A08's `CanMatterAt` in the flat root-copy model.** -/
 theorem origHP_iff_canMatterAt (C : (ι → Bool) → Bool) (a : ι → Bool) (i : ι) :
     OrigHP C a i ↔ CanMatterAt Set.univ (toSet C) i a := by
   constructor

@@ -1,13 +1,8 @@
 import Cascade.Assembly
 
-/-!
-# The full product
-
-The full product over a one-point interface amalgamates, and is right saturated only if the outside part has at most one
-value, left saturated only if the inside part has.  Every situation belongs to the family, so saturation does not fail
-here by a situation outside the family with the same interface value, but by the free variation of the two parts.
--/
-
+/-! First Draft critic P11 supplied a non-completion sharing a key.
+    Here every ambient situation is admitted; the possible obstruction instead
+    comes entirely from free variation of the two readouts. -/
 namespace Cascade.Assembly.FieldLocality.Rectangles
 open Cascade.Assembly Cascade.Relational
 

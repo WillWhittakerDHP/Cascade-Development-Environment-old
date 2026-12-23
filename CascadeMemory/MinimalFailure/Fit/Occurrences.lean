@@ -1,14 +1,10 @@
 import CascadeMemory.MinimalFailure.Fit.Basic
 
 /-!
-# Several occurrences per round
+# Several occurrences per round (B047, item 4)
 
 (a) Exact values with at most `k` admissible values per round: witness size `k + 1`,
-so minimal failures have at most `m (k + 1)` rounds. Finiteness assumes that A's record of
-starts is complete. If A may have missed a start, and neither the unlisted times nor the
-offset is bounded, then every offset `δ` is allowed: B's reading `b` may come from an unlisted
-start at `b - δ`. The round then constrains that hypothesis to all of `X`, and dropping it
-changes no fit of the hypothesis.
+so minimal failures have at most `m (k + 1)` rounds.
 
 (b) Tolerance with two occurrences, `Icc (u i - 1) (u i + 1) ∪ Icc (v i - 1) (v i + 1)`:
 no uniform bound, already for one hypothesis. Round `j` excludes exactly the open hole

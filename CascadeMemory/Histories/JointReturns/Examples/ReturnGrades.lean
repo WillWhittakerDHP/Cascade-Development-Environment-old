@@ -2,11 +2,12 @@ import CascadeMemory.Histories.JointReturns.UnavoidableCuts
 import CascadeMemory.Histories.JointReturns.Examples.TwoPartRun
 
 /-!
-# Separating the grades of warrant for a joint return
+# B048 · Separating the grades of warrant for a joint return
 
-None of the implications between the four grades reverses.  Each example fixes a joinable pair `(u, v)` and local
-state sequences `sA`, `sB`; its set of realizing words is computed by `merges` and checked by `decide` in both
-directions (`realizes_iff_of`), so every universal claim over realizing words is a claim over that finite list.
+Nothing here is adopted.  Each example fixes a joinable pair `(u, v)` and local state sequences
+`sA`, `sB`; its set of realizing words is computed by `merges` and checked by `decide` in both
+directions (`realizes_iff_of`), so every universal claim over realizing words is a claim over that
+finite list.
 
 Letters `a, s, d` are in `A`, letters `b, c, s` in `B`; `s` is the only shared letter.
 -/
@@ -20,7 +21,7 @@ namespace Cascade.Histories.JointReturns.Examples.ReturnGrades
 open OrderedCuts UnavoidableCuts
 open JointReturns (proj)
 
-/-! The letters, the two alphabets and the admitted words of Example 1 are those of
+/-! The letters, the two alphabets and the lead example's admitted words are those of
 `Histories/JointReturns/Examples/TwoPartRun.lean` (`Ev`, `inA`, `inB`, `admittedWords`). -/
 
 open TwoPartRun (Ev inA inB admittedWords admittedWords_eq)
@@ -67,14 +68,14 @@ theorem unavoidable_iff_of {u v : List Ev} (W : List (List Ev))
     refine ⟨hcut, fun w hw => passes_iff_bounded.2 ?_⟩
     exact (htab i (by have := hcut.1; omega) j (by have := hcut.2; omega)).2 hmem w ((hW w).1 hw)
 
-/-! ## Example 1: (ii) certain somewhere, but not (iii) certain state -/
+/-! ## Example 1 (lead): (ii) certain somewhere, but not (iii) certain state -/
 
 def u1 : List Ev := [a, s, d]
 def v1 : List Ev := [b, c, s]
 def sA1 : ℕ → ℕ := fun i => [0, 1, 0, 1].getD i 0
 def sB1 : ℕ → ℕ := fun j => [0, 1, 2, 1].getD j 0
 
-/-- The realizing words are `admittedWords`
+/-- The realizing words of the lead example are `admittedWords`
 (`= [[a, b, c, s, d], [b, a, c, s, d], [b, c, a, s, d]]`, `admittedWords_eq`). -/
 theorem ex1_realizes_iff (w : List Ev) : Realizes A B w u1 v1 ↔ w ∈ admittedWords :=
   realizes_iff_of admittedWords (by decide) (by decide) w
@@ -111,7 +112,7 @@ theorem ex1_not_certainState : ¬ CertainState A B u1 v1 sA1 sB1 := by
 theorem ex1_not_identified : ¬ IdentifiedReturn A B u1 v1 sA1 sB1 :=
   fun h => ex1_not_certainState (certainState_of_identified A B h)
 
-/-- The unavoidable cuts: `∅`, `{a,b,c}`, `{a,b,c,s}` and everything. -/
+/-- The unavoidable cuts of the lead example: `∅`, `{a,b,c}`, `{a,b,c,s}` and everything. -/
 theorem ex1_unavoidable_iff (c : ℕ × ℕ) :
     Unavoidable A B u1 v1 c ↔ c ∈ [(0, 0), (1, 2), (2, 3), (3, 3)] :=
   unavoidable_iff_of admittedWords ex1_realizes_iff [(0, 0), (1, 2), (2, 3), (3, 3)] (by decide)
@@ -128,9 +129,7 @@ theorem ex1_unavoidable_states :
 No shared letters.  `u = a` with `A`-states `0,0` (the letter `a` leaves `A`'s state unchanged),
 `v = b c` with `B`-states `0,0,1`.  Every realizing word revisits `(0,0)` at prefixes `0` and `1`,
 but the cut reached after one letter is `(1,0)` in `abc` and `(0,1)` in `bac`, `bca`; the only
-unavoidable cuts are `(0,0)` and `(1,2)`, with distinct states `(0,0)` and `(0,1)`.  Each part has a letter that
-leaves its state unchanged (`a`, and the first letter `b`); if every letter changed the state, (iii) would give (iv)
-(`certainState_iff_identifiedReturn`). -/
+unavoidable cuts are `(0,0)` and `(1,2)`, with distinct states `(0,0)` and `(0,1)`. -/
 
 def u2 : List Ev := [a]
 def v2 : List Ev := [b, c]
@@ -170,12 +169,12 @@ theorem ex2_not_identified : ¬ IdentifiedReturn A B u2 v2 sA2 sB2 := by
 
 /-! ## Example 3: (i) possible, but not (ii) certain somewhere
 
-Example 1 cut off after `s`: `u = a s` (`A`-states `0,1,0`), `v = b c s`
+The lead example truncated through `s`: `u = a s` (`A`-states `0,1,0`), `v = b c s`
 (`B`-states `0,1,2,1`).  `bacs` returns to `(0,1)` at prefixes 1 and 4; `abcs` has no return. -/
 
 def u3 : List Ev := [a, s]
 def sA3 : ℕ → ℕ := fun i => [0, 1, 0].getD i 0
-/-! The `B` part is that of Example 1: `v1` with states `sB1`. -/
+/-! The `B` part is the lead example's: `v1` with states `sB1`. -/
 
 def W3 : List (List Ev) := [[a, b, c, s], [b, a, c, s], [b, c, a, s]]
 

@@ -2,7 +2,7 @@ import Mathlib
 import CascadeMemory.Inquiry.Menus.Preservation
 
 /-!
-# The fault log, concretely
+# The fault log, concretely (B053, item 3)
 
 States: `none` (no fault) or `some X` for a fault `X ∈ {A, B, C}`.
 Questions: "Was it X?", indexed by `Fault`.
@@ -96,7 +96,7 @@ theorem repl_settles_iff {α : Type*} (g : State → α) :
     refine ⟨if q = .A then .B else .A, q, ?_, h⟩
     cases q <;> simp [replS]
 
-/-- Every target whose restriction to the faults takes at most two values is settled by
+/-- (a) Every target whose restriction to the faults takes at most two values is settled by
 both readers. -/
 theorem both_settle {α : Type*} (g : State → α) (hg : AtMostTwoOnFaults g) :
     Settles (origS ()) g ∧ ∃ r, Settles (replS r) g :=
@@ -106,7 +106,7 @@ theorem bool_atMostTwo (f : State → Bool) : AtMostTwoOnFaults f := by
   unfold AtMostTwoOnFaults
   cases f (some .A) <;> cases f (some .B) <;> cases f (some .C) <;> simp
 
-/-- Every Boolean target is settled by both readers. -/
+/-- (a) Every Boolean target is settled by both readers. -/
 theorem both_settle_bool (f : State → Bool) :
     Settles (origS ()) f ∧ ∃ r, Settles (replS r) f :=
   both_settle f (bool_atMostTwo f)
@@ -117,7 +117,7 @@ theorem card_bool_targets : Fintype.card (State → Bool) = 16 := by
   rw [Fintype.card_fun, Fintype.card_bool, Fintype.card_option, card_fault]
   rfl
 
-/-! ### Menus -/
+/-! ### (b) Menus -/
 
 /-- The replacement offers every menu of at most two questions. -/
 theorem repl_offers_two (M : Finset Fault) (hM : M.card ≤ 2) : Offers replS (M : Set Fault) := by
@@ -141,10 +141,7 @@ theorem repl_not_offers_three : ¬ Offers replS (Set.univ : Set Fault) := by
 /-- The original offers every menu. -/
 theorem orig_offers_all (M : Set Fault) : Offers origS M := ⟨(), Set.subset_univ M⟩
 
-/-- Original → replacement fails menu preservation, even for finite menus.  Both readers deliver the same
-first verdict, so until the detail reading they support the same inferences, under every restriction of the
-admitted cases.  The menu is lost to the arming committed before opening: keeping every present inference
-does not keep the next inquiry. -/
+/-- Original → replacement fails menu preservation, even for finite menus. -/
 theorem not_preserves_orig_repl :
     ¬ Preserves Set.univ origS replS ∧ ¬ Preserves {M | M.Finite} origS replS := by
   refine ⟨fun h => repl_not_offers_three (h _ trivial (orig_offers_all _)),

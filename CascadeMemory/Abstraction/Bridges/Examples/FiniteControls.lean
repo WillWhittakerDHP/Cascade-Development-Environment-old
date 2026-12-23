@@ -1,12 +1,7 @@
 import CascadeMemory.Abstraction.Bridges.UnmediatedSteps
 
 /-!
-# Finite examples for unmediated steps and simple-graph quotients
-
-The path and the triangle separate the endpoint-avoiding reading of mediation from the two others.  The examples
-`C1`–`C4` show what `isBridge_iff_coarse` needs: unique crossing (`C1`), connected blocks away from the edge (`C2`), and
-connected endpoint blocks, both for uniqueness (`C3`) and for the coarse edge to be a bridge (`C4`).  In the directed
-examples `D1` and `D2` the blocks are weakly connected, which is not enough for either conclusion.
+# A006: controls and counterexamples (finite, checked by `decide` plus explicit routes)
 -/
 
 namespace Cascade.Abstraction.Bridges
@@ -60,7 +55,7 @@ def finGraph {n : ℕ} (E : Finset (Fin n × Fin n)) (hs : ∀ a b, (a, b) ∈ E
 instance {n : ℕ} (E : Finset (Fin n × Fin n)) (hs hl) : DecidableRel (finGraph E hs hl).Adj :=
   fun a b => inferInstanceAs (Decidable ((a, b) ∈ E))
 
-/-! ## The path and the triangle -/
+/-! ## (A) Controls -/
 
 /-- Path `0 — 1 — 2`. -/
 def pathG : SimpleGraph (Fin 3) :=
@@ -75,7 +70,7 @@ theorem path_adjUnmediated : AdjUnmediated pathG.Adj 0 1 := by
   have : ∀ a b : Fin 3, a = 0 → DelArc pathG.Adj 0 1 a b → b = 0 := by decide
   exact this
 
-/-- The non-avoiding reading calls the same step mediated, through `2`, although `0 — 1` is a bridge of the path. -/
+/-- ... and the old non-avoiding reading wrongly calls it mediated (via `m = 2`). -/
 theorem path_not_adjUnmediatedOld : ¬ AdjUnmediatedOld pathG.Adj 0 1 := by
   rintro ⟨_, _, h⟩
   apply h
@@ -83,6 +78,7 @@ theorem path_not_adjUnmediatedOld : ¬ AdjUnmediatedOld pathG.Adj 0 1 := by
   · exact (ReflTransGen.single (show pathG.Adj 0 1 by decide)).tail (show pathG.Adj 1 2 by decide)
   · exact ReflTransGen.single (show pathG.Adj 2 1 by decide)
 
+/-- Hence `0 — 1` is a bridge of the path. -/
 theorem path_isBridge : pathG.IsBridge s(0, 1) :=
   ((adjUnmediated_iff_isBridge pathG 0 1).1 path_adjUnmediated).2
 
@@ -110,10 +106,10 @@ theorem triangle_not_isBridge (x y : Fin 3) : ¬ (⊤ : SimpleGraph (Fin 3)).IsB
   · exact triangle_not_adjUnmediated x y
       ((adjUnmediated_iff_isBridge _ x y).2 ⟨(SimpleGraph.top_adj _ _).2 hxy, hb⟩)
 
-/-! ## Counterexamples for the simple-graph quotient criterion -/
+/-! ## (C) Counterexamples for the simple-graph quotient criterion -/
 
-/-! ### C1. Triangle, blocks {0},{1,2}: all blocks connected, coarse edge a bridge, uniqueness fails, and no edge of
-the triangle is a bridge (`triangle_not_isBridge`). Shows the uniqueness clause is needed. -/
+/-! ### C1. Triangle, blocks {0},{1,2}: all blocks connected, coarse edge a bridge,
+fine edge mediated, uniqueness fails. Shows the uniqueness clause is needed. -/
 
 /-- Blocks `{0}`, `{1,2}`. -/
 def f1 : Fin 3 → Fin 2 := fun i => if i = 0 then 0 else 1
@@ -123,6 +119,9 @@ theorem C1_blocks : ∀ b, BlockStrong (⊤ : SimpleGraph (Fin 3)).Adj f1 b := b
   apply blockStrong_of_complete
   revert b
   decide
+
+theorem C1_fine_not_bridge : ¬ (⊤ : SimpleGraph (Fin 3)).IsBridge s(0, 1) :=
+  triangle_not_isBridge 0 1
 
 theorem C1_coarse_bridge : (coarseGraph (⊤ : SimpleGraph (Fin 3)) f1).IsBridge s(f1 0, f1 1) := by
   refine ((adjUnmediated_iff_isBridge _ _ _).1 ?_).2
@@ -211,7 +210,7 @@ theorem C3_block0_disconnected : ¬ BlockStrong G3.Adj f3 0 := by
   have : ∀ a b : Fin 3, a = 0 → InBlock G3.Adj f3 0 a b → b = 0 := by decide
   exact this
 
-/-! ### C4. With a disconnected endpoint block the coarse edge need not be a bridge (`coarse_isBridge_of_isBridge`).
+/-! ### C4. Disconnected endpoint block also breaks coarse preservation (B2b).
 Edges 0—1, 2—3, 3—1; blocks {0,2},{1},{3}. Fine 0—1 a bridge, uniqueness holds,
 coarse graph a triangle. Only block {0,2} (the block of `u`) is disconnected. -/
 
@@ -255,11 +254,11 @@ theorem C4_coarse_not_bridge : ¬ (coarseGraph G4 f4).IsBridge s(f4 0, f4 1) := 
   have h2 : DelArc (coarseGraph G4 f4).Adj (f4 0) (f4 1) 2 (f4 1) := by decide
   exact (ReflTransGen.single h1).tail h2
 
-/-! ## Directed counterexamples: weakly but not strongly connected blocks
+/-! ## (E) Directed counterexamples: weakly but not strongly connected blocks -/
 
-Weak connectivity of a block is stated with Mathlib's symmetric closure `Relation.SymmGen`. -/
+/- Weak connectivity of a block is stated with Mathlib's symmetric closure `Relation.SymmGen`. -/
 
-/-! ### D1. The step is unmediated, the coarse step mediated. Arcs 0→1, 0→2, 3→2, 3→1; blocks {0},{1},{2,3}.
+/-! ### D1. Preservation fails. Arcs 0→1, 0→2, 3→2, 3→1; blocks {0},{1},{2,3}.
 Block {2,3} is weakly connected (3→2) but not strongly (2 cannot reach 3). -/
 
 def D1 : Fin 4 → Fin 4 → Prop := fun a b => (a, b) ∈ ({(0, 1), (0, 2), (3, 2), (3, 1)} : Finset _)

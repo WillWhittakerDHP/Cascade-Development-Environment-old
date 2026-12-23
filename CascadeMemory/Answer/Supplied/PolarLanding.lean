@@ -1,26 +1,29 @@
-import CascadeMemory.Organization.Rival.PossibleAnswers.SupplierLaws
+import Cascade.Examples.SuppliedLanding
 
 /-!
-# The polar verdict on the landing does not see the law premises
+# A witness, inside release 1.0.1, against one sentence of the `SuppliedLanding` module header
 
-The polar input `inputOrg P baseOrg` does not read the three law premises (`perspA`, `lawA`, `perspB`): they restrict
-the declared family of suppliers, not the input (`inputOrg_ignores_laws`, for all eight selections).  So deleting
-`perspA` leaves the polar verdict at the base organization at *determined yes*, while the verdict over the family
-becomes open (`polar_vs_family_perspA`).  The two agree with all
-premises (`polar_landing`), but not for every selection of premises.
+The header says the listed-organizations setting "has the same verdict for every selection of
+premises …, and so does the polar setting at the base organization (`polar_landing`)".
+`polar_landing` is stated only at `Premises.full`.  The polar input `inputOrg P baseOrg` does not
+read the three law premises (`perspA`, `lawA`, `perspB`): those restrict the declared family of
+suppliers, not the input.  So deleting a law leaves the polar verdict at *determined yes* while the
+family's verdict becomes open (`drop_perspA`).
 -/
 
 namespace Cascade.Answer.Supplied.PolarLanding
-open Cascade Cascade.Examples.SuppliedLanding Cascade.Organization.Rival.PossibleAnswers.SupplierLaws
+open Cascade Cascade.Examples.SuppliedLanding
 
-theorem inputOrg_ignores_laws (a l b : Bool) :
-    inputOrg (laws a l b) baseOrg = inputOrg Premises.full baseOrg := rfl
+/-- The polar setting at the base organization ignores the law premise `perspA`. -/
+theorem inputOrg_ignores_perspA :
+    inputOrg { Premises.full with perspA := false } baseOrg = inputOrg Premises.full baseOrg := rfl
 
+/-- **Witness**: with `perspA` deleted, the polar verdict at the base organization is still
+*determined yes*, while the landing over the family is open. -/
 theorem polar_vs_family_perspA :
     semanticAnswer (inputOrg { Premises.full with perspA := false } baseOrg) qLand =
         .determined .yes ∧
       LandingOpen { Premises.full with perspA := false } :=
-  ⟨(congrArg (semanticAnswer · qLand) (inputOrg_ignores_laws false true true)).trans polar_landing,
-    drop_perspA⟩
+  ⟨by rw [inputOrg_ignores_perspA]; exact polar_landing, drop_perspA⟩
 
 end Cascade.Answer.Supplied.PolarLanding

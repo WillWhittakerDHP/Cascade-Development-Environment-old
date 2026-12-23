@@ -2,17 +2,18 @@ import CascadeMemory.Answer.Scope.Converse.Instances
 import CascadeMemory.Answer.Coverage.Fallback.FallbackRoutes
 
 /-!
-# The scope label without supports
+# B1A06Critic1 — critic-1's checks on two B1-A06 records
 
-For a premise-family catalogue, `SuppIn q K` says that the kept question `keep q K` has the reply's answer
-(`suppIn_iff_correct`).  So `label_iff` is a statement about the two comparison runs (`label_iff_runs`), and supports
-describe the same facts in other words.  A premise-family catalogue makes every kept question functional
-(`famCat_functional`), with a correct answer (`famCat_correct_exists`): `label_iff` assumes no functionality beyond what
-`FamCat.correct` contains.  Without premises every `K` contains a support (`suppIn_of_size_zero`).
+(Check with `lean_check` listing ScopeConverse, ScopeInstances, FallbackCoverage and this file together.)
 
-The evaluations at the end list, class by class, whether the covering route of an account's claim is marked as a
-fallback.  That none is for the polar, `which` and request accounts, on a nonempty class, is proved in
-`Cascade.Answer.Coverage.Fallback`.
+1. `suppIn_iff_correct`: for a premise-family catalogue, `SuppIn q K` says exactly that the kept question
+   `keep q K` has the reply's answer.  So `label_iff` is equivalent to a support-free statement about the
+   two comparison runs (`label_iff_runs`); the support vocabulary is a faithful re-description.
+2. `famCat_functional`: a premise-family catalogue makes every kept question functional, so "no
+   functionality assumption is used" means "none beyond the one built into `FamCat.correct`".
+3. `famCat_correct_exists`: every kept question has a correct answer.
+4. `suppIn_of_size_zero`: boundary case, no premises.
+5. `#eval`s: which account claims name a fallback route.
 -/
 
 set_option linter.unusedSectionVars false

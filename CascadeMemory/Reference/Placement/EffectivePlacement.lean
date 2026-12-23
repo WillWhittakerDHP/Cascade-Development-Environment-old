@@ -2,7 +2,7 @@ import Cascade.Reference.Varying
 import CascadeMemory.Reference.Supplier.NoAtoms
 import CascadeMemory.Reference.Placement.ExistenceRule
 
-open Cascade.Reference.Placement.ExistenceRule (Rule Wnone PossibleAnsWhere possibleAnsWhere_sub)
+open Cascade.Reference.Placement.ExistenceRule (Wnone PossibleAnsWhere possibleAnsWhere_sub)
 
 
 /-!
@@ -17,10 +17,6 @@ placement is a family of suppliers (`Cascade.Reference.PossibleAnsOver`).  Exist
 * placement ⇒ existence (`PE`): pairs where every `member` placement forces existence: the
   possible answers under that clause are `PossibleAnsWhere PlacedExists`, the formal file's
   definition at this clause.
-
-A clause that holds after erasing the placements of non-existent bearers changes no possible answer
-over a family closed under that erasing (`possibleAnsWhere_iff_of_effA_closed`); `PlacedExists` and
-the clause for one bearer, `Rule b`, are two such clauses.
 -/
 
 namespace Cascade.Reference.Placement.EffectivePlacement
@@ -84,24 +80,14 @@ theorem possibleAnsOver_iff_eff (𝒜 : Set Atoms) (I : InputA) (q : Question) (
 /-- Placement (membership) forces existence. -/
 def PlacedExists (A : Atoms) (W : World) : Prop := ∀ X b, A.member X b → W.ex b = true
 
-theorem possibleAnsWhere_iff_of_effA_closed {R : Atoms → World → Prop} (hR : ∀ A W, R (effA A W) W)
-    {𝒜 : Set Atoms} (hc : ∀ A ∈ 𝒜, ∀ W, effA A W ∈ 𝒜) (I : InputA) (q : Question) (a : Ans) :
-    PossibleAnsWhere R 𝒜 I q a ↔ PossibleAnsOver 𝒜 I q a := by
-  refine ⟨possibleAnsWhere_sub, ?_⟩
-  rintro ⟨A, hA, W, hW, he⟩
-  exact ⟨_, hc A hA W, W, adm_eff.2 hW, hR A W, (ans_eff hW q).trans he⟩
-
 /-- **Sufficient condition ("no place" allowed)**: if the family is closed under dropping the
 placements of non-existent bearers, placement ⇒ existence changes no answer of any question. -/
 theorem possPE_iff_of_closed {𝒜 : Set Atoms} (hc : ∀ A ∈ 𝒜, ∀ W, effA A W ∈ 𝒜)
     (I : InputA) (q : Question) (a : Ans) :
-    PossibleAnsWhere PlacedExists 𝒜 I q a ↔ PossibleAnsOver 𝒜 I q a :=
-  possibleAnsWhere_iff_of_effA_closed (fun _ _ _ _ h => h.2) hc I q a
-
-theorem possRule_iff_of_closed {𝒜 : Set Atoms} (hc : ∀ A ∈ 𝒜, ∀ W, effA A W ∈ 𝒜) (b : ℕ)
-    (I : InputA) (q : Question) (a : Ans) :
-    PossibleAnsWhere (Rule b) 𝒜 I q a ↔ PossibleAnsOver 𝒜 I q a :=
-  possibleAnsWhere_iff_of_effA_closed (fun _ _ ⟨_, h⟩ => h.elim And.right And.right) hc I q a
+    PossibleAnsWhere PlacedExists 𝒜 I q a ↔ PossibleAnsOver 𝒜 I q a := by
+  refine ⟨possibleAnsWhere_sub, ?_⟩
+  rintro ⟨A, hA, W, hW, he⟩
+  refine ⟨effA A W, hc A hA W, W, adm_eff.2 hW, fun X b h => h.2, (ans_eff hW q).symm ▸ he⟩
 
 /-! ## Witnesses -/
 

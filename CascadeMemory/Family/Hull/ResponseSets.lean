@@ -5,32 +5,38 @@ import Mathlib.Order.Antichain
 import CascadeMemory.Withdrawal.Exclusion
 
 /-!
-# The family hull on response-set fields and on support families
+# B005 — the family hull on response-set fields and on support families
 
-The hull `Cascade.Family.hull F` of a family of sets is the pair `(⋂₀ F, ⋃₀ F)`.  It is computed here for two
-families, and its rule for deciding questions is tested on each.
+Research Lean (not adopted), commission B005, participant formalizer-6, against Cascade 1.0.1.
+Formalizes the core compositions of the record
+`2026-12-08-the-family-hull-on-response-set-fields-and-support`.
 
-* `respField R Γ := wholesOf R '' Γ` is the (unindexed) response-set field of the situations `Γ`.  Its hull is
-  `(up R Γ, exImg R Γ)` for every `Γ` (`hull_respField`), and `(univ, ∅)` for `Γ = ∅` (`hull_respField_empty`).  Every
-  family of sets is a response field (`respField_mem`).  Two fields with the same hull can differ on whether one
-  situation accepts two responses together (`hull_forgets_joint`).
-* `supportFam base prem q X C` is the family of supports of an exclusion.  For a finite catalogue that excludes, its
-  hull is (essential premises, relevant premises) (`hull_supportFam`).  That the relevant premises are the union needs
-  no finiteness (`sUnion_supportFam`); a catalogue that does not exclude has no support (`supportFam_eq_empty`).
-* `HullDecides` says that the survival of every withdrawal `Y` is given by the hull's rule "keep iff `Y` misses
-  `⋂₀ supports`", the second two-search on the monotone question "meets `Y`".  For a finite catalogue this holds iff the
-  support is unique (`hullDecides_iff_unique`), iff the two searches over the support family are exact
-  (`hullDecides_iff_twoSearch`).
-* On the response side the hull settles the mention-some resolution of every nonempty restriction by one answer iff
-  `up R Γ ≠ ∅` or `exImg R Γ = ∅` (`restrictions_decided_iff`).  This neither implies nor follows from exactness of the
-  two searches (`exact_not_decided`, `decided_not_exact`).
+All statements use the release's `Cascade.Family.hull`, `Cascade.Family.MonoQ`,
+`Cascade.Family.twoSearch_exact_iff`, `Organization.Incidence.up / exImg / wholesOf`,
+`Inquiry.Resolution.mentionSome`, and `Cascade.Support.Excludes / IsSupport / Essential / Relevant`.
+
+New names (abbreviations, not new notions):
+* `respField R Γ := wholesOf R '' Γ` — the (unindexed) response-set field of `Γ`;
+* `supportFam base prem q X C := {S | IsSupport base prem q X C S}` — the support family;
+* `HullDecides` — survival of every withdrawal `Y` is given by the hull's rule
+  "keep iff `Y` misses `⋂₀ supports`" (the second two-search on the monotone question "meets `Y`").
+
+* H1 `hull_respField`: `hull (respField R Γ) = (toDual (up R Γ), exImg R Γ)`, every `Γ`, including `∅`
+  (`hull_respField_empty`: `(toDual univ, ∅)`).  `respField_mem`: every family is a response field.
+  `hull_forgets_joint`: two fields with the same hull, separated by the joint question.
+* H2 `hull_supportFam`: for a finite catalogue that excludes, `hull (supports) = (Essential, Relevant)`;
+  `sUnion_supportFam` (relevant = ⋃, no finiteness); `supportFam_eq_empty` (boundary: no exclusion).
+* H3 `hullDecides_iff_unique`, `twoSearch_supportFam_iff_unique`, `hullDecides_iff_twoSearch`;
+  `antichain_sInter_mem_iff`, `antichain_sUnion_mem_iff`.
+* H4 `restrictions_decided_iff`; `exact_not_decided`, `decided_not_exact` (the two conditions separate
+  on the response side).
 -/
 
 namespace Cascade.Family.Hull.ResponseSets
 
 open _root_.Organization.Incidence _root_.Inquiry.Resolution Cascade.Support
 
-/-! ## Response-set fields -/
+/-! ## H1. Response-set fields -/
 
 section Field
 
@@ -49,6 +55,7 @@ theorem sUnion_respField (Γ : Set M) : ⋃₀ respField R Γ = exImg R Γ := by
   ext a
   simp [exImg, wholesOf]
 
+/-- **H1.** The release's hull of the response-set field is `(up R Γ, exImg R Γ)`, for every `Γ`. -/
 theorem hull_respField (Γ : Set M) :
     Cascade.Family.hull (respField R Γ) = (OrderDual.toDual (up R Γ), exImg R Γ) := by
   simp only [Cascade.Family.hull, sInter_respField, sUnion_respField]
@@ -61,11 +68,12 @@ theorem up_empty : up R (∅ : Set M) = Set.univ :=
 theorem exImg_empty : exImg R (∅ : Set M) = ∅ :=
   Set.eq_empty_iff_forall_notMem.2 fun _ ⟨_, hm, _⟩ => hm
 
+/-- **H1, `Γ = ∅` convention.** The empty family's field is empty and its hull is `(univ, ∅)`. -/
 theorem hull_respField_empty :
     Cascade.Family.hull (respField R (∅ : Set M)) = (OrderDual.toDual Set.univ, ∅) := by
   rw [hull_respField, up_empty, exImg_empty]
 
-/-- **Two searches.** Instance of `twoSearch_exact_iff`: the two searches over a response field
+/-- **H1, two searches.** Instance of `twoSearch_exact_iff`: the two searches over a response field
 (`Q` on `exImg`, `Q` on `up`) decide every monotone question about members exactly iff the field
 contains `up R Γ` and `exImg R Γ`. -/
 theorem twoSearch_respField_iff (Γ : Set M) :
@@ -120,8 +128,8 @@ def J₁ : Set (Set (Fin 2)) := {{0}, {1}, {0, 1}}
 /-- `{{0},{1}}` -/
 def J₂ : Set (Set (Fin 2)) := {{0}, {1}}
 
-/-- **Joint acceptability.** `J₁` and `J₂` (both response fields, by `respField_mem`) have the same
-hull `(∅, {0,1})`, but only `J₁` has a member accepting both `0` and `1` (a monotone question). -/
+/-- **H1, joint acceptability.** `J₁` and `J₂` (both response fields, by `respField_mem`) have the same
+release hull `(∅, {0,1})`, but only `J₁` has a member accepting both `0` and `1` (a monotone question). -/
 theorem hull_forgets_joint :
     Cascade.Family.hull J₁ = Cascade.Family.hull J₂ ∧
       Cascade.Family.hull J₂ = (OrderDual.toDual ∅, Set.univ) ∧
@@ -144,7 +152,7 @@ theorem hull_forgets_joint :
   · have := hsub (show (1 : Fin 2) ∈ ({0, 1} : Set (Fin 2)) by simp); simp at this
   · have := hsub (show (0 : Fin 2) ∈ ({0, 1} : Set (Fin 2)) by simp); simp at this
 
-/-! ## Support families -/
+/-! ## H2. Support families -/
 
 section Support
 
@@ -159,7 +167,7 @@ theorem supportFam_antichain (C : Set P) : IsAntichain (· ⊆ ·) (supportFam b
   intro S _ T hT hne hST
   exact hT.2.2 S (Set.ssubset_iff_subset_ne.2 ⟨hST, hne⟩) ‹IsSupport base prem q X C S›.2.1
 
-/-- The relevant premises are the union of the supports; no finiteness is needed. -/
+/-- **H2 (relevant = ⋃).** No finiteness: the relevant premises are the union of the supports. -/
 theorem sUnion_supportFam (C : Set P) :
     ⋃₀ supportFam base prem q X C = {p | Relevant base prem q X C p} := by
   ext p
@@ -173,10 +181,11 @@ theorem supportFam_eq_empty {C : Set P} (hx : ¬ Excludes base prem q X C) :
 /-- A finite catalogue that excludes has a support. -/
 theorem supportFam_nonempty [DecidableEq P] (C : Finset P) (hx : Excludes base prem q X ↑C) :
     (supportFam base prem q X ↑C).Nonempty := by
-  obtain ⟨S, hS, -⟩ := (Cascade.Withdrawal.exclusion_survives_iff_finite C.finite_toSet ∅).1
-    (by rw [Set.sdiff_empty]; exact hx)
+  obtain ⟨S, hS, -⟩ := (Cascade.Withdrawal.exclusion_survives_iff_finite C.finite_toSet ∅).1 (by rw [Set.sdiff_empty]; exact hx)
   exact ⟨S, hS⟩
 
+/-- **H2 (essential = ⋂).** For a finite catalogue that excludes, the essential premises are the
+intersection of the supports (from the release's `essential_iff_forall_support`). -/
 theorem sInter_supportFam [DecidableEq P] (C : Finset P) (hx : Excludes base prem q X ↑C) :
     ⋂₀ supportFam base prem q X ↑C = {p | Essential base prem q X ↑C p} := by
   ext p
@@ -189,12 +198,14 @@ theorem sInter_supportFam [DecidableEq P] (C : Finset P) (hx : Excludes base pre
   · rintro ⟨-, h⟩ S hS
     exact h S hS
 
+/-- **H2.** For a finite catalogue that excludes, the release's hull of the support family is
+(essential premises, relevant premises). -/
 theorem hull_supportFam [DecidableEq P] (C : Finset P) (hx : Excludes base prem q X ↑C) :
     Cascade.Family.hull (supportFam base prem q X ↑C) =
       (OrderDual.toDual {p | Essential base prem q X ↑C p}, {p | Relevant base prem q X ↑C p}) := by
   simp only [Cascade.Family.hull, sInter_supportFam C hx, sUnion_supportFam]
 
-/-- **Boundary.** If the catalogue does not exclude, the hull of its (empty) support family is
+/-- **H2, boundary.** If the catalogue does not exclude, the hull of its (empty) support family is
 `(univ, ∅)`, while no premise is essential: the `Excludes` hypothesis above is needed on the `⋂` side. -/
 theorem hull_supportFam_of_not_excludes {C : Set P} (hx : ¬ Excludes base prem q X C) :
     Cascade.Family.hull (supportFam base prem q X C) = (OrderDual.toDual Set.univ, ∅) ∧
@@ -203,7 +214,7 @@ theorem hull_supportFam_of_not_excludes {C : Set P} (hx : ¬ Excludes base prem 
   rw [supportFam_eq_empty hx]
   simp [Cascade.Family.hull]
 
-/-! ## The hull decides every withdrawal iff the support is unique -/
+/-! ## H3. The hull decides every withdrawal iff the support is unique -/
 
 /-- For an antichain, containing its own intersection is the same as being a singleton. -/
 theorem antichain_sInter_mem_iff {E : Type} {F : Set (Set E)} (hF : IsAntichain (· ⊆ ·) F) :
@@ -239,7 +250,7 @@ theorem supportFam_singleton_iff (C : Set P) :
   · rintro ⟨S, hS, huniq⟩
     exact ⟨S, Set.eq_singleton_iff_unique_mem.2 ⟨hS, fun T hT => huniq T hT⟩⟩
 
-/-- **Two-search form.** The two searches over the support family decide every monotone question
+/-- **H3 (two-search form).** The two searches over the support family decide every monotone question
 about supports exactly iff the support is unique.  No finiteness and no `Excludes` hypothesis: a
 catalogue that does not exclude has no support and both sides fail. -/
 theorem twoSearch_supportFam_iff_unique (C : Set P) :
@@ -259,8 +270,7 @@ variable (base prem q X) in
 `C \ Y` iff `Y` misses the intersection of the supports (the essential premises, when the finite `C`
 excludes).  This is the hull's rule: the second two-search, `¬ Q (⋂₀ F)`, for the monotone question
 `Q S := S meets Y`, read through the withdrawal criterion `Cascade.Withdrawal.exclusion_survives_iff_finite`
-("some support fails `Q`").  The rule is one chosen reading of the hull: where it fails, the hull may still
-determine every withdrawal across catalogues (`Cascade.Family.Hull.Limits.ChosenRule.agree_of_hull_eq_two`). -/
+("some support fails `Q`"). -/
 def HullDecides (C : Set P) : Prop :=
   ∀ Y : Set P, Excludes base prem q X (C \ Y) ↔ Disjoint (⋂₀ supportFam base prem q X C) Y
 
@@ -277,11 +287,10 @@ theorem survives_of_disjoint_sUnion [DecidableEq P] (C : Finset P) (hx : Exclude
     (Y : Set P) (h : Disjoint (⋃₀ supportFam base prem q X ↑C) Y) :
     Excludes base prem q X (↑C \ Y) := by
   obtain ⟨S, hS⟩ := supportFam_nonempty C hx
-  exact (Cascade.Withdrawal.exclusion_survives_iff_finite C.finite_toSet Y).2
-    ⟨S, hS, h.mono_left (Set.subset_sUnion_of_mem hS)⟩
+  exact (Cascade.Withdrawal.exclusion_survives_iff_finite C.finite_toSet Y).2 ⟨S, hS, h.mono_left (Set.subset_sUnion_of_mem hS)⟩
 
-/-- **For a finite catalogue the hull decides every withdrawal iff the support is unique.**  No `Excludes`
-hypothesis: if `C` does not exclude, `Y = ∅` already refutes `HullDecides`. -/
+/-- **H3.** For a finite catalogue, the hull decides every withdrawal iff the support is unique.
+(No `Excludes` hypothesis: if `C` does not exclude, `Y = ∅` already refutes `HullDecides`.) -/
 theorem hullDecides_iff_unique [DecidableEq P] (C : Finset P) :
     HullDecides base prem q X ↑C ↔ ∃! S, IsSupport base prem q X ↑C S := by
   constructor
@@ -301,6 +310,8 @@ theorem hullDecides_iff_unique [DecidableEq P] (C : Finset P) :
     rw [hF, Set.sInter_singleton, Cascade.Withdrawal.exclusion_survives_iff_finite C.finite_toSet]
     exact ⟨fun ⟨T, hT, hd⟩ => huniq T hT ▸ hd, fun hd => ⟨S, hS, hd⟩⟩
 
+/-- **H3, connection.** For a finite catalogue, the hull decides every withdrawal iff the two searches
+over the support family are exact for every monotone question (both iff the support is unique). -/
 theorem hullDecides_iff_twoSearch [DecidableEq P] (C : Finset P) :
     HullDecides base prem q X ↑C ↔
       ∀ Q : Set P → Prop, Cascade.Family.MonoQ Q →
@@ -308,7 +319,7 @@ theorem hullDecides_iff_twoSearch [DecidableEq P] (C : Finset P) :
         ((∃ S ∈ supportFam base prem q X ↑C, ¬ Q S) ↔ ¬ Q (⋂₀ supportFam base prem q X ↑C)) := by
   rw [hullDecides_iff_unique, twoSearch_supportFam_iff_unique]
 
-/-- **Across catalogues.** Two finite catalogues (any two exclusion models over the same premise
+/-- **H3, across catalogues.** Two finite catalogues (any two exclusion models over the same premise
 type), each with a unique support and with the same intersection of supports, agree on every
 withdrawal.  (Without uniqueness this fails: `Cascade.Withdrawal.Survival.Realize.hull_forgets`.) -/
 theorem withdrawals_agree_of_unique {M' A' : Type} {base' : Set M'} {prem' : P → M' → Prop}
@@ -318,7 +329,7 @@ theorem withdrawals_agree_of_unique {M' A' : Type} {base' : Set M'} {prem' : P �
     Excludes base prem q X (↑C \ Y) ↔ Excludes base' prem' q' X' (↑C' \ Y) := by
   rw [(hullDecides_iff_unique C).2 hu Y, (hullDecides_iff_unique C').2 hu' Y, he]
 
-/-- **`Alternatives`.** Supports `{0}` and `{1}`: the hull does not
+/-- **H3, adverse example (release's `Alternatives`).** Supports `{0}` and `{1}`: the hull does not
 decide withdrawals (withdrawing `{0,1}` misses `⋂₀ = ∅` yet loses) and the support is not unique. -/
 theorem alternatives_not_hullDecides :
     ¬ HullDecides Set.univ Alternatives.prem Alternatives.q Alternatives.X Alternatives.C ∧
@@ -337,7 +348,7 @@ theorem alternatives_not_hullDecides :
   have := (hu _ h0).trans (hu _ h1).symm
   exact absurd (Set.singleton_eq_singleton_iff.1 this) (by decide)
 
-/-- **`Synergy`.** The single support is the whole catalogue, so the
+/-- **H3, positive example (release's `Synergy`).** The single support is the whole catalogue, so the
 hull decides every withdrawal. -/
 theorem synergy_hullDecides :
     HullDecides Set.univ Synergy.prem Synergy.q Synergy.X (Set.univ : Set (Fin 2)) := by
@@ -352,7 +363,7 @@ theorem synergy_hullDecides :
 
 end Support
 
-/-! ## Response side: restrictions and mention-some resolution -/
+/-! ## H4. Response side: restrictions and mention-some resolution -/
 
 section Restriction
 
@@ -363,7 +374,7 @@ theorem mem_mentionSome_iff_respField (Δ : Set M) :
     Δ ∈ mentionSome R ↔ (⋂₀ respField R Δ).Nonempty := by
   rw [sInter_respField, Inquiry.Issues.MentionSome.mem_mentionSome_iff_up_nonempty]
 
-/-- **Restrictions.** The hull `(up R Γ, exImg R Γ)` of the field of `Γ` settles the mention-some resolution
+/-- **H4.** The hull `(up R Γ, exImg R Γ)` of the field of `Γ` settles the mention-some resolution
 of every nonempty restriction `Δ ⊆ Γ` — all resolve when `up R Γ ≠ ∅`, none when `exImg R Γ = ∅` —
 and the resolution of every nonempty restriction equals `up R Γ ≠ ∅` exactly when one of these
 holds.  Otherwise (`up R Γ = ∅` but `exImg R Γ ≠ ∅`) some singleton restriction resolves while `Γ`
@@ -398,7 +409,7 @@ theorem restrictions_decided_iff (Γ : Set M) :
 /-- One situation with no acceptable response, one where everything is acceptable. -/
 def Rgap : Fin 2 → Unit → Prop := fun m _ => m = 1
 
-/-- **Exact, not decided.** The field `{∅, univ}` contains its hull, so the two
+/-- **H4, separation (exact, not decided).** The field `{∅, univ}` contains its hull, so the two
 searches are exact; yet `up = ∅ ≠ exImg`, so restrictions are not decided by the hull. -/
 theorem exact_not_decided :
     (up Rgap Set.univ ∈ respField Rgap Set.univ ∧ exImg Rgap Set.univ ∈ respField Rgap Set.univ) ∧
@@ -420,7 +431,7 @@ def Rfork : Fin 2 → Fin 3 → Prop := fun m a => a = 0 ∨ a.val = m.val + 1
 
 instance : DecidableRel Rfork := fun m a => by unfold Rfork; infer_instance
 
-/-- **Decided, not exact.** `up = {0} ≠ ∅`, so the hull decides every restriction;
+/-- **H4, separation (decided, not exact).** `up = {0} ≠ ∅`, so the hull decides every restriction;
 yet `up` is no member of the field `{{0,1},{0,2}}`, so the two searches are not exact. -/
 theorem decided_not_exact :
     ((up Rfork Set.univ).Nonempty ∨ exImg Rfork Set.univ = ∅) ∧

@@ -28,13 +28,7 @@ open _root_.Inquiry.Resolution Settling Inquiry.Issues.ObstructionBreaking Inqui
 
 variable {X Y ι O : Type}
 
-/-- `I` is k-witnessed on the states satisfying `P`.  With `I = mentionSome R` and `P = Inseparable t A`, the least such
-`k` belongs to the responses and the accessible tests as modelled, not to the inquiry they model.  Admitting two-way
-hedges raises it from 2 to 3 where three answers are live and no test is accessible
-(`DisjunctiveAnswers.hedgedIssue_obstruction_iff`); it is 0 once a response acceptable everywhere is admitted, and also,
-if every situation has an acceptable response, once the accessible tests tell all situations apart.  So a claim that an
-inquiry has witness size `k` says something only when its responses, hedges included, and its accessible tests have been
-fixed first. -/
+/-- `I` is k-witnessed on the states satisfying `P`. -/
 def KWitnessedOn (k : ℕ) (I : Set (Set X)) (P : Set X → Prop) : Prop :=
   ∀ Γ, P Γ → (∀ T ⊆ Γ, T.encard ≤ k → T ∈ I) → Γ ∈ I
 
@@ -60,9 +54,7 @@ theorem witness_bound_iff [Nonempty Y] (R : X → Y → Prop) (t : ι → X → 
       Set.nonempty_iff_ne_empty.2 fun e => hTI (e ▸ empty_mem_mentionSome R)
     exact hcon ⟨T, hT, ⟨hne, Obstructions.AccessWitness.Inseparable.mono hΔ.2.1 hT, hTI⟩, hTk⟩
 
-/-- `KWitnessed` implies the relative form.  More access can only lower the witness size: for `A' ⊆ A`, states that `A`
-does not separate are not separated by `A'` (`Inseparable.anti_access`), so a `k` that serves for `Inseparable t A'` serves
-for `Inseparable t A`, and the least one is never above the least `k` with `KWitnessed k I`. -/
+/-- `KWitnessed` implies the relative form. -/
 theorem KWitnessed.on {k : ℕ} {I : Set (Set X)} (h : KWitnessed k I) (P : Set X → Prop) :
     KWitnessedOn k I P := fun Γ _ hs => h Γ hs
 
@@ -123,9 +115,8 @@ section Blocker
 
 variable {β : Type}
 
-/-- Transversals of `Min U` are transversals of `U` (finite carrier).  `Withdrawal.blocker_minimals_eq_iff` gives the
-exact condition on any carrier. -/
-theorem blocker_minimals_eq [Finite β] {U : Set (Set β)} :
+/-- Transversals of `Min U` are transversals of `U` (finite carrier). -/
+theorem blocker_minimals_eq [Finite β] {U : Set (Set β)} (hU : IsUpperSet U) :
     blocker (minimals U) = blocker U := by
   ext T
   constructor
@@ -137,17 +128,10 @@ theorem blocker_minimals_eq [Finite β] {U : Set (Set β)} :
     exact hT S hS.1
 
 /-- **Edmonds–Fulkerson form** (finite carrier): the minimal transversals of the obstructions
-`Min U` are exactly the complements of the maximal non-members `Max Uᶜ`.
-
-For `U = (mentionSome R)ᶜ` the duality is between these two halves of the boundary, not between the two certificates: an
-obstruction, a member of `Min U`, certifies the one verdict that a state does not resolve, while the certificate that
-identifies the demand is the whole boundary (`determines_mentionSome_iff`).  For the Boolean function `[Γ ∉ mentionSome R]`
-the obstructions are the minterms, the complements of the maximal resolving states are the maxterms, and the witness size
-is the 1-certificate complexity (`kWitnessed_iff`).  For the complex of resolving states this is Alexander duality: the
-complements of the facets are the missing faces of the dual complex. -/
+`Min U` are exactly the complements of the maximal non-members `Max Uᶜ`. -/
 theorem minimals_blocker_minimals [Finite β] {U : Set (Set β)} (hU : IsUpperSet U) :
     minimals (blocker (minimals U)) = compl '' maximalsCompl U := by
-  rw [blocker_minimals_eq, compl_image_maximalsCompl_eq_minimals_blocker hU]
+  rw [blocker_minimals_eq hU, compl_image_maximalsCompl_eq_minimals_blocker hU]
 
 /-- The relabelling part needs nothing: `blocker U` is the complement-preimage of `Uᶜ`. -/
 theorem blocker_eq_preimage {U : Set (Set β)} (hU : IsUpperSet U) :

@@ -57,11 +57,6 @@ success set, and every admitted history carries a breach. -/
 
 inductive Station3 | inlet | outlet | link
 
-/-- The two part duties with the linkage added as a third. To rely on a linkage takes evidence about the joint relation
-(`catalogue_certifiable_iff`): either a test of the coupling itself, which separate tests of the parts cannot replace
-unless its pass set is a rectangle (`DutyAssignment.product_separable_iff_rect`), or a duty to maintain the coupling.
-A breach is located by such a duty only if it was designated in advance, can be met jointly with the other duties, as
-this one cannot, and is borne by whoever controls the configuration. Otherwise it re-specifies after the fact. -/
 def pumpDuty3 : Station3 → Set (ℤ × ℤ)
   | .inlet => {h | h.1 = 11}
   | .outlet => {h | h.2 = 9}

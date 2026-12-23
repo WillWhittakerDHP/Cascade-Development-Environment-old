@@ -8,10 +8,19 @@ open Cascade.Answer.Scope.Converse (ofPoss_possOf_inj possOf possOf_has relation
 
 
 /-!
-# The scope label of a relational report
+# B1-A06 (formalizer-1) — the relational scope converse, unconditionally
 
-For relational questions `label_iff` needs no hypothesis that the scope is not `notAnalysed`: an answered relational
-question is always analysed (`relational_scope_ne_notAnalysed`).
+The relational converse was first stated in Research/B1A06/ScopeInstances.lean (lab/b1a06 @ 00b8867f)
+under the hypothesis that the report is not `notAnalysed`.  `Cascade.Answer.Scope.Converse.Relational.relational_scope_ne_notAnalysed`
+discharges that hypothesis for every relational question, so the conditional statement is not kept:
+`relational_label_iff` below is the one statement.
+
+The relational half of `ScopeInstances` (`possOf`, `possOf_has`, `ofPoss_possOf_inj`,
+`relationalFamCat`) is imported from `Answer/Scope/Converse/Instances.lean` (it was first copied
+here because the lab's checker built only one level of local imports), on top of
+`Cascade.Answer.Scope.Converse` (`FamCat`, `label_iff`).  The proof is the one-line combination
+
+  `label_iff relationalFamCat h (fun w => relational_scope_ne_notAnalysed _ a tags w)`.
 -/
 
 set_option linter.unusedSectionVars false

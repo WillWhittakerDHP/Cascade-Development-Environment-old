@@ -2,45 +2,40 @@ import Cascade.Excursion
 import Cascade.Observation
 
 /-!
-# Passage: hiding a part, from either side, with weights
+# B3-A11 · Passage — hiding a part, from either side, with weights
 
-The excursion theorem `Cascade.Excursion.steps_iff_summary` is generalized to weighted passages, turned
-around so that the *inside* is hidden and the endpoints are *outside*, and applied to organized wholes:
-a part may be replaced by anything with the same port behaviour.
+Nothing here is adopted.  This module imports locked N-r2 (`Cascade.Excursion`,
+`Cascade.Observation`).  It is a **candidate development of Book I §10.2** (the excursion theorem,
+read at organizations in Book II §7): it generalizes N-r2's excursion theorem, recovers the N-r2 statement as a specialization, turns it around so that the *inside* is
+hidden and the endpoints are *outside*, and proves the organization-level consequence that a part may
+be replaced by anything with the same port behaviour.
 
-**1. Weighted passage** (`wsteps_iff_summary`).  `Cascade.Excursion.steps_iff_summary` takes a
-unit-step relation `E`, and its conclusion is a *weighted* walk.  So it cannot be iterated: after
+**1. Weighted passage** (`wsteps_iff_summary`).  N-r2's `Cascade.Excursion.steps_iff_summary` takes a
+unit-step relation `E`.  Its conclusion is a *weighted* walk.  So the theorem cannot be iterated: after
 one part is summarized, the summary is weighted, and the theorem no longer applies to it.  Here the
-same theorem is proved for a weighted relation `F : ℕ → V → V → Prop` (zero weights allowed).  For unit
-weights the sealing condition and the summary are those of the unit-step theorem (`wsealed_unit_iff`,
-`wsum_unit_iff`).
+same theorem is proved for a weighted relation `F : ℕ → V → V → Prop` (zero weights allowed).  The
+unit case is exactly N-r2's (an `example` compares the re-derivation from the weighted theorem with
+N-r2's own statement).
 
-**2. Orientation** (`sealed_dual`, `exterior_steps_iff`, `exterior_route_congr`).  The unit-step theorem
-summarizes the *outside* for questions with *inner* endpoints.  Exterior traversal has the opposite
-orientation: endpoints outside, the interior hidden.  Sealing passes to the complementary split, so the
-same theorem applies there: `exterior_route_congr` is `Cascade.Excursion.route_congr_summary` at
+**2. Orientation** (`sealed_dual`, `exterior_steps_iff`, `exterior_route_congr`).  N-r2 summarizes the
+*outside* for questions with *inner* endpoints.  Will's exterior-traversal question has the opposite
+orientation: endpoints outside, the interior hidden.  Sealing is symmetric between the inside and the
+outside, so the N-r2 theorem applies to the complementary split.  This is **direct reuse** of the
+N-r2 proof, not a new proof: `exterior_route_congr` *is* `Cascade.Excursion.route_congr_summary` at
 the dual split.  What the outside can learn about the inside by traversal is carried by the
 interior's **port behaviour**: its traversals between interface vertices, with lengths.
 
-**3. Substitution of parts** (`plug`, `plug_congr`).  For an organized whole written as a
-context `C` together with a part `P` whose passages stay inside its own interior and interface, every
+**3. Substitution of parts** (`plug`, `plug_congr`, `plug_two`).  For an organized whole written as a
+context `Ctx` together with a part `P` whose passages stay inside its own interior and interface, every
 walk between endpoints outside the part's interior is a walk of context steps and of the part's own
 port traversals `Trav P Face`.  The port behaviour is a property of the part alone, not of the
 context.  Consequently **two parts with the same port behaviour are interchangeable in every context**
-(`plug_congr`), and any number of parts, none of whose interiors meets the interior or interface of
-another, can be replaced together (`CorrelatedFamilies.plug_family`).
+(`plug_congr`), and the substitution iterates part by part (`plug_two`).
 
 What this does not do: it does not say which port behaviour a physical part has, it does not supply
 detection or coverage for an observation, and it does not make the port behaviour the *only* useful
 summary.  `Excursion/Hiding/PortTesting.lean` determines which part of the port behaviour each class
 of exterior question actually needs.
-
-Open: an account of the other things a part can do, such as maintain a separation, carry a load, store or transfer a
-quantity, convert one interaction into another, control a permitted change or give access, in which one item takes
-part in several accounts at once and a layer or cavity without a command input is constituted partly by its
-surroundings.  To state it, each account would need its rules of formation, its quantities and operations, and a
-relation between parts under which its consequences are preserved, as `plug_congr` has for passage through isolated
-parts in one fixed state.
 -/
 
 set_option autoImplicit false
@@ -175,7 +170,7 @@ theorem wsteps_iff_summary (hs : WSealed F In Face) {k : Nat} {a c : V} (ha : In
 
 end Weighted
 
-/-! ### The unit specialization -/
+/-! ### N-r2's theorem as the unit specialization -/
 
 section Specialization
 variable {E : V → V → Prop} {In Face : V → Prop}
@@ -207,6 +202,12 @@ theorem wsum_unit_iff {k : Nat} {x y : V} :
   rw [wexc_unit_iff]
   simp only [WIn, unit, Summary, InStep]
   tauto
+
+
+/-- The re-derivation and N-r2's own theorem state the same thing. -/
+example (hs : Sealed E In Face) {k : Nat} {a c : V} (ha : In a ∨ Face a) (hc : In c ∨ Face c) :
+    (Steps E k a c ↔ WSteps (Summary (InStep E In) (Exc E In Face)) k a c) :=
+  Cascade.Excursion.steps_iff_summary hs ha hc
 
 end Specialization
 
@@ -244,7 +245,7 @@ theorem sealed_dual {E : V → V → Prop} {In Face : V → Prop} (h : Sealed E 
 excursions of the complementary split. -/
 def Port (E : V → V → Prop) (In Face : V → Prop) : Nat → V → V → Prop := Exc E (Out In Face) Face
 
-/-- **What an exterior traversal sees** (the excursion theorem, read from outside).  Between
+/-- **What an exterior traversal sees** (N-r2's excursion theorem, read from outside).  Between
 endpoints not inside, a walk of `k` steps exists iff a weighted walk of exterior steps and interior
 traversals exists. -/
 theorem exterior_steps_iff {E : V → V → Prop} {In Face : V → Prop} (hs : Sealed E In Face)
@@ -252,7 +253,7 @@ theorem exterior_steps_iff {E : V → V → Prop} {In Face : V → Prop} (hs : S
     Steps E k a c ↔ WSteps (Summary (InStep E (Out In Face)) (Port E In Face)) k a c :=
   steps_iff_summary (sealed_dual hs) (out_or_face ha) (out_or_face hc)
 
-/-- **Exterior route questions depend on the interior only through its port behaviour**:
+/-- **Exterior route questions depend on the interior only through its port behaviour** — N-r2's
 `route_congr_summary` at the complementary split. -/
 theorem exterior_route_congr {E E' : V → V → Prop} {In Face : V → Prop}
     (hs : Sealed E In Face) (hs' : Sealed E' In Face)
@@ -273,12 +274,7 @@ def PartOf (P : WRel V) (In Face : V → Prop) : Prop :=
 def CtxOf (C : WRel V) (In : V → Prop) : Prop := ∀ j x y, C j x y → ¬ In x ∧ ¬ In y
 
 /-- **The port behaviour of a part, by itself**: its nonempty walks between interface vertices,
-with their weights.  This is defined from the part alone, without any context.  It models providing or restricting
-a passage for an isolated part in one fixed state: which ports are joined by walks of which total weight, not how
-much flows, under what driving difference or by what material law, nor that an observation covers or detects the
-passages.  It serves every context at once, so several parts can be replaced together
-(`CorrelatedFamilies.plug_family`), over a correlated family too; messages owed only to admitted partners can each
-suffice and fail together (`Cascade.Form.Splits.PromiseCut.const_pair_not_adequate`). -/
+with their weights.  This is defined from the part alone, without any context. -/
 def Trav (P : WRel V) (Face : V → Prop) : WRel V := fun k x y =>
   Face x ∧ Face y ∧ ∃ j m r, k = j + r ∧ P j x m ∧ WSteps P r m y
 
@@ -346,5 +342,31 @@ end Plug
 theorem wsteps_union_assoc {F G H : WRel V} {k : Nat} {a b : V} :
     WSteps (union (union F G) H) k a b ↔ WSteps (union F (union G H)) k a b := by
   constructor <;> intro w <;> refine w.mono fun _ _ _ h => ?_ <;> simp only [union] at h ⊢ <;> tauto
+
+/-- **Two parts, replaced in turn.**  A whole made of a context and two parts with disjoint interiors
+(neither interior meets the other part's interface) answers every walk question between endpoints
+outside both interiors exactly as the context with the two parts' port traversals does. -/
+theorem plug_two {C P₁ P₂ : WRel V} {In₁ Face₁ In₂ Face₂ : V → Prop}
+    (h₁ : PartOf P₁ In₁ Face₁) (h₂ : PartOf P₂ In₂ Face₂) (hC₁ : CtxOf C In₁) (hC₂ : CtxOf C In₂)
+    (h₁₂ : ∀ x, In₁ x ∨ Face₁ x → ¬ In₂ x) (h₂₁ : ∀ x, In₂ x ∨ Face₂ x → ¬ In₁ x)
+    {k : Nat} {a c : V} (ha₁ : ¬ In₁ a) (ha₂ : ¬ In₂ a) (hc₁ : ¬ In₁ c) (hc₂ : ¬ In₂ c) :
+    WSteps (union (union C P₂) P₁) k a c ↔
+      WSteps (union (union C (Trav P₂ Face₂)) (Trav P₁ Face₁)) k a c := by
+  -- first replace `P₁` in the context `C ∪ P₂`
+  have hCP₂ : CtxOf (union C P₂) In₁ := by
+    rintro j x y (h | h)
+    · exact hC₁ j x y h
+    · exact ⟨h₂₁ x (h₂ j x y h).1, h₂₁ y (h₂ j x y h).2⟩
+  rw [plug h₁ hCP₂ ha₁ hc₁]
+  -- then replace `P₂` in the context `C ∪ Trav P₁`
+  have hCT₁ : CtxOf (union C (Trav P₁ Face₁)) In₂ := by
+    rintro j x y (h | ⟨hx, hy, -⟩)
+    · exact hC₂ j x y h
+    · exact ⟨h₁₂ x (Or.inr hx), h₁₂ y (Or.inr hy)⟩
+  have swap : ∀ {F G H : WRel V} {k a c},
+      WSteps (union (union F G) H) k a c ↔ WSteps (union (union F H) G) k a c := by
+    intro F G H k a c
+    constructor <;> intro w <;> refine w.mono fun _ _ _ h => ?_ <;> simp only [union] at h ⊢ <;> tauto
+  rw [swap, plug h₂ hCT₁ ha₂ hc₂, swap]
 
 end Cascade.Excursion.Hiding.Passage

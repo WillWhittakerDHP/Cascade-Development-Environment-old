@@ -241,6 +241,60 @@ theorem fam_forgets_injective :
     have := congrFun (congrFun h false) ()
     revert this; decide
 
+/-! ## 4. Pooled acceptance needs exactly the same record as split acceptance -/
+
+theorem pool_withdraws_eq (S : State P D) (L : List D) :
+    runOps actPool S (L.map PoolOp.withdraw) = runOps act S (L.map Op.withdraw) := by
+  induction L generalizing S with
+  | nil => rfl
+  | cons d L ih =>
+    rw [List.map_cons, List.map_cons, runOps_cons, runOps_cons]
+    exact ih _
+
+theorem inForce_acceptDoc_of_onlyDoc {T S : State P D} {d : D}
+    (hT : ∀ e, e ∈ T ↔ e ∈ S ∧ e.doc = d) (p : P) :
+    p ∈ inForce (actPool T (.acceptDoc d)) ↔ ∃ b, (⟨p, d, b⟩ : Entry P D) ∈ S := by
+  rw [mem_inForce_iff_status]
+  simp only [status_actPool, stepPool]
+  constructor
+  · rintro ⟨d', h⟩
+    split_ifs at h with h1 h2
+    · subst h1
+      obtain ⟨b, hb⟩ := not_not.1 (status_eq_absent_iff.not.1 h2)
+      exact ⟨b, ((hT _).1 hb).1⟩
+    · have h3 := status_eq_accepted_iff.1 h
+      obtain ⟨-, h5⟩ := (hT _).1 h3
+      exact absurd h5 h1
+  · rintro ⟨b, hb⟩
+    refine ⟨d, ?_⟩
+    have : status T p d ≠ .absent := by
+      rw [Ne, status_eq_absent_iff, not_not]; exact ⟨b, (hT _).2 ⟨hb, rfl⟩⟩
+    simp [this]
+
+/-- **Pooled acceptance forgets nothing more.** Under per-document acceptance and withdrawal,
+future equivalence of the in-force record is again equality of status: pooling changes which
+states are reachable (`pooled_ties`), not which distinctions must be kept. -/
+theorem fut_pool_iff (S S' : State P D) :
+    Fut actPool inForce Set.univ S S' ↔ status S = status S' := by
+  constructor
+  · intro h
+    funext p d
+    have hS := fun e => (mem_probe (S := S) (S' := S') (d := d) e).1
+    have hS' := fun e => (mem_probe (S := S) (S' := S') (d := d) e).2
+    have h1 := Set.ext_iff.1 (h ((others S S' d).map PoolOp.withdraw) (fun _ _ => trivial)) p
+    rw [pool_withdraws_eq, pool_withdraws_eq, inForce_of_onlyDoc hS, inForce_of_onlyDoc hS'] at h1
+    have h2 := Set.ext_iff.1 (h ((others S S' d).map PoolOp.withdraw ++ [PoolOp.acceptDoc d])
+      (fun _ _ => trivial)) p
+    simp only [runOps_append, runOps_cons, runOps_nil] at h2
+    rw [pool_withdraws_eq, pool_withdraws_eq, inForce_acceptDoc_of_onlyDoc hS,
+      inForce_acceptDoc_of_onlyDoc hS'] at h2
+    exact status_eq_iff.2 ⟨h1, h2⟩
+  · intro h
+    refine le_fut (fun T T' => status T = status T') ?_ ?_ h
+    · intro T T' hT; ext p; rw [mem_inForce_iff_status, mem_inForce_iff_status, hT]
+    · intro T T' o _ hT; funext p d; rw [status_actPool, status_actPool, hT]
+
+#print axioms fut_pool_iff
 #print axioms futUpTo_horizon_iff
 #print axioms futC_iff
 #print axioms fam_forgets_injective

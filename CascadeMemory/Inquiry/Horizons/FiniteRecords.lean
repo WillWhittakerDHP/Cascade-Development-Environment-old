@@ -4,6 +4,9 @@ import Mathlib.Data.Finset.Max
 /-!
 # Two questions that agree on every finite record
 
+Use Research/B007/Referent.lean at 2f537036a1bfb8be516c5577d0f28e7fd8b53f7e
+with Cascade 1.0.1 and Lean 4.36.0.
+
 The branch either has zero loss (`none`) or loses 1/(k+1) (`some k`).
 The second coordinate says whether a bypass leaks. Report 0 certifies the
 whole installation. A positive report index n means the branch loss is

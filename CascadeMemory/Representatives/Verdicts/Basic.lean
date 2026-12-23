@@ -49,37 +49,18 @@ variable (sat : M → Q → Prop) (Γ : Set M)
 /-- Some member of `Γ` satisfies `q`. -/
 def Poss (q : Q) : Prop := ∃ x ∈ Γ, sat x q
 
-/-- The verdict `v` agrees with possibility in `Γ` on every question of `Qs`.
-
-Nothing here constrains `v`: `Poss sat Γ` decides trivially.  A representative is a *case* when `v` is the reading of a
-structure of the members' kind, so that it respects conjunction.  A member reads the questions by `sat`; a case built
-outside the family needs its own reading of them and a proof that it decides, and one whose verdict is not `Sound`
-denies something that a member satisfies, so its "no" does not mean "in no member".
-
-Agreement of verdicts suffices when later steps use only verdicts on `Qs`.  A step that uses a witness, such as an actual
-route or a named element, needs that witness in a member, and `Decides` does not supply it. -/
+/-- The verdict `v` agrees with possibility in `Γ` on every question of `Qs`. -/
 def Decides (Qs : Set Q) (v : Q → Prop) : Prop := ∀ q ∈ Qs, (Representatives.Poss sat Γ q ↔ v q)
 
 /-- What is possible in `Γ` is affirmed by `v` (on `Qs`). -/
 def Sound (Qs : Set Q) (v : Q → Prop) : Prop := ∀ q ∈ Qs, Representatives.Poss sat Γ q → v q
 
 /-- `L` certifies `q` in `Γ`: each requirement of `L` is separately possible in `Γ`, and every member
-satisfying all of `L` satisfies `q`.
-
-A witness shown by a representative, such as a pooled walk or elements of a disjoint union, comes with ground requirements:
-the excursions it uses, or the atoms it uses in each component.  When it occurs in a member exactly if that member
-satisfies them all, it occurs in some member iff one member satisfies them jointly; that each is possible separately is
-not enough. -/
+satisfying all of `L` satisfies `q`. -/
 def Cert (satR : M → R → Prop) (q : Q) (L : List R) : Prop :=
   (∀ r ∈ L, ∃ x ∈ Γ, satR x r) ∧ ∀ x ∈ Γ, (∀ r ∈ L, satR x r) → sat x q
 
-/-- Every question of `Qs` affirmed by `v` has a certificate.
-
-Over a nonempty family, soundness and certificates whose requirements are the questions themselves only restate that `v`
-decides (`decides_iff_sound_certifiedLe_self`).  The criterion `decides_of_certified_joint` has content when the
-requirements are fixed without reference to `v`, soundness comes from a map of each member into the case, and `Joint` is
-proved from hypotheses on `Γ` alone.  The finite lists are the compactness a constructed case uses; a member decider can
-take it from a finite family instead (`exists_separating_list`). -/
+/-- Every question of `Qs` affirmed by `v` has a certificate. -/
 def Certified (satR : M → R → Prop) (Qs : Set Q) (v : Q → Prop) : Prop :=
   ∀ q ∈ Qs, v q → ∃ L : List R, Cert sat Γ satR q L
 

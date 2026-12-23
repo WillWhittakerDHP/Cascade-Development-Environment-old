@@ -1,7 +1,9 @@
 import Mathlib
 
 /-!
-# Window feasibility for recorded differences with capped omissions
+# Window feasibility for recorded differences with capped omissions (Commission B054)
+
+Self-contained (imports only Mathlib).
 
 Cuts are `0, …, m`; intervals are `1, …, m` (interval `i` runs from cut `i-1` to cut `i`).
 Data: bands `L i ≤ s i ≤ U i` at cuts, recorded differences `r i` and caps `cap i` on intervals.
@@ -10,17 +12,15 @@ A history is `s, h : ℕ → F` with `L i ≤ s i ≤ U i` (`i ≤ m`), `0 ≤ h
 
 `R r a b = ∑_{a < i ≤ b} r i`; the cap sum `C a b` is `R cap a b`.
 
-* If `0 ≤ cap i` on the intervals, a history exists iff `WindowCondition` holds: `L i ≤ U i` at every cut and
-  `L b - U a ≤ R a b ≤ U b - L a + C a b` for `a < b ≤ m` (`window_feasibility`).  Neither the nonnegative caps nor the
-  condition at single cuts can be left out (`cap_nonneg_needed`, `pointwise_band_needed`).
-* When a history exists, the least total omission `∑ h` is `max 0 (max_{a<b≤m} (R a b + L a - U b))`, and it is
-  attained (`least_omitted`, `isLeast_omitted`).  The caps decide whether there is a history and play no role in this
-  value.
-* Sets `A i` of the `k` contributors have at least `∑ |A i| - (m - 1) k` in common, `m` the number of sets
-  (`card_inf_ge`), and for `m` given sizes, each at most `k`, some sets attain this or `0`, whichever is greater
-  (`exists_sharp_intersection`).
-* `Examples.FourIntervals` works one record through.  With the first level known, every history omits `1` in all and
-  ends at `0`; with it free, the last two levels and the last omission are still fixed.
+Main results:
+* `Cascade.Balance.RecordedDifferences.window_feasibility` : a history exists iff `WindowCondition`
+  (pointwise `L i ≤ U i` and, for `a < b ≤ m`, `L b - U a ≤ R a b ≤ U b - L a + C a b`),
+  assuming `0 ≤ cap i` on intervals.
+* `Cascade.Balance.RecordedDifferences.least_omitted`, `Cascade.Balance.RecordedDifferences.isLeast_omitted` : when a history exists, the least
+  total omission `∑ h` is `max 0 (max_{a<b≤m} (R a b + L a - U b))`, and it is attained.
+* `Cascade.Balance.RecordedDifferences.card_inf_ge`, `Cascade.Balance.RecordedDifferences.exists_sharp_intersection` : contributor intersection bound
+  and its sharpness.
+* Concrete instance in `Examples.FourIntervals`.
 -/
 
 namespace Cascade.Balance.RecordedDifferences
@@ -36,19 +36,12 @@ variable {F : Type*} [Field F] [LinearOrder F] [IsStrictOrderedRing F]
 /-- `R r a b = ∑_{a < i ≤ b} r i`. -/
 def R (r : ℕ → F) (a b : ℕ) : F := ∑ i ∈ Ioc a b, r i
 
-/-- A history for the data `m, L, U, r, cap`: `s i` is the level of a single store at cut `i`, `r i` the recorded
-inflow less the recorded outflow of interval `i`, and `h i` an outward transfer that went unrecorded, at most `cap i`
-(`k * c i` for `k` branches each passing at most `c i`; unrestricted outflow is `cap = h`). The accuracy of the
-meters, a common clock, the boundary, conservation and storage in one store are held fixed, and every conclusion
-about `h` is relative to them. What is found is a volume: without a law relating volumes to units, such as a cap, a
-threshold or persistence, seepage with no individual bearer realizes every history, and nothing follows about a
-participant or how many there are. -/
+/-- A history for the data `m, L, U, r, cap`. -/
 structure IsHistory (m : ℕ) (L U r cap s h : ℕ → F) : Prop where
   band : ∀ i, i ≤ m → L i ≤ s i ∧ s i ≤ U i
   step : ∀ i, 1 ≤ i → i ≤ m → 0 ≤ h i ∧ h i ≤ cap i ∧ r i = s i - s (i - 1) + h i
 
-/-- Levels fit the bands at every cut, and the recorded change over every window fits the bands at its ends and the
-caps. -/
+/-- The window condition of target (1). -/
 def WindowCondition (m : ℕ) (L U r cap : ℕ → F) : Prop :=
   (∀ i, i ≤ m → L i ≤ U i) ∧
   ∀ a b, a < b → b ≤ m → L b - U a ≤ R r a b ∧ R r a b ≤ U b - L a + R cap a b
@@ -88,7 +81,7 @@ lemma IsHistory.diff (H : IsHistory m L U r cap s h) {a b : ℕ} (hab : a ≤ b)
   have := (H.step i (by omega) (by omega)).2.2
   linarith
 
-/-- This half needs no assumption on the caps. -/
+/-- Necessity in target (1). -/
 theorem windowCondition_of_history (H : IsHistory m L U r cap s h) :
     WindowCondition m L U r cap := by
   refine ⟨fun i hi => le_trans (H.band i hi).1 (H.band i hi).2, fun a b hab hb => ?_⟩
@@ -196,14 +189,14 @@ theorem history_of_windowCondition (hW : WindowCondition m L U r cap)
     have hm2 := le_max_right (lowEnv m L r (k + 1)) (fwd m L r cap k + r (k + 1) - cap (k + 1))
     refine ⟨by linarith, by linarith, by ring⟩
 
-/-- This is about levels at the cuts only, the discrete counterpart of a law bracketing the change of storage over every
-interval of time; whether the level can stay within bounds between two cuts is not decided. -/
+/-- **Target (1): window feasibility.** With nonnegative caps on the intervals, a history exists
+iff `L i ≤ U i` at every cut and `L b - U a ≤ R a b ≤ U b - L a + C a b` for all `a < b ≤ m`. -/
 theorem window_feasibility (hcap : ∀ i, 1 ≤ i → i ≤ m → 0 ≤ cap i) :
     (∃ s h : ℕ → F, IsHistory m L U r cap s h) ↔ WindowCondition m L U r cap :=
   ⟨fun ⟨_, _, H⟩ => windowCondition_of_history H,
    fun hW => ⟨_, _, history_of_windowCondition hW hcap⟩⟩
 
-/-! ### Least total omitted volume -/
+/-! ### Target (2): least total omitted volume -/
 
 /-- Shifted positions `t i = s i - R r 0 i` are nonincreasing along a history. -/
 lemma IsHistory.shift_anti (H : IsHistory m L U r cap s h) {i j : ℕ} (hij : i ≤ j) (hj : j ≤ m) :
@@ -301,6 +294,9 @@ theorem exists_history_omitted (H : IsHistory m L U r cap s h) :
       simp only [hc]; exact max_eq_left (min_le_min le_rfl tm)
     simp only [c0, cm]; ring
 
+/-- **Target (2): least total omitted volume, attained.** If some history exists, then every
+history has `0 ≤ ∑ h` and `R a b + L a - U b ≤ ∑ h` for all `a < b ≤ m`, and some history attains
+one of these lower bounds with equality. The caps play no role in the value. -/
 theorem least_omitted (hfeas : ∃ s h : ℕ → F, IsHistory m L U r cap s h) :
     (∀ s h : ℕ → F, IsHistory m L U r cap s h →
         0 ≤ R h 0 m ∧ ∀ a b, a < b → b ≤ m → R r a b + L a - U b ≤ R h 0 m) ∧
@@ -337,16 +333,12 @@ theorem least_omitted (hfeas : ∃ s h : ℕ → F, IsHistory m L U r cap s h) :
 def pairSet (m : ℕ) : Finset (ℕ × ℕ) :=
   ((range (m + 1)) ×ˢ (range (m + 1))).filter (fun p => p.1 < p.2)
 
-/-- The window bound `max(0, max_{a<b≤m} (R a b + L a - U b))`. It does not involve the caps. The surplus
-`R a b + L a - U b` of a window is the recorded net arrival beyond the room the bands leave. A failing closure says
-only that the commitments of the account fail together; with the others held fixed, a positive surplus says that at
-least this much outward transfer was omitted. A change to a commitment held fixed, such as the capacity or the
-calibration of a meter, is a possible repair if the changed record has a history with `h = 0`. Admitting more repairs
-can remove a forced omission, and the reason to keep a commitment has to come from evidence other than the balance. -/
+/-- The window bound `max(0, max_{a<b≤m} (R a b + L a - U b))`. It does not involve the caps. -/
 noncomputable def omittedBound (m : ℕ) (L U r : ℕ → F) : F :=
   (insert 0 ((pairSet m).image fun p => R r p.1 p.2 + L p.1 - U p.2)).max'
     (Finset.insert_nonempty _ _)
 
+/-- **Target (2), `IsLeast` form.** When feasible, `omittedBound` is the least total omission. -/
 theorem isLeast_omitted (hfeas : ∃ s h : ℕ → F, IsHistory m L U r cap s h) :
     IsLeast {x | ∃ s h : ℕ → F, IsHistory m L U r cap s h ∧ x = R h 0 m}
       (omittedBound m L U r) := by
@@ -374,7 +366,7 @@ theorem isLeast_omitted (hfeas : ∃ s h : ℕ → F, IsHistory m L U r cap s h)
 
 end Window
 
-/-! ### The assumptions of window feasibility -/
+/-! ### Boundary cases for target (1) -/
 
 section Boundary
 
@@ -421,7 +413,7 @@ theorem cap_nonneg_needed :
 
 end Boundary
 
-/-! ### Contributor intersection bound -/
+/-! ### Target (3): contributor intersection bound -/
 
 section Intersection
 
@@ -443,6 +435,17 @@ theorem card_inf_ge {ι : Type*} {k : ℕ} (s : Finset ι) (A : ι → Finset (F
     change _ ≤ ((A j ∩ s.inf A).card : ℤ)
     push_cast
     linarith
+
+/-- **Target (3), bound.** `m` sets `A i ⊆ Fin k` with `|A i| ≥ q i` have
+`|⋂ A i| ≥ ∑ q i - (m - 1) k`. -/
+theorem card_iInter_ge {m k : ℕ} (A : Fin m → Finset (Fin k)) (q : Fin m → ℕ)
+    (hq : ∀ i, q i ≤ (A i).card) :
+    (∑ i, (q i : ℤ)) - ((m : ℤ) - 1) * k ≤ (Finset.univ.inf A).card := by
+  have := card_inf_ge Finset.univ A
+  have hs : ∑ i, (q i : ℤ) ≤ ∑ i, ((A i).card : ℤ) :=
+    Finset.sum_le_sum fun i _ => by exact_mod_cast hq i
+  simp only [Finset.card_univ, Fintype.card_fin] at this
+  linarith
 
 /-- One step of sharpness: given `X ⊆ Fin k` and `q ≤ k`, some `A` with `|A| = q` meets `X` in
 exactly `max 0 (|X| + q - k)` points. -/
@@ -479,6 +482,8 @@ lemma exists_card_inter (k q : ℕ) (hq : q ≤ k) (X : Finset (Fin k)) :
       rw [this, hcard, max_eq_right (by omega)]
       omega
 
+/-- **Target (3), sharpness (ℕ-indexed form).** For `q i ≤ k` (`i < m`) there are sets
+`A 0, …, A (m-1) ⊆ Fin k` with `|A i| = q i` and `|⋂ A i| = max 0 (∑ q i - (m-1) k)`. -/
 theorem exists_sharp_range (k : ℕ) (q : ℕ → ℕ) : ∀ m : ℕ, (∀ i < m, q i ≤ k) →
     ∃ A : ℕ → Finset (Fin k), (∀ i < m, (A i).card = q i) ∧
       (((range m).inf A).card : ℤ) =
@@ -515,6 +520,7 @@ lemma univ_inf_fin {α : Type*} [Lattice α] [OrderTop α] (m : ℕ) (f : ℕ �
   rw [← Nat.Iio_eq_range, ← Fin.map_valEmbedding_univ, Finset.inf_map]
   rfl
 
+/-- **Target (3), sharpness (`Fin m`-indexed form).** -/
 theorem exists_sharp_intersection {m k : ℕ} (q : Fin m → ℕ) (hq : ∀ i, q i ≤ k) :
     ∃ A : Fin m → Finset (Fin k), (∀ i, (A i).card = q i) ∧
       ((Finset.univ.inf A).card : ℤ) = max 0 ((∑ i, (q i : ℤ)) - ((m : ℤ) - 1) * k) := by
@@ -531,7 +537,7 @@ theorem exists_sharp_intersection {m k : ℕ} (q : Fin m → ℕ) (hq : ∀ i, q
 
 end Intersection
 
-/-! ### Four intervals -/
+/-! ### Target (4): the concrete instance -/
 
 namespace Examples.FourIntervals
 
@@ -557,6 +563,7 @@ lemma R_h_04 (h : ℕ → ℚ) : R h 0 4 = h 1 + h 2 + h 3 + h 4 := by
     Finset.sum_Ioc_succ_top (show 0 ≤ 0 by norm_num), Finset.Ioc_self, Finset.sum_empty]
   ring
 
+/-- **Target (4a).** With `s 0 = 1`: every history has total omission `1` and `s 4 = 0`. -/
 theorem fixed_start {s h : ℕ → ℚ} (H : IsHistory 4 La Ua r cap s h) :
     R h 0 4 = 1 ∧ s 4 = 0 := by
   have b0 := H.band 0 (by norm_num)
@@ -580,6 +587,8 @@ theorem fixed_start {s h : ℕ → ℚ} (H : IsHistory 4 La Ua r cap s h) :
   obtain ⟨t40, t41, t42⟩ := t4
   constructor <;> linarith
 
+/-- **Target (4b).** With `s 0` free in `[0,3]`: every history has `s 3 = 3`, `s 4 = 0`,
+`h 4 = 0`. -/
 theorem free_start {s h : ℕ → ℚ} (H : IsHistory 4 Lb Ub r cap s h) :
     s 3 = 3 ∧ s 4 = 0 ∧ h 4 = 0 := by
   have b0 := H.band 0 (by norm_num)
@@ -621,6 +630,7 @@ theorem witness_b : IsHistory 4 Lb Ub r cap sw hw := by
   · intro i h1 hi
     interval_cases i <;> norm_num [r, cap, sw, hw]
 
+/-- Cross-check with target (2): in variant (a) the window bound is attained at value 1. -/
 theorem omittedBound_a : omittedBound 4 La Ua r = 1 := by
   have hL := (isLeast_omitted (⟨sw, hw, witness_a⟩ :
     ∃ s h : ℕ → ℚ, IsHistory 4 La Ua r cap s h))

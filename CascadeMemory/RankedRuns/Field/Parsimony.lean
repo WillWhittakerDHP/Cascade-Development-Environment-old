@@ -7,8 +7,7 @@ import CascadeMemory.RankedRuns.Field.Basic
 feasible set. Restricted to additive rankings with strictly positive (finite, natural) report
 weights over a hard law (feasible set `F`, no graded law cost), the union of best sets is the
 set of feasible explanations whose violated-report set is inclusion-minimal among feasible ones
-(Reiter parsimony). Graded law costs are treated in
-`CascadeMemory.RankedRuns.Field.GradedLaw` (`exists_mem_best_gradedRank_iff`, `exists_mem_best_rational_iff`).
+(Reiter parsimony). Graded law costs are not covered here.
 -/
 
 set_option linter.unusedSectionVars false

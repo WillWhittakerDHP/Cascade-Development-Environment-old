@@ -1,20 +1,15 @@
 import CascadeMemory.Inquiry.WarrantedDates.Warranted
 
 /-!
-# Limits of the warranted-dates theorems
+# Critic-1 probes on btchgf45 (warranted dates)
 
-Vacuous horizons, unions of blocks, shrinking families, and resolution without refinement.
-
-1. `horizons_of_not_mem`: in a linear order, when `t₀ ∉ W` the horizon set consists of the vacuous horizons `u < t₀`:
-   it is `Iio t₀`, which is nonempty in ℝ.  So a nonempty horizon set does not show that any date is warranted.
+1. `horizons_of_not_mem`: the horizon set includes vacuous horizons `u < t₀`; when `t₀ ∉ W`
+   it is `Iio t₀`, nonempty in ℝ (so "possibly empty (t₀ ∉ W)" is false for the Lean `horizons`).
 2. `blocks_iff_unions`: the block condition is exactly convexity of `W` on every union of blocks,
-   so it suffices for convexity at every stage of an inquiry whose observations cannot split blocks.
-   It need not be necessary when a block is never reachable alone: in `block_strictly_weaker` the family
-   of both histories has convex `W` and the single block `{true}` does not.  With the trivial cover
+   i.e. on every family an observation that cannot split blocks can leave.  With the trivial cover
    `{H}` the hypothesis of `ordConnected_of_blocks` *is* its conclusion.
-3. `needed_after_shrink`: if a date was already warranted and a report is needed for it later, the report was needed
-   before.  This needs only that the family without the report shrinks, as it does when a fact is learned (both families
-   are intersected with it); the retained family afterwards is arbitrary.
+3. `needed_after_shrink`: the no-conscription law needs only that the withdrawn family shrinks;
+   the retained family after learning is arbitrary.
 4. `resolved_not_refinement`: an observation can resolve every history another resolves (indeed
    all of them) without refining it, even relative to `Q`: resolution order ≠ refinement order.
 -/
@@ -48,6 +43,7 @@ theorem horizons_empty_W_real :
   have := hmax (u / 2) (show u / 2 < 0 by linarith)
   linarith
 
+/-- The block condition is equivalent to convexity of `W` on every union of blocks. -/
 theorem blocks_iff_unions [Preorder T] {ι : Type*} (B : ι → Set Η) (C : Η → T → Prop) :
     (∀ i, (warranted (B i) C).OrdConnected) ↔
       ∀ J : Set ι, (warranted (⋃ i ∈ J, B i) C).OrdConnected := by
@@ -63,6 +59,12 @@ theorem blocks_iff_unions [Preorder T] {ι : Type*} (B : ι → Set Η) (C : Η 
     have := hJ {i}
     simpa using this
 
+/-- With the single block `H`, the hypothesis of `ordConnected_of_blocks` is its conclusion. -/
+theorem blocks_trivial_cover [Preorder T] (H : Set Η) (C : Η → T → Prop) :
+    (∀ _i : Unit, (warranted H C).OrdConnected) ↔ (warranted H C).OrdConnected :=
+  ⟨fun h => h (), fun h _ => h⟩
+
+/-- No conscription needs only that the withdrawn family shrinks. -/
 theorem needed_after_shrink (HK HKr HK' HKr' : Set Η) (C : Η → T → Prop) {t : T}
     (hshrink : HKr' ⊆ HKr) (hbefore : t ∈ warranted HK C)
     (hafter : t ∈ needed HK' HKr' C) : t ∈ needed HK HKr C :=

@@ -6,12 +6,13 @@ open Cascade.Organization.ProductMeaning.NestedClassification.NSpec (H N cells o
 
 
 /-!
-# Classifications by perspectives compared with nested classifications
+# critic-2 (A002): the NSpec generator against the release's `Spec.prodOrg`
 
-`toN` presents a classification by perspectives as a nesting of depth one.  For a well-tagged `S`,
-`(toN S).NoShare ↔ S.OnePersp` (`noShare_iff` in `PerspectivesAsNesting`), so by `NSpec.wellFormed_iff` the presentation
-`(toN S).org` is well formed iff `S.bs.Nodup` and `S.OnePersp`.  The instances here illustrate this; `pxDup` shows that the
-`Nodup` conjunct is a real difference from `Spec.prodOrg`, and `untagged_nspec_not_wf` that the tagging is needed.
+Definitions `Kind`, `NSpec`, `par`, `tkids`, `N`, `cells`, `subN`, `H`, `μN`, `μF`, `org` are copied
+verbatim from `Research/A002/NestedProduct.lean` (workspace formal-a002-nested; its branch was not
+fetchable).  Only `decide` facts about them are used here.
+
+Claim under review (P1): `org` well formed ↔ `bs.Nodup ∧ NoShare`, "NoShare generalizing OnePersp".
 -/
 
 namespace Cascade.Organization.ProductMeaning.NestedComparison
@@ -41,9 +42,7 @@ theorem pxDup_release_wf : pxDup.prodOrg.wellFormed = «true» := pxDup.prod_wel
 /-- … while the NSpec presentation of the same classification is not (two cells hold `100`). -/
 theorem pxDup_nspec_not_wf : (toN pxDup).org.wellFormed = «false» := by decide
 
-/-! ## 2. Agreement on well-tagged instances
-
-Instances of `noShare_iff` with `NSpec.wellFormed_iff` and `Spec.prod_wellFormed_iff`, for listings without repetition. -/
+/-! ## 2. Agreement on well-tagged release instances (finite check) -/
 
 theorem agree_px : (toN Px.spec).org.wellFormed = Px.spec.prodOrg.wellFormed := by decide
 theorem agree_spec3 : (toN spec3).org.wellFormed = spec3.prodOrg.wellFormed := by decide
@@ -65,7 +64,6 @@ theorem untagged_nspec_not_wf : (toN Boundary.untaggedSpec).org.wellFormed = «f
 
 /-! ## 4. Meanings agree where both are well formed (computed) -/
 
-/-- `root_meaning_iff` gives this for every well-tagged classification. -/
 theorem px_root_same :
     ordMeaning (toN Px.spec).H (toN Px.spec).μF ⟨0, by decide⟩ =
       ordMeaning Px.spec.prodH Px.spec.μF Px.spec.rootF := by decide

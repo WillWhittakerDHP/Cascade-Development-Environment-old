@@ -50,10 +50,7 @@ theorem parity_not_coordinate :
   · intro h; have := h (true, true) trivial (false, true) trivial rfl; simp [differ] at this
   · intro h; have := h (true, true) trivial (false, false) trivial rfl; simp at this
 
-/-- Operations: `true` flips both readings (keeps parity); `false` resets the second reading.  These two examples do
-not show that a carrier with derived views suits every attribution, nor that every original coordinate must be stored.
-How it compares with operations on attributions, dependent or relational presentations and coupled histories, where
-constituents are recut or replaced or grounds withdrawn, is open. -/
+/-- Operations: `true` flips both readings (keeps parity); `false` resets the second reading. -/
 def act : Coord → Bool → Coord
   | (x, y), true => (!x, !y)
   | (x, _), false => (x, false)

@@ -8,16 +8,16 @@ open Cascade.Form.Splits.RelativeSplit.Bool3 (fin3_cases)
 
 
 /-!
-# Settling with chosen tests as hitting obstructions, and where that reading stops
+# B011 — choosing tests: sufficiency as hitting obstructions, and where that reading stops
 
-The strategies are those of `Cascade.Settling`. A test `i` *breaks* a set `S` of cases
+Built on A009's settling strategies (`Cascade.Settling`). A test `i` *breaks* a set `S` of cases
 when it is non-constant on `S`. An *obstruction* (relative to access already held) is a nonempty
 `Δ ⊆ Γ`, inseparable by the held tests, with no common acceptable response (`Δ ∉ mentionSome R`).
 
 1. **Resumption as hitting** (`settleable_union_iff_hits`): with finite tests, adding a menu `B'`
    to held tests `A` makes `Γ` settleable at *some* allowance iff every obstruction relative to `A`
    is broken by a test of `B'`.
-2. **Bounded allowance is not hitting over obstructions** (`Examples.SettleabilityBoundary`): on four cases with
+2. **Bounded allowance is not hitting over obstructions** (`Example`): on four cases with
    identity answers, tests `{0,1}` (two bits) break every obstruction and settle in 2 readings,
    but with 1 reading the sufficient menus are exactly those containing the fully separating test
    `2`; no family of sets has `{J | 2 ∈ J}` as its family of hitting menus.
@@ -133,6 +133,7 @@ theorem breaks01 (Δ : Set (Fin 4)) (h : Δ ∉ mentionSome R) :
   · exact ⟨0, by decide, a, ha, b, hb, h0⟩
   · exact ⟨1, by decide, a, ha, b, hb, h1⟩
 
+/-- **(a)** through target 1: hitting every obstruction gives settleability at some allowance. -/
 theorem exists_settleable01 :
     ∃ n, Settleable R t (↑({0, 1} : Finset (Fin 3)) : Set (Fin 3)) n Set.univ :=
   (settleable_iff_hits R t {0, 1} Set.univ).2 (fun Δ _ _ hno => breaks01 Δ hno)

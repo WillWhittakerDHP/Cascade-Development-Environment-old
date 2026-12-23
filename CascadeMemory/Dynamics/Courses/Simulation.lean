@@ -3,12 +3,14 @@ import CascadeMemory.Dynamics.Courses.Excursions
 open Cascade.Dynamics.Runs (LTS Run Run.cons Run.nil)
 
 /-!
-# Which return re-permits a witnessed passage
+# A010 · Which return re-permits a witnessed passage
+
+Nothing here is adopted.
 
 * Under a total deterministic law, every condition-respecting simulation is contained in future
-  equivalence with respect to the condition (`FutC`), and `FutC` is itself one (`isSim_le_futC`,
-  `futC_isSim`).  So for deterministic laws the state whose return re-permits a passage is the same notion as the
-  one whose return makes the observed future repeat, future equivalence.
+  equivalence with respect to the condition (`FutC`), and `FutC` is itself one (`futC_isSim`,
+  `isSim_le_futC`).  So for deterministic laws the re-permission card (resq4et5) and the
+  observed-repetition card (n32bbdpc) concern one notion of state.
 * Under a relation, simulation is sufficient but not necessary for re-permission: a passage
   witnessed from `0` is permitted again from `1`, although `1` does not simulate `0` respecting the
   condition (`Examples.BranchingLaw.both_permit`, `Examples.BranchingLaw.no_sim_0_1`).

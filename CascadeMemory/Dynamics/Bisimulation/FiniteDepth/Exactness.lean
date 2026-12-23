@@ -1,12 +1,10 @@
 import CascadeMemory.Dynamics.Bisimulation.FiniteDepth.Obstruction
 
 /-!
-# A language in the class can fail where another succeeds
-
-`exists_omegaCoarse_P_iff_no_pair` is existential: *some* ω-coarse language has agreement equal to bisimilarity iff no
-pair is kept together by every finite stage without being bisimilar.  It is false of *every* ω-coarse language
-(`universal_exactness_fails`).  Witness: the complete graph on `ℕ` with the discrete initial partition `⊥`.
-There is no such pair, yet the constant one-question language is finite-depth (hence ω-coarse)
+CE-04 critic-1: the exactness sentence of BRG-0002 ("a language in S has P iff no pair") is true
+read existentially (exists_omegaCoarse_P_iff_no_pair) and false read universally ("every language
+in S has P iff no pair"). Witness: the complete graph on ℕ with the discrete initial partition ⊥.
+There is no bad pair, yet the constant one-question language is finite-depth (hence ω-coarse)
 and its agreement (everything) is not bisimilarity (equality).
 -/
 
@@ -39,6 +37,7 @@ theorem constLang_not_P : ¬ AgreeIsBisimilarity completeGraph ⊥ constLang := 
   have h01 : (0 : ℕ) = 1 := hp 0 1 h
   exact absurd h01 (by decide)
 
+/-- The universal reading of the exactness sentence fails. -/
 theorem universal_exactness_fails :
     ¬ ∀ (M L : Type) (T : LTS M L) (p : Setoid M) (ι α : Type) (obs : ι → M → α),
         OmegaCoarse T p obs →

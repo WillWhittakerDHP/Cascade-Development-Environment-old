@@ -19,10 +19,7 @@ theorem whole_value_iff {X Y V : Type} (xs : Set X) (ys : Set Y) (K : X → Y �
 
 /-- Can a summary replace a detailed case before composition? Each context returns either
 an inadmissible combination or a labelled answer. This is N-r2's factorization theorem
-applied to all the contexts together.  It compares the cases only in the supplied contexts at one occasion.  If operations
-may come first, the cases to compare are those related by `Withdrawal.Ledgers.EntryLedger.Fut`, with `compose` as the
-observation, and that can separate more: a chain and a triangle connect the same vertices until one link is deleted
-(`Dynamics.FutureEquivalence.EdgeDeletion.Examples.ChainTriangle.deletion_separates`). -/
+applied to all the contexts together. -/
 theorem factors_iff_contexts_agree {X S C V : Type} (cases : Set X) (summary : X → S)
     (compose : X → C → Option V) :
     (∃ run : S → C → Option V, ∀ x ∈ cases, ∀ c, run (summary x) c = compose x c) ↔

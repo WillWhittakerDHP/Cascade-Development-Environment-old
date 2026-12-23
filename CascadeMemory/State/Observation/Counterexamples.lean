@@ -26,10 +26,10 @@ variable {M S O : Type}
 for every observation of the old situation.  The account difference is a choice of what counts as `M`.
 (The file under review states this as `expansion_is_readout`.) -/
 
-/-! (3) The thermostat under a finer supplied cut.  Supply the pair of sensor reading and relay contact as the
-situation (M := Temp × Heat).  The state is then a readout and complete observation resolves it, on the very same
-family.  This compares two cuts; it does not make the relay a constituent of the thermostat.  The file under review
-states this as `Hysteresis.relay_grain_resolves`. -/
+/-! (3) Thermostat at a finer Books I–II grain: the relay contact is an attribute of a part.  With the relay's
+attribute counted in the Books I–II situation (M := Temp × Relay), the state is a readout and complete
+observation resolves it: the accounts agree on the very same family.  The file under review states this as
+`Hysteresis.relay_grain_resolves`. -/
 
 /-- State-blind premises (laws that do not read the state coordinate) never decide the state at `mid`:
 an extensional non-circularity criterion that the gerrymander does not defeat. -/

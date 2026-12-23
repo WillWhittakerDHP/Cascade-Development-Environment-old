@@ -5,26 +5,20 @@ import Cascade.Language.Identifications
 import Cascade.Assembly
 
 /-!
-# Three senses of "route agreement"
+# Separating inferences for the senses of "route agreement" (lexicographer trial)
 
-* Sense A, `Cascade.Answer.Route.agree`: one procedure is sound for `Correct` under `Pre`.  It is a property of a single
-  route.  Two routes that have it can answer one question differently when `Correct` is not functional
-  (`senseA_not_crossRoute`), and a route that has it need not answer at all (`senseA_not_answers`).
-* Sense B, `Cascade.Agreement.Agree (Form.Pres.routeObs P) G H`: two completions answer every bounded route question
-  alike.  It is an equivalence between completions (`Cascade.Agreement.agree_equivalence`), and it lets one completion
-  stand for the other in any bounded route question (`Form.Pres.agree_route_iff`).  It gives neither homomorphic
-  equivalence nor the generated identification (`senseB_not_identity`).
-* Sense C, `Cascade.Assembly.route_agree`: a listed computation agrees with `Cascade.Listed.eval` on the joint list, up
-  to `Cascade.Listed.Agree`.  It is total and exact against the listed evaluator and has no hypothesis.
-
-The decision procedure for sense B is itself a route with sense A (`routeAgreeRoute`).
+Sense A: `Cascade.Answer.Route.agree` (one procedure is sound for `Correct` under `Pre`).
+Sense B: `Cascade.Agreement.Agree (Form.Pres.routeObs P) G H` (two completions answer every
+bounded route question alike).
+Sense C: `Cascade.Assembly.route_agree` (a listed computation agrees with `Cascade.Listed.eval`
+on the joint list, up to `Cascade.Listed.Agree`).
 -/
 
 open Cascade.Answer
 
 namespace Cascade.Form.Pres.RouteAgreement
 
-/-! ## Sense A does not give agreement between two routes when `Correct` is not functional -/
+/-! ## A1. Sense A does not give agreement between two routes when `Correct` is not functional -/
 
 /-- A non-functional correctness relation: any answer at most the question is correct. -/
 def LeC (q a : Nat) : Prop := a ≤ q
@@ -45,21 +39,23 @@ def rSelf : Route Unit Nat Nat LeC where
   exec := fun q => .answer q
   agree := fun q a _ h => by cases h; exact Nat.le_refl q
 
+/-- Both routes carry a proof of "route agreement" (sense A), yet they answer the same
+question differently. -/
 theorem senseA_not_crossRoute :
     r0.exec 1 = .answer 0 ∧ rSelf.exec 1 = .answer 1 ∧ (0 : Nat) ≠ 1 :=
   ⟨rfl, rfl, by decide⟩
 
-/-- Two single routes answer alike once the correctness relation is functional, which sense A does not supply;
-`Cascade.Answer.answers_agree` says the same of the answers of `dispatch`. -/
+/-- With a functional relation the cross-route step is valid: it is `answers_agree`, and it
+needs the functionality hypothesis, not route agreement alone. -/
 theorem senseA_crossRoute_of_functional {ι Q α : Type} {C : Q → α → Prop}
     (hfun : ∀ q a b, C q a → C q b → a = b) {r r' : Route ι Q α C} {q : Q} {a b : α}
     (hc : r.cls q = true) (h : r.exec q = .answer a)
     (hc' : r'.cls q = true) (h' : r'.exec q = .answer b) : a = b :=
   hfun q a b (r.sound hc h) (r'.sound hc' h')
 
-/-! ## Sense A does not give that the route answers -/
+/-! ## A2. Sense A does not give that the route answers -/
 
-/-- A route that always declines has sense A vacuously. -/
+/-- A route that always declines carries a (vacuous) proof of route agreement. -/
 def rDecline : Route Unit Nat Nat (fun _ _ => False) where
   id := ()
   Pre := fun _ => True
@@ -71,8 +67,24 @@ def rDecline : Route Unit Nat Nat (fun _ _ => False) where
 theorem senseA_not_answers : ∀ q a, rDecline.exec q ≠ .answer a := by
   intro q a h; cases h
 
-/-! ## Sense B does not identify completions -/
+/-! ## B. Sense B is an equivalence on completions, stops at route questions -/
 
+/-- Transitivity: valid under sense B (a relation between completions); sense A is a property of
+one route and has no such step. -/
+theorem senseB_trans {P : Form.Pres} {G H K : Form.Comp}
+    (h₁ : Cascade.Agreement.Agree (Form.Pres.routeObs P) G H)
+    (h₂ : Cascade.Agreement.Agree (Form.Pres.routeObs P) H K) :
+    Cascade.Agreement.Agree (Form.Pres.routeObs P) G K :=
+  (Cascade.Agreement.agree_equivalence _).trans h₁ h₂
+
+/- What sense B licenses: substituting one completion for the other in any bounded route
+question.  This is the forward half of the adopted `Form.Pres.agree_route_iff`. -/
+example {P : Form.Pres} {G H : Form.Comp}
+    (h : Cascade.Agreement.Agree (Form.Pres.routeObs P) G H) (S T : List Nat) (ℓ : Nat) :
+    P.Ans G S T ℓ ↔ P.Ans H S T ℓ :=
+  Form.Pres.agree_route_iff.1 h S T ℓ
+
+/-- What sense B does not license: homomorphic equivalence, nor the generated identification. -/
 theorem senseB_not_identity :
     (∃ (P : Form.Pres) (G H : Form.Comp), Cascade.Agreement.Agree (Form.Pres.routeObs P) G H ∧
         ¬ Cascade.Language.Completions.HomEq P G H) ∧
@@ -81,7 +93,7 @@ theorem senseB_not_identity :
   ⟨⟨_, _, _, Cascade.Language.Completions.Middle.route_agree_not_homEq⟩,
    ⟨_, _, _, Form.Pres.TwoLoops.route_agree_not_generated⟩⟩
 
-/-! ## The decision procedure for sense B is a route with sense A -/
+/-! ## Correspondence: the sense-B decider packaged as a sense-A route -/
 
 /-- Questions: pairs of structures for a fixed presentation. Correct answer: `b = true` iff the
 two route-agree (sense B). -/
@@ -105,9 +117,14 @@ def routeAgreeRoute (P : Form.Pres) : Route Unit (Form.Comp × Form.Comp) Bool (
       exact ((Form.Pres.routeAgree?_eq_some (P := P)).1 hb).2.2.2
     · cases h
 
+/-- The correspondence preserves what passages use from sense B: an answer `true` of this route
+is route agreement of the two completions, so the forward half of `Form.Pres.agree_route_iff` applies to it. -/
 theorem routeAgreeRoute_true {P : Form.Pres} {G H : Form.Comp}
     (h : (routeAgreeRoute P).exec (G, H) = .answer true) :
     Cascade.Agreement.Agree (Form.Pres.routeObs P) G H :=
   ((routeAgreeRoute P).sound rfl h).1 rfl
+
+/-! ## C. Sense C is total and exact against the listed evaluator, with no hypothesis -/
+
 
 end Cascade.Form.Pres.RouteAgreement

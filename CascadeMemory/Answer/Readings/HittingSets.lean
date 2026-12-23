@@ -6,10 +6,14 @@ open Cascade.Answer.Readings.FieldsOfReadings (InertExtension)
 
 
 /-!
-# Intersections of fields, and readings under inert members
+# B1-A07 critic-1: checks on the Chapter 8 records
+
+Research Lean over Cascade 1.0.1 (not adopted). `Hits` and `InertExtension` are restated verbatim
+from `b1a07-ch8` @ 86495bf6 (`RECOVERIES/B1-A07/ReadingFields.lean`, namespace `B1A07`) so this file
+stands alone.
 
 * `iInter_hits_eq_forced`: the intersection of all hitting sets of possible answers is exactly the
-  forced set, with no extra hypothesis.
+  forced set (the argued Neighbour of the fields-of-readings record), with no extra hypothesis.
 * `iInter_relative_eq_forced`: the same for completion-relative fields, given `Nonempty Sig`;
   `iInter_relative_ne_forced_of_empty` shows that hypothesis is needed.
 * `inert_changes_relative_and_field`: an `InertExtension` can change which readings are relative and
@@ -17,7 +21,7 @@ open Cascade.Answer.Readings.FieldsOfReadings (InertExtension)
   stratum-insensitive, not the per-reading statement of `Form.Joint.JInput.stratum_insensitive`.
 * `relative_factors_id`, `relative_factors_const_iff_fixed`: as sets of readings, "uniform through
   π ⊆ relative" is not strict for π = id, and "family-fixed ⊆ uniform" is not strict for a constant
-  π: whether each inclusion is strict depends on the observation.
+  π: the kinds-of-reading reading of "each inclusion is strict" is also observation-dependent.
 -/
 
 namespace Cascade.Answer.Readings.FieldsOfReadings.HittingSets
@@ -35,8 +39,7 @@ theorem exists_bad_of_not_forced {S : Space X Sig A} {a : A} (hf : ¬ S.Forced a
 
 /-- **The intersection of all hitting sets of possible answers is the forced set.** -/
 theorem iInter_hits_eq_forced (S : Space X Sig A) :
-    (⋂ (F : Set A) (_ : F ⊆ {a | S.Possible a} ∧ Sufficiency.PointDetermination.Ladder.ReadHits S F), F) =
-      {a | S.Forced a} := by
+    (⋂ (F : Set A) (_ : F ⊆ {a | S.Possible a} ∧ Sufficiency.PointDetermination.Ladder.ReadHits S F), F) = {a | S.Forced a} := by
   ext a
   simp only [Set.mem_iInter, Set.mem_setOf_eq]
   constructor

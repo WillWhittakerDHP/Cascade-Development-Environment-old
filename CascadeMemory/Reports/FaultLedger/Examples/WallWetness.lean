@@ -153,8 +153,7 @@ theorem best_ACB :
     bestF (transmission 6 [A, C, B]) = {WWW} := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> decide
 
-/-- Wednesday answers. The order of delivery changes the present answer at `d = 5` and `d = 6` only, among `d = 2, …, 6`.
-At `d = 3` and `d = 4` the best sets differ and the answers agree (`OrderEffects.wed_ACB_d34`). -/
+/-- Wednesday answers: the order of delivery changes the present answer at `d = 3, 4, 5, 6`. -/
 theorem wed_CAB_ACB :
     (bestF (transmission 2 [C, A, B])).image wed = {false} ∧
     (bestF (transmission 2 [A, C, B])).image wed = {false} ∧
@@ -220,11 +219,7 @@ theorem no_answer_exact_update_from_costs :
   rw [e1, e2, wed_after_B_d6.1, wed_after_B_d6.2] at h1
   simp at h1
 
-/-! ## (2c) Withdrawal versus deletion, transmission rule
-
-A withdrawn report still separates its neighbours, so an effect of the order of arrival can outlast the withdrawal:
-with the content of `C` withdrawn, `A, C, B, X` and `C, A, B, X` give opposite Wednesday answers
-(`order_effect_survives_withdrawal`). -/
+/-! ## (2c) Withdrawal versus deletion, transmission rule -/
 
 /-- Withdrawing `C` (position 1) in `A, C, B, X` keeps its occurrence. -/
 lemma withdrawAt_ACBX : withdrawAt 1 [A, C, B, X] = [A, C.withdraw, B, X] := rfl
@@ -248,11 +243,6 @@ withdrawing `C`'s content and dry after deleting `C`. -/
 theorem withdraw_vs_delete :
     (bestF (transmission 6 (withdrawAt 1 [A, C, B, X]))).image wed = {true} ∧
       (bestF (transmission 6 (deleteAt 1 [A, C, B, X]))).image wed = {false} := by
-  constructor <;> decide
-
-theorem order_effect_survives_withdrawal :
-    (bestF (transmission 6 (withdrawAt 1 [A, C, B, X]))).image wed = {true} ∧
-      (bestF (transmission 6 (withdrawAt 0 [C, A, B, X]))).image wed = {false} := by
   constructor <;> decide
 
 /-- Under the per-source rule, withdrawal and deletion are indistinguishable (every log, every

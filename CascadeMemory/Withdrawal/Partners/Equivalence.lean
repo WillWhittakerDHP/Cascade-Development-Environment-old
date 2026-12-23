@@ -292,9 +292,7 @@ theorem iequiv_iff_profileEq (𝒟 : Set (Set C)) (𝒟' : Set (Set C'))
   rw [iequiv_iff_pequiv]
   exact forall₂_congr fun D _ => pequiv_iff_profileEq _ _ _
 
-/-- Indexed equivalence (one withdrawal `D` applied to both sides, `C' = C`).  A question about what is possible now is
-the case `𝒟 = {∅}` and needs only the profile at `∅`; a question about what reopens under the withdrawals in `𝒟` needs
-the profile at each of them (`jequiv_iff_profileEq`), which the one at `∅` does not fix (`withdrawal_breaks_antitone`). -/
+/-- Indexed equivalence (one withdrawal `D` applied to both sides, `C' = C`). -/
 def JEquiv (𝒟 : Set (Set C)) (P : Set (Set C → T → V → Prop))
     (L L' : Set C → U → T → Prop) : Prop :=
   ∀ D ∈ 𝒟, ∀ R ∈ P, Relation.Comp (L D) (R D) = Relation.Comp (L' D) (R D)

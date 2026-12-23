@@ -36,8 +36,7 @@ namespace Cascade.Withdrawal.FollowUps.Referent
 
 open _root_.Organization.Incidence Cascade.Support Inquiry.RestrictionFutures.MeetFutures Support.Grounds
 
-/-- The verdict of a yes/no question `φ` on a family `Γ`: (yes warranted, no warranted).
-Both hold exactly when `Γ` is empty. -/
+/-- The verdict of a yes/no question `φ` on a family `Γ`: (yes warranted, no warranted). -/
 def verdict {M : Type} (φ : M → Prop) (Γ : Set M) : Prop × Prop :=
   (∀ m ∈ Γ, φ m, ∀ m ∈ Γ, ¬ φ m)
 
@@ -110,16 +109,7 @@ theorem yes_survival_of_same_supports {M P : Type} [DecidableEq P] {base : Set M
 section Interch
 variable {M A P : Type} (base : Set M) (prem : P → M → Prop) (C : Set P) (Q : A → M → Prop)
 
-/-- `a ≈_C b`: replies `a` and `b` give the same follow-up verdict on every `Γ_S`, `S ⊆ C`.
-The family is the same for both replies, so a reply is treated as saying nothing about the situation.  A reply given
-by a known selection rule `o` also restricts the family to `{m | o m = a}`, which is left out here; see
-`EvidenceInterch`.
-A follow-up that takes the reply as input is a further kind of later operation, besides restricting evidence and
-withdrawing premises, and what must be kept of a reply for it is its class under this relation
-(`interch_iff_future_eq`).  Whether the demand stays resolved is read from the unlabelled family `D R`, whether `a`
-stays warranted from `Dset R a`, and the verdict about a referent `f a` from the Yes and No families of `f a`; an
-earlier level does not fix a later one (`LabelLoss.label_loss`, `Limits.Referent.interch_not_function_of_R_referent`,
-`Limits.Referent.negative_condition_needed`). -/
+/-- `a ≈_C b`: replies `a` and `b` give the same follow-up verdict on every `Γ_S`, `S ⊆ C`. -/
 def Interch (a b : A) : Prop :=
   ∀ S ⊆ C, verdict (Q a) (fam base prem S) = verdict (Q b) (fam base prem S)
 
@@ -227,8 +217,7 @@ theorem noG_referent (a : A) :
     NoG base prem C (fun a m => R m (f a)) a = Dset (fun m c => ¬ R m c) base prem C (f a) := rfl
 
 /-- **§4.** For a referent map `f`, `a ≈_C b` iff the referents have the same B006 grounds
-families, positive and negative.  So if `f` is constant on a set of replies, they are all interchangeable, even when
-their own ground families `Dset R a` differ. -/
+families, positive and negative. -/
 theorem interch_referent_iff (a b : A) :
     Interch base prem C (fun a m => R m (f a)) a b ↔
       Dset R base prem C (f a) = Dset R base prem C (f b) ∧
@@ -320,9 +309,7 @@ theorem tL_not_mem_W : Prem.tL ∉ W := fun h => h.2 rfl
 
 /-- **§1, valve separation.** With `C = {tL, tR}`: both replies warranted and both follow-ups
 Yes (and not No).  Withdrawing `tL`: reply Left is no longer warranted but its follow-up is Yes;
-reply Right stays warranted but its follow-up is open (neither Yes nor No).
-Both exchanges are judged on the same family and differ only in the referent: that a reply given by a known selection
-rule is itself evidence is left out. -/
+reply Right stays warranted but its follow-up is open (neither Yes nor No). -/
 theorem valve_separation :
     (Side.left ∈ up R (Γ Set.univ) ∧ Side.right ∈ up R (Γ Set.univ) ∧
       (Referent.verdict (Q .left) (Γ Set.univ)).1 ∧ ¬ (Referent.verdict (Q .left) (Γ Set.univ)).2 ∧

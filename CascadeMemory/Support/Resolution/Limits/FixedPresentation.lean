@@ -56,9 +56,7 @@ theorem some_range_not_complete : ¬ ObsComplete (mentionSome Ro) Set.univ := by
       exact (show k ≤ b from hb (some k) ⟨hm, hmx⟩).trans (le_max_left _ _)
 
 /-- **Per-presentation exactness fails.** For the fixed presentation `premT`, the hitting form holds
-for every `S`, yet `univ` is not obstruction-complete. The premise is true everywhere, so here both
-sides are false for every `S`; `PremisePresentations.resolving_presentation_iff_not_complete` has a
-presentation under which some `S` resolves. -/
+for every `S`, yet `univ` is not obstruction-complete. -/
 theorem fixed_presentation_iff_not_complete :
     (∀ S : Set Unit, fam Set.univ premT S ∈ mentionSome Ro ↔
         ∀ O, O ⊆ Set.univ → IsObstruction (mentionSome Ro) O → ∃ m ∈ O, ∃ p ∈ S, ¬ premT p m) ∧

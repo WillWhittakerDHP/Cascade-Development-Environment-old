@@ -1,7 +1,7 @@
 import CascadeMemory.Language.ConsequenceSystems.Exchange
 
 /-!
-# What the transfer theorems for exchange and anti-exchange do not show
+# Critic notes on `Cascade.Language.ConsequenceSystems` (B034, critic-1)
 
 1. Loop artifact: with ordered pairs, identification puts every loop in `cl ∅`, while
    `Reach.cl` (TransGen) and the lower closure `lowerClosure` (requirement) put nothing there.  Hence *no* map satisfying the
@@ -16,7 +16,7 @@ import CascadeMemory.Language.ConsequenceSystems.Exchange
    exchange fails); but a 3-chain of closed sets does rule exchange out.
 5. Every requirement system (any preorder) is triangle-free; reachability has singleton
    principal closures, so no requirement with a strict instance embeds elementwise into it.
-6. After contraction by one arc, reachability has a triangle (`Triangle`).
+6. After contraction by one arc, reachability has a triangle (in the card's sense).
 7. Words of length ≤ 2 already reflect neither exchange nor anti-exchange.
 -/
 
@@ -259,7 +259,7 @@ theorem no_embedding_require_reach {P : Type*} [Preorder P] {a b : P} (hba : b �
   have := (φ.iff {a} b).1 ⟨a, rfl, hba⟩
   rwa [image_singleton, Reach.cl_singleton, mem_singleton_iff] at this
 
-/-! ## 6. Triangles after contraction -/
+/-! ## 6. Triangles after contraction (Open 3) -/
 
 /-- Contracting reachability on `Fin 3` by the arc `2→1`. -/
 def contr (S : Set (Fin 3 × Fin 3)) : Set (Fin 3 × Fin 3) := Reach.cl (S ∪ {(2, 1)})

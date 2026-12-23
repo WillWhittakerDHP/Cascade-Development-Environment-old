@@ -1,13 +1,13 @@
 import Mathlib
 
 /-!
-# Coarsest sufficient partition
+# Coarsest sufficient partition (B053, item 2)
 
-`X`: selectors; `Mv`: moves; `H m`: the selectors move `m` handles.
+`X`: selectors (finite where needed); `Mv`: moves; `H m`: the selectors move `m` handles.
 A partition of `X` (a `Setoid X`) is *sufficient* iff every block lies inside some `H m`.
-If every selector is handled by some move and `X` is finite, a coarsest sufficient partition
-exists iff any two moves with overlapping handled sets are jointly dominated by a third move
-(`exists_coarsest_iff`).  From left to right finiteness is not needed.
+Under the hypothesis that every selector is handled by some move, a coarsest sufficient
+partition exists iff any two moves with overlapping handled sets are jointly dominated by a
+third move.
 -/
 
 namespace Cascade.Inquiry.Menus.SufficientPartitions
@@ -27,8 +27,7 @@ def IsCoarsestSufficient (s : Setoid X) : Prop :=
 def UnionClosed : Prop :=
   ∀ m m', (H m ∩ H m').Nonempty → ∃ m'', H m ∪ H m' ⊆ H m''
 
-/-- A set of selectors is handled iff some single move handles all of it (down-closure): the faces
-of the nerve of the family `x ↦ {m | x ∈ H m}`, with the empty set if there is a move. -/
+/-- A set of selectors is handled iff some single move handles all of it (down-closure). -/
 def Handled (A : Set X) : Prop := ∃ m, A ⊆ H m
 
 /-- The move condition is the same as: the down-closed family of handled sets is closed

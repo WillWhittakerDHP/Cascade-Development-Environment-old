@@ -34,12 +34,7 @@ open Cascade.Answer
 
 variable {X V : Type} [LinearOrder V] [Zero V]
 
-/-- The histories compatible with "nothing detected on `C` at detection limit `θ`".  A point may include the
-test condition and the time ("no movement at −25 Pa, at that moment").  If the classes of a listing are themselves
-indexed by that condition or time, the same null can be recorded instead as an ordinary classified negative, and which
-to use is a modelling choice; with classes not so indexed and the limit unknown it is neither (`unknown_limit`).
-The limit is a premise about the instrument as it actually was, to be established by evidence of its condition and not by
-its design: a clear reading from an instrument not as designed does not by itself exclude what the design says it would show. -/
+/-- The histories compatible with "nothing detected on `C` at detection limit `θ`". -/
 def NotDetected (C : Set X) (θ : V) : Set (X → V) := {h | ∀ x ∈ C, h x < θ}
 
 theorem notDetected_anti_cover {C C' : Set X} (hC : C ⊆ C') (θ : V) : NotDetected C' θ ⊆ NotDetected C θ :=

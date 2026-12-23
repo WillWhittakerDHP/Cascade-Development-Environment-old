@@ -137,8 +137,7 @@ section Questions
 variable {P : Pres} {A : Type}
 
 /-- **An interpreted question.**  For each organization: no interpretation (`none`), or a presuppositional
-meaning on its configurations (`some f`, with `f x = none` for failed presupposition).  An answer in `A` may itself be a
-history: a partial record `T → Option B`, silent at some or all dates, is still a value, and not the *inapplicable* answer. -/
+meaning on its configurations (`some f`, with `f x = none` for failed presupposition). -/
 structure IQ (P : Pres) (A : Type) where
   interp : (o : P.O) → Option (P.Cfg o → Option A)
 

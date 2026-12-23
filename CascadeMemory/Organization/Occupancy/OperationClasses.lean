@@ -19,9 +19,6 @@ For an alphabet `A` acting by `act : A → Config → Config`, `Fut act σ σ'` 
 * Item 2, `RoleWitness.strict`: on one role, K = Fin 2, V = Bool, the pair (occ 0, all false) /
   (occ 1, all false) is in Fut{repairRole} ∩ Fut{install} but not in Fut{repairRole, install}.
 * Item 3, `fut_rep_rr_iff`: Fut{repair, repairRole} = Fut{repair}, with no hypotheses.
-* With a role and two conditions, any class of operations containing the installations and either kind of repair demands
-  the whole configuration: apply `fut_union_le`, then `occ_eq_of_fut_rep` and `cond_eq_of_fut_ins`, or for role repairs
-  `Replacement.roleInstall_future_equiv_iff`.  `Replacement.Evicting.fut_eq_iff` states this for evicting occupancy.
 * `SwapWitness.strict`: component-locality is not sufficient for composition.  On one role,
   K = Fin 2, V = Bool, the alphabets {repair 1 false} (reads and writes conditions only) and
   {swap the occupant} (reads and writes occupancy only) have joint future equivalence strictly
@@ -40,8 +37,7 @@ variable {R K V : Type}
 def run {X A : Type} (act : A → X → X) (x : X) (w : List A) : X :=
   w.foldl (fun s a => act a s) x
 
-/-- Future equivalence under an alphabet, observed at role level.  It says which information about a configuration matters
-relative to a class of operations; it is no general criterion of the physical persistence of a bearer or a constituent. -/
+/-- Future equivalence under an alphabet, observed at role level. -/
 def Fut {A : Type} (act : A → Config R K V → Config R K V) (σ σ' : Config R K V) : Prop :=
   ∀ w : List A, roleState (run act σ w) = roleState (run act σ' w)
 

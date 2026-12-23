@@ -100,8 +100,7 @@ theorem exA_lumpable : ∀ m ∈ DAB, ∀ m' ∈ DAB, αA m = αA m' →
     first | rfl | exact absurd hα (by decide)
 
 /-- No admissible `D'` makes the reading recognizable from the view: `view_filter_of`'s `hrec`
-fails although the exact filter exists.  So by `image_update_iff` the view of the successors alone does not
-determine its update by the reading: which predecessor was possible is lost with the earlier view. -/
+fails although the exact filter exists. -/
 theorem exA_not_recognized (D' : Set (Fin 4)) (hD : post RA DAB ⊆ D') :
     ¬ Recognizes D' αA (fun m => ObsAB m ()) := by
   intro h
