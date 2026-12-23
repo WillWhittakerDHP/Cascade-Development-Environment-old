@@ -88,7 +88,7 @@ theorem sum_scopeOf (C : ∀ i, Catalogue (S i)) (P : ∀ i, (S i).Policy) (i : 
       · rename_i hne; exact absurd rfl hne
     simp only [hba, ↓reduceIte]
     split
-    · rename_i he; exact absurd (sigma_mk_injective he) hba
+    · rename_i he; exact absurd (eq_of_heq (Sigma.mk.inj he).2) hba
     by_cases hany : (List.range ((C i).size q)).any (fun k => statusAt tags k == .unknown) = true
     · simp only [hany, ↓reduceIte]
       cases hu : (S i).askWith (P i) ((C i).keep q (unaddedSet tags)) with
@@ -106,7 +106,7 @@ theorem sum_scopeOf (C : ∀ i, Catalogue (S i)) (P : ∀ i, (S i).Policy) (i : 
           · rename_i hne; exact absurd rfl hne
         · simp only [hca, ↓reduceIte]
           split
-          · rename_i he; exact absurd (sigma_mk_injective he) hca
+          · rename_i he; exact absurd (eq_of_heq (Sigma.mk.inj he).2) hca
           · exact .restsOnAdded c
     · simp only [hany, Bool.false_eq_true, ↓reduceIte]; exact .restsOnAdded b
 
@@ -132,7 +132,7 @@ theorem sum_ablate (C : ∀ i, Catalogue (S i)) (P : ∀ i, (S i).Policy) (i : �
       · rename_i hne; exact absurd rfl hne
     · simp only [hba, ↓reduceIte]
       split
-      · rename_i he; exact absurd (sigma_mk_injective he) hba
+      · rename_i he; exact absurd (eq_of_heq (Sigma.mk.inj he).2) hba
       · exact .needed b
 
 theorem sum_askScoped_reply (C : ∀ i, Catalogue (S i)) (P : ∀ i, (S i).Policy) (i : ι) (q : (S i).Q)

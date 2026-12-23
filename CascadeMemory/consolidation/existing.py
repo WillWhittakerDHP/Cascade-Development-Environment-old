@@ -296,7 +296,7 @@ def cmd_residuals(a, ix):
 def cmd_coverage(a, ix):
     m = ix.meta
     print(json.dumps({"index": ix.header(), "source": m["source"], "counts": m["counts"], "left_out": m["left_out"],
-                      "compression": m["compression"], "coverage": m["coverage"], "limits": m["limits"],
+                      "compression": m["compression"], "limits": m["limits"],
                       "report": str((ix.path / "REPORT.md").relative_to(tree.REPO)) if ix.path.is_relative_to(tree.REPO)
                       else str(ix.path / "REPORT.md"),
                       "index_problems": ix.stale()}, indent=1, ensure_ascii=False))

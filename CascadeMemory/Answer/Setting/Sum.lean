@@ -1,6 +1,5 @@
 import Cascade.Answer.Scope
 import Mathlib.Data.List.Nodup
-import Mathlib.Data.Sigma.Basic
 import Mathlib.Logic.Function.Basic
 
 /-!
@@ -43,7 +42,7 @@ theorem sumCorrect_iff {i : ι} {q : (S i).Q} {a : (S i).A} :
   constructor
   · intro h
     obtain ⟨b, e, hb⟩ := sumCorrect_cases h
-    rw [sigma_mk_injective e]; exact hb
+    rw [eq_of_heq (Sigma.mk.inj e).2]; exact hb
   · exact SumCorrect.mk i q a
 
 variable (S)
@@ -161,7 +160,7 @@ def sum (name : String) [Repr ι] (is : List ι) (complete : ∀ i, i ∈ is) (n
   distinct := by
     intro P
     rw [sumRegistry_ids, List.nodup_flatMap]
-    refine ⟨fun i _ => ((S i).distinct (P i)).map fun _ _ => (sigma_mk_injective (β := fun j => (S j).Id) ·), ?_⟩
+    refine ⟨fun i _ => ((S i).distinct (P i)).map fun _ _ => fun h => eq_of_heq (Sigma.mk.inj h).2, ?_⟩
     refine nodup.imp_of_mem ?_
     intro i j _ _ hij
     simp only [Function.onFun]
@@ -179,8 +178,8 @@ variable {S} [Repr ι] {name : String} {is : List ι} {complete : ∀ i, i ∈ i
 theorem sum_functional_iff : (sum S name is complete nodup).Functional ↔ ∀ i, (S i).Functional := by
   constructor
   · intro h i q a b ha hb
-    exact sigma_mk_injective (β := fun i => (S i).A)
-      (h ⟨i, q⟩ ⟨i, a⟩ ⟨i, b⟩ (SumCorrect.mk i q a ha) (SumCorrect.mk i q b hb))
+    have e := h ⟨i, q⟩ ⟨i, a⟩ ⟨i, b⟩ (SumCorrect.mk i q a ha) (SumCorrect.mk i q b hb)
+    exact eq_of_heq (Sigma.mk.inj e).2
   · rintro h ⟨i, q⟩ A B ha hb
     obtain ⟨a, rfl, ha'⟩ := sumCorrect_cases ha
     obtain ⟨b, rfl, hb'⟩ := sumCorrect_cases hb
@@ -313,7 +312,7 @@ theorem sum_askWith_answered_iff {P : ∀ i, (S i).Policy} {i : ι} {q : (S i).Q
     | answered a' r' =>
       rw [e] at h; simp only [upOut] at h
       injection h with h1 h2
-      rw [sigma_mk_injective h1, sigma_mk_injective h2]
+      rw [eq_of_heq (Sigma.mk.inj h1).2, eq_of_heq (Sigma.mk.inj h2).2]
     | refused rf => rw [e] at h; cases rf <;> simp [upOut] at h
   · intro h; rw [h]; rfl
 

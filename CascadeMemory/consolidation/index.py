@@ -283,7 +283,6 @@ def build(a):
     files.append("survivors.json")
 
     account = read_json(data / "account" / "account.json") or {}
-    coverage = read_json(data / "families" / "coverage.json") or {}
     unit_states = {}
     for u, r in pop.index["units"].items():
         key = r["tier"] + ":" + r["state"]
@@ -336,7 +335,6 @@ def build(a):
         },
         "compression": {k: account.get(k) for k in ("base", "files", "lines", "declarations", "build", "names",
                                                      "digests_shared_by_several_declarations", "ledgers") if k in account},
-        "coverage": {k: coverage.get(k) for k in ("units", "declarations") if k in coverage},
         "routine": routine_result(a.routine_result),
         "limits": [
             "Equal canonical digest means the same construction or statement up to the names of Cascade constants; "
