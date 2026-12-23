@@ -382,6 +382,9 @@ const CFG = (() => { try { return JSON.parse(document.getElementById("atlas-conf
                      catch (e) { return { mode: "latest", base: "./", source: {} }; } })();
 const BASE = CFG.base || "/atlas/";
 const $ = id => document.getElementById(id);
+// The same page draws two things: the Lean corpus, where each point is a module (CFG.corpus), and the inherited cards,
+// frozen as history. ITEM is what a point is called.
+const CORPUS = !!CFG.corpus, ITEM = CORPUS ? "module" : "card", Item = CORPUS ? "Module" : "Card";
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const KIND_COL = {question:"#6b4fa3", hypothesis:"#c07a1a", finding:"#2a7d4f", objection:"#b23a48",
   opportunity:"#1f7a8c", account:"#1f5fa8", method:"#7a6a3a", note:"#888"};
@@ -609,7 +612,7 @@ function drawOverview() {
   });
   placeLabels(labels);
   const iso = hs.findIndex(h => h.isolated);
-  if (iso >= 0) { const h = hs[iso], p = hoodScreen(h); halo(h.size + " cards with no relations", p.x, p.y - 20, "#666", "center"); }
+  if (iso >= 0) { const h = hs[iso], p = hoodScreen(h); halo(h.size + ` ${ITEM}s with no relations`, p.x, p.y - 20, "#666", "center"); }
   if (S.sel >= 0) { const s = S.cards[S.sel]; ctx.lineWidth = 2.5; ctx.strokeStyle = "#111"; ctx.fillStyle = "#fff";
     ctx.beginPath(); ctx.arc(sx(s), sy(s), 5, 0, 7); ctx.fill(); ctx.stroke(); }
 }
@@ -640,7 +643,7 @@ cv.addEventListener("pointermove", e => {
   if (!p) {
     if (S.view === "over") { const n = pickHood(e.offsetX, e.offsetY), t = $("tip");
       if (n < 0) { t.style.display = "none"; return; } const h = S.E.neighbourhoods[n];
-      t.innerHTML = `<b>${esc(h.label)}</b><br><span class="meta">${h.size} cards · click to open</span>`; t.style.display = "block";
+      t.innerHTML = `<b>${esc(h.label)}</b><br><span class="meta">${h.size} ${ITEM}s · click to open</span>`; t.style.display = "block";
       t.style.left = Math.min(e.offsetX + 14, W - 300) + "px"; t.style.top = (e.offsetY + 12) + "px"; return; }
     const i = pick(e.offsetX, e.offsetY); if (i !== S.hover) { S.hover = i; draw(); } tip(i, e.offsetX, e.offsetY); return; }
   if (ptrs.size === 2 && pinch) { p.x = e.offsetX; p.y = e.offsetY; const [a, b] = [...ptrs.values()];
@@ -688,7 +691,7 @@ function setView(v, n) {
   if(!S.cam)return;
   if (v === "hood") {
     const want = n ?? (S.sel >= 0 ? S.cards[S.sel].n : S.hood);
-    if (want == null || want < 0) { toast("Select a card or a neighbourhood first."); return; }
+    if (want == null || want < 0) { toast(`Select a ${ITEM} or a neighbourhood first.`); return; }
     if (S.view === "map") S.mapCam = { ...S.cam };
     if(S.sel>=0&&S.cards[S.sel].n!==want)select(-1);
     S.leanIntent="hood";S.hood = want; S.view = "hood"; markView(); writeHash(); renderHoods(); animateTo(hoodCam(want)); return;
@@ -773,7 +776,7 @@ function markContent(key, status, description) {
 }
 function emptyReading(title, note) {
   return '<div class="missing"><h3 class="subhead">' + esc(title) + '</h3><p>' + esc(note) +
-    '</p><button data-read="cards">Back to card</button></div>';
+    '</p><button data-read="cards">Back to ' + ITEM + '</button></div>';
 }
 function fillCitations(d) {
   const list = $("citations");
@@ -783,13 +786,13 @@ function fillCitations(d) {
   citationsArrived();
   if (!names.length) {
     markContent("lean", S.lesson?.lean ? "ready" : "missing", S.lesson?.lean ? "Prepared proof guide" : "No citations listed");
-    list.innerHTML = emptyReading("No Lean citations listed", "This edition lists no Lean declaration for this card. Other formal work may exist.");
+    list.innerHTML = emptyReading("No Lean citations listed", `This edition lists no Lean declaration for this ${ITEM}. Other formal work may exist.`);
     return;
   }
   const count = names.length + (names.length === 1 ? " declaration" : " declarations");
   markContent("lean", "ready", count + " cited" + (S.lesson?.lean ? " and a prepared guide" : ""));
   list.innerHTML = '<h3 class="subhead">Lean citations</h3><p class="readhint">' + count +
-    ' listed for this card. ' + (d.lean.length >= 60 ? 'The reader receives up to 60 citations. More may exist. ' : '') +
+    ` listed for this ${ITEM}. ` + (d.lean.length >= 60 ? 'The reader receives up to 60 citations. More may exist. ' : '') +
     (S.lesson?.lean ? 'The guide above covers one result.' : 'No proof walkthrough is attached. A citation alone does not show what a proof uses.') +
     '</p><ol>' + names.map((n,i) => '<li><code>' + esc(n) + '</code><button data-cite="' + i + '">Copy</button></li>').join("") + '</ol>';
   list.insertAdjacentHTML("afterbegin",'<button type="button" class="toGraph">Trace these names in Lean →</button>');
@@ -805,8 +808,10 @@ function renderCard() {
   if (S.sel < 0) {
     box.onclick = null;
     if (readerDialog.open) setExpanded(false);
-    box.innerHTML = '<div class="eyebrow">Research memory</div><h2>Explore the cards</h2><p class="sub">Choose a point to read its card and follow its connections. Switch to Lean to trace definitions and proofs.</p><div class="examples"><button id="sampleTree">Try a tree cut →</button></div>';
-    $("sampleTree").onclick=()=>{const i=S.byId.get("wc6w95nz");if(i!==undefined)select(i);else toast("Tree-cut card absent from this edition");};
+    box.innerHTML = CORPUS
+      ? '<div class="eyebrow">The Lean corpus</div><h2>Explore the modules</h2><p class="sub">Cascade’s mathematics is maintained in Lean. Each point is a module. Choose one to read its declarations and what it rests on.</p>'
+      : '<div class="eyebrow">Frozen research memory</div><h2>Explore the inherited cards</h2><p class="sub">These cards record earlier thinking and are kept as history: nothing is added to them. Cascade’s mathematics is maintained in Lean, on <a href="/atlas/lean/">its own map</a>. Choose a point to read its card and follow its connections.</p><div class="examples"><button id="sampleTree">Try a tree cut →</button></div>';
+    if (!CORPUS) $("sampleTree").onclick=()=>{const i=S.byId.get("wc6w95nz");if(i!==undefined)select(i);else toast("Tree-cut card absent from this edition");};
     S.lesson = null;
     return;
   }
@@ -815,7 +820,7 @@ function renderCard() {
   const hidden = S.outA[S.sel].length + S.inA[S.sel].length - outs.length - ins.length;
   const lesson = S.lesson = openLesson(c);
   const tabs = readerTabs.map((t,i) => '<button data-tab="' + t + '" id="tab-' + t +
-    '" aria-controls="panel-' + t + '">' + ["Cards","Lean","Book","Slides"][i] + '</button>').join("");
+    '" aria-controls="panel-' + t + '">' + [Item + "s","Lean","Book","Slides"][i] + '</button>').join("");
   box.innerHTML = `<nav id="readbar" aria-label="Card reader">${tabs}
       <button id="resizeReader"></button></nav>
     <div class="meta">${esc(c.id)} · ${esc(c.k)}${c.f && c.f !== "current" ? " · " + esc(c.f) : ""} · ${esc(c.v || "?")}</div>
@@ -830,22 +835,22 @@ function renderCard() {
         <h3>Incoming (${ins.length})</h3>${ins.map(k => relRow(k, "in")).join("") || '<div class="muted small">none</div>'}
         ${hidden ? `<div class="muted small">${hidden} relates link${hidden > 1 ? "s" : ""} hidden (relates is off)</div>` : ""}
       </details>
-      <div class="body" id="body"><span class="muted">Reading the card…</span></div>
-      <h3>Recorded changes</h3><div id="chg"><button id="chgbtn">Show this card's recorded changes</button></div>
+      <div class="body" id="body"><span class="muted">Reading the ${ITEM}…</span></div>
+      <h3>Recorded changes</h3><div id="chg"><button id="chgbtn">Show this ${ITEM}'s recorded changes</button></div>
     </div>
     <div id="panel-lean" aria-labelledby="tab-lean" hidden>
       <div id="guide-lean"></div><div id="citations" aria-live="polite">Loading Lean citations…</div>
     </div>
     <div id="panel-book" aria-labelledby="tab-book" hidden><div id="guide-book"></div></div>
     <div id="panel-slides" aria-labelledby="tab-slides" hidden><div id="guide-slides"></div></div>`;
-  markContent("cards", "ready", "Read the card and explore its connections");
+  markContent("cards", "ready", `Read the ${ITEM} and explore its connections`);
   markContent("lean", "loading", "Loading citations");
   for (const t of ["book","slides"]) {
     const title = t === "book" ? "No book entry yet" : "No slides yet";
     markContent(t, lesson?.[t] ? "ready" : "missing", lesson?.[t] ? lesson.title : title);
     if (!lesson?.[t]) $("guide-" + t).innerHTML = emptyReading(title, t === "book"
-      ? "No teaching entry is linked to this card. Book entries cover adopted mathematics only."
-      : "No slide sequence has been prepared for this card.");
+      ? "No teaching entry is linked to this " + ITEM + ". Book entries cover adopted mathematics only."
+      : `No slide sequence has been prepared for this ${ITEM}.`);
   }
   function drawGuide(t) {
     if (!lesson?.[t]) return;
@@ -878,14 +883,14 @@ function renderCard() {
   switchReading(S.reader);
   const at = editionCommit();
   const read = () => {
-    $("body").textContent = "Reading the card…";
+    $("body").textContent = `Reading the ${ITEM}…`;
     $("citations").textContent = "Loading Lean citations…";
     markContent("lean","loading","Loading citations");
     getJSON(BASE + "api/card?id=" + encodeURIComponent(c.id) + "&at=" + at).then(([d]) => {
       if (serial !== requestNumber) return;
       if (d.id !== c.id || d.commit !== at || typeof d.body !== "string") throw Error("Mismatched card or edition");
       $("body").innerHTML = md(d.body) + (d.version_flag ? `<p class="meta">${esc(d.version_flag)}</p>` : "");
-      markContent("cards","ready","Read the card and explore its connections");
+      markContent("cards","ready",`Read the ${ITEM} and explore its connections`);
       if (Array.isArray(d.lean)) fillCitations(d);
       else { S.citeFail=true;if(S.layer==="lean"&&L.data)renderLeanSide();markContent("lean","error","Citations unavailable"); $("citations").textContent = "Citation information unavailable in this response."; }
     }).catch(e => {
@@ -893,7 +898,7 @@ function renderCard() {
       S.citeFail=true;if(S.layer==="lean"&&L.data)renderLeanSide();
       for (const [t,id] of [["cards","body"],["lean","citations"]]) {
         markContent(t,"error","Could not load from this edition");
-        $(id).innerHTML = '<p>Could not load ' + (t === "cards" ? 'the card' : 'citations') + ' · ' + esc(e.message) + '</p><button>Retry</button>';
+        $(id).innerHTML = '<p>Could not load ' + (t === "cards" ? 'the ' + ITEM : 'citations') + ' · ' + esc(e.message) + '</p><button>Retry</button>';
         $(id).querySelector("button").onclick = read;
       }
     });
@@ -1093,7 +1098,7 @@ function labelGroups(E){
       picked.push([t,n]);if(picked.length===6)break;
     }
     h.top=picked;
-    if(h.isolated){h.label="Unlinked cards";return;}
+    if(h.isolated){h.label=`Unlinked ${ITEM}s`;return;}
     let cover=0, terms=[];
     for(const [t] of picked){
       const next=g.ids.filter(j=>[...terms,t].some(v=>E.cards[j].terms.has(v))).length;
@@ -1113,7 +1118,7 @@ function groupHint(h,c){
  if(!h?.cover)return "";
  const match=h.terms.some(t=>c.terms.has(t));
  const scope=h.terms.length===1?"this term":"at least one of these terms";
- return (h.mixed?"Recurring terms · "+h.sample+". ":"")+h.cover+" of "+h.size+" cards mention "+scope+"."+(match?"":" This card belongs by its links.");
+ return (h.mixed?"Recurring terms · "+h.sample+". ":"")+h.cover+" of "+h.size+` ${ITEM}s mention `+scope+"."+(match?"":` This ${ITEM} belongs by its links.`);
 }
 function renderHoods() {
  const el=$("hoods");
@@ -1123,7 +1128,7 @@ function renderHoods() {
    const detail=here&&!h.isolated?'<div class="sub">'+(h.mixed?'Mixed group. ':'')+
      (h.cover?'These terms occur in '+h.cover+' of '+h.size+' titles or concept lists. ':'No consistent term spans these titles or tags. ')+
      h.top.map(([t,num])=>esc(t)+' ('+num+')').join(' · ')+'</div>':'';
-   return '<button data-n="'+n+'" aria-pressed="'+here+'"><span class="sw" style="background:'+(h.isolated?'#999':HOOD_COLS[n%HOOD_COLS.length])+'"></span><span>'+esc(h.label)+(h.mixed?' <small class="muted">· mixed</small>':'')+(h.sample?'<span class="sample">'+(h.mixed?esc(h.sample)+' · ':'')+h.cover+' of '+h.size+' cards</span>':'')+'</span><span class="n">'+h.size+'</span></button>'+detail;
+   return '<button data-n="'+n+'" aria-pressed="'+here+'"><span class="sw" style="background:'+(h.isolated?'#999':HOOD_COLS[n%HOOD_COLS.length])+'"></span><span>'+esc(h.label)+(h.mixed?' <small class="muted">· mixed</small>':'')+(h.sample?'<span class="sample">'+(h.mixed?esc(h.sample)+' · ':'')+h.cover+' of '+h.size+' '+ITEM+'s</span>':'')+'</span><span class="n">'+h.size+'</span></button>'+detail;
  }).join("");
  el.querySelectorAll("button[data-n]").forEach(d=>d.onclick=()=>setView("hood",+d.dataset.n));
 }
@@ -1131,7 +1136,7 @@ function legend() {
  if(S.layer==="lean")return;
  const el=$("legend");
  if(S.colour==="kind")el.innerHTML=[...new Set(S.cards.map(c=>c.k))].sort().map(k=>'<span class="sw" style="background:'+(KIND_COL[k]||"#777")+'"></span>'+esc(k)).join("");
- else el.innerHTML=S.cards.length+' cards &nbsp; · &nbsp; '+S.E.arcs.filter(arcShown).length+' relations &nbsp; · &nbsp; '+S.E.counts.isolated+' isolated &nbsp; &nbsp; <b style="color:var(--out)">→ Outgoing</b> &nbsp; <b style="color:var(--in)">← Incoming</b>';
+ else el.innerHTML=S.cards.length+' '+ITEM+'s &nbsp; · &nbsp; '+S.E.arcs.filter(arcShown).length+' relations &nbsp; · &nbsp; '+S.E.counts.isolated+' isolated &nbsp; &nbsp; <b style="color:var(--out)">→ Outgoing</b> &nbsp; <b style="color:var(--in)">← Incoming</b>';
 }
 function placeLabels(items){
  const placed=[];
@@ -1155,7 +1160,7 @@ const momentLabel = e => (e.commit_time || "").slice(0,16).replace("T"," ") + " 
 function banner(html) { $("banner").innerHTML=html; $("banner").style.display=html?"block":"none"; }
 function revLine() {
   const e=S.E;
-  $("rev").innerHTML = '<a data-edition="'+e.commit+'" title="Open this fixed memory edition" href="'+BASE+'e/'+e.commit+'/#'+hashString()+'">'+e.commit.slice(0,9)+'</a> · '+e.cards.length+' cards · '+esc(e.release)+(CFG.mode==="preview"?" · Preview":followHead?"":" · Fixed");
+  $("rev").innerHTML = '<a data-edition="'+e.commit+'" title="Open this fixed edition" href="'+BASE+'e/'+e.commit+'/#'+hashString()+'">'+e.commit.slice(0,9)+'</a> · '+e.cards.length+(CORPUS?' modules · ':' frozen cards · ')+esc(e.release)+(CFG.mode==="preview"?" · Preview":followHead?"":" · Fixed");
 }
 function refreshPicker() {
   if(!S.E) return;
@@ -1176,7 +1181,7 @@ async function renderTime(refresh=true) {
   } catch { if(cur!==editionCommit())return; }
   if(!editions.some(e=>e.commit===cur)) editions.unshift({commit:cur,commit_time:S.E.commit_time});
   refreshPicker();
-  $("time").innerHTML='<p class="sub">Each saved edition keeps its cards, relationships and coordinates. Use the arrows above to move through time. The reader and teaching guides can change.</p>'+
+  $("time").innerHTML='<p class="sub">'+(CORPUS?'':'The cards are frozen: no later edition follows the latest. ')+'Each saved edition keeps its '+ITEM+'s, relationships and coordinates. Use the arrows above to move through time. The reader and teaching guides can change.</p>'+
     '<label>Compare with<select id="cmpsel"><option value="">No comparison</option>'+editions.filter(e=>e.commit!==cur).map(e=>'<option value="'+e.commit+'" '+(e.commit===S.compare?'selected':'')+'>'+esc(momentLabel(e))+'</option>').join("")+'</select></label><div id="cmpout" class="sub"></div>'+
     '<details><summary>All editions ('+editions.length+')</summary><ul class="changes small">'+editions.map(e=>'<li><a href="'+editionURL(e.commit)+'#'+hashString()+'" data-edition="'+e.commit+'">'+esc(momentLabel(e))+'</a>'+(e.commit===cur?" · current":"")+'</li>').join("")+'</ul></details>';
   $("cmpsel").onchange=e=>compareWith(e.target.value||null);
@@ -1420,16 +1425,16 @@ function renderLeanSide(){
    if(!root||T.di>=0)body+='<button class="jump" data-lean="m'+i+'">Start from this whole module →</button>';
  }
  if(card && (L.focus!=="scope" || scopeKind()==="card")){
-   body+='<div class="sblock"><div class="eyebrow">Selected card · '+esc(card.id)+'</div><p class="sub">'+esc(card.t)+'</p>';
+   body+='<div class="sblock"><div class="eyebrow">Selected '+ITEM+' · '+esc(card.id)+'</div><p class="sub">'+esc(card.t)+'</p>';
    if(S.cites===null)body+='<p class="sub">'+(S.citeFail?'Card citations unavailable.':'Looking up citations…')+'</p>';
-   else if(!S.cites.length)body+='<p class="sub">No Lean names listed for this card. Search the build above.</p>';
-   else body+='<details'+(T?'':' open')+'><summary>'+matched.length+' of '+S.cites.length+' listed names match</summary><p class="sub">Exact names in this build. Experimental sources may differ. The card service lists up to 60.</p>'+matched.map(i=>leafBtn(i)).join('')+'</details>';
+   else if(!S.cites.length)body+='<p class="sub">No Lean names listed for this '+ITEM+'. Search the build above.</p>';
+   else body+='<details'+(T?'':' open')+'><summary>'+matched.length+' of '+S.cites.length+' listed names match</summary><p class="sub">Exact names in this build. Experimental sources may differ. The '+ITEM+' service lists up to 60.</p>'+matched.map(i=>leafBtn(i)).join('')+'</details>';
    const rest=(S.cites||[]).filter(n=>L.byName.get(n)?.length!==1);
    if(rest.length)body+='<details><summary>Outside this index or ambiguous ('+rest.length+')</summary>'+rest.map(n=>'<p class="sub">'+esc(n)+'</p>').join("")+'</details>';
    body+='</div>';
  }
  body+='<div class="sblock"><div class="eyebrow">Compiled library · Cascade 1.0.1</div><p class="sub">Lean 4.36.0 · '+m.length+' modules · '+a.length.toLocaleString('en-US')+' declaration entries. Core, Mathlib and experimental work are outside this graph.</p>';
- if(!card && L.focus!=="scope")body+='<p class="sub">Select a research card before switching to Lean to start from a citation. You can also search for a module or declaration.</p>';
+ if(!card && L.focus!=="scope")body+='<p class="sub">Select a '+ITEM+' before switching to Lean to start from a citation. You can also search for a module or declaration.</p>';
  body+='<details><summary>How to read the graph</summary><p class="sub">Arrows point down to dependencies. The core counts direct neighbours and the outer area counts all distinct modules reached in the chosen direction. Sizes have a minimum and a cap for readability. Warm circles contain starting declarations or mark the starting module. A ring marks your selection.</p><p class="sub">Statements use declaration types. Values include theorem proofs and definition bodies. Generated auxiliaries are expanded. Imports link whole files. A card can cite results from a different build.</p><a href="https://github.com/'+ownerRepo+'/tree/'+assetRef+'/Atlas/lean/1.0.1" target="_blank" rel="noopener">Build and coverage ↗</a></details></div>';
  const side=$("leanDetails");side.innerHTML=body;
  side.querySelectorAll("details.edge").forEach(el=>el.ontoggle=()=>{
@@ -1461,7 +1466,7 @@ function scopeSpec(){
 function scopePicker(){
   const choices=[["atlas","Whole Atlas"]];
   if(S.hood>=0)choices.push(["hood","Neighbourhood"]);
-  if(S.sel>=0)choices.push(["card","Selected card"]);
+  if(S.sel>=0)choices.push(["card","Selected "+ITEM]);
   return '<div class="row" role="group" aria-label="Dependency scope">'+choices.map(([k,label])=>'<button data-scope="'+k+'" aria-pressed="'+(k===scopeKind())+'">'+label+'</button>').join("")+'</div>';
 }
 function editionCitations(commit){
@@ -1537,15 +1542,15 @@ function scopedGraph(){
   const head=scopePicker()+'<h2>'+esc(spec.title)+'</h2>';
   if(activeScope!==key)queueMicrotask(()=>{if(S.layer==="lean" && L.focus==="scope" && key===S.E.commit+"/"+scopeSpec().key && activeScope!==key)loadScope(spec,key);});
   if(scopeData?.key!==key)return head+'<p role="status">Reading the citation index for this edition…</p>';
-  if(scopeData.error)return head+'<p role="status">'+esc(scopeData.error)+'</p><p class="sub">Individual cards can still open their cited names. Subjects opens the compiled release browser.</p><button data-scope="'+scopeKind()+'">Retry</button>';
+  if(scopeData.error)return head+'<p role="status">'+esc(scopeData.error)+'</p><p class="sub">Individual '+ITEM+'s can still open their cited names. Subjects opens the compiled release browser.</p><button data-scope="'+scopeKind()+'">Retry</button>';
   const {seeds,matchedCards,uncited,experimental,absent,ambiguous}=scopeData;
   const n=spec.cards.length,unmatched=n-matchedCards-uncited;
-  const report=(scopeData.cardOnly?'<p class="sub">Card reader coverage · up to 60 names. The complete edition index and citation provenance are unavailable.</p>':'')+'<p class="sub">'+n+' card'+(n===1?'':'s')+' · '+matchedCards+' with a match · '+seeds.size+' distinct starting declarations in Cascade 1.0.1.</p>'+
+  const report=(scopeData.cardOnly?'<p class="sub">'+Item+' reader coverage · up to 60 names. The complete edition index and citation provenance are unavailable.</p>':'')+'<p class="sub">'+n+' '+ITEM+(n===1?'':'s')+' · '+matchedCards+' with a match · '+seeds.size+' distinct starting declarations in Cascade 1.0.1.</p>'+
     '<p class="sub">'+uncited+' without a recorded citation · '+unmatched+' with citations but no unique release match. The diagram traces declarations by exact name in the release build.</p>';
   const sources='<details><summary>Starting declarations · '+seeds.size+'</summary>'+[...seeds].sort((a,b)=>L.data.declarations[a][0].localeCompare(L.data.declarations[b][0])).map(i=>leafBtn(i)).join("")+'</details>'+
     nameList('Cited from experimental work and absent from this release',experimental)+
     nameList(scopeData.cardOnly?'Cited names absent from this release':'Other cited names absent from this release',absent)+nameList('Ambiguous names in the release',ambiguous);
-  if(!seeds.size)return head+report+'<p>'+(uncited<n?'No cited declaration resolves uniquely in the indexed release.':'These cards have no recorded Lean citations in this edition.')+'</p>'+sources;
+  if(!seeds.size)return head+report+'<p>'+(uncited<n?'No cited declaration resolves uniquely in the indexed release.':'These '+ITEM+'s have no recorded Lean citations in this edition.')+'</p>'+sources;
   const {modules:m,declarations:a}=L.data,G=edges(L.mode),imports=L.mode==="imports";
   const next=m.map(()=>new Set()),pathLinks=new Map(),byModule=new Map(),roots=new Set([...seeds].map(i=>a[i][1]));
   const touched=new Set(roots), seen=new Set(seeds);
@@ -1579,7 +1584,7 @@ function scopedGraph(){
 function graphChoices(){
  const matched=matchingCites();
  let text='<div class="eyebrow">Lean dependencies</div><h2>Subjects</h2>';
- if(S.sel>=0)text+=matched.length?'<p class="sub">Start from a citation on the selected card or choose another subject.</p>'+matched.slice(0,3).map(i=>leafBtn(i)).join(""):'<p class="sub">'+(S.cites===null&&!S.citeFail?'Checking the selected card’s citations…':'No exact match from this card in the indexed release. Choose an example or search the build.')+'</p>';
+ if(S.sel>=0)text+=matched.length?'<p class="sub">Start from a citation on the selected '+ITEM+' or choose another subject.</p>'+matched.slice(0,3).map(i=>leafBtn(i)).join(""):'<p class="sub">'+(S.cites===null&&!S.citeFail?'Checking the selected '+ITEM+'’s citations…':'No exact match from this '+ITEM+' in the indexed release. Choose an example or search the build.')+'</p>';
  const imp=edges("imports").used;
  text+='<div class="bubbles">'+Object.entries(topics).map(([id,t])=>{
    const n=reach(imp,L.data.declarations[+id.slice(1)][1]).size+1;
@@ -1759,7 +1764,7 @@ async function layer(mode,auto=true){
  for(const id of ["mapwrap","cardTools","cardsec","hoodsec"])$(id).hidden=lean;
  for(const id of ["graph","leanTools","leanDetails"])$(id).hidden=!lean;
  for(const v of ["cards","lean"]){$(v+"Mode").classList.toggle("on",mode===v);$(v+"Mode").setAttribute("aria-pressed",String(mode===v));}
- $("q").value="";$("q").placeholder=lean?"Find a module or declaration":"Find a card, ID or concept";
+ $("q").value="";$("q").placeholder=lean?"Find a module or declaration":`Find a ${ITEM}, ID or concept`;
  $("q").setAttribute("aria-label",$("q").placeholder);$("hits").style.display="none";$("side").scrollTop=0;
  if(!S.E)return;
  writeHash();
@@ -1768,7 +1773,7 @@ async function layer(mode,auto=true){
    $("legend").textContent="Loading compiled relationships…";
    $("graph").innerHTML="<h2>Opening the Lean library…</h2>";
    try{await (L.loading??=fetchIndex().then(prepareIndex));}
-   catch(e){L.loading=null;$("graph").innerHTML='<h2>Couldn’t load the Lean index</h2><p>'+esc(e.message)+'</p><button id="leanRetry">Retry</button>';$("leanRetry").onclick=()=>layer("lean");if(S.layer==="lean")$("legend").textContent="The card map is still available.";return;}
+   catch(e){L.loading=null;$("graph").innerHTML='<h2>Couldn’t load the Lean index</h2><p>'+esc(e.message)+'</p><button id="leanRetry">Retry</button>';$("leanRetry").onclick=()=>layer("lean");if(S.layer==="lean")$("legend").textContent=`The ${ITEM} map is still available.`;return;}
  }
  if(S.layer!=="lean")return;
  if(auto){L.focus="scope";L.scale=null;L.group="";L.stack=[];L.picked=null;L.fresh=false;}
@@ -1816,8 +1821,8 @@ async function compareWith(commit) {
     S.cmp = { added, gone };
     const earlier = (P.commit_time || "") < (S.E.commit_time || "");
     $("cmpout").innerHTML = `From ${esc((earlier ? P : S.E).commit.slice(0, 10))} to ${esc((earlier ? S.E : P).commit.slice(0, 10))}:
-      <b style="color:var(--add)">${added.size}</b> cards here that aren’t there (green rings), <b style="color:var(--gone)">${gone.length}</b> there that aren’t here (red circles at their old place),
-      ${[...rb].filter(x => !ra.has(x)).length} relations added, ${[...ra].filter(x => !rb.has(x)).length} removed; ${moved} persisting cards moved noticeably.`;
+      <b style="color:var(--add)">${added.size}</b> ${ITEM}s here that aren’t there (green rings), <b style="color:var(--gone)">${gone.length}</b> there that aren’t here (red circles at their old place),
+      ${[...rb].filter(x => !ra.has(x)).length} relations added, ${[...ra].filter(x => !rb.has(x)).length} removed; ${moved} persisting ${ITEM}s moved noticeably.`;
     draw();
   } catch (e) { if(request!==comparing)return;$("cmpout").textContent = "couldn’t read that edition: " + e.message; }
 }
@@ -1837,6 +1842,13 @@ function renderEdit() {
 // ------------------------------------------------------------------ start
 async function start() {
   if (CFG.mode === "preview") document.body.classList.add("preview");
+  if (CORPUS) {
+    $("cardsMode").textContent = "Modules";
+    $("editions").setAttribute("aria-label", "Choose corpus edition");
+    $("q").placeholder = "Find a module, ID or concept"; $("q").setAttribute("aria-label", "Find a module");
+    $("cv").setAttribute("aria-label", "Interactive map of the modules of the Lean corpus");
+    for (const p of document.querySelectorAll("#side .sub")) p.textContent = p.textContent.replace(/\bcards\b/g, "modules");
+  }
   renderEdit();
   $("cardTools").inert=true;$("leanMode").disabled=true;
   try { index(await loadEdition()); }
@@ -1885,7 +1897,7 @@ new ResizeObserver(resize).observe($("mapwrap"));
     const sc = c => { const T = c.t.toLowerCase(); return T.startsWith(t) ? 0 : T.includes(t) ? 1 : c.id.toLowerCase().includes(t) ? 2 : (c.c || []).some(x => x.toLowerCase().includes(t)) ? 3 : 9; };
     rows = S.cards.map((c, i) => [sc(c), i]).filter(x => x[0] < 9).sort((a, b) => a[0] - b[0] || S.cards[a[1]].t.localeCompare(S.cards[b[1]].t)).slice(0, 40).map(x => x[1]);
     k = rows.length ? 0 : -1;
-    hits.innerHTML = rows.map((i, j) => `<div data-i="${i}" class="${j === k ? "k" : ""}">${esc(S.cards[i].t)}<br><small>${esc(S.cards[i].id)} · ${esc(S.cards[i].k)}</small></div>`).join("") || '<div class="muted">no card matches</div>';
+    hits.innerHTML = rows.map((i, j) => `<div data-i="${i}" class="${j === k ? "k" : ""}">${esc(S.cards[i].t)}<br><small>${esc(S.cards[i].id)} · ${esc(S.cards[i].k)}</small></div>`).join("") || '<div class="muted">no ' + ITEM + ' matches</div>';
     hits.style.display = "block";
     hits.querySelectorAll("div[data-i]").forEach(d => d.onmousedown = e => { e.preventDefault(); choose(+d.dataset.i); });
   };

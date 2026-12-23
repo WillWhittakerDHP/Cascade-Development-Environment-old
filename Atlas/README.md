@@ -1,6 +1,8 @@
 # The Cascade card atlas
 
-Every current card in CascadeResearch on one map, at a public address:
+The inherited cards of the research memory on one map, at a public address. They were frozen when Lean became the sole
+maintained source of Cascade's mathematics (CE-40.3), and are kept as history. The same page draws the Lean corpus,
+one point a module, at `/atlas/lean/`. The cards' address:
 
 **https://cascadelab.dev/atlas/**
 
