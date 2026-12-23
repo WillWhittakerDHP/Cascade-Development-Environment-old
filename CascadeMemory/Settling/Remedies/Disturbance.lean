@@ -20,19 +20,21 @@ reading (`Examples.TwoSwitchParity.report_not_worth_reading`).
 namespace Cascade.Settling.Remedies
 
 open Settling
+open Cascade.Inquiry.DisturbingTests.BoundedDisturbance (Tree)
 
 variable {X Y ι O : Type}
 
 /-- `σ` uses only accessible tests, at most `n` along any branch, where reading `i` removes the
 tests `D i` from access for the rest of that branch. -/
-def Strat.WithinD (D : ι → Set ι) : Set ι → Strat ι O Y → ℕ → Prop
+def _root_.Cascade.Inquiry.DisturbingTests.BoundedDisturbance.Tree.WithinD (D : ι → Set ι) :
+    Set ι → Tree ι O Y → ℕ → Prop
   | _, .done _, _ => True
   | _, .ask _ _, 0 => False
-  | A, .ask i k, n + 1 => i ∈ A ∧ ∀ o, Strat.WithinD D (A \ D i) (k o) n
+  | A, .ask i k, n + 1 => i ∈ A ∧ ∀ o, (k o).WithinD D (A \ D i) n
 
 def SettleableD (R : X → Y → Prop) (t : ι → X → O) (D : ι → Set ι) (A : Set ι) (n : ℕ)
     (Γ : Set X) : Prop :=
-  ∃ σ : Strat ι O Y, Strat.WithinD D A σ n ∧ settles R t σ Γ
+  ∃ σ : Tree ι O Y, Tree.WithinD D A σ n ∧ settles R t σ Γ
 
 def ReportSufficesD {β : Type} (R : X → Y → Prop) (t : ι → X → O) (D : ι → Set ι) (A : Set ι)
     (n : ℕ) (Γ : Set X) (f : X → β) : Prop :=
@@ -41,11 +43,11 @@ def ReportSufficesD {β : Type} (R : X → Y → Prop) (t : ι → X → O) (D :
 /-! ## No destruction -/
 
 theorem withinD_empty_iff (A : Set ι) :
-    ∀ (σ : Strat ι O Y) (n : ℕ), Strat.WithinD (fun _ => ∅) A σ n ↔ σ.Within A n
-  | .done _, _ => by simp [Strat.WithinD, Strat.Within]
-  | .ask _ _, 0 => by simp [Strat.WithinD, Strat.Within]
+    ∀ (σ : Tree ι O Y) (n : ℕ), Tree.WithinD (fun _ => ∅) A σ n ↔ σ.Within A n
+  | .done _, _ => by simp [Tree.WithinD, Tree.Within]
+  | .ask _ _, 0 => by simp [Tree.WithinD, Tree.Within]
   | .ask i k, n + 1 => by
-      simp only [Strat.WithinD, Strat.Within, Set.sdiff_empty]
+      simp only [Tree.WithinD, Tree.Within, Set.sdiff_empty]
       exact and_congr_right fun _ => forall_congr' fun o => withinD_empty_iff A (k o) n
 
 theorem settleableD_empty_iff (R : X → Y → Prop) (t : ι → X → O) (A : Set ι) (n : ℕ)
@@ -54,33 +56,34 @@ theorem settleableD_empty_iff (R : X → Y → Prop) (t : ι → X → O) (A : S
 
 /-! ## Basic facts -/
 
-theorem Strat.within_of_withinD (D : ι → Set ι) :
-    ∀ {A : Set ι} (σ : Strat ι O Y) (n : ℕ), Strat.WithinD D A σ n → σ.Within A n
+theorem _root_.Cascade.Inquiry.DisturbingTests.BoundedDisturbance.Tree.within_of_withinD (D : ι → Set ι) :
+    ∀ {A : Set ι} (σ : Tree ι O Y) (n : ℕ), Tree.WithinD D A σ n → σ.Within A n
   | _, .done _, _, _ => trivial
   | _, .ask _ _, 0, h => h
   | _, .ask _ k, n + 1, ⟨hi, hk⟩ =>
       ⟨hi, fun o => within_mono Set.sdiff_subset (k o) le_rfl
-        (Strat.within_of_withinD D (k o) n (hk o))⟩
+        ((k o).within_of_withinD D n (hk o))⟩
 
-theorem Strat.withinD_mono (D : ι → Set ι) :
-    ∀ {A B : Set ι}, A ⊆ B → ∀ (σ : Strat ι O Y) (n : ℕ), Strat.WithinD D A σ n → Strat.WithinD D B σ n
+theorem _root_.Cascade.Inquiry.DisturbingTests.BoundedDisturbance.Tree.withinD_mono (D : ι → Set ι) :
+    ∀ {A B : Set ι}, A ⊆ B → ∀ (σ : Tree ι O Y) (n : ℕ), Tree.WithinD D A σ n → Tree.WithinD D B σ n
   | _, _, _, .done _, _, _ => trivial
   | _, _, _, .ask _ _, 0, h => h
   | _, _, hAB, .ask _ k, n + 1, ⟨hi, hk⟩ =>
-      ⟨hAB hi, fun o => Strat.withinD_mono D (Set.sdiff_subset_sdiff_left hAB) (k o) n (hk o)⟩
+      ⟨hAB hi, fun o => (k o).withinD_mono D (Set.sdiff_subset_sdiff_left hAB) n (hk o)⟩
 
-theorem Strat.withinD_one_iff (D : ι → Set ι) (A : Set ι) (σ : Strat ι O Y) :
-    Strat.WithinD D A σ 1 ↔ σ.Within A 1 := by
+theorem _root_.Cascade.Inquiry.DisturbingTests.BoundedDisturbance.Tree.withinD_one_iff (D : ι → Set ι)
+    (A : Set ι) (σ : Tree ι O Y) :
+    Tree.WithinD D A σ 1 ↔ σ.Within A 1 := by
   cases σ with
-  | done _ => simp [Strat.WithinD, Strat.Within]
+  | done _ => simp [Tree.WithinD, Tree.Within]
   | ask i k =>
-      simp only [Strat.WithinD, Strat.Within]
+      simp only [Tree.WithinD, Tree.Within]
       refine and_congr_right fun _ => forall_congr' fun o => ?_
-      cases k o <;> simp [Strat.WithinD, Strat.Within]
+      cases k o <;> simp [Tree.WithinD, Tree.Within]
 
 theorem not_settles_of_inseparable_within (R : X → Y → Prop) (t : ι → X → O) {A : Set ι}
     {a b : X} (hab : ∀ i ∈ A, t i a = t i b) (hR : ∀ y, ¬ (R a y ∧ R b y)) :
-    ∀ (σ : Strat ι O Y) (n : ℕ) (Γ : Set X), σ.Within A n → a ∈ Γ → b ∈ Γ → ¬ settles R t σ Γ
+    ∀ (σ : Tree ι O Y) (n : ℕ) (Γ : Set X), σ.Within A n → a ∈ Γ → b ∈ Γ → ¬ settles R t σ Γ
   | .done y, _, _, _, ha, hb, hs => hR y ⟨hs a ha, hs b hb⟩
   | .ask _ _, 0, _, hw, _, _, _ => hw
   | .ask i k, n + 1, Γ, ⟨hi, hk⟩, ha, hb, hs =>
@@ -98,16 +101,16 @@ theorem settleableD_succ_of_cells (R : X → Y → Prop) (t : ι → X → O) (D
   exact ⟨.ask i k, ⟨hi, fun o => (hk o).1⟩, fun o => (hk o).2⟩
 
 theorem cells_of_settles_ask (R : X → Y → Prop) (t : ι → X → O) (D : ι → Set ι)
-    {A : Set ι} {n : ℕ} {Γ : Set X} {i : ι} {k : O → Strat ι O Y}
-    (hw : Strat.WithinD D A (.ask i k) (n + 1)) (hs : settles R t (.ask i k) Γ) :
+    {A : Set ι} {n : ℕ} {Γ : Set X} {i : ι} {k : O → Tree ι O Y}
+    (hw : Tree.WithinD D A (.ask i k) (n + 1)) (hs : settles R t (.ask i k) Γ) :
     i ∈ A ∧ ∀ o, SettleableD R t D (A \ D i) n (cell t Γ i o) :=
   ⟨hw.1, fun o => ⟨k o, hw.2 o, hs o⟩⟩
 
 theorem reportSufficesD_of_settles_ask (R : X → Y → Prop) (t : ι → X → O) (D : ι → Set ι)
-    {A : Set ι} {n : ℕ} {Γ : Set X} {i : ι} {k : O → Strat ι O Y}
-    (hw : Strat.WithinD D A (.ask i k) (n + 1)) (hs : settles R t (.ask i k) Γ) :
+    {A : Set ι} {n : ℕ} {Γ : Set X} {i : ι} {k : O → Tree ι O Y}
+    (hw : Tree.WithinD D A (.ask i k) (n + 1)) (hs : settles R t (.ask i k) Γ) :
     ReportSufficesD R t D A n Γ (t i) := fun o =>
-  ⟨k o, Strat.withinD_mono D Set.sdiff_subset (k o) n (hw.2 o), hs o⟩
+  ⟨k o, Tree.withinD_mono D Set.sdiff_subset (k o) n (hw.2 o), hs o⟩
 
 theorem settleableD_succ_of_report_disjoint (R : X → Y → Prop) (t : ι → X → O)
     (D : ι → Set ι) {A : Set ι} {n : ℕ} {Γ : Set X} {i : ι} (hi : i ∈ A)
@@ -144,8 +147,8 @@ theorem not_settleableD (n : ℕ) :
       | zero => exact hw
       | succ m =>
           obtain ⟨-, hk⟩ := hw
-          have hw' : Strat.Within (Set.univ \ D i) (k false) m :=
-            Strat.within_of_withinD D (k false) m (hk false)
+          have hw' : Tree.Within (Set.univ \ D i) (k false) m :=
+            Tree.within_of_withinD D (k false) m (hk false)
           cases i with
           | false =>
               refine not_settles_of_inseparable_within R t (a := (false, false))
@@ -167,12 +170,12 @@ theorem not_settleableD (n : ℕ) :
 theorem reportX_sufficesD : ReportSufficesD R t D Set.univ 1 (Set.univ : Set Case) (t readX) :=
   fun b => by
     obtain ⟨σ, hw, hs⟩ := reportX_suffices Set.univ trivial b
-    exact ⟨σ, (Strat.withinD_one_iff D _ σ).mpr hw, hs⟩
+    exact ⟨σ, (Tree.withinD_one_iff D _ σ).mpr hw, hs⟩
 
 theorem reportY_sufficesD : ReportSufficesD R t D Set.univ 1 (Set.univ : Set Case) (t readY) :=
   fun b => by
     obtain ⟨σ, hw, hs⟩ := reportY_suffices Set.univ trivial b
-    exact ⟨σ, (Strat.withinD_one_iff D _ σ).mpr hw, hs⟩
+    exact ⟨σ, (Tree.withinD_one_iff D _ σ).mpr hw, hs⟩
 
 theorem report_not_worth_reading :
     readX ∈ (Set.univ : Set Bool) ∧

@@ -1,7 +1,7 @@
 import CascadeMemory.Inquiry.Revision.Acts
 import Cascade.Observation
 import Cascade.Agreement
-import CascadeMemory.Choice.Transversal.Redescription
+import CascadeMemory.Sufficiency.Descent.RepeatedChanges
 import CascadeMemory.Observation.Recovery.Exactness
 
 /-!
@@ -38,6 +38,7 @@ namespace Cascade.Observation.Retention
 open Cascade.Observation
 open Cascade.Agreement (view)
 open Inquiry.Revision
+open Sufficiency.Descent.RepeatedChanges (run_eq_runOps)
 open Withdrawal.Ledgers.EntryLedger (runOps Fut le_fut fut_act fut_mono)
 
 /-! ## 1. Retention for a declared class of questions -/
@@ -78,21 +79,15 @@ open Observation.Recovery.Exactness (fut)
 section Future
 variable {S Op O : Type} {act : S → Op → S} {obs : S → O}
 
-theorem runU_eq_runOps (U : Op → S → S) (w : List Op) (s : S) :
-    Choice.Transversal.Redescription.run U w s = runOps (fun s o => U o s) s w := by
-  induction w generalizing s with
-  | nil => rfl
-  | cons o w ih => simp only [Choice.Transversal.Redescription.run, runOps, List.foldl_cons] at ih ⊢; exact ih (U o s)
-
 theorem fut_eq_iff_fut_univ (U : Op → S → S) (q : S → O) (s s' : S) :
     fut q U s = fut q U s' ↔ Fut (fun s o => U o s) q Set.univ s s' := by
   constructor
   · intro h w _
     have := congrFun h w
-    simpa only [fut, runU_eq_runOps] using this
+    simpa only [fut, run_eq_runOps] using this
   · intro h
     funext w
-    simp only [fut, runU_eq_runOps]
+    simp only [fut, run_eq_runOps]
     exact h w fun _ _ => trivial
 
 /-- Admissible operation words of a class `Ω`. -/

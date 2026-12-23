@@ -26,11 +26,11 @@ open Cascade.Inquiry.DisturbingTests.BoundedDisturbance (Tree)
 variable {α : Type}
 
 /-- Add the elements of a list to `K` in turn, keeping each one that leaves a non-member, and go on from the result. -/
-noncomputable def grow {Y : Type} : List α → Set α → (Set α → Strat (Set α) Prop Y) → Strat (Set α) Prop Y
+noncomputable def grow {Y : Type} : List α → Set α → (Set α → Tree (Set α) Prop Y) → Tree (Set α) Prop Y
   | [], K, k => k K
   | a :: l, K, k => .ask (insert a K) fun o => open Classical in if o then grow l K k else grow l (insert a K) k
 
-theorem grow_spec {Y : Type} {U : Set (Set α)} (hU : IsUpperSet U) (k : Set α → Strat (Set α) Prop Y) :
+theorem grow_spec {Y : Type} {U : Set (Set α)} (hU : IsUpperSet U) (k : Set α → Tree (Set α) Prop Y) :
     ∀ (l : List α) (K : Set α), K ∉ U → ∃ L, K ⊆ L ∧ L ∉ U ∧ (∀ a ∈ l, a ∉ L → insert a L ∈ U) ∧
       leaf (fun K U => K ∈ U) (grow l K k) U = leaf (fun K U => K ∈ U) (k L) U ∧
       (branch (fun K U => K ∈ U) (grow l K k) U).length = l.length + (branch (fun K U => K ∈ U) (k L) U).length
@@ -51,7 +51,7 @@ theorem grow_spec {Y : Type} {U : Set (Set α)} (hU : IsUpperSet U) (k : Set α 
 open Classical in
 private theorem exists_from [Fintype α] (m : ℕ) : ∀ P N : Set (Set α),
     ((upperClosure P : Set (Set α)) ∪ lowerClosure N)ᶜ.ncard ≤ m →
-    ∃ σ : Strat (Set α) Prop (Set (Set α)), ∀ U, IsUpperSet U → P ⊆ minimals U → N ⊆ maximalsCompl U →
+    ∃ σ : Tree (Set α) Prop (Set (Set α)), ∀ U, IsUpperSet U → P ⊆ minimals U → N ⊆ maximalsCompl U →
       leaf (fun K U => K ∈ U) σ U = U ∧
       (branch (fun K U => K ∈ U) σ U).length + P.ncard + Fintype.card α * N.ncard ≤
         (minimals U).ncard + Fintype.card α * (maximalsCompl U).ncard + if ∅ ∉ U ∧ N = ∅ then 1 else 0 := by
@@ -117,7 +117,7 @@ private theorem exists_from [Fintype α] (m : ℕ) : ∀ P N : Set (Set α),
       · have := Finset.card_pos.2 (Set.toFinset_nonempty.2 hne)
         omega
 
-theorem exists_identifies (α : Type) [Fintype α] : ∃ σ : Strat (Set α) Prop (Set (Set α)),
+theorem exists_identifies (α : Type) [Fintype α] : ∃ σ : Tree (Set α) Prop (Set (Set α)),
     settles (fun U y => U = y) (fun K U => K ∈ U) σ {U | IsUpperSet U} ∧ ∀ U, IsUpperSet U →
       (branch (fun K U => K ∈ U) σ U).length ≤
         (minimals U).ncard + Fintype.card α * (maximalsCompl U).ncard + open Classical in if ∅ ∈ U then 0 else 1 := by

@@ -24,6 +24,7 @@ set_option autoImplicit false
 namespace Cascade.Family.UpperSets
 
 open Boundary Settling Settling.BlockSensitivity Support.Comparisons
+open Cascade.Inquiry.DisturbingTests.BoundedDisturbance (Tree)
 
 variable {X D : Type}
 
@@ -31,24 +32,24 @@ variable {X D : Type}
 function of `n` variables and a comparison is a membership query, so identifying an unknown upper set is learning such a
 function exactly from membership queries, and the length of the longest run is the number of queries in the worst case.
 -/
-def asked (σ : Strat X Prop D) (U : Set X) : Set X := {K | K ∈ branch (fun K U => K ∈ U) σ U}
+def asked (σ : Tree X Prop D) (U : Set X) : Set X := {K | K ∈ branch (fun K U => K ∈ U) σ U}
 
-theorem eq_of_agree_asked {C : Set (Set X)} {d : Set X → D} {σ : Strat X Prop D}
+theorem eq_of_agree_asked {C : Set (Set X)} {d : Set X → D} {σ : Tree X Prop D}
     (hσ : settles (fun U y => d U = y) (fun K U => K ∈ U) σ C) {U V : Set X} (hU : U ∈ C) (hV : V ∈ C)
     (h : Agree (asked σ U) U V) : d U = d V := by
   have hl := (leaf_eq_of_agree _ σ U V fun K hK => propext (h K hK).symm).2
   exact ((settles_iff_run _ _ σ C).1 hσ U hU).trans (hl.symm.trans ((settles_iff_run _ _ σ C).1 hσ V hV).symm)
 
-theorem settles_asked {C : Set (Set X)} {d : Set X → D} {σ : Strat X Prop D}
+theorem settles_asked {C : Set (Set X)} {d : Set X → D} {σ : Tree X Prop D}
     (hσ : settles (fun U y => d U = y) (fun K U => K ∈ U) σ C) : Support.Comparisons.Settles C (⋃ U ∈ C, asked σ U) d :=
   fun _ hU _ hV h => eq_of_agree_asked hσ hU hV (h.mono (Set.subset_biUnion_of_mem (u := asked σ) hU))
 
-theorem determinesIn_asked {C : Set (Set X)} {σ : Strat X Prop (Set X)}
+theorem determinesIn_asked {C : Set (Set X)} {σ : Tree X Prop (Set X)}
     (hσ : settles (fun U y => U = y) (fun K U => K ∈ U) σ C) {U : Set X} (hU : U ∈ C) :
     DeterminesIn C (asked σ U) U := fun V hV h =>
   (eq_of_agree_asked (d := id) hσ hU hV fun K hK => by simpa [hK] using (Set.ext_iff.1 h K).symm).symm
 
-theorem boundary_subset_asked [PartialOrder X] [Finite X] {σ : Strat X Prop (Set X)}
+theorem boundary_subset_asked [PartialOrder X] [Finite X] {σ : Tree X Prop (Set X)}
     (hσ : settles (fun U y => U = y) (fun K U => K ∈ U) σ {U | IsUpperSet U}) {U : Set X} (hU : IsUpperSet U) :
     boundary U ⊆ asked σ U ∧
       (minimals U).ncard + (maximalsCompl U).ncard ≤ (branch (fun K U => K ∈ U) σ U).length := by

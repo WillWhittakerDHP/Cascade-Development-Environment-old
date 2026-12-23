@@ -219,13 +219,13 @@ theorem push_swap : push f (Function.swap R) = Function.swap (push f R) := by
   ext y z
   exact ⟨fun ⟨a, b, ha, hb, h⟩ => ⟨b, a, hb, ha, h⟩, fun ⟨a, b, ha, hb, h⟩ => ⟨b, a, hb, ha, h⟩⟩
 
-theorem WalksLift.swap (h : WalksLift f R) : WalksLift f (Function.swap R) := by
-  intro l hl
-  rw [push_swap] at hl
-  obtain ⟨m, hm, hc⟩ := h l.reverse (List.isChain_reverse.2 hl)
-  exact ⟨m.reverse, by rw [List.map_reverse, hm, List.reverse_reverse], List.isChain_reverse.2 hc⟩
-
-theorem walksLift_swap : WalksLift f (Function.swap R) ↔ WalksLift f R := ⟨WalksLift.swap, WalksLift.swap⟩
+theorem walksLift_swap : WalksLift f (Function.swap R) ↔ WalksLift f R := by
+  have key {R : X → X → Prop} (h : WalksLift f R) : WalksLift f (Function.swap R) := by
+    intro l hl
+    rw [push_swap] at hl
+    obtain ⟨m, hm, hc⟩ := h l.reverse (List.isChain_reverse.2 hl)
+    exact ⟨m.reverse, by rw [List.map_reverse, hm, List.reverse_reverse], List.isChain_reverse.2 hc⟩
+  exact ⟨key, key⟩
 
 theorem walksLift_comp_iff {e : Z → X} (he : Function.Surjective e) :
     WalksLift (f ∘ e) (pull e R) ↔ WalksLift f R := by

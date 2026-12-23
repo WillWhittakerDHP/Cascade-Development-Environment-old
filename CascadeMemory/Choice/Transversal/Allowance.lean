@@ -33,6 +33,7 @@ hold vacuously, though there may be no strategy (`BoundaryWitnesses.nonempty_res
 namespace Cascade.Choice.Transversal.Allowance
 
 open Settling _root_.Inquiry.Resolution
+open Cascade.Inquiry.DisturbingTests.BoundedDisturbance (Tree)
 
 variable {X Y ι O : Type}
 
@@ -198,17 +199,17 @@ end Examples.SettleabilityBoundary
 /-! ## 3. Adaptive form: obstructions split on their own route -/
 
 /-- The question-tree skeleton of a strategy: forget the responses. -/
-def shape : Strat ι O Y → Strat ι O Unit
+def shape : Tree ι O Y → Tree ι O Unit
   | .done _ => .done ()
   | .ask i k => .ask i (fun o => shape (k o))
 
 /-- `S` is split on its own route through skeleton `τ`: following `τ` while every test so far is
 constant on `S`, some test reached breaks `S` (before a leaf). -/
-def splitOnRoute (t : ι → X → O) : Strat ι O Unit → Set X → Prop
+def splitOnRoute (t : ι → X → O) : Tree ι O Unit → Set X → Prop
   | .done _, _ => False
   | .ask i k, S => Breaks t i S ∨ ∀ o, (∀ x ∈ S, t i x = o) → splitOnRoute t (k o) S
 
-theorem splitOnRoute_of_settles (R : X → Y → Prop) (t : ι → X → O) (σ : Strat ι O Y) :
+theorem splitOnRoute_of_settles (R : X → Y → Prop) (t : ι → X → O) (σ : Tree ι O Y) :
     ∀ (Γ : Set X), settles R t σ Γ → ∀ S ⊆ Γ, S.Nonempty → S ∉ mentionSome R →
       splitOnRoute t (shape σ) S := by
   induction σ with
@@ -223,8 +224,8 @@ theorem splitOnRoute_of_settles (R : X → Y → Prop) (t : ι → X → O) (σ 
     exact ih o _ (hs o) S (fun x hx => (⟨hS hx, ho x hx⟩ : x ∈ Γ ∧ t i x = o)) hne hno
 
 theorem fillable_iff_splitOnRoute [Nonempty Y] (R : X → Y → Prop) (t : ι → X → O)
-    (τ : Strat ι O Unit) (Γ : Set X) :
-    (∃ σ : Strat ι O Y, shape σ = τ ∧ settles R t σ Γ) ↔
+    (τ : Tree ι O Unit) (Γ : Set X) :
+    (∃ σ : Tree ι O Y, shape σ = τ ∧ settles R t σ Γ) ↔
       ∀ S ⊆ Γ, S.Nonempty → S ∉ mentionSome R → splitOnRoute t τ S := by
   constructor
   · rintro ⟨σ, rfl, hs⟩
@@ -242,7 +243,7 @@ theorem fillable_iff_splitOnRoute [Nonempty Y] (R : X → Y → Prop) (t : ι �
         exact ⟨.done y, rfl, hy⟩
     | ask i k ih =>
       intro h
-      have hk : ∀ o, ∃ σ : Strat ι O Y, shape σ = k o ∧ settles R t σ (cell t Γ i o) := by
+      have hk : ∀ o, ∃ σ : Tree ι O Y, shape σ = k o ∧ settles R t σ (cell t Γ i o) := by
         intro o
         apply ih o
         intro S hS hne hno
@@ -253,13 +254,13 @@ theorem fillable_iff_splitOnRoute [Nonempty Y] (R : X → Y → Prop) (t : ι �
         · exact hall o (fun x hx => (hS hx).2)
       choose σ hσ using hk
       refine ⟨.ask i σ, ?_, fun o => (hσ o).2⟩
-      show (.ask i fun o => shape (σ o) : Strat ι O Unit) = .ask i k
+      show (.ask i fun o => shape (σ o) : Tree ι O Unit) = .ask i k
       congr 1
       funext o
       exact (hσ o).1
 
 /-- The non-adaptive skeleton: read the tests of `L` in order, whatever the outcomes. -/
-abbrev readAll (L : List ι) : Strat ι O Unit :=
+abbrev readAll (L : List ι) : Tree ι O Unit :=
   Cascade.Inquiry.DisturbingTests.BoundedDisturbance.Tree.ofList L fun _ => ()
 
 theorem splitOnRoute_readAll (t : ι → X → O) (L : List ι) (S : Set X) (hne : S.Nonempty) :
@@ -288,13 +289,13 @@ theorem splitOnRoute_readAll (t : ι → X → O) (L : List ι) (S : Set X) (hne
 
 theorem fillable_readAll_iff [Nonempty Y] (R : X → Y → Prop) (t : ι → X → O) (L : List ι)
     (Γ : Set X) :
-    (∃ σ : Strat ι O Y, shape σ = readAll L ∧ settles R t σ Γ) ↔
+    (∃ σ : Tree ι O Y, shape σ = readAll L ∧ settles R t σ Γ) ↔
       ∀ S ⊆ Γ, S.Nonempty → S ∉ mentionSome R → ∃ i ∈ L, Breaks t i S := by
   rw [fillable_iff_splitOnRoute]
   exact ⟨fun h S hS hne hno => (splitOnRoute_readAll t L S hne).1 (h S hS hne hno),
     fun h S hS hne hno => (splitOnRoute_readAll t L S hne).2 (h S hS hne hno)⟩
 
-theorem within_of_shape_readAll : ∀ (L : List ι) (σ : Strat ι O Y), shape σ = readAll L →
+theorem within_of_shape_readAll : ∀ (L : List ι) (σ : Tree ι O Y), shape σ = readAll L →
     σ.Within {i | i ∈ L} L.length
   | [], .done _, _ => trivial
   | [], .ask _ _, h => by simp [shape, Cascade.Inquiry.DisturbingTests.BoundedDisturbance.Tree.ofList] at h

@@ -1,4 +1,4 @@
-import CascadeMemory.State.Present.FourAccounts
+import CascadeMemory.State.Present.RecordProfiles
 
 /-!
 # Lifting derived states along a coarser record language

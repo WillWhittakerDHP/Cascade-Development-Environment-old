@@ -16,6 +16,7 @@ cell kept may depend on the test asked.
 namespace Cascade.Settling.Remedies
 
 open Settling
+open Cascade.Inquiry.DisturbingTests.BoundedDisturbance (Tree)
 
 variable {X Y ι O : Type}
 
@@ -26,7 +27,7 @@ def Adversary (R : X → Y → Prop) (t : ι → X → O) (A : Set ι) (F : ℕ 
 
 theorem not_settles_of_adversary {R : X → Y → Prop} {t : ι → X → O} {A : Set ι}
     {F : ℕ → Set (Set X)} (hF : Adversary R t A F) :
-    ∀ (σ : Strat ι O Y) (k : ℕ) (S : Set X), σ.Within A k → S ∈ F k → ¬ settles R t σ S
+    ∀ (σ : Tree ι O Y) (k : ℕ) (S : Set X), σ.Within A k → S ∈ F k → ¬ settles R t σ S
   | .done y, k, S, _, hS, hs => hF.1 k S hS ⟨y, hs⟩
   | .ask i c, 0, _, hw, _, _ => hw
   | .ask i c, k + 1, S, hw, hS, hs => by

@@ -22,6 +22,7 @@ An advance report `f` suffices when each of its fibres is settleable (`ReportSuf
 namespace Cascade.Settling.Remedies
 
 open Settling
+open Cascade.Inquiry.DisturbingTests.BoundedDisturbance (Tree)
 
 variable {X Y ι O : Type}
 
@@ -31,7 +32,7 @@ theorem settleable_empty [Inhabited Y] (R : X → Y → Prop) (t : ι → X → 
 
 theorem not_settles_of_inseparable (R : X → Y → Prop) (t : ι → X → O) {a b : X}
     (hab : ∀ i, t i a = t i b) (hR : ∀ y, ¬ (R a y ∧ R b y)) :
-    ∀ (σ : Strat ι O Y) (Γ : Set X), a ∈ Γ → b ∈ Γ → ¬ settles R t σ Γ
+    ∀ (σ : Tree ι O Y) (Γ : Set X), a ∈ Γ → b ∈ Γ → ¬ settles R t σ Γ
   | .done y, _, ha, hb, hs => hR y ⟨hs a ha, hs b hb⟩
   | .ask i k, Γ, ha, hb, hs =>
       not_settles_of_inseparable R t hab hR (k (t i a)) (cell t Γ i (t i a))
@@ -141,7 +142,7 @@ theorem reportY_fails_without_x (n : ℕ) :
   obtain ⟨σ, hw, hs⟩ := h false
   -- within the fibre `y = false`, the cases (false,false) and (true,false) agree on `y`
   -- and every strategy confined to `{readY}` reads only `y`.
-  have key : ∀ (σ : Strat Bool Bool Bool) (m : ℕ), σ.Within {readY} m →
+  have key : ∀ (σ : Tree Bool Bool Bool) (m : ℕ), σ.Within {readY} m →
       ∀ Γ : Set Case, (false, false) ∈ Γ → (true, false) ∈ Γ → ¬ settles R t σ Γ := by
     intro σ
     induction σ with
@@ -165,7 +166,7 @@ theorem reportX_fails_without_y (n : ℕ) :
     ¬ ReportSuffices R t {readX} n (Set.univ : Set Case) (t readX) := by
   intro h
   obtain ⟨σ, hw, hs⟩ := h false
-  have key : ∀ (σ : Strat Bool Bool Bool) (m : ℕ), σ.Within {readX} m →
+  have key : ∀ (σ : Tree Bool Bool Bool) (m : ℕ), σ.Within {readX} m →
       ∀ Γ : Set Case, (false, false) ∈ Γ → (false, true) ∈ Γ → ¬ settles R t σ Γ := by
     intro σ
     induction σ with
@@ -209,7 +210,7 @@ end Examples.TwoSwitchParity
 
 theorem settles_lift_iff {X' : Type} (π : X' → X) (hπ : Function.Surjective π)
     (R : X → Y → Prop) (t : ι → X → O) :
-    ∀ (σ : Strat ι O Y) (Γ : Set X),
+    ∀ (σ : Tree ι O Y) (Γ : Set X),
       settles (fun x' y => R (π x') y) (fun i x' => t i (π x')) σ (π ⁻¹' Γ) ↔ settles R t σ Γ
   | .done y, Γ => by
       constructor

@@ -9,6 +9,8 @@ import CascadeMemory.DescriptionCount.Intervals.GraftClosure
 * Nor for realizable sets: `Iimp` has two descriptions, each the Gas bearer or nothing, and the constraint "if
   description 0 denotes, description 1 denotes".  Its realizable set for `inGas` is exactly `{00, 01, 11}`:
   flip-connected, so with gap-free counts, and not graft-closed (`imp_flipConnected_not_graftClosed`).
+* The formula must be unary in `possibleCount_ordConnected_of_free`: in `Ishared` two descriptions share one bearer, and
+  the possible counts of the attribute `attrTrue` are `0` and `2` (`possibleCount_shared_attr`).
 -/
 
 namespace Cascade.DescriptionCount.Intervals.Counterexamples
@@ -24,6 +26,34 @@ theorem possibleCount_empty_of_not_globalGuard (I : Input) (φ : Fml) (hg : glob
   simp only [Set.mem_setOf_eq, Set.mem_empty_iff_false, iff_false]
   rintro ⟨W, hW, _⟩
   exact noAdmissible_of_globalGuard_false hg ⟨W, hW⟩
+
+theorem possibleCount_shared_attr :
+    freeFamily Ishared = true ∧ Ishared.org.H.acyclicCheck = true ∧ uf attrTrue = false ∧
+      (∀ k, PossibleCount Ishared attrTrue k ↔ k = 0 ∨ k = 2) ∧
+        ¬ {k | PossibleCount Ishared attrTrue k}.OrdConnected := by
+  have hf : freeFamily Ishared = true := by decide
+  have val (W : World) (hW : Admissible Ishared W) :
+      countOf Ishared attrTrue W = if W.val 0 0 = true then 2 else 0 := by
+    have h0 : W.ref 0 = some 0 := (two_descriptions_one_bearer.2 W hW).1
+    have h1 : W.ref 1 = some 0 := (two_descriptions_one_bearer.2 W hW).2
+    simp only [countOf, Ishared, cntR, attrTrue, fsem, Tm.eval, show List.range 2 = [0, 1] from rfl]
+    cases h : W.val 0 0 <;> simp [h0, h1, h]
+  have adm (b : Bool) : Admissible Ishared ⟨fun d => if d < 2 then some 0 else none, fun _ => true, fun _ _ => b⟩ := by
+    refine (admissible_freeFamily_iff hf _).2 ⟨fun d => ?_, fun _ _ _ _ => rfl⟩
+    match d with
+    | 0 | 1 => exact List.mem_singleton_self _
+    | d + 2 => simp [Input.candOf, Ishared]
+  have key (k : ℕ) : PossibleCount Ishared attrTrue k ↔ k = 0 ∨ k = 2 := by
+    constructor
+    · rintro ⟨W, hW, rfl⟩
+      rw [val W hW]
+      split_ifs <;> simp
+    · rintro (rfl | rfl)
+      · exact ⟨_, adm false, val _ (adm false)⟩
+      · exact ⟨_, adm true, val _ (adm true)⟩
+  refine ⟨hf, by decide, by decide, key, fun h => ?_⟩
+  have := (key 1).1 (h.out ((key 0).2 (.inl rfl)) ((key 2).2 (.inr rfl)) ⟨by decide, by decide⟩)
+  omega
 
 /-- The set `{00, 01, 11}`. -/
 def chain : Set (Fin 2 → Bool) := {![false, false], ![false, true], ![true, true]}

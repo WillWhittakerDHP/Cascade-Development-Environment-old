@@ -14,10 +14,12 @@ set_option autoImplicit false
 
 namespace Cascade.Answer.Readings.Pooling.Located
 
+open Sufficiency.PointDetermination (ext)
+
 theorem located_pool_within_iff {η δ w : ℝ} (hη : 0 ≤ η) (hδ : 0 ≤ δ) :
     (∀ (R S : Type) (A : Set R) (J : R → Set S) (f : S → ℝ) (c : R → ℝ) (v : ℝ),
       (∀ r ∈ A, |c r - v| ≤ δ) → (∀ r ∈ A, ∀ x ∈ J r, |f x - c r| ≤ η) →
-        LocatedBy (fun a x => |f x - a| ≤ w) (pool A J)) ↔ η + δ ≤ w := by
+        LocatedBy (fun a x => |f x - a| ≤ w) (ext J A)) ↔ η + δ ≤ w := by
   constructor
   · intro h
     obtain ⟨a, ha⟩ := h Bool Bool Set.univ (fun r => {r}) (fun b => if b then η + δ else -(η + δ))

@@ -17,22 +17,23 @@ set_option autoImplicit false
 namespace Cascade.Settling.Obstructions
 
 open Settling Remedies
+open Cascade.Inquiry.DisturbingTests.BoundedDisturbance (Tree)
 
 variable {X Y ι O : Type}
 
 /-- The internal nodes of a strategy, named by the outcomes that lead to them. -/
-def nodes : Strat ι O Y → Set (List O)
+def nodes : Tree ι O Y → Set (List O)
   | .done _ => ∅
   | .ask _ k => insert [] (⋃ o, (o :: ·) '' nodes (k o))
 
 /-- The outcomes read along the branch `x` follows. -/
-def trace (t : ι → X → O) : Strat ι O Y → X → List O
+def trace (t : ι → X → O) : Tree ι O Y → X → List O
   | .done _, _ => []
   | .ask i k, x => t i x :: trace t (k (t i x)) x
 
 open Classical in
 /-- Replace by a stop every subtree that no case of `Γ` enters. -/
-noncomputable def prune [Nonempty Y] (t : ι → X → O) : Strat ι O Y → Set X → Strat ι O Y
+noncomputable def prune [Nonempty Y] (t : ι → X → O) : Tree ι O Y → Set X → Tree ι O Y
   | .done y, _ => .done y
   | .ask i k, Γ => if Γ.Nonempty then .ask i fun o => prune t (k o) (cell t Γ i o) else .done (Classical.arbitrary Y)
 
@@ -40,7 +41,7 @@ section
 
 variable [Nonempty Y] {R : X → Y → Prop} {t : ι → X → O} {A : Set ι}
 
-theorem prune_spec : ∀ (σ : Strat ι O Y) (n : ℕ) (Γ : Set X), σ.Within A n → settles R t σ Γ →
+theorem prune_spec : ∀ (σ : Tree ι O Y) (n : ℕ) (Γ : Set X), σ.Within A n → settles R t σ Γ →
     (prune t σ Γ).Within A n ∧ settles R t (prune t σ Γ) Γ ∧
       ∀ p ∈ nodes (prune t σ Γ), ∃ x ∈ Γ, p.length < (trace t (prune t σ Γ) x).length ∧
         (trace t (prune t σ Γ) x).take p.length = p
@@ -59,13 +60,13 @@ theorem prune_spec : ∀ (σ : Strat ι O Y) (n : ℕ) (Γ : Set X), σ.Within A
       exact ⟨trivial, fun x hx => (hΓ ⟨x, hx⟩).elim, fun _ h => h.elim⟩
 
 omit [Nonempty Y] in
-theorem length_trace_le (x : X) : ∀ (σ : Strat ι O Y) (n : ℕ), σ.Within A n → (trace t σ x).length ≤ n
+theorem length_trace_le (x : X) : ∀ (σ : Tree ι O Y) (n : ℕ), σ.Within A n → (trace t σ x).length ≤ n
   | .done _, _, _ => Nat.zero_le _
   | .ask _ _, 0, hw => hw.elim
   | .ask i k, n + 1, hw => by simpa [trace] using length_trace_le x (k (t i x)) n (hw.2 _)
 
 theorem exists_settles_encard_nodes_le {n : ℕ} {Γ : Set X} (h : Settleable R t A n Γ) :
-    ∃ σ : Strat ι O Y, σ.Within A n ∧ settles R t σ Γ ∧
+    ∃ σ : Tree ι O Y, σ.Within A n ∧ settles R t σ Γ ∧
       (∀ p ∈ nodes σ, ∃ x ∈ Γ, p <+: trace t σ x) ∧ (nodes σ).encard ≤ Γ.encard * n := by
   obtain ⟨σ, hw, hs⟩ := h
   obtain ⟨hw', hs', hp⟩ := prune_spec σ n Γ hw hs

@@ -4,12 +4,17 @@ import CascadeMemory.Histories.JointReturns.OrderedCuts
 /-!
 # A common history for several records
 
-Observers `i` each record, in order, every occurrence of the kinds in `A i` and nothing else.  A common history
-exists exactly when each record contains only kinds its observer watches, observers of a kind recorded it equally
-often, finitely many kinds occur, and the orders of the records, taken together, have no cycle
+Observers `i` each record, in order, every occurrence of the kinds in `A i` and nothing else, so an occurrence of a
+watched kind that is absent from the record did not happen.  A common history exists exactly when each record contains
+only kinds its observer watches, observers of a kind recorded it equally often, finitely many kinds occur, and the
+orders of the records, taken together, have no cycle
 (`hasCommonHistory_iff`); there may be infinitely many observers.  For finitely many observers this is close to
 Duboc 1986, as restated in arXiv:2607.08841, Proposition 15.  Two records are the case of `exists_merge_iff`.
 `Examples.ThreeRecords` agree in pairs and have no common history.
+
+**Records that may omit occurrences.**  If each record is only a sublist of the history, a history without repetition
+contains them all exactly when finitely many kinds occur and the relation "some record has `x` before `y`" has no
+cycle (`exists_nodup_sublists_iff`); a repetition within a record is a cycle of length one.
 
 **Agreement in small groups**, for finitely many observers.  Join two kinds when some observer watches both
 (`Together`).  Records that agree in pairs always have a common history exactly when this graph has no induced cycle
@@ -326,6 +331,42 @@ theorem hasCommonHistory_iff : HasCommonHistory A u Set.univ ↔
       _ = u i := proj_of_all _ fun x hx => (hs x ⟨_, hx⟩).1 (hu _ x hx)
 
 end
+
+/-! ### Records that may omit occurrences -/
+
+theorem exists_nodup_sublists_iff {u : ι → List L} : (∃ w : List L, w.Nodup ∧ ∀ i, (u i).Sublist w) ↔
+    {x | ∃ i, x ∈ u i}.Finite ∧ ∀ x, ¬ Relation.TransGen (fun x y => ∃ i, [x, y].Sublist (u i)) x x := by
+  classical
+  let r : L → L → Prop := fun x y => ∃ i, [x, y].Sublist (u i)
+  constructor
+  · rintro ⟨w, hw, hu⟩
+    refine ⟨(List.finite_toSet w).subset fun x ⟨i, hx⟩ => (hu i).subset hx, fun x hx => ?_⟩
+    have key {x y} (h : Relation.TransGen r x y) : w.idxOf x < w.idxOf y := by
+      have step {x y} : r x y → w.idxOf x < w.idxOf y := fun ⟨i, h⟩ => by
+        obtain ⟨f, hf⟩ := List.sublist_iff_exists_fin_orderEmbedding_get_eq.1 (h.trans (hu i))
+        have h0 := hf ⟨0, by simp⟩
+        have h1 := hf ⟨1, by simp⟩
+        simp only [List.get_eq_getElem, List.getElem_cons_zero, List.getElem_cons_succ] at h0 h1
+        rw [h0, h1, hw.idxOf_getElem, hw.idxOf_getElem]
+        exact f.strictMono (by simp)
+      induction h with
+      | single h => exact step h
+      | tail _ h ih => exact ih.trans (step h)
+    exact (key hx).false
+  · rintro ⟨hf, hc⟩
+    have hu i : (u i).Nodup := List.nodup_iff_sublist.2 fun x hx => hc x (.single ⟨i, hx⟩)
+    have : IsPartialOrder L (Relation.ReflTransGen r) :=
+      { refl := fun _ => .refl
+        trans := fun _ _ _ => .trans
+        antisymm := fun x y h h' => by
+          rcases Relation.reflTransGen_iff_eq_or_transGen.1 h with e | h
+          · exact e.symm
+          · exact (hc x (h.trans_left h')).elim }
+    obtain ⟨s, hs, hrs⟩ := extend_partialOrder (Relation.ReflTransGen r)
+    refine ⟨hf.toFinset.sort s, Finset.sort_nodup _ _, fun i => ?_⟩
+    refine List.sublist_of_subperm_of_pairwise (r := s) ((hu i).subperm fun x hx => ?_) ?_ (Finset.pairwise_sort _ _)
+    · exact (Finset.mem_sort _).2 (hf.mem_toFinset.2 ⟨i, hx⟩)
+    · exact List.pairwise_iff_forall_sublist.2 fun h => hrs _ _ (.single ⟨i, h⟩)
 
 /-! ### Circuits of kinds -/
 

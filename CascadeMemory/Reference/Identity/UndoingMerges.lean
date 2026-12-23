@@ -5,11 +5,11 @@ import Mathlib.Basic.Finite.Sum
 /-!
 # Which questions survive a merge, and what undoing it takes
 
-A renaming `ρ` that fixes its own values rewrites a record.  With finitely many handles and kinds, a question about
-handles keeps its field for every record and accepted set whose cases all encode `ρ` exactly when no case answers it
-differently after being read through `ρ` (`survives_rewriting_iff`).  In `inquiry` the absence of β is determined
-before the rewriting; afterwards that of α still is, and the presence of β is open, no claim being about β
-(`replaced_handle_open`).
+Merging handles rewrites a record through a renaming `ρ` that fixes its own values.  With finitely many handles and
+kinds, a question about handles keeps its field for every record and accepted set whose cases all encode `ρ` exactly
+when no case answers it differently after being read through `ρ` (`survives_rewriting_iff`).  In `inquiry` the absence
+of β is determined before the rewriting; afterwards that of α still is, and the presence of β is open, no claim being
+about β (`replaced_handle_open`).
 
 Accepting a report that `α` and `β` are one subject adds to the record instead of rewriting it.  Again with finitely
 many handles and kinds, a question keeps its field under this for every record silent about `β` exactly when its
@@ -21,6 +21,10 @@ constrained beforehand the change is computed by `field_organization`.
 
 For redirections of referents to bearers of the same profile, `BearerAccounts.merge_invariant_iff` says which formulas
 keep their value.
+
+The records that a renaming rewrites to a given one together admit exactly the cases in which, for each accepted
+rewritten entry, some claim renamed to it holds (`rewriting_remainder`).  From the rewritten `inquiry` there remain that
+α or β was called and that α or β is absent (`inquiry_remainder`).
 
 A summary of the record determines the family after every withdrawal iff it determines what each source by itself
 admits (`recoverable_iff`).  The rewritten claims do not, even together with the original claims about identity with
@@ -136,6 +140,52 @@ theorem replaced_handle_open :
   · simp [presentβ, mk]
   · rw [← merge_keeps_present _ presentα_merge_invariant]
     exact (Field.determined_iff).1 accepted_discrepancy.1
+
+theorem rewriting_remainder (ρ : H → H) (Q : List (Entry S H K)) (acc : Set S) :
+    ⋃ Q' ∈ {Q' : List (Entry S H K) | mergeQ ρ Q' = mergeQ ρ Q}, famD sub Q' acc =
+      {c | ∀ e ∈ mergeQ ρ Q, e.src ∈ acc → ∃ κ : Claim H K, κ.rename ρ = e.claim ∧ satD sub c κ} := by
+  ext c
+  simp only [Set.mem_iUnion, Set.mem_ofPred_eq, exists_prop]
+  constructor
+  · rintro ⟨Q', hQ', hc⟩ e he hs
+    obtain ⟨e', he', rfl⟩ := List.mem_map.1 (hQ' ▸ he)
+    exact ⟨e'.claim, rfl, mem_famD.1 hc e' he' hs⟩
+  · intro h
+    have : ∀ e : Entry S H K, ∃ κ : Claim H K,
+        e ∈ Q → κ.rename ρ = e.claim.rename ρ ∧ (e.src ∈ acc → satD sub c κ) := by
+      intro e
+      by_cases he : e ∈ Q ∧ e.src ∈ acc
+      · obtain ⟨κ, h1, h2⟩ := h ⟨e.src, e.claim.rename ρ⟩ (List.mem_map.2 ⟨e, he.1, rfl⟩) he.2
+        exact ⟨κ, fun _ => ⟨h1, fun _ => h2⟩⟩
+      · exact ⟨e.claim, fun hQ => ⟨rfl, fun hs => absurd ⟨hQ, hs⟩ he⟩⟩
+    choose f hf using this
+    refine ⟨Q.map fun e => ⟨e.src, f e⟩, ?_, mem_famD.2 fun e he hs => ?_⟩
+    · simp only [mergeQ, List.map_map]
+      exact List.map_congr_left fun e he => by simp [(hf e he).1]
+    · obtain ⟨e', he', rfl⟩ := List.mem_map.1 he
+      exact (hf e' he').2 hs
+
+theorem inquiry_remainder (c : C) :
+    c ∈ ⋃ Q ∈ {Q : List E | mergeQ βtoα Q = mergeQ βtoα inquiry}, famD deRe Q Set.univ ↔
+      (c.v .called (c.σ 0) = true ∨ c.v .called (c.σ 1) = true) ∧
+        (c.v .present (c.σ 0) = false ∨ c.v .present (c.σ 1) = false) := by
+  have h0 : ∀ h, βtoα h = 0 ↔ h = 0 ∨ h = 1 := fun h => by unfold βtoα; split <;> omega
+  have key : ∀ k b, (∃ κ : Claim Nat _, κ.rename βtoα = .attr 0 k b ∧ satD deRe c κ) ↔
+      c.v k (c.σ 0) = b ∨ c.v k (c.σ 1) = b := by
+    intro k b
+    constructor
+    · rintro ⟨κ, h, hs⟩
+      cases κ <;> simp only [Claim.rename, Claim.attr.injEq, reduceCtorEq] at h
+      obtain ⟨h, rfl, rfl⟩ := h
+      rcases (h0 _).1 h with rfl | rfl
+      exacts [.inl hs, .inr hs]
+    · rintro (h | h)
+      exacts [⟨.attr 0 k b, rfl, h⟩, ⟨.attr 1 k b, rfl, h⟩]
+  rw [rewriting_remainder]
+  have hm : mergeQ βtoα inquiry = [⟨0, .attr 0 .called true⟩, ⟨1, .attr 0 .present false⟩, ⟨2, .same 0 0⟩] := rfl
+  simp only [hm, Set.mem_ofPred_eq, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq,
+    Set.mem_univ, forall_const, key, and_congr_right_iff]
+  exact fun _ => and_iff_left ⟨.same 0 0, rfl, rfl⟩
 
 theorem recoverable_iff {Q R S M : Type*} (content : Q → S → Set M) (D : Q → R) :
     (∃ W : R → Set S → Set M, ∀ x acc, W (D x) acc = ⋂ s ∈ acc, content x s) ↔

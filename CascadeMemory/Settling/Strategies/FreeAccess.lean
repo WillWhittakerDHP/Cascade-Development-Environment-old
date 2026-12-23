@@ -13,11 +13,12 @@ pointwise and uniform settleability coincide once the allowance is at least `A.c
 namespace Cascade.Settling.FreeAccess
 
 open Settling _root_.Inquiry.Resolution
+open Cascade.Inquiry.DisturbingTests.BoundedDisturbance (Tree)
 
 variable {X Y ι O : Type}
 
 theorem settlesAt_full_cell (R : X → Y → Prop) (t : ι → X → O) (A : Set ι) :
-    ∀ (σ : Strat ι O Y) (n : ℕ) (Γ : Set X) (x : X), σ.Within A n → settlesAt R t σ Γ x →
+    ∀ (σ : Tree ι O Y) (n : ℕ) (Γ : Set X) (x : X), σ.Within A n → settlesAt R t σ Γ x →
       ∃ y, ∀ x' ∈ Γ, (∀ i ∈ A, t i x' = t i x) → R x' y := by
   intro σ
   induction σ with

@@ -11,6 +11,10 @@ that settles a given report is the coarsest stable refinement of the report (`cs
 partitions of such keys gives such a key (`isBisim_sSup`).  Keeping two of them together need not
 (`keySim_pair_fails`).
 
+Bisimilar presents, relative to any initial partition, have the same failures (`failEq_of_bisimilar`), hence the same
+continuation words and the same blocking.  The converse fails for words: `a.(b + c)` and `a.b + a.c` have the same words
+and are not bisimilar (`Examples.Branching.traceEq_not_bisimilar`).
+
 Equality of failures is future equivalence on the sets of possible presents, for the report that says which sets of
 labels some possible present refuses (`failEq_iff_fut`).  So what holds of future equivalence for total deterministic
 operations, such as the least record (`Observation.Retention.relational_record`) and the criterion for mixed repertoires
@@ -33,6 +37,19 @@ theorem keySim_iff_isBisim (S : LTS X L) (κ : X → K) :
   ⟨fun h x y e a => ⟨fun x' => h x y a x' e,
       fun y' hy => (h y x a y' e.symm hy).imp fun _ => .imp_right Eq.symm⟩,
     fun h x x' a y e => (h x x' e a).1 y⟩
+
+theorem failEq_of_bisimilar {S : LTS X L} {p : Setoid X} {x x' : X} (h : Dynamics.Bisimulation.Bisimilar S p x x') :
+    FailEq S x x' := by
+  let r := Dynamics.Bisimulation.coarsestStableRefinement S p
+  refine keySim_failEq S (Quotient.mk r) ((keySim_iff_isBisim S _).2 ?_)
+    (Quotient.sound ((Dynamics.Bisimulation.bisimilar_iff_csr S p x x').1 h))
+  rw [Setoid.ker_mk_eq]
+  exact Dynamics.Bisimulation.csr_isBisim S p
+
+theorem Examples.Branching.traceEq_not_bisimilar :
+    TraceEq S 0 5 ∧ ¬ Dynamics.Bisimulation.Bisimilar S ⊤ 0 5 :=
+  ⟨trace_eq, fun h => trace_eq_not_block_eq.2.2
+    ((failEq_blockEq (failEq_of_bisimilar h) _ E 0).2 trace_eq_not_block_eq.2.1)⟩
 
 theorem keySim_pair_fails :
     let S : LTS (Fin 6) Unit := ⟨fun _ x y => x = 0 ∧ (y = 2 ∨ y = 3) ∨ x = 1 ∧ (y = 4 ∨ y = 5)⟩

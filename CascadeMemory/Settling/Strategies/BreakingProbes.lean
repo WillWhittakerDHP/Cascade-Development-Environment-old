@@ -13,15 +13,18 @@ set_option autoImplicit false
 
 namespace Cascade.Settling
 
+open Cascade.Inquiry.DisturbingTests.BoundedDisturbance (Tree)
+
 variable {X ι : Type}
 
 /-- `σ` makes at most `d` drops along any branch and has `k` probes: the outcome `true` uses one up, and nothing is
 dropped once all are used. -/
-def Strat.WithinBreaks {Y : Type} : Strat ι Bool Y → ℕ → ℕ → Prop
+def _root_.Cascade.Inquiry.DisturbingTests.BoundedDisturbance.Tree.WithinBreaks {Y : Type} :
+    Tree ι Bool Y → ℕ → ℕ → Prop
   | .done _, _, _ => True
   | .ask _ _, 0, _ => False
   | .ask _ _, _ + 1, 0 => False
-  | .ask _ k, e + 1, d + 1 => Strat.WithinBreaks (k true) e d ∧ Strat.WithinBreaks (k false) (e + 1) d
+  | .ask _ k, e + 1, d + 1 => (k true).WithinBreaks e d ∧ (k false).WithinBreaks (e + 1) d
 
 theorem one_le_sum_choose (k d : ℕ) : 1 ≤ ∑ i ∈ Finset.range (k + 1), d.choose i := by
   simpa using Finset.single_le_sum (f := d.choose) (fun _ _ => Nat.zero_le _) (Finset.mem_range.2 k.succ_pos)
@@ -32,7 +35,7 @@ theorem sum_choose_succ (e d : ℕ) : ∑ i ∈ Finset.range (e + 1 + 1), (d + 1
   simp only [Nat.choose_succ_succ', Finset.sum_add_distrib, Nat.choose_zero_right]
   ring
 
-theorem encard_le_of_withinBreaks (t : ι → X → Bool) : ∀ (σ : Strat ι Bool X) (k d : ℕ) (Γ : Set X),
+theorem encard_le_of_withinBreaks (t : ι → X → Bool) : ∀ (σ : Tree ι Bool X) (k d : ℕ) (Γ : Set X),
     σ.WithinBreaks k d → settles (· = ·) t σ Γ → Γ.encard ≤ ∑ i ∈ Finset.range (k + 1), d.choose i
   | .done y, k, d, Γ, _, hs => (Set.encard_le_encard (t := {y}) fun x hx => hs x hx).trans
       (by simpa using (by exact_mod_cast one_le_sum_choose k d : (1 : ℕ∞) ≤ _))
@@ -45,7 +48,7 @@ theorem encard_le_of_withinBreaks (t : ι → X → Bool) : ∀ (σ : Strat ι B
       (encard_le_of_withinBreaks t _ (e + 1) d _ h2 (hs false))
 
 theorem exists_withinBreaks (d : ℕ) : ∀ (k a m : ℕ), m ≤ ∑ i ∈ Finset.range (k + 1), d.choose i →
-    ∀ Γ ⊆ Set.Ico a (a + m), ∃ σ : Strat ℕ Bool ℕ, σ.WithinBreaks k d ∧
+    ∀ Γ ⊆ Set.Ico a (a + m), ∃ σ : Tree ℕ Bool ℕ, σ.WithinBreaks k d ∧
       settles (· = ·) (fun j x => decide (x ≤ j)) σ Γ := by
   induction d with
   | zero => exact fun k a m h Γ hΓ => ⟨.done a, trivial, fun x hx => by
@@ -73,7 +76,7 @@ theorem exists_withinBreaks (d : ℕ) : ∀ (k a m : ℕ), m ≤ ∑ i ∈ Finse
         fun x hx => ⟨hx.1, by simpa using hx.2⟩) s₁
 
 theorem exists_withinBreaks_iff (k d m : ℕ) :
-    (∃ σ : Strat ℕ Bool ℕ, σ.WithinBreaks k d ∧ settles (· = ·) (fun j x => decide (x ≤ j)) σ (Set.Iio m)) ↔
+    (∃ σ : Tree ℕ Bool ℕ, σ.WithinBreaks k d ∧ settles (· = ·) (fun j x => decide (x ≤ j)) σ (Set.Iio m)) ↔
       m ≤ ∑ i ∈ Finset.range (k + 1), d.choose i := by
   refine ⟨fun ⟨σ, w, s⟩ => ?_, fun h => exists_withinBreaks d k 0 m h _ fun x hx => by simpa using hx⟩
   have := encard_le_of_withinBreaks _ σ k d _ w s

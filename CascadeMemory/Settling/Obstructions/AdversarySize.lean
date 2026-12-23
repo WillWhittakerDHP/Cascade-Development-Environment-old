@@ -87,9 +87,9 @@ theorem exists_small_adversary {A : Finset ι} {n : ℕ} {Γ : Set X} (h : ¬ Se
     · simp
 
 theorem forall_not_settles_iff {A : Set ι} {Γ : Set X} :
-    (∀ σ : Strat ι O Y, Tree.UsesOnly A σ → ¬ settles R t σ Γ) ↔
+    (∀ σ : Tree ι O Y, Tree.UsesOnly A σ → ¬ settles R t σ Γ) ↔
       ∃ C : Set (Set X), Γ ∈ C ∧ Adversary R t A fun _ => C := by
-  refine ⟨fun h => ⟨{S | ∀ σ : Strat ι O Y, Tree.UsesOnly A σ → ¬ settles R t σ S}, h,
+  refine ⟨fun h => ⟨{S | ∀ σ : Tree ι O Y, Tree.UsesOnly A σ → ¬ settles R t σ S}, h,
     fun _ S hS ⟨y, hy⟩ => hS (.done y) trivial hy, fun _ S hS i hi => ?_⟩, fun ⟨C, hΓ, hC⟩ σ => ?_⟩
   · by_contra e
     simp only [Set.mem_setOf_eq, not_exists, not_forall, not_not] at e

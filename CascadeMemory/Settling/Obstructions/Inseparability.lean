@@ -15,6 +15,7 @@ and again within two readings when a further test reports the behaviour (`calibr
 namespace Cascade.Settling
 
 open _root_.Inquiry.Resolution
+open Cascade.Inquiry.DisturbingTests.BoundedDisturbance (Tree)
 
 variable {X Y ι O : Type}
 
@@ -23,7 +24,7 @@ def Inseparable (t : ι → X → O) (A : Set ι) (Δ : Set X) : Prop :=
   ∀ i ∈ A, ∀ x ∈ Δ, ∀ x' ∈ Δ, t i x = t i x'
 
 theorem warrant_of_settles_inseparable (R : X → Y → Prop) (t : ι → X → O) (A : Set ι) :
-    ∀ (σ : Strat ι O Y) (n : ℕ) {Γ Δ : Set X}, σ.Within A n → settles R t σ Γ →
+    ∀ (σ : Tree ι O Y) (n : ℕ) {Γ Δ : Set X}, σ.Within A n → settles R t σ Γ →
       Δ ⊆ Γ → Δ.Nonempty → Inseparable t A Δ → Δ ∈ mentionSome R
   | .done y, _, _, _, _, hs, hΔ, _, _ => ⟨y, fun x hx => hs x (hΔ hx)⟩
   | .ask _ _, 0, _, _, hw, _, _, _, _ => hw.elim

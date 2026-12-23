@@ -6,9 +6,9 @@ import CascadeMemory.Inquiry.DisturbingTests.BoundedDisturbance
 # Settling strategies
 
 `R x y` says that response `y` is acceptable in case `x`, and `t i x : O` is the outcome of test `i` in `x`; reading a
-test does not change the case.  A strategy asks tests adaptively and ends with a response.  It settles `Γ` when on every
-branch the response reached is acceptable throughout that branch's cell (`settles`), equivalently when in every case of
-`Γ` it ends with a response acceptable in that case (`settles_iff_run`).
+test does not change the case.  A strategy, a `Tree ι O Y`, asks tests adaptively and ends with a response.  It settles
+`Γ` when on every branch the response reached is acceptable throughout that branch's cell (`settles`), equivalently when
+in every case of `Γ` it ends with a response acceptable in that case (`settles_iff_run`).
 
 With no reading, `Γ` is settleable iff some response is acceptable throughout it (`settleable_zero_iff`); with one more
 reading, iff that holds or some accessible test has all its cells settleable with the remaining allowance
@@ -20,29 +20,26 @@ conversely at the same allowance (`Examples.PointVersusUniform.point`, `Examples
 namespace Cascade.Settling
 
 open _root_.Inquiry.Resolution
-open Cascade.Inquiry.DisturbingTests
+open Cascade.Inquiry.DisturbingTests.BoundedDisturbance (Tree)
 
 variable {X Y ι O : Type}
 
-/-- An adaptive strategy: end with a response (`done`), or ask test `i` and continue by outcome (`ask`). -/
-abbrev Strat (ι O Y : Type) := BoundedDisturbance.Tree ι O Y
-
 /-- `σ` asks only tests in `A`, and at most `n` of them along any branch. -/
-def Strat.Within (A : Set ι) : Strat ι O Y → ℕ → Prop
+def _root_.Cascade.Inquiry.DisturbingTests.BoundedDisturbance.Tree.Within (A : Set ι) : Tree ι O Y → ℕ → Prop
   | .done _, _ => True
   | .ask _ _, 0 => False
-  | .ask i k, n + 1 => i ∈ A ∧ ∀ o, Strat.Within A (k o) n
+  | .ask i k, n + 1 => i ∈ A ∧ ∀ o, (k o).Within A n
 
 /-- The cell of `Γ` where test `i` gives `o`. -/
 def cell (t : ι → X → O) (Γ : Set X) (i : ι) (o : O) : Set X := {x | x ∈ Γ ∧ t i x = o}
 
 /-- Uniform success: every branch ends in a response acceptable throughout its cell. -/
-def settles (R : X → Y → Prop) (t : ι → X → O) : Strat ι O Y → Set X → Prop
+def settles (R : X → Y → Prop) (t : ι → X → O) : Tree ι O Y → Set X → Prop
   | .done y, Γ => ∀ x ∈ Γ, R x y
   | .ask i k, Γ => ∀ o, settles R t (k o) (cell t Γ i o)
 
 /-- Success at one case `x`: the branch `x` follows ends in a response acceptable throughout its cell. -/
-def settlesAt (R : X → Y → Prop) (t : ι → X → O) : Strat ι O Y → Set X → X → Prop
+def settlesAt (R : X → Y → Prop) (t : ι → X → O) : Tree ι O Y → Set X → X → Prop
   | .done y, Γ, _ => ∀ x' ∈ Γ, R x' y
   | .ask i k, Γ, x => settlesAt R t (k (t i x)) (cell t Γ i (t i x)) x
 
@@ -50,17 +47,17 @@ def settlesAt (R : X → Y → Prop) (t : ι → X → O) : Strat ι O Y → Set
 to the promise domain `Γ` has a decision tree over the queries `A` of depth at most `n`.  Whether a response
 "undetermined" is acceptable is part of `R`. -/
 def Settleable (R : X → Y → Prop) (t : ι → X → O) (A : Set ι) (n : ℕ) (Γ : Set X) : Prop :=
-  ∃ σ : Strat ι O Y, σ.Within A n ∧ settles R t σ Γ
+  ∃ σ : Tree ι O Y, σ.Within A n ∧ settles R t σ Γ
 
 /-- Each case has a successful strategy, which may depend on the case. -/
 def PointSettleable (R : X → Y → Prop) (t : ι → X → O) (A : Set ι) (n : ℕ) (Γ : Set X) : Prop :=
-  ∀ x ∈ Γ, ∃ σ : Strat ι O Y, σ.Within A n ∧ settlesAt R t σ Γ x
+  ∀ x ∈ Γ, ∃ σ : Tree ι O Y, σ.Within A n ∧ settlesAt R t σ Γ x
 
 theorem mem_mentionSome_iff (R : X → Y → Prop) (Γ : Set X) :
     Γ ∈ mentionSome R ↔ ∃ y, ∀ x ∈ Γ, R x y := Iff.rfl
 
 theorem settles_done_iff (R : X → Y → Prop) (t : ι → X → O) (y : Y) (Γ : Set X) :
-    settles R t (.done y : Strat ι O Y) Γ ↔ ∀ x ∈ Γ, R x y := Iff.rfl
+    settles R t (.done y : Tree ι O Y) Γ ↔ ∀ x ∈ Γ, R x y := Iff.rfl
 
 theorem settleable_zero_iff (R : X → Y → Prop) (t : ι → X → O) (A : Set ι) (Γ : Set X) :
     Settleable R t A 0 Γ ↔ Γ ∈ mentionSome R := by
@@ -73,23 +70,23 @@ theorem settleable_zero_iff (R : X → Y → Prop) (t : ι → X → O) (A : Set
   · rintro ⟨y, hy⟩
     exact ⟨.done y, trivial, hy⟩
 
-theorem settles_iff_run (R : X → Y → Prop) (t : ι → X → O) (σ : Strat ι O Y) (Γ : Set X) :
+theorem settles_iff_run (R : X → Y → Prop) (t : ι → X → O) (σ : Tree ι O Y) (Γ : Set X) :
     settles R t σ Γ ↔ ∀ x ∈ Γ, R x (σ.run (fun x i => t i x) x) := by
   induction σ generalizing Γ with
   | done => rfl
   | ask i k ih =>
-    simp only [settles, ih, BoundedDisturbance.Tree.run]
+    simp only [settles, ih, Tree.run]
     exact ⟨fun h x hx => h _ x ⟨hx, rfl⟩, by rintro h _ x ⟨hx, rfl⟩; exact h x hx⟩
 
 theorem settles_mono (R : X → Y → Prop) (t : ι → X → O) :
-    ∀ (σ : Strat ι O Y) {Γ Γ' : Set X}, Γ' ⊆ Γ → settles R t σ Γ → settles R t σ Γ'
+    ∀ (σ : Tree ι O Y) {Γ Γ' : Set X}, Γ' ⊆ Γ → settles R t σ Γ → settles R t σ Γ'
   | .done _, _, _, h, hs => fun x hx => hs x (h hx)
   | .ask i k, _, _, h, hs => fun o =>
       settles_mono R t (k o)
         (fun x (hx : x ∈ _ ∧ t i x = o) => (⟨h hx.1, hx.2⟩ : x ∈ _ ∧ t i x = o)) (hs o)
 
 theorem within_mono {A A' : Set ι} (hA : A ⊆ A') :
-    ∀ (σ : Strat ι O Y) {n n' : ℕ}, n ≤ n' → σ.Within A n → σ.Within A' n'
+    ∀ (σ : Tree ι O Y) {n n' : ℕ}, n ≤ n' → σ.Within A n → σ.Within A' n'
   | .done _, _, _, _, _ => trivial
   | .ask _ _, 0, _, _, h => h.elim
   | .ask _ _, _ + 1, 0, hn, _ => by omega
@@ -118,7 +115,7 @@ theorem settleable_succ_iff (R : X → Y → Prop) (t : ι → X → O) (A : Set
       exact ⟨.ask i k, ⟨hi, fun o => (hk o).1⟩, fun o => (hk o).2⟩
 
 theorem settles_iff_forall_settlesAt (R : X → Y → Prop) (t : ι → X → O) :
-    ∀ (σ : Strat ι O Y) (Γ : Set X), settles R t σ Γ ↔ ∀ x ∈ Γ, settlesAt R t σ Γ x
+    ∀ (σ : Tree ι O Y) (Γ : Set X), settles R t σ Γ ↔ ∀ x ∈ Γ, settlesAt R t σ Γ x
   | .done y, Γ => by
       constructor
       · intro h x _; exact h

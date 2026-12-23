@@ -4,8 +4,8 @@ import Mathlib.Data.Set.Insert
 /-!
 # Pooling admitted readings
 
-Evidence under an open reading is a family of slices `J r`, one per admitted reading `r ∈ A`, and `pool A J` is their
-union.
+Evidence under an open reading is a family of slices `J r`, one per admitted reading `r ∈ A`, and `ext J A`
+(`Sufficiency.PointDetermination.ext`), the pool, is their union.
 
 * A per-case conclusion holds of the pooled evidence iff it holds of every slice (`unary_pool_iff`).
 * A pairwise conclusion holds of the pool iff it holds across every *pair* of slices (`pairwise_pool_iff`).
@@ -18,20 +18,18 @@ union.
 
 namespace Cascade.Answer.Readings.Pooling
 
+open Sufficiency.PointDetermination (ext)
+
 variable {R S : Type}
 
-/-- The pooled evidence: the additive extension `Sufficiency.PointDetermination.ext` of the slices, evaluated at the
-admitted readings.  `ext_union` and the descent laws for `ext` therefore apply to pools. -/
-abbrev pool (A : Set R) (J : R → Set S) : Set S := Sufficiency.PointDetermination.ext J A
-
 theorem unary_pool_iff (A : Set R) (J : R → Set S) (φ : S → Prop) :
-    (∀ x ∈ pool A J, φ x) ↔ ∀ r ∈ A, ∀ x ∈ J r, φ x := by
+    (∀ x ∈ ext J A, φ x) ↔ ∀ r ∈ A, ∀ x ∈ J r, φ x := by
   constructor
   · intro h r hr x hx; exact h x ⟨r, hr, hx⟩
   · rintro h x ⟨r, hr, hx⟩; exact h r hr x hx
 
 theorem pairwise_pool_iff (A : Set R) (J : R → Set S) (ψ : S → S → Prop) :
-    (∀ x ∈ pool A J, ∀ y ∈ pool A J, ψ x y) ↔
+    (∀ x ∈ ext J A, ∀ y ∈ ext J A, ψ x y) ↔
       ∀ r ∈ A, ∀ t ∈ A, ∀ x ∈ J r, ∀ y ∈ J t, ψ x y := by
   constructor
   · intro h r hr t ht x hx y hy; exact h x ⟨r, hr, hx⟩ y ⟨t, ht, hy⟩
@@ -41,26 +39,26 @@ theorem pairwise_pool_iff (A : Set R) (J : R → Set S) (ψ : S → S → Prop) 
 def Violates (J C : Set S) : Prop := J.Nonempty ∧ ∀ x ∈ J, x ∉ C
 
 theorem robust_violation_iff (A : Set R) (J : R → Set S) (C : Set S) :
-    (∀ r ∈ A, Violates (J r) C) ↔ (∀ r ∈ A, (J r).Nonempty) ∧ ∀ x ∈ pool A J, x ∉ C := by
+    (∀ r ∈ A, Violates (J r) C) ↔ (∀ r ∈ A, (J r).Nonempty) ∧ ∀ x ∈ ext J A, x ∉ C := by
   rw [unary_pool_iff]
   constructor
   · intro h; exact ⟨fun r hr => (h r hr).1, fun r hr => (h r hr).2⟩
   · rintro ⟨h1, h2⟩ r hr; exact ⟨h1 r hr, h2 r hr⟩
 
 theorem pool_violates_of_robust {A : Set R} {J : R → Set S} {C : Set S} (hA : A.Nonempty)
-    (h : ∀ r ∈ A, Violates (J r) C) : Violates (pool A J) C := by
+    (h : ∀ r ∈ A, Violates (J r) C) : Violates (ext J A) C := by
   obtain ⟨r, hr⟩ := hA
   obtain ⟨x, hx⟩ := (h r hr).1
   exact ⟨⟨x, r, hr, hx⟩, ((robust_violation_iff A J C).1 h).2⟩
 
 theorem slice_violates_of_pool {A : Set R} {J : R → Set S} {C : Set S}
-    (h : Violates (pool A J) C) {r : R} (hr : r ∈ A) (hne : (J r).Nonempty) :
+    (h : Violates (ext J A) C) {r : R} (hr : r ∈ A) (hne : (J r).Nonempty) :
     Violates (J r) C :=
   ⟨hne, fun x hx => h.2 x ⟨r, hr, hx⟩⟩
 
 theorem empty_slice_blocks :
     let J : Bool → Set Bool := fun r => if r then {true} else ∅
-    Violates (pool Set.univ J) {false} ∧ ¬ ∀ r ∈ (Set.univ : Set Bool), Violates (J r) {false} := by
+    Violates (ext J Set.univ) {false} ∧ ¬ ∀ r ∈ (Set.univ : Set Bool), Violates (J r) {false} := by
   intro J
   refine ⟨⟨⟨true, true, trivial, rfl⟩, ?_⟩, fun h => ?_⟩
   · rintro x ⟨r, -, hx⟩

@@ -22,6 +22,7 @@ open Cascade.Choice.Transversal.ExactConverses (PairCriterion)
 namespace Cascade.Choice.Transversal.BoundaryWitnesses
 
 open _root_.Inquiry.Resolution Inquiry.Issues.MentionSome Transversal Settling
+open Cascade.Inquiry.DisturbingTests.BoundedDisturbance (Tree)
 
 /-! ## Access -/
 
@@ -40,7 +41,7 @@ theorem exists_settleable_iff_sufficient [Nonempty Y] (R : X → Y → Prop) (t 
     by_contra hc
     exact h Δ ⟨hΔ, hne, hc, hins⟩
 
-theorem strat_empty : Strat Unit Unit Empty → False
+theorem strat_empty : Tree Unit Unit Empty → False
   | .done e => e.elim
   | .ask _ k => strat_empty (k ())
 

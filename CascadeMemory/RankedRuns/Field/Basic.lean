@@ -263,8 +263,8 @@ theorem forall_best_iff (F : Set E) (P : E → Prop) :
   · intro h e he; exact h (pick F e) (feasible_pick he) e (mem_best_pick F e)
   · rintro h θ rfl e he; exact h e he.1
 
-/-- Answers given by some ranking in `Θ`: the pool (`Answer.Readings.Pooling.pool`) of the fields of the rankings in
-`Θ`. -/
+/-- Answers given by some ranking in `Θ`: the union (`Sufficiency.PointDetermination.ext`) of the fields of the
+rankings in `Θ`. -/
 def robustField (Θ : Set (E → ℕ∞)) (q : E → α) : Set α := ⋃ θ ∈ Θ, field θ q
 
 theorem robustField_mono {Θ Θ' : Set (E → ℕ∞)} (h : Θ ⊆ Θ') (q : E → α) :

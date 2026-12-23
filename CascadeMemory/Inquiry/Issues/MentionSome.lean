@@ -7,7 +7,8 @@ import CascadeMemory.Withdrawal.Core
 /-!
 # Mention-some issues, the incidence polarity, obstructions and witness size
 
-A response relation `R : M → A → Prop` says which responses are acceptable in which situations.
+A response relation `R : M → A → Prop` says which responses are acceptable in which situations.  Its mention-some issue
+`mentionSome R` is resolved by the states throughout which some one response is acceptable.
 
 * `up R Γ ⊆ exImg R Γ` for nonempty `Γ` (`up_subset_exImg`), and not for `Γ = ∅` when there is a response
   (`up_empty_not_subset_exImg`).

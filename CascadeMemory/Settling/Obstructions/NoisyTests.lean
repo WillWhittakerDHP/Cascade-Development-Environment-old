@@ -17,37 +17,40 @@ set_option autoImplicit false
 namespace Cascade.Settling
 
 open _root_.Inquiry.Resolution Finset
+open Cascade.Inquiry.DisturbingTests.BoundedDisturbance (Tree)
 
 variable {X Y ι O : Type} [Fintype O] {R : X → Y → Prop} {K : ι → X → O → ℝ} {A : Set ι}
 
 open Classical in
 /-- The chance that `σ` ends in a response unacceptable at `x`, when test `i` gives outcome `o` with chance `K i x o`,
 independently at each reading. -/
-noncomputable def Strat.error (R : X → Y → Prop) (K : ι → X → O → ℝ) : Strat ι O Y → X → ℝ
+noncomputable def _root_.Cascade.Inquiry.DisturbingTests.BoundedDisturbance.Tree.error (R : X → Y → Prop)
+    (K : ι → X → O → ℝ) : Tree ι O Y → X → ℝ
   | .done y, x => if R x y then 0 else 1
-  | .ask i k, x => ∑ o, K i x o * Strat.error R K (k o) x
+  | .ask i k, x => ∑ o, K i x o * (k o).error R K x
 
-theorem Strat.error_nonneg (h0 : ∀ i x o, 0 ≤ K i x o) (x : X) : ∀ σ : Strat ι O Y, 0 ≤ σ.error R K x
-  | .done y => by rw [error]; split_ifs <;> simp
-  | .ask i k => sum_nonneg fun o _ => mul_nonneg (h0 i x o) (error_nonneg h0 x (k o))
+theorem _root_.Cascade.Inquiry.DisturbingTests.BoundedDisturbance.Tree.error_nonneg (h0 : ∀ i x o, 0 ≤ K i x o)
+    (x : X) : ∀ σ : Tree ι O Y, 0 ≤ σ.error R K x
+  | .done y => by rw [Tree.error]; split_ifs <;> simp
+  | .ask i k => sum_nonneg fun o _ => mul_nonneg (h0 i x o) ((k o).error_nonneg h0 x)
 
 theorem one_le_sum_error (h0 : ∀ i x o, 0 ≤ K i x o) (h1 : ∀ i x, ∑ o, K i x o = 1) {Δ : Finset X} (hne : Δ.Nonempty)
     (hsep : Inseparable K A Δ) (hno : (Δ : Set X) ∉ mentionSome R) :
-    ∀ (σ : Strat ι O Y) (n : ℕ), σ.Within A n → 1 ≤ ∑ x ∈ Δ, σ.error R K x
+    ∀ (σ : Tree ι O Y) (n : ℕ), σ.Within A n → 1 ≤ ∑ x ∈ Δ, σ.error R K x
   | .done y, _, _ => by
     obtain ⟨x, hx, hy⟩ : ∃ x ∈ Δ, ¬ R x y := by
       by_contra! h
       exact hno ⟨y, h⟩
-    calc (1 : ℝ) = Strat.error R K (.done y) x := by simp [Strat.error, hy]
-      _ ≤ _ := single_le_sum (fun x _ => Strat.error_nonneg h0 x _) hx
+    calc (1 : ℝ) = Tree.error R K (.done y) x := by simp [Tree.error, hy]
+      _ ≤ _ := single_le_sum (fun x _ => Tree.error_nonneg h0 x _) hx
   | .ask i k, 0, hw => hw.elim
   | .ask i k, n + 1, hw => by
     obtain ⟨d, hd⟩ := hne
     calc (1 : ℝ) = ∑ o, K i d o * 1 := by simp [h1]
-      _ ≤ ∑ o, K i d o * ∑ x ∈ Δ, Strat.error R K (k o) x := sum_le_sum fun o _ =>
+      _ ≤ ∑ o, K i d o * ∑ x ∈ Δ, Tree.error R K (k o) x := sum_le_sum fun o _ =>
         mul_le_mul_of_nonneg_left (one_le_sum_error h0 h1 ⟨d, hd⟩ hsep hno (k o) n (hw.2 o)) (h0 i d o)
       _ = _ := by
-        simp only [mul_sum, Strat.error]
+        simp only [mul_sum, Tree.error]
         rw [sum_comm]
         exact sum_congr rfl fun x hx => sum_congr rfl fun o _ => by rw [hsep i hw.1 d hd x hx]
 
@@ -70,15 +73,15 @@ theorem exists_sum_error_le [Fintype X] [Nonempty X] (h0 : ∀ i x o, 0 ≤ K i 
     (hc : ∀ x x', 0 ≤ c x x')
     {y : X → Y} (hy : ∀ x x', ¬ R x (y x') → c x x' = 1) :
     ∀ (l : List ι), (∀ i ∈ l, i ∈ A) → ∀ w : X → ℝ, (∀ x, 0 ≤ w x) →
-      ∃ σ : Strat ι O Y, σ.Within A l.length ∧
+      ∃ σ : Tree ι O Y, σ.Within A l.length ∧
         ∑ x, w x * σ.error R K x ≤ ∑ x, ∑ x', c x x' * (√(w x) * √(w x')) * (l.map (affinity K x x')).prod
   | [], _, w, hw => by
     -- respond for a case of greatest likelihood
     obtain ⟨m, hm⟩ := Finite.exists_max w
     refine ⟨.done (y m), trivial, sum_le_sum fun x _ => le_trans ?_ (single_le_sum (fun x' _ => ?_) (mem_univ m))⟩
     · by_cases h : R x (y m)
-      · simpa [Strat.error, h] using mul_nonneg (hc x m) (by positivity)
-      · simpa [Strat.error, h, hy x m h] using
+      · simpa [Tree.error, h] using mul_nonneg (hc x m) (by positivity)
+      · simpa [Tree.error, h, hy x m h] using
           (Real.mul_self_sqrt (hw x)).symm.le.trans
             (mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt (hm x)) (Real.sqrt_nonneg _))
     · simpa using mul_nonneg (hc x x') (by positivity)
@@ -87,8 +90,8 @@ theorem exists_sum_error_le [Fintype X] [Nonempty X] (h0 : ∀ i x o, 0 ≤ K i 
         (fun x => w x * K i x o)
       fun x => mul_nonneg (hw x) (h0 i x o)
     refine ⟨.ask i k, ⟨hl i (by simp), hk⟩, ?_⟩
-    calc _ = ∑ o, ∑ x, w x * K i x o * Strat.error R K (k o) x := by
-          rw [sum_comm]; simp only [Strat.error, mul_sum, mul_assoc]
+    calc _ = ∑ o, ∑ x, w x * K i x o * Tree.error R K (k o) x := by
+          rw [sum_comm]; simp only [Tree.error, mul_sum, mul_assoc]
       _ ≤ _ := sum_le_sum fun o _ => hs o
       _ = _ := by
         rw [sum_comm]
@@ -100,7 +103,7 @@ theorem exists_sum_error_le [Fintype X] [Nonempty X] (h0 : ∀ i x o, 0 ≤ K i 
         exact sum_congr rfl fun o _ => by ring
 
 theorem exists_error_le_iff [Finite X] [Nonempty Y] (h0 : ∀ i x o, 0 ≤ K i x o) (h1 : ∀ i x, ∑ o, K i x o = 1) :
-    (∀ δ > 0, ∃ (σ : Strat ι O Y) (n : ℕ), σ.Within A n ∧ ∀ x, σ.error R K x ≤ δ) ↔
+    (∀ δ > 0, ∃ (σ : Tree ι O Y) (n : ℕ), σ.Within A n ∧ ∀ x, σ.error R K x ≤ δ) ↔
       ∀ Δ : Set X, Δ.Nonempty → Inseparable K A Δ → Δ ∈ mentionSome R := by
   classical
   have := Fintype.ofFinite X
@@ -108,7 +111,7 @@ theorem exists_error_le_iff [Finite X] [Nonempty Y] (h0 : ∀ i x o, 0 ≤ K i x
   · by_contra hno
     obtain ⟨σ, n, hw, hs⟩ := h (1 / (Fintype.card X + 1)) (by positivity)
     have h2 := one_le_sum_error (Δ := Δ.toFinset) h0 h1 (by simpa) (by simpa) (by simpa) σ n hw
-    have h3 := h2.trans ((sum_le_univ_sum_of_nonneg fun x => Strat.error_nonneg h0 x σ).trans
+    have h3 := h2.trans ((sum_le_univ_sum_of_nonneg fun x => Tree.error_nonneg h0 x σ).trans
         (sum_le_sum fun x _ => hs x))
     rw [sum_const, card_univ, nsmul_eq_mul, mul_one_div, le_div_iff₀ (by positivity)] at h3
     linarith
@@ -140,26 +143,26 @@ theorem exists_error_le_iff [Finite X] [Nonempty Y] (h0 : ∀ i x o, 0 ≤ K i x
     refine ⟨σ, _, hw, fun x => ?_⟩
     simp only [one_mul, Real.sqrt_one, mul_one, List.map_flatten, List.map_replicate, List.prod_flatten,
       List.prod_replicate] at hs
-    exact (single_le_sum (fun x _ => Strat.error_nonneg h0 x σ) (mem_univ x)).trans (hs.trans hm.le)
+    exact (single_le_sum (fun x _ => Tree.error_nonneg h0 x σ) (mem_univ x)).trans (hs.trans hm.le)
 
 theorem exists_error_pos [Nonempty O] (h0 : ∀ i x o, 0 ≤ K i x o) (hK : ∀ i ∈ A, ∀ x o, 0 < K i x o) {Γ : Set X}
-    (hΓ : Γ ∉ mentionSome R) : ∀ (σ : Strat ι O Y) (n : ℕ), σ.Within A n → ∃ x ∈ Γ, 0 < σ.error R K x
+    (hΓ : Γ ∉ mentionSome R) : ∀ (σ : Tree ι O Y) (n : ℕ), σ.Within A n → ∃ x ∈ Γ, 0 < σ.error R K x
   | .done y, _, _ => by
     obtain ⟨x, hx, hy⟩ : ∃ x ∈ Γ, ¬ R x y := by
       by_contra! h
       exact hΓ ⟨y, h⟩
-    exact ⟨x, hx, by simp [Strat.error, hy]⟩
+    exact ⟨x, hx, by simp [Tree.error, hy]⟩
   | .ask _ _, 0, h => h.elim
   | .ask i k, n + 1, ⟨hi, hk⟩ => by
     obtain ⟨o⟩ := ‹Nonempty O›
     obtain ⟨x, hx, he⟩ := exists_error_pos h0 hK hΓ (k o) n (hk o)
     exact ⟨x, hx, (mul_pos (hK i hi x o) he).trans_le
-      (single_le_sum (f := fun o => K i x o * Strat.error R K (k o) x)
-        (fun o _ => mul_nonneg (h0 i x o) (Strat.error_nonneg h0 x (k o))) (mem_univ o))⟩
+      (single_le_sum (f := fun o => K i x o * Tree.error R K (k o) x)
+        (fun o _ => mul_nonneg (h0 i x o) (Tree.error_nonneg h0 x (k o))) (mem_univ o))⟩
 
 theorem exists_error_bound [Finite X] [Nonempty O] (hA : A.Finite) (h0 : ∀ i x o, 0 ≤ K i x o)
     (hK : ∀ i ∈ A, ∀ x o, 0 < K i x o) {Γ : Set X} (hΓ : Γ ∉ mentionSome R) (n : ℕ) :
-    ∃ ε > (0 : ℝ), ∀ σ : Strat ι O Y, σ.Within A n → ∃ x ∈ Γ, ε ≤ σ.error R K x := by
+    ∃ ε > (0 : ℝ), ∀ σ : Tree ι O Y, σ.Within A n → ∃ x ∈ Γ, ε ≤ σ.error R K x := by
   -- a lower bound `c` of the chances; the error is at least `c ^ n`
   obtain ⟨c, hc, hc1, hcK⟩ : ∃ c > (0 : ℝ), c ≤ 1 ∧ ∀ i ∈ A, ∀ x o, c ≤ K i x o := by
     have := hA.to_subtype
@@ -175,7 +178,7 @@ theorem exists_error_bound [Finite X] [Nonempty O] (hA : A.Finite) (h0 : ∀ i x
     obtain ⟨x, hx, hy⟩ : ∃ x ∈ Γ, ¬ R x y := by
       by_contra! h
       exact hΓ ⟨y, h⟩
-    exact ⟨x, hx, by simpa [Strat.error, hy] using pow_le_one₀ hc.le hc1⟩
+    exact ⟨x, hx, by simpa [Tree.error, hy] using pow_le_one₀ hc.le hc1⟩
   | ask i k ih =>
     intro hw
     obtain _ | n := n
@@ -185,7 +188,7 @@ theorem exists_error_bound [Finite X] [Nonempty O] (hA : A.Finite) (h0 : ∀ i x
     refine ⟨x, hx, ?_⟩
     rw [pow_succ']
     exact (mul_le_mul (hcK i hw.1 x o) he (by positivity) (h0 i x o)).trans
-      (single_le_sum (f := fun o => K i x o * Strat.error R K (k o) x)
-        (fun o _ => mul_nonneg (h0 i x o) (Strat.error_nonneg h0 x (k o))) (mem_univ o))
+      (single_le_sum (f := fun o => K i x o * Tree.error R K (k o) x)
+        (fun o _ => mul_nonneg (h0 i x o) (Tree.error_nonneg h0 x (k o))) (mem_univ o))
 
 end Cascade.Settling

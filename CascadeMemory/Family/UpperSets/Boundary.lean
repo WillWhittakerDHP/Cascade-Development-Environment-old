@@ -11,8 +11,10 @@ import CascadeMemory.Support.Comparisons.Menus
   minimal member and every non-member below a maximal non-member.  `U` need not be upper.
 * `determinesIn_interval_iff`: in the class `Interval L H` of upper sets `V` with `L ⊆ V ⊆ H`, over a finite poset, `D`
   determines `U` iff `D` contains every minimal `m` of `U` with `m ∉ L` and every maximal `n` of `Uᶜ` with `n ∈ H`.
-* `determines_iff`, the case `L = ∅`, `H = univ`: `D` determines `U` among all upper sets iff `boundary U ⊆ D`, so
-  `boundary U` is the least determining set.
+* `determines_iff_of_boundary`: if every member of `U` lies above a minimal member and every non-member below a maximal
+  non-member, `D` determines `U` among all upper sets iff `boundary U ⊆ D`, so `boundary U` is the least determining
+  set.  Over a finite poset this always holds (`determines_iff`).  `boundary U ⊆ D` is always necessary
+  (`boundary_subset_of_determines`).
 * `mem_blocker_iff`, `compl_image_maximalsCompl_eq_minimals_blocker`, `blocker_blocker`: on `Set β`, with no finiteness,
   the transversal family of an upper family `U` is `{T | Tᶜ ∉ U}`, complementation carries the maximal non-members of
   `U` bijectively onto the minimal transversals, and `blocker (blocker U) = U`.
@@ -128,17 +130,27 @@ theorem interval_empty_univ : Interval (∅ : Set α) Set.univ = {V | IsUpperSet
   ext V
   simp [Interval]
 
+theorem boundary_subset_of_determines {U D : Set α} (hU : IsUpperSet U) (h : Determines D U) : boundary U ⊆ D := by
+  rintro K (hK | hK) <;> by_contra hD
+  · have := h _ (isUpperSet_diff_minimal hU hK) (by
+      ext x; simp only [Set.mem_inter_iff, Set.mem_sdiff, Set.mem_singleton_iff]; grind)
+    exact (this.symm.subset hK.1).2 rfl
+  · have := h _ (isUpperSet_insert_maximal hU hK) (by
+      ext x; simp only [Set.mem_inter_iff, Set.mem_insert_iff]; grind)
+    exact hK.1 (this.subset (.inl rfl))
+
+theorem determines_iff_of_boundary {U D : Set α} (hU : IsUpperSet U) (h1 : ∀ x ∈ U, ∃ m ∈ minimals U, m ≤ x)
+    (h2 : ∀ x ∉ U, ∃ n ∈ maximalsCompl U, x ≤ n) : Determines D U ↔ boundary U ⊆ D := by
+  refine ⟨boundary_subset_of_determines hU, fun hD V hV he => Set.ext fun x => ⟨fun hx => ?_, fun hx => ?_⟩⟩
+  · by_contra hn
+    obtain ⟨n, hn, hle⟩ := h2 x hn
+    exact hn.1 (he.subset ⟨hV hle hx, hD (.inr hn)⟩).1
+  · obtain ⟨m, hm, hle⟩ := h1 x hx
+    exact hV hle (he.superset ⟨hm.1, hD (.inl hm)⟩).1
+
 theorem determines_iff [Finite α] {U D : Set α} (hU : IsUpperSet U) :
-    Determines D U ↔ boundary U ⊆ D := by
-  have hI : U ∈ Interval (∅ : Set α) Set.univ := by rw [interval_empty_univ]; exact hU
-  unfold Determines
-  rw [← interval_empty_univ, determinesIn_interval_iff hI]
-  constructor
-  · rintro ⟨h1, h2⟩ x (hx | hx)
-    · exact h1 x hx (Set.notMem_empty x)
-    · exact h2 x hx trivial
-  · intro h
-    exact ⟨fun m hm _ => h (Or.inl hm), fun n hn _ => h (Or.inr hn)⟩
+    Determines D U ↔ boundary U ⊆ D :=
+  determines_iff_of_boundary hU (fun _ => exists_minimal_le_of_mem) fun _ => exists_le_maximal_of_not_mem
 
 theorem determines_boundary [Finite α] {U : Set α} (hU : IsUpperSet U) :
     Determines (boundary U) U :=

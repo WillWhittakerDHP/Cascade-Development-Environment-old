@@ -30,6 +30,7 @@ set_option autoImplicit false
 namespace Cascade.Settling.Remedies
 
 open _root_.Inquiry.Resolution Choice.Transversal Choice.Transversal.Allowance
+open Cascade.Inquiry.DisturbingTests.BoundedDisturbance (Tree)
 
 variable {X Y ι O β : Type} {R R' : X → Y → Prop} {t : ι → X → O} {A : Set ι} {n : ℕ} {Γ : Set X}
 
@@ -86,9 +87,9 @@ theorem exists_reportSuffices_iff [DecidableEq ι] [Nonempty Y] (hR : ∀ x y, R
 
 theorem reading_crosses_iff [Nonempty Y] {j : ι} :
     ReportSuffices R t A n Γ (t j) ∧ ¬ Settleable R t A (n + 1) Γ ↔
-      (∃ τ : O → Strat ι O Unit, (∀ o, (τ o).Within A n) ∧
+      (∃ τ : O → Tree ι O Unit, (∀ o, (τ o).Within A n) ∧
         ∀ S ⊆ Γ, S.Nonempty → S ∉ mentionSome R → splitOnRoute t (.ask j τ) S) ∧
-      ∀ τ : Strat ι O Unit, τ.Within A (n + 1) → ∃ S ⊆ Γ, S.Nonempty ∧ S ∉ mentionSome R ∧ ¬ splitOnRoute t τ S := by
+      ∀ τ : Tree ι O Unit, τ.Within A (n + 1) → ∃ S ⊆ Γ, S.Nonempty ∧ S ∉ mentionSome R ∧ ¬ splitOnRoute t τ S := by
   rw [settleable_iff_exists_splitOnRoute]
   push Not
   refine and_congr_left fun _ => ⟨fun h => ?_, fun ⟨τ, hw, hs⟩ o => ?_⟩

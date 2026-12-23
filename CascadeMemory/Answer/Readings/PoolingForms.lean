@@ -3,7 +3,7 @@ import Cascade.Observation
 import CascadeMemory.Answer.Readings.Pooling
 import CascadeMemory.Withdrawal.Records.Correction
 
-open Cascade.Answer.Readings.Pooling (pool)
+open Cascade.Sufficiency.PointDetermination (ext)
 open Cascade.Family.Expansion.Refinement (resolves_pair_iff_kernel)
 open Cascade.Observation (Resolves)
 
@@ -15,7 +15,7 @@ A description `r` kept together with `ι` supports a correction `L` when the pai
 (`Cascade.Observation.Resolves`).
 
 1. *Pooled versus robust.*  For a conclusion `Φ` about evidence, "robust" is `∀ r ∈ A, Φ (J r)` and
-   "pooled" is `Φ (pool A J)`.  Per-case (∀) forms: equal.  Existential forms: pooled is weaker, if some reading is
+   "pooled" is `Φ (ext J A)`.  Per-case (∀) forms: equal.  Existential forms: pooled is weaker, if some reading is
    admitted (`exists_pool_iff`, in `PoolingExistential`).  Pairwise forms: pooled is stronger.  Common-witness forms
    `∃ v, ∀ x, φ v x` (location by a single valve): pooled is stronger (`robust_of_located_pool`,
    `two_valve_robust_not_pooled`), and under unique location and nonempty evidence the form *is* pairwise
@@ -40,20 +40,20 @@ variable {R S V : Type}
 def LocatedBy (loc : V → S → Prop) (J : Set S) : Prop := ∃ v, ∀ x ∈ J, loc v x
 
 theorem located_pool_iff (A : Set R) (J : R → Set S) (loc : V → S → Prop) :
-    LocatedBy loc (pool A J) ↔ ∃ v, ∀ r ∈ A, ∀ x ∈ J r, loc v x := by
+    LocatedBy loc (ext J A) ↔ ∃ v, ∀ r ∈ A, ∀ x ∈ J r, loc v x := by
   constructor
   · rintro ⟨v, hv⟩; exact ⟨v, fun r hr x hx => hv x ⟨r, hr, hx⟩⟩
   · rintro ⟨v, hv⟩; exact ⟨v, fun x ⟨r, hr, hx⟩ => hv r hr x hx⟩
 
 theorem robust_of_located_pool {A : Set R} {J : R → Set S} {loc : V → S → Prop}
-    (h : LocatedBy loc (pool A J)) : ∀ r ∈ A, LocatedBy loc (J r) := by
+    (h : LocatedBy loc (ext J A)) : ∀ r ∈ A, LocatedBy loc (J r) := by
   obtain ⟨v, hv⟩ := (located_pool_iff A J loc).1 h
   exact fun r hr => ⟨v, hv r hr⟩
 
 theorem two_valve_robust_not_pooled :
     let J : Bool → Set Bool := fun r => {r}
     let loc : Bool → Bool → Prop := fun v x => x = v
-    (∀ r ∈ (Set.univ : Set Bool), LocatedBy loc (J r)) ∧ ¬ LocatedBy loc (pool Set.univ J) := by
+    (∀ r ∈ (Set.univ : Set Bool), LocatedBy loc (J r)) ∧ ¬ LocatedBy loc (ext J Set.univ) := by
   intro J loc
   refine ⟨fun r _ => ⟨r, fun x hx => hx⟩, fun ⟨v, hv⟩ => ?_⟩
   have h0 : false = v := hv false ⟨false, trivial, rfl⟩
@@ -69,8 +69,8 @@ theorem located_iff_pairwise (f : S → V) {J : Set S} (hJ : J.Nonempty) :
     exact ⟨f x₀, fun x hx => h x hx x₀ hx₀⟩
 
 theorem located_pool_iff_cross (A : Set R) (J : R → Set S) (f : S → V)
-    (hne : (pool A J).Nonempty) :
-    LocatedBy (fun v x => f x = v) (pool A J) ↔
+    (hne : (ext J A).Nonempty) :
+    LocatedBy (fun v x => f x = v) (ext J A) ↔
       ∀ r ∈ A, ∀ t ∈ A, ∀ x ∈ J r, ∀ y ∈ J t, f x = f y := by
   rw [located_iff_pairwise f hne]
   constructor

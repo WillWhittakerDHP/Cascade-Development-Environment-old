@@ -13,16 +13,16 @@ of failures implies both (`failEq_traceEq`, `failEq_blockEq`), and key simulatio
 words and blocking refine is none of these where the two are incomparable (`TracesAndBlocking.lean`).
 
 1. **Present answers**: equal under an observation `obs`.
-2. **Continuation words**: the same words can be continued (`TraceEq`).  Equality of words is preserved by every
-   synchronous context (`traceEq_sync`; Hoare's traces model).
+2. **Continuation words**, or traces: the same words can be continued (`TraceEq`).  Equality of words is preserved by
+   every synchronous context (`traceEq_sync`; Hoare's traces model).
 3. **Compatibility with contexts**: in every environment, the composite can become blocked from one present exactly when
    from the other (`BlockEq`).  Trace equivalence does not give it (`Examples.Branching.trace_eq_not_block_eq`): the
    textbook pair `a.(b+c)` / `a.b + a.c` (Milner 1980; De Nicola–Hennessy testing, 1984) has the same words and
    different refusals.
-4. **Key simulation**: equality of a retained key is a simulation (`KeySim`).  It gives transport of every continuation
-   with its ending key (`transport_iff_keySim`) and preserves blocking in every context (`keySim_blockEq`).  The
-   transported run keeps the word and the ending key, and may visit none of the original's presents
-   (`transport_other_presents`, `TransportAtCuts.lean`).
+4. **Key simulation**: equality of a retained key is a simulation, hence, being symmetric, a bisimulation (`KeySim`).
+   It gives transport of every continuation with its ending key (`transport_iff_keySim`) and preserves blocking in
+   every context (`keySim_blockEq`).  The transported run keeps the word and the ending key, and may visit none of
+   the original's presents (`transport_other_presents`, `TransportAtCuts.lean`).
 
 **The key system.**  Under key simulation the system induced on keys (`quot`) has exactly the continuation words and
 ending keys (`traces_quot`); without it, it can have a run that no present has

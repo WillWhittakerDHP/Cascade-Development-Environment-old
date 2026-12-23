@@ -21,7 +21,7 @@ namespace Cascade.Family.UpperSets
 open Boundary Settling Settling.BlockSensitivity
 open Cascade.Inquiry.DisturbingTests.BoundedDisturbance (Tree)
 
-theorem encard_leaf_le {ι X Y : Type} (t : ι → X → Prop) : ∀ (σ : Strat ι Prop Y) (n : ℕ),
+theorem encard_leaf_le {ι X Y : Type} (t : ι → X → Prop) : ∀ (σ : Tree ι Prop Y) (n : ℕ),
     (leaf t σ '' {x | (branch t σ x).length ≤ n}).encard ≤ 2 ^ n
   | .done y, n => by
     refine (Set.encard_le_encard (t := {y}) (by rintro _ ⟨x, -, rfl⟩; rfl)).trans ?_
@@ -40,7 +40,7 @@ theorem encard_leaf_le {ι X Y : Type} (t : ι → X → Prop) : ∀ (σ : Strat
     rw [pow_succ, mul_two]
     exact add_le_add (encard_leaf_le t _ n) (encard_leaf_le t _ n)
 
-theorem encard_le_two_pow {X : Type} {C : Set (Set X)} {σ : Strat X Prop (Set X)}
+theorem encard_le_two_pow {X : Type} {C : Set (Set X)} {σ : Tree X Prop (Set X)}
     (hσ : settles (fun U y => U = y) (fun K U => K ∈ U) σ C) {n : ℕ}
     (hn : ∀ U ∈ C, (branch (fun K U => K ∈ U) σ U).length ≤ n) : C.encard ≤ 2 ^ n :=
   (Set.encard_le_encard (t := leaf (fun K U => K ∈ U) σ '' {U | (branch (fun K U => K ∈ U) σ U).length ≤ n})
@@ -49,7 +49,7 @@ theorem encard_le_two_pow {X : Type} {C : Set (Set X)} {σ : Strat X Prop (Set X
 /-- For every `n` some strategy identifies each upper set `U` of subsets of an `n`-set with at most
 `f n * (|Min U| + |Max Uᶜ|)` comparisons. -/
 def IdentifiesWithin (f : ℕ → ℕ) : Prop :=
-  ∀ n, ∃ σ : Strat (Set (Fin n)) Prop (Set (Set (Fin n))),
+  ∀ n, ∃ σ : Tree (Set (Fin n)) Prop (Set (Set (Fin n))),
     settles (fun U y => U = y) (fun K U => K ∈ U) σ {U | IsUpperSet U} ∧
       ∀ U, IsUpperSet U →
         (branch (fun K U => K ∈ U) σ U).length ≤ f n * ((minimals U).ncard + (maximalsCompl U).ncard)

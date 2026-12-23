@@ -17,6 +17,7 @@ set_option autoImplicit false
 namespace Cascade.Choice.Transversal
 
 open _root_.Inquiry.Resolution Inquiry.Issues.MentionSome Settling Settling.BlockSensitivity Family.UpperSets.Boundary
+open Cascade.Inquiry.DisturbingTests.BoundedDisturbance (Tree)
 
 variable {ι : Type}
 
@@ -46,10 +47,10 @@ theorem isUpperSet_iff_exists_sufficient {F : Set (Set ι)} :
       (Set.union_subset_union_right _ (Set.image_mono h)) hB
 
 /-- A procedure `σ` that names the minimal members of every upper family by asking whether single sets belong to it. -/
-def ListsMinimal (σ : Strat (Set ι) Prop (Set (Set ι))) : Prop :=
+def ListsMinimal (σ : Tree (Set ι) Prop (Set (Set ι))) : Prop :=
   settles (fun F y => y = minimals F) (fun B (F : Set (Set ι)) => B ∈ F) σ {F | IsUpperSet F}
 
-theorem maximal_mem_branch {σ : Strat (Set ι) Prop (Set (Set ι))} (hσ : ListsMinimal σ) {F : Set (Set ι)}
+theorem maximal_mem_branch {σ : Tree (Set ι) Prop (Set (Set ι))} (hσ : ListsMinimal σ) {F : Set (Set ι)}
     (hF : IsUpperSet F) {M : Set ι} (hM : Maximal (· ∉ F) M) : M ∈ branch (fun B F => B ∈ F) σ F := by
   by_contra hn
   have hF' : IsUpperSet (insert M F) := by
@@ -69,7 +70,7 @@ theorem maximal_mem_branch {σ : Strat (Set ι) Prop (Set (Set ι))} (hσ : List
 /-- The supplies that contain both tests of one of `m` pairs. -/
 def pairs (m : ℕ) : Set (Set (Fin m × Bool)) := {B | ∃ k, ∀ b, (k, b) ∈ B}
 
-theorem pairs_two_pow_le_queries {m : ℕ} {σ : Strat (Set (Fin m × Bool)) Prop (Set (Set (Fin m × Bool)))}
+theorem pairs_two_pow_le_queries {m : ℕ} {σ : Tree (Set (Fin m × Bool)) Prop (Set (Set (Fin m × Bool)))}
     (hσ : ListsMinimal σ) :
     (minimals (pairs m)).encard = m ∧ 2 ^ m ≤ (branch (fun B F => B ∈ F) σ (pairs m)).length := by
   classical

@@ -20,6 +20,7 @@ set_option autoImplicit false
 namespace Cascade.Choice.Transversal.Redescription
 
 open _root_.Inquiry.Resolution Inquiry.Issues.MentionSome Transversal ExactConverses Settling Allowance
+open Cascade.Inquiry.DisturbingTests.BoundedDisturbance (Tree)
 
 variable {S ι O Y : Type} (r : ι → S → O) (e : ι → S → S)
 
@@ -51,17 +52,17 @@ theorem meetAt_ordered_of_disturbing :
   simp [ordered, h, hord]
 
 /-- The response reached when the question tree is performed on `s`, each test changing the state after it is read. -/
-def answer : Strat ι O Y → S → Y
+def answer : Tree ι O Y → S → Y
   | .done y, _ => y
   | .ask i k, s => answer (k (r i s)) (e i s)
 
 /-- The question tree with each question replaced by its history: the tests `τ` performed before it, and it. -/
-def onHistories (τ : List ι) : Strat ι O Y → Strat (List ι × ι) O Y
+def onHistories (τ : List ι) : Tree ι O Y → Tree (List ι × ι) O Y
   | .done y => .done y
   | .ask i k => .ask (τ, i) fun o => onHistories (τ ++ [i]) (k o)
 
 variable {r e} in
-theorem settles_onHistories_iff (R : S → Y → Prop) (σ : Strat ι O Y) (τ : List ι) (Γ : Set S) :
+theorem settles_onHistories_iff (R : S → Y → Prop) (σ : Tree ι O Y) (τ : List ι) (Γ : Set S) :
     settles R (hist r e) (onHistories τ σ) Γ ↔ ∀ s ∈ Γ, R s (answer r e σ (run e τ s)) := by
   have hrun (τ : List ι) (i : ι) (s : S) : run e (τ ++ [i]) s = e i (run e τ s) := by
     induction τ generalizing s with
@@ -73,14 +74,14 @@ theorem settles_onHistories_iff (R : S → Y → Prop) (σ : Strat ι O Y) (τ :
     simp only [onHistories, settles, ih, answer, hrun]
     exact ⟨fun h s hs => h _ s ⟨hs, rfl⟩, by rintro h _ s ⟨hs, rfl⟩; exact h s hs⟩
 
-theorem exists_answer_iff_splitOnRoute [Nonempty Y] (R : S → Y → Prop) (τ : Strat ι O Unit) (Γ : Set S) :
-    (∃ σ : Strat ι O Y, shape σ = τ ∧ ∀ s ∈ Γ, R s (answer r e σ s)) ↔
+theorem exists_answer_iff_splitOnRoute [Nonempty Y] (R : S → Y → Prop) (τ : Tree ι O Unit) (Γ : Set S) :
+    (∃ σ : Tree ι O Y, shape σ = τ ∧ ∀ s ∈ Γ, R s (answer r e σ s)) ↔
       ∀ T ⊆ Γ, T.Nonempty → T ∉ mentionSome R → splitOnRoute (hist r e) (onHistories [] τ) T := by
-  have hsh (σ : Strat ι O Y) (l : List ι) : shape (onHistories l σ) = onHistories l (shape σ) := by
+  have hsh (σ : Tree ι O Y) (l : List ι) : shape (onHistories l σ) = onHistories l (shape σ) := by
     induction σ generalizing l with
     | done y => rfl
     | ask i k ih => simp [onHistories, shape, ih]
-  have hex (τ : Strat ι O Unit) (l : List ι) (σ' : Strat (List ι × ι) O Y) (h : shape σ' = onHistories l τ) :
+  have hex (τ : Tree ι O Unit) (l : List ι) (σ' : Tree (List ι × ι) O Y) (h : shape σ' = onHistories l τ) :
       ∃ σ, shape σ = τ ∧ onHistories l σ = σ' := by
     induction τ generalizing l σ' with
     | done u => cases σ' with

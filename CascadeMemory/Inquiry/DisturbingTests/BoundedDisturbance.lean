@@ -24,8 +24,7 @@ namespace Cascade.Inquiry.DisturbingTests.BoundedDisturbance
 universe u v w x
 
 /-- An adaptive terminating inquiry: either answer, or apply disturbance `d` and continue
-according to the reading. Every run terminates by construction. `Cascade.Settling.Strat` is this type for tests,
-outcomes and responses in `Type`. -/
+according to the reading. Every run terminates by construction. -/
 inductive Tree (D : Type u) (Ω : Type v) (Ans : Type w) : Type (max u v w) where
   | done : Ans → Tree D Ω Ans
   | ask : D → (Ω → Tree D Ω Ans) → Tree D Ω Ans

@@ -22,6 +22,7 @@ set_option autoImplicit false
 namespace Cascade.Choice.Transversal
 
 open _root_.Inquiry.Resolution Inquiry.Issues.MentionSome Settling
+open Cascade.Inquiry.DisturbingTests.BoundedDisturbance (Tree)
 
 variable {X Y ι O : Type}
 
@@ -215,10 +216,10 @@ theorem card_le_of_settleable {m : ℕ}
   · simp at h1
   · simpa using fun e : j = i => hi (e ▸ hj)
 
-theorem exists_settles_sum_lt [DecidableEq ι] : ∃ σ : Strat ι Bool Bool,
+theorem exists_settles_sum_lt [DecidableEq ι] : ∃ σ : Tree ι Bool Bool,
     settles (fun (x : ι → Bool) b => b = true ↔ ∃ i, x i) (fun i x => x i) σ Set.univ ∧
       ∑ x : ι → Bool, (Obstructions.trace (fun i x => x i) σ x).length < 2 * Fintype.card (ι → Bool) := by
-  let σ : List ι → Strat ι Bool Bool :=
+  let σ : List ι → Tree ι Bool Bool :=
     List.foldr (fun i s => .ask i fun b => if b then .done true else s) (.done false)
   let len (L : List ι) (x : ι → Bool) : ℕ := (Obstructions.trace (fun i (x : ι → Bool) => x i) (σ L) x).length
   have hlen (i : ι) (L : List ι) (x : ι → Bool) : len (i :: L) x = 1 + if x i then 0 else len L x := by

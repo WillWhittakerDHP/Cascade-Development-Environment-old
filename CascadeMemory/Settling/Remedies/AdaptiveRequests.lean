@@ -14,6 +14,8 @@ set_option autoImplicit false
 
 namespace Cascade.Settling.Remedies
 
+open Cascade.Inquiry.DisturbingTests.BoundedDisturbance (Tree)
+
 variable {X Y ι O : Type}
 
 /-- A course of inquiry that may confine the cases.  `ask` is a reading of a test or the receipt of a requested report,
@@ -32,7 +34,7 @@ def settles (R : X → Y → Prop) (t : ι → X → O) : Policy X ι O Y → Se
   | .confine C p, Γ => settles R t p (Γ ∩ C)
 
 /-- The same course without its confinements. -/
-def strat : Policy X ι O Y → Strat ι O Y
+def strat : Policy X ι O Y → Tree ι O Y
   | .stop y => .done y
   | .ask i k => .ask i fun o => (k o).strat
   | .confine _ p => p.strat

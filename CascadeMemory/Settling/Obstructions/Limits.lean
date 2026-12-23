@@ -21,6 +21,7 @@ import CascadeMemory.Settling.Strategies.FreeAccess
 namespace Cascade.Settling.Limits
 
 open _root_.Inquiry.Resolution Settling
+open Cascade.Inquiry.DisturbingTests.BoundedDisturbance (Tree)
 
 /-! ## 1. Infinite family: no obstruction, still never settleable -/
 
@@ -43,7 +44,7 @@ theorem no_obstruction (Δ : Set ℕ) (hne : Δ.Nonempty) (hsep : Inseparable t 
   simpa [t, R] using this
 
 theorem not_settles_infinite :
-    ∀ (σ : Strat ℕ Bool ℕ) (n : ℕ) (Γ : Set ℕ), σ.Within Set.univ n → Γ.Infinite →
+    ∀ (σ : Tree ℕ Bool ℕ) (n : ℕ) (Γ : Set ℕ), σ.Within Set.univ n → Γ.Infinite →
       ¬ settles R t σ Γ
   | .done y, _, Γ, _, hΓ, hs => by
       obtain ⟨a, ha, b, hb, hab⟩ := hΓ.nontrivial

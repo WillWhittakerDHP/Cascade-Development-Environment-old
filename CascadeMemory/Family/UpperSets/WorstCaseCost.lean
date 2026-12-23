@@ -156,7 +156,7 @@ def ncard_upperSets_le : Cascade.Wanted :=
   ⟨∀ n : ℕ, {U : Set (Finset (Fin n)) | IsUpperSet U}.ncard ≤ 3 ^ n.choose (n / 2)⟩
 
 theorem exists_boundary_lt_cost {X : Type} [PartialOrder X] [BoundedOrder X] [Nontrivial X] [Finite X]
-    {σ : Strat X Prop (Set X)} (hσ : settles (fun U y => U = y) (fun K U => K ∈ U) σ {U | IsUpperSet U}) :
+    {σ : Tree X Prop (Set X)} (hσ : settles (fun U y => U = y) (fun K U => K ∈ U) σ {U | IsUpperSet U}) :
     ∃ U, IsUpperSet U ∧ (boundary U).ncard = 1 ∧ 2 ≤ (branch (fun K U => K ∈ U) σ U).length := by
   have h0 : boundary (∅ : Set X) = {⊤} := by
     ext x; simp [boundary, minimals, maximalsCompl, Minimal, maximal_true]

@@ -1,3 +1,4 @@
+import CascadeMemory.Withdrawal.ConditionalReadings
 import CascadeMemory.Withdrawal.Examples.ShowerStain
 
 /-!
@@ -5,16 +6,18 @@ import CascadeMemory.Withdrawal.Examples.ShowerStain
 
 In the model of `ShowerStain` the three supports against an immediate leak are disjoint, so no single premise is
 essential; the report that nothing was seen excludes no leak by itself (`report_excludes_nothing`); no premise set
-excludes "no leak" or a leak only under load (`none_loadOnly_open`); and the minimal resolving sets of the cross-off
-demand are the three supports (`grounds_crossOff_iff`).  One of them, `{dryNextDay}`, is also the only support against a
-slow leak (`supports_slow_iff`).
+excludes "no leak" or a leak only under load (`none_loadOnly_open`).  A premise set resolves the cross-off demand
+exactly when it excludes an immediate leak (`resolving_crossOff_iff`), so the minimal resolving sets are the three
+supports (`grounds_crossOff_iff`).  One of them, `{dryNextDay}`, is also the only support against a slow leak
+(`supports_slow_iff`).
 
-A dry reading excludes an answer when the reading is bound to respond to that answer under conditions that are also
-among the premises (`dry_excludes_iff`).  Instances are changes of the model: only some readings are guaranteed to
-respond, with a loaded test among the readings (`guaranteed_excludes_iff`); the meter responds only to a large quantity,
-so that its support excludes a large immediate leak and not every immediate leak (`threshold_excludes_iff`); other
-sources may wet the readings too, which leaves unchanged what excludes a leak of this shower
-(`otherSources_excludes_iff`).
+Changes of the model are instances of `ConditionalReadings`, with a test under load among the readings.  Dry readings:
+only some are guaranteed to respond (`guaranteed_excludes_iff`); the meter responds only to a large quantity, so that
+its support excludes a large immediate leak and not every immediate leak (`threshold_excludes_iff`); other sources may
+wet the readings too, which leaves unchanged what excludes a leak of this shower (`otherSources_excludes_iff`).  A wet
+loaded test (`loadedWet_excludes_iff`): with the other readings dry and their conditions met, it leaves only a leak
+under load if nothing else wets the readings (`loadedWet_leaves_loadOnly`); if some other source can wet the loaded test
+and no other reading, "no leak" stays open too (`loadedWet_otherSource`).
 -/
 
 set_option autoImplicit false
@@ -60,40 +63,6 @@ theorem grounds_crossOff_iff (S : Set Prem) :
   simp only [Grounds, IsGround, Set.mem_ofPred_eq, resolving_crossOff_iff, IsSupport]
 
 /-! ## Changing the model -/
-
-section Dry
-variable {I C A : Type} (needs : I → Set C) (responds : I → A → Prop)
-
-/-- Premises about readings that may respond to an answer.  `inr c`: condition `c` holds.  `inl i`: reading
-`i` is dry, where `i` is wet iff it responds to the answer and all the conditions it needs hold. -/
-def dryPrem : I ⊕ C → A × (C → Prop) → Prop
-  | .inl i, m => ¬ (responds i m.1 ∧ ∀ c ∈ needs i, m.2 c)
-  | .inr c, m => m.2 c
-
-/-- The premises `S` exclude the answers `X`. -/
-abbrev DryExcludes (X : Set A) (S : Set (I ⊕ C)) : Prop :=
-  Excludes Set.univ (dryPrem needs responds) Prod.fst X S
-
-/-- The dry reading `i` together with the conditions it needs. -/
-def dryGround (i : I) : Set (I ⊕ C) := insert (.inl i) (.inr '' needs i)
-
-variable {needs responds}
-
-theorem dry_excludes_iff {X : Set A} {a : A} (ha : a ∈ X)
-    (hle : ∀ b ∈ X, ∀ i, responds i a → responds i b) (S : Set (I ⊕ C)) :
-    DryExcludes needs responds X S ↔ ∃ i, responds i a ∧ dryGround needs i ⊆ S := by
-  simp only [dryGround, Set.insert_subset_iff, Set.image_subset_iff]
-  constructor
-  · intro h
-    by_contra hn
-    refine h (a, fun c => .inr c ∈ S) ⟨trivial, ?_⟩ ha
-    rintro (i | c) hp
-    · exact fun hi => hn ⟨i, hi.1, hp, hi.2⟩
-    · exact hp
-  · rintro ⟨i, hi, hS, hc⟩ m hm hX
-    exact hm.2 _ hS ⟨hle _ hX i hi, fun c h => hm.2 _ (hc h)⟩
-
-end Dry
 
 /-- The readings: fresh moisture seen in the test, the meter, the next-day check, and moisture seen in a
 test with weight on the base, which is taken to need no condition. -/
@@ -141,5 +110,47 @@ theorem otherSources_excludes_iff {B : Type} (wets : Reading → B → Prop) {b�
   rw [dry_excludes_iff (a := (l, b₀)) rfl (by rintro ⟨_, b⟩ rfl i h; exact .inl (h.resolve_right (h₀ i))),
     dry_excludes_iff (a := l) rfl (by rintro _ rfl i h; exact h)]
   simp [h₀]
+
+theorem loadedWet_excludes_iff {B : Type} (wets : Reading → B → Prop) (l : Leak) (S : Set (Reading ⊕ Condition)) :
+    let responds := fun i (x : Leak × B) => detects i x.1 ∨ wets i x.2
+    Excludes (observed needs responds {.loaded} ∅) (dryPrem needs responds) Prod.fst {x | x.1 = l} S ↔
+      ∀ b, detects .loaded l ∨ wets .loaded b → ∃ i, (detects i l ∨ wets i b) ∧ dryGround needs i ⊆ S := by
+  intro responds
+  rw [observed_excludes_iff (by simp) (by simp)]
+  simp only [Set.biUnion_singleton, show needs .loaded = ∅ from rfl, Set.image_empty, Set.union_empty]
+  exact ⟨fun h b hb => h (l, b) rfl (by rintro _ rfl; exact hb), by rintro h ⟨_, b⟩ rfl hb; exact h b (hb _ rfl)⟩
+
+/-- Every reading but the loaded test is dry, and every condition holds. -/
+def unloadedDry : Set (Reading ⊕ Condition) := {p | p ≠ .inl .loaded}
+
+theorem dryGround_subset_unloadedDry (i : Reading) : dryGround needs i ⊆ unloadedDry ↔ i ≠ .loaded := by
+  simp [dryGround, unloadedDry, Set.subset_def]
+
+theorem loadedWet_leaves_loadOnly (l : Leak) :
+    Excludes (observed needs detects {.loaded} ∅) (dryPrem needs detects) Prod.fst {l} unloadedDry ↔
+      l ≠ .loadOnly := by
+  rw [observed_excludes_iff (by simp) (by simp)]
+  simp only [Set.biUnion_singleton, show needs .loaded = ∅ from rfl, Set.image_empty, Set.union_empty]
+  simp only [Set.mem_singleton_iff, forall_eq, dryGround_subset_unloadedDry]
+  cases l
+  · simp [detects]
+  · exact iff_of_true (fun _ => ⟨.meter, rfl, by simp⟩) (by simp)
+  · refine iff_of_false (fun h => ?_) (by simp)
+    obtain ⟨i, hi, hn⟩ := h (.inr rfl)
+    cases i <;> simp [detects] at hi hn
+  · simp [detects]
+
+theorem loadedWet_otherSource {B : Type} {wets : Reading → B → Prop} {b : B} (hb : ∀ i, wets i b ↔ i = .loaded)
+    (l : Leak) :
+    let responds := fun i (x : Leak × B) => detects i x.1 ∨ wets i x.2
+    Excludes (observed needs responds {.loaded} ∅) (dryPrem needs responds) Prod.fst {x | x.1 = l} unloadedDry ↔
+      l = .immediate ∨ l = .slow := by
+  intro responds
+  refine (loadedWet_excludes_iff wets l unloadedDry).trans ?_
+  simp only [dryGround_subset_unloadedDry]
+  refine ⟨fun h => ?_, fun h _ _ => ⟨.nextDay, .inl h, by simp⟩⟩
+  obtain ⟨i, hi | hi, hn⟩ := h b (.inr ((hb _).2 rfl))
+  · cases i <;> simp_all [detects]
+  · exact absurd ((hb i).1 hi) hn
 
 end Cascade.Withdrawal.Examples.ShowerStain

@@ -30,32 +30,34 @@ set_option autoImplicit false
 namespace Cascade.Settling.Remedies
 
 open _root_.Inquiry.Resolution
+open Cascade.Inquiry.DisturbingTests.BoundedDisturbance (Tree)
 
 variable {X Y ι O Q : Type}
 
 /-- From state `q`, `σ` asks at most `n` tests along any branch, each accessible in the state then reached.  In state
 `q` the tests `acc q` are accessible, and reading `i` with outcome `o` leads to the state `next q i o`. -/
-def Strat.WithinFrom (acc : Q → Set ι) (next : Q → ι → O → Q) : Q → Strat ι O Y → ℕ → Prop
+def _root_.Cascade.Inquiry.DisturbingTests.BoundedDisturbance.Tree.WithinFrom (acc : Q → Set ι)
+    (next : Q → ι → O → Q) : Q → Tree ι O Y → ℕ → Prop
   | _, .done _, _ => True
   | _, .ask _ _, 0 => False
-  | q, .ask i k, n + 1 => i ∈ acc q ∧ ∀ o, Strat.WithinFrom acc next (next q i o) (k o) n
+  | q, .ask i k, n + 1 => i ∈ acc q ∧ ∀ o, (k o).WithinFrom acc next (next q i o) n
 
 def SettleableFrom (R : X → Y → Prop) (t : ι → X → O) (acc : Q → Set ι) (next : Q → ι → O → Q) (q : Q) (n : ℕ)
     (Γ : Set X) : Prop :=
-  ∃ σ : Strat ι O Y, Strat.WithinFrom acc next q σ n ∧ settles R t σ Γ
+  ∃ σ : Tree ι O Y, Tree.WithinFrom acc next q σ n ∧ settles R t σ Γ
 
 variable {R : X → Y → Prop} {t : ι → X → O} {acc : Q → Set ι} {next : Q → ι → O → Q} {q : Q} {n : ℕ} {Γ : Set X}
 
 theorem settleableFrom_sdiff_iff {D : ι → Set ι} {A : Set ι} :
     SettleableFrom R t id (fun A i _ => A \ D i) A n Γ ↔ SettleableD R t D A n Γ := by
-  have (σ : Strat ι O Y) : ∀ A n, Strat.WithinFrom id (fun A i _ => A \ D i) A σ n ↔ Strat.WithinD D A σ n := by
+  have (σ : Tree ι O Y) : ∀ A n, Tree.WithinFrom id (fun A i _ => A \ D i) A σ n ↔ Tree.WithinD D A σ n := by
     induction σ with
-    | done y => simp [Strat.WithinFrom, Strat.WithinD]
-    | ask i k ih => rintro A (_ | n) <;> simp [Strat.WithinFrom, Strat.WithinD, ih]
+    | done y => simp [Tree.WithinFrom, Tree.WithinD]
+    | ask i k ih => rintro A (_ | n) <;> simp [Tree.WithinFrom, Tree.WithinD, ih]
   simp [SettleableFrom, SettleableD, this]
 
 theorem settlesFrom_ask_iff {i : ι} :
-    (∃ k, Strat.WithinFrom acc next q (.ask i k) (n + 1) ∧ settles R t (.ask i k) Γ) ↔
+    (∃ k, Tree.WithinFrom acc next q (.ask i k) (n + 1) ∧ settles R t (.ask i k) Γ) ↔
       i ∈ acc q ∧ ∀ o, SettleableFrom R t acc next (next q i o) n (cell t Γ i o) := by
   refine ⟨fun ⟨k, hw, hs⟩ => ⟨hw.1, fun o => ⟨k o, hw.2 o, hs o⟩⟩, fun ⟨hi, h⟩ => ?_⟩
   choose k hk using h
@@ -86,8 +88,8 @@ theorem settleable_of_settleableFrom (h : ∀ q i o, acc (next q i o) ⊆ acc q)
     | zero => exact hw
     | succ n => exact ⟨hw.1, fun o => within_mono (h q i o) (k o) le_rfl (ih o (hw.2 o))⟩
 
-theorem reportSuffices_of_settlesFrom_ask {D : ι → O → Set ι} {A : Set ι} {i : ι} {k : O → Strat ι O Y}
-    (hw : Strat.WithinFrom id (fun A i o => A \ D i o) A (.ask i k) (n + 1)) (hs : settles R t (.ask i k) Γ) (o : O) :
+theorem reportSuffices_of_settlesFrom_ask {D : ι → O → Set ι} {A : Set ι} {i : ι} {k : O → Tree ι O Y}
+    (hw : Tree.WithinFrom id (fun A i o => A \ D i o) A (.ask i k) (n + 1)) (hs : settles R t (.ask i k) Γ) (o : O) :
     SettleableFrom R t id (fun A i o => A \ D i o) A n (fibre (t i) Γ o) :=
   settleableFrom_mono (next := fun A i o => A \ D i o) monotone_id (fun _ _ _ _ h => Set.sdiff_subset_sdiff_left h)
     Set.sdiff_subset
@@ -111,14 +113,14 @@ theorem not_settleableFrom_iff :
         obtain ⟨o, ho⟩ := h1 n _ hF i hw.1
         exact ih o ho (hw.2 o) (hs o)
 
-theorem Counterexamples.oneWay_x_first_never (n : ℕ) (k : Bool → Strat Bool Bool Bool)
-    (hw : Strat.WithinD D1 Set.univ (.ask false k) n) :
+theorem Counterexamples.oneWay_x_first_never (n : ℕ) (k : Bool → Tree Bool Bool Bool)
+    (hw : Tree.WithinD D1 Set.univ (.ask false k) n) :
     ¬ settles Examples.TwoSwitchParity.R Examples.TwoSwitchParity.t (.ask false k) Set.univ := fun hs => by
   cases n with
   | zero => exact hw
   | succ n =>
     refine not_settles_of_inseparable_within _ _ (a := (false, false)) (b := (false, true)) ?_ ?_ (k false) n
-      (cell _ Set.univ false false) (Strat.within_of_withinD D1 _ n (hw.2 false))
+      (cell _ Set.univ false false) (Tree.within_of_withinD D1 _ n (hw.2 false))
       ⟨trivial, rfl⟩ ⟨trivial, rfl⟩ (hs false)
     · simp [D1, Examples.TwoSwitchParity.t]
     · simp [Examples.TwoSwitchParity.R]

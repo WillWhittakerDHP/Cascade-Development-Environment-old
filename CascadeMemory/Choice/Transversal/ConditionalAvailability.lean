@@ -16,17 +16,18 @@ set_option autoImplicit false
 namespace Cascade.Choice.Transversal
 
 open _root_.Inquiry.Resolution Settling
+open Cascade.Inquiry.DisturbingTests.BoundedDisturbance (Tree)
 
 variable {X Y ι O : Type}
 
 /-- `σ` asks a test only where it is available throughout the current cell; test `i` is available on `av i`. -/
-def AsksAvailable (t : ι → X → O) (av : ι → Set X) : Strat ι O Y → Set X → Prop
+def AsksAvailable (t : ι → X → O) (av : ι → Set X) : Tree ι O Y → Set X → Prop
   | .done _, _ => True
   | .ask i k, Γ => Γ ⊆ av i ∧ ∀ o, AsksAvailable t av (k o) (cell t Γ i o)
 
 theorem settles_available_iff [Nonempty Y] (R : X → Y → Prop) (t : ι → X → O) (av : ι → Set X) (A : Finset ι)
     (Γ : Set X) :
-    (∃ (σ : Strat ι O Y) (n : ℕ), σ.Within ↑A n ∧ AsksAvailable t av σ Γ ∧ settles R t σ Γ) ↔
+    (∃ (σ : Tree ι O Y) (n : ℕ), σ.Within ↑A n ∧ AsksAvailable t av σ Γ ∧ settles R t σ Γ) ↔
       ∀ S ⊆ Γ, S.Nonempty → S ∉ mentionSome R → ∃ i ∈ A, S ⊆ av i ∧ Breaks t i S := by
   classical
   constructor
@@ -46,7 +47,7 @@ theorem settles_available_iff [Nonempty Y] (R : X → Y → Prop) (t : ι → X 
   · intro h
     suffices ∀ (A : Finset ι) (Γ : Set X),
         (∀ S ⊆ Γ, S.Nonempty → S ∉ mentionSome R → ∃ i ∈ A, S ⊆ av i ∧ Breaks t i S) →
-        ∃ σ : Strat ι O Y, σ.Within ↑A A.card ∧ AsksAvailable t av σ Γ ∧ settles R t σ Γ from
+        ∃ σ : Tree ι O Y, σ.Within ↑A A.card ∧ AsksAvailable t av σ Γ ∧ settles R t σ Γ from
       (this A Γ h).imp fun σ hσ => ⟨A.card, hσ⟩
     intro A
     induction A using Finset.strongInduction with
@@ -58,7 +59,7 @@ theorem settles_available_iff [Nonempty Y] (R : X → Y → Prop) (t : ι → X 
       have hne : Γ.Nonempty := Set.nonempty_iff_ne_empty.2 fun e =>
         hΓ (e ▸ Settling.Obstructions.AccessWitness.empty_mem_mentionSome R)
       obtain ⟨i, hi, hav, -⟩ := h Γ subset_rfl hne hΓ
-      have hsub : ∀ o, ∃ σ : Strat ι O Y, σ.Within ↑(A.erase i) (A.erase i).card ∧
+      have hsub : ∀ o, ∃ σ : Tree ι O Y, σ.Within ↑(A.erase i) (A.erase i).card ∧
           AsksAvailable t av σ (cell t Γ i o) ∧ settles R t σ (cell t Γ i o) := by
         intro o
         refine ih _ (Finset.erase_ssubset hi) _ fun S hS hSne hSn => ?_

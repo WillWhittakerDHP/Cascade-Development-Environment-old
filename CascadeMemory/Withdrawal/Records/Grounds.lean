@@ -3,8 +3,8 @@ import Mathlib
 /-!
 # Grounds and withdrawal
 
-Sources are `Fin d`.  A family `G` of dependency sets ("grounds") determines the survival predicate `survives G S`: some
-ground avoids every withdrawn source in `S`.
+Sources are `Fin d`.  The grounds are the members of any family `G` of dependency sets, minimal or not.  They
+determine the survival predicate `survives G S`: some ground avoids every withdrawn source in `S`.
 
 * These predicates are the antitone ones (`survives_antitone`, `antitone_eq_survives`).
 * For `1 ≤ h ≤ d`, every set of `h`-sets is the answer of some family that survives every loss of fewer than `h`

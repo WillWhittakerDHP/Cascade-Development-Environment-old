@@ -41,6 +41,7 @@ namespace Cascade.Settling.Policies.Drawers
 
 open Remedies
 open Settling Closure
+open Cascade.Inquiry.DisturbingTests.BoundedDisturbance (Tree)
 
 abbrev Case := Option ℕ
 
@@ -57,7 +58,7 @@ def W : Set Case := Set.range some
 
 /-! ## Well-founded strategies cannot settle, even with the warrant -/
 
-theorem strat_tail (σ : Strat ℕ Bool Bool) :
+theorem strat_tail (σ : Tree ℕ Bool Bool) :
     ∃ N : ℕ, ∀ Γ : Set Case, settles R t σ Γ → ∀ m m', N ≤ m → N ≤ m' →
       some m ∈ Γ → some m' ∈ Γ → ans (some m) = ans (some m') := by
   induction σ with
@@ -73,7 +74,7 @@ theorem strat_tail (σ : Strat ℕ Bool Bool) :
       exact hN (cell t Γ i false) (hs false) m m' (le_of_max_le_left hm1) (le_of_max_le_left hm2)
         ⟨hmΓ, hi m hm1⟩ ⟨hm'Γ, hi m' hm2⟩
 
-theorem no_strategy_settles_warranted (σ : Strat ℕ Bool Bool) : ¬ settles R t σ W := by
+theorem no_strategy_settles_warranted (σ : Tree ℕ Bool Bool) : ¬ settles R t σ W := by
   intro hs
   obtain ⟨N, hN⟩ := strat_tail σ
   have := hN W hs (2 * N) (2 * N + 1) (by omega) (by omega) ⟨_, rfl⟩ ⟨_, rfl⟩

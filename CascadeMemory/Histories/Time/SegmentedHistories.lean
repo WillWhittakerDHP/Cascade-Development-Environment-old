@@ -130,11 +130,6 @@ theorem le (h : Hist D Ev a c x y) : a ≤ c := by
   | seg _ hab _ _ _ ih => exact hab.trans ih
   | evt _ _ _ ih => exact ih
 
-theorem start_formed (hΦ : ∀ o x y, Ev o x y → D.Φ x) : Hist D Ev a c x y → D.Φ x
-  | done _ _ hx => hx
-  | seg _ hab hp hx _ => hx ▸ D.formed hp _ le_rfl hab
-  | evt o h _ => hΦ o _ _ h
-
 theorem visits_start : (h : Hist D Ev a c x y) → h.Visits a x
   | done _ _ _ => ⟨rfl, rfl⟩
   | seg _ hab _ hx _ => .inl ⟨le_rfl, hab, hx.symm⟩
@@ -157,6 +152,9 @@ theorem visits_formed (hΦ : ∀ o x z, Ev o x z → D.Φ x) (h : Hist D Ev a c 
   | done _ _ hx => exact hv.2 ▸ hx
   | seg _ _ hp _ _ ih => exact hv.elim (fun h => h.2.2 ▸ D.formed hp _ h.1 h.2.1) ih
   | evt o h _ ih => exact hv.elim (fun e => e.2 ▸ hΦ o _ _ h) ih
+
+theorem start_formed (hΦ : ∀ o x y, Ev o x y → D.Φ x) (h : Hist D Ev a c x y) : D.Φ x :=
+  h.visits_formed hΦ h.visits_start
 
 theorem stepList_visits (h : Hist D Ev a c x y) {s : Step T O V} (hs : s ∈ h.stepList) :
     h.Visits s.time s.pre ∧ h.Visits s.time s.post := by

@@ -15,10 +15,8 @@ settle the question, then `k + m` readings settle it (`settleable_prod_of_calibr
 can be needed: in `Examples.Uncalibrated` one reading settles the question for each behaviour, two settle it jointly,
 and one does not (`one_reading_not_settles`).
 
-With finitely many tests, some response, and one acceptable response in each case, a question is settleable at some
-allowance iff no two cases with the same readings have different responses (`exists_settleable_iff_of_answer`).  When
-several responses may be acceptable it can stay unsettled although any two situations share an acceptable response, even
-if it is settled for each behaviour (`jointly_blocked`).
+When several responses may be acceptable, a question can stay unsettled at every allowance although it is settled for
+each behaviour and any two situations share an acceptable response (`jointly_blocked`).
 -/
 
 set_option autoImplicit false
@@ -111,16 +109,6 @@ theorem calibration_first :
     · obtain ⟨e, a, b, d⟩ := key j i
       obtain ⟨y, hy⟩ := (settleable_zero_iff ..).1 (hi (t i (false, e)))
       exact absurd ((hy (true, e) ⟨⟨trivial, a⟩, d⟩).trans (hy (false, e) ⟨⟨trivial, b⟩, rfl⟩).symm) (by simp)
-
-theorem exists_settleable_iff_of_answer [Nonempty Y] {R : X → Y → Prop} {t : ι → X → O} {A : Finset ι} {Γ : Set X}
-    {f : X → Y} (hf : ∀ x ∈ Γ, ∀ y, R x y ↔ y = f x) :
-    (∃ n, Settleable R t ↑A n Γ) ↔ ∀ x ∈ Γ, ∀ x' ∈ Γ, (∀ i ∈ A, t i x = t i x') → f x = f x' := by
-  rw [settleable_iff_no_obstruction]
-  refine ⟨fun h x hx x' hx' he => ?_, fun h Δ hΔ ⟨x, hx⟩ hs => ⟨f x, fun x' hx' => ?_⟩⟩
-  · obtain ⟨y, hy⟩ := h {x, x'} (Set.pair_subset hx hx') ⟨x, .inl rfl⟩ (by
-      rintro i hi _ (rfl | rfl) _ (rfl | rfl) <;> first | rfl | exact he i hi | exact (he i hi).symm)
-    exact ((hf x hx y).1 (hy x (.inl rfl))).symm.trans ((hf x' hx' y).1 (hy x' (.inr rfl)))
-  · exact (hf x' (hΔ hx') _).2 (h x (hΔ hx) x' (hΔ hx') fun i hi => hs i hi x hx x' hx')
 
 /- The situation is `(x, e)`, the reading `x + e`, and every response but `x` is acceptable. -/
 theorem jointly_blocked :

@@ -35,6 +35,7 @@ namespace Cascade.Choice.Transversal.Compactness
 
 open _root_.Inquiry.Resolution Inquiry.Issues.MentionSome Transversal Settling
   BoundaryWitnesses
+open Cascade.Inquiry.DisturbingTests.BoundedDisturbance (Tree)
 
 /-! ## (A) The compactness theorem, dependent outcome types -/
 
@@ -232,7 +233,7 @@ theorem locallyCertified_mentionSome_iff (R : X → Y → Prop) (t : ι → X �
     exact ⟨F, hFJ, y, fun x' hx' => hy x' hx'.1 hx'.2⟩
 
 theorem certificate_of_settlesAt_card (R : X → Y → Prop) (t : ι → X → O) (J : Set ι) :
-    ∀ (σ : Strat ι O Y) (n : ℕ) (Γ : Set X) (x : X), σ.Within J n → settlesAt R t σ Γ x →
+    ∀ (σ : Tree ι O Y) (n : ℕ) (Γ : Set X) (x : X), σ.Within J n → settlesAt R t σ Γ x →
       ∃ F : Finset ι, ↑F ⊆ J ∧ F.card ≤ n ∧
         ∃ y, ∀ x' ∈ Γ, (∀ i ∈ F, t i x' = t i x) → R x' y := by
   classical
@@ -253,7 +254,7 @@ theorem certificate_of_settlesAt_card (R : X → Y → Prop) (t : ι → X → O
       exact Set.insert_subset hiJ hFJ
 
 /-- Read the tests of `L` in order whatever the outcomes, then answer `y`. -/
-abbrev readThen (L : List ι) (y : Y) : Strat ι O Y :=
+abbrev readThen (L : List ι) (y : Y) : Tree ι O Y :=
   Cascade.Inquiry.DisturbingTests.BoundedDisturbance.Tree.ofList L fun _ => y
 
 theorem readThen_within (J : Set ι) (y : Y) :
@@ -281,7 +282,7 @@ theorem settlesAt_readThen (R : X → Y → Prop) (t : ι → X → O) (y : Y) (
 theorem locallyCertified_iff_forall_exists_settlesAt (R : X → Y → Prop) (t : ι → X → O)
     (J : Set ι) (Γ : Set X) :
     LocallyCertified (mentionSome R) t J Γ ↔
-      ∀ x ∈ Γ, ∃ n, ∃ σ : Strat ι O Y, σ.Within J n ∧ settlesAt R t σ Γ x := by
+      ∀ x ∈ Γ, ∃ n, ∃ σ : Tree ι O Y, σ.Within J n ∧ settlesAt R t σ Γ x := by
   rw [locallyCertified_mentionSome_iff]
   constructor
   · intro h x hx

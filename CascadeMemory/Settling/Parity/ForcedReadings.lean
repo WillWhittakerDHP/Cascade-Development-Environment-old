@@ -33,7 +33,7 @@ section
 
 variable {X Y ι O : Type} {R : X → Y → Prop} {t : ι → X → O} {A : Set ι} {n : ℕ} {Γ : Set X}
 
-theorem exists_mem_branch_ne {σ : Strat ι O Y} (hs : settles R t σ Γ) {x x' : X} (hx : x ∈ Γ) (hx' : x' ∈ Γ)
+theorem exists_mem_branch_ne {σ : Tree ι O Y} (hs : settles R t σ Γ) {x x' : X} (hx : x ∈ Γ) (hx' : x' ∈ Γ)
     (h : ∀ y, ¬ (R x y ∧ R x' y)) : ∃ i ∈ branch t σ x, t i x' ≠ t i x := by
   by_contra! hc
   exact h (leaf t σ x) ⟨(settles_iff_run R t σ Γ).1 hs x hx, by
@@ -59,7 +59,7 @@ theorem settleable_iff_of_sensitive [Nonempty Y] {B : Finset ι}
 
 /-- Every strategy that settles `Γ` within its settling depth reads that many tests at every case. -/
 def NoLuckyBranch (R : X → Y → Prop) (t : ι → X → O) (A : Set ι) (Γ : Set X) : Prop :=
-  ∀ (n : ℕ) (σ : Strat ι O Y), depth R t A Γ = n → σ.Within A n → settles R t σ Γ →
+  ∀ (n : ℕ) (σ : Tree ι O Y), depth R t A Γ = n → σ.Within A n → settles R t σ Γ →
     ∀ x ∈ Γ, (branch t σ x).length = n
 
 theorem noLuckyBranch_of_certificates
@@ -81,7 +81,7 @@ theorem par_update_not {κ : Type} [DecidableEq κ] {S : Finset κ} (x : κ → 
   rw [← psum_update S x hj, ← psum_update S x hj, Function.update_eq_self] at this
   exact Bool.eq_not.2 this.symm
 
-theorem mem_branch_of_settles {κ : Type} [DecidableEq κ] {S U : Finset κ} {v : κ → Bool} {σ : Strat κ Bool Bool}
+theorem mem_branch_of_settles {κ : Type} [DecidableEq κ] {S U : Finset κ} {v : κ → Bool} {σ : Tree κ Bool Bool}
     (hs : settles (R S) sw σ (live U v)) {x : κ → Bool} (hx : x ∈ live U v) {j : κ} (hj : j ∈ S ∩ U) :
     j ∈ branch sw σ x := by
   obtain ⟨hS, hU⟩ := Finset.mem_inter.1 hj
@@ -95,7 +95,7 @@ theorem noLuckyBranch_with_small_certificate :
     NoLuckyBranch (fun x y => x = y) t Set.univ Set.univ ∧ depth (fun x y => x = y) t Set.univ Set.univ = 2 ∧
       agree t Set.univ 0 {2} ∈ mentionSome fun x y : Fin 4 => x = y := by
   intro t
-  have key (σ : Strat (Fin 3) Bool (Fin 4)) (hw : σ.Within Set.univ 2) (hs : settles (fun x y => x = y) t σ Set.univ)
+  have key (σ : Tree (Fin 3) Bool (Fin 4)) (hw : σ.Within Set.univ 2) (hs : settles (fun x y => x = y) t σ Set.univ)
       (x : Fin 4) : 2 ≤ (branch t σ x).length := by
     have h1 : ∀ (i : Fin 3) (x : Fin 4), (i = 2 ∧ x = 0) ∨ ∃ z, z ≠ x ∧ t i z = t i x := by decide
     have h2 : ∀ j : Fin 3, ∃ a b, a ≠ b ∧ t 2 a = false ∧ t 2 b = false ∧ t j a = t j b := by decide
@@ -178,7 +178,7 @@ theorem noLuckyBranch_iff_of_depth_succ (h : depth R t A Γ = (n + 1 : ℕ)) :
   constructor
   · intro H i hi hs o ⟨x, hx⟩
     choose k hk hk' using hs
-    have key (m : ℕ) (τ : Strat ι O Y) (hm : m ≤ n) (hw : τ.Within A m) (hτ : settles R t τ (cell t Γ i o)) (x : X)
+    have key (m : ℕ) (τ : Tree ι O Y) (hm : m ≤ n) (hw : τ.Within A m) (hτ : settles R t τ (cell t Γ i o)) (x : X)
         (hx : x ∈ cell t Γ i o) : (branch t τ x).length = n := by
       have := H (n + 1) (.ask i (Function.update k o τ)) h ⟨hi, fun o' => ?_⟩ (fun o' => ?_) x hx.1
       · simpa [branch, Tree.path, hx.2] using this

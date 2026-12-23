@@ -11,6 +11,13 @@ about the date of holding and, with and without a law of persistence, about the 
 differ only in the date of observation have the same accounts by admission and can differ in what had been observed
 (`observation_not_determined`).
 
+Under the law that `true` persists except through a date in `I`, readings fit one history exactly when between each
+`true` and each `false` read at the same date or later there is a date in `I`, which may be the date of the `false`
+(`exists_persists_iff`).  So, given that the reports fit, `true` is open at `t` exactly when a date in `I` separates `t`
+from each `false` read at `t` or later (`true_mem_field_iff`), and `false` exactly when one separates each `true` read
+at `t` or earlier from `t` (`false_mem_field_iff`).  A single `false`, read at `s`, settles a date `t ≤ s` exactly
+when no `i` in `I` satisfies `t < i ≤ s`, and leaves every date after `s` open.
+
 `true` was read at `s`, and `t` is not earlier.  Under persistence the answer about `t` is settled; it is open once
 the reading is redated to a date after `t`, with an admitted history in which nothing changes; and it is settled if
 the reading stands and an intervention after `t` set `false` (`redated_or_intervention`).
@@ -50,6 +57,66 @@ def persists (I : Set T) : Set (T → Bool) :=
 theorem mem_account_singleton {B : Set (T → V)} {time : DatedReport T V → T} {e : DatedReport T V} {c : T}
     {h : T → V} : h ∈ account B time {e} c ↔ h ∈ B ∧ (time e ≤ c → h e.held = e.val) := by
   simp [account, Support.fam]
+
+theorem exists_persists_iff {I : Set T} {R : Set (T × Bool)} : (∃ h ∈ persists I, ∀ r ∈ R, h r.1 = r.2) ↔
+    ∀ a b, (a, true) ∈ R → (b, false) ∈ R → a ≤ b → ∃ i ∈ I, a < i ∧ i ≤ b := by
+  classical
+  constructor
+  · rintro ⟨h, hp, hR⟩ a b ha hb hab
+    by_contra! hn
+    have hb' : h b = false := hR _ hb
+    simp [hp a b hab (fun i hi hab => (hn i hi hab.1).not_ge hab.2) (hR _ ha)] at hb'
+  · intro H
+    refine ⟨fun x => decide (∃ a, (a, true) ∈ R ∧ a ≤ x ∧ ∀ i ∈ I, ¬ (a < i ∧ i ≤ x)), fun x y hxy hn hx => ?_, ?_⟩
+    · obtain ⟨a, ha, hax, hI⟩ := of_decide_eq_true hx
+      refine decide_eq_true ⟨a, ha, hax.trans hxy, fun i hi h => ?_⟩
+      exact (le_or_gt i x).elim (fun hix => hI i hi ⟨h.1, hix⟩) fun hxi => hn i hi ⟨hxi, h.2⟩
+    · rintro ⟨x, _ | _⟩ hr
+      · refine decide_eq_false ?_
+        rintro ⟨a, ha, hax, hI⟩
+        obtain ⟨i, hi, h⟩ := H a x ha hr hax
+        exact hI i hi h
+      · exact decide_eq_true ⟨x, hr, le_rfl, fun i _ h => (h.1.trans_le h.2).false⟩
+
+private theorem mem_field_persists {I : Set T} {time : DatedReport T Bool → T} {L : Set (DatedReport T Bool)}
+    {c t : T} {b : Bool} : b ∈ Field (account (persists I) time L c) (· t) ↔
+      ∃ h ∈ persists I, ∀ r ∈ insert (t, b) {r | ∃ e ∈ L, time e ≤ c ∧ (e.held, e.val) = r}, h r.1 = r.2 := by
+  refine exists_congr fun h => ⟨fun ⟨⟨hp, hL⟩, hb⟩ => ⟨hp, ?_⟩, fun ⟨hp, hR⟩ =>
+    ⟨⟨hp, fun e he => hR _ (.inr ⟨e, he.1, he.2, rfl⟩)⟩, hR _ (.inl rfl)⟩⟩
+  rintro _ (rfl | ⟨e, he, hc, rfl⟩)
+  exacts [hb, hL e ⟨he, hc⟩]
+
+theorem true_mem_field_iff {I : Set T} {time : DatedReport T Bool → T} {L : Set (DatedReport T Bool)} {c t : T} :
+    true ∈ Field (account (persists I) time L c) (· t) ↔ (account (persists I) time L c).Nonempty ∧
+      ∀ e ∈ L, time e ≤ c → e.val = false → t ≤ e.held → ∃ i ∈ I, t < i ∧ i ≤ e.held := by
+  refine ⟨fun h => ⟨h.imp fun _ h => h.1, ?_⟩, fun ⟨⟨h, hh⟩, H⟩ => ?_⟩
+  · intro e he hc hv
+    exact exists_persists_iff.1 (mem_field_persists.1 h) t e.held (.inl rfl) (.inr ⟨e, he, hc, by rw [hv]⟩)
+  · refine mem_field_persists.2 (exists_persists_iff.2 ?_)
+    have hR := exists_persists_iff.1 ((mem_field_persists (t := t)).1 ⟨h, hh, rfl⟩)
+    rintro a b (ha | ha) (hb | ⟨e, he, hc, hb⟩) hab
+    · cases hb
+    · obtain ⟨rfl, -⟩ := Prod.mk.inj ha
+      obtain ⟨rfl, hv⟩ := Prod.mk.inj hb
+      exact H e he hc hv hab
+    · cases hb
+    · exact hR a b (.inr ha) (.inr ⟨e, he, hc, hb⟩) hab
+
+theorem false_mem_field_iff {I : Set T} {time : DatedReport T Bool → T} {L : Set (DatedReport T Bool)} {c t : T} :
+    false ∈ Field (account (persists I) time L c) (· t) ↔ (account (persists I) time L c).Nonempty ∧
+      ∀ e ∈ L, time e ≤ c → e.val = true → e.held ≤ t → ∃ i ∈ I, e.held < i ∧ i ≤ t := by
+  refine ⟨fun h => ⟨h.imp fun _ h => h.1, ?_⟩, fun ⟨⟨h, hh⟩, H⟩ => ?_⟩
+  · intro e he hc hv
+    exact exists_persists_iff.1 (mem_field_persists.1 h) e.held t (.inr ⟨e, he, hc, by rw [hv]⟩) (.inl rfl)
+  · refine mem_field_persists.2 (exists_persists_iff.2 ?_)
+    have hR := exists_persists_iff.1 ((mem_field_persists (t := t)).1 ⟨h, hh, rfl⟩)
+    rintro a b (ha | ⟨e, he, hc, ha⟩) (hb | hb) hab
+    · cases ha
+    · cases ha
+    · obtain ⟨rfl, -⟩ := Prod.mk.inj hb
+      obtain ⟨rfl, hv⟩ := Prod.mk.inj ha
+      exact H e he hc hv hab
+    · exact hR a b (.inr ⟨e, he, hc, ha⟩) (.inr hb) hab
 
 theorem warranted_at_cuts (e : DatedReport T Bool) (h₁ : e.held < e.observed) {c c' : T} (hc : e.observed ≤ c)
     (hc' : c < e.admitted) (h : e.admitted ≤ c') :

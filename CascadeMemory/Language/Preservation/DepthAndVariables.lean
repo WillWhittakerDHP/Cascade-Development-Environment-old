@@ -366,20 +366,8 @@ theorem Term.evalList_congr_within {τ : Assign E} (h : ∀ x ∈ X, ρ x = τ x
       Term.evalList_congr_within h fun u hu => ht u (List.mem_cons_of_mem _ hu)]
 
 theorem AtomsPass.congr {τ : Assign E} {τ' : Assign E'} (h : ∀ x ∈ X, ρ x = τ x) (h' : ∀ x ∈ X, ρ' x = τ' x)
-    (ha : AtomsPass X A B I J ρ ρ') : AtomsPass X A B I J τ τ' where
-  pos r hr ts ht hs := by
-    have := ha.pos r hr ts ht
-    simp only [sat, Term.evalList_congr_within h ht, Term.evalList_congr_within h' ht] at this
-    exact this hs
-  neg r hr ts ht hs := by
-    have := ha.neg r hr ts ht
-    simp only [sat, Term.evalList_congr_within h ht, Term.evalList_congr_within h' ht] at this
-    exact this hs
-  eq t u ht hu := by
-    have := ha.eq t u ht hu
-    simp only [sat, Term.eval_congr_within h ht, Term.eval_congr_within h hu, Term.eval_congr_within h' ht,
-      Term.eval_congr_within h' hu] at this
-    exact this
+    (ha : AtomsPass X A B I J ρ ρ') : AtomsPass X A B I J τ τ' :=
+  ha.of_copies fun y hy => .inr ⟨y, hy, (h y hy).symm, (h' y hy).symm⟩
 
 theorem Survives.congr : ∀ {n : ℕ} {ρ τ : Assign E} {ρ' τ' : Assign E'}, (∀ x ∈ X, ρ x = τ x) →
     (∀ x ∈ X, ρ' x = τ' x) → Survives X W A B I J n ρ ρ' → Survives X W A B I J n τ τ'

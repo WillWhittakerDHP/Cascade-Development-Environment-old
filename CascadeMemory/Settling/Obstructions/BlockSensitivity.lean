@@ -27,13 +27,13 @@ open Cascade.Inquiry.DisturbingTests.BoundedDisturbance (Tree)
 variable {X Y ι O : Type}
 
 /-- The tests asked along the branch that `x` follows through `σ`, in order. -/
-abbrev branch (t : ι → X → O) (σ : Strat ι O Y) (x : X) : List ι := σ.path (fun x i => t i x) x
+abbrev branch (t : ι → X → O) (σ : Tree ι O Y) (x : X) : List ι := σ.path (fun x i => t i x) x
 
 /-- The response reached at the end of `x`'s branch. -/
-abbrev leaf (t : ι → X → O) (σ : Strat ι O Y) (x : X) : Y := σ.run (fun x i => t i x) x
+abbrev leaf (t : ι → X → O) (σ : Tree ι O Y) (x : X) : Y := σ.run (fun x i => t i x) x
 
 theorem branch_within (t : ι → X → O) (A : Set ι) :
-    ∀ (σ : Strat ι O Y) (n : ℕ) (x : X), σ.Within A n →
+    ∀ (σ : Tree ι O Y) (n : ℕ) (x : X), σ.Within A n →
       (branch t σ x).length ≤ n ∧ ∀ i ∈ branch t σ x, i ∈ A
   | .done _, _, _, _ => by simp [branch, Tree.path]
   | .ask _ _, 0, _, h => h.elim
@@ -46,7 +46,7 @@ theorem branch_within (t : ι → X → O) (A : Set ι) :
       · exact hi
       · exact hA j hj
 
-theorem leaf_eq_of_agree (t : ι → X → O) (σ : Strat ι O Y) (x x' : X) (h : ∀ i ∈ branch t σ x, t i x' = t i x) :
+theorem leaf_eq_of_agree (t : ι → X → O) (σ : Tree ι O Y) (x x' : X) (h : ∀ i ∈ branch t σ x, t i x' = t i x) :
     branch t σ x' = branch t σ x ∧ leaf t σ x' = leaf t σ x :=
   (σ.run_eq_of_agree _ h).symm
 

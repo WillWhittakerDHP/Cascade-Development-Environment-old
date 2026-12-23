@@ -16,6 +16,7 @@ namespace Cascade.Settling.Policies.BranchClosure
 
 open Remedies Closure
 open Settling
+open Cascade.Inquiry.DisturbingTests.BoundedDisturbance (Tree)
 
 variable {X Y ι : Type}
 
@@ -32,19 +33,19 @@ theorem closedOn_iff_no_branch {t : ι → X → Bool} {p : Closure.Policy ι Y}
 /-! ## From a strategy to a closed policy -/
 
 /-- The policy that follows the strategy tree along the record. -/
-def stratPolicy : Strat ι Bool Y → Closure.Policy ι Y
+def stratPolicy : Tree ι Bool Y → Closure.Policy ι Y
   | .done y, _ => .inr y
   | .ask i _, [] => .inl i
   | .ask _ k, b :: r => stratPolicy (k b) r
 
 theorem run_done (t : ι → X → Bool) (y : Y) (c : X) :
-    ∀ j, run t (stratPolicy (.done y : Strat ι Bool Y)) c j = []
+    ∀ j, run t (stratPolicy (.done y : Tree ι Bool Y)) c j = []
   | 0 => rfl
   | j + 1 => by
       rw [run_succ_inr (y := y) (by rw [run_done t y c j]; rfl)]
       exact run_done t y c j
 
-theorem run_ask (t : ι → X → Bool) (i : ι) (k : Bool → Strat ι Bool Y) (c : X) :
+theorem run_ask (t : ι → X → Bool) (i : ι) (k : Bool → Tree ι Bool Y) (c : X) :
     ∀ j, run t (stratPolicy (.ask i k)) c (j + 1) =
       t i c :: run t (stratPolicy (k (t i c))) c j
   | 0 => by
@@ -58,7 +59,7 @@ theorem run_ask (t : ι → X → Bool) (i : ι) (k : Bool → Strat ι Bool Y) 
           rw [run_succ_inr (y := y) (by rw [ih]; exact h), ih, run_succ_inr h]
 
 theorem stratPolicy_settles (t : ι → X → Bool) (R : X → Y → Prop) :
-    ∀ (σ : Strat ι Bool Y) (A : Set ι) (n : ℕ) (Δ : Set X), σ.Within A n → settles R t σ Δ →
+    ∀ (σ : Tree ι Bool Y) (A : Set ι) (n : ℕ) (Δ : Set X), σ.Within A n → settles R t σ Δ →
       ∀ c ∈ Δ, ∃ y, stratPolicy σ (run t (stratPolicy σ) c n) = .inr y ∧
         ∀ c' ∈ Δ, run t (stratPolicy σ) c' n = run t (stratPolicy σ) c n → R c' y
   | .done y, _, n, Δ, _, hs => fun c _ =>
