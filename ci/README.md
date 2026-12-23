@@ -1,6 +1,10 @@
-# Cascade CI bootstrap — CL-03
+# Cascade CI files
 
-Status: infrastructure candidate; not canonical mathematics or adoption evidence.
+`commission-labels.json` is the list of commission labels a corpus module or namespace may not carry (read by
+`CascadeMemory/consolidation/integrity.py`). `tree.json` is the register of directories read by
+`scripts/check_tree.py`.
+
+## The Lean smoke package (`lean-smoke/`)
 
 This deliberately small, independent Lake package uses the exact Lean 4.35.0
 toolchain and nine dependency revisions from Books I–II (Version N; N-r2 keeps the same pins)
@@ -15,26 +19,4 @@ GitHub and Mathlib caches enabled. It uses GitHub-hosted Linux, read-only
 workflow permissions, and no secrets or Mac access. GitHub Actions usage
 and cache storage may be billable. No schedule is configured.
 
-## Integration in CL-03
-
-Once the repository's actual Cascade deployment layout is established, add
-native CI using the exact locked source or explicitly authorized repaired
-successor, with its actual package directory and native README checks.
-Keep smoke and native verification separately named. Missing native inputs
-must fail a native job, not silently pass or be described as verified.
-Reuse the Lab/runtime bootstrap and verified pinned caches where suitable;
-test the standard Lean Action route and the release-asset route rather
-than assume either works. Do not change mathematical definitions to make
-CI pass. Use isolated scratch work and an empty Python pycache prefix
-with -I -B, then compare the exact manifest before and after.
-
-Native verification must cover the native build, audit, Lean test files,
-import/book boundaries, document checks and planted negative controls,
-with diagnostic-aware rejection checks. A cached successful run is not a
-clean source-bound release verification. No adoption or detached closeout
-qualification is discharged by this smoke test. Use a separate explicit
-release-verification procedure when required.
-
-Return workflow run URLs, exact commit and dependency identities,
-cache hit/miss, elapsed time, failures and remaining limitations. Do not
-claim a new run passed before the actual result is available.
+It establishes nothing about Cascade itself; native verification is a separate check.
