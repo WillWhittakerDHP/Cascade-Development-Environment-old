@@ -9,6 +9,11 @@ A verdict of `Inquiry.closureRunW` is reached with at most `closureBound I q` co
 (`closureRunW_ops_le`), the counterpart of `Cascade.Reference.runPolar_ops_le`.  Like `Cascade.Reference.boundPolar`, the
 bound is computed from the input and the question alone, but depends on the variable orders used and is not asymptotic.
 Neither procedure counts its grounding, nor the closure its fixing of variables, so the bound is about the searches only.
+
+Two further bounds are open and stated in `CascadeMemory/Inquiry/Closure/SearchCost.lean`:
+`Cascade.Inquiry.Closure.component_bound`, on the searches, by the number of variables in a component and the size of the
+domains, and `Cascade.Inquiry.Closure.whole_procedure_polytime`, on the whole closure of ground constraints, fixing
+included.  Neither covers grounding.
 -/
 
 set_option autoImplicit false

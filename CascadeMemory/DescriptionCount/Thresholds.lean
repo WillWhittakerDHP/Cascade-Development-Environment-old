@@ -8,9 +8,9 @@ import Mathlib.Data.Nat.Count
 For a unary formula, "at least `n` descriptions satisfy it" is a formula of the reference language on any given input
 (`fsem_atLeast`), so a threshold question is a polar question.  The formula depends on the input: for `2 ≤ n` no single
 sentence, with or without description constants, says "at least `n` descriptions denote" on every input
-(`no_uniform_atLeast`).  Whatever the constraints and reports, the possible counts lie in the interval read from the
-candidates alone, over an acyclic organization (`PossibleCount.mem_Icc`): ignoring a coupling can add counts but loses
-none.
+(`no_uniform_atLeast`).  Removing the constraints and reports keeps every possible count, for any formula
+(`PossibleCount.of_premises`): ignoring a coupling loses no count.  For a unary formula over an acyclic organization
+the possible counts lie in the interval read from the candidates alone (`PossibleCount.mem_Icc`).
 -/
 
 set_option autoImplicit false
@@ -22,6 +22,15 @@ theorem cntR_eq_count (p : ℕ → Bool) (n : ℕ) : cntR p n = Nat.count (p ·)
   induction n with
   | zero => simp [cntR]
   | succ n ih => rw [cntR_succ, Nat.count_succ, ih]
+
+theorem PossibleCount.of_premises {I : Input} {φ : Fml} {k : ℕ} (h : PossibleCount I φ k) :
+    PossibleCount { I with constraints := [], reports := [] } φ k := by
+  obtain ⟨W, hW, rfl⟩ := h
+  refine ⟨W, ⟨hW.dom, hW.exist, by simp, by simp⟩, ?_⟩
+  unfold countOf
+  congr 1
+  funext x
+  exact decide_eq_decide.2 (fsem_congr I { I with constraints := [], reports := [] } rfl rfl W _ _ _)
 
 theorem PossibleCount.mem_Icc {I : Input} {φ : Fml} {k : ℕ} (hc : I.org.H.acyclicCheck = true) (hu : uf φ = true)
     (h : PossibleCount I φ k) : k ∈ Set.Icc (countLo I φ) (countHi I φ) := by
