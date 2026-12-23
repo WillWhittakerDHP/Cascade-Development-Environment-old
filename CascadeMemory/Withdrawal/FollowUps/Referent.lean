@@ -36,7 +36,8 @@ namespace Cascade.Withdrawal.FollowUps.Referent
 
 open _root_.Organization.Incidence Cascade.Support Inquiry.RestrictionFutures.MeetFutures Support.Grounds
 
-/-- The verdict of a yes/no question `φ` on a family `Γ`: (yes warranted, no warranted). -/
+/-- The verdict of a yes/no question `φ` on a family `Γ`: (yes warranted, no warranted).
+Both hold exactly when `Γ` is empty. -/
 def verdict {M : Type} (φ : M → Prop) (Γ : Set M) : Prop × Prop :=
   (∀ m ∈ Γ, φ m, ∀ m ∈ Γ, ¬ φ m)
 
@@ -112,7 +113,13 @@ variable {M A P : Type} (base : Set M) (prem : P → M → Prop) (C : Set P) (Q 
 /-- `a ≈_C b`: replies `a` and `b` give the same follow-up verdict on every `Γ_S`, `S ⊆ C`.
 The family is the same for both replies, so a reply is treated as saying nothing about the situation.  A reply given
 by a known selection rule `o` also restricts the family to `{m | o m = a}`, which is left out here; see
-`EvidenceInterch`. -/
+`EvidenceInterch`.
+A follow-up that takes the reply as input is a further kind of later operation, besides restricting evidence and
+withdrawing premises, and what must be kept of a reply for it is its class under this relation
+(`interch_iff_future_eq`).  Whether the demand stays resolved is read from the unlabelled family `D R`, whether `a`
+stays warranted from `Dset R a`, and the verdict about a referent `f a` from the Yes and No families of `f a`; an
+earlier level does not fix a later one (`LabelLoss.label_loss`, `Limits.Referent.interch_not_function_of_R_referent`,
+`Limits.Referent.negative_condition_needed`). -/
 def Interch (a b : A) : Prop :=
   ∀ S ⊆ C, verdict (Q a) (fam base prem S) = verdict (Q b) (fam base prem S)
 

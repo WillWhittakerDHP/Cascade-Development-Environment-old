@@ -1,3 +1,4 @@
+import CascadeMemory.Choice.Transversal.FiniteSubchoices
 import CascadeMemory.Settling.Policies.BranchClosure
 import CascadeMemory.Settling.Policies.EventualSettling
 
@@ -27,16 +28,6 @@ theorem closedOn_iff_closedLitOn (hstop : ∀ c ∈ Γ, ∃ k, Stopped t p c k) 
   obtain ⟨y, hy⟩ := hK c hc
   exact (hn y (hr ▸ hy)).elim
 
-theorem mem_closure_profiles {z : ι → Bool} :
-    z ∈ closure ((fun c i => t i c) '' Γ) ↔ ∀ F : Finset ι, ∃ c ∈ Γ, ∀ i ∈ F, t i c = z i := by
-  refine mem_closure_iff.trans ⟨fun h F => ?_, fun h o ho hz => ?_⟩
-  · obtain ⟨_, hf, c, hc, rfl⟩ := h (Set.pi F fun i => {z i}) (isOpen_set_pi F.finite_toSet fun _ _ => isOpen_discrete _)
-      (by simp)
-    exact ⟨c, hc, by simpa using hf⟩
-  · obtain ⟨F, u, hu, hF⟩ := isOpen_pi_iff.1 ho z hz
-    obtain ⟨c, hc, h⟩ := h F
-    exact ⟨_, hF fun i hi => by simpa only [h i hi] using (hu i hi).2, c, hc, rfl⟩
-
 theorem run_profile (c : X) (k : ℕ) : run (fun i (z : ι → Bool) => z i) p (fun i => t i c) k = run t p c k := by
   induction k with
   | zero => rfl
@@ -63,7 +54,7 @@ theorem isClosed_iff_no_branch [Countable ι] (hp : ∃ p : Closure.Policy ι Y,
     let ⟨k, y, hy, _⟩ := hs c hc; ⟨k, y, hy⟩).1 (closedOn_of_isClosed h p), fun H => ?_⟩
   classical
   refine isClosed_of_closure_subset fun z hz => by_contra fun hzΓ => ?_
-  rw [mem_closure_profiles] at hz
+  rw [mem_closure_profile_iff] at hz
   have hne c (hc : c ∈ Γ) : ∃ i, t i c ≠ z i := by
     by_contra! h
     exact hzΓ ⟨c, hc, funext h⟩
@@ -151,7 +142,7 @@ theorem countable_support [Uncountable ι] :
           have h2 := (hs hk' (by omega) hd).symm.trans he
           simp_all
   · have : (fun _ => true) ∈ closure ((fun x i => x i) '' {x : ι → Bool | {i | x i = true}.Countable}) :=
-      (mem_closure_profiles (t := fun i (x : ι → Bool) => x i)).2 fun F =>
+      (mem_closure_profile_iff (t := fun i (x : ι → Bool) => x i)).2 fun F =>
         ⟨fun i => decide (i ∈ F), by simpa using F.countable_toSet, by simp⟩
     rw [h.closure_eq] at this
     simp [Set.countable_univ_iff] at this

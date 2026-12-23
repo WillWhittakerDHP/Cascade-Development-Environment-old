@@ -8,7 +8,16 @@ along words of letters.  Hitting `B` is a function of the hit tests in `S` on th
 start that leads into `B` along a word is excluded, by the tests pulled back along the words, against the starts that
 lead only outside `B` along each word (`reachable_hit_iff`).  The empty word is the declared class itself.  With
 `B` pulled back along a word, one letter, or taken from the tests, this is future determination, self-update and the
-mixed criterion on that class.  For starting families not closed under subfamilies the condition still suffices when
+mixed criterion on that class.
+
+Reconstruction is a stronger demand, because the hull of a reachable family need not be reachable.  Replacing each
+reachable family by its hull preserves hitting `B` exactly when, for each `L i` and each word, every point of `B` lies
+in a test, which may depend on the class and the word, that is missed by the image along that word of the starts in
+`L i` leading only outside `B` along it (`reachable_hull_hit_iff`).  With `B` pulled back along a further word this says
+that the hull can stand in for the family in later answers.  Tests can decide `B` on a class without reconstructing it
+(`decided_not_reconstructed`).
+
+For starting families not closed under subfamilies the condition still suffices when
 they lie in some `L i`, but need not be necessary.
 -/
 
@@ -59,5 +68,30 @@ theorem reachable_hit_iff (R : O → X → X → Prop) (S : Set (Set X)) (L : ι
     · rwa [hU, hU, not_iff_not] at this
     · rintro i u j w ⟨_, x⟩ ⟨rfl, hx⟩ hxB
       exact H i j _ w x hx (by simpa using hxB)
+
+theorem reachable_hull_hit_iff (R : O → X → X → Prop) (S : Set (Set X)) (L : ι → Set X) (B : Set X) :
+    (∀ i u, ∀ D ⊆ L i, (Hit (run R D u) B ↔ Hit (hull S (run R D u)) B)) ↔
+      ∀ i u, ∀ y ∈ B, ∃ T ∈ S, y ∈ T ∧ ¬ Hit (run R (L i \ pull R B u) u) T := by
+  constructor
+  · intro h i u y hy
+    by_contra hn
+    push Not at hn
+    obtain ⟨x, hx, hxB⟩ := (hit_run R _ B u).1 ((h i u _ Set.diff_subset).2 ⟨y, hn, hy⟩)
+    exact hx.2 hxB
+  · intro h i u D hD
+    refine ⟨fun ⟨x, hx, hxB⟩ => ⟨x, fun T _ hxT => ⟨x, hx, hxT⟩, hxB⟩, ?_⟩
+    rintro ⟨y, hy, hyB⟩
+    by_contra hn
+    obtain ⟨T, hT, hyT, hm⟩ := h i u y hyB
+    obtain ⟨x, hx, hxT⟩ := (hit_run R _ T u).1 (hy T hT hyT)
+    exact hm ((hit_run R _ T u).2 ⟨x, ⟨hD hx, fun hxB => hn ((hit_run R _ B u).2 ⟨x, hx, hxB⟩)⟩, hxT⟩)
+
+theorem decided_not_reconstructed :
+    (∀ D ⊆ ({false} : Set Bool), ∀ E ⊆ ({false} : Set Bool), Same ∅ D E → (Hit D {true} ↔ Hit E {true})) ∧
+      ¬ (Hit ({false} : Set Bool) {true} ↔ Hit (hull ∅ ({false} : Set Bool)) {true}) := by
+  have h (D : Set Bool) (hD : D ⊆ {false}) : ¬ Hit D {true} := by
+    rintro ⟨x, hx, rfl⟩
+    simpa using hD hx
+  exact ⟨fun D hD E hE _ => iff_of_false (h D hD) (h E hE), by simp [Hit, hull]⟩
 
 end Cascade.FutureTests.Calculus

@@ -1,3 +1,4 @@
+import CascadeMemory.MinimalFailure.Fit.Attainment
 import CascadeMemory.MinimalFailure.Fit.Offsets
 import CascadeMemory.MinimalFailure.Fit.Occurrences
 
@@ -9,7 +10,9 @@ a hypothesis with a non-critical round in `S` has at most `k` critical rounds
 (the rescuing parameters of distinct critical rounds are distinct and all lie in
 the non-critical round's `k` values). For `k = 1` this is the exact-offset bound
 `max 2 m`. Attained: `finC_sharp` (`m ≥ 2`, `k ≥ 1`, `m k` rounds); for `m = 1`
-the classical `k + 1` example. Also `offsets_sharp_one`: `max 2 m` is attained at `m = 1`.
+the classical `k + 1` example (`finC_allButOne`). So for `m ≥ 2` and `k ≥ 1` neither `m (k + 1)` nor `m k + 1` is
+attained; the latter is what `finC_helly` gives when the at most `m k` pairs of a hypothesis and a value that a round
+admits are taken as the values of a single hypothesis. Also `offsets_sharp_one`: `max 2 m` is attained at `m = 1`.
 -/
 
 namespace Cascade.MinimalFailure
@@ -21,34 +24,9 @@ variable {ι P X : Type*} [DecidableEq ι]
 theorem finC_crit_card_le_of_noncrit (D : P → ι → Finset X) (p : P) (k : ℕ)
     (hk : ∀ i, (D p i).card ≤ k) {S : Finset ι} {t : ι} (ht : t ∈ S)
     (htc : t ∉ crit (finC D) p S) : (crit (finC D) p S).card ≤ k := by
-  classical
-  have hw : ∀ a ∈ crit (finC D) p S, ∃ x : X, (∀ i ∈ S.erase a, x ∈ D p i) := by
-    intro a ha
-    obtain ⟨x, hx⟩ := (mem_crit.1 ha).2.2
-    exact ⟨x, fun i hi => Finset.mem_coe.1 (hx i hi)⟩
-  choose f hf using hw
-  have hnot : ∀ a (ha : a ∈ crit (finC D) p S), f a ha ∉ D p a := by
-    intro a ha hxa
-    apply (mem_crit.1 ha).2.1
-    refine ⟨f a ha, fun i hi => ?_⟩
-    by_cases hia : i = a
-    · subst hia; exact Finset.mem_coe.2 hxa
-    · exact Finset.mem_coe.2 (hf a ha i (Finset.mem_erase.2 ⟨hia, hi⟩))
-  have hta : ∀ a ∈ crit (finC D) p S, t ≠ a := by
-    rintro a ha rfl; exact htc ha
-  calc (crit (finC D) p S).card = (crit (finC D) p S).attach.card := (card_attach).symm
-    _ ≤ (D p t).card := by
-        apply Finset.card_le_card_of_injOn (fun a => f a.1 a.2)
-        · intro a _
-          exact hf a.1 a.2 t (Finset.mem_erase.2 ⟨hta a.1 a.2, ht⟩)
-        · intro a _ b _ hab
-          by_contra hne
-          have hne' : a.1 ≠ b.1 := fun h => hne (Subtype.ext h)
-          apply hnot a.1 a.2
-          simp only at hab
-          rw [hab]
-          exact hf b.1 b.2 a.1 (Finset.mem_erase.2 ⟨hne', (mem_crit.1 a.2).1⟩)
-    _ ≤ k := hk t
+  have h := crit_card_le_encard ht htc
+  rw [finC, Set.encard_coe_eq_coe_finsetCard] at h
+  exact (Nat.cast_le.1 h).trans (hk t)
 
 /-- **Sharp finite-values bound**: `|S| ≤ max (k + 1) (m k)`. -/
 theorem finC_minFail_card_le_max [Fintype P] (D : P → ι → Finset X) (k : ℕ)

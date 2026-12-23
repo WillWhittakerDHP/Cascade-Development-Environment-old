@@ -1,4 +1,5 @@
 import CascadeMemory.Withdrawal.LayeredPaths.LayeredProfiles
+import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 import Mathlib.Combinatorics.SimpleGraph.VertexCover
 
 /-!
@@ -7,11 +8,12 @@ import Mathlib.Combinatorics.SimpleGraph.VertexCover
 If a report may block several transitions, the withdrawals that open a layered path can be the sets that meet each of
 `m ≥ 1` given sets of reports (`staged_avail_iff`), even when both ends open separately, a transition has at most one
 blocker and an internal layer has two values more than the sets have members (`staged_separate`).  For the edges of a
-graph these are its vertex covers (`exists_layered_vertexCover`), so finding the fewest reports to withdraw is as hard
-as finding a least vertex cover already with internal layers of four values.  When both ends open separately and
-internal layers have at most three values, `minimal_encard_le` and `M_three` leave at most `n * (n + 1) / 2` minimal
-withdrawals to compare, all of them blocker sets of crossings (`minimal_eq_blk`).  If no report blocks transitions of
-two links, `blk` is a disjoint union, and the fewest reports are a shortest path.
+graph these are its vertex covers (`exists_layered_vertexCover`).  For `q` edges the path has `2 * q + 1` links, two
+for each edge and one more, and `staged` writes down its table entry by entry, so finding the fewest reports to
+withdraw is as hard as finding a least vertex cover already with internal layers of four values.  When both ends open
+separately and internal layers have at most three values, `minimal_encard_le` and `M_three` leave at most
+`n * (n + 1) / 2` minimal withdrawals to compare, all of them blocker sets of crossings (`minimal_eq_blk`).  If no report blocks
+transitions of two links, `blk` is a disjoint union, and the fewest reports are a shortest path.
 -/
 
 set_option autoImplicit false
@@ -84,16 +86,17 @@ theorem staged_separate (hm : 0 < m) (e : Fin m → β → ρ) :
     simp at hy
   · rintro i (a | x) (b | y) <;> simp only [staged] <;> split_ifs <;> simp
 
-theorem exists_layered_vertexCover {V : Type} [Fintype V] (G : SimpleGraph V) (hG : G ≠ ⊥) :
-    ∃ (n : ℕ) (S : Layered n V), S.H1 ∧ S.H2 ∧ ¬ S.Avail ∅ ∧ S.InternalCardLe 4 ∧ (∀ i x y, (S.B i x y).card ≤ 1) ∧
-      ∀ W : Finset V, S.Avail W ↔ G.IsVertexCover W := by
-  classical
+theorem exists_layered_vertexCover {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
+    (hG : G ≠ ⊥) :
+    ∃ S : Layered (2 * G.edgeFinset.card + 1) V, S.H1 ∧ S.H2 ∧ ¬ S.Avail ∅ ∧ S.InternalCardLe 4 ∧
+      (∀ i x y, (S.B i x y).card ≤ 1) ∧ ∀ W : Finset V, S.Avail W ↔ G.IsVertexCover W := by
+  rw [← G.dart_card_eq_twice_card_edges]
   obtain ⟨a, b, hab⟩ := SimpleGraph.ne_bot_iff_exists_adj.1 hG
   have hm : 0 < Fintype.card G.Dart := Fintype.card_pos_iff.2 ⟨⟨(a, b), hab⟩⟩
   let d := (Fintype.equivFin G.Dart).symm
   let e (i : Fin (Fintype.card G.Dart)) (b : Bool) : V := bif b then (d i).fst else (d i).snd
   obtain ⟨h1, h2, h3, h4, h5⟩ := staged_separate hm e
-  refine ⟨_, _, h1, h2, h3, h4, h5, fun W => (staged_avail_iff hm e W).trans ?_⟩
+  refine ⟨_, h1, h2, h3, h4, h5, fun W => (staged_avail_iff hm e W).trans ?_⟩
   simp only [d.forall_congr_left, Bool.exists_bool, e, cond_true, cond_false, Equiv.apply_symm_apply]
   exact ⟨fun h v w hvw => (h ⟨(v, w), hvw⟩).symm, fun h x => (h x.adj).symm⟩
 

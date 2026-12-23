@@ -3,8 +3,8 @@ import CascadeMemory.Answer.RelationalScope.Examples.ReplyScopeSituations
 /-!
 # An underdetermined reply excludes no answer's alternatives
 
-An underdetermined reply leaves two answers, so for no answer `x` do its premises exclude every answer other than `x`,
-and that exclusion has no support (`underdetermined_no_support`).  The scope label can still be `onlyWarranted`
+An underdetermined reply leaves at least two answers, so for no answer `x` do its premises exclude every answer other
+than `x`, and that exclusion has no support (`underdetermined_no_support`).  The scope label can still be `onlyWarranted`
 (`onlyWarranted_underdetermined`): it locates the supports of the reply's own exclusion, of the answers outside its
 field.  The two exclusions agree for a determined reply (`excluded_of_determined`).
 -/

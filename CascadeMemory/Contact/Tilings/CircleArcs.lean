@@ -5,7 +5,8 @@ import CascadeMemory.Contact.Tilings.Circle
 
 On a circle of length `L > 0` the `n` closed unit arcs from `0, 1, …, n - 1` have the arc from `0` to `n` as their union
 if `n ≥ 1` (`iUnion_arc`), and it is not the whole circle exactly when `n < L` (`iUnion_arc_ne_univ_iff`).  For `n ≥ 3`
-contact is adjacency in the chain exactly then (`path_contact_iff`).
+contact is adjacency in the chain exactly then (`path_contact_iff`).  Three arcs are needed: the two arcs of `n = 2` always
+meet, so their contact is adjacency even when they cover the circle, as at `L = 3 / 2`.
 -/
 
 set_option autoImplicit false

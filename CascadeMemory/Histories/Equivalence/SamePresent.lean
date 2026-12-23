@@ -10,10 +10,12 @@ Nothing here is adopted.  This module imports locked N-r2 and Mathlib.
 
 The word *state* is asked to do several jobs at once.  Each job is a **consumer**, and each consumer
 induces its own notion of when two presents are the same.  The module proves that these notions are
-different, so no single one can define every use of the word by fiat.  **They form a lattice, not a
-ladder** (correction after the critique): continuation words and blocking are incomparable
+different, so no single one can define every use of the word by fiat.  **They are partially ordered,
+and not a ladder**: continuation words and blocking are incomparable
 (`Branching.trace_eq_not_block_eq`; the critic's `Deadlock.blockEq_not_traceEq`), failures lie above
 both (`failEq_traceEq`, `failEq_blockEq`), and key simulation lies above failures (`keySim_failEq`).
+This is not shown to be a lattice: failures are strictly finer than words and blocking together, and the finest
+equivalence that both words and blocking refine is none of these where the two are incomparable (`TracesAndBlocking.lean`).
 
 1. **Present answers**: equal under an observation `obs`.
 2. **Continuation words**: the same words can be continued (`TraceEq`).  This is enough for every
@@ -25,7 +27,8 @@ both (`failEq_traceEq`, `failEq_blockEq`), and key simulation lies above failure
    De Nicola–Hennessy testing, 1984) has the same words and different refusals.
 4. **Key simulation**: equality of a retained key is a simulation (`KeySim`).  It gives transport of
    every continuation with its ending key (`transport_iff_keySim`) and preserves blocking in every
-   context (`keySim_blockEq`).
+   context (`keySim_blockEq`).  The transported run keeps the word and the ending key, and may visit
+   none of the original's presents (`transport_other_presents`, `TransportAtCuts.lean`).
 
 **Transfer of the preparation's transport criterion.**  `History/TransportCriterion.lean` proved, on
 the historical timed `Hist`, that `TransportData` is equivalent to `KeySim` for constant-segment
@@ -33,7 +36,7 @@ dynamics with free waiting.  In the untimed setting the equivalence holds with n
 (`transport_iff_keySim`); the timed premises were about segments, not about keys.  The preparation's
 `History/Keyed.lean` identified joining at a key with Book I's middle exchange.  Here the identity is
 a direct use of N-r2: transport at `κ` *is* `Cascade.Relational.RightSat κ` for the continuation
-relation (`rightSat_iff_transport`), so N-r2's `me_of_rightSat` delivers the middle exchange
+relation (`rightSat_iff_keySim`), so N-r2's `me_of_rightSat` delivers the middle exchange
 (`middleExchange_of_keySim`): a prefix reaching one present and a continuation from another with the
 same key join into a history with the continuation's word and ending key.
 
@@ -420,7 +423,8 @@ end Examples.Toggle
 def Refuses (S : Dynamics.Runs.LTS X L) (z : X) (R : Set L) : Prop := ∀ a ∈ R, ∀ y, ¬ S.step z a y
 
 /-- Failures: a word that can be continued, with a set of labels refused where it ends (CSP's failures
-model). -/
+model).  No step here is internal, so divergence cannot be expressed; whether there is an infinite run, or a fair one,
+is not determined (`FailuresInContext.lean`). -/
 def Failures (S : Dynamics.Runs.LTS X L) (x : X) : Set (List L × Set L) := {p | ∃ z, Dynamics.Runs.Run S x p.1 z ∧ Refuses S z p.2}
 
 /-- Two presents have the same failures. -/
@@ -479,7 +483,8 @@ def KeySimOn {K : Type} (S : Dynamics.Runs.LTS X L) (κ : X → K) (P : Set X) :
 
 /-- **Scoped transport.**  On a closed set (the subject's reachable presents) scoped key simulation
 transports every continuation; presents outside the scope, such as unreachable junk sharing a key, cannot
-refute it. -/
+refute it.  In `Examples.ThreeStates` the key is a key simulation on the closed set `{0}`, and only the unreachable `1`
+refutes the global test (`Examples.ThreeStates.keySimOn_not_keySim`). -/
 theorem transportOn_of_keySimOn {K : Type} (S : Dynamics.Runs.LTS X L) (κ : X → K) {P : Set X} (hc : Closed S P)
     (h : KeySimOn S κ P) {x x' z : X} {w : List L} (hx : x ∈ P) (hx' : x' ∈ P) (hk : κ x = κ x')
     (hr : Dynamics.Runs.Run S x w z) : ∃ z', Dynamics.Runs.Run S x' w z' ∧ κ z = κ z' := by
@@ -490,6 +495,11 @@ theorem transportOn_of_keySimOn {K : Type} (S : Dynamics.Runs.LTS X L) (κ : X �
     obtain ⟨z', hr', hz⟩ := ih (hc _ hx _ _ hs) (hc _ hx' _ _ hs') hk'
     exact ⟨z', Dynamics.Runs.Run.cons hs' hr', hz⟩
 
+theorem Examples.ThreeStates.keySimOn_not_keySim : Closed S {0} ∧ KeySimOn S κ {0} ∧ ¬ KeySim S κ := by
+  refine ⟨?_, ?_, not_keySim.1⟩
+  · rintro _ rfl _ _ rfl; rfl
+  · rintro _ rfl _ rfl _ _ y h; exact ⟨y, h, rfl⟩
+
 /-- Formed presents whose successor is admissible (the replay's form). -/
 def formedAdm (F : Sys X I) : Set (X × I × X) :=
   {e | e.1 ∈ F.adm ∧ F.step e.1 e.2.1 e.2.2 ∧ e.2.2 ∈ F.adm}
@@ -499,8 +509,8 @@ def DeadlockedAt (F : Sys X I) (i : I) (x : X) : Prop := x ∈ F.adm ∧ ∀ y, 
 
 /-- **Per-input, admissible-successor version.**  Reading configuration questions on the presents formed
 at input `i` is conservative exactly when no admissible configuration is deadlocked at `i`.  This is the
-interface form of the replay's formation/successor equivalence; the replay derives formation from member
-laws at a shared assignment, which is not reproduced here. -/
+interface form of the replay's formation/successor equivalence; for two coupled parts, formation from their
+laws at a shared assignment is `mem_formedAdm_couple_iff` in `CoupledPresents.lean`. -/
 theorem formedAt_conservative_iff (F : Sys X I) (i : I) :
     Cascade.Supply.Conservative F.adm {e | e ∈ formedAdm F ∧ e.2.1 = i} (fun e => e.1) ↔
       ∀ x ∈ F.adm, ¬ DeadlockedAt F i x := by

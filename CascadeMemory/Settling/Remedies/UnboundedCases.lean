@@ -2,7 +2,7 @@ import CascadeMemory.Inquiry.Menus.CoarsestPartitions
 import CascadeMemory.Settling.Remedies.CoarsestReport
 
 /-!
-# A coarsest sufficient report needs finitely many cases
+# The criterion for a coarsest sufficient report needs finitely many cases
 
 Let the cases be the natural numbers and let a response be acceptable at the cases up to it.  With finitely many outcomes
 to each test, the settleable sets are the bounded ones, whatever the tests, access and allowance (`settleable_le_iff`).  So

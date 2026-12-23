@@ -90,11 +90,18 @@ theorem closureRunW_ops_le {I : Input} {q : Question} {b w : Option ℕ} {v : Ve
         have h2 := solveBlock_ops_le hR (solveBlockW_done eR)
         split <;> exact Nat.add_le_add h1 h2
 
-/-- On inputs with an admissible world, is the counted work of the closure at most polynomial in that of the reference
-evaluator?  Each chooses its variable orders by a heuristic of its own.  An empty family is left out because a
-contradiction read first ends the reference search early, while the closure searches the answer block before the rest. -/
-def closure_polynomial_in_reference : Cascade.Wanted :=
-  ⟨∃ c : ℕ, ∀ (I : Input) (q : Question), I.checkWF = true → I.checkQ q = true → (∃ W, Admissible I W) →
+/-- On inputs with an admissible world, the counted work of the closure is not polynomially bounded in that of the
+reference evaluator.  The reference orders constraints by their description numbers, whereas the three orders the closure
+chooses from all depend on how the constraints are listed.
+
+The evidence is computed, not proved.  Take two chains `s 0, …, s (k - 1)` with a leaf `l i` at each `s i`, numbered
+`s 0, l 0, s 1, l 1, …`, every description having candidates `[none, some 0]`, and one constraint "`x` or `y` denotes" for
+each edge.  List the chain edges before the leaf edges in the first copy and after them in the second, and ask `tt`.
+The listed and depth-first orders then hold the whole chain of the first copy before any of its leaves, and the
+component layout does so in the second.  For `k = 12, 14, 16` the closure counts 36636, 103460 and 294549 operations,
+and the reference 3363, 3923 and 4483. -/
+def closure_not_polynomial_in_reference : Cascade.Wanted :=
+  ⟨¬ ∃ c : ℕ, ∀ (I : Input) (q : Question), I.checkWF = true → I.checkQ q = true → (∃ W, Admissible I W) →
     (closureRunW I q none none).2 ≤ ((runPolar I q none).2.ops + 2) ^ c⟩
 
 end Cascade.Reference.ClosureCost

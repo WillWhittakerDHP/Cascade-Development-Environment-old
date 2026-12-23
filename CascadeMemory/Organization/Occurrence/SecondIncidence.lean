@@ -9,6 +9,10 @@ adjacent, by a common joint, while sharing no member and while nothing connects 
 and over the joints admitted as passable.  Admitting one more joint merges the classes of the wholes it meets and does
 nothing else (`conn_insert_iff`).
 
+Call two wholes in contact when they overlap or are adjacent in this way.  The same overlap and the same contact are then
+compatible with a joining link and with none: a single joint between two wholes that share no member connects them if it is
+passable (`conn_singleton_iff`) and not otherwise (`conn_empty_iff`).  So contact does not settle the link.
+
 The occurrences `ends : O → W × W` are the joints with two ends, met as in `partInc`.  Their ordered ends add the side,
 which participation does not carry (`sides_need_positions`); the adjacency they give is symmetric.  Reversing an
 occurrence leaves membership, participation, connection and every symmetric distance between its ends as they were, so a

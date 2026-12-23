@@ -7,7 +7,7 @@ import CascadeMemory.Organization.Occupancy.OperationClasses
 Take the conditions as one part and the occupancy as the other.  A role repair reads the occupancy and writes a
 condition, and an installation acts on the occupancy alone, so the two are the letters of `ILift` with the whole
 occupancy as interface (`lift_iff`).  A report about the state of roles is a union, over occupancies, of rectangles, and
-with two constituents and two conditions the report that one role is in a given condition is not a rectangle
+with at least two constituents and two conditions the report that one role is in a given condition is not a rectangle
 (`role_report_not_rect`).  The interface theorem therefore applies on the grid whose tests of the conditions are the
 report at each occupancy (`role_report_future`).
 -/

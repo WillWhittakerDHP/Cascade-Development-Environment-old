@@ -16,7 +16,8 @@ One solution of the whole system makes the outside of every block satisfiable (`
 containment is acyclic, once a question has a verdict other than `noAdmissible`, no other question needs its outside
 checked, also after a certified fixing (`reducedOutsideSat_of_answered`); and once one has the verdict `noAdmissible`, all
 have (`Cascade.semanticAnswer_noAdmissible_iff`).  A satisfiable outside by itself serves every larger block over the same
-constraints (`outsideSat_mono`), but not every other block (`outsideSat_not_reusable`).
+constraints (`outsideSat_mono`), but not every other block
+(`Cascade.Support.Separation.Examples.outsideSat_depends_on_question`).
 -/
 
 set_option autoImplicit false
@@ -113,28 +114,6 @@ theorem outsideSat_mono (hP : ∀ u, P u = true → P' u = true) (h : OutsideSat
 theorem outsideSat_of_sol (h : ∃ w, Sol vs dom cs w) (P : GV → Bool) : OutsideSat vs dom cs P :=
   let ⟨w, hd, hc⟩ := h
   ⟨w, fun u hu => hd u (List.mem_filter.1 hu).1, fun c hc' => hc c (List.mem_filter.1 hc').1⟩
-
-/-- The premises `p` and `¬ p`, asked about `p` (`aux 0`) and about an independent `r` (`aux 1`). -/
-theorem outsideSat_not_reusable :
-    let vs : List GV := [.aux 0, .aux 1]
-    let dom : GV → List ℕ := fun _ => [0, 1]
-    let cs : List G := [.bit (.aux 0), .not (.bit (.aux 0))]
-    let P (i : ℕ) : GV → Bool := (· == .aux i)
-    Separated (P 0) cs ∧ Separated (P 1) cs ∧ OutsideSat vs dom cs (P 0) ∧ ¬ OutsideSat vs dom cs (P 1) ∧
-      ¬ ∃ w, Sol vs dom cs w := by
-  intro vs dom cs P
-  refine ⟨by simp [Separated, cs, vars, P], by simp [Separated, cs, vars, P],
-    ⟨fun _ => 0, fun _ _ => by simp [dom], fun c hc => ?_⟩, ?_, ?_⟩
-  · rw [show cs.filter (fun c => !inside (P 0) c) = [] from by decide] at hc
-    cases hc
-  · rintro ⟨w, -, hc⟩
-    have h := hc (.bit (.aux 0)) (by simp [cs, inside, vars, P])
-    have h' := hc (.not (.bit (.aux 0))) (by simp [cs, inside, vars, P])
-    simp only [eval] at h h'; simp [h] at h'
-  · rintro ⟨w, -, hc⟩
-    have h := hc (.bit (.aux 0)) (by simp [cs])
-    have h' := hc (.not (.bit (.aux 0))) (by simp [cs])
-    simp only [eval] at h h'; simp [h] at h'
 
 theorem reducedOutsideSat_of_answered {I : Input} {q q' : Question} {σ : Fixing}
     (hc : I.org.H.acyclicCheck = true) (h : semanticAnswer I q ≠ .noAdmissible) (hσ : FixOK I.gdom σ)

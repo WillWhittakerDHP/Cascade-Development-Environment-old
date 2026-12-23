@@ -18,7 +18,8 @@ translates in `D` (`date_decoder_iff`); a weaker law may settle the date at some
 Two reports may also be of one occurrence, and some occurrences may go unreported.  The reading is then no bijection of
 the histories, and a case is a map from reports to occurrences together with the clocks and the true times.
 `identification_decoder_iff` is the criterion for these; its question may concern any part of the case, such as which
-occurrence a report is of or whether two reports are of the same one.
+occurrence a report is of or whether two reports are of the same one.  With exact clocks and two reports that may be
+swapped, the date of a given occurrence is lost and the earlier of the two dates is kept (`swapped_reports_date`).
 -/
 
 set_option autoImplicit false
@@ -80,6 +81,20 @@ theorem identification_decoder_iff [Nonempty A] (C : Set ((E → O) × (E → T 
         (∀ e, t' (m' e) = (g' e).symm (g e (t (m e)))) → Q (m, g, t) = Q (m', g', t') := by
   have := exists_factor_iff (· ∈ C) Q fun p e => p.2.1 e (p.2.2 (p.1 e))
   simpa only [Prod.forall, funext_iff, Equiv.eq_symm_apply, eq_comm] using this
+
+theorem swapped_reports_date :
+    (¬ ∃ d : (Bool → ℝ) → ℝ, ∀ m ∈ ({id, not} : Set (Bool → Bool)), ∀ t : Bool → ℝ, d (fun e => t (m e)) = t false) ∧
+      ∃ d : (Bool → ℝ) → ℝ, ∀ m ∈ ({id, not} : Set (Bool → Bool)), ∀ t : Bool → ℝ,
+        d (fun e => t (m e)) = min (t false) (t true) := by
+  refine ⟨fun ⟨d, h⟩ => ?_, fun r => min (r false) (r true), ?_⟩
+  · have h₁ := h id (by simp) fun b => if b then 1 else 0
+    have h₂ := h not (by simp) fun b => if b then 0 else 1
+    have e : (fun b : Bool => if id b then (1 : ℝ) else 0) = fun b => if !b then 0 else 1 := by ext b; cases b <;> simp
+    rw [e, h₂] at h₁
+    simp at h₁
+  · rintro m (rfl | rfl) t
+    · rfl
+    · simp [min_comm]
 
 /-- One clock with an unknown origin. -/
 def commonShifts (E T : Type*) [AddCommGroup T] : Set ((E → T) ≃ (E → T)) :=

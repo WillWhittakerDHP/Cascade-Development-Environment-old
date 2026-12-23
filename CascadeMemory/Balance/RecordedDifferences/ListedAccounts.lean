@@ -9,7 +9,8 @@ import Mathlib.Tactic
 An account lists contributors, has readings for some of them, and says what everything adds up to.  Whatever the listed
 contributors leave over is its unaccounted term.  The closed account sets the term to zero, on the premise that every
 part is listed, each once.  Nothing in the record establishes that premise: any value of the term is also a sum of
-nonzero unlisted flows (`exists_unlisted`).  An unknown outward quantity can thus be admitted before any branch is named.
+nonzero unlisted flows (`exists_unlisted`), zero included, so an account that balances may still omit flows that
+cancel.  An unknown outward quantity can thus be admitted before any branch is named.
 
 With the term free, some flows always fit the record (`exists_mem_fam`); a record can contradict the closed account,
 whose family is then empty (`Examples.closed_empty`).  With the term fixed, a single unread contributor listed once is

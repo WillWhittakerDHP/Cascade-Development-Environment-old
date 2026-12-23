@@ -1,14 +1,17 @@
 import CascadeMemory.Language.DisjointUnion.PositiveExistential
 import CascadeMemory.Language.Preservation.HomomorphismPreservation
+import CascadeMemory.Representatives.Verdicts.GenericPoints
+import CascadeMemory.Representatives.Verdicts.Instances.DisjointUnion
 
 /-!
 # Generic points on the natural numbers
 
 In the topology of positive existential sentences the irreducible families are the nonempty positive existentially
-directed ones (`isIrreducible_iff_directed`).  Over a countable signature, every irreducible closed set of
-interpretations on `ℕ` has a generic point (`quasiSober_interp_nat`), so the coproduct of a nonempty directed family
-of them satisfies the same positive existential sentences as some interpretation on `ℕ`.  If there are countably many
-formulas, a countable part of any family has the same possible sentences (`exists_countable_subfamily`).
+directed ones (`isIrreducible_iff_directed`, an instance of `Representatives.pairDirected_iff_isIrreducible`).  Over a
+countable signature, every irreducible closed set of interpretations on `ℕ` has a generic point
+(`quasiSober_interp_nat`), so the coproduct of a nonempty directed family of them satisfies the same positive
+existential sentences as some interpretation on `ℕ`.  If there are countably many formulas, a countable part of any
+family has the same possible sentences (`exists_countable_subfamily`).
 -/
 
 set_option autoImplicit false
@@ -19,14 +22,18 @@ open Definability TopologicalSpace
 
 variable {σ : Signature} {E : Type}
 
+open Representatives Representatives.Instances.DisjointUnion in
 theorem isIrreducible_iff_directed {Γ : Set (Interp σ E)} :
     IsIrreducible Γ ↔ Γ.Nonempty ∧ DisjointUnion.Directed Γ := by
-  refine and_congr_right fun _ => ⟨fun h φ ψ hφ hψ => h _ _ (isOpen_posEx hφ) (isOpen_posEx hψ), ?_⟩
-  rintro h U V hU hV ⟨I, hI, hIU⟩ ⟨J, hJ, hJV⟩
-  obtain ⟨_, ⟨φ, hφ, rfl⟩, h1, hU⟩ := isTopologicalBasis_posEx.exists_subset_of_mem_open hIU hU
-  obtain ⟨_, ⟨ψ, hψ, rfl⟩, h2, hV⟩ := isTopologicalBasis_posEx.exists_subset_of_mem_open hJV hV
-  obtain ⟨K, hK, h1, h2⟩ := h φ ψ hφ hψ ⟨I, hI, h1⟩ ⟨J, hJ, h2⟩
-  exact ⟨K, hK, hU h1, hV h2⟩
+  have hB : IsTopologicalBasis (insert Set.univ ((fun φ => {I : Interp σ E | sentSat I φ}) '' posEx)) := by
+    rw [Set.insert_eq_of_mem ((Set.mem_image ..).2
+      ⟨.tt, trivial, Set.eq_univ_of_forall fun _ => trivial⟩)]
+    convert isTopologicalBasis_posEx (σ := σ) (E := E) using 1
+    ext U
+    exact exists_congr fun φ => and_congr_right fun _ => eq_comm
+  rw [directed_iff_pairDirected]
+  exact ⟨fun h => ⟨h.1, (pairDirected_iff_isIrreducible hB h.1).2 h⟩,
+    fun h => (pairDirected_iff_isIrreducible hB h.1).1 h.2⟩
 
 theorem quasiSober_interp_nat [Countable σ.sort] [Countable σ.rel] : QuasiSober (Interp σ ℕ) where
   sober {Γ} hi hc := by

@@ -16,7 +16,8 @@ The two returns used the same word for different constructions.  A08's formed pr
 Both are one operator `formedTo T K x` (A08's `ChoiceSystem/Viability/FormedPresents.lean`):
 admitted, with a response at `x` into `K`.  A08's notion is `formedTo T T.adm x`; A10's formed
 presents at `x`, projected to their configuration, are `formedTo T Set.univ x`
-(`a10_formed_proj_eq`).  They coincide exactly when every enabled input of an admitted condition has
+(`a10_formed_proj_eq`); with the successor required to be admitted (`formedAdm`) they are A08's
+(`formedAdm_proj_eq`).  The two coincide exactly when every enabled input of an admitted condition has
 an admitted response (`a08_eq_a10_iff`) — for instance when admission is closed under response
 (`a08_eq_a10_of_closed`).
 
@@ -43,7 +44,7 @@ namespace Cascade.ChoiceSystem.Viability.FormedPresents.Comparison
 open Cascade.Answer
 open FormedPresents (Sys formedTo viabChoice subset_P_viabChoice_iff exists_step_of_mem_V AInv AInvDomain)
 open Predecessor (V)
-open Histories.Equivalence (formed Deadlocked formed_at_iff formed_conservative_iff)
+open Histories.Equivalence (formed formedAdm Deadlocked formed_at_iff formed_conservative_iff)
 
 variable {S X : Type}
 
@@ -53,6 +54,11 @@ theorem a10_formed_proj_eq (T : Sys S X) (x : X) :
     {s | ∃ y, (s, x, y) ∈ formed T} = formedTo T Set.univ x := by
   ext s
   simp only [formed_at_iff, formedTo, Set.mem_ofPred_eq, Set.mem_univ, and_true]
+
+theorem formedAdm_proj_eq (T : Sys S X) (x : X) :
+    {s | ∃ y, (s, x, y) ∈ formedAdm T} = formedTo T T.adm x := by
+  ext s
+  simp [formedAdm, formedTo]
 
 /-- **A08's and A10's formation coincide exactly when every enabled input of an admitted condition has
 an admitted response.** -/

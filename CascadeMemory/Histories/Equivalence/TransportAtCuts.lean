@@ -8,6 +8,11 @@ the key.  Every segment between cuts can then be restarted at a cut present with
 between a present and a set of presents, checked one step at a time, holds from equal keys on
 (`transport_at_cuts_iff`).  If every present is a cut this is key simulation (`transport_iff_keySim`).  A segment
 restarted at an equal key keeps its word and its ending key and not its presents (`transport_other_presents`).
+
+The restarted run is some run with the same word; that the recorded segment itself fits what comes before it is another
+matter.  When two segments that each fit under hidden witnesses fit together, and which components of the witness they
+must share for this, is treated in `JoiningAtCut.lean` and `WitnessesAtCut.lean` (`middleExchange_forall_iff`,
+`leftSat_restrict_iff`).
 -/
 
 set_option autoImplicit false

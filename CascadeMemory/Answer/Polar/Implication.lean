@@ -7,6 +7,8 @@ If `φ` implies `ψ` on the family, an entailed `φ` makes `ψ` entailed, an exc
 `ψ` leaves `φ` mixed or excluded.  The instance in view is sameness at two grains: `s₁ m = s₂ m` implies
 `π m (s₁ m) = π m (s₂ m)`, also when the grain map `π` varies with the alternative `m`.  The converses fail already for a
 fixed `π` (`coarse_entailed_fine_not`): coarse sameness can be entailed while fine sameness is excluded or open.
+Coarse sameness is in general no function of fine sameness (`coarse_not_function_of_fine`), so the trace law
+`Cascade.Answer.Field.comp` does not apply to the pair directly.
 -/
 
 set_option autoImplicit false
@@ -25,5 +27,16 @@ theorem coarse_entailed_fine_not : ∃ (π : Bool → Unit) (s₁ s₂ : Bool �
     (Excluded {true} (fun m => s₁ m = s₂ m) ∧ Entailed {true} fun m => π (s₁ m) = π (s₂ m)) ∧
       Mixed Set.univ (fun m => s₁ m = s₂ m) ∧ Entailed Set.univ fun m => π (s₁ m) = π (s₂ m) :=
   ⟨fun _ => (), id, fun _ => false, by simp [Excluded, Entailed, Mixed]⟩
+
+theorem coarse_not_function_of_fine : ∃ (π : Fin 3 → Bool) (s₁ s₂ : Bool → Fin 3),
+    ¬ ∃ κ : Prop → Prop, (fun m => π (s₁ m) = π (s₂ m)) = κ ∘ fun m => s₁ m = s₂ m := by
+  refine ⟨fun i => decide (i = 2), fun _ => 0, fun m => if m then 1 else 2, ?_⟩
+  rintro ⟨κ, h⟩
+  have a := congrFun h true
+  have b := congrFun h false
+  have e : ((0 : Fin 3) = 1) = ((0 : Fin 3) = 2) := by simp
+  simp only [Function.comp, if_true, Bool.false_eq_true, if_false] at a b
+  rw [e, ← b] at a
+  revert a; decide
 
 end Cascade.Answer.Polar.Statuses

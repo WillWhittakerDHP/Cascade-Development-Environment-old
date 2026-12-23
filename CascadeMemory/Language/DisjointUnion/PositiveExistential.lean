@@ -359,7 +359,9 @@ def named : Interp sig1 Unit := ⟨fun _ => Set.univ, fun c => if c = 0 then som
   fun _ _ => False⟩
 
 /-- **Constants matter**: for a one-member family whose member names an element, the family is
-directed but the union (which has no denoting constants) misses `0 = 0`. -/
+directed but the union (which has no denoting constants) misses `0 = 0`.
+Reading each name in the only copy repairs this case (`sat_union_singleton_iff` in `DisjointUnion.Components`); the
+obstruction that no reading of the names repairs is `no_reading_of_names` there. -/
 theorem const_counterexample :
     DisjointUnion.Directed ({named} : Set (Interp sig1 Unit)) ∧ ¬ UnionDecides ({named} : Set (Interp sig1 Unit)) := by
   refine ⟨?_, fun h => ?_⟩

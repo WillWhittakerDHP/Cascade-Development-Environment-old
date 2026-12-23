@@ -7,9 +7,10 @@ import Mathlib.Tactic
 
 The residual of an account is recorded inflow less recorded outflow less recorded change in storage.  When everything
 the account commits to holds it is zero, so a nonzero residual shows that some commitment fails
-(`exists_failure_of_residual_ne_zero`).  It does not show which: each could be the only one
-(`residual_sole_cause`).  If only closure fails, the residual gives the total unlisted outflow and not the number of
-unlisted branches (`residual_branch_count`), and nothing here places them.
+(`exists_failure_of_residual_ne_zero`).  A zero residual does not show that all hold, since failures can cancel.  A
+nonzero one does not show which fails: each could be the only one (`residual_sole_cause`).  If only closure fails, the
+residual gives the total unlisted outflow and not the number of unlisted branches (`residual_branch_count`), and nothing
+here places them.
 -/
 
 set_option autoImplicit false

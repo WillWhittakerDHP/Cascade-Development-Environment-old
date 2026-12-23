@@ -38,9 +38,11 @@ theorem bearer_answers {X : Type} (A : Atoms) (f : ℕ → X) {d : ℕ} (hd : d 
 variable {M E L : Type}
 
 /-- The earlier subjects that `b` continues in the case `m`.  The answer to "which one is it?" is *none* if the set is
-empty, and it can have one member or several: one relation of continuity can hold of several, as the disjunction of the
-two criteria of `Cascade.State.Present.Stages.Examples.Planks.two_claimants` does.  That several are claimants in one
-case differs from its being open which one is. -/
+empty, and it can have one member or several: in `statuses_not_enough` a relation has two claimants in one case.  That
+several are claimants in one case differs from its being open which one is.  In the converse situation several later
+subjects continue one earlier subject, as two hulls continue one ship under the disjunction of the two criteria of
+`Cascade.State.Present.Stages.Examples.Planks.two_claimants`; the set of them is `claimants` of the reversed
+relation. -/
 def claimants (R : M → E → L → Prop) (b : L) (m : M) : Set E := {a | R m a b}
 
 theorem claimants_determined_iff [Nonempty E] {Γ : Set M} {R : M → E → L → Prop} {b : L} {S : Set E} :

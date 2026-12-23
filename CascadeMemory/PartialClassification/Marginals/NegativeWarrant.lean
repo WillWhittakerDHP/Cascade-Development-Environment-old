@@ -108,9 +108,9 @@ theorem keeping_old_cases_insufficient :
 
 /-- **Class readout.**  With `Readout b k ↔ Allowed b ∧ Classified b k`, every negative readout
 excludes the corresponding classification iff every bearer in some class is allowed.  A bearer that the readout puts in no
-class meets this condition iff the classification puts it in none: one dropped because its signature is excluded, or because
-a construction requires a single-valued signature and it has several classes, does not, and its negative readouts state only
-that it was not admitted. -/
+class meets this condition iff the classification puts it in none.  One that has a class but is dropped, because its signature is
+excluded or because a construction requires a single-valued signature and it has several classes, does not, and its negative
+readouts state only that it was not admitted. -/
 theorem readout_negatives_exclude_iff {B K : Type*} (Allowed : B → Prop)
     (Classified : B → K → Prop) (Readout : B → K → Prop)
     (hR : ∀ b k, Readout b k ↔ Allowed b ∧ Classified b k) :

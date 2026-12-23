@@ -11,7 +11,9 @@ there always is one (`supplied_complete`).  At an organization's own decider it 
 
 The part kept with the answer contains every variable that a chain of shared constraints links to the answer
 (`partOf_of_linked`).  When the search of the rest finishes, it has a state left exactly when
-`Cascade.Support.Separation.ReducedOutsideSat` holds (`remainder_search_iff`).
+`Cascade.Support.Separation.ReducedOutsideSat` holds (`remainder_search_iff`); for any part, the closure's check of the
+rest is that statement (`remainder_iff`).  Then the original constraints whose reduced form lies in the part are
+gluable, with no acyclicity (`remainder_gluable`).
 -/
 
 set_option autoImplicit false
@@ -132,30 +134,42 @@ theorem varsOf_unfixed (I : Input) {σ : Fixing} {cs : List G} {L : List GV} (hr
     exact hcov c hc' u (vars_fixG _ c u hu).1
   · exact hrefs u hu
 
-theorem remainder_iff (I : Input) (q : Question) {P : GV → Bool} :
+theorem remainder_iff (I : Input) (q : Question) (P : GV → Bool) :
     let cs := I.constraintsG2 q
     let σ := (certifiedFixing cs).1
-    Separated P (reduceG σ cs) →
     ((∃ w, Sol ((varsOf I (reduceG σ cs)).filter (!P ·)) I.gdom ((reduceG σ cs).filter (!inside P ·)) w) ↔
       Support.Separation.ReducedOutsideSat (I.allVars2 q) I.gdom cs P σ) := by
-  intro cs σ hsep
+  classical
+  intro cs σ
   have hr := certifiedFixing_ref cs
   have ha := certifiedFixing_ans cs
   obtain ⟨hV, -, -, hd⟩ := varsOf_spec I σ cs hr ha
   have hsub := varsOf_unfixed I hr ha (allVars2_cover I q) (by simp [Input.allVars2])
     fun u hu => by simp [Input.allVars2, hu]
-  rw [← sat_list_iff I.gdom _ _ ((unfixed σ (I.allVars2 q)).filter (!P ·)) (outside_cover hsep hV)
-    (fun u hu => List.mem_filter.2 ⟨hsub u (List.mem_filter.1 hu).1, (List.mem_filter.1 hu).2⟩)
-    fun u hu h => gdom_ne_nil_of_undeclared I fun d e hlt =>
-      h (List.mem_filter.2 ⟨e ▸ hd d hlt, (List.mem_filter.1 hu).2⟩)]
-  refine exists_congr fun w => and_congr ?_ ?_
-  · simp only [unfixed, List.mem_filter, Option.isNone_iff_eq_none, Bool.not_eq_true']
-    exact ⟨fun h u h1 h2 h3 => h u ⟨⟨h1, h3⟩, h2⟩, fun h u hu => h u hu.1.1 hu.2 hu.1.2⟩
-  · simp only [reduceG, List.mem_filter, List.mem_map, Bool.not_eq_true']
-    refine ⟨fun h c hc hi => h _ ⟨⟨⟨c, hc, rfl⟩, ?_⟩, hi⟩, ?_⟩
-    · cases h : fixG σ c <;> simp_all [isTT, inside, G.vars]
-    · rintro h _ ⟨⟨⟨c, hc, rfl⟩, -⟩, hi⟩
-      exact h c hc hi
+  constructor
+  · rintro ⟨w, h1, h2⟩
+    refine ⟨fun u => if u ∈ varsOf I (reduceG σ cs) then w u else (I.gdom u).headD 0, fun u _ hP _ => ?_,
+      fun c hc hi => ?_⟩
+    · by_cases h : u ∈ varsOf I (reduceG σ cs)
+      · simpa [h] using h1 u (List.mem_filter.2 ⟨h, by simp [hP]⟩)
+      · have := gdom_ne_nil_of_undeclared I (u := u) fun d e hlt => h (e ▸ hd d hlt)
+        simp only [h, if_false]
+        cases e : I.gdom u with
+        | nil => exact absurd e this
+        | cons y l => simp
+    · have hm : fixG σ c ∈ reduceG σ cs := by
+        refine List.mem_filter.2 ⟨List.mem_map_of_mem hc, ?_⟩
+        cases h : fixG σ c <;> simp_all [isTT, inside, G.vars]
+      rw [eval_congr (w' := w) _ (fun u hu => by simp [hV _ hm u hu])]
+      exact h2 _ (List.mem_filter.2 ⟨hm, by simp [hi]⟩)
+  · rintro ⟨w, h1, h2⟩
+    refine ⟨w, fun u hu => ?_, fun c hc => ?_⟩
+    · obtain ⟨hu, hP⟩ := List.mem_filter.1 hu
+      have := List.mem_filter.1 (hsub u hu)
+      exact h1 u this.1 (by simpa using hP) (by simpa using this.2)
+    · obtain ⟨hc, hi⟩ := List.mem_filter.1 hc
+      obtain ⟨c, hc', rfl⟩ := List.mem_map.1 (List.mem_filter.1 hc).1
+      exact h2 c hc' (by simpa using hi)
 
 theorem remainder_search_iff (I : Input) (q : Question) {pref : List GV} {out : GV → Bool} {b : Option ℕ} {F S ops mx} :
     let cs := I.constraintsG2 q
@@ -168,9 +182,25 @@ theorem remainder_search_iff (I : Input) (q : Question) {pref : List GV} {out : 
   intro cs σ cs' P h
   have hs := (partOf_sep cs').1
   obtain ⟨hV, -, -, hr⟩ := varsOf_spec I σ cs (certifiedFixing_ref cs) (certifiedFixing_ans cs)
-  refine (solveBlock_sol (outside_cover hs hV) (fun u hu hn => ?_) h).1.trans (remainder_iff I q hs)
+  refine (solveBlock_sol (outside_cover hs hV) (fun u hu hn => ?_) h).1.trans (remainder_iff I q P)
   exact gdom_ne_nil_of_undeclared I fun d e hd =>
     hn (List.mem_filter.2 ⟨e ▸ hr d hd, (Bool.and_eq_true_iff.1 hu).1⟩)
+
+theorem remainder_gluable (I : Input) (q : Question) :
+    let cs := I.constraintsG2 q
+    let σ := (certifiedFixing cs).1
+    let P := partOf (reduceG σ cs)
+    Support.Separation.ReducedOutsideSat (I.allVars2 q) I.gdom cs P σ →
+    Support.Separation.Gluable (Support.Separation.base (I.allVars2 q) I.gdom) Support.Separation.prem
+      (Support.Separation.qv .ans) (Support.Separation.cat cs) (Support.Separation.insFix P σ) := by
+  intro cs σ P h
+  obtain ⟨hσ, hm⟩ := certifiedFixing_ok I cs
+  refine Support.Separation.gluable_fix _ _ _ P σ (fun u k h => hσ.1 u k h) (allVars2_cover I q)
+    (fun c hc _ => hm c hc) ?_ .ans (partOf_sep _).2 (certifiedFixing_ans cs) h
+  intro c hc
+  by_cases ht : isTT c = true
+  · left; intro u hu; cases c <;> simp_all [isTT, G.vars]
+  · exact (partOf_sep (reduceG σ cs)).1 c (List.mem_filter.2 ⟨hc, by simpa using ht⟩)
 
 section Supplied
 variable {A : Atoms} {D : Decider}

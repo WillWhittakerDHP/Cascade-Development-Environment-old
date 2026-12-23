@@ -11,13 +11,16 @@ needs (`SpernerBoundary.ncard_boundary_le`, `SpernerBoundary.middle_threshold_te
 
 * Fewer do not, with any access: at the middle threshold every member of the boundary can be flipped alone
   (`isUpperSet_diff_minimal`, `isUpperSet_insert_maximal`), so all of it has to be asked.
+  This lower bound is attributed to Korobkov (1965), known here from secondary accounts only.
 * The upper bound asks along symmetric chains, shortest first.  Of three sets on a chain the results on shorter chains
   already settle the largest or the smallest, through the relative complement of the middle one, so at most two on each
   chain are asked.  This is the procedure reported from G. Hansel's note of 1966.
 
-Counting rivals gives less.  There are at least `2 ^ choose n (n/2)` upper sets, one for each family of `n/2`-sets
-(`two_pow_choose_le_ncard`), and telling those apart needs `choose n (n/2)` comparisons, which for `n ≥ 1` falls short of
-the cost by `choose n (n/2+1)`.
+Counting rivals by the middle layer gives less.  There are at least `2 ^ choose n (n/2)` upper sets, one for each family
+of `n/2`-sets (`two_pow_choose_le_ncard`).  This estimate of their number gives only the bound `choose n (n/2)`, which for
+`n ≥ 1` falls short of the cost by `choose n (n/2+1)`.  The exact number can give the whole cost: there are 3 upper sets
+for `n = 1` and 6 for `n = 2`, which force 2 and 3 comparisons.  An upper bound of `3 ^ choose n (n/2)` on the number of
+upper sets is reported from Hansel's note; it is not proved here.
 
 On a single `U` the cost can exceed what `U` needs.  Already on the subsets of one point, every strategy spends at
 least two comparisons on some upper set that one comparison determines (`exists_boundary_lt_cost`).

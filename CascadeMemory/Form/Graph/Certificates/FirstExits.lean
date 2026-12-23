@@ -98,7 +98,7 @@ theorem exitOwners_closed (hs : P.struct = true) {x D : ℕ} (hx : x ∈ P.close
   rwa [ho]
 
 /-- `hk` is the known connection leaving `x`: it starts inside `x` and ends at a referent none of whose holders is
-inside `x`. -/
+inside `x`. For the latter it is enough that the referent is neither inside `x` nor a whole containing `x`. -/
 theorem exit_determined (hs : P.struct = true) {x D : ℕ} (hx : x ∈ P.closedB)
     (hD : ∀ d ∈ P.possible, x ∈ P.ups d.1 → x ∉ P.ups d.2 → D ∈ P.ups d.2) {e : Form.Edge}
     (he : e ∈ P.known) (hk : x ∈ P.ups e.1 ∧ ∀ o ∈ P.holders, e.2 ∈ P.ups o → x ∉ P.ups o) {G : Form.Comp}

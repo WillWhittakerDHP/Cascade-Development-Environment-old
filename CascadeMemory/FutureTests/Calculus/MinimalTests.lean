@@ -8,6 +8,11 @@ that point and lies inside it.  Over all families of cases, every family of test
 indispensable tests of `S` (`indispensable_subset`).  Such a family is minimal exactly when it consists of them and they
 cover `S`, and then it is the least (`minimal_iff`).  The rays `x < q` over the rationals have no
 indispensable member, and no family with their record is minimal (`rays_not_minimal`).
+
+On a restricted class of families minimal families of tests need not be unique: for the one-member families of a
+two-point set either point alone serves as the only test (`singletons_two_minimal`).  Which families of tests are minimal
+on a given restricted class remains open, and so does finding the indispensable tests among those pulled back along
+words directly from the answers and the letters, without forming all the pulled-back tests, on a finite carrier.
 -/
 
 set_option autoImplicit false
@@ -71,5 +76,11 @@ theorem rays_not_minimal (S₀ : Set (Set ℚ)) : ¬ Minimal (SameRecord · (Set
   obtain ⟨_, ⟨⟨q, rfl⟩, x, hx, hm⟩, -⟩ := h _ ⟨1, rfl⟩ 0 (by simp)
   obtain ⟨r, hxr, hrq⟩ := exists_between (Set.mem_Iio.1 hx)
   exact hrq.ne (Set.Iio_injective (hm _ ⟨r, rfl⟩ hxr (Set.Iio_subset_Iio hrq.le)))
+
+theorem singletons_two_minimal :
+    (∀ x y : Bool, Same {{false}} {x} {y} ↔ Same {{true}} {x} {y}) ∧
+      ¬ ∀ x y : Bool, Same ∅ {x} {y} ↔ Same {{true}} {x} {y} := by
+  simp only [same_singleton]
+  exact ⟨by simp, by simp⟩
 
 end Cascade.FutureTests.Calculus

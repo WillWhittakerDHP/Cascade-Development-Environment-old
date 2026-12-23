@@ -11,7 +11,8 @@ the parts.  A letter of one part that only reads the other (`ILift`) is the case
 equality.
 
 The record on the grid of an interface determines the future record (`future_iface`), but the converse fails: the grid
-also tests what a part would do at interface values that never occur (`grid_not_determined`).  That the two parts of some
+also tests what a part would do at interface values that never occur (`grid_not_determined`), and it tests which interface
+value occurs even when no letter reads it (`unread_fibre_not_determined`).  That the two parts of some
 member are equal is never decided by separate reports on the parts once there are two values
 (`diagonal_not_covered`).
 -/
@@ -62,6 +63,31 @@ theorem grid_not_determined :
     simp [Hit]
   · have := h _ ⟨_, ReadClosure.step () true (.base rfl), _, PreInterClosure.base (.inl rfl), rfl⟩
     simp [Hit, pre, R₁] at this
+
+/- Both interface values occur, and the one letter does the same at each. -/
+theorem unread_fibre_not_determined :
+    let R₁ : Unit → Bool → Unit → Unit → Prop := fun _ _ a a' => a' = a
+    let R₂ : Empty → Bool → Bool → Prop := fun _ _ _ => False
+    ∃ D E : Set (Unit × Bool),
+      (∀ w, Same (Rect {Set.univ} {Set.univ}) (run (ILift id R₁ R₂) D w) (run (ILift id R₁ R₂) E w)) ∧
+        ¬ Same (Rect (P₁ R₁ {Set.univ}) (P₂ id R₂ {Set.univ})) D E := by
+  intro R₁ R₂
+  have hrun (D : Set (Unit × Bool)) (w : List (Unit ⊕ Empty)) : run (ILift id R₁ R₂) D w = D := by
+    induction w with
+    | nil => rfl
+    | cons o w ih =>
+      have : post (ILift id R₁ R₂) o D = D := by
+        rcases o with o | o
+        · ext ⟨a, b⟩
+          exact ⟨fun ⟨_, hp, _, h⟩ => by obtain rfl := h; exact hp, fun hp => ⟨_, hp, rfl, rfl⟩⟩
+        · exact o.elim
+      rw [run, this, ih]
+  refine ⟨{((), false)}, {((), true)}, fun w => ?_, fun h => ?_⟩
+  · rw [hrun, hrun]
+    rintro _ ⟨_, rfl, _, rfl, rfl⟩
+    simp [Hit]
+  · have := h _ ⟨_, ReadClosure.base rfl, _, PreInterClosure.base (.inr ⟨false, rfl⟩), rfl⟩
+    simp [Hit] at this
 
 theorem diagonal_not_covered {X : Type*} [Nontrivial X] (S₁ S₂ : Set (Set X)) :
     ¬ Covered (Cyl S₁ S₂) (Set.diagonal X) := by

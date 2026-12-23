@@ -6,6 +6,7 @@ import CascadeMemory.Inquiry.ChangeVersusRevision.Change
 import CascadeMemory.Inquiry.ChangeVersusRevision.Boundaries
 import CascadeMemory.Organization.Occupancy.Replacement.RepairVersusReplacement
 import CascadeMemory.Organization.Views.Separation
+import CascadeMemory.Form.Glue.CommutingInterfaces
 
 open Cascade.Inquiry.ChangeVersusRevision (before present present_sufficient_iff revise reviseFB update)
 open Cascade.Organization.Occupancy.Replacement (Config install repair repairRole)
@@ -29,8 +30,11 @@ name.
   revisions of the past exactly when the law is backward-deterministic** (`present_sufficient_iff`).
 * §2 Views: separation forces an injection `S ↪ Σ i, L i` (cost bound); **two views glue for every
   compatible pair exactly when every two conditions with matching interface values are matched by one**
-  (`glue_two_iff`; for a commuting square, a weak pullback); a three-point
-  carrier and the module's own `Coupled` law both break two-view gluing.
+  (`glue_two_iff`; for a commuting square, a weak pullback).  Through the one-point interface it fails on a
+  three-point carrier (`three_no_glue`) and under the module's own `Coupled` law (`coupled_no_glue`), for different
+  reasons: the two partitions of three points have a co-occurrence that is not difunctional, so no commuting
+  interface glues them (`partitions_not_difunctional`), whereas the coupled coordinates have a difunctional one and
+  glue through their common value (`coupled_gluesThrough`).
 * §3 Replacement: `install` can create double occupancy; role-addressed repair does not commute with
   installation; under {repair, install} one step of role observation separates configurations
   (the configuration is the Nerode state); under repairs alone a shelf spare is invisible.
@@ -159,12 +163,21 @@ theorem three_no_glue :
   obtain ⟨z, -, h1, h2⟩ := h 2 trivial 0 trivial rfl
   fin_cases z <;> simp_all
 
-/-- **The module's own `Coupled` law breaks two-organization gluing.**  On `S = {g | g 0 = g 1}`
+open Form.Glue.JoinInterface Assembly in
+theorem partitions_not_difunctional :
+    ¬ Difunctional (K (L := fun _ => Bool) (fun i (s : Fin 3) => decide (s = if i then 0 else 2)) false true) ∧
+      ¬ ∃ (β : Type) (f g : Bool → β), (∀ s : Fin 3, f (decide (s = 2)) = g (decide (s = 0))) ∧
+        GluesThrough (L := fun _ => Bool) (fun i (s : Fin 3) => decide (s = if i then 0 else 2)) false true f g := by
+  have h : ¬ Difunctional (K (L := fun _ => Bool) (fun i (s : Fin 3) => decide (s = if i then 0 else 2)) false true) := by
+    simp only [Difunctional, K]; decide
+  exact ⟨h, fun hg => h (exists_gluesThrough_iff.1 hg)⟩
+
+/-- **Under the module's own `Coupled` law gluing through the one-point interface fails.**  On `S = {g | g 0 = g 1}`
 the two single-constituent organizations have an empty overlap, so A12's compatibility holds for
 "constituent 0 is true" and "constituent 1 is false"; no admissible condition matches them.  The law
 that makes `{0}` sufficient (`Coupled.separates`) is what the one-point interface forgets.  The
 co-occurrence of the two coordinates is the diagonal, which is difunctional, and through the
-interface that states the law, `f₁ = f₂ = id` in `glue_two_iff`, they do glue. -/
+interface that states the law, `f₁ = f₂ = id`, they do glue (`coupled_gluesThrough`). -/
 theorem coupled_no_glue :
     ¬ ∀ x ∈ ({g | g 0 = g 1} : Set (Fin 2 → Bool)), ∀ y ∈ ({g | g 0 = g 1} : Set (Fin 2 → Bool)),
       (fun _ : Bool => ()) (x 0) = (fun _ : Bool => ()) (y 1) →
@@ -173,6 +186,18 @@ theorem coupled_no_glue :
   obtain ⟨z, hz, h1, h2⟩ := h (fun _ => true) rfl (fun _ => false) rfl rfl
   simp only [Set.mem_setOf_eq] at hz
   rw [hz, h2] at h1; exact Bool.false_ne_true h1
+
+open Form.Glue.JoinInterface Assembly in
+theorem coupled_gluesThrough :
+    Difunctional (K (fun i (g : {g : Fin 2 → Bool | g 0 = g 1}) => g.1 i) 0 1) ∧
+      GluesThrough (fun i (g : {g : Fin 2 → Bool | g 0 = g 1}) => g.1 i) 0 1 id id := by
+  have hK (a b : Bool) : K (fun i (g : {g : Fin 2 → Bool | g 0 = g 1}) => g.1 i) 0 1 a b ↔ a = b :=
+    ⟨fun ⟨g, h1, h2⟩ => h1.symm.trans (g.2.trans h2), fun h => ⟨⟨fun _ => a, rfl⟩, rfl, h⟩⟩
+  have hd : Difunctional (K (fun i (g : {g : Fin 2 → Bool | g 0 = g 1}) => g.1 i) 0 1) := by
+    simp only [Difunctional, hK]; decide
+  refine ⟨hd, (gluesThrough_iff fun g => g.2).2 ⟨hd, fun s t => ⟨fun h => ?_, sound_interface_of_join fun g => g.2⟩⟩⟩
+  obtain ⟨u, hs, ht⟩ := (hK _ _).2 h
+  exact (joinSetoid _ 0 1).trans' (joinSetoid_of_left hs.symm) (joinSetoid_of_right ht)
 
 end Views
 

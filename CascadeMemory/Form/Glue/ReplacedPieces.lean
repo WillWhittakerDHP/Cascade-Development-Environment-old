@@ -1,3 +1,4 @@
+import CascadeMemory.Form.Glue.CheckLocalityLimits
 import Form.OpenGlue.LocalCases
 
 /-!
@@ -11,7 +12,8 @@ sufficient and not necessary, since a summary also lists longer passages (`summa
 
 For an open split the checked agreement of the outsides, the condition of `Form.Pres.Open.Split.askWith_reuse_top`, is
 likewise not necessary: an outside point with no connection allowed breaks the agreement and leaves the stored summary
-correct (`agreement_may_fail`).
+correct (`agreement_may_fail`).  Nor is recomputing a bottom summary whenever the glued base or offset changes necessary:
+`Cascade.Form.Glue.CheckLocality.bottom_summary_unchanged` is an instance where both change and the summary does not.
 -/
 
 set_option autoImplicit false

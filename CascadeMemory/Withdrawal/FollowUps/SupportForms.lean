@@ -7,9 +7,10 @@ import Mathlib.Order.WithBot
 # Follow-ups and supports on an infinite catalogue
 
 A follow-up's Yes survives each withdrawal exactly when some support avoids it, for all withdrawals together, if and
-only if every part of the catalogue that gives Yes contains a support.  The No of `φ` is the Yes of its negation.  On an
-infinite catalogue the support forms can fail for Yes, for No and for interchangeability of replies, even when every
-family of situations left is nonempty.
+only if every part of the catalogue that gives Yes contains a support.  The No of `φ` is the Yes of its negation, and
+interchangeability has its support form where all four families are complete
+(`interch_iff_supports_of_minComplete`).  On an infinite catalogue the support forms can fail for Yes, for No and for
+interchangeability of replies, even when every family of situations left is nonempty.
 -/
 
 set_option autoImplicit false

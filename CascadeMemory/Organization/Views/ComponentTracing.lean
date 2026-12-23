@@ -18,7 +18,13 @@ Each familiar loss of information would be traced to a component.  For three of 
 * what two coordinate views forget of correlated conditions lies in the attribution alone, with one organization
   (`views_loss_is_attribution_only`).
 
-So a loss need not lie in a single component.
+So a loss need not lie in a single component.  Relative to the operations admitted, two states with one report are
+conflated if they differ in components on which different operations act, and the report is a projection if they differ
+within one component.  Repair and replacement are conflated, and so are change of the subject and revision of the grounds
+when only the resulting attribution is kept (`Cascade.Inquiry.ChangeVersusRevision.Examples.BookTable.both_explain`).  The
+coordinate views are a projection, and so is the present attribution, which forgets the past of the history
+(`Cascade.Inquiry.ChangeVersusRevision.Examples.BookTable.present_forgets_past`).  Which it is depends on the operations
+admitted, as future equivalence does, and not on the case: with other operations the same report can change type.
 
 **Open.**  Is the triple more than a grouping of examples?  That a summary suffices for every future answer exactly when
 its kernel lies in future equivalence (`Cascade.Inquiry.Revision.summary_suffices_iff`) applies to the whole state with

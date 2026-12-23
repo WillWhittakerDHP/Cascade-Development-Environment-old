@@ -9,7 +9,9 @@ A label on each state is a display that shows less than the state.  Viability ca
 is a simulation in both directions onto a law on labels (`ChoiceSystem.Simulation.V_eq_preimage`); this is not necessary
 (`exists_no_label_law`).  The labels shown along histories of every finite length are not enough: with a countdown
 available at every state, the ascending and the descending chains show from the start the same finite sequences of
-"running" and "counting", and have the same horizons, but the start is viable only in the first.
+"running" and "counting", and have the same horizons, but the start is viable only in the first.  Between the
+sufficient two-way simulation and the insufficient finite label histories, no exact condition for what the labels show
+to determine viability is known here.
 -/
 
 set_option autoImplicit false

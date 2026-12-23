@@ -12,6 +12,12 @@ and so whenever they are compact in some topology of their own in which every pr
 closed set (`exists_finite_support_of_compactSpace`).  In the second, each of these situations falsifies only finitely
 many premises of `C` (`minComplete_excluding_of_finite_failures`).  The second does not give the first: when premise `p`
 fails at situation `p` alone, only the whole catalogue excludes (`CounterexampleCovers.diagonal_excludes_iff`).
+Nor does the first give the second: when infinitely many premises fail at the only situation, each excludes alone. So
+each condition is sufficient for supports and neither is necessary; no condition on situations and premises equivalent
+to `MinComplete` is given here.
+
+`compact_excluding_of_isCompact` (`CompactLocus`) is the case of `exists_finite_support_of_compactSpace` with the
+topology on all situations and every premise closed.
 -/
 
 set_option autoImplicit false

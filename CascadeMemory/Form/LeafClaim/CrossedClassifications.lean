@@ -5,11 +5,11 @@ import CascadeMemory.Form.LeafClaim.FlagExactness
 # Crossed classifications: the flags hold where leaves are missing
 
 Take two finite classifications by distinct feature codes, each exclusive on the leaves of an open holder `x`, and
-prescribe which cross pairs occur on a leaf of `x` (`crossed`).  On a completion `G` with a leaf of `x` the compiled test
-holds at some valuation, whatever the prescription (`crossed_test_holds`), while the formula itself has a leaf valuation
-on `G` exactly when `x` has at least as many leaves as there are prescribed pairs (`crossed_holds_iff`).  So the number
-of leaves missing on a fixed completion is unbounded.  The formula has no same-site atom, so the guard of
-`sat_test_iff` holds of it.
+prescribe which cross pairs occur on a leaf of `x` (`crossed`).  One valuation, read off the prescription alone, makes the
+compiled test hold on every completion with a leaf of `x` (`crossed_test_holds`), while the formula itself has a leaf
+valuation on `G` exactly when `x` has at least as many leaves as there are prescribed pairs (`crossed_holds_iff`).  So the
+flags do not see how many leaves are missing, and that number is unbounded.  The formula has no same-site atom
+(`sames_crossed`), so the guard of `sat_test_iff` holds of it.
 -/
 
 set_option autoImplicit false
@@ -34,7 +34,18 @@ theorem sames_all {φs : List SF} (h : ∀ φ ∈ φs, φ.sames = []) : (all φs
   | cons φ φs ih =>
     exact List.append_eq_nil_iff.2 ⟨h φ (by simp), ih fun ψ hψ => h ψ (by simp [hψ])⟩
 
+theorem cos_all (φs : List SF) (t) : t ∈ (all φs).cos ↔ ∃ φ ∈ φs, t ∈ φ.cos := by
+  induction φs with
+  | nil => simp [all, cos]
+  | cons φ φs ih => simp only [List.mem_cons, exists_eq_or_imp, ← ih]; exact List.mem_append
+
 end SF
+
+theorem cF0_all {P : Pres} {Φ : SF} {G : Comp} {v : Val} (φs : List SF) :
+    (cF0 P Φ (SF.all φs)).holds P G v ↔ ∀ φ ∈ φs, (cF0 P Φ φ).holds P G v := by
+  induction φs with
+  | nil => simp [SF.all, cF0, Lf.holds]
+  | cons φ φs ih => rw [List.forall_mem_cons, ← ih]; rfl
 
 variable {m n : ℕ}
 
@@ -48,7 +59,7 @@ def crossed (a : Fin m → ℕ) (b : Fin n → ℕ) (R : Fin m → Fin n → Boo
       (.all (((List.finRange n ×ˢ List.finRange n).filter fun p => p.1 ≠ p.2).map fun p =>
         .not (.co (b p.1) (b p.2) x))))
 
-variable {P : Pres} {G H : Comp} {a : Fin m → ℕ} {b : Fin n → ℕ} {R : Fin m → Fin n → Bool} {x : ℕ}
+variable {P : Pres} {G : Comp} {a : Fin m → ℕ} {b : Fin n → ℕ} {R : Fin m → Fin n → Bool} {x : ℕ}
 
 theorem sames_crossed : (crossed a b R x).sames = [] := by
   refine List.append_eq_nil_iff.2 ⟨SF.sames_all ?_, List.append_eq_nil_iff.2 ⟨SF.sames_all ?_, SF.sames_all ?_⟩⟩ <;>
@@ -98,41 +109,97 @@ theorem crossed_holds_iff (hab : Function.Injective (Sum.elim a b)) :
     · rintro i j hne ⟨l, hl, hd, h₁, h₂⟩; exact hne (ha ⟨l, hl, hd⟩ i j ((wa i _).1 h₁) ((wa j _).1 h₂))
     · rintro i j hne ⟨l, hl, hd, h₁, h₂⟩; exact hne (hb ⟨l, hl, hd⟩ i j ((wb i _).1 h₁) ((wb j _).1 h₂))
 
-/-- A compiled formula has the same value on completions with the same routes and the same existing referents. -/
-theorem holds_of_same_facts {v : Val} (hr : ∀ S T ℓ, P.Ans G S T ℓ ↔ P.Ans H S T ℓ)
-    (he : ∀ x, P.Exists G x ↔ P.Exists H x) (φ : Lf) : φ.holds P G v ↔ φ.holds P H v := by
-  induction φ with
-  | atom c => cases c <;> first | exact hr _ _ _ | exact he _ | rfl
-  | not p ih => exact not_congr ih
-  | and p q ih ih' => exact and_congr ih ih'
-  | or p q ih ih' => exact or_congr ih ih'
-  | _ => rfl
-
-theorem crossed_test_holds (hs : P.struct = true) (hG : P.Completes G) (hx : x ∈ P.openI) (hl : P.Exists G x)
-    (hab : Function.Injective (Sum.elim a b)) :
-    ∃ v, (test P (crossed a b R x) (crossed a b R x)).holds P G v := by
-  obtain ⟨M, hM⟩ : ∃ M, ∀ l ∈ G.leaves, l < M :=
-    ⟨_, fun l hl => Nat.lt_succ_of_le (List.le_max?_getD_of_mem (k := 0) hl)⟩
-  let new (p : Fin m × Fin n) : New := (x, [p.1.val, p.2.val], none)
-  let N := (List.finRange m ×ˢ List.finRange n).map new
-  obtain ⟨c, hc, hd⟩ := hl
-  have hxr : x ∈ P.refs := by
-    obtain ⟨o, ho, hxo⟩ := hd
-    have ho := (hG.own c hc o ho).1
-    simp only [struct, isHolder, List.all_eq_true, Bool.and_eq_true, decide_eq_true_eq] at hs ho
-    exact (hs o ho.1 x hxo).1.1
-  obtain ⟨hH, -, hr, he⟩ := addLeaves_spec hs hG hM (N := N) fun k hk => by
-    obtain ⟨p, -, rfl⟩ := List.mem_map.1 hk
-    exact ⟨by simp [new, isHolder, hxr, hx], not_point hx, c, hc, hd, fun s h => by cases h⟩
-  have e : Pairs (fun i j => R i j = true) ↪ LeavesOf P (addLeaves G M N) x :=
-    ⟨fun p => ⟨M + Encodable.encode (new p.1), mem_addLeaves.2 (.inr ⟨_, List.mem_map.2 ⟨p.1,
-        List.mem_product.2 ⟨List.mem_finRange _, List.mem_finRange _⟩, rfl⟩, rfl⟩),
-      x, addLeaves_owner_new _, P.self_mem_ups x⟩, fun p q h => by
-      have := Encodable.encode_injective (Nat.add_left_cancel (congrArg Subtype.val h))
-      simp only [new, Prod.mk.injEq, List.cons.injEq, and_true, true_and] at this
-      exact Subtype.ext (Prod.ext (Fin.ext this.1) (Fin.ext this.2))⟩
-  obtain ⟨w, hw⟩ := (crossed_holds_iff hab).2 ⟨e⟩
-  obtain ⟨v, hv, h⟩ := encode hs hH w (crossed a b R x)
-  exact ⟨v, (holds_of_same_facts hr he _).2 ⟨(h _ ⟨fun _ => id, fun _ => id, fun _ => id⟩).2 hw, hv⟩⟩
+theorem crossed_test_holds (hx : x ∈ P.openI) (hh : P.isHolder x = true) (hab : Function.Injective (Sum.elim a b)) :
+    ∃ v, ∀ G, P.Exists G x → (test P (crossed a b R x) (crossed a b R x)).holds P G v := by
+  classical
+  set Φ := crossed a b R x with hΦ
+  have cosΦ : ∀ t, t ∈ Φ.cos ↔ (∃ i j, t = (a i, b j, x)) ∨
+      (∃ i j, i ≠ j ∧ t = (a i, a j, x)) ∨ ∃ i j, i ≠ j ∧ t = (b i, b j, x) := by
+    intro t
+    rw [hΦ, crossed]
+    simp only [SF.cos, List.mem_append, SF.cos_all, List.mem_map, List.mem_filter, List.mem_product,
+      List.mem_finRange, Prod.exists, true_and, decide_eq_true_eq]
+    refine or_congr ?_ (or_congr ?_ ?_)
+    · constructor
+      · rintro ⟨_, ⟨i, j, rfl⟩, h⟩; refine ⟨i, j, ?_⟩; split_ifs at h <;> simpa [SF.cos] using h
+      · rintro ⟨i, j, rfl⟩; refine ⟨_, ⟨i, j, rfl⟩, ?_⟩; split_ifs <;> simp [SF.cos]
+    · constructor
+      · rintro ⟨_, ⟨i, j, hne, rfl⟩, h⟩; exact ⟨i, j, hne, by simpa [SF.cos] using h⟩
+      · rintro ⟨i, j, hne, rfl⟩; exact ⟨_, ⟨i, j, hne, rfl⟩, by simp [SF.cos]⟩
+    · constructor
+      · rintro ⟨_, ⟨i, j, hne, rfl⟩, h⟩; exact ⟨i, j, hne, by simpa [SF.cos] using h⟩
+      · rintro ⟨i, j, hne, rfl⟩; exact ⟨_, ⟨i, j, hne, rfl⟩, by simp [SF.cos]⟩
+  have ia : ∀ i i', a i = a i' → i = i' := fun i i' e => by simpa using @hab (.inl i) (.inl i') e
+  have ib : ∀ i i', b i = b i' → i = i' := fun i i' e => by simpa using @hab (.inr i) (.inr i') e
+  have iab : ∀ i j, a i ≠ b j := fun i j e => by simpa using @hab (.inl i) (.inr j) e
+  have sm : Φ.sames = [] := sames_crossed
+  let on : ℕ → Prop := fun c => c < B Φ ∨ ∃ i j, R i j = true ∧ codeC Φ (a i, b j, x) = c
+  let v : Val := { val0 with attr := fun c h => decide (h = x ∧ on c) }
+  have hv : ∀ c h, v.attr c h = true ↔ h = x ∧ on c := fun _ _ => decide_eq_true_iff
+  have onC : ∀ t ∈ Φ.cos, on (codeC Φ t) ↔ ∃ i j, R i j = true ∧ t = (a i, b j, x) := by
+    intro t ht
+    constructor
+    · rintro (h | ⟨i, j, hr, e⟩)
+      · simp only [codeC] at h; omega
+      · exact ⟨i, j, hr, (codeC_inj ((cosΦ _).2 (.inl ⟨i, j, rfl⟩)) e).symm⟩
+    · rintro ⟨i, j, hr, rfl⟩; exact .inr ⟨i, j, hr, rfl⟩
+  have xp : P.isPoint x = false := not_point hx
+  refine ⟨v, fun G hG => ⟨?_, axioms0_iff.2 fun h hh' ho => ⟨?_, ?_, ?_, ?_, ?_⟩, coupleC_iff.2 ?_⟩⟩
+  · have co : ∀ p q, p ≠ q → (p, q, x) ∈ Φ.cos → ((cF0 P Φ (.co p q x)).holds P G v ↔
+        ∃ i j, R i j = true ∧ (p, q, x) = (a i, b j, x)) := by
+      intro p q hpq ht
+      rw [← onC _ ht]
+      simp only [cF0, hpq, if_false, Lf.holds, coLf, Lf.holds_disj, List.mem_map, List.mem_filter]
+      constructor
+      · rintro (⟨_, ⟨y, ⟨-, hy⟩, rfl⟩, -, h, -⟩ | ⟨_, ⟨y, hy, rfl⟩, h⟩)
+        · have := ((hv _ _).1 h).1; subst this; rw [xp] at hy; cases hy
+        · exact ((hv _ _).1 h).2
+      · intro h; exact .inr ⟨_, ⟨x, mem_opensBelow.2 ⟨hh, P.self_mem_ups x, hx⟩, rfl⟩, (hv _ _).2 ⟨rfl, h⟩⟩
+    refine ⟨(cF0_all _).2 ?_, (cF0_all _).2 ?_, (cF0_all _).2 ?_⟩ <;>
+      simp only [List.mem_map, List.mem_filter, List.mem_product, List.mem_finRange, Prod.exists, true_and, decide_eq_true_eq]
+    · rintro _ ⟨i, j, rfl⟩
+      have := co _ _ (iab i j) ((cosΦ _).2 (.inl ⟨i, j, rfl⟩))
+      split_ifs with hr
+      · exact this.2 ⟨i, j, hr, rfl⟩
+      · intro h; obtain ⟨i', j', hr', e⟩ := this.1 h
+        simp only [Prod.mk.injEq, and_true] at e
+        rw [ia _ _ e.1, ib _ _ e.2] at hr; exact hr hr'
+    · rintro _ ⟨i, j, hne, rfl⟩ h
+      obtain ⟨i', j', -, e⟩ := (co _ _ (fun e => hne (ia _ _ e)) ((cosΦ _).2 (.inr (.inl ⟨i, j, hne, rfl⟩)))).1 h
+      simp only [Prod.mk.injEq, and_true] at e; exact iab _ _ e.2
+    · rintro _ ⟨i, j, hne, rfl⟩ h
+      obtain ⟨i', j', -, e⟩ := (co _ _ (fun e => hne (ib _ _ e)) ((cosΦ _).2 (.inr (.inr ⟨i, j, hne, rfl⟩)))).1 h
+      simp only [Prod.mk.injEq, and_true] at e; exact iab _ _ e.1.symm
+  · intro t ht; rw [sm] at ht; simp at ht
+  · intro t ht h
+    have f := SF.feats_of_co Φ t ht.1
+    have := (hv _ _).1 h
+    exact ⟨(hv _ _).2 ⟨this.1, .inl (lt_B f.1)⟩, (hv _ _).2 ⟨this.1, .inl (lt_B f.2)⟩⟩
+  · intro t ht; rw [sm] at ht; simp at ht
+  · intro t ht; rw [sm] at ht; simp at ht
+  · intro k hk j hj e h
+    have h := (hv _ _).1 h
+    obtain ⟨p, q, hr, rfl⟩ := (onC _ hk.1).1 h.2
+    refine (hv _ _).2 ⟨h.1, (onC _ hj.1).2 ⟨p, q, hr, ?_⟩⟩
+    have hj2 := hj.2.1
+    simp only [impC, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq] at e
+    rcases (cosΦ _).1 hj.1 with ⟨i, l, rfl⟩ | ⟨i, l, hne, rfl⟩ | ⟨i, l, hne, rfl⟩ <;> simp only at e hj2
+    · obtain ⟨e1 | e1, e2 | e2⟩ := e
+      · exact absurd e2.symm (iab _ _)
+      · rw [e1, e2]
+      · exact absurd e1 (iab _ _)
+      · exact absurd e1 (iab _ _)
+    · obtain ⟨e1 | e1, e2 | e2⟩ := e
+      · exact absurd (e1.trans e2.symm) hj2
+      · exact absurd e2 (iab _ _)
+      · exact absurd e1 (iab _ _)
+      · exact absurd e1 (iab _ _)
+    · obtain ⟨e1 | e1, e2 | e2⟩ := e
+      · exact absurd e1.symm (iab _ _)
+      · exact absurd e1.symm (iab _ _)
+      · exact absurd e2.symm (iab _ _)
+      · exact absurd (e1.trans e2.symm) hj2
+  · intro h _ c _ hc
+    rw [((hv _ _).1 hc).1]; exact hG
 
 end Cascade.Form.LeafClaim.FlagTranslation

@@ -248,9 +248,13 @@ theorem entails_mono {T T' : Finset G} (h : T ⊆ T') : Entails c C T → Entail
 /-- An admitted state: at most `k` faulty units, and every present ground whose unit is
 sound is true at `m`.  The contents `c`, the producer map `u` and the bound `k` are separate supplies: that two reports
 concern the same object is the content of a ground, who produced a ground is `u`, and how far producers are trusted is
-`k`.  The bound counts faulty units in the world, present or not; to admit faults of present reporters only, add the
-condition `F ⊆ T.image u` in `Established`.  Units are the only dependence between grounds: partial correlation of two
-units is not expressible.  Only present grounds constrain a state, so the silence of a sound unit is not used. -/
+`k`.  The model does not say when two grounds have one producer, such as two traces read by one examiner; the verdict
+can turn on it (`triple_injective_established`, `triple_shared_not_established`).  The bound counts faulty units in the
+world, present or not.  To bound the faults of present reporters only, count `F ∩ T.image u`: then learning that an
+absent unit is faulty changes nothing, whereas the condition `F ⊆ T.image u` in `Established` admits no state with such
+a unit in `F`.  The map `u` and the bound express dependence between grounds only as one shared producer, not as partial
+correlation of two; which units can fail together is a condition on `F` in `Established`.  Only present grounds constrain
+a state, so the silence of a sound unit is not used. -/
 def Admitted (k : ℕ) (T : Finset G) (m : M) (F : Finset U) : Prop :=
   F.card ≤ k ∧ ∀ g ∈ T, u g ∉ F → m ∈ c g
 
@@ -258,7 +262,10 @@ def Admitted (k : ℕ) (T : Finset G) (m : M) (F : Finset U) : Prop :=
 admitted state `(m, F)` satisfying `cond`.  By default `cond` is no condition, and this is
 establishment outright.  Established given that unit `v` is faulty is the case
 `fun _ F => v ∈ F` (only states with `v ∈ F` are admitted); established given that `v` is sound
-is the case `fun _ F => v ∉ F`. -/
+is the case `fun _ F => v ∉ F`.  When no state satisfying `cond` is admitted, every `C` is established, the empty set
+included: at bound `0` with an inconsistent unit (`established_zero_of_unitInconsistent`) or given a faulty one
+(`establishedGiven_zero`).  That is explosion, which shows that the bound contradicts the grounds or the condition, and
+no warrant for `C`. -/
 def Established (k : ℕ) (T : Finset G) (cond : M → Finset U → Prop := fun _ _ => True) : Prop :=
   ∀ m F, cond m F → Admitted c u k T m F → m ∈ C
 

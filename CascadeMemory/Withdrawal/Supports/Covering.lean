@@ -4,7 +4,9 @@ import CascadeMemory.Withdrawal.Supports.Nogoods
 # Covering hypotheses for labels, and exclusions the frozen laws make alone
 
 If every excluder of a reading contains a support, then every consistent one contains a label member
-(`SupportCovers.labelCovers`), so the supports are the minimal labels and nogoods (`supports_eq_minimal`).  The covering
+(`SupportCovers.labelCovers`).  That hypothesis, `SupportCovers`, is completeness of the whole catalogue for the exclusion
+of the reading: it is `Withdrawal.MinComplete` of `Withdrawal.Excluding` at `Set.univ`, unfolded.  So on a complete
+catalogue the supports are the minimal labels and nogoods (`supports_eq_minimal`).  The covering
 by label members is sufficient for that equation and not necessary, even when the equation holds at every reading
 (`sharp_without_labelCovers`).  A reading that the laws frozen into the carrier exclude by themselves has the empty set
 as its only support, and no other reading does.

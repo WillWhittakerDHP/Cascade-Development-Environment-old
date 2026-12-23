@@ -54,14 +54,22 @@ def Poss (q : Q) : Prop := ∃ x ∈ Γ, sat x q
 Nothing here constrains `v`: `Poss sat Γ` decides trivially.  A representative is a *case* when `v` is the reading of a
 structure of the members' kind, so that it respects conjunction.  A member reads the questions by `sat`; a case built
 outside the family needs its own reading of them and a proof that it decides, and one whose verdict is not `Sound`
-denies something that a member satisfies, so its "no" does not mean "in no member". -/
+denies something that a member satisfies, so its "no" does not mean "in no member".
+
+Agreement of verdicts suffices when later steps use only verdicts on `Qs`.  A step that uses a witness, such as an actual
+route or a named element, needs that witness in a member, and `Decides` does not supply it. -/
 def Decides (Qs : Set Q) (v : Q → Prop) : Prop := ∀ q ∈ Qs, (Representatives.Poss sat Γ q ↔ v q)
 
 /-- What is possible in `Γ` is affirmed by `v` (on `Qs`). -/
 def Sound (Qs : Set Q) (v : Q → Prop) : Prop := ∀ q ∈ Qs, Representatives.Poss sat Γ q → v q
 
 /-- `L` certifies `q` in `Γ`: each requirement of `L` is separately possible in `Γ`, and every member
-satisfying all of `L` satisfies `q`. -/
+satisfying all of `L` satisfies `q`.
+
+A witness shown by a representative, such as a pooled walk or elements of a disjoint union, comes with ground requirements:
+the excursions it uses, or the atoms it uses in each component.  When it occurs in a member exactly if that member
+satisfies them all, it occurs in some member iff one member satisfies them jointly; that each is possible separately is
+not enough. -/
 def Cert (satR : M → R → Prop) (q : Q) (L : List R) : Prop :=
   (∀ r ∈ L, ∃ x ∈ Γ, satR x r) ∧ ∀ x ∈ Γ, (∀ r ∈ L, satR x r) → sat x q
 

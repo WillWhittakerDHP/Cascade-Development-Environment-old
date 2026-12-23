@@ -65,11 +65,13 @@ theorem withinCapacity_iff_const {Q : Type} [PartialOrder Q] [Nonempty A] [Nonem
   · rintro h p hp q hq - ⟨m, m', hm, hm', e, l⟩
     exact ⟨e, l.trans_eq (h m hm.1 m' hm'.1 p.1 hp.1 q.1 hq.1)⟩
 
-/-- Under capacities 0 and 1 the same pairs of members have a transfer, and one unit passes only under the second. -/
+/-- Under capacities 1 and 2 the same pairs of members have a transfer of a positive amount, and two units pass only
+under the second. -/
 theorem same_passage_different_transfer :
     let T (k : ℕ) : Unit × ℕ → Unit × ℕ → Prop := withinCapacity fun _ _ => k
-    (∀ m m', (∃ s s', T 0 (m, s) (m', s')) ↔ ∃ s s', T 1 (m, s) (m', s')) ∧
-      ¬ T 0 ((), 1) ((), 1) ∧ T 1 ((), 1) ((), 1) :=
-  ⟨fun _ _ => iff_of_true ⟨0, 0, rfl, le_rfl⟩ ⟨0, 0, rfl, zero_le_one⟩, fun h => absurd h.2 (by decide), rfl, le_rfl⟩
+    (∀ m m', (∃ s s', 0 < s ∧ T 1 (m, s) (m', s')) ↔ ∃ s s', 0 < s ∧ T 2 (m, s) (m', s')) ∧
+      ¬ T 1 ((), 2) ((), 2) ∧ T 2 ((), 2) ((), 2) :=
+  ⟨fun _ _ => iff_of_true ⟨1, 1, one_pos, rfl, le_rfl⟩ ⟨1, 1, one_pos, rfl, one_le_two⟩,
+    fun h => absurd h.2 (by decide), rfl, le_rfl⟩
 
 end Cascade.Organization.Lift.Passage

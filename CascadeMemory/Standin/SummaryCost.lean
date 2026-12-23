@@ -4,11 +4,11 @@ import Combined.Counted
 /-!
 # The work of building a port summary
 
-Counted constructions of the two port summaries: of a known interior (`summaryC`, equal to `Combined.summary`) and of an
-unknown one (`summarizeGC`, equal to `summarizeG`).  Each runs at most `min ℓ n` rounds, for `n` slots, so its work is
-bounded by a polynomial in the slots, ports and declared edges that does not mention the bound `ℓ` (`summaryC_work_le`,
-`summarizeGC_work_le`).  Charges are those of `Ops.Costed`: a membership test in a list is charged its
-length, or a bound on it.
+Counted constructions of the two port summaries: of a known interior (`summaryC`, equal to `Combined.summary`) and of
+an unknown one (`summarizeGC`, equal to `summarizeG`).  For each pair, each tests only bounds up to `min ℓ n`, for `n`
+slots, computing the layers or the cone afresh for each bound, so its work is bounded by a polynomial in the slots,
+ports and declared edges that does not mention the bound `ℓ` (`summaryC_work_le`, `summarizeGC_work_le`).  Charges are
+those of `Ops.Costed`: a membership test in a list is charged its length, or a bound on it.
 -/
 
 set_option autoImplicit false

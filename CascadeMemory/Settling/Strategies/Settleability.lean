@@ -31,7 +31,11 @@ def Strat.Within (A : Set ι) : Strat ι O Y → ℕ → Prop
   | .ask _ _, 0 => False
   | .ask i k, n + 1 => i ∈ A ∧ ∀ o, Strat.Within A (k o) n
 
-/-- The cell of `Γ` where test `i` gives `o`. -/
+/-- The cell of `Γ` where test `i` gives `o`.  An inquirer's own reading is of an accessible test and is charged to the
+allowance, so it leaves this cell with one reading less (`settleable_succ_iff`).  A supplied reading, of a test outside
+the access or one not charged to the allowance (a report, a permission), leaves the cell with the same access and
+allowance (`Remedies.ReportSuffices`).  A lucky branch is an outcome whose cell has a smaller settling depth (`depth`)
+than the worst outcome's cell, for instance because it is already warranted. -/
 def cell (t : ι → X → O) (Γ : Set X) (i : ι) (o : O) : Set X := {x | x ∈ Γ ∧ t i x = o}
 
 /-- Uniform success: every branch ends in a response acceptable throughout its cell. -/
@@ -47,7 +51,12 @@ def settlesAt (R : X → Y → Prop) (t : ι → X → O) : Strat ι O Y → Set
 /-- We know how to settle `Γ` with tests from `A` within `n` readings: the search problem of `R` restricted to the
 promise domain `Γ` has a decision tree over the queries `A` of depth at most `n`.  It is the uniform, de re statement
 (one strategy serves every case); every case having an acceptable response (`∀ x ∈ Γ, ∃ y, R x y`) is the weakest, de
-dicto one, and `PointSettleable` lies between them. -/
+dicto one, and `PointSettleable` lies between them.
+
+`R` stipulates which responses are acceptable, and that includes whether a report of "undetermined" is.  If it is
+acceptable in every case, every family is settled with no reading (`settleable_zero_iff`) and has no obstruction.  If no
+response is acceptable throughout some nonempty part of `Γ` that the accessible tests do not split, no allowance settles `Γ`
+(`not_settleable_of_obstruction`).  So whether "undetermined" is acceptable has to be stated with `R`. -/
 def Settleable (R : X → Y → Prop) (t : ι → X → O) (A : Set ι) (n : ℕ) (Γ : Set X) : Prop :=
   ∃ σ : Strat ι O Y, σ.Within A n ∧ settles R t σ Γ
 

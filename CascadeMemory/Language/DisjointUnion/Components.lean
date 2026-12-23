@@ -5,11 +5,20 @@ import CascadeMemory.Language.DisjointUnion.PositiveExistential
 
 A tuple of positive length holds in the disjoint union iff it lies in one component and holds in that member
 (`union_holds_cons_iff`).  So a visible interpretation without empty tuples, whose reachable elements are all linked
-through its tuples, maps into the union only through one member (`exists_hom_of_connected`).  A tuple spread over two
-components need not hold in any member, and evidence that is not positive existential can leave survivors that their
-union does not decide (`spread_witnesses`).  If the members of a nonempty directed family name an element, there may
-be no reading of the names in the disjoint union that decides (`no_reading_of_names`); the coproduct that identifies
-what a name denotes does.
+through its tuples, maps into the union only through one member (`exists_hom_of_connected`).
+
+For any set of members, whatever evidence it comes from, the union of the members that remain is the part of the old
+union on their components: the domains agree by definition, and so do the tuples of positive length
+(`union_inter_holds_cons_iff`).  The empty tuple is the exception.  The union does not record which member it comes
+from, so whether a 0-ary relation holds in the restricted union need not be determined by the old one.
+
+A tuple spread over two components need not hold in any member, and evidence that is not positive existential can leave
+survivors that their union does not decide (`spread_witnesses`).
+
+For one member, reading each name in its only copy gives a union with the positive existential sentences of that member
+(`sat_union_singleton_iff`).  In general, if the members of a nonempty directed family name an element, there may be no
+reading of the names in the disjoint union that decides (`no_reading_of_names`); the coproduct that identifies what a
+name denotes does.
 -/
 
 set_option autoImplicit false
@@ -29,6 +38,12 @@ theorem union_holds_cons_iff {r : σ.rel} {p : Γ × E} {ps : List (Γ × E)} :
     refine ⟨p.1, _, ?_, hk⟩
     rw [List.map_cons, List.map_map]
     exact congrArg _ ((List.map_id ps).symm.trans (List.map_congr_left fun q hq => Prod.ext (h q hq) rfl))
+
+theorem union_inter_holds_cons_iff (e : Set (Interp σ E)) {r : σ.rel} {p : ↥(Γ ∩ e) × E} {ps : List (↥(Γ ∩ e) × E)} :
+    (union (Γ ∩ e)).holds r (p :: ps) ↔
+      (union Γ).holds r ((p :: ps).map fun q => (⟨q.1.1, q.1.2.1⟩, q.2)) := by
+  simp only [List.map_cons, union_holds_cons_iff, List.map_map, List.forall_mem_map, Subtype.ext_iff,
+    Function.comp_def]
 
 theorem exists_hom_of_connected {K : Interp σ E'} (f : Hom K (union Γ)) (h0 : ∀ r, ¬ K.holds r []) (hv : K.Visible)
     (a : E') (ha : ∀ b, K.Reachable b → Relation.EqvGen (fun b c => ∃ r es, K.holds r es ∧ b ∈ es ∧ c ∈ es) a b) :
@@ -90,6 +105,20 @@ theorem spread_witnesses :
     obtain ⟨M, hM, h1, h2⟩ := directed_of_decides h (someR true) (someR false) trivial trivial
       ⟨I, .inl rfl, 0, trivial, [0], rfl, 0, by simp, rfl⟩ ⟨J, .inr rfl, 0, trivial, [0], rfl, 0, by simp, rfl⟩
     rcases hM with rfl | rfl <;> simp [I, J, someR, sat, Term.evalList, Term.eval, twoSets] at h1 h2
+
+theorem sat_union_singleton_iff (I : Interp σ E) {φ : Formula σ} (hφ : φ.PosEx) :
+    sat { union {I} with const := fun c => (I.const c).map fun e => (⟨I, rfl⟩, e) } Assign.empty φ ↔
+      sat I Assign.empty φ := by
+  refine posEx_sat_iff_of_homEquiv ⟨⟨Prod.snd, ?_, ?_, ?_⟩, ⟨fun e => (⟨I, rfl⟩, e), ?_, ?_, ?_⟩⟩ hφ
+  · rintro s ⟨⟨_, rfl⟩, e⟩ h; exact h
+  · intro c p h
+    obtain ⟨e, he, rfl⟩ := Option.map_eq_some_iff.1 h
+    exact he
+  · rintro r _ ⟨⟨_, rfl⟩, es, rfl, h⟩
+    simpa [Function.comp_def] using h
+  · exact fun s e h => h
+  · intro c e h; simp [h]
+  · exact fun r es h => ⟨⟨I, rfl⟩, es, rfl, h⟩
 
 /-- One element, named `0`, with the first `n + 1` of infinitely many properties. -/
 def upTo (n : ℕ) : Interp ⟨Unit, ℕ, fun _ => [()]⟩ Unit :=

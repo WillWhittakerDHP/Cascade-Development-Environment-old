@@ -1,4 +1,5 @@
-import Organization.Correspondence
+import CascadeMemory.Organization.Correspondence.AssemblyOrder
+import CascadeMemory.Organization.Correspondence.JoinTranslation
 
 /-!
 # Which laws survive transport along a correspondence
@@ -10,7 +11,11 @@ conditions for exclusion, for the join on a shared variable, for functionality, 
 exactness of the composite is more than it needs (`Cascade.Relational.Separations.closure_exact_without_ME`).
 
 Along a map `f`, `C a x` is `f a = x`: transport is `Cascade.Relational.push f` and sharing is having equal images
-(`ClosureLaw.transR_graph_eq`, `ClosureLaw.shareW_graph`).
+(`ClosureLaw.transR_graph_eq`, `ClosureLaw.shareW_graph`).  The join and functionality criteria are then
+`JoinTranslation.push_join_eq_iff` and `JoinTranslation.edge_functional_image_iff`.
+
+Converse needs no condition: `transR C (flip R) = flip (transR C R)`, and `push f (flip R) = flip (push f R)` along a
+map, by swapping the two witnesses.
 -/
 
 set_option autoImplicit false
@@ -34,9 +39,9 @@ theorem join_transport_iff {R : X → A → Prop} {S : Y → A → Prop} :
   ⟨fun h x y t₁ t₂ w hR hS h₁ h₂ => h x y w ⟨⟨t₁, hR, h₁⟩, t₂, hS, h₂⟩,
     fun h x y w ⟨⟨t₁, hR, h₁⟩, t₂, hS, h₂⟩ => h x y t₁ t₂ w hR hS h₁ h₂⟩
 
-/-- Each end of `E` is transported along its own correspondence. -/
+/-- `AssemblyOrder.tH C D E` transports each end of `E` along its own correspondence. -/
 theorem transport_functional_iff {D : X → Y → Prop} {E : A → X → Prop} :
-    (∀ u v v', (∃ a x, C a u ∧ D x v ∧ E a x) → (∃ a x, C a u ∧ D x v' ∧ E a x) → v = v') ↔
+    (∀ u v v', AssemblyOrder.tH C D E u v → AssemblyOrder.tH C D E u v' → v = v') ↔
       ∀ a a' x x' v v', E a x → E a' x' → ShareW C a a' → D x v → D x' v' → v = v' :=
   ⟨fun h a a' x x' v v' e e' ⟨u, ha, ha'⟩ d d' => h u v v' ⟨a, x, ha, d, e⟩ ⟨a', x', ha', d', e'⟩,
     fun h u v v' ⟨a, x, ha, d, e⟩ ⟨a', x', ha', d', e'⟩ => h a a' x x' v v' e e' ⟨u, ha, ha'⟩ d d'⟩

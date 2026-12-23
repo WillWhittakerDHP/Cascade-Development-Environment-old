@@ -13,14 +13,7 @@ set_option autoImplicit false
 
 namespace Cascade.Dynamics.FutureEquivalence.Exchange
 
-open Withdrawal.Ledgers.EntryLedger (runOps)
-
 variable {X α : Type*}
-
-theorem runOps_append_log (s w : List X) : runOps (fun s x => s ++ [x]) s w = s ++ w := by
-  induction w generalizing s with
-  | nil => simp [runOps]
-  | cons x w ih => exact (ih _).trans (by simp)
 
 theorem perm_invariant_iff_exchangeOn (F : List X → α) :
     (∀ s t : List X, s.Perm t → F s = F t) ↔ ExchangeOn (fun s x => s ++ [x]) F Set.univ Set.univ := by

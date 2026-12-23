@@ -4,7 +4,8 @@ import CascadeMemory.Withdrawal.FollowUps.Referent
 # A referent given by a description
 
 `Referent.referent_yes_iff` reads the follow-up's Yes as the warrant of a referent that is the same in every
-situation.  When the referent varies with the situation, the follow-up can be Yes with no referent warranted.
+situation.  When the referent varies with the situation, the follow-up can be Yes with no referent warranted, so its
+verdict is not the status of any one referent (`Limits.verdict_eq_referent_status` needs `f a` fixed).
 -/
 
 set_option autoImplicit false

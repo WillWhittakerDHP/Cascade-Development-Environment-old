@@ -9,6 +9,9 @@ A closed account leaves a defect `d x` at each junction, with sum `0`.  Pairing 
 `σ k` gives the values `∑ x, σ k x * d x`.  They determine exactly the linear questions spanned by the potentials
 and the constants.  So the defect at a junction `x` is localized iff the indicator of `x` lies in that span, and all
 defects are determined iff the span is everything, which needs at least `|V| - 1` potentials.
+
+This takes one defect `d` for all the potentials.  If the defects change with the operating state and nothing links
+them, each value restricts only the defects of its own state.  For a law that links them see `ConstrainedReadings`.
 -/
 
 set_option autoImplicit false

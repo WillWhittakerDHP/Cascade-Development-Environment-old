@@ -20,8 +20,9 @@ import CascadeMemory.Supply.MissingEvidence
 * A register covers a family iff every situation has a bearer and no bearer is unlisted (`registerCovers_iff`): coverage
   by the register gives coverage by some bearer without a premise, and only the converse needs one.  For the bearer of a
   description, that none is unlisted is an exclusion (`Support.Excludes`), so what the records warrant of it is what
-  supports that exclusion.  A policy of taking reports strictly gives at most that the description has a bearer
-  (`Reference.strictA_forces_denotation`): it is a rule for reading the report, not evidence that the list is complete.
+  supports that exclusion.  A report taken strictly gives that the description has a bearer with the reported value
+  (`reportHolds`; `Reference.strictA_forces_denotation` for the bearer).  That excludes a bearer whose value is known to
+  differ, listed or not, but by itself it does not say that the bearer is listed.
 -/
 
 set_option autoImplicit false

@@ -186,13 +186,18 @@ theorem parity_unread_threshold {m b : ℕ} (hm : m ≠ 0) (r : I) {δ : ℝ} (h
     · have : (b : ℝ) / m ≤ k / m := by gcongr; exact (not_le.1 hk).le
       exact (by linarith : δ ≤ -(r - (k : ℝ) / m)).trans (neg_le_abs _)
 
-/-- Which growing families of questions have a sharp threshold under random supply?  This asks it for those in which no
-test is distinguished.  `𝒰` is any upper set of sets of tests carried to itself by permutations that take any test to any
-other.  It stands for the sets of accessible tests with which a question is settleable within an allowance
-(`Choice.Transversal.Allowance.isUpperSet_settleable`), or for the sets of tests that leave it settleable when they are
-read first at a given case.  The claim is that the chance of `𝒰` rises from `ε` to `1 - ε` within a distance that
-tends to `0` as the number of tests grows, at a rate that does not depend on the question.  With a distinguished test it
-fails: "test `0` is accessible" has chance `p` for every number of tests. -/
+/-- Which growing families of questions have a sharp threshold under random supply, and where does it lie?  This states
+sharpness for the families in which no test is distinguished.  `𝒰` is any upper set of sets of tests carried to itself
+by permutations that take any test to any other.  It stands for the sets of accessible tests with which a question is
+settleable within an allowance (`Choice.Transversal.Allowance.isUpperSet_settleable`), or for the sets of tests that
+leave it settleable when they are read first at a given case.  The claim is that the chance of `𝒰` rises from `ε` to
+`1 - ε` within a distance that tends to `0` as the number of tests grows, at a rate that does not depend on the question.
+With a distinguished test it fails: "test `0` is accessible" has chance `p` for every number of tests.
+
+This is the sharp threshold theorem of Friedgut and Kalai (1996), known but not yet proved here.  Two parts of the
+question stay open.  Which families without such symmetry are sharp?  Parity with irrelevant switches is, as the number
+of relevant ones grows (`one_sub_le_of_le_pow`).  And where does the threshold of a given family lie?  The claim bounds
+its width only. -/
 def symmetric_supply_sharp : Cascade.Wanted :=
   ⟨∀ ε δ : ℝ, 0 < ε → 0 < δ → ∃ m : ℕ, ∀ (ι : Type) [Fintype ι], m ≤ Fintype.card ι → ∀ 𝒰 : Set (Set ι), IsUpperSet 𝒰 →
     (∀ i j, ∃ e : Equiv.Perm ι, e i = j ∧ ∀ A, e '' A ∈ 𝒰 ↔ A ∈ 𝒰) →

@@ -7,7 +7,10 @@ An answered run of `Combined.Public.runT` counts at most its certificate `C` (`C
 `k` entries with other names before the catalogue raises the count and the certificate of the same answer by exactly
 `2 * k` (`runT_padded`).  So every answered request starts a family on which `C - work` stays constant while both grow,
 as far as the word range `cap` allows: along it the count is `C` less a constant, and `work / C` approaches 1.  The
-family grows in the catalogue only, and says nothing about the slack as the link grows.
+family grows in the catalogue only, by entries the request does not use.
+
+Open: with the catalogue held fixed in length, on a family of answered requests whose link or organization grows, is `C`
+at most a constant times the counted work of the run, and does the ratio tend to 1?
 
 The two saturating evaluators of a certificate have one value, `min cap e.eval`, but not one count
 (`gsat_work_add_one`): `Combined.Public.gsat` charges two steps more at each sum and product.

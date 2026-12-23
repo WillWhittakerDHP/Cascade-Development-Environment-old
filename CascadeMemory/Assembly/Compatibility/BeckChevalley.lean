@@ -165,7 +165,8 @@ def law : Set (Bool × Bool) := {p | p.2 = !p.1}
 
 /-- Hiding the seal and then conditioning on "no smell" leaves both seal values among the
 admitted inside parts' interface-compatible candidates; conditioning first leaves only `full`.
-So Beck–Chevalley fails — and that failure is the inference "no smell ⇒ seal intact". -/
+So Beck–Chevalley fails: here the evidence "no smell" says more than the interface does, and under
+this law it leaves only the full seal (`no_smell_full`). -/
 theorem trap_bc_fails : ¬ Amalg (pointSquare law) := by
   rw [bc_point_iff_rect]
   intro h

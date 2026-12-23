@@ -11,6 +11,11 @@ subgroup agrees with the group on all placements of `k` points exactly when they
 For the even permutations of `n` points, no question about at most `n - 2` places has another field than on all
 permutations, and `exists_placement_odd_only` gives one about `n - 1` places that does.  This needs every pair to be
 allowed (`allowed_only_odd`).
+
+The sign can still be read from small questions about one and the same permutation: it is the product, over the pairs of
+places, of `1` or `-1` as the order of the two images is kept or inverted (`Equiv.Perm.sign_eq_prod_prod_Iio`).  All
+these answers together decide it.  For `n ≥ 4` no single one distinguishes the even permutations from all, since both
+answers occur among each (`field_even_eq`).
 -/
 
 set_option autoImplicit false

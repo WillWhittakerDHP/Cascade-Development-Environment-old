@@ -1,3 +1,4 @@
+import CascadeMemory.Causation.Actual.MinimalEdits
 import CascadeMemory.Causation.DifferenceHypergraph.Basic
 import CascadeMemory.Observation.Necessity.NecessaryObservations
 import CascadeMemory.Support.Transversals.RelevantPremises
@@ -10,7 +11,9 @@ set of coordinates certifies `C` at `x` exactly when its premises exclude that a
 configuration is its difference set, so `certifies_iff` is an instance of
 `Support.Transversals.excludes_iff_meets_viol`.  Two consequences follow for an accepted `x` in any admitted family:
 a set can defeat `C` exactly when its complement does not certify, and, over finitely many coordinates, the minimal
-joint but-for sets and the minimal certificates have the same members.
+joint but-for sets and the minimal certificates have the same members.  Where every configuration is admitted,
+certificates are the `ExactCertifies` sets of `Actual.MinimalEdits`, and the last statement is
+`mem_minimal_exactCertificate_iff` of `Actual.CertificateForms`.
 
 A certificate is local to `x`.  Its coordinates resolve membership in `C` on the whole family exactly when they certify
 at every admitted accepted configuration.
@@ -28,6 +31,10 @@ variable {ι : Type} {X : ι → Type} {Γ C : Set (∀ i, X i)} {x : ∀ i, X i
 theorem certifies_iff_excludes (T : Set ι) :
     Certifies Γ C T x ↔ Excludes Γ (fun i y => y i = x i) (· ∈ C) {False} T := by
   simp [Certifies, Excludes, fam]
+
+theorem certifies_univ_iff_exactCertifies (f : (∀ i, X i) → Prop) (S : Finset ι) :
+    Certifies Set.univ {x | f x} S x ↔ Actual.MinimalEdits.ExactCertifies f x S := by
+  simp [Certifies, Actual.MinimalEdits.ExactCertifies]
 
 theorem viol_reading (y : ∀ i, X i) : viol (fun i (y : ∀ i, X i) => y i = x i) Set.univ y = Δ x y := by
   ext i; simp [viol, Δ, eq_comm]

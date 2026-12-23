@@ -2,11 +2,12 @@ import CascadeMemory.Causation.Actual.MinimalEdits
 import CascadeMemory.Support.Relevance.QuestionRelevance
 
 /-!
-# Minimal defeating edits have no reading on a correlated family
+# Updated causes are not fixed by the effect on a correlated family
 
-Updated causation asks about every sub-edit.  On the family `{00, 11}` the only departure from `00` has sub-edits outside
-the family, and two effects that agree on the family have different updated causes.  So facts about the admitted
-configurations alone do not fix the verdict.
+The unrestricted clauses of updated causation evaluate every sub-edit.  On the family `{00, 11}` the only departure from
+`00` has sub-edits outside the family, and two effects that agree on the family have different updated causes.  So the
+effect on the admitted configurations does not fix the unrestricted verdict.  Reading the clauses over the family alone,
+as updated causation for `fun y => y ∈ M → f y`, does depend only on the effect there.
 -/
 
 set_option autoImplicit false

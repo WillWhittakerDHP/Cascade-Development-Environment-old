@@ -11,6 +11,19 @@ variable orders.  Three statements are not proved here: a bound by the size of t
 constraints (`component_bound`), a cost that includes finding and checking the part and the orders
 (`whole_procedure_polytime`), and that the reference search can answer under a state allowance at which the closure
 stops (`reference_answers_where_closure_stops`).
+
+Three further questions are open and not stated.  A procedure that, for inputs outside the classes with proved reductions
+(separated components with a global guard, amalgamating boundaries, cuts, trees, splits), finds from the input a view
+other than the identity view, checks it, keeps a global consistency guard and returns the semantic verdict: no class of
+inputs or measure of a view is fixed, and without one evaluating the whole input would meet the statement.  A
+procedure that finds a split from the input, with its cost: the split procedure is handed its split.  And one
+counter for the tree procedures that includes constructing and checking the tree and the guard as well as evaluation:
+they are handed their tree, and only their compatibility evaluations are counted.
+
+For a given split, `Cascade.Form.OpenGlue.SplitCosts.run` counts the construction of the pieces, the licences evaluated
+by the guard, and the evaluation, with the bound `run_snd_le`; `Cascade.Form.OpenGlue.CheckCosts` counts the checks of
+the declarations in primitive operations.  Neither counts the sets of leaves below the endpoints, the class test on the
+endpoints or the sides of the bottom's leaves.
 -/
 
 set_option autoImplicit false

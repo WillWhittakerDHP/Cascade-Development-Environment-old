@@ -1,13 +1,14 @@
 import CascadeMemory.Inquiry.Wanted
 import CascadeMemory.Language.Definability.FiniteTables
 import CascadeMemory.Language.Preservation.OneSortedTranslation
+import CascadeMemory.Language.Preservation.Reducts
 
 /-!
 # Homomorphism preservation
 
-Over a countable signature, a sentence preserved by homomorphisms between interpretations on `ℕ` is equivalent, on those
-interpretations, to a positive existential sentence (`exists_posEx_of_preserved`).  So in `bottoms_iff_posEx_of_upset` a
-defining sentence of any form suffices.  This is the preservation theorem over all structures, relativised to partial
+A sentence preserved by homomorphisms between interpretations on `ℕ` is equivalent, on those interpretations, to a
+positive existential sentence (`exists_posEx_of_preserved`).  So in `bottoms_iff_posEx_of_upset` a defining sentence of
+any form suffices.  This is the preservation theorem over all structures, relativised to partial
 names and to quantifiers over domains; its version for finite tables is stated, not proved.
 -/
 
@@ -28,10 +29,28 @@ theorem exists_model_of_finite [Countable σ.sort] [Countable σ.rel] {κ : Type
     ⟨fun n => n, fun _ _ => False.elim, nofun, fun _ _ => False.elim⟩
   exact ⟨J, (hJ _).2 h1, fun k => (hJ _).2 (h2 k)⟩
 
-theorem exists_posEx_of_preserved [Countable σ.sort] [Countable σ.rel] {ψ : Formula σ}
+theorem exists_posEx_of_preserved {ψ : Formula σ}
     (hψ : ∀ I J : Interp σ ℕ, HomLE I J → sat I Assign.empty ψ → sat J Assign.empty ψ) :
     ∃ φ : Formula σ, φ.PosEx ∧ ∀ J : Interp σ ℕ, sat J Assign.empty ψ ↔ sat J Assign.empty φ := by
   classical
+  wlog hc : Countable σ.sort ∧ Countable σ.rel generalizing σ
+  · obtain ⟨S, R, hS, hR, h⟩ := ψ.exists_map_eq
+    obtain ⟨ψ, rfl⟩ := h S R subset_rfl subset_rfl
+    let ext (K : Interp ⟨S, R, fun _ => []⟩ ℕ) : Interp σ ℕ :=
+      ⟨fun s => {e | ∃ hs : s ∈ S, e ∈ K.dom ⟨s, hs⟩}, K.const, fun r es => ∃ hr : r ∈ R, K.holds ⟨r, hr⟩ es⟩
+    have hext K : (ext K).reduct Subtype.val Subtype.val = K := by
+      have h1 : (ext K).dom ∘ Subtype.val = K.dom := by
+        funext s; ext e; exact ⟨fun ⟨_, h⟩ => h, fun h => ⟨s.2, h⟩⟩
+      have h2 : (ext K).holds ∘ Subtype.val = K.holds := by
+        funext r es; exact propext ⟨fun ⟨_, h⟩ => h, fun h => ⟨r.2, h⟩⟩
+      exact (congrArg₂ (fun d w => (⟨d, K.const, w⟩ : Interp ⟨S, R, fun _ => []⟩ ℕ)) h1 h2 :)
+    obtain ⟨φ, hφ, h⟩ := this (ψ := ψ) (fun I J ⟨f⟩ hs => by
+      rw [← hext J, ← sat_map]
+      refine hψ (ext I) (ext J) ⟨⟨f.toFun, fun s e ⟨q, w⟩ => ⟨q, f.dom _ _ w⟩, f.const, fun r es ⟨q, w⟩ =>
+        ⟨q, f.holds _ _ w⟩⟩⟩ ?_
+      rwa [sat_map, hext]) ⟨hS.countable.to_subtype, hR.countable.to_subtype⟩
+    exact ⟨φ.map Subtype.val Subtype.val, Formula.posEx_map.2 hφ, fun J => by rw [sat_map, sat_map, h]⟩
+  obtain ⟨_, _⟩ := hc
   have step (M : Interp σ ℕ) (hM : ∀ φ : Formula σ, φ.PosEx → (∀ I : Interp σ ℕ, sat I Assign.empty ψ →
       sat I Assign.empty φ) → sat M Assign.empty φ) : sat M Assign.empty ψ := by
     obtain ⟨N, hN, hNM⟩ := exists_model_of_finite (ψ := ψ)
@@ -65,8 +84,15 @@ theorem exists_posEx_of_preserved [Countable σ.sort] [Countable σ.rel] {ψ : F
 /-- **Homomorphism preservation for finite tables**: is every sentence preserved by homomorphisms between visible
 supported tables equivalent, on those tables, to "one of these finitely many tables maps here"?  By `upset_defined` that
 is a positive existential sentence.  Preservation is assumed between tables only, so `exists_posEx_of_preserved` does not
-apply.  The classical counterpart is Rossman's theorem for finite structures (2008); it does not transfer without
-argument, because the structures in which each name holds of at most one element are a proper subclass of them. -/
+apply.
+
+It rests on Rossman's theorem for finite structures (2008), not proved here, by an argument on paper.  Tables are finite
+classical structures in which a name holds of at most one element (`exists_oneSorted_eq_iff`).  In any finite structure
+over the symbols of `ψ`, identify elements joined by a chain of names of `ψ` that hold of both neighbours, and take the
+visible part.  With finitely many names this is definable in first-order logic, it sends homomorphisms to homomorphisms,
+and it changes no visible table.  So "`ψ` holds in the result" is a first-order sentence preserved by homomorphisms of
+all finite structures, and by Rossman's theorem it says that one of finitely many finite structures maps in; the results
+of the construction on these are the tables wanted. -/
 def finite_homomorphism_preservation : Cascade.Wanted :=
   ⟨∀ (σ : Signature) (ψ : Formula σ),
     (∀ U V : Table σ, U.Supported → U.toInterp.Visible → V.Supported → V.toInterp.Visible →

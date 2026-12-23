@@ -5,14 +5,21 @@ import Form.Witness
 # Which checks an edit leaves standing
 
 The realizability check `knownOK` and the resolution check `resolved` ask something of each known connection and, for
-`resolved`, of each settled referent.  What they ask of a demand reads only the holders below the referents it names and
-the licences between them.  So when two presentations agree on some holders (`AgreeOn`), a demand all of whose holders
-are among these has the same outcome in both (`realizable_congr`, `attached_congr`, `settledBelow_congr`), and only new
-demands and those with a holder among the edited ones need be checked again on the whole.  When sides are constant along
-containment above each holder, the holders below an interface or outside referent are never inside ones, so an edit of
-the inside leaves its demands standing (`within_of_constant`); a whole with holders on both sides must be checked again
-(`Straddling.rerun`).  The third check, `presOK`,
-holds of every well-declared presentation (`Cascade.Form.Glue.CheckLocality.presOK_of_wellDeclared`).
+`resolved`, of each settled referent.  Whether a known connection is realizable and whether a settled referent has a
+settled holder read only the holders below the referents named, and the licences between them; whether a known
+connection is attached reads only its two ends.  So when two presentations
+agree on some holders (`AgreeOn`), a demand all of whose holders are among these has the same outcome in both
+(`realizable_congr`, `settledBelow_congr`), and so does an attachment both of whose ends are (`attached_congr`).
+
+After an edit it is therefore enough to check again the new demands and those with an edited holder below a referent they
+name, reading only the holders below these referents.  When sides are constant along containment above each holder, the
+holders below an interface or outside referent are never inside ones, so an edit of the inside leaves the demands on such
+referents standing, and one that names an inside referent reads the other sides only through another referent it names
+(`within_of_constant`).  A whole with holders on both sides is where an edit of one side changes an answer read
+on the other: a known connection at it may no longer be realizable (`Straddling.rerun`), and it may no longer have a settled
+holder (`Straddling.rerun_settled`).  Whether a known connection is attached changes only with its ends, not with
+other holders below them.  The third check, `presOK`, holds of every well-declared presentation
+(`Cascade.Form.Glue.CheckLocality.presOK_of_wellDeclared`).
 -/
 
 set_option autoImplicit false
@@ -78,18 +85,14 @@ theorem realizable_congr {e : Edge} (h₁ : Within R R' p e.1) (h₂ : Within R 
     have hb := (holdersBelow_congr h h₂).2 hb'
     exact ⟨a, ha, b, hb, ((h a (mem ha) (h₁ a (.inl ha))).2.2.2 b (mem hb) (h₂ b (.inl hb))).trans hl⟩
 
-theorem attached_congr {e : Edge} (h₁ : Within R R' p e.1) (h₂ : Within R R' p e.2) :
-    Attached R e ↔ Attached R' e := by
-  have self (P : Pres) (x : ℕ) : P.isHolder x = true ↔ x ∈ P.holdersBelow x := by
-    simp [mem_holdersBelow, P.self_mem_ups]
-  simp only [Attached, attachedB, Bool.and_eq_true, self, ← holdersBelow_congr h h₁, ← holdersBelow_congr h h₂]
-  have mem {x a} (ha : a ∈ R.holdersBelow x) : a ∈ R.holders ++ R'.holders :=
-    List.mem_append_left _ (List.mem_filter.1 ha).1
+theorem attached_congr {e : Edge} (h₁ : p e.1) (h₂ : p e.2) : Attached R e ↔ Attached R' e := by
+  simp only [Attached, attachedB, Bool.and_eq_true, ← mem_holders]
   constructor <;> rintro ⟨⟨⟨a, b⟩, l⟩, u⟩ <;>
-  · have ha := h _ (mem a) (h₁ _ (.inl a))
-    have hb := h _ (mem b) (h₂ _ (.inl b))
-    have hl := ha.2.2.2 _ (mem b) (h₂ _ (.inl b))
-    exact ⟨⟨⟨a, b⟩, by simpa [hl] using l⟩, by simpa [ha.2.2.1, hb.2.2.1] using u⟩
+  · have mem {x} (hx : x ∈ R.holders ∨ x ∈ R'.holders) := List.mem_append.2 hx
+    have ha := h _ (mem (by simp [a])) h₁
+    have hb := h _ (mem (by simp [b])) h₂
+    have hl := ha.2.2.2 _ (mem (by simp [b])) h₂
+    exact ⟨⟨⟨by simp [ha.1], by simp [hb.1]⟩, by simpa [hl] using l⟩, by simpa [ha.2.2.1, hb.2.2.1] using u⟩
 
 theorem settledBelow_congr {x : ℕ} (hx : Within R R' p x) : R.settledBelow x = R'.settledBelow x := by
   have e (P : Pres) : P.settledBelow x = true ↔ ∃ a ∈ P.holdersBelow x, a ∉ P.unsettled := by
@@ -123,6 +126,15 @@ instance (p : ℕ → Prop) [DecidablePred p] (P Q : Pres) : Decidable (AgreeOn 
   unfold AgreeOn; infer_instance
 
 theorem rerun : AgreeOn R Edited (· ≠ 2) ∧ Edited.known = R.known ∧ R.knownOK = true ∧ Edited.knownOK = false := by
+  decide
+
+/-- The whole `1`, settled, with the part `2` settled and the part `3` not. -/
+def S : Pres := ⟨[1, 2, 3], [(2, 1), (3, 1)], [], [], [3], [], [], []⟩
+/-- After an edit of the inside `2`: its existence is unsettled too. -/
+def Unsettled : Pres := { S with unsettled := [2, 3] }
+
+theorem rerun_settled : AgreeOn S Unsettled (· ≠ 2) ∧ (S.presOK && S.knownOK) = (Unsettled.presOK && Unsettled.knownOK) ∧
+    S.resolved = true ∧ Unsettled.resolved = false := by
   decide
 
 end Straddling

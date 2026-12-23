@@ -13,6 +13,9 @@ the profile on `Close 𝒯 (Set.range A)`, and with only acceptances future equi
 in force are not themselves determined by the futures: a report that excludes nothing may be in force or not
 (`fut_vacuous_report`).
 
+A saved profile supports self-update under the acceptances, by a map on saved profiles for each accepted set that
+commutes with the restriction, exactly when it performs the edits (`performsEdits_iff_update`).
+
 The criterion for performing an acceptance on a saved profile needs a reading: with none, all profiles agree
 (`restrict_performable_needs_reading`).
 -/
@@ -34,6 +37,18 @@ theorem fut_restrict_iff (𝒯 𝒜 : Set (Set T)) (L L' : U → T → Prop) :
     | nil => rfl
     | cons A w ih => exact ih _
   simp only [Fut, run, profile_eq_iff, profileEq_close_iff]
+
+theorem performsEdits_iff_update (𝒜 𝒮 : Set (Set T)) :
+    PerformsEdits U 𝒜 𝒮 ↔ ∀ B ∈ 𝒜, ∃ u : (U → 𝒮 → Prop) → (U → 𝒮 → Prop),
+      ∀ L, profile 𝒮 (restrict L B) = u (profile 𝒮 L) := by
+  constructor
+  · intro h B hB
+    obtain ⟨u, hu⟩ := (Function.factorsThrough_iff (f := profile (U := U) 𝒮) fun L => profile 𝒮 (restrict L B)).1
+      fun L L' e => profile_eq_iff.2 (h L L' (profile_eq_iff.1 e) B hB)
+    exact ⟨u, congrFun hu⟩
+  · intro h L L' e B hB
+    obtain ⟨u, hu⟩ := h B hB
+    exact profile_eq_iff.1 (by rw [hu, hu, profile_eq_iff.2 e])
 
 variable [DecidableEq N]
 

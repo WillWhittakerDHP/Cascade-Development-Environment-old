@@ -24,7 +24,9 @@ section General
 
 variable {V ι F : Type*} [CommRing F] [LinearOrder F] [IsStrictOrderedRing F] {src tgt : ι → V} {w : ι → F}
 
-/-- `Walk src tgt w u v x`: the edges `e`, from `src e` to `tgt e`, have a walk from `u` to `v` of total weight `x`. -/
+/-- `Walk src tgt w u v x`: the edges `e`, from `src e` to `tgt e`, have a walk from `u` to `v` of total weight `x`.
+Recorded time windows are such edges: that occurrence `b` falls between `lo` and `hi` after occurrence `a` is an edge
+from `a` to `b` of weight `hi` and one from `b` to `a` of weight `-lo`. -/
 inductive Walk (src tgt : ι → V) (w : ι → F) (u : V) : V → F → Prop
   | nil : Walk src tgt w u u 0
   | step {x : F} (e : ι) : Walk src tgt w u (src e) x → Walk src tgt w u (tgt e) (x + w e)

@@ -12,7 +12,10 @@ lies in a whole iff the turn is the identity (`CyclicWindows.exactlyRealized_iff
 With at least three constituents the local sets are always pairwise compatible, so when the value types are nonempty
 and the turn has no fixed point they are a compatible family of nonempty local sets without a whole.  The Boolean
 triangle `JoinDependency.Examples.NoRunningIntersection.differ` is the case of three constituents where every
-bijection is `not`.  With two constituents both windows are the whole cycle, and the two graphs need not agree.
+bijection is `not`.  The PR box, read as which pairs of outcomes are possible, is the case of four constituents with
+three identities and one `not`: its turn is `not`, so it has no whole (`Examples.pr_box_no_whole`).  Between no whole and
+exact realization, two identities and one transposition on three values leave exactly one whole
+(`Examples.one_whole`).  With two constituents both windows are the whole cycle, and the two graphs need not agree.
 -/
 
 set_option autoImplicit false
@@ -94,5 +97,34 @@ theorem bijOn_wholes_turn [NeZero n] (p : ZMod n) :
     congr 2
     simp
     ring
+
+namespace Examples
+
+theorem pr_box_no_whole : ¬ ∃ g : ZMod 4 → Bool, ∀ k, g (k + 1) = if k = 3 then !(g k) else g k := by
+  decide +kernel
+
+/-- Two identities and one transposition around three constituents with three values. -/
+def swapOnce : ∀ _ : ZMod 3, Fin 3 ≃ Fin 3 := fun k => if k = 2 then Equiv.swap 0 1 else Equiv.refl _
+
+theorem one_whole :
+    (canon (V := fun _ : ZMod 3 => Fin 3) Set.univ window
+      fun k => {x | x ⟨k + 1, .inr rfl⟩ = swapOnce k (x ⟨k, .inl rfl⟩)}) = {fun _ => 2} ∧
+    ¬ ExactRealization.ExactlyRealized (V := fun _ : ZMod 3 => Fin 3) window
+      fun k => {x | x ⟨k + 1, .inr rfl⟩ = swapOnce k (x ⟨k, .inl rfl⟩)} := by
+  constructor
+  · ext g
+    have h : g ∈ canon (V := fun _ : ZMod 3 => Fin 3) Set.univ window
+        (fun k => {x | x ⟨k + 1, .inr rfl⟩ = swapOnce k (x ⟨k, .inl rfl⟩)}) ↔ ∀ k, g (k + 1) = swapOnce k (g k) :=
+      ⟨fun h => h.2, fun h => ⟨trivial, h⟩⟩
+    rw [h, Set.mem_singleton_iff]
+    clear h
+    revert g
+    unfold swapOnce
+    decide +kernel
+  · rw [exactlyRealized_iff_turn (by norm_num) (X := fun _ => Fin 3) swapOnce 0]
+    unfold swapOnce
+    decide +kernel
+
+end Examples
 
 end Cascade.Form.Glue.Windows.CyclicHolonomy

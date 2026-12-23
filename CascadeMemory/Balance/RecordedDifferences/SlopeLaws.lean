@@ -14,7 +14,8 @@ set of times (`corridor_extends`), as one number read from the store, which need
 behaviour. With a continuous inflow the law holds exactly when the inflow is the derivative of the content
 (`slopeLaw_iff_hasDerivWithinAt`); the inflow may be the flow `s` of a loop at its one balance, less a flow `out`
 leaving the store, where `out` and the drive `u` of the loop are read from the present, as from the current levels
-(`slopeLaw_loop_iff`). A bound on the oscillation restricts and does not glue.
+(`slopeLaw_loop_iff`). A bound on the oscillation restricts and does not glue
+(`oscillation_not_interval_law`).
 -/
 
 set_option autoImplicit false

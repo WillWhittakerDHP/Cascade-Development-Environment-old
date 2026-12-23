@@ -6,11 +6,11 @@ import CascadeMemory.Form.Glue.Windows.DistinctLabels
 
 When every local set is finite, a reading that lies in no whole is excluded by finitely many windows, whether or not
 the local sets are compatible; with infinite local sets no countable family of windows need suffice
-(`DistinctLabels.least_sizes_injective`).  For covering windows, any number and any size, every
-compatible family of finite local sets is exactly realized iff on each finite set of constituents the traces of the windows can be ordered with running
-intersection, iff the graph of constituents that share a window has no induced cycle of length at least 4 and any
-finitely many, at least two, constituents that share windows in pairs lie in one window.  Boolean values are
-enough for this.  Directed covering windows meet the condition (`FiniteLocalSets.extend_of_finite`).
+(`DistinctLabels.least_sizes_injective`). For covering windows, any number and any size, every compatible family of
+finite local sets is exactly realized iff on each finite set of constituents the traces of the windows can be ordered
+with running intersection, iff the graph of constituents that share a window has no induced cycle of length at least 4
+and any finitely many, at least two, constituents that share windows in pairs lie in one window. Boolean values are
+enough for this. Directed covering windows meet the condition (`FiniteLocalSets.extend_of_finite`).
 -/
 
 set_option autoImplicit false
@@ -75,7 +75,8 @@ theorem exactlyRealized_of_traces (hv : ∀ p, ∃ i, p ∈ U i) (hU : ∀ F, Tr
   have key : ∀ F : Finset P, ∃ g : ∀ p, V p, (∀ p : U K, p.1 ∈ F → g p = z p) ∧
       ∀ i, ∃ y ∈ e i, ∀ p : U i, p.1 ∈ F → y p = g p := fun F => by
     obtain ⟨n, σ, hσ⟩ := hU F
-    let t : ∀ k, Set (∀ p : (σ k : Set P), V p) := fun k => {x | ∀ i (h : (σ k : Set P) ⊆ U i), ∃ y ∈ e i, resSub h y = x}
+    let t : ∀ k, Set (∀ p : (σ k : Set P), V p) := fun k =>
+      {x | ∀ i (h : (σ k : Set P) ⊆ U i), ∃ y ∈ e i, resSub h y = x}
     have ht : ∀ k i (h : (σ k : Set P) ⊆ U i), ∀ y ∈ e i, resSub h y ∈ t k := fun k i h y hy j h' =>
       let ⟨w, hw, hwy⟩ := exists_agree hc j i hy
       ⟨w, hw, funext fun p => hwy p (h' p.2) (h p.2)⟩

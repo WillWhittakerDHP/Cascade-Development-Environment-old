@@ -13,7 +13,9 @@ namespace Cascade.Reference.Placement
 open Cascade Cascade.FinHigraph
 
 /-- The placement attribute of a bearer under the release: the blobs (wholes) of which `b` is a
-constituent.  Defined from `I.org` alone; no `World` appears.
+constituent.  Defined from `I.org` alone; no `World` appears.  Constituency is an incidence between bearers and wholes:
+the inherited membership `Organization.Incidence.IStar`, along immediate subblobs, of the placement of bearers at atomic
+blobs.  So fibres, shared members, extensionality and the polarity apply to it.
 
 A bearer is not a blob, and has no blobs as parts.  "Attributed to the bearer" is meant in the ordinary sense, that the
 bearer has a placement: this is supplied structure, not a sourced `Report`, so it has no policy and cannot be withdrawn as

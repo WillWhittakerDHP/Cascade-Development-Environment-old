@@ -3,9 +3,10 @@ import CascadeMemory.Reference.Placement.VaryingPlacement
 /-!
 # Reports and placement
 
-A report reads the value of an attribute and no structural atom.  So without constraints every supplier admits the same
-interpretations, whatever is reported and under whatever policy (`admissibleA_supplier_irrel`): no report supplies,
-contradicts or withdraws a placement.  A placement varies only with the supplier, never between interpretations under
+A report reads the value of an attribute and no structural atom.  So two suppliers under which each constraint has the
+same truth value at an interpretation both admit it or both exclude it, whatever is reported and under whatever policy
+(`admissibleA_supplier_irrel`).  In particular, where the constraints and the laws they call read no structural atom, no
+report supplies, contradicts or withdraws a placement.  A placement varies only with the supplier, never between interpretations under
 one supplier (`constituent_world_free`).  A report can exclude a supplier through a constraint that ties a structural atom
 to the reported attribute (`report_excludes_supplier`).  This concerns reports as the input language has them, which name
 an attribute and no structural atom.  It does not exclude organizational claims with a source of their own in a larger
@@ -17,11 +18,13 @@ set_option autoImplicit false
 namespace Cascade.Reference.Placement
 open Cascade.Reference.Supplier (noAtoms)
 
-theorem admissibleA_supplier_irrel {I : InputA} (hI : I.constraints = []) (A A' : Atoms) (W : World) :
-    AdmissibleA A I W ↔ AdmissibleA A' I W := by
-  constructor <;> exact fun h => ⟨h.dom, h.exist, by simp [hI], h.rep⟩
+theorem admissibleA_supplier_irrel {A A' : Atoms} {I : InputA} {W : World}
+    (h : ∀ c ∈ I.constraints, fsemA A I.nDesc W I.laws [] c ↔ fsemA A' I.nDesc W I.laws [] c) :
+    AdmissibleA A I W ↔ AdmissibleA A' I W :=
+  ⟨fun hW => ⟨hW.dom, hW.exist, fun c hc => (h c hc).1 (hW.cons c hc), hW.rep⟩,
+    fun hW => ⟨hW.dom, hW.exist, fun c hc => (h c hc).2 (hW.cons c hc), hW.rep⟩⟩
 
-/-- Description 0 denotes bearer 0, whatever has attribute 0 is a constituent of whole 0, and the given reports are
+/-- Description 0 denotes bearer 0; if that bearer has attribute 0, it is a constituent of whole 0; the given reports are
 read strictly. -/
 def linked (rs : List Report) : InputA :=
   ⟨1, [[some 0]], rs, [(0, .strict)], [.or (.not (.attrIs 0 (.d 0) true)) (.constituent 0 (.d 0))], []⟩

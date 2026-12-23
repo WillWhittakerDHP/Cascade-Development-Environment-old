@@ -6,9 +6,10 @@ import CascadeMemory.Inquiry.RestrictionFutures.MeetFutures
 
 The sets meeting every minimal member of a family meet every member exactly when each member contains a minimal one
 (`blocker_minimals_eq_iff`).  Hence, for an upward-closed family, on a complete stock the withdrawals that lose
-membership are the transversals of the grounds, and on a finite stock the grounds are in turn the minimal transversals of
-the minimal losses.  At `Excluding` the grounds are the supports of an exclusion, so on a complete
-catalogue the minimal withdrawals that lose it are the minimal transversals of its supports.
+membership are the transversals of the grounds, and on a finite stock the grounds are in turn the minimal transversals
+of the minimal losses.  In any stock and for any family, the minimal losses are the complements of the maximal parts
+outside the family (`minimal_loss_iff_maximal_kept`).  At `Excluding` the grounds are the supports of an exclusion, so
+on a complete catalogue the minimal withdrawals that lose it are the minimal transversals of its supports.
 -/
 
 set_option autoImplicit false
@@ -32,6 +33,15 @@ theorem blocker_minimals_eq_iff : blocker (minimals U) = blocker U ↔ MinComple
   · refine fun h => Set.Subset.antisymm (fun T hT S hS => ?_) fun T hT m hm => hT m hm.1
     obtain ⟨m, hmS, hm⟩ := h S (Set.subset_univ S) hS
     exact (hT m ((isGround_iff_minimal U m).1 hm)).mono (Set.inter_subset_inter_left T hmS)
+
+theorem minimal_loss_iff_maximal_kept {Y : Set α} (hY : Y ⊆ C) :
+    Minimal (fun Y => Y ⊆ C ∧ C \ Y ∉ U) Y ↔ Maximal (fun T => T ⊆ C ∧ T ∉ U) (C \ Y) := by
+  constructor
+  · refine fun ⟨h, hm⟩ => ⟨⟨Set.sdiff_subset, h.2⟩, fun T hT hle x hx => ⟨hT.1 hx, fun hy => ?_⟩⟩
+    exact (hm (y := C \ T) ⟨Set.sdiff_subset, by rw [Set.sdiff_sdiff_cancel_left hT.1]; exact hT.2⟩
+      (fun x hx => by_contra fun hn => hx.2 (hle ⟨hx.1, hn⟩)) hy).2 hx
+  · refine fun ⟨h, hm⟩ => ⟨⟨hY, h.2⟩, fun T hT hle x hx => by_contra fun hn => ?_⟩
+    exact (hm (y := C \ T) ⟨Set.sdiff_subset, hT.2⟩ (Set.sdiff_subset_sdiff_right hle) ⟨hY hx, hn⟩).2 hx
 
 theorem setOf_dies_eq_blocker (hU : IsUpperSet U) (hc : MinComplete U C) :
     {Y | C \ Y ∉ U} = blocker (Grounds U C) :=

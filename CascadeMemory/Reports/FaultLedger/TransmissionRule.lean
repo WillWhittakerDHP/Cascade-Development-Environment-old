@@ -58,14 +58,6 @@ def lab (n : ℕ) (r : Examples.WallWetness.Report) : LReport H (ℕ × Src) := 
 lemma labelRuns_cons (L : List Examples.WallWetness.Report) (Rs : List (List Examples.WallWetness.Report)) (n : ℕ) :
     labelRuns (L :: Rs) n = L.map (lab n) ++ labelRuns Rs (n + 1) := rfl
 
-lemma violSrc_append {σ : Type*} [DecidableEq σ] (xs ys : List (LReport H σ)) (h : H) :
-    violSrc (xs ++ ys) h = violSrc xs h ∪ violSrc ys h := by
-  simp [violSrc, List.filter_append, List.map_append, List.toFinset_append]
-
-lemma mem_violSrc {σ : Type*} [DecidableEq σ] {xs : List (LReport H σ)} {h : H} {p : σ} :
-    p ∈ violSrc xs h ↔ ∃ r ∈ xs, r.viol h = true ∧ r.src = p := by
-  simp [violSrc, List.mem_toFinset, List.mem_map, List.mem_filter, and_assoc]
-
 lemma labelRuns_fst : ∀ (Rs : List (List Examples.WallWetness.Report)) (m : ℕ), ∀ x ∈ labelRuns Rs m, m ≤ x.src.1
   | [], _, x, hx => by simp [labelRuns] at hx
   | L :: Rs, m, x, hx => by

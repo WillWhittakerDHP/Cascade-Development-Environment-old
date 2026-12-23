@@ -5,8 +5,12 @@ import CascadeMemory.Records.Determination.DirectedNetworks
 
 Each edge of a finite network can be used in both directions, and the question is whether the working edges join `s` to
 `t`.  Up to a sign fixed by `T`, the coefficient at a nonempty set `T` of edges is the number of ways to direct its edges
-so that there is no directed cycle and every edge lies on a directed walk from `s` to `t` (`coeff_joins`).  So, unlike that of a directed network, it need not be `0`, `1` or `-1`: on the five edges of a
-bridge it is `2` (`coeff_bridge`).
+so that there is no directed cycle and every edge lies on a directed walk from `s` to `t` (`coeff_joins`).  So, unlike
+that of a directed network, it need not be `0`, `1` or `-1`: on the five edges of a bridge it is `2` (`coeff_bridge`).
+
+Only the question whether two given vertices are joined is treated.  For the question whether the working edges connect
+all the vertices, the corresponding number is that of the acyclic ways to direct the edges of `T` with a given vertex as
+the only source (Satyanarayana and Chang, 1983), which is not proved here; on the bridge it is 4.
 -/
 
 set_option autoImplicit false

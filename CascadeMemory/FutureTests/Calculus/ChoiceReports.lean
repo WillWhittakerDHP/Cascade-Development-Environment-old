@@ -8,6 +8,9 @@ That some case can take `a` and then have both `b` and `c` open to it is a test 
 along words need not decide it (`choice_not_covered`).  The tests of this kind over answers `Q` are those got from `Q` by
 pulling back along letters and intersecting (`P₂bare R Q`).  A record determines them after every word exactly when its
 tests cover each of them (`determines_choices_iff`), so the family of these tests is itself the least such record.
+
+These reports say that acts are open to a case.  Reports that a choice of acts guarantees an answer against every outcome
+of a many-valued act are not among these tests and are not treated here.
 -/
 
 set_option autoImplicit false

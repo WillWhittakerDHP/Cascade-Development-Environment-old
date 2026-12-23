@@ -14,7 +14,9 @@ it is fixed, or refers to nothing and makes its atoms false (`ref_eq_fb_pinned`)
 descriptions so fixed, such as a coreference, are decided and leave the input.  The number of cases is the product of
 the lengths of the candidate lists.
 
-These are the formulas of a counted evaluator for such requests, not the evaluator.
+These are the formulas of a counted evaluator for such requests, not the evaluator.  `Combined.Public.runT` still
+answers no request of another shape and none whose gate descriptions are not fixed on its reduced view, both being
+outside its shape or class, and a counted evaluator with a certificate for them has not been built.
 -/
 
 set_option autoImplicit false

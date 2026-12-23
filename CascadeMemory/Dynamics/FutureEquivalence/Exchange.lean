@@ -135,6 +135,12 @@ theorem reachable_perm_futEq {s₀ : S}
 
 end Exchange
 
+theorem runOps_append_log (s w : List X) :
+    Withdrawal.Ledgers.EntryLedger.runOps (fun s x => s ++ [x]) s w = s ++ w := by
+  induction w generalizing s with
+  | nil => simp
+  | cons x w ih => exact (ih _).trans (by simp)
+
 /-! ## Separating examples: the state is the whole log of Boolean reports. -/
 
 namespace AppendLog
@@ -142,10 +148,8 @@ namespace AppendLog
 /-- Append the report to the log. -/
 def δ : List Bool → Bool → List Bool := fun s x => s ++ [x]
 
-theorem run_eq (s ys : List Bool) : Withdrawal.Ledgers.EntryLedger.runOps δ s ys = s ++ ys := by
-  induction ys generalizing s with
-  | nil => simp
-  | cons y ys ih => rw [Withdrawal.Ledgers.EntryLedger.runOps_cons, ih]; simp [δ]
+theorem run_eq (s ys : List Bool) : Withdrawal.Ledgers.EntryLedger.runOps δ s ys = s ++ ys :=
+  runOps_append_log s ys
 
 /-- (a) Diagnosis: the first report, once at least three reports are in. -/
 def Dfirst (s : List Bool) : Option Bool := if 3 ≤ s.length then s.head? else none

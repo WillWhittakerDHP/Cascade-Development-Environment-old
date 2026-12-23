@@ -7,7 +7,9 @@ import CascadeMemory.Inquiry.ChangeVersusRevision.Boundaries
 Two reports: "changed" leaves the end states of the cheapest steps from `ψ` into `φ`, "wrong" those of the cheapest
 steps from outside `ψ`, so the readings agree about the present exactly when these sets are equal. Any number of
 reports: about a quantity that the law does not couple to the reported ones, all readings agree. Last, a law that
-only permits or forbids, followed by a report that is never doubted, is update with the fallback revision `reviseFB`.
+only permits or forbids, followed by a report that is never doubted, is update with the fallback revision `reviseFB`
+when the earlier report can be doubted at a finite price, and plain `update` when it cannot and some permitted step
+fits both reports.
 -/
 
 set_option autoImplicit false
@@ -92,7 +94,7 @@ end Uncoupled
 
 section Recency
 
-open Inquiry.ChangeVersusRevision (reviseFB)
+open Inquiry.ChangeVersusRevision (reviseFB update)
 open Observation.Filtering (post)
 
 open Classical in
@@ -140,6 +142,26 @@ theorem presentRec_eq_reviseFB {W : Type} {τ : W → W → Prop} (hτ : ∀ w, 
       · exact absurd ⟨b', ⟨a', h2, h1.1⟩, h1.2⟩ hn
       · exact le_rfl
       · exact le_top
+
+open Classical in
+theorem presentRec_eq_update {W : Type} {τ : W → W → Prop} {A φ : Set W} (h : (update τ A φ).Nonempty) (e' : ℕ∞) :
+    presentRec (TwoReport.law fun w w' => if τ w w' then 0 else ⊤) [⟨0, A, ⊤⟩] ⟨1, φ, e'⟩ = update τ A φ := by
+  have hr (a b : W) : rankRec (TwoReport.law fun w w' => if τ w w' then 0 else ⊤) [⟨0, A, ⊤⟩] ⟨1, φ, e'⟩
+      (TwoReport.run2 a b) = if a ∈ A ∧ τ a b ∧ b ∈ φ then 0 else ⊤ := by
+    by_cases h1 : τ a b <;> by_cases h2 : b ∈ φ <;> by_cases h3 : a ∈ A <;>
+      simp [rankRec, rankSeq, stepCost, TwoReport.law, pen, h1, h2, h3]
+  obtain ⟨y, ⟨x, hx, hxy⟩, hy⟩ := h
+  rw [presentRec, show Fin.last 1 = 1 from rfl, TwoReport.image_one]
+  ext b
+  constructor
+  · rintro ⟨a, H⟩
+    have := H (TwoReport.run2 x y)
+    rw [hr a b, hr x y, if_pos (c := x ∈ A ∧ τ x y ∧ y ∈ φ) ⟨hx, hxy, hy⟩] at this
+    split_ifs at this with h
+    · exact ⟨⟨a, h.1, h.2.1⟩, h.2.2⟩
+    · simp at this
+  · rintro ⟨⟨a, ha, hab⟩, hb⟩
+    exact ⟨a, fun h' => by rw [hr a b, if_pos ⟨ha, hab, hb⟩]; exact zero_le⟩
 
 /-- From the third report on the policies differ: `reviseFB` has discarded the first report, and the ranking still
 charges for it. -/

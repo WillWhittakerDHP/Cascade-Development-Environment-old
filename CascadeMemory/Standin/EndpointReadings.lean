@@ -7,7 +7,8 @@ A reading of the endpoint lists is a condition `pre` on the slots present in a c
 `inapplicable` where it fails and answered by the gated route where it holds.  For a condition that more present slots
 never break, one procedure over a union of stand-ins records exactly the possible answers (`askUnionIf_answered`), and
 the route built on it answers correctly (`standinExecIf_agree`) and declines only at an allowance or for a missing
-meaning of the gates (`standinExecIf_declines_supply`).  "Every named endpoint is present" and "some candidate on each
+meaning of the gates (`standinExecIf_declines_supply`).  A correct answer has the verdict of the possible answers,
+whatever the reading (`StandinCorrectBy.verdict_eq`).  "Every named endpoint is present" and "some candidate on each
 side is present" are two such conditions, and give the two routes `standinExec` and `standinCandidatesExec`
 (`standinExec_eq`, `standinCandidatesExec_eq`).
 
@@ -213,6 +214,28 @@ theorem standinCorrect_eq (a : StandinAsk n) : StandinCorrect a = StandinCorrect
 theorem standinCandidatesCorrect_eq (a : StandinAsk n) :
     StandinCandidatesCorrect a = StandinCorrectBy (answerAtCandidates a.S a.T a.ℓ) a := by
   funext v; cases v <;> rfl
+
+theorem StandinCorrectBy.verdict_eq {ans : List (Fin n) × List Prep.GEdge → World → Ans} {a : StandinAsk n}
+    {v : StandinAns n} (h : StandinCorrectBy ans a v) {q : Poss}
+    (hq : ∀ x, q.has x = true ↔ ∃ y ∈ a.fam, ans y.1 y.2 = x) : v.verdict = Verdict.ofPoss q := by
+  cases v with
+  | noAdmissible =>
+    refine ((Verdict.ofPoss_noAdmissible_iff q).2 ?_).symm
+    have hx x : q.has x = false := Bool.eq_false_iff.2 fun hx => by
+      obtain ⟨y, hy, -⟩ := (hq x).1 hx
+      rw [h.2] at hy; exact hy
+    exact ⟨hx .yes, hx .no, hx .inapplicable⟩
+  | determined x =>
+    refine ((Verdict.ofPoss_determined_iff q x).2 fun z => (hq z).trans ⟨?_, ?_⟩).symm
+    · rintro ⟨y, hy, rfl⟩; exact h.2.2 y hy
+    · rintro rfl; exact let ⟨y, hy⟩ := h.2.1; ⟨y, hy, h.2.2 y hy⟩
+  | underdetermined y z i =>
+    have he x : q.has x = (Witnesses.poss ⟨y, z, i⟩).has x := Bool.eq_iff_iff.2 ((hq x).trans (h.2.1.poss_has x).symm)
+    obtain rfl : q = Witnesses.poss ⟨y, z, i⟩ := by
+      cases q; exact Poss.mk.injEq .. ▸ ⟨he .yes, he .no, he .inapplicable⟩
+    have := h.2.2
+    revert this
+    cases y <;> cases z <;> cases i <;> simp [StandinAns.verdict, Witnesses.poss, Verdict.ofPoss]
 
 /-- The route under the presupposition `pre`. -/
 def standinExecIf (pre : List (Fin n) → Prop) [DecidablePred pre] (k b : ℕ) (a : StandinAsk n) :

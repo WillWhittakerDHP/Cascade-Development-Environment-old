@@ -5,15 +5,16 @@ import CascadeMemory.Form.Glue.Windows.CompatibleWithoutWhole
 # How many windows show that a reading lies in no whole
 
 For a compatible family of local sets on a directed cover, in the full product, windows that countably many windows
-cover never expose a reading: they can all be passed by an assignment extending it.  So an exposing family has at least
-the least size of a family that is not countably covered.  For the labels of `Cofinality.labels` that size is exact,
+cover never expose an allowed reading: they can all be passed by an assignment extending it.  So a family that exposes
+an allowed reading has at least the least size of a family that is not countably covered.  For the labels of `Cofinality.labels` that size is exact,
 and for every compatible family a cofinal family of windows exposes every reading that lies in no whole.  On a directed
 cover of an uncountable set by finite windows the least uncovered family has size `ℵ₁` and the least cofinal one the
 number of points.  In the lamp installation the least uncovered family and the least exposing one have the size of the
 bounding number and the least cofinal one that of the dominating number (`CompatibleWithoutWhole.least_sizes`,
 `CompatibleWithoutWhole.least_cofinal_size`): what must come into view is an unbounded family, not a cofinal one.
 
-When the assignments are restricted to a carrier, countably many windows can expose a reading.  Every countable family
+For the same families, compatible and on a directed cover, but with the assignments restricted to a carrier, countably
+many windows can expose an allowed reading.  Every countable family
 is covered by an increasing sequence of windows (`countablyCovered_of_countable`, `Cofinality.exists_chain`), and an
 assignment, of any carrier, that passes the sequence passes the family (`passes_of_covered`).  So over any carrier a
 reading is exposed by some countable family exactly when it is exposed by some increasing sequence, and only a family
@@ -30,15 +31,16 @@ variable {P ι : Type} {V : P → Type} {U : ι → Set P}
 
 export Cofinality (CountablyCovered)
 
-/-- No assignment restricts to `z` on `U i` and to an allowed reading on each window of `J`.  This is exposure by a
-wider view only: windows are added to a fixed family on fixed constituents.  It leaves out intervening or changing the
-conditions, windows that are uninformative, unreachable or closed to the inquirer, the choice among causes that are
-all possible, contradictory local reports, and reports that leave their decisive values to another source.  On
-finitely many directed windows that cover the constituents, no allowed reading of a compatible family is exposed
-(`not_exposes_of_countablyCovered`).  There an allowed reading is exposed only when the local sets are not compatible,
-and the question is trivial, since the finitely many views are all there are: looking through every window settles it,
-though one further window need not.  An inquiry with finitely many views therefore never meets the least sizes found
-below for infinite families of windows, and whether they say anything about actual inquiries is untested. -/
+/-- No assignment restricts to `z` on `U i` and to an allowed reading on each window of `J`. This is exposure by a
+wider view only: windows are added to a fixed family on fixed constituents. It leaves out intervening or changing the
+conditions, windows that are uninformative, unreachable or closed to the inquirer, the choice among causes that are all
+possible, and reports that leave their decisive values to another source; contradictory local reports expose every
+reading, without showing which report is at fault. On finitely many directed windows that cover the constituents, no
+allowed reading of a compatible family is exposed (`not_exposes_of_countablyCovered`). There an allowed reading is
+exposed only when the local sets are not compatible, and the question is trivial, since the finitely many views are all
+there are: looking through every window settles it, though one further window need not. An inquiry with finitely many
+views therefore never meets the least sizes found below for infinite families of windows, and whether they say anything
+about actual inquiries is untested. -/
 def Exposes (U : ι → Set P) (e : ∀ i, Set (∀ p : U i, V p)) (i : ι) (z : ∀ p : U i, V p) (J : Set ι) : Prop :=
   ¬ ∃ g, res (U i) g = z ∧ ∀ j ∈ J, res (U j) g ∈ e j
 
@@ -57,7 +59,8 @@ theorem countablyCovered_of_countable [Nonempty ι] {J : Set ι} (hJ : J.Countab
   · obtain ⟨c, rfl⟩ := hJ.exists_eq_range hne
     exact ⟨c, by rintro _ ⟨n, rfl⟩; exact ⟨n, subset_rfl⟩⟩
 
-theorem aleph_one_le_uncovered [Nonempty ι] : ((ℵ₁ : Cardinal) : WithTop Cardinal) ≤ leastSize (¬ CountablyCovered U ·) :=
+theorem aleph_one_le_uncovered [Nonempty ι] :
+    ((ℵ₁ : Cardinal) : WithTop Cardinal) ≤ leastSize (¬ CountablyCovered U ·) :=
   le_iInf₂ fun J hJ => WithTop.coe_le_coe.2 <| by
     rw [← succ_aleph0, Order.succ_le_iff, ← not_le, le_aleph0_iff_set_countable]
     exact fun h => hJ (countablyCovered_of_countable h)
@@ -150,7 +153,8 @@ theorem countablyCovered_iff_of_finite [Nonempty ι] (hd : Directed (· ⊆ ·) 
     exists_window_of_finite (c := id) hd hs fun p _ => Set.mem_iUnion.2 (hv p)
   choose! w hw using hw
   obtain ⟨c, hc⟩ := countablyCovered_of_countable (U := U) ((Set.countable_setOf_finite_subset hT).image w)
-  exact ⟨c, fun j hj => (hc _ ⟨U j, ⟨hfin j, Set.subset_biUnion_of_mem hj⟩, rfl⟩).imp fun _ h => (hw _ (hfin j)).trans h⟩
+  exact ⟨c, fun j hj => (hc _ ⟨U j, ⟨hfin j, Set.subset_biUnion_of_mem hj⟩, rfl⟩).imp
+    fun _ h => (hw _ (hfin j)).trans h⟩
 
 theorem least_sizes_of_finite [Uncountable P] (hd : Directed (· ⊆ ·) U) (hv : ∀ p, ∃ i, p ∈ U i)
     (hfin : ∀ i, (U i).Finite) :

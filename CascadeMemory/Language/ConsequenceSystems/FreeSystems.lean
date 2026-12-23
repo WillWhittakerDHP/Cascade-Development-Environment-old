@@ -3,10 +3,11 @@ import CascadeMemory.Language.ConsequenceSystems.Exchange
 /-!
 # Exchange and anti-exchange together
 
-A consequence system has both exactly when one further fact brings only itself (`exchange_and_antiExchange_iff`).  If
-moreover every consequence of a set follows from a finite part of it, nothing follows from a set but its members and what
-follows from nothing: the system is free but for the facts of `cl ∅`.  Without that finiteness infinite sets can have
-further consequences (`exchange_antiExchange_not_free`).
+A consequence system has both exactly when one further fact brings only itself (`exchange_and_antiExchange_iff`).  Then
+nothing follows from a finite set but its members and what follows from nothing, and the same holds of any set each of
+whose consequences follows from a finite part of it (`cl_eq_union_of_exchange_antiExchange`; a finite set is its own
+finite part, so it needs no assumption).  If that is so of every set, the system is free but for the facts of `cl ∅`.
+Without that finiteness infinite sets can have further consequences (`exchange_antiExchange_not_free`).
 -/
 
 set_option autoImplicit false
@@ -33,9 +34,9 @@ theorem exchange_and_antiExchange_iff (hcl : IsConsequence cl) :
       fun S e f hne _ hfS hf => absurd (key hf hfS).symm hne⟩
 
 theorem cl_eq_union_of_exchange_antiExchange (hcl : IsConsequence cl) (hx : Exchange cl) (ha : AntiExchange cl)
-    (hfin : ∀ S, ∀ e ∈ cl S, ∃ T ⊆ S, T.Finite ∧ e ∈ cl T) (S : Set E) : cl S = S ∪ cl ∅ := by
+    (S : Set E) (hfin : ∀ e ∈ cl S, ∃ T ⊆ S, T.Finite ∧ e ∈ cl T) : cl S = S ∪ cl ∅ := by
   refine Subset.antisymm (fun e he => ?_) (union_subset (hcl.ext S) (hcl.mono (empty_subset S)))
-  obtain ⟨T, hTS, hT, he⟩ := hfin S e he
+  obtain ⟨T, hTS, hT, he⟩ := hfin e he
   have : cl T = T ∪ cl ∅ := by
     clear hTS he
     induction T, hT using Set.Finite.induction_on with

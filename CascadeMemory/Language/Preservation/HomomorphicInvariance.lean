@@ -56,7 +56,10 @@ other; compactness is not available.  A positive answer is expected from Rossman
 the finite (2008), recalled as giving for each `k` an `r` such that finite structures agreeing on positive existential
 sentences of quantifier rank `r` have finite homomorphically equivalent companions agreeing on first-order sentences of
 rank `k`; up to equivalence there are finitely many positive existential sentences of rank `r` over a finite signature.
-This is still to be checked against the source, and for sorts and names that may fail to denote. -/
+This is still to be checked against the source.  Partial names are no further obstacle: identifying elements that share a
+name of `φ` and taking the visible part is first-order definable and respects homomorphisms, so it carries `φ` to an
+invariant sentence on all finite classical structures, and in a visible interpretation the unguarded quantifiers of the
+combination found there can be guarded by the finitely many sorts and names of `φ`. -/
 def finite_homEquiv_invariance : Cascade.Wanted := ⟨InvariantDefinable fun E => Finite E⟩
 
 end Cascade.Language

@@ -8,8 +8,12 @@ import Cascade.Answer.Organizations
 Admission on the polar, `which` and listed-organization routes is `Cascade.Input.checkWF` and a scope check of the
 question, which no counter covers.  `admissionC` takes the same decision through the tabulated check
 `Combined.Public.wfC` (`admissionC_val`) within `admissionBound`, a polynomial in the sizes of the tables and formulas,
-also where containment is shared.  With it each route's count runs from the raw input to its verdicts (`polar_work_le`,
-`which_work_le`, `organizations_work_le`).
+also where containment is shared.  With it each route's total covers the check of the input, the scope check of the
+question and the searches (`polar_work_le`, `which_work_le`, `organizations_work_le`).
+
+What a route does around these is not counted.  For listed organizations that is the port test of
+`Cascade.Alternatives.runF` (the blobs named by the question, laws and constraints lie below `k`, and every alternative
+has at least `k` blobs) and the combining of the verdicts, and for `which` the joining of the statuses into one answer.
 
 Each total adds steps of two cost models, that of `Ops.Costed` for admission and the operations of the frontier search.
 Grounding and the choice of a variable order have no work model and are in neither, and the bounds of the searches are

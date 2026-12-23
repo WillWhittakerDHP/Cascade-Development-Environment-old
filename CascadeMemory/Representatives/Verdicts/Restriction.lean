@@ -10,9 +10,10 @@ same verdicts.  For a nonempty directed family without denoting constants, the u
 old union on positive existential sentences (`union_inter`); for excursion relations directed under "contains these
 edges", the pool of the survivors is the old pool (`pool_inter`).
 
-Between families that have a deciding member, evidence from the class keeps equal profiles equal, with no closure
-under conjunction (`poss_inter_congr_of_member_decides`); between arbitrary families it need not
-(`poss_inter_not_congr`).
+Between pairwise directed families, evidence from the class keeps equal profiles equal, with no closure under
+conjunction (`poss_inter_congr_of_pairDirected`).  Families with a deciding member are pairwise directed
+(`PairDirected.of_member_decides`).  Between arbitrary families, even finite ones, evidence from the class need not keep
+equal profiles equal (`poss_inter_not_congr`).
 -/
 
 set_option autoImplicit false
@@ -29,14 +30,18 @@ theorem Decides.inter (h : Decides sat Γ Qs v) (and : Q → Q → Q)
   refine fun q hq => ⟨fun ⟨x, hx, hxq⟩ => (h q hq).1 ⟨x, hx.1, hxq⟩, fun hvq => ?_⟩
   exact (poss_inter_iff and hsat e q).2 ((h _ (hcl e he q hq)).2 (hv e q ((h e he).1 hp) hvq))
 
-theorem poss_inter_congr_of_member_decides {t t' : M} (ht : t ∈ Γ) (h : Decides sat Γ Qs (sat t)) (ht' : t' ∈ Γ')
-    (h' : Decides sat Γ' Qs (sat t')) (hΓ : ∀ q ∈ Qs, (Poss sat Γ q ↔ Poss sat Γ' q)) (he : e ∈ Qs) :
+theorem PairDirected.of_member_decides {t : M} (ht : t ∈ Γ) (h : Decides sat Γ Qs (sat t)) : PairDirected sat Γ Qs :=
+  fun q hq r hr h1 h2 => ⟨t, ht, (h q hq).1 h1, (h r hr).1 h2⟩
+
+theorem poss_inter_congr_of_pairDirected (hD : PairDirected sat Γ Qs) (hD' : PairDirected sat Γ' Qs)
+    (hΓ : ∀ q ∈ Qs, (Poss sat Γ q ↔ Poss sat Γ' q)) (he : e ∈ Qs) :
     ∀ q ∈ Qs, (Poss sat (Γ ∩ {x | sat x e}) q ↔ Poss sat (Γ' ∩ {x | sat x e}) q) := by
   intro q hq
-  by_cases hp : Poss sat Γ e
-  · rw [(member_decides_inter ht h he hp).2 q hq, (member_decides_inter ht' h' he ((hΓ e he).1 hp)).2 q hq,
-      ← h q hq, hΓ q hq, h' q hq]
-  · exact iff_of_false (fun ⟨x, hx, _⟩ => hp ⟨x, hx⟩) fun ⟨x, hx, _⟩ => hp ((hΓ e he).2 ⟨x, hx⟩)
+  have key {G : Set M} (h : PairDirected sat G Qs) :
+      Poss sat (G ∩ {x | sat x e}) q ↔ Poss sat G e ∧ Poss sat G q :=
+    ⟨fun ⟨x, hx, hs⟩ => ⟨⟨x, hx.1, hx.2⟩, x, hx.1, hs⟩,
+      fun ⟨h1, h2⟩ => (h e he q hq h1 h2).imp fun _ hx => ⟨⟨hx.1, hx.2.1⟩, hx.2.2⟩⟩
+  rw [key hD, key hD', hΓ e he, hΓ q hq]
 
 end
 

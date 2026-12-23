@@ -109,7 +109,7 @@ theorem obs_eq_iff_gauge {θ θ' : Params G} {EA EB : Set G} (hA : EA.Nonempty)
   rw [obs_eq_iff hA hB, invariants_eq_iff_gauge]
 
 /-- Symmetry convention `τ = τ'` (on both parameter sets): `δ` is determined.
-Stated over `ℝ` (needs halving / no 2-torsion). -/
+For any commutative group see `delta_determined_iff`: this needs exactly that `c + c = 0` only for `c = 0`. -/
 theorem delta_determined_of_symmetric {θ θ' : Params ℝ} {EA EB : Set ℝ} (hA : EA.Nonempty)
     (hB : EB.Nonempty) (hs : θ.τ = θ.τ') (hs' : θ'.τ = θ'.τ')
     (h : obs θ EA EB = obs θ' EA EB) : θ.δ = θ'.δ := by

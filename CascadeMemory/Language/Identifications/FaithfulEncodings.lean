@@ -5,7 +5,8 @@ import CascadeMemory.Language.Identifications.DistributiveEncoding
 
 `no_distributive_encoding` excludes injective maps into a distributive lattice that carry merge and common
 refinement together.  On a well-ordered carrier, labelling every handle by the least member of its class is
-injective (`leastLabel_injective`).  Merge alone is not obstructed: every join-semilattice has an injective map
+injective (`leastLabel_injective`); arbitrary labels are not, since renaming the classes keeps the identification
+(`Reference.Kinds.DegreesOfFreedom.labels_not_faithful`).  Merge alone is not obstructed: every join-semilattice has an injective map
 into a power set carrying joins to unions (`exists_merge_encoding`), and for identifications the cuts of the carrier are
 enough, since each identification is the meet of the two-block ones above it (`crosses_injective`, `crosses_sup`).
 So the obstruction bears on an inquiry only if common refinement must be carried as a lattice operation beside merge.

@@ -8,7 +8,9 @@ import CascadeMemory.Language.Horn.ReducedProducts
 Every positive existential sentence holds in exactly the interpretations on nonempty carriers into which one of finitely
 many visible supported tables maps (`exists_tables_of_posEx`), so with `upset_defined` the positive existential classes
 over `ℕ` are the up-sets of finite lists of such tables, and they are the compact open sets of `posExTopology`
-(`isCompact_isOpen_iff`).  Two tools: finitely satisfiable sets of sentences hold in one ultraproduct
+(`isCompact_isOpen_iff`).  On any family of such tables, all of them for instance, `posExTopology` restricts to the
+topology of all up-sets of `HomLE` (`isOpen_tables_iff`), whose compact open sets are the up-sets of finite lists
+(`isCompact_isOpen_tables_iff`).  Two tools: finitely satisfiable sets of sentences hold in one ultraproduct
 (`exists_ultraproduct_of_finite`), and a visible interpretation on `ℕ` maps, for a suitable ultrafilter on its
 finite parts, into every ultraproduct of interpretations into which these parts map (`exists_finite_parts`).
 -/
@@ -155,5 +157,40 @@ theorem isCompact_isOpen_iff {K : Set (Interp σ ℕ)} :
     ext J; simpa [HomLE] using h ℕ J
   rw [this]
   exact ts.finite_toSet.isCompact_biUnion fun U _ => isCompact_upset _
+
+theorem isOpen_tables_iff {Γ : Set (Interp σ ℕ)}
+    (hΓ : ∀ I ∈ Γ, ∃ U : Table σ, U.Supported ∧ U.toInterp.Visible ∧ I = U.toInterp) {V : Set Γ} :
+    IsOpen V ↔ ∀ I ∈ V, ∀ J : Γ, HomLE I.1 J.1 → J ∈ V := by
+  constructor
+  · rintro ⟨W, hW, rfl⟩ I hI J h
+    exact mem_of_isOpen_of_homLE hW hI h
+  · refine fun h => ⟨_, isOpen_upset (Γ := Subtype.val '' V) (by rintro _ ⟨I, -, rfl⟩; exact hΓ I.1 I.2), ?_⟩
+    ext J
+    constructor
+    · rintro ⟨_, ⟨I, hI, rfl⟩, hIJ⟩
+      exact h I hI J hIJ
+    · exact fun hJ => ⟨J.1, ⟨J, hJ, rfl⟩, HomLE.refl _⟩
+
+theorem isCompact_isOpen_tables_iff {Γ : Set (Interp σ ℕ)}
+    (hΓ : ∀ I ∈ Γ, ∃ U : Table σ, U.Supported ∧ U.toInterp.Visible ∧ I = U.toInterp) {V : Set Γ} :
+    IsCompact V ∧ IsOpen V ↔ ∃ t : Finset Γ, V = {J | ∃ I ∈ t, HomLE I.1 J.1} := by
+  have ho (I : Γ) : IsOpen {J : Γ | HomLE I.1 J.1} := (isOpen_tables_iff hΓ).2 fun _ h _ h' => HomLE.trans h h'
+  constructor
+  · rintro ⟨hc, hV⟩
+    obtain ⟨t, ht⟩ := hc.elim_finite_subcover (fun I : V => {J : Γ | HomLE I.1.1 J.1}) (fun I => ho I.1)
+      fun J hJ => Set.mem_iUnion.2 ⟨⟨J, hJ⟩, HomLE.refl _⟩
+    refine ⟨t.map (.subtype _), Set.ext fun J => ⟨fun hJ => ?_, ?_⟩⟩
+    · obtain ⟨I, hI, h⟩ := Set.mem_iUnion₂.1 (ht hJ)
+      exact ⟨I.1, Finset.mem_map_of_mem _ hI, h⟩
+    · rintro ⟨_, hI, h⟩
+      obtain ⟨I, -, rfl⟩ := Finset.mem_map.1 hI
+      exact (isOpen_tables_iff hΓ).1 hV I.1 I.2 J h
+  · rintro ⟨t, rfl⟩
+    have : {J : Γ | ∃ I ∈ t, HomLE I.1 J.1} = ⋃ I ∈ (t : Set Γ), {J : Γ | HomLE I.1 J.1} := by ext; simp
+    rw [this]
+    refine ⟨t.finite_toSet.isCompact_biUnion fun I _ => isCompact_of_finite_subcover fun W hW hc => ?_,
+      isOpen_biUnion fun I _ => ho I⟩
+    obtain ⟨i, hi⟩ := Set.mem_iUnion.1 (hc (HomLE.refl I.1))
+    exact ⟨{i}, fun J hJ => by simpa using (isOpen_tables_iff hΓ).1 (hW i) I hi J hJ⟩
 
 end Cascade.Language.Definability

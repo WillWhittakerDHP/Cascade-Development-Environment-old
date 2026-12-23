@@ -14,8 +14,9 @@ subset of `C` settles the first exactly when it leaves the same answers everywhe
 `q` at the same situations.  In rough-set terms, as here defined, these subsets preserve the generalized decision and the
 positive region, so the minimal ones (the reducts) are the supports, and the core is the essential observations, of the two
 derived questions.  The two can make different observations relevant.  Both have the supports of `q` where the menu settles
-it (`answersLeft_of_resolves`), and neither makes the observation of `Examples.DerivedQuestions.unsettled` relevant, so
-these requirements do not choose between them.  Whether relevance to either is the right notion of relevance to `q` is
+it (`answersLeft_of_resolves`), and neither makes the observation of `Examples.DerivedQuestions.unsettled` relevant: the
+empty set settles the first there, so also the second (`resolves_answerSettled_of_answersLeft`), and is the only support of
+each.  So these requirements do not choose between them.  Whether relevance to either is the right notion of relevance to `q` is
 left open.
 -/
 
@@ -105,12 +106,12 @@ theorem resolves_answerSettled_of_answersLeft (h : ResolvesBy Γ obs J (answersL
 namespace Examples.DerivedQuestions
 
 /-- One observation, silent on two situations with different answers: nothing settles the question, and the empty set
-settles every situation that the whole menu does, there being none. -/
+leaves the same answers as the whole menu, both of them at each situation. -/
 theorem unsettled : (∀ J, ¬ ResolvesBy Set.univ (fun (_ : Unit) (_ : Bool) => ()) J id) ∧
     ResolvesBy Set.univ (fun (_ : Unit) (_ : Bool) => ()) ∅
-      (answerSettled Set.univ (fun (_ : Unit) (_ : Bool) => ()) Set.univ id) := by
+      (answersLeft Set.univ (fun (_ : Unit) (_ : Bool) => ()) Set.univ id) := by
   refine ⟨fun J h => absurd (h true trivial false trivial rfl) (by decide), ?_⟩
-  exact resolvesBy_iff.2 fun x _ y _ _ => by simp [answerSettled, answersLeft]
+  exact resolvesBy_iff.2 fun x _ y _ _ => by simp [answersLeft]
 
 /-- One observation splits four situations into two halves, with answers `0, 1` in one and `0, 2` in the other. -/
 def half (_ : Unit) (m : Fin 4) : Bool := decide (m < 2)

@@ -140,13 +140,23 @@ open _root_.Organization.Incidence (fib)
 /-- Adjoin one fresh whole (`none`) with contents `S`, keeping every old incidence.  With `S = fib I U ∪ fib I V` this is
 one reading of "`U` and `V` as a single whole".  Others are an old whole containing both (`presRetraction_iff`), a merge
 (`JoinTranslation.push`), a relation between `U` and `V`, and a question about the pair, which adds no whole; which is
-meant has to be said, since their answers differ (`AdjoinedWholeQuestions.separating_questions`). -/
+meant has to be said, since their answers differ (`AdjoinedWholeQuestions.separating_questions`).  Of the five, a merge
+removes the independence of `U` and `V`, while adjoining and asking about the pair keep both as wholes.  Where
+adjacency is given by links supplied apart from the incidence, the new whole gives the same co-membership whether `U` and
+`V` are adjacent, only connected by such links or neither, so it does not tell these apart
+(`Organization.Incidence.CoMembership.same_incidence_different_links`).  Overlaps of the old wholes are kept, so
+connection through shared participants can still be read from those.  Where a route may step between participants of one
+whole, the new whole itself joins those of `U` to those of `V` (`AdjoinedWholeQuestions.adjoin_fibres`), so it is no
+independent evidence that they are connected. -/
 def adjoin (I : M → W → Prop) (S : Set M) : M → Option W → Prop
   | m, none => m ∈ S
   | m, some w => I m w
 
 /-- The pair law: two distinct participants lie together in at most one whole.  With participants as points and wholes as
-lines this is the axiom of a partial linear space. -/
+lines this is the axiom of a partial linear space.  Relative to a type, level or class of wholes it is the same law for `I`
+restricted to the wholes of that class; wholes of different classes may then share two participants, so a
+whole at one level can properly contain a whole of two participants at another, as nest-closure requires of a subwhole
+with fewer participants. -/
 def PairLaw (I : M → W → Prop) : Prop :=
   ∀ a b u v, a ≠ b → I a u → I b u → I a v → I b v → u = v
 

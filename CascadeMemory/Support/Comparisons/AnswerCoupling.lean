@@ -11,8 +11,9 @@ inconsistent and warrants all; with at least two answers there is no other coupl
 If all the premises are consistent together, one set found to warrant `b` shows that no set warrants another answer
 (`warranting_eq_empty_of_ne`).  But no menu of comparisons is certain in advance to settle whether `S` warrants `a`, if it
 reports only which sets warrant another answer `b`, or only which sets resolve the question: even the full reports leave
-this open (`not_resolves_other_answer`, `not_resolves_resolution`).  A smaller class of rivals may do better; whether it
-does is `Cascade.Observation.Resolves` on that class.
+this open (`not_resolves_other_answer`, `not_resolves_resolution`).  A larger class of rivals, such as all
+tuples of upward-closed families, does no better.  A smaller one may; whether it does is `Cascade.Observation.Resolves`
+on that class.
 -/
 
 set_option autoImplicit false

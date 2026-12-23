@@ -9,8 +9,8 @@ import CascadeMemory.Reorganization.Refinement.MergedComponents
 # One organization for finitely many perspectives
 
 Finitely many well-formed organizations of the same bearers, each satisfying the reflexive orthogonality clause, have a joint one:
-their disjoint union, with a cell beneath the old atomic places for each choice of at most one atomic place per perspective.  A bearer goes
-to the cell of its places.  The joint organization is well formed and keeps all four organizational atoms of each perspective, for every
+their disjoint union, with a cell for each choice of at most one blob per perspective, placed beneath the chosen atomic places.  A bearer
+goes to the cell of its atomic places, so only cells whose choices are atomic places hold bearers.  The joint organization is well formed and keeps all four organizational atoms of each perspective, for every
 bearer.
 -/
 
@@ -40,7 +40,7 @@ noncomputable def jointComp : JointBlob O → JointBlob O → ℕ
   | .inl ⟨p, x⟩, .inl ⟨q, y⟩ => if h : q = p then (O p).H.comp x (h ▸ y) else 0
   | _, _ => 0
 
-/-- The placement: a bearer placed in some perspective is at the cell of its places, and nowhere else. -/
+/-- The placement: a bearer placed in some perspective is at the cell of its atomic places, and nowhere else. -/
 noncomputable def jointBearers : JointBlob O → List ℕ
   | .inl _ => []
   | .inr s => (Finset.univ.toList.flatMap fun q : Σ p, Fin (O p).n => (O q.1).μ q.2).filter fun b => placeOf O b = s

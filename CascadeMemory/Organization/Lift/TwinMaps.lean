@@ -6,9 +6,12 @@ import CascadeMemory.Organization.Lift.TwinInvariance
 # Maps that add twins
 
 Coverage and the some-pair lift survive a surjection of participants that preserves the member relation and lifts each
-related target, so they survive a twin whose relation to itself is left out; the every-pair lift does not (`lax_twin`).  A map
-along which the member relation is pulled back leaves the every-pair and coverage lifts of every relation unchanged
-exactly when it is surjective.
+related target, so they survive a twin whose relation to itself is left out; the every-pair lift does not (`lax_twin`).
+Coverage of the second whole is the same theorem at the converse relations (`Organization.Lift.covR_iff_cov_conv`), with
+each related source lifted in place of each related target.
+
+Pulling relations back along a map leaves the every-pair lift of every relation unchanged exactly when the map is
+surjective, and the same holds for coverage: either lift alone forces surjectivity.
 
 A structure pulled back along a surjection of participants has homomorphisms both ways with the original that fix the
 wholes, and satisfies the same equality-free formulas.  So a property of wholes that homomorphic equivalence respects
@@ -40,13 +43,15 @@ theorem cov_ex_iff_of_lifts {g : P' → P} (hg : Surjective g) {R : P → P → 
     obtain ⟨y, rfl, h'⟩ := hback x b h
     exact ⟨x, ha, y, hb, h'⟩
 
-theorem surjective_iff_all_cov_pullback {g : P' → P} : Surjective g ↔ ∀ (R : P → P → Prop) (U V : Set P),
-    (All (fun x y => R (g x) (g y)) (g ⁻¹' U) (g ⁻¹' V) ↔ All R U V) ∧
-      (Cov (fun x y => R (g x) (g y)) (g ⁻¹' U) (g ⁻¹' V) ↔ Cov R U V) := by
-  refine ⟨fun hg R U V => ⟨all_pullback_iff g hg R U V, cov_pullback_iff g hg R U V⟩, fun h c => ?_⟩
-  by_contra hc
-  obtain ⟨b, -, hb⟩ := (h (fun _ _ => False) {c} {c}).2.1 (fun x hx => (hc ⟨x, hx⟩).elim) c rfl
-  exact hb
+theorem surjective_iff_all_cov_pullback {g : P' → P} :
+    (Surjective g ↔ ∀ (R : P → P → Prop) (U V : Set P),
+      (All (fun x y => R (g x) (g y)) (g ⁻¹' U) (g ⁻¹' V) ↔ All R U V)) ∧
+    (Surjective g ↔ ∀ (R : P → P → Prop) (U V : Set P),
+      (Cov (fun x y => R (g x) (g y)) (g ⁻¹' U) (g ⁻¹' V) ↔ Cov R U V)) := by
+  refine ⟨⟨all_pullback_iff g, fun h c => ?_⟩, ⟨cov_pullback_iff g, fun h c => ?_⟩⟩ <;> by_contra hc
+  · exact (h (fun _ _ => False) {c} {c}).1 (fun x hx => (hc ⟨x, hx⟩).elim) c rfl c rfl
+  · obtain ⟨b, -, hb⟩ := (h (fun _ _ => False) {c} {c}).1 (fun x hx => (hc ⟨x, hx⟩).elim) c rfl
+    exact hb
 
 /-- The structure with the participants `P'`, each a copy of its value under `g`: strict twins, when `g` is
 surjective. -/

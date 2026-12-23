@@ -10,8 +10,9 @@ Restricting by outside evidence and then hiding gives the same inside parts as p
 admitted family and `K` are arbitrary here, so this covers a change of admissibility or of the interface maps between
 the two routes.  Base change relative to a family is base change of the square on its attained values
 (`amalg_iff_bc_attained`).  For a plain square it is commutation, middle exchange, and attainment of both members of
-every matching pair (`bc_iff_exchange`).  Where it fails for some evidence, it fails at a single outside value in that
-evidence (`exists_col_ssubset`), and that value need not determine the inside part (`narrows_without_determining`).
+every matching pair (`bc_iff_exchange`); the first two do not suffice (`exchange_without_bc`).  Where base
+change fails for some evidence, it fails at a single outside value in that evidence (`exists_col_ssubset`), and that
+value need not determine the inside part (`narrows_without_determining`).
 Conversely the outside part can determine the inside part where base change holds, and then the interface value
 already does (`interface_determines_iff`).
 -/
@@ -62,6 +63,14 @@ theorem bc_iff_exchange (f : A → X) (g : A → Y) (h : X → I) (k : Y → I) 
   · rintro ⟨hx, hc⟩ x y e
     obtain ⟨⟨a, rfl⟩, a', rfl⟩ := hc x y e
     exact hx _ _ ⟨_, ⟨a, rfl, rfl⟩, a', (comm a').trans e.symm, rfl⟩
+
+theorem exchange_without_bc : ∃ f : Empty → Unit, (∀ a, id (f a) = id (f a)) ∧
+    MiddleExchange (fun x a => f a = x) (id ∘ f) (fun a y => f a = y) ∧ ¬ BeckChevalley f f id id := by
+  refine ⟨fun _ => (), fun _ => rfl, ?_, fun h => ?_⟩
+  · rintro _ _ ⟨_, ⟨a, _⟩, _⟩
+    exact a.elim
+  · obtain ⟨a, _⟩ := ((bc_iff_weakPullback _ _ _ _).1 h).2 () () rfl
+    exact a.elim
 
 theorem exists_col_ssubset (S : PreSurgery Γ X Y I) {O : Set Y}
     (h : S.ins '' (Γ ∩ S.out ⁻¹' O) ≠ (S.ins '' Γ) ∩ S.ι ⁻¹' (S.κ '' (S.out '' Γ ∩ O))) :

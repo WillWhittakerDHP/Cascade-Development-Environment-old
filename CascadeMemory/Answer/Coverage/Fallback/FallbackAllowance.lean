@@ -17,11 +17,11 @@ namespace Cascade.Answer.Coverage.Fallback
 /-- Under some state allowance, some polar question is answered by the reference fallback of the default policy and
 refused by the strict policy, the relevance closure having stopped at that allowance.  `coupledAsk` at seven states is
 a witness by compiled evaluation; the searches use hash tables that the kernel does not evaluate, so it is no proof. -/
-def fallback_answers_where_closure_stops : Wanted := ⟨∃ (a : PolarAsk) (n : ℕ) (v : Verdict) (s : String)
+def fallback_answers_where_closure_stops : Wanted := ⟨∃ (a : PolarAsk) (n : ℕ) (v : Verdict)
     (t : List (PolarRoute × Decline)),
   askWith { AskPolicy.default with states := n } (.polar a) = .polar (.answered v .reference) ∧
   askWith { AskPolicy.strict with states := n } (.polar a) = .polar (.refused (.allDeclined t)) ∧
-  (.closure, .resource s n) ∈ t⟩
+  (.closure, .resource "closure search (answer block or separated guard)" n) ∈ t⟩
 
 /-- Three descriptions over two bearers, with three constraints that couple them. -/
 def coupledAsk : PolarAsk :=

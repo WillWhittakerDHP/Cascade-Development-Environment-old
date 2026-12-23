@@ -9,10 +9,17 @@ attribute and no existence.  That restriction alone gives no rule from the organ
 every organization such a law and its negation get opposite determined answers (`structural_negation_opposite`).
 
 Supply the laws themselves and what the descriptions refer to, and there is a rule, for every question in the same
-vocabulary.  On the inputs that have an admissible interpretation and whose references are the same in all of them, the
-answer is determined (`semanticAnswer_structural`), and it is equal for two such inputs that agree on number of
-descriptions, organization, laws and references, whatever their reports and constraints
-(`semanticAnswer_eq_of_structural`).
+vocabulary.  Two inputs that agree on number of descriptions, organization and laws, and whose admissible
+interpretations realize the same reference functions, have the same answer, whatever their reports and constraints
+(`semanticAnswer_eq_of_structural`).  The references may be open, and there may be no admissible interpretation.  Where
+there is one and the references are the same in all of them, the answer is also determined
+(`semanticAnswer_structural`).
+
+So telling two things apart does not make them adjacent.  In both inputs of `no_org_invariant_rule` the two
+descriptions have distinct referents, and the answers are opposite.  Nor does anything placed in the organization
+supply the step, be it a further participant, a further whole, a shared member or an edge, since the separation holds
+over every organization.  A supplied law, read at fixed references, does supply it, and such a law may be the one that
+reads a shared member or an edge.  For wholes against supplied links see `Organization.Adjacency.ChoiceOfWholes`.
 
 The inputs `mkI O φ` have no constraints, and the law body does not touch their admissible interpretations
 (`admissible_mkI_iff`): it changes the answer with the organization and the interpretations fixed.
@@ -74,11 +81,16 @@ theorem semanticAnswer_structural (hL : ∀ l ∈ I.laws, Structural l.body) (hp
 
 theorem semanticAnswer_eq_of_structural (hn : J.nDesc = I.nDesc) (ho : J.org = I.org) (hl : J.laws = I.laws)
     (hL : ∀ l ∈ I.laws, Structural l.body) (hp : Structural q.presup) (hb : Structural q.body)
-    (hI : Refers I ρ) (hJ : Refers J ρ) : semanticAnswer J q = semanticAnswer I q := by
-  obtain ⟨W, hW⟩ := hI.1
-  rw [semanticAnswer_structural hL hp hb hI (hI.2 W hW),
-    semanticAnswer_structural (hl ▸ hL) hp hb hJ (hI.2 W hW)]
-  rw [answerOf, answerOf, hl, propext (fsem_congr I J hn ho ..), propext (fsem_congr I J hn ho W I.laws [] q.body)]
+    (h : ∀ ρ, (∃ W, Admissible J W ∧ W.ref = ρ) ↔ ∃ W, Admissible I W ∧ W.ref = ρ) :
+    semanticAnswer J q = semanticAnswer I q := by
+  have key : ∀ W W' : World, W.ref = W'.ref → answerOf J q W = answerOf I q W' := fun W W' e => by
+    rw [answerOf, answerOf, hl, propext (fsem_congr I J hn ho ..), propext (fsem_congr I J hn ho W I.laws [] q.body),
+      propext (fsem_structural I e _ _ _ hL hp), propext (fsem_structural I e _ _ _ hL hb)]
+  have : ∀ a, PossibleAns J q a ↔ PossibleAns I q a := fun a =>
+    ⟨fun ⟨W, hW, e⟩ => let ⟨W', h', r⟩ := (h _).1 ⟨W, hW, rfl⟩; ⟨W', h', by rw [← e, key W W' r.symm]⟩,
+      fun ⟨W, hW, e⟩ => let ⟨W', h', r⟩ := (h _).2 ⟨W, hW, rfl⟩; ⟨W', h', by rw [← e, key W' W r]⟩⟩
+  unfold semanticAnswer possSem
+  congr 2 <;> exact decide_eq_decide.2 (this _)
 
 theorem admissible_mkI_iff (O O' : Org) (φ ψ : Fml) (W : World) :
     Admissible (mkI O φ) W ↔ Admissible (mkI O' ψ) W :=

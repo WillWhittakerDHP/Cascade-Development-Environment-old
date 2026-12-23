@@ -10,6 +10,8 @@ an elementary step.  In particular, an injective join-preserving map from the la
 the lattice of equivalence relations sends no arc between distinct vertices to the merge of one pair, as soon as
 there is a third vertex.  The lattice of reachability relations is atomistic, and not upper semimodular once there are three
 vertices.  Exchange and distributivity of the lattice are independent.
+For equivalence relations the step is explicit: identifying a pair merges its two classes and nothing else
+(`setoid_sup_pair_iff`), a cover unless they are one class already (`setoid_wcovBy_sup_pair`).
 -/
 
 set_option autoImplicit false
@@ -132,20 +134,29 @@ section Setoid
 
 variable {α : Type*}
 
-theorem setoid_wcovBy_sup_pair (p : Setoid α) (u v : α) : p ⩿ p ⊔ pairSetoid u v := by
-  refine ⟨le_sup_left, fun q hpq hq => hq.2 (sup_le hpq.1 ?_)⟩
-  have key : ∀ x y, (p ⊔ pairSetoid u v) x y → Ident.twoStep p u v x y := by
-    have : p ⊔ pairSetoid u v ≤ ⟨_, Ident.twoStep_equivalence p.iseqv u v⟩ := by
+theorem setoid_sup_pair_iff (p : Setoid α) (u v : α) {x y : α} :
+    (p ⊔ pairSetoid u v) x y ↔ p x y ∨ (p x u ∧ p v y) ∨ (p x v ∧ p u y) := by
+  have hp : ∀ {x y}, p x y → (p ⊔ pairSetoid u v) x y := fun h => (le_sup_left : p ≤ _) h
+  have huv : (p ⊔ pairSetoid u v) u v := (le_sup_right : pairSetoid u v ≤ _) (pair_rel u v)
+  constructor
+  · have : p ⊔ pairSetoid u v ≤ ⟨_, Ident.twoStep_equivalence p.iseqv u v⟩ := by
       refine sup_le (fun x y h => Or.inl h) ?_
       rintro x y (rfl | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩)
       · exact Or.inl (p.refl' _)
       · exact Or.inr (Or.inl ⟨p.refl' _, p.refl' _⟩)
       · exact Or.inr (Or.inr ⟨p.refl' _, p.refl' _⟩)
-    exact fun x y h => this h
+    exact fun h => this h
+  · rintro (h | ⟨h1, h2⟩ | ⟨h1, h2⟩)
+    · exact hp h
+    · exact Setoid.trans' _ (Setoid.trans' _ (hp h1) huv) (hp h2)
+    · exact Setoid.trans' _ (Setoid.trans' _ (hp h1) (Setoid.symm' _ huv)) (hp h2)
+
+theorem setoid_wcovBy_sup_pair (p : Setoid α) (u v : α) : p ⩿ p ⊔ pairSetoid u v := by
+  refine ⟨le_sup_left, fun q hpq hq => hq.2 (sup_le hpq.1 ?_)⟩
   have huv : q u v := by
     by_contra hn
     refine hpq.2 fun x y hxy => ?_
-    rcases key x y (hq.1 hxy) with h | ⟨h1, h2⟩ | ⟨h1, h2⟩
+    rcases (setoid_sup_pair_iff p u v).1 (hq.1 hxy) with h | ⟨h1, h2⟩ | ⟨h1, h2⟩
     · exact h
     · exact (hn (q.trans' (q.trans' (q.symm' (hpq.1 h1)) hxy) (q.symm' (hpq.1 h2)))).elim
     · exact (hn (q.trans' (q.trans' (hpq.1 h2) (q.symm' hxy)) (hpq.1 h1))).elim

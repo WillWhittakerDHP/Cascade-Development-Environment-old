@@ -10,7 +10,14 @@ its drop, and levels can differ at all, then:
 
 * the two end levels determine the end levels after a step exactly when no store is hidden (`endLevels_resolves_iff`);
 * the two end levels and the flows in the two end branches determine themselves after a step exactly when at most two
-  stores are hidden (`ends_resolves_iff`), since they then determine every level (`ends_injective`).
+  stores are hidden (`ends_resolves_iff`), since they then determine every level (`ends_injective`);
+* the levels of one end store at the start and after each of the first `n + 1` steps determine every level at the start,
+  however many stores are hidden (`end_history_injective`).
+
+So for given laws and a given number of stores, watching one end for long enough separates any two states, even when
+their ends agree at first.  Chains with different numbers of hidden stores need not be separated by watching: if no drop
+drives no flow, every chain at a common level stays there (`step_const`), and such chains show the same ends for ever.
+Only a start with unequal levels can then tell them apart.
 -/
 
 set_option autoImplicit false
@@ -89,5 +96,32 @@ theorem ends_resolves_iff [Nontrivial K] (hf : ∀ j, (f j).Injective) :
   simp only [flow, dif_pos (show 0 < 1 ∧ 1 < n + 2 by omega)] at h1
   have h1 := hf _ h1
   rwa [show (⟨1 - 1, by omega⟩ : Fin (n + 2)) = 0 from rfl, h0, sub_right_inj] at h1
+
+theorem end_history_injective (hf : ∀ j, (f j).Injective) :
+    (fun (z : Fin (n + 2) → K) (N : Fin (n + 2)) => (step f)^[N] z 0).Injective := by
+  intro z z' h
+  have key : ∀ j (hj : j < n + 2) N, j + N < n + 2 → (step f)^[N] z ⟨j, hj⟩ = (step f)^[N] z' ⟨j, hj⟩ := by
+    intro j
+    induction j using Nat.strong_induction_on with
+    | _ j ih =>
+      intro hj N hN
+      obtain _ | j := j
+      · exact congrFun h ⟨N, by omega⟩
+      have a := ih j (by omega) (by omega) N (by omega)
+      have b := ih j (by omega) (by omega) (N + 1) (by omega)
+      have c : flow f ((step f)^[N] z) j = flow f ((step f)^[N] z') j := by
+        unfold flow
+        split_ifs
+        · rw [ih (j - 1) (by omega) (by omega) N (by omega), a]
+        · rfl
+      rw [Function.iterate_succ_apply', Function.iterate_succ_apply'] at b
+      simp only [step, a, c, sub_right_inj] at b
+      simp only [flow, dif_pos (show 0 < j + 1 ∧ j + 1 < n + 2 by omega)] at b
+      simpa [a] using hf _ b
+  ext i
+  exact key i i.2 0 i.2
+
+theorem step_const (hf : ∀ j, f j 0 = 0) (c : K) : step (n := n) f (fun _ => c) = fun _ => c := by
+  ext i; simp [step, flow, hf]
 
 end Cascade.Sufficiency.Descent.StoreChains

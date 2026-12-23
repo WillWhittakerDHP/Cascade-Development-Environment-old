@@ -8,10 +8,10 @@ A menu taken from the full routes never reports a leak falsely, so it is exact o
 detects every admitted leak (`exact_iff_detects`): it has to meet the set of passing routes of each leaking case
 (`exact_iff_hitting`).
 
-Two single-member routes that pass together in every admitted case, and do pass in one, are each exact alone, so there
-is no least exact menu (`correlated_routes_exact`).  The same happens to labels, such as repeated sensors: a route is its
-set of members, and two labels of one route can replace each other in every exact menu.  When that route is forced there
-is no least exact menu of labels (`no_least_label_menu`), even where the least menu of routes exists.
+Two routes that pass only together can stand in for each other (`correlated_routes_exact`).  So can two labels of one
+route, such as repeated sensors: a route is its set of members, and either label can replace the other in every exact
+menu.  When that route is forced there is no least exact menu of labels (`no_least_label_menu`), even where the least
+menu of routes exists.
 -/
 
 set_option autoImplicit false
@@ -31,17 +31,6 @@ theorem exact_iff_hitting {P : Type} {full adm seen : Set (Set P)} :
     exact ⟨s, ⟨h hs, hsw⟩, hs⟩
   · obtain ⟨s, hs, hs'⟩ := H _ ⟨⟨r, hr⟩, w, hw, rfl⟩
     exact ⟨s, hs', hs.2⟩
-
-theorem correlated_routes_exact {P : Type*} {a b : P} {adm : Set (Set P)} (hab : a ≠ b)
-    (h : ∀ w ∈ adm, a ∈ w ↔ b ∈ w) (hp : ∃ w ∈ adm, a ∈ w) :
-    Exact {{a}, {b}} adm {{a}} ∧ Exact {{a}, {b}} adm {{b}} ∧
-      ¬ ∃ seen, IsLeast {s | Exact {{a}, {b}} adm s} seen := by
-  have ha : Exact {{a}, {b}} adm {{a}} := ⟨by simp, fun w hw => by simp [leaks, h w hw]⟩
-  have hb : Exact {{a}, {b}} adm {{b}} := ⟨by simp, fun w hw => by simp [leaks, h w hw]⟩
-  refine ⟨ha, hb, fun ⟨seen, hs, hl⟩ => ?_⟩
-  obtain ⟨w, hw, haw⟩ := hp
-  obtain ⟨s, hs', -⟩ := (hs.2 w hw).1 ⟨{a}, by simp, by simpa using haw⟩
-  exact hab (Set.singleton_injective ((hl ha hs').symm.trans (hl hb hs')))
 
 theorem no_least_label_menu {P I : Type*} {support : I → Set P} {adm : Set (Set P)} {i j : I} (hij : i ≠ j)
     (h : support i = support j) (hi : support i ∈ forced (Set.range support) adm) :

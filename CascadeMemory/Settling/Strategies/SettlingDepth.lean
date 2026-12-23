@@ -39,18 +39,26 @@ theorem depth_le_iff {n : ℕ} : depth R t A Γ ≤ n ↔ Settleable R t A n Γ 
 theorem depth_eq_top_iff : depth R t A Γ = ⊤ ↔ ∀ n, ¬ Settleable R t A n Γ := by
   simp [depth, iInf_eq_top]
 
-theorem depth_lt_depth_iff :
-    depth R t A Γ' < depth R t A Γ ↔ ∃ n, Settleable R t A n Γ' ∧ ¬ Settleable R t A n Γ := by
+theorem depth_lt_depth_iff {A' : Set ι} :
+    depth R t A' Γ' < depth R t A Γ ↔ ∃ n, Settleable R t A' n Γ' ∧ ¬ Settleable R t A n Γ := by
   simp only [← depth_le_iff, not_le]
   refine ⟨fun h => ?_, fun ⟨n, h, h'⟩ => h.trans_lt h'⟩
   obtain ⟨n, hn⟩ := ENat.ne_top_iff_exists.1 h.ne_top
   exact ⟨n, hn.ge, hn ▸ h⟩
 
-theorem settleable_congr (h : mentionSome R = mentionSome R') (n : ℕ) (Γ : Set X) :
-    Settleable R t A n Γ ↔ Settleable R' t A n Γ := by
+/-- Settleability is monotone in the demand too.  In particular `h` holds when `R` is coarsened: when `R'` has the
+responses of `R` and accepts each wherever `R` does. -/
+theorem settleable_of_mentionSome_subset (h : mentionSome R ⊆ mentionSome R') {n : ℕ} {Γ : Set X} :
+    Settleable R t A n Γ → Settleable R' t A n Γ := by
   induction n generalizing Γ with
-  | zero => rw [settleable_zero_iff, settleable_zero_iff, h]
-  | succ n ih => simp only [settleable_succ_iff, h, ih]
+  | zero => simpa only [settleable_zero_iff] using @h Γ
+  | succ n ih =>
+    simp only [settleable_succ_iff]
+    exact Or.imp (@h Γ) fun ⟨i, hi, hc⟩ => ⟨i, hi, fun o => ih (hc o)⟩
+
+theorem settleable_congr (h : mentionSome R = mentionSome R') (n : ℕ) (Γ : Set X) :
+    Settleable R t A n Γ ↔ Settleable R' t A n Γ :=
+  ⟨settleable_of_mentionSome_subset h.subset, settleable_of_mentionSome_subset h.superset⟩
 
 theorem depth_congr (h : mentionSome R = mentionSome R') : depth R t A Γ = depth R' t A Γ := by
   simp only [depth, settleable_congr h]

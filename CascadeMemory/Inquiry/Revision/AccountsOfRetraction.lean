@@ -5,9 +5,18 @@ import CascadeMemory.Inquiry.Revision.Acts
 
 Entry `0` is retracted.  Entry `1` is its copy, entered by another source, and entry `2` an independent report by the
 source of entry `0`; all three say the same.  Withdrawing whatever the source said reopens the question.  Withdrawing the
-identified entry with what rests on it, and upholding an objection to that entry alone, both leave the question
-settled, and differ once entry `2` is withdrawn as well (`accounts_of_retraction`).  So agreement on the present answer
-is not agreement on later edits.
+identified entry with what rests on it leaves the question settled, and so does upholding an objection that suspends
+its target alone (`famObj`); these two differ once entry `2` is withdrawn as well (`accounts_of_retraction`).  So
+agreement on the present answer is not agreement on later edits.
+
+Where standing is inherited through justifications, an upheld objection takes the copy with it, as a withdrawal does
+(`Justification.objection_is_withdrawal`, `Justification.Examples.Copy.upheld_objection_removes_copy`).  There the
+two differ in how they end.
+
+An objection can itself be defeated, and then its target counts again (`keeps`, `Objection.three_states`); a withdrawal
+stands until the entry is readmitted.  Here a withdrawal removes an entry altogether.  In a ledger that counts
+occurrences it removes one of them, and an entry asserted twice still stands
+(`Histories.Edits.withdraw_one_occurrence`).
 
 On readmission the accounts differ again: a withdrawal by filtering does not bring the copy back
 (`Counterexamples.readmit_does_not_restore_copy`), and persistent justifications do

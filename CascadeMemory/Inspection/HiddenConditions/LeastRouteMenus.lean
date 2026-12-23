@@ -7,8 +7,8 @@ import CascadeMemory.Choice.Transversal.Basic
 A menu taken from the full routes is exact on the admitted passing sets iff it holds a passing route wherever one
 passes, since a passing monitored route is always a leak.  A route lies in every exact menu iff somewhere it is the only
 one passing.  These routes form the least exact menu if they are exact, and otherwise there is none.  No finiteness is
-assumed.  When two routes pass only together and do pass somewhere, either alone is exact and no route is forced, so
-there is no least exact menu (`no_least_exact_correlated`).
+assumed.  When two single-member routes pass only together and do pass somewhere, either alone is exact, so there is no
+least exact menu (`correlated_routes_exact`).
 
 Exactness is a hitting condition on the routes passing at each leaking case, while a menu of tests, route `r` reading
 whether `r` passes, has to separate the pairs of cases with different answers.  An exact menu is sufficient as a menu of
@@ -82,29 +82,15 @@ theorem exact_not_sufficient_converse :
   · rintro rfl
     exact ⟨subset_rfl, fun _ _ => Iff.rfl⟩
 
-theorem no_least_exact_correlated :
-    let full : Set (Set Bool) := {{false}, {true}}
-    let adm : Set (Set Bool) := {w | false ∈ w ↔ true ∈ w}
-    ¬ ∃ seen, IsLeast {s | Exact full adm s} seen := by
-  intro full adm
-  rintro ⟨seen, h⟩
-  have hf : forced full adm = ∅ := by
-    refine Set.eq_empty_iff_forall_notMem.2 fun r ⟨w, hw, he⟩ => ?_
-    change (false ∈ w ↔ true ∈ w) at hw
-    have hr : r ∈ {s | s ∈ full ∧ s ⊆ w} := he ▸ rfl
-    have hboth : false ∈ w ∧ true ∈ w := by
-      rcases hr.1 with rfl | rfl
-      · exact ⟨hr.2 rfl, hw.1 (hr.2 rfl)⟩
-      · exact ⟨hw.2 (hr.2 rfl), hr.2 rfl⟩
-    have h1 : ({false} : Set Bool) ∈ ({r} : Set (Set Bool)) :=
-      he ▸ ⟨.inl rfl, Set.singleton_subset_iff.2 hboth.1⟩
-    have h2 : ({true} : Set Bool) ∈ ({r} : Set (Set Bool)) :=
-      he ▸ ⟨.inr rfl, Set.singleton_subset_iff.2 hboth.2⟩
-    have := (Set.mem_singleton_iff.1 h1).trans (Set.mem_singleton_iff.1 h2).symm
-    simp [Set.ext_iff] at this
-  obtain ⟨rfl, hx⟩ := isLeast_exact_iff.1 h
-  rw [hf] at hx
-  obtain ⟨s, hs, -⟩ := (hx.2 Set.univ (by simp [adm])).1 ⟨{false}, by simp [full], Set.subset_univ _⟩
-  exact hs
+theorem correlated_routes_exact {P : Type*} {a b : P} {adm : Set (Set P)} (hab : a ≠ b)
+    (h : ∀ w ∈ adm, a ∈ w ↔ b ∈ w) (hp : ∃ w ∈ adm, a ∈ w) :
+    Exact {{a}, {b}} adm {{a}} ∧ Exact {{a}, {b}} adm {{b}} ∧
+      ¬ ∃ seen, IsLeast {s | Exact {{a}, {b}} adm s} seen := by
+  have ha : Exact {{a}, {b}} adm {{a}} := ⟨by simp, fun w hw => by simp [leaks, h w hw]⟩
+  have hb : Exact {{a}, {b}} adm {{b}} := ⟨by simp, fun w hw => by simp [leaks, h w hw]⟩
+  refine ⟨ha, hb, fun ⟨seen, hs, hl⟩ => ?_⟩
+  obtain ⟨w, hw, haw⟩ := hp
+  obtain ⟨s, hs', -⟩ := (hs.2 w hw).1 ⟨{a}, by simp, by simpa using haw⟩
+  exact hab (Set.singleton_injective ((hl ha hs').symm.trans (hl hb hs')))
 
 end Cascade.Inspection.HiddenConditions.RouteCriterion

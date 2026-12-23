@@ -8,6 +8,8 @@ A ground about the past may be inconsistent with the histories admitted, and is 
 place: the present becomes a fallback `F`.  Over histories with past in `A₀`, the present determines the effect of such
 a ground iff the ground is constant on the `A₀`-predecessors of each state, as for grounds that are only admitted, or
 the ground leaves one present state whatever was admitted and `F` is that state (`present_sufficient_fallback_iff`).
+The second case occurs without the first: when every state steps to `false` alone, the ground `{false}` is not constant
+on the predecessors of `false` and yet leaves only the present `{false}` (`single_present_not_constant`).
 For `reviseFB`, which falls back on every history with the past described, lawful or not, constancy alone is the
 criterion (`present_sufficient_reviseFB_iff`).
 -/
@@ -60,6 +62,15 @@ theorem present_sufficient_fallback_iff (τ : W → W → Prop) (A₀ ψ F : Set
           exact hp.subset ⟨x.1, ⟨(hH hx.1).2, hx.2⟩, (hH hx.1).1⟩
         · rfl
       rw [key H hH, key H' hH']
+
+theorem single_present_not_constant :
+    (¬ ∀ w', Set.univ ∩ pred (fun _ v : Bool => v = false) w' ⊆ {false} ∨
+        Set.univ ∩ pred (fun _ v : Bool => v = false) w' ∩ {false} = ∅) ∧
+      post (fun _ v : Bool => v = false) (Set.univ ∩ {false}) = {false} := by
+  refine ⟨fun h => ?_, by ext v; simp [post]⟩
+  rcases h false with h | h
+  · exact absurd (h ⟨trivial, rfl⟩ : true ∈ ({false} : Set Bool)) (by simp)
+  · exact h.subset ⟨⟨trivial, rfl⟩, rfl⟩
 
 theorem present_sufficient_reviseFB_iff (τ : W → W → Prop) (A₀ ψ : Set W) :
     (∀ H H' : Set (W × W), H ⊆ lawful τ ∩ before A₀ → H' ⊆ lawful τ ∩ before A₀ → present H = present H' →

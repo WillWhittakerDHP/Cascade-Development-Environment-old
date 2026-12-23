@@ -8,10 +8,11 @@ import Mathlib.Data.Fintype.Lattice
 Let `C` be a class of formulas closed under conjunction and existential quantification that contains the relation
 atoms and the equalities.  Between finite interpretations, the first with every element reachable, a finite tuple all of
 whose `C`-formulas hold of a second tuple is carried to it by a homomorphism, injective if `C` also contains the negated
-equalities (`Carries.exists_hom`).  So on such an interpretation homomorphisms both ways are what positive existential
-formulas see (with `Hom.sat_of_posEx`), and as soon as inequality is added it is the automorphisms again
-(`exists_iso_of_posExNe`, with `Iso.sat_iff`); there it is enough that the formulas whose free
-variables have values pass over.
+equalities (`Carries.exists_hom`).  For both classes used here it is enough that the formulas whose free variables have
+values pass over (`Carries.exists_hom_of_free`).  So on such an interpretation homomorphisms both ways are what positive
+existential formulas see (`exists_hom_of_posEx` in each direction, with `Hom.sat_of_posEx`), and as soon as inequality is
+added it is the automorphisms again (`exists_iso_of_posExNe`, with `Iso.sat_iff`): the orbit of a tuple is defined by one
+such formula (`exists_orbit_formula`).
 -/
 
 set_option autoImplicit false
@@ -153,7 +154,12 @@ def Formula.PosExNe : Formula σ → Prop
   | .ex _ _ φ => PosExNe φ
   | .not _ | .all _ _ _ => False
 
-theorem Formula.PosExNe.exists_bound : ∀ {φ : Formula σ}, φ.PosExNe → ∀ B : Set ℕ, ∃ ψ : Formula σ, ψ.PosExNe ∧
+theorem Formula.PosEx.posExNe : ∀ {φ : Formula σ}, φ.PosEx → φ.PosExNe
+  | .tt, _ | .ff, _ | .rel _ _, _ | .eq _ _, _ => trivial
+  | .and _ _, h | .or _ _, h => ⟨posExNe h.1, posExNe h.2⟩
+  | .ex _ _ φ, h => posExNe (φ := φ) h
+
+theorem Formula.PosExNe.exists_bound : ∀ {φ : Formula σ}, φ.PosExNe → ∀ B : Set ℕ, ∃ ψ : Formula σ, ψ.PosExNe ∧ (φ.PosEx → ψ.PosEx) ∧
     (∀ x, free x ψ → x ∈ B) ∧ ∀ {E : Type} (I : Interp σ E) (ρ : Assign E), (∀ x, ρ x = none ↔ x ∉ B) →
       (sat I ρ φ ↔ sat I ρ ψ) := by
   classical
@@ -173,17 +179,17 @@ theorem Formula.PosExNe.exists_bound : ∀ {φ : Formula σ}, φ.PosExNe → ∀
     · rintro ⟨e, h1, h2⟩
       exact hx.elim (fun hx => eval hx h h1) fun hx => eval hx h h2
   have lit {φ : Formula σ} (hφ : (∃ r ts, φ = .rel r ts) ∨ ∃ t u, φ = .eq t u) (hp : φ.PosExNe) (B : Set ℕ) :
-      ∃ ψ : Formula σ, ψ.PosExNe ∧ (∀ x, free x ψ → x ∈ B) ∧ ∀ {E : Type} (I : Interp σ E) (ρ : Assign E),
+      ∃ ψ : Formula σ, ψ.PosExNe ∧ (φ.PosEx → ψ.PosEx) ∧ (∀ x, free x ψ → x ∈ B) ∧ ∀ {E : Type} (I : Interp σ E) (ρ : Assign E),
         (∀ x, ρ x = none ↔ x ∉ B) → (sat I ρ φ ↔ sat I ρ ψ) := by
     by_cases hB : ∀ x, free x φ → x ∈ B
-    · exact ⟨φ, hp, hB, fun _ _ _ => Iff.rfl⟩
+    · exact ⟨φ, hp, id, hB, fun _ _ _ => Iff.rfl⟩
     · push Not at hB
       obtain ⟨x, hx, hn⟩ := hB
-      exact ⟨.ff, trivial, fun _ h => h.elim, fun I ρ hρ => iff_of_false (atom hφ I ρ hx ((hρ x).2 hn)) id⟩
+      exact ⟨.ff, trivial, fun _ => trivial, fun _ h => h.elim, fun I ρ hρ => iff_of_false (atom hφ I ρ hx ((hρ x).2 hn)) id⟩
   intro φ
   induction φ with
-  | tt => exact fun _ _ => ⟨.tt, trivial, fun _ h => h.elim, fun _ _ _ => Iff.rfl⟩
-  | ff => exact fun _ _ => ⟨.ff, trivial, fun _ h => h.elim, fun _ _ _ => Iff.rfl⟩
+  | tt => exact fun _ _ => ⟨.tt, trivial, fun _ => trivial, fun _ h => h.elim, fun _ _ _ => Iff.rfl⟩
+  | ff => exact fun _ _ => ⟨.ff, trivial, fun _ => trivial, fun _ h => h.elim, fun _ _ _ => Iff.rfl⟩
   | rel r ts => exact lit (.inl ⟨_, _, rfl⟩)
   | eq t u => exact lit (.inr ⟨_, _, rfl⟩)
   | all => exact False.elim
@@ -192,51 +198,91 @@ theorem Formula.PosExNe.exists_bound : ∀ {φ : Formula σ}, φ.PosExNe → ∀
     cases φ with
     | eq t u =>
       by_cases hB : ∀ x, free x (.eq t u : Formula σ) → x ∈ B
-      · exact ⟨.not (.eq t u), h, hB, fun _ _ _ => Iff.rfl⟩
+      · exact ⟨.not (.eq t u), h, id, hB, fun _ _ _ => Iff.rfl⟩
       · push Not at hB
         obtain ⟨x, hx, hn⟩ := hB
-        exact ⟨.tt, trivial, fun _ h => h.elim,
+        exact ⟨.tt, trivial, fun _ => trivial, fun _ h => h.elim,
           fun I ρ hρ => iff_of_true (atom (.inr ⟨_, _, rfl⟩) I ρ hx ((hρ x).2 hn)) trivial⟩
     | _ => exact h.elim
   | and φ φ' ih ih' =>
     intro h B
-    obtain ⟨ψ, h1, h2, h3⟩ := ih h.1 B
-    obtain ⟨ψ', h1', h2', h3'⟩ := ih' h.2 B
-    exact ⟨.and ψ ψ', ⟨h1, h1'⟩, fun x hx => hx.elim (h2 x) (h2' x), fun I ρ hρ => and_congr (h3 I ρ hρ) (h3' I ρ hρ)⟩
+    obtain ⟨ψ, h1, hp, h2, h3⟩ := ih h.1 B
+    obtain ⟨ψ', h1', hp', h2', h3'⟩ := ih' h.2 B
+    exact ⟨.and ψ ψ', ⟨h1, h1'⟩, fun h => ⟨hp h.1, hp' h.2⟩, fun x hx => hx.elim (h2 x) (h2' x), fun I ρ hρ => and_congr (h3 I ρ hρ) (h3' I ρ hρ)⟩
   | or φ φ' ih ih' =>
     intro h B
-    obtain ⟨ψ, h1, h2, h3⟩ := ih h.1 B
-    obtain ⟨ψ', h1', h2', h3'⟩ := ih' h.2 B
-    exact ⟨.or ψ ψ', ⟨h1, h1'⟩, fun x hx => hx.elim (h2 x) (h2' x), fun I ρ hρ => or_congr (h3 I ρ hρ) (h3' I ρ hρ)⟩
+    obtain ⟨ψ, h1, hp, h2, h3⟩ := ih h.1 B
+    obtain ⟨ψ', h1', hp', h2', h3'⟩ := ih' h.2 B
+    exact ⟨.or ψ ψ', ⟨h1, h1'⟩, fun h => ⟨hp h.1, hp' h.2⟩, fun x hx => hx.elim (h2 x) (h2' x), fun I ρ hρ => or_congr (h3 I ρ hρ) (h3' I ρ hρ)⟩
   | ex y s φ ih =>
     intro h B
-    obtain ⟨ψ, h1, h2, h3⟩ := ih h (insert y B)
-    refine ⟨.ex y s ψ, h1, fun x hx => (h2 x hx.2).resolve_left fun e => hx.1 e.symm, fun I ρ hρ =>
+    obtain ⟨ψ, h1, hp, h2, h3⟩ := ih h (insert y B)
+    refine ⟨.ex y s ψ, h1, hp, fun x hx => (h2 x hx.2).resolve_left fun e => hx.1 e.symm, fun I ρ hρ =>
       exists_congr fun e => and_congr_right fun _ => h3 I _ fun x => ?_⟩
     by_cases hx : x = y
     · simp [hx]
     · simp [hx, hρ x]
 
+theorem Carries.exists_hom_of_free [Finite E] [Finite E'] (hC : ExClosed C) (hrel : ∀ r ts, .rel r ts ∈ C)
+    (heq : ∀ t u, .eq t u ∈ C) (hb : ∀ φ ∈ C, φ.PosExNe ∧ ∀ ψ : Formula σ, ψ.PosExNe → (φ.PosEx → ψ.PosEx) → ψ ∈ C)
+    (hI : ∀ e, I.Reachable e) {N : ℕ} (hN : Unbound ρ N)
+    (h : ∀ φ ∈ C, (∀ x, free x φ → ρ x ≠ none) → sat I ρ φ → sat J ρ' φ) :
+    ∃ f : Hom I J, (∀ x e, ρ x = some e → ρ' x = some (f.toFun e)) ∧
+      ((∀ t u, .not (.eq t u) ∈ C) → Injective f.toFun) := by
+  classical
+  let τ : Assign E' := fun x => if ρ x = none then none else ρ' x
+  have hτ {x} (hx : ρ x ≠ none) : τ x = ρ' x := if_neg hx
+  have hn x : τ x = none ↔ ρ x = none := by
+    refine ⟨fun hx => by_contra fun hn => ?_, fun hx => if_pos hx⟩
+    obtain ⟨e, he⟩ := Option.ne_none_iff_exists'.1 hn
+    obtain ⟨e', he', -⟩ := h (.eq (.var x) (.var x)) (heq _ _) (by rintro _ (rfl | rfl) <;> exact hn) ⟨e, he, he⟩
+    rw [hτ hn] at hx
+    exact absurd (hx.symm.trans he') (by simp)
+  have hc : Carries C I ρ J τ := fun φ hφ hs => by
+    obtain ⟨ψ, h1, hp, h2, h3⟩ := (hb φ hφ).1.exists_bound {x | ρ x ≠ none}
+    exact (h3 J τ fun x => by simp [hn]).2 ((sat_congr_free ψ τ ρ' fun x hx => hτ (h2 x hx)).2
+      (h ψ ((hb φ hφ).2 ψ h1 hp) h2 ((h3 I ρ fun x => by simp).1 hs)))
+  obtain ⟨f, hf, hi⟩ := hc.exists_hom hC hrel heq hI hN fun x hx => (hn x).2 (hN x hx)
+  exact ⟨f, fun x e hx => by rw [← hf x e hx, hτ (by simp [hx])], hi⟩
+
+theorem exists_hom_of_posEx [Finite E] [Finite E'] (hI : ∀ e, I.Reachable e) {N : ℕ} (hN : Unbound ρ N)
+    (h : ∀ φ : Formula σ, φ.PosEx → (∀ x, free x φ → ρ x ≠ none) → sat I ρ φ → sat J ρ' φ) :
+    ∃ f : Hom I J, ∀ x e, ρ x = some e → ρ' x = some (f.toFun e) :=
+  (Carries.exists_hom_of_free (C := {φ : Formula σ | φ.PosEx})
+    ⟨trivial, fun _ h _ h' => ⟨h, h'⟩, fun _ _ _ h => h⟩ (fun _ _ => trivial) (fun _ _ => trivial)
+    (fun _ h => ⟨h.posExNe, fun _ _ h' => h' h⟩) hI hN h).imp fun _ h => h.1
+
 theorem exists_iso_of_posExNe [Finite E] (hI : ∀ e, I.Reachable e) {ρ ρ' : Assign E} {N : ℕ} (hN : Unbound ρ N)
     (h : ∀ φ : Formula σ, φ.PosExNe → (∀ x, free x φ → ρ x ≠ none) → sat I ρ φ → sat I ρ' φ) :
     ∃ g : Iso I I, ∀ x e, ρ x = some e → ρ' x = some (g.equiv e) := by
-  classical
-  let τ : Assign E := fun x => if ρ x = none then none else ρ' x
-  have hτ {x} (hx : ρ x ≠ none) : τ x = ρ' x := if_neg hx
-  have hb x : τ x = none ↔ ρ x = none := by
-    refine ⟨fun hx => by_contra fun hn => ?_, fun hx => if_pos hx⟩
-    obtain ⟨e, he⟩ := Option.ne_none_iff_exists'.1 hn
-    obtain ⟨e', he', -⟩ := h (.eq (.var x) (.var x)) trivial (by rintro _ (rfl | rfl) <;> exact hn) ⟨e, he, he⟩
-    rw [hτ hn] at hx
-    exact absurd (hx.symm.trans he') (by simp)
-  have hc : Carries {φ : Formula σ | φ.PosExNe} I ρ I τ := fun φ hφ hs => by
-    obtain ⟨ψ, h1, h2, h3⟩ := hφ.exists_bound {x | ρ x ≠ none}
-    exact (h3 I τ fun x => by simp [hb]).2 ((sat_congr_free ψ τ ρ' fun x hx => hτ (h2 x hx)).2
-      (h ψ h1 h2 ((h3 I ρ fun x => by simp).1 hs)))
-  obtain ⟨f, hf, hi⟩ := Carries.exists_hom (C := {φ : Formula σ | φ.PosExNe})
-    ⟨trivial, fun _ h _ h' => ⟨h, h'⟩, fun _ _ _ h => h⟩
-    (fun _ _ => trivial) (fun _ _ => trivial) hI hc hN fun x hx => (hb x).2 (hN x hx)
+  obtain ⟨f, hf, hi⟩ := Carries.exists_hom_of_free (C := {φ : Formula σ | φ.PosExNe})
+    ⟨trivial, fun _ h _ h' => ⟨h, h'⟩, fun _ _ _ h => h⟩ (fun _ _ => trivial) (fun _ _ => trivial)
+    (fun _ h => ⟨h, fun _ h _ => h⟩) hI hN h
   obtain ⟨g, hg⟩ := f.exists_iso_of_injective (hi fun _ _ => trivial)
-  exact ⟨g, fun x e hx => by rw [hg, ← hf x e hx, hτ (by simp [hx])]⟩
+  exact ⟨g, fun x e hx => by rw [hg, hf x e hx]⟩
+
+theorem exists_orbit_formula [Finite E] (hI : ∀ e, I.Reachable e) {N : ℕ} (hN : Unbound ρ N) :
+    ∃ φ : Formula σ, φ.PosExNe ∧ (∀ x, free x φ → ρ x ≠ none) ∧ ∀ ρ' : Assign E,
+      sat I ρ' φ ↔ ∃ g : Iso I I, ∀ x e, ρ x = some e → ρ' x = some (g.equiv e) := by
+  classical
+  let A : Set (Assign E) := {τ | (∀ x, ρ x = none → τ x = none) ∧ ¬ ∃ g : Iso I I, ∀ x e, ρ x = some e → τ x = some (g.equiv e)}
+  have hA : A.Finite := by
+    refine .of_injOn (f := fun τ (i : Fin N) => τ i) (t := Set.univ) (fun _ _ => trivial) (fun τ h τ' h' he => ?_) Set.finite_univ
+    funext x
+    by_cases hx : x < N
+    · exact congrFun he ⟨x, hx⟩
+    · rw [h.1 x (hN x (by omega)), h'.1 x (hN x (by omega))]
+  obtain ⟨φ, hφ, h1, h2⟩ := exists_separating (I := I) (J := I) (ρ := ρ)
+    (C := {φ : Formula σ | φ.PosExNe ∧ ∀ x, free x φ → ρ x ≠ none}) ⟨trivial, fun _ h => h.elim⟩
+    (fun φ h ψ h' => ⟨⟨h.1, h'.1⟩, fun x hx => hx.elim (h.2 x) (h'.2 x)⟩) hA
+    fun τ hτ hc => hτ.2 (exists_iso_of_posExNe hI hN fun φ h h' => hc φ ⟨h, h'⟩)
+  refine ⟨φ, hφ.1, hφ.2, fun ρ' => ⟨fun hs => ?_, fun ⟨g, hg⟩ => ?_⟩⟩
+  · by_contra hn
+    refine h2 (fun x => if ρ x = none then none else ρ' x) ⟨fun x hx => if_pos hx, fun ⟨g, hg⟩ => hn ⟨g, fun x e hx => ?_⟩⟩
+      ((sat_congr_free φ _ ρ' fun x hx => if_neg (hφ.2 x hx)).2 hs)
+    simpa [hx] using hg x e hx
+  · refine (sat_congr_free φ _ _ fun x hx => ?_).1 ((g.sat_iff φ ρ).2 h1)
+    obtain ⟨e, he⟩ := Option.ne_none_iff_exists'.1 (hφ.2 x hx)
+    simp [mapAssign, he, hg x e he]
 
 end Cascade.Language

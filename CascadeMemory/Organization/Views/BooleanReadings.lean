@@ -101,7 +101,9 @@ theorem represents_unit_iff (Cr : Set (∀ p, V p)) :
 def singles (P : Type) : Set (Set P) := Set.range fun p : P => ({p} : Set P)
 
 /-- **A box is exactly a criterion determined by attachment to the separate parts**: it equals the
-canonical bearer-level candidate of the family it induces on single parts. -/
+canonical bearer-level candidate of the family it induces on single parts.  So its projections determine a criterion
+known to be a box, or taken to be the greatest one with them.  They do not exclude other sets: the diagonal of two
+Boolean parts has the projections of the whole square. -/
 theorem box_iff_closed (Cr : Set (∀ p, V p)) :
     IsBox Cr ↔ Cr = canon (singles P) (familyOf Cr) := by
   constructor

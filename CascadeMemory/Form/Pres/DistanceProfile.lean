@@ -9,8 +9,10 @@ import Mathlib.Topology.MetricSpace.Basic
 The profile (`Form.Pres.dist`) counts connections along walks between leaves of referents. It need not be
 symmetric, zero or even defined from a referent to itself, or satisfy the triangle inequality: a walk that enters a
 referent at one leaf cannot continue from another (`dist_not_metric`). It fixes neither which connections are direct
-(`direct_not_determined`, on two completions that agree on every route question) nor how far apart in space two leaves lie, when positions are supplied beside the
-completion (`physical_distance_not_determined`).
+(`direct_not_determined`, on two completions that agree on every route question) nor how far apart in space two
+leaves lie, when positions are supplied beside the completion (`physical_distance_not_determined`). Over declared
+points no single route question, and no negation of one, expresses directness (`direct_not_ans`): routes persist when
+connections are added, and directness is gained and then lost.
 -/
 
 set_option autoImplicit false
@@ -74,6 +76,40 @@ theorem direct_not_determined :
       · simp [G] at h
 
 end Examples.OpenMiddle
+
+namespace Examples.ThreePoints
+
+/-- Points `1`, `2` and `3`, with nothing else declared. -/
+def P : Pres := ⟨[1, 2, 3], [], [], [], [], [], [], []⟩
+
+/-- The leaves are the three points. -/
+def G (E : List Edge) : Comp := ⟨[1, 2, 3], fun a => if a ∈ [1, 2, 3] then some a else none, E⟩
+
+theorem direct_not_ans (S T : List ℕ) (l : ℕ) :
+    (¬ ∀ G, P.Completes G → (P.Ans G S T l ↔ Direct P G 1 3)) ∧
+      ¬ ∀ G, P.Completes G → (¬ P.Ans G S T l ↔ Direct P G 1 3) := by
+  have c₀ : P.Completes (G []) := (P.completesB_iff _).1 (by decide)
+  have c₁ : P.Completes (G [(1, 3)]) := (P.completesB_iff _).1 (by decide)
+  have c₂ : P.Completes (G [(1, 3), (1, 2), (2, 3)]) := (P.completesB_iff _).1 (by decide)
+  have mono {E E' : List Edge} (h : E ⊆ E') : P.Ans (G E) S T l → P.Ans (G E') S T l :=
+    RouteP.map id (fun _ he => h he) (fun _ h => h) (fun _ h => h)
+  have d₀ : ¬ Direct P (G []) 1 3 := fun ⟨⟨_, h, _⟩, _⟩ => List.not_mem_nil h
+  have d₁ : Direct P (G [(1, 3)]) 1 3 := by
+    refine ⟨by simp only [← denB_iff]; decide, ?_⟩
+    rintro ⟨a, b, c, ha, -, -, hx, hy, h₁, -⟩
+    rcases h₁ with rfl | ⟨l, -, h⟩
+    · exact hx ha
+    · obtain ⟨-, rfl⟩ : l = 1 ∧ b = 3 := by simpa [G] using h
+      exact hy ((denB_iff P).1 (by decide))
+  have d₂ : ¬ Direct P (G [(1, 3), (1, 2), (2, 3)]) 1 3 := by
+    refine fun h => h.2 ?_
+    simp only [← denB_iff]
+    exact ⟨1, 2, 3, by decide, by decide, by decide, by decide, by decide,
+      .inr ⟨1, .refl, by decide⟩, .inr ⟨2, .refl, by decide⟩⟩
+  exact ⟨fun h => d₂ ((h _ c₂).1 (mono (by simp) ((h _ c₁).2 d₁))),
+    fun h => (h _ c₁).2 d₁ (mono (by simp) (not_not.1 (mt (h _ c₀).1 d₀)))⟩
+
+end Examples.ThreePoints
 
 theorem physical_distance_not_determined (P : Pres) (G : Comp) {a b : ℕ} (hab : a ≠ b) :
     ¬ Observation.Resolves {s : Comp × (ℕ → ℝ) | s.1 = G} (fun s => P.dist s.1) (fun s => dist (s.2 a) (s.2 b)) := by

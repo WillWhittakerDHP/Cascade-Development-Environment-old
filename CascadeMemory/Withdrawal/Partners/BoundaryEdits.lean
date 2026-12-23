@@ -684,9 +684,10 @@ def replEvidence (τ : X → T) (φ : T → Prop) (Rest : Set X) : Set X :=
 theorem mem_replEvidence {τ : X → T} {φ : T → Prop} {Rest : Set X} {x : X} :
     x ∈ replEvidence τ φ Rest ↔ x ∈ Rest ∧ φ (τ x) := Iff.rfl
 
-/-- `φ` replaces `E` for partner `R`.  This is replacement of a premise (`Cascade.Substitution.Replaceable`) at a cut:
-the fact is read through the interface and the evidence meets a partner, and `replaces_answer` corresponds to
-`Cascade.Substitution.Replaceable.answer`.  A change of partner has no counterpart there; what it needs is given by
+/-- `φ` replaces `E` for partner `R`.  When `E ⊆ Rest` and `φ` is true on `E`, this is replacement of a premise
+(`Cascade.Substitution.Replaceable`) at a cut: the fact is read through the interface and the evidence meets a partner.
+`Replaceable` builds these two conditions in; here they are hypotheses of `replaces_answer`, which corresponds to
+`Cascade.Substitution.Replaceable.answer`, and without them the replacing evidence need not give `E`'s answer.  A change of partner has no counterpart there; what it needs is given by
 `replaces_iff_meets`. -/
 def Replaces (Γ : X → Y → Prop) (q : X → Y → A) (τ : X → T) (φ : T → Prop)
     (E Rest : Set X) (R : Set Y) : Prop :=

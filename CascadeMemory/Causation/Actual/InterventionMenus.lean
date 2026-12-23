@@ -1,4 +1,4 @@
-import CascadeMemory.Causation.Actual.MinimalEdits
+import CascadeMemory.Causation.Actual.CorrelatedFamily
 
 /-!
 # Restricted menus of interventions and of observations
@@ -7,8 +7,12 @@ When only the configurations in `M`, the actual one among them, can be reached, 
 causation for the effect `fun y => y ∈ M → f y`, so its correspondences with minimal defeating edits and minimal exclusion
 certificates hold on every such menu, without closure.  Closure under sub-edits is exactly what makes this agree, for every
 effect, with asking for a minimal defeating edit all of whose sub-edits are available (`closed_iff_updatedCause_strict`).
-When only some exclusions can be observed, a minimal certificate among them still names updated causes, but need not
-name all of them.
+The menu `{00, 11}` of two coordinates that change together is not closed
+(`updatedCause_not_fixed_by_correlated_family`).  `M` is taken as given: which interventions such a family admits is not
+decided here.
+
+When only some exclusions can be observed, the minimal certificates among them are the minimal certificates that use no
+others (`minimal_available_iff`), so they still name updated causes, but need not name all of them.
 -/
 
 set_option autoImplicit false
@@ -35,11 +39,17 @@ theorem closed_iff_updatedCause_strict {M : Set (∀ i, α i)} {a : ∀ i, α i}
       obtain rfl : c = b := not_not.1 hc.1
       exact hcM S hS
 
+omit [Fintype ι] [DecidableEq ι] [∀ i, DecidableEq (α i)] in
+theorem minimal_available_iff {f : (∀ i, α i) → Prop} {a : ∀ i, α i} {O P : Finset (Σ j, α j)} :
+    Minimal (fun P => P ⊆ O ∧ ExclusionCertifies f a P) P ↔ P ⊆ O ∧ Minimal (ExclusionCertifies f a) P :=
+  ⟨fun h => ⟨h.1.1, h.1.2, fun _ hQ hQP => h.2 ⟨hQP.trans h.1.1, hQ⟩ hQP⟩,
+    fun h => ⟨⟨h.1, h.2.1⟩, fun _ hQ hQP => h.2.2 hQ.2 hQP⟩⟩
+
 theorem updatedCause_of_minimal_available [∀ i, Fintype (α i)] {f : (∀ i, α i) → Prop} {a : ∀ i, α i}
     {O P : Finset (Σ j, α j)} (hP : Minimal (fun P => P ⊆ O ∧ ExclusionCertifies f a P) P) {i : ι} {v : α i}
     (hv : ⟨i, v⟩ ∈ P) : UpdatedCause f a i :=
   (updatedCause_iff_mem_minimal_exclusionCertificate f a i).2
-    ⟨P, ⟨hP.1.2, fun _ hQ hQP => hP.2 ⟨hQP.trans hP.1.1, hQ⟩ hQP⟩, v, hv⟩
+    ⟨P, (minimal_available_iff.1 hP).2, v, hv⟩
 
 /-- Of two causes either of which would do, only the first can be observed. -/
 theorem available_certificate_misses_updatedCause :

@@ -1,4 +1,5 @@
 import CascadeMemory.Withdrawal.Cuts.Composition
+import Mathlib.Data.Set.Finite.Lattice
 
 /-!
 # Admission on trees of cuts
@@ -6,9 +7,11 @@ import CascadeMemory.Withdrawal.Cuts.Composition
 A whole on a tree of segments is a choice of one witness at every node that matches along the edges, and it violates what
 its witnesses violate. The withdrawals admitting a value at the root are computed node by node from those of the
 subtrees (`mem_message_node`), so a branch acts on the rest only through one family of withdrawals for each value at its
-attachment. When every withdrawal admitting a value at the root of a subtree contains a minimal one, for instance when
-all violation sets are finite (`exists_minSet_message_of_finite`), the minimal withdrawals are computed from those of
-the subtrees too (`minSet_message_node`). Paths are treated in `pathMat_eq_chainMat`.
+attachment. When every withdrawal admitting a value at the root of a subtree contains a minimal one, the minimal
+withdrawals are computed from those of the subtrees too (`minSet_message_node`). This holds when every whole violates
+finitely many requirements (`exists_minSet_message_of_finite`), for instance when each node has finitely many children
+and each witness finitely many violations (`finite_wholes_node`, applied node by node). With infinitely many children,
+finite violations at each witness do not suffice. Paths are treated in `pathMat_eq_chainMat`.
 -/
 
 set_option autoImplicit false
@@ -50,6 +53,10 @@ theorem mem_message_node {t : T} {D : Set C} :
   · rintro ⟨x, ht, hx, h⟩
     choose w hw _ hD using h
     exact ⟨⟨⟨x, w⟩, fun i => (hw i).symm⟩, ht, rfl, union_subset hx (iUnion_subset hD)⟩
+
+theorem finite_wholes_node [Finite ι] (hv : ∀ x, (viol x).Finite) (hk : ∀ i w, ((kids i).wholes.2.2 w).Finite)
+    (w : (node inp viol out kids).wholes.1) : ((node inp viol out kids).wholes.2.2 w).Finite :=
+  (hv _).union (finite_iUnion fun i => hk i _)
 
 theorem exists_minSet_message_of_finite {S : SegmentTree T C} (h : ∀ w, (S.wholes.2.2 w).Finite) {t : T} {D : Set C}
     (hD : D ∈ S.message t) : ∃ B ∈ minSet (S.message t), B ⊆ D := by

@@ -3,14 +3,18 @@ import CascadeMemory.Withdrawal.Windows.JointField
 /-!
 # Windows that change with a withdrawal
 
-Changing the windows can only lose configurations after every withdrawal iff no window comes to allow a reading, attained
-in the carrier, that it did not allow (`J_subset_iff`).  Having the same joint set while nothing is withdrawn is not
-enough (`same_undropped_gains`).
+Changing the windows can only lose configurations after every withdrawal iff no window comes to allow a reading,
+attained in the carrier, that it did not allow (`J_subset_iff`). So two families of windows have the same joint set
+after every withdrawal iff corresponding windows allow the same attained readings, and nothing coarser is enough.
+Having the same joint set while nothing is withdrawn is not enough (`same_undropped_gains`).
 
-A window may be derived from items, so that withdrawing items changes what it allows. Suppose that each window may
-follow the rule that always allows everything. Then records kept window by window give the joint set after every
-withdrawal of items iff the record of each window determines which attained readings that window allows after every
-withdrawal (`derived_records_iff`).
+A window may be derived from items, so that withdrawing items changes what it allows. Suppose that the rules of
+different windows are chosen independently and that each window may follow the rule that always allows everything. Then
+records kept window by window give the joint set after every withdrawal of items iff the record of each window
+determines which attained readings that window allows after every withdrawal (`derived_records_iff`). When the rules
+of different windows depend on one another, as when each window is reduced to the readings of the joint set, records
+that determine this are still enough, but they need not be necessary: if two windows always follow the same rule, a
+record of the first alone gives every joint set.
 
 A relation between interface values and readings is one that some windows with given scopes leave iff one
 configuration of the carrier can be chosen for each of its pairs so that the windows cut down to these configurations

@@ -1,4 +1,5 @@
 import CascadeMemory.Reference.Designation.AttributionPreservation
+import CascadeMemory.Reference.Placement.EffectivePlacement
 import CascadeMemory.Reference.Presentations.DependentCarrier
 import Cascade.Reference.Evaluator
 
@@ -109,15 +110,9 @@ abbrev bearerPres : Pres where
 def ofDependent (x : bearerPres.Case) : World :=
   ⟨x.1.1, x.1.2, fun a b => if h : x.1.2 b = true then x.2 (a, ⟨b, h⟩) else false⟩
 
-theorem admissible_ref_exists {W : World} (hW : AdmissibleA A I W) {d b : ℕ} (h : W.ref d = some b) :
-    W.ex b = true := by
-  by_cases hd : d < I.nDesc
-  · exact hW.exist d b hd h
-  · simpa [InputA.candOf, hd, h] using hW.dom d
-
 theorem dependent_covers (A : Atoms) (I : InputA) : Covers ofDependent A I :=
   fun W hW => ⟨⟨(W.ref, W.ex), fun p => W.val p.1 p.2.1⟩, rfl, rfl, fun a d b h => by
-    simp [ofDependent, admissible_ref_exists hW h]⟩
+    simp [ofDependent, Placement.EffectivePlacement.ref_ex hW.dom hW.exist h]⟩
 
 /-- A relational case: which candidates a description designates, which exist and which attributes they have. -/
 structure RelCase where
@@ -140,6 +135,6 @@ theorem relational_covers (A : Atoms) (I : InputA) : Covers ofRelational A I := 
   · exact ((h.choose_spec.2 _).2 rfl).symm
   · cases hd : W.ref d with
     | none => rfl
-    | some b => exact (h ⟨b, admissible_ref_exists hW hd, fun b' => by simp [hd, eq_comm]⟩).elim
+    | some b => exact (h ⟨b, Placement.EffectivePlacement.ref_ex hW.dom hW.exist hd, fun b' => by simp [hd, eq_comm]⟩).elim
 
 end Cascade.Reference.Designation.PresentationTransfer

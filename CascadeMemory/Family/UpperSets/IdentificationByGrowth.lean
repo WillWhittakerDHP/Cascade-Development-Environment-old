@@ -7,7 +7,24 @@ On the subsets of an `n`-set, some strategy identifies every upper set `U` with 
 comparisons, and one more when `∅ ∉ U` (`exists_identifies`), hence with at most `n + 1` times as many as the
 `|Min U| + |Max Uᶜ|` that every strategy needs (`identifiesWithin_succ`).  It asks a minimal set that the results so far
 leave open.  One that passes is a minimal member; one that fails is grown, one element at a time, to a maximal
-non-member.  Only comparisons are counted, not the work of finding an open set.
+non-member.  The one more cannot be dropped in general: on the subsets of one point every strategy exceeds
+`|Min U| + n * |Max Uᶜ|` on some upper set (`exists_boundary_lt_cost`).
+
+This is a form of the algorithm Dualize and Advance of the paper named in `AdaptiveComparisons`.  Its Corollary 40 bounds the
+membership queries by `|DNF(f)| + n|CNF(f)|`, and Theorem 29 states the bound for a general language, with its width for
+`n`.  Read literally, for all monotone functions with the constant ones included, the bound of Corollary 40 is one short when
+`n = 1` (`exists_boundary_lt_cost`), so the form to use is the one proved here, with one more comparison when `∅ ∉ U`.
+The procedure is also attributed to Gainanov (1984); that attribution was not checked against the source.
+
+Only comparisons are counted here, not the work of finding an open set.  A set is open when it lies neither above a passed
+set nor below a failed one, so asking whether one is left asks whether the two closures cover everything.  This is
+dualization of a monotone function, a step of enumerating minimal transversals
+(`Cascade.Support.Transversals.next_support_quasipolynomial`); with the method of Fredman and Khachiyan the paper bounds
+the whole time by `m ^ O(log m)`, where `m` is the size of the border (Theorem 30).  So the comparisons are
+polynomial in the output and the time quasi-polynomial.  Identification in total time polynomial in `n` and the size of
+the border is reported equivalent to dualization in total polynomial time (J. C. Bioch and T. Ibaraki, *Complexity of
+identification and dualization of positive Boolean functions*, 1995; not checked against the source).  Whether either is
+possible is open.
 -/
 
 set_option autoImplicit false

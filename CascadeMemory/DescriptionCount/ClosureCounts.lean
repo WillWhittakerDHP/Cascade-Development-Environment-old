@@ -9,8 +9,9 @@ import Mathlib.Data.List.Sublists
 closure answers it, with its certified fixing, its separation and its separate check of the rest.  On an input whose
 containment is acyclic and whose constraints call only laws that it has, a verdict allows *yes* exactly when `k` is a
 possible count (`closure_count_sound`), and with no allowance there always is a verdict (`Inquiry.closureRun_complete`).
-Asking for each `k` up to the number of descriptions gives every possible count, and none exactly when nothing is
-admissible.  The question lists the sets of `k` descriptions; no claim about cost is made.
+Verdicts for every `k` up to the number of descriptions together give the exact answer: the increasing list of the possible
+counts, or *no admissible interpretation* (`closure_counts_exact`).  The question lists the sets of
+`k` descriptions; no claim about cost is made.
 -/
 
 set_option autoImplicit false
@@ -48,5 +49,24 @@ theorem closure_count_sound {I : Input} (hac : I.org.H.acyclicCheck = true)
     (Cascade.Inquiry.Revision.admissible_appendLaws_of_lawsBelow I [whichLaw .tt φ] hc W) ?_
   rw [← fsem_exactlyQ I φ k W, answerOf, if_pos (by simp [exactlyQ, fsem])]
   split <;> simp_all
+
+theorem closure_counts_exact {I : Input} (hac : I.org.H.acyclicCheck = true)
+    (hc : ∀ c ∈ I.constraints, lawsBelow I.laws.length c = true) {φ : Fml} {b : Option ℕ} {v : ℕ → Verdict}
+    (h : ∀ k ≤ I.nDesc, closureRun (withWhich I .tt φ) (exactlyQ I k) b = .verdict (v k)) :
+    let ks := canon I.nDesc fun k => (v k).poss.has .yes
+    Exact ⟨I, φ⟩ (if ks.isEmpty then .noAdmissible else .possible ks) := by
+  intro ks
+  have hm (k : ℕ) : PossibleCount I φ k ↔ k ∈ ks := by
+    simp only [ks, canon, List.mem_filter, List.mem_range, Nat.lt_succ_iff]
+    constructor
+    · rintro ⟨W, hW, rfl⟩
+      exact ⟨countOf_le _ _ _, (closure_count_sound hac hc (h _ (countOf_le _ _ _))).2 ⟨W, hW, rfl⟩⟩
+    · exact fun ⟨h1, h2⟩ => (closure_count_sound hac hc (h k h1)).1 h2
+  split_ifs with he
+  · rintro ⟨W, hW⟩
+    simpa [List.isEmpty_iff.1 he] using (hm _).1 ⟨W, hW, rfl⟩
+  · obtain ⟨k, hk⟩ := List.exists_mem_of_ne_nil ks (by simpa using he)
+    obtain ⟨W, hW, -⟩ := (hm k).2 hk
+    exact ⟨⟨W, hW⟩, hm, canon_pairwise _ _, fun _ hk => canon_le hk⟩
 
 end Cascade.DescriptionCount

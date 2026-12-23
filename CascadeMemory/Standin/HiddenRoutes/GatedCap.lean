@@ -1,3 +1,4 @@
+import Cascade.Standin.Presence
 import CascadeMemory.Standin.HiddenRoutes.ExactCap
 
 /-!
@@ -8,8 +9,8 @@ exactly when the declared facts are consistent and, in some admissible world, a 
 graph whose gates hold there has, with the forced slots, hidden count at most the cap (`capped_gated_yes_iff`).  A no
 is possible within the cap exactly when the facts are consistent, the known edges give no route in some admissible
 world, and the forced slots alone meet the cap (`capped_gated_no_iff`).  For a union of stand-ins, each with its own
-admissible worlds, an answer is possible exactly when one of the alternatives makes it possible, so both
-characterizations apply alternative by alternative.
+admissible worlds, an answer is possible exactly when one of the alternatives makes it possible
+(`union_capped_gated_yes_iff`, `union_capped_gated_no_iff`).
 -/
 
 set_option autoImplicit false
@@ -69,5 +70,27 @@ theorem capped_gated_no_iff :
     exact ⟨hok, ⟨W, hW, fun h => hq (linkQ_mono hkn h)⟩, (hiddenCount_mono hidden (forced_mem p hc)).trans hcap⟩
   · rintro ⟨hok, ⟨W, hW, hq⟩, hcap⟩
     exact ⟨_, ⟨forced_completion p hok, hcap⟩, W, hW, hq⟩
+
+theorem union_capped_gated_yes_iff (ps : List (Standin n)) (w : Option Worlds) :
+    (∃ x ∈ unionFamily ps w, hiddenCount hidden x.1.1 ≤ cap ∧ Ops.LinkQ x.2 n ℓ S T x.1.2) ↔
+      ∃ k p, ps[k]? = some p ∧ p.loOK = true ∧ ∃ W, worldOK w k W ∧
+        ∃ V, RouteSlots n ℓ S T (openEdges W p.hiN) V ∧ hiddenCount hidden (forced p ++ V) ≤ cap := by
+  simp only [← capped_gated_yes_iff]
+  constructor
+  · rintro ⟨⟨c, W⟩, ⟨k, p, hk, hc, hW⟩, hcap, hq⟩
+    exact ⟨k, p, hk, c, ⟨hc, hcap⟩, W, hW, hq⟩
+  · rintro ⟨k, p, hk, c, ⟨hc, hcap⟩, W, hW, hq⟩
+    exact ⟨(c, W), ⟨k, p, hk, hc, hW⟩, hcap, hq⟩
+
+theorem union_capped_gated_no_iff (ps : List (Standin n)) (w : Option Worlds) :
+    (∃ x ∈ unionFamily ps w, hiddenCount hidden x.1.1 ≤ cap ∧ ¬ Ops.LinkQ x.2 n ℓ S T x.1.2) ↔
+      ∃ k p, ps[k]? = some p ∧ p.loOK = true ∧ (∃ W, worldOK w k W ∧ ¬ Ops.LinkQ W n ℓ S T p.known) ∧
+        hiddenCount hidden (forced p) ≤ cap := by
+  simp only [← capped_gated_no_iff]
+  constructor
+  · rintro ⟨⟨c, W⟩, ⟨k, p, hk, hc, hW⟩, hcap, hq⟩
+    exact ⟨k, p, hk, c, ⟨hc, hcap⟩, W, hW, hq⟩
+  · rintro ⟨k, p, hk, c, ⟨hc, hcap⟩, W, hW, hq⟩
+    exact ⟨(c, W), ⟨k, p, hk, hc, hW⟩, hcap, hq⟩
 
 end Cascade.Standin.HiddenRoutes.ExactCap

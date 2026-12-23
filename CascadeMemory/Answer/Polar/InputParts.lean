@@ -9,12 +9,15 @@ some that read neither; let every report that is more than recorded lie on one s
 its attribute is in `T`; and let a question read only `S` and `T`.
 Then the question can be put to the part of the input about `S`, provided the part about the other descriptions, an
 input of its own, has an admissible interpretation; if it has none, neither has the whole (`semanticAnswer_part`).  The
-constraints may be any formulas and the reports may bind.  The attributes are divided too, because two descriptions may
-denote one bearer, whose attributes are then read from both sides.
+constraints may be any formulas that do not read which bearers exist, and the reports may bind.
+The attributes are divided too, because two descriptions may denote one bearer, whose attributes are then read from both
+sides.
 
-A candidate added to a description that has one already therefore changes no answer to a question that does not read the
-description, if no constraint reads it and no report about it is more than recorded (`semanticAnswer_addCandidate`).
-A formula of the mention fragment reads the descriptions it mentions (`readsOnly_of_qf`).
+A candidate added to a description that has one already therefore changes no answer to a question that reads neither the
+description nor which bearers exist, if no constraint reads these and no report about the description is more than
+recorded (`semanticAnswer_addCandidate`).
+A formula of the mention fragment reads only the descriptions it mentions and the attributes it tests, so for such
+constraints and questions the hypotheses are checked on the formulas (`readsOnly_of_qf`).
 -/
 
 set_option autoImplicit false
@@ -31,13 +34,28 @@ def ReadsOnly (A : Atoms) (I : InputA) (S T : Set ℕ) (φ : Fml) : Prop :=
   ∀ W W' : World, (∀ d ∈ S, W'.ref d = W.ref d) → (∀ a ∈ T, W'.val a = W.val a) →
     (fsemA A I.nDesc W' I.laws [] φ ↔ fsemA A I.nDesc W I.laws [] φ)
 
-theorem readsOnly_of_qf (I : Input) {S : Set ℕ} {φ : Fml} (h : qf φ = true) (hS : ∀ d ∈ men φ, d ∈ S) :
-    ReadsOnly I.org.atoms I.toA S Set.univ φ := fun W W' hr hv => by
-  have hv : W'.val = W.val := funext fun a => hv a trivial
-  have e (V : World) := (Organization.Atoms.fsem_iff_fsemA I V I.laws [] φ).symm.trans (fsem_qsem I V I.laws [] φ h)
-  refine (e W').trans (Iff.trans ?_ (e W).symm)
-  rw [hv]
-  exact qsem_local I.org W.ref W'.ref W.val φ fun d hd => hr d (hS d hd)
+/-- The attributes that a formula tests. -/
+def attrs : Fml → List ℕ
+  | .not p => attrs p
+  | .and p q | .or p q => attrs p ++ attrs q
+  | .attrIs a _ _ => [a]
+  | _ => []
+
+theorem readsOnly_of_qf (A : Atoms) (I : InputA) {S T : Set ℕ} {φ : Fml} (h : qf φ = true) (hS : ∀ d ∈ men φ, d ∈ S)
+    (hT : ∀ a ∈ attrs φ, a ∈ T) : ReadsOnly A I S T φ := by
+  intro W W' hr hv
+  induction φ with
+  | not p ih => simp only [fsemA]; exact not_congr (ih h hS hT)
+  | and p q ih1 ih2 | or p q ih1 ih2 =>
+    simp only [qf, Bool.and_eq_true] at h
+    simp only [men, attrs, List.mem_append] at hS hT
+    simp only [fsemA, ih1 h.1 (fun d hd => hS d (.inl hd)) (fun d hd => hT d (.inl hd)),
+      ih2 h.2 (fun d hd => hS d (.inr hd)) (fun d hd => hT d (.inr hd))]
+  | attrIs a t v => cases t <;> simp_all [fsemA, qf, tmLit, men, tmDesc, Tm.eval, attrs]
+  | coref t u => cases t <;> cases u <;> simp_all [fsemA, qf, tmLit, men, tmDesc, Tm.eval]
+  | denotes t | refIs t _ | constituent _ t | member _ t | inComponent _ _ t | reaches t _ _ =>
+    cases t <;> simp_all [fsemA, qf, tmLit, men, tmDesc, Tm.eval]
+  | _ => simp_all [fsemA, qf]
 
 /-- The part of `I` about the descriptions in `S`, with the constraints chosen by `keep`.  The other descriptions stay
 declared and refer to nothing. -/

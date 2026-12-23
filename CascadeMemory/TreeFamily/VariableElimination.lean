@@ -10,6 +10,13 @@ no step involves more than `m` nodes, the eliminated one included, and no node h
 eliminating `n` nodes from `e` constraints takes at most `(e + n) * d ^ m` evaluations of constraints
 (`evaluations_le`).  To read off the values of one node, eliminate the others; the evaluations at the node are then
 those of a last step that would eliminate it.
+
+The exponent `m` depends on the network and on the order.  A tree eliminated from the leaves, every node before its
+parent, has `m ≤ 2`; if the constraints may also mention the nodes of a set `s`, none of them eliminated before another
+node, then `m ≤ s.card + 2` (`maxInvolved_le`, with `s` empty for a tree).  So a single cycle, with constraints on its
+consecutive pairs `i, i + 1` in `Fin (n + 1)` and eliminated in cyclic order, has `m ≤ 3` (`maxInvolved_cycle_le`): the
+constraint that closes it costs one more factor `d`, at most `(e + n) * d ^ 3` evaluations against `(e + n) * d ^ 2`.
+The order matters: a star eliminated from its centre involves all its nodes at the first step.
 -/
 
 set_option autoImplicit false
@@ -87,6 +94,76 @@ theorem sat_eliminateAll : ∀ (ks : List K) (cs : List (Constraint V)) (x : ∀
       · subst e; simp [hj]
       · rw [Function.update_of_ne e, h j (by simp [e, hj])]
 
+/-- The largest number of nodes involved in one step, one more than the width of the elimination order. -/
+def maxInvolved : List K → List (Constraint V) → ℕ
+  | [], _ => 0
+  | k :: ks, cs => max (involved k cs).card (maxInvolved ks (eliminate k cs))
+
+theorem maxInvolved_le (parent : K → K) (s : Finset K) : ∀ (ks : List K) (cs : List (Constraint V)),
+    (∀ k ∈ ks, parent k ∈ ks) → ks.Pairwise (fun a b => a ∉ insert (parent b) s) →
+    (∀ c ∈ cs, ∃ j ∈ ks, c.scope ⊆ insert j (insert (parent j) s)) → maxInvolved ks cs ≤ s.card + 2
+  | [], _, _, _, _ => Nat.zero_le _
+  | k :: ks, cs, hp, ho, h => by
+    obtain ⟨hk, ho⟩ := List.pairwise_cons.1 ho
+    have hi : involved k cs ⊆ insert k (insert (parent k) s) := by
+      have (b : List (Constraint V)) (hb : ∀ c ∈ b, c.scope ⊆ insert k (insert (parent k) s)) :
+          b.foldr (fun c s => c.scope ∪ s) ∅ ⊆ insert k (insert (parent k) s) := by
+        induction b with
+        | nil => simp
+        | cons c b ih =>
+          exact Finset.union_subset (hb c (by simp)) (ih fun c hc => hb c (by simp [hc]))
+      refine Finset.insert_subset (by simp) (this _ fun c hc => ?_)
+      obtain ⟨hc, hkc⟩ := List.mem_filter.1 hc
+      obtain ⟨j, hj, hs⟩ := h c hc
+      obtain rfl | hj := List.mem_cons.1 hj
+      · exact hs
+      · obtain rfl | h' := Finset.mem_insert.1 (hs (of_decide_eq_true hkc))
+        exacts [hs, absurd h' (hk j hj)]
+    refine max_le ((Finset.card_le_card hi).trans ((Finset.card_insert_le _ _).trans
+      (Nat.succ_le_succ (Finset.card_insert_le _ _)))) ?_
+    obtain _ | ⟨k', ks⟩ := ks
+    · exact Nat.zero_le _
+    -- a scope that only the eliminated node accounted for is accounted for by its parent
+    have up (S : Finset K) (hS : k ∉ S) (hs : S ⊆ insert k (insert (parent k) s)) :
+        ∃ j ∈ k' :: ks, S ⊆ insert j (insert (parent j) s) := by
+      have hs := (Finset.subset_insert_iff_of_notMem hS).1 hs
+      obtain e | hm := List.mem_cons.1 (hp k (by simp))
+      · refine ⟨k', by simp, fun i hi => ?_⟩
+        obtain rfl | h := Finset.mem_insert.1 (hs hi)
+        exacts [absurd (e ▸ hi) hS, by simp [h]]
+      · exact ⟨_, hm, hs.trans (Finset.insert_subset_insert _ (Finset.subset_insert _ _))⟩
+    refine maxInvolved_le parent s (k' :: ks) _ (fun j hj => ?_) ho fun c hc => ?_
+    · exact (List.mem_cons.1 (hp j (List.mem_cons_of_mem _ hj))).resolve_left fun e =>
+        hk j hj (by simp [e])
+    · obtain rfl | hc := List.mem_cons.1 hc
+      · exact up _ (Finset.notMem_erase _ _) ((Finset.erase_subset _ _).trans hi)
+      · obtain ⟨hc, hkc⟩ := List.mem_filter.1 hc
+        obtain ⟨j, hj, hs⟩ := h c hc
+        obtain rfl | hj := List.mem_cons.1 hj
+        exacts [up _ (of_decide_eq_true hkc) hs, ⟨j, hj, hs⟩]
+
+theorem maxInvolved_cycle_le {n : ℕ} {V : Fin (n + 1) → Type} (cs : List (Constraint V))
+    (h : ∀ c ∈ cs, ∃ i, c.scope ⊆ {i, i + 1}) : maxInvolved (List.finRange (n + 1)) cs ≤ 3 := by
+  refine maxInvolved_le (fun i => if i = Fin.last n then i else i + 1) {Fin.last n} _ cs
+    (fun _ _ => List.mem_finRange _) ((List.pairwise_lt_finRange _).imp fun {a b} hab => ?_) fun c hc => ?_
+  · have ha : a ≠ Fin.last n := (hab.trans_le (Fin.le_last b)).ne
+    have hb : a ≠ if b = Fin.last n then b else b + 1 := by
+      split_ifs with e
+      · exact hab.ne
+      · exact (hab.trans (Fin.lt_add_one_iff.2 (Fin.lt_last_iff_ne_last.2 e))).ne
+    simp [ha, hb]
+  · obtain ⟨i, hi⟩ := h c hc
+    by_cases e : i = Fin.last n
+    · refine ⟨0, List.mem_finRange _, hi.trans ?_⟩
+      subst e
+      intro j hj
+      simp only [Fin.last_add_one, Finset.mem_insert, Finset.mem_singleton] at hj ⊢
+      tauto
+    · refine ⟨i, List.mem_finRange _, hi.trans ?_⟩
+      intro j hj
+      simp only [e, if_false, Finset.mem_insert, Finset.mem_singleton] at hj ⊢
+      tauto
+
 variable [∀ k, Fintype (V k)]
 
 /-- The evaluations of constraints when each step tests every constraint that mentions the node at every assignment of
@@ -94,11 +171,6 @@ the nodes involved. -/
 def evaluations : List K → List (Constraint V) → ℕ
   | [], _ => 0
   | k :: ks, cs => (∏ j ∈ involved k cs, Fintype.card (V j)) * (bucket k cs).length + evaluations ks (eliminate k cs)
-
-/-- The largest number of nodes involved in one step, one more than the width of the elimination order. -/
-def maxInvolved : List K → List (Constraint V) → ℕ
-  | [], _ => 0
-  | k :: ks, cs => max (involved k cs).card (maxInvolved ks (eliminate k cs))
 
 theorem evaluations_le {d : ℕ} (h1 : 1 ≤ d) (hd : ∀ k, Fintype.card (V k) ≤ d) :
     ∀ (ks : List K) (cs : List (Constraint V)),

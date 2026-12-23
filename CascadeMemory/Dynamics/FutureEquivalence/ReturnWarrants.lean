@@ -10,8 +10,11 @@ import CascadeMemory.Dynamics.FutureEquivalence.Recurrence
   (`futEq_iff_of_semiconj`).  So, relative to the lamp, the controller and the counter both reduce to the toggle.
 * Two readings that occur, one of each of two observers, warrant the same observed future exactly if each of them does so
   by itself and some two states with these readings share it (`related_readings_warrant_iff`).  A relation between readings
-  can warrant this though no relation containing it both refines the observation and is carried along by the law
-  (`warrant_without_stability`).
+  can warrant this though no relation between readings that contains it both refines the observation and is carried along
+  by the law (`warrant_without_stability`).
+* If the law and the start are known only up to a family, repetition is warranted exactly if the family is nonempty and
+  `futEq_return_iff` gives it for each pair, by that pair's own law.  A return seen under every law of the family can
+  repeat under one and not under another (`return_repeats_under_one_law`).
 * An observation can warrant a later fact that follows neither from future equivalence nor from what it shows one step
   later (`two_step_fact`).
 * A count asked only whether it is a power of two must be kept whole (`futEq_two_pow_iff`).  There is one history of each
@@ -81,6 +84,11 @@ theorem warrant_without_stability :
   · have : x = y := by revert x y; decide
     exact fun _ => this ▸ rfl
   · exact absurd (H.1 _ _ (H.2 1 2 (H.2 0 0 (hE _ _ ⟨rfl, rfl⟩)))) (by decide)
+
+theorem return_repeats_under_one_law :
+    ∃ (f g : Fin 3 → Fin 3) (h : Fin 3 → Bool), h (f^[1] 0) = h (f^[2] 0) ∧ h (g^[1] 0) = h (g^[2] 0) ∧
+      FutEq f h (f^[1] 0) (f^[2] 0) ∧ ¬ FutEq g h (g^[1] 0) (g^[2] 0) :=
+  ⟨id, fun s => s + 1, fun s => decide (s = 0), by decide, by decide, fun _ => rfl, fun H => absurd (H 1) (by decide)⟩
 
 theorem futEq_two_pow_iff {m n : ℕ} : FutEq Nat.succ (fun n => ∃ i, n = 2 ^ i) m n ↔ m = n := by
   refine ⟨fun H => ?_, fun h => h ▸ fun _ => rfl⟩

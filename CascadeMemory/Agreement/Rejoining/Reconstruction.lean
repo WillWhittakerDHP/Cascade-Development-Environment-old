@@ -55,7 +55,9 @@ theorem gc {A : Set X} (hA : A ⊆ S) (e : ∀ i, Set (L i)) :
   · rintro h i _ ⟨x, hx, rfl⟩
     exact (h hx).2 i
 
-/-- With the whole type as carrier, `E` and `R` form a Mathlib `GaloisConnection`. -/
+/-- With the whole type as carrier, `E` and `R` form a Mathlib `GaloisConnection`.  It is
+`Organization.Incidence.img_gc` for the incidence of `x` with the tagged description `⟨i, r i x⟩`: `E r A` is the
+existential image of `A` and `R Set.univ r e` the universal preimage of `e`. -/
 theorem galoisConnection_univ :
     GaloisConnection (E r) (R (Set.univ : Set X) r) := fun A e =>
   (gc (S := Set.univ) (Set.subset_univ A) e)

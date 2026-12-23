@@ -15,7 +15,8 @@ marginals example) and the restriction maps of `Form/Glue/Windows/JoinDependency
 Will's question keeps three attachments live: state attributed **directly to the bearer**, state
 attributed **to an organization** (blob, grouping) of the bearer, and state attached to a
 **relationship carrying both**.  This module makes the first two precise and measures the gap; the
-third is what the gap forces.  A fourth candidate is the whole family indexed by organizations.  Which
+third is what the gap forces.  A fourth candidate is the whole family indexed by organizations; a set of pairs of an
+organization and a local condition on it is the same thing, and need not come from complete conditions.  Which
 of them carries state through a change of organization, membership, description or components, the
 subject staying the same, is open; different kinds of attribution may need different ones.
 

@@ -5,7 +5,9 @@ import Mathlib.Data.ENat.Basic
 # Which trap depths a list of readings distinguishes
 
 A trap of unknown depth loses water step by step and is read as dry or wet at the dates of `N`.  With unit loss and
-exact readings the horizon `h` leaves `h + 2` classes of depths.  When each step may lose any amount from `l` to `u`,
+exact readings the horizon `h` leaves `h + 2` classes of depths (`horizon_classes`).  So although the reading has two
+values, no number of steps suffices to distinguish all depths, unlike for a hidden parameter that never changes
+(`Observation.Recovery.ConstantHiddenParameter`).  When each step may lose any amount from `l` to `u`,
 two depths `d ≤ e` never give the same exact readings exactly when at some date of `N` depth `d` is certainly dry and
 depth `e` certainly wet.
 

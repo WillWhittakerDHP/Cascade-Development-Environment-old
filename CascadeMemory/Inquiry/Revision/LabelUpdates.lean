@@ -12,6 +12,10 @@ Adding a justification needs one step.  The same rule updates the label of every
 (`covers_addJust`), so from no justifications, where each node has only its own environment, finitely many finite
 justifications give all labels by adding them one at a time.  Environments that are not minimal are dropped, and those
 that contain a nogood where consistent ones are wanted.
+
+Nothing here gives probabilities to entries or justifications.  Under any law on the sets of entries asserted, finitely
+many in all, a node is in with the probability that some environment of its label is wholly asserted; no way of computing
+that probability from those of the entries is given.
 -/
 
 set_option autoImplicit false

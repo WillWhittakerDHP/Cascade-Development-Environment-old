@@ -4,7 +4,9 @@ import CascadeMemory.Settling.Obstructions.AccessClasses
 # How many responses bound the certificates of a demand
 
 A situation with few acceptable responses lies only in small obstructions, and at most `d` acceptable responses for every
-situation give witness size at most `d + 1`; `AllBut` attains both.  The maximal resolving states are the maximal response
+situation give witness size at most `d + 1`; `AllBut` attains both.  So among `n` situations with at most `d` acceptable
+responses each there are at most `∑ j ≤ d + 1, n.choose j` obstructions, polynomially many for fixed `d`, and checking
+the sets of at most `d + 1` situations lists them.  The maximal resolving states are the maximal response
 fibres, so there are at most as many of them as responses.  The number of obstructions has no bound in the number of
 responses, their multiplicity and the witness size (`encard_ne_le_encard_obstructions`).  When different situations
 have different response sets, the number of responses does bound it, and the least bound is known

@@ -5,8 +5,8 @@ import CascadeMemory.Standin.HiddenRoutes.ShortestWalks
 
 Let `σ` give each slot a sort, and count only the hidden slots that are not forced.  The questions are those with a
 route in the upper graph, for which the least cap is defined.  For one question the least cap is the forced hidden
-count plus the least number of sorts met by a route exactly when every route has another one with at most as many such
-slots as the first meets sorts (`isLeast_sorts_iff`); then, if the ends are forced, the least cap is at most the
+count plus the least number of sorts met by a route exactly when for every route there is a route, possibly the same
+one, with at most as many such slots as the first meets sorts (`isLeast_sorts_iff`); then, if the ends are forced, the least cap is at most the
 forced count plus the smaller of `ℓ - 1` and the number of sorts (`leastCap_le_sorts`).  A map to representatives that
 fixes every slot not so counted and preserves the ends and the edges of the upper graph is enough
 (`exists_route_le_sorts`, its fibres being the sorts).  For all bounded questions at once, whatever slots they name,

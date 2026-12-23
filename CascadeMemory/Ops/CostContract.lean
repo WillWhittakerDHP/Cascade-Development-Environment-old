@@ -7,9 +7,12 @@ import Combined.Public
 counter that covers the whole call.  The allowance-bounded direct route satisfies it (`publicContract`).
 
 Its refusals include every request with 62 or more unsettled variables and a choice of referents
-(`Combined.Public.runCore_wordRange`), where a mask is no longer one word.  Only the test of plan selection stands in
-the way: with masks of any length the extremes plan gives the semantic answer, with no factor `2 ^ g` in the count
-(`extremes_answers`).
+(`Combined.Public.runCore_wordRange`), where a mask is no longer one word.  The solving stage does not need that limit:
+given the two masks, of any length, the extremes plan returns the semantic answer, with no factor `2 ^ g` in its count
+(`extremes_answers`).  One tested bit is one step there (`Ops.cgEvalC` on `.var`), which suits a mask held in several
+words.  That count leaves out the preparation, the building of the masks and the selection of the plan, and comes with
+no certificate or allowance.  A whole run past 62 variables with the conclusions of `Combined.Public.runT_answered`
+remains to be built.
 -/
 
 set_option autoImplicit false
@@ -21,6 +24,10 @@ open _root_.Ops
 
 /-- Correct answers to the questions `Q` within a proved bound on the counted work.  The test of the class is part of
 `run`, which returns `none` outside it, so that `bound` also covers refusals.
+
+The class is the set of questions on which `run` returns `some`, and no field says how large it is: a run that always
+refuses satisfies the structure for every `Correct`.  That an advertised class is answered must be stated and proved
+separately.
 
 `work` must count every stage of the call: validation, grounding, selection of a plan, the guard on the allowance,
 summaries, hypothetical slices and reporting, and for an evaluator on a reduced view the construction of the view and

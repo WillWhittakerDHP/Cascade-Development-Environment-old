@@ -6,10 +6,11 @@ import Combined.Public
 # Settling every gate that is settled
 
 A list of literals entails a gate exactly when a propositional formula computed from them is a tautology
-(`entails_iff_tautology`), and a conjunctive normal form is unsatisfiable exactly when the negation of a gate computed
-from it holds in every interpretation (`cnfGate_unsat`).  Both translations are linear in size, so deciding whether
-literals settle a gate is propositional validity, and a complete check is polynomial only if P = NP.  Only the
-equivalences are proved here.
+(`entails_iff_tautology`), and a propositional formula is a tautology exactly when a gate computed from it holds in
+every interpretation (`ofBool_holds_iff_tautology`).  The first translation is linear in size, and so is the second on
+formulas built from literals, constants, negation, conjunction and disjunction; it copies the arguments of the other
+connectives.  So deciding whether literals settle a gate is propositional validity, and a complete check is polynomial
+only if P = NP.  Only the equivalences are proved here.
 
 `settle` is a complete check against all the admitted premises of an input, not only its literals: it asks the
 reference evaluator each gate as a question.  On a well-formed input it settles a gate about declared descriptions
@@ -26,8 +27,8 @@ namespace Cascade.Ops.ExactSettlement
 open Prep _root_.Reduce Std.Tactic.BVDecide
 
 /-- The propositional formula of a gate: `inl d` says that description `d` refers, and `inr (a, d)` that attribute `a`
-of its referent is true.  So the gate atoms for the two values of `a` at `d` are not
-independent variables. -/
+of its referent is true.  So the gate atoms for the two values of `a` at `d` are not independent variables
+(`attr_not_both`). -/
 def toBool : Prep.Gate → BoolExpr (ℕ ⊕ ℕ × ℕ)
   | .always => .const true
   | .attr a d v => .gate .and (.literal (.inl d)) (.gate .beq (.literal (.inr (a, d))) (.const v))
@@ -70,37 +71,40 @@ theorem entails_iff_tautology {K : List Lit} {g : Prep.Gate} : (∀ W, (∀ l �
     exact (eval_toBool (s := Sum.elim (fun d => (W.ref d).isSome) fun p => (W.ref p.2).elim false (W.val p.1))
       (fun _ => rfl) (fun a d b hb => by simp [hb]) _).1 (h _)
 
-/-- A conjunctive normal form as a gate: variable `i` says that description `0` refers and attribute `i` of its referent
-is true. -/
-def cnfGate (f : List (List (ℕ × Bool))) : Prep.Gate :=
-  f.foldr (fun c g => .and (c.foldr (fun l h => .or (litGate ⟨l.1, 0, true, l.2⟩) h) (.not .always)) g) .always
+theorem attr_not_both (a d : ℕ) (W : World) :
+    (Prep.Gate.not (.and (.attr a d true) (.attr a d false))).Holds W := by
+  rintro ⟨⟨b, hb, h⟩, c, hc, h'⟩
+  simp_all
 
-theorem cnfGate_unsat {f : List (List (ℕ × Bool))} :
-    (∀ W, (Prep.Gate.not (cnfGate f)).Holds W) ↔ ¬ ∃ s : ℕ → Bool, ∀ c ∈ f, ∃ l ∈ c, s l.1 = l.2 := by
-  have key {W : World} {s : ℕ → Bool} (h : ∀ i, (Prep.Gate.attr i 0 true).Holds W ↔ s i = true) :
-      (cnfGate f).Holds W ↔ ∀ c ∈ f, ∃ l ∈ c, s l.1 = l.2 := by
-    have hc (c : List (ℕ × Bool)) : (c.foldr (fun l h => Prep.Gate.or (litGate ⟨l.1, 0, true, l.2⟩) h)
-        (.not .always)).Holds W ↔ ∃ l ∈ c, s l.1 = l.2 := by
-      induction c with
-      | nil => simp [Prep.Gate.Holds]
-      | cons l c ih =>
-        have : (litGate ⟨l.1, 0, true, l.2⟩).Holds W ↔ s l.1 = l.2 := by
-          rcases l with ⟨i, _ | _⟩
-          · simpa [litGate, Prep.Gate.Holds] using not_congr (h i)
-          · simpa [litGate] using h i
-        rw [List.foldr_cons, Prep.Gate.Holds, ih, this, List.exists_mem_cons_iff]
-    unfold cnfGate
-    induction f with
-    | nil => simp [Prep.Gate.Holds]
-    | cons c f ih =>
-      exact (and_congr (hc c) ih).trans
-        (List.forall_mem_cons (p := fun c : List (ℕ × Bool) => ∃ l ∈ c, s l.1 = l.2)).symm
-  constructor
-  · rintro h ⟨s, hs⟩
-    exact h ⟨fun _ => some 0, fun _ => true, fun a _ => s a⟩ ((key (by simp [Prep.Gate.Holds])).2 hs)
-  · classical
-    exact fun h W hW => h ⟨fun i => decide ((Prep.Gate.attr i 0 true).Holds W),
-      (key fun i => decide_eq_true_iff.symm).1 hW⟩
+/-- A propositional formula as a gate: variable `i` says that description `i` refers and attribute `0` of its referent
+is true. -/
+def ofBool : BoolExpr ℕ → Prep.Gate
+  | .literal i => .attr 0 i true
+  | .const b => if b then .always else .not .always
+  | .not x => .not (ofBool x)
+  | .gate .and x y => .and (ofBool x) (ofBool y)
+  | .gate .or x y => .or (ofBool x) (ofBool y)
+  | .gate .xor x y => .or (.and (ofBool x) (.not (ofBool y))) (.and (.not (ofBool x)) (ofBool y))
+  | .gate .beq x y => .or (.and (ofBool x) (ofBool y)) (.and (.not (ofBool x)) (.not (ofBool y)))
+  | .ite c x y => .or (.and (ofBool c) (ofBool x)) (.and (.not (ofBool c)) (ofBool y))
+
+theorem holds_ofBool {W : World} {s : ℕ → Bool} (h : ∀ i, (Prep.Gate.attr 0 i true).Holds W ↔ s i = true)
+    (x : BoolExpr ℕ) : (ofBool x).Holds W ↔ x.eval s = true := by
+  induction x with
+  | literal i => exact h i
+  | const b => cases b <;> simp [ofBool, Prep.Gate.Holds]
+  | not x ih => simp [ofBool, Prep.Gate.Holds, ih]
+  | gate g x y ihx ihy =>
+    cases g <;> cases hx : x.eval s <;> cases hy : y.eval s <;>
+      simp [ofBool, Prep.Gate.Holds, Std.Tactic.BVDecide.Gate.eval, ihx, ihy, hx, hy]
+  | ite c x y ihc ihx ihy => cases hc : c.eval s <;> simp [ofBool, Prep.Gate.Holds, ihc, ihx, ihy, hc]
+
+theorem ofBool_holds_iff_tautology {x : BoolExpr ℕ} :
+    (∀ W, (ofBool x).Holds W) ↔ ∀ s, x.eval s = true := by
+  classical
+  exact ⟨fun h s => (holds_ofBool (W := ⟨some, fun _ => true, fun _ i => s i⟩) (by simp [Prep.Gate.Holds]) x).1 (h _),
+    fun h W => (holds_ofBool (s := fun i => decide ((Prep.Gate.attr 0 i true).Holds W))
+      (fun _ => decide_eq_true_iff.symm) x).2 (h _)⟩
 
 /-- The value the reference evaluator finds for a gate, if it finds one. -/
 def settle (I : Input) (g : Prep.Gate) : Option Bool :=

@@ -9,6 +9,11 @@ question has one value on all states that meet them iff it lies in the span of t
 one value there (`determined_iff_mem_span`).  An element with several terminals is included, when its law confines
 linear functions of its terminal differences.
 
+So are junction defects that change with the operating state, when a law makes them linear in common parameters.  With a
+fixed leak conductance `g x` at each junction, the defects `g x * σ k x` at potentials `σ k` sum to zero in each state,
+and the values `∑ x, σ k x * (g x * σ k x)` determine the linear questions about `g` spanned by the `σ k` and their
+squares.
+
 Let each drop on a finite oriented graph, cycles included, be confined to a convex set.  If some potential meets the
 constraints with the given reading, a linear question about drops is determined there iff its divergence sums to zero
 over every set of unread nodes that no edge with a forced drop leaves (`constrained_iff_div`).  For nonnegative drops

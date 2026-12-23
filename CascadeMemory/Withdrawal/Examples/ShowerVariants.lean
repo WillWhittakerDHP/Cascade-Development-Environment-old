@@ -5,7 +5,9 @@ import CascadeMemory.Withdrawal.Examples.ShowerStain
 
 First, the model of `ShowerStain`: its three supports against an immediate leak are disjoint, so no single
 premise is essential; no premise set excludes "no leak" or a leak only under load; and the minimal resolving
-sets of the cross-off demand are the three supports.
+sets of the cross-off demand are the three supports (`grounds_crossOff_iff`).  Those sets do not show that
+`{dryNextDay}` alone carries the response "cross off slow": it is one of the three, and also the only support
+against a slow leak (`supports_slow_iff`, `crossOff_iff`).
 
 Then the model is changed.  A dry reading excludes an answer when the reading is bound to respond to that
 answer under conditions that are also on record (`dry_excludes_iff`).  Weakening a detection law, adding a

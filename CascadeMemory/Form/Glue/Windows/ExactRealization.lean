@@ -123,7 +123,8 @@ theorem exact_of_closed [∀ p, TopologicalSpace (V p)] {e : ∀ i, Set (∀ p :
   obtain ⟨g₀, hg₀, rfl⟩ := extend_over hd hv (J := Set.range F)
     ⟨F, by rintro _ ⟨n, rfl⟩; exact ⟨n, subset_rfl⟩⟩ hc _ hz
   -- readings above finitely many windows and a stage of the chain, on which they agree with `g₀`
-  have h : ∀ a : Finset ι × ℕ, ∃ k, (∀ j ∈ a.1, U j ⊆ U k) ∧ ∃ y ∈ e k, ∀ p ∈ U (F a.2), ∀ h : p ∈ U k, y ⟨p, h⟩ = g₀ p :=
+  have h : ∀ a : Finset ι × ℕ, ∃ k, (∀ j ∈ a.1, U j ⊆ U k) ∧ ∃ y ∈ e k,
+      ∀ p ∈ U (F a.2), ∀ h : p ∈ U k, y ⟨p, h⟩ = g₀ p :=
     fun a => by
       have : Nonempty ι := ⟨F 0⟩
       obtain ⟨k, hk⟩ := hd.finset_le a.1

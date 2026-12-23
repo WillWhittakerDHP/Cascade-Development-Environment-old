@@ -8,9 +8,9 @@ all hidden (`wsteps_iff_through`).  For a part with positive weights, the table 
 passages, closed under walks, gives the bounded port observations up to `L` (`portBound_iff_table`), but not the exact
 lengths (`exact_length_lost`).
 
-When edges are gated by conditions of a world, `portBound_iff_table` applies to the part of each world: a table whose
-entries keep the worlds in which they hold is exact when it is closed within one world.  When edges change in time it
-applies to the part on dated vertices.
+When edges are gated by conditions of a world, a table whose entries keep the worlds in which they hold is exact when it
+is closed within one world (`portBound_iff_table_gated`).  When edges change in time, the table on dated vertices is
+exact (`portBound_iff_table_dated`).
 -/
 
 set_option autoImplicit false
@@ -75,6 +75,19 @@ theorem portBound_iff_table (hP : Pos P) {L : ℕ} {s t : V} (hs : Vis s) (ht : 
     exact ⟨w, h0 h1 hpos, hw.trans hL, h'⟩
   · rintro ⟨w, h1, hL, h⟩
     exact ⟨w, h1, hL, trav_of_walk hs ht h1 (flatten (fun _ _ _ e => through_walk e.2.1) h)⟩
+
+theorem portBound_iff_table_gated {Ω : Type} {P : Ω → WRel V} (hP : ∀ ω, Pos (P ω)) {L : ℕ} {s t : V} (hs : Vis s)
+    (ht : Vis t) (ω : Ω) : portBound (P ω) Vis s t L ↔ ∃ w, 1 ≤ w ∧ w ≤ L ∧
+      WSteps (fun k x y => ω ∈ {ω' | table (P ω') Vis L k x y}) w s t :=
+  portBound_iff_table (hP ω) hs ht
+
+/-- The part on dated vertices: an edge of weight `k` present at date `i` leads from date `i` to date `i + k`. -/
+def dated (E : ℕ → WRel V) : WRel (V × ℕ) := fun k x y => E x.2 k x.1 y.1 ∧ y.2 = x.2 + k
+
+theorem portBound_iff_table_dated {E : ℕ → WRel V} (hE : ∀ i, Pos (E i)) {L : ℕ} {s t : V × ℕ} (hs : Vis s.1)
+    (ht : Vis t.1) : portBound (dated E) (Vis ·.1) s t L ↔
+      ∃ w, 1 ≤ w ∧ w ≤ L ∧ WSteps (table (dated E) (Vis ·.1) L) w s t :=
+  portBound_iff_table (fun k _ _ h => hE _ k _ _ h.1) hs ht
 
 /-- With edges `0 → 1`, `0 → 2 → 1` and `2` hidden, the table holds only the direct edge and misses the walk of
 length two. -/

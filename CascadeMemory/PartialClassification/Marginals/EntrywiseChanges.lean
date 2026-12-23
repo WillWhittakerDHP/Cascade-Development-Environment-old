@@ -1,5 +1,6 @@
 import CascadeMemory.Form.Splits.Closure.Basic
 import CascadeMemory.PartialClassification.Marginals.Basic
+import CascadeMemory.Support.Relevance.QuestionRelevance
 
 /-!
 # Which changes keep an entrywise record sufficient
@@ -9,11 +10,13 @@ finitely many entries, old and new:
 * a constraint `A` meets every such product in a product or the empty set iff `A` is itself a product or empty
   (`mixClosed_iff_pi`, `mixClosed_pi`, `MixClosed.inter`);
 * a revision or change of classification given by a map of completions takes every product to a product or the empty set iff
-  no old entry influences two new ones (`forall_mixClosed_image_pi_iff`), which is not
-  necessary when the change is a relation;
+  no change of a single old entry can change two new ones, together or separately (`forall_mixClosed_image_pi_iff`);
+* a change given by a relation does so iff each mix of two of its results comes from a mix of their sources
+  (`forall_mixClosed_relImage_pi_iff`), and there one old entry can affect two new ones
+  (`exists_relImage_pi_mixClosed`);
 * when entries or finer values are added, a question that reads only the old entries, of which there is at least one, has
   its determined negatives carried by separate statuses iff it had before (`marginalAdequate_comp_iff`).
-Where the first or second condition fails, the change of some record needs a family of joint completions.  With infinitely
+Where one of the first three conditions fails, the change of some record needs a family of joint completions.  With infinitely
 many entries a mix-closed set need not be a product, and a question with mix-closed negatives need not be marginally adequate (`mixClosed_finiteSupport`).
 -/
 
@@ -22,6 +25,7 @@ set_option autoImplicit false
 namespace Cascade.PartialClassification.Marginals
 
 open Set Function
+open Support.Relevance (Flip)
 
 variable {ι κ α β : Type*}
 
@@ -68,12 +72,34 @@ theorem marginalAdequate_comp_iff [Finite κ] [Nonempty ι] {σ : ι → κ} (h�
   rw [marginalAdequate_iff_mixClosed, marginalAdequate_iff_mixClosed]
   exact mixClosed_preimage_iff hσ hf {x | ¬ q x}
 
-/-- Changing entry `i` alone can change `f x k`. -/
-def Influences (f : (ι → α) → κ → β) (i : ι) (k : κ) : Prop :=
-  ∃ x y, (∀ j ≠ i, x j = y j) ∧ f x k ≠ f y k
+/-- So products with at most two values at each entry are enough to check. -/
+theorem forall_mixClosed_relImage_pi_iff (r : (ι → α) → (κ → β) → Prop) :
+    (∀ T, MixClosed {v | ∃ x ∈ pi univ T, r x v}) ↔
+      ∀ x y u v z, r x u → r y v → (∀ k, z k = u k ∨ z k = v k) → ∃ w, (∀ i, w i = x i ∨ w i = y i) ∧ r w z := by
+  refine ⟨fun h x y u v z hu hv hz => ?_, ?_⟩
+  · obtain ⟨w, hw, hr⟩ := h (fun i => {x i, y i}) u v z ⟨x, fun _ _ => .inl rfl, hu⟩ ⟨y, fun _ _ => .inr rfl, hv⟩ hz
+    exact ⟨w, fun i => hw i trivial, hr⟩
+  · rintro h T u v z ⟨x, hx, hu⟩ ⟨y, hy, hv⟩ hz
+    obtain ⟨w, hw, hr⟩ := h x y u v z hu hv hz
+    exact ⟨w, mixClosed_pi T x y w hx hy hw, hr⟩
+
+/-- The one old entry changes the possible values of both new entries. -/
+theorem exists_relImage_pi_mixClosed : ∃ r : (Unit → Bool) → (Fin 2 → Bool) → Prop,
+    (∀ T, MixClosed {v | ∃ x ∈ pi univ T, r x v}) ∧
+      ∀ k, marg {v | r (fun _ => false) v} k ≠ marg {v | r (fun _ => true) v} k := by
+  refine ⟨fun x v => x () = false → v = fun _ => false, (forall_mixClosed_relImage_pi_iff _).2 ?_, fun k h => ?_⟩
+  · intro x y u v z hu hv hz
+    cases hx : x ()
+    · cases hy : y ()
+      · exact ⟨x, fun _ => .inl rfl, fun _ => funext fun k => by simpa [hu hx, hv hy] using hz k⟩
+      · exact ⟨y, fun _ => .inr rfl, by simp [hy]⟩
+    · exact ⟨x, fun _ => .inl rfl, by simp [hx]⟩
+  · have : true ∈ marg {v : Fin 2 → Bool | true = false → v = fun _ => false} k := ⟨fun _ => true, by simp, rfl⟩
+    rw [← h] at this
+    simp [marg] at this
 
 section Finite
-variable [Finite ι]
+variable {ι κ α β : Type} [Finite ι]
 
 /-- If changing `u` to `v` one entry at a time never changes `g`, then `g v = g u`. -/
 private theorem eq_of_steps [DecidableEq ι] {γ : Type*} (g : (ι → α) → γ) (u v : ι → α)
@@ -177,19 +203,19 @@ private theorem not_two [DecidableEq ι] [DecidableEq κ] {f : (ι → α) → �
 
 /-- For yes/no entries these products are, with the empty set, the completions of the entrywise records. -/
 theorem forall_mixClosed_image_pi_iff (f : (ι → α) → κ → β) :
-    (∀ T, MixClosed (f '' pi univ T)) ↔ ∀ i k l, Influences f i k → Influences f i l → k = l := by
+    (∀ T, MixClosed (f '' pi univ T)) ↔ ∀ i k l, Flip univ (f · k) i → Flip univ (f · l) i → k = l := by
   classical
-  refine ⟨fun hf i k l ⟨x, x', hx, hk⟩ ⟨y, y', hy, hl⟩ => by_contra fun hkl =>
+  refine ⟨fun hf i k l ⟨x, _, x', _, hx, hk⟩ ⟨y, _, y', _, hy, hl⟩ => by_contra fun hkl =>
     hl (not_two hf _ i k l x x' y y' hkl hx hy rfl hk), ?_⟩
   rintro h T _ _ z ⟨x, hx, rfl⟩ ⟨y, hy, rfl⟩ hz
-  let w i := if ∃ k, Influences f i k ∧ z k ≠ f x k then y i else x i
+  let w i := if ∃ k, Flip univ (f · k) i ∧ z k ≠ f x k then y i else x i
   refine ⟨w, fun i _ => ?_, funext fun k => ?_⟩
-  · by_cases hi : ∃ k, Influences f i k ∧ z k ≠ f x k <;> simp only [w, hi, if_true, if_false]
+  · by_cases hi : ∃ k, Flip univ (f · k) i ∧ z k ≠ f x k <;> simp only [w, hi, if_true, if_false]
     exacts [hy i trivial, hx i trivial]
-  have step {u v : ι → α} (e : ∀ i, Influences f i k → v i = u i) : f v k = f u k :=
+  have step {u v : ι → α} (e : ∀ i, Flip univ (f · k) i → v i = u i) : f v k = f u k :=
     eq_of_steps (f · k) u v fun s t hs => by
       by_contra hne
-      have := e t ⟨_, s, fun j hj => update_of_ne hj _ _, hne⟩
+      have := e t ⟨_, trivial, s, trivial, fun j hj => update_of_ne hj _ _, hne⟩
       exact hne (by rw [show v t = s t from (hs t).elim (this.trans ·.symm) Eq.symm, update_eq_self])
   by_cases hk : z k = f x k
   · refine (step fun i hi => if_neg ?_).trans hk.symm

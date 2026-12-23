@@ -1,12 +1,13 @@
 import CascadeMemory.Reorganization.Refinement.AtomCorrespondence
+import CascadeMemory.Reorganization.Refinement.AnswerPreservation
 
 /-!
 # Restricting an organization to a closed set of blobs
 
 If a set of blobs contains the immediate parts of its blobs and the sources of the edges into them, the organization restricted to it
 is well formed when the whole is, and keeps every organizational atom about the blobs that remain, for every bearer.  When no law reads
-the organization, a question can therefore be put to the closure, under parts and edge sources, of the blobs that it and the constraints
-name (`fsem_org`).
+the organization, a question therefore has the same answer on the restriction, provided that it and the constraints name only blobs that
+remain (`semanticAnswer_restrict`): the closure, under parts and edge sources, of the blobs that they name is enough.
 -/
 
 set_option autoImplicit false
@@ -129,5 +130,18 @@ theorem restrict_atomCorrespondence (hedge : ∀ u x, (u, e x) ∈ O.H.edge → 
     · rintro ⟨x, ⟨⟨a, b⟩, h, x', h1, y', h2, h3⟩, rfl⟩
       obtain ⟨rfl, rfl⟩ := Prod.mk.inj h3
       exact h1 ▸ h2 ▸ h
+
+omit he hsub in
+theorem semanticAnswer_restrict (I : Input) {e : Fin m → Fin I.org.n} (he : Function.Injective e)
+    (hsub : ∀ x, ∀ y ∈ I.org.H.sub (e x), y ∈ Set.range e) (hedge : ∀ u x, (u, e x) ∈ I.org.H.edge → u ∈ Set.range e)
+    (hL : LawsOrgFree I.laws) {cs : List Fml} (hcs : I.constraints = cs.map (Fml.mapOrg (restrictMap e))) (q : Question) :
+    semanticAnswer { I with org := restrict I.org e, constraints := cs } q =
+      semanticAnswer I ⟨q.presup.mapOrg (restrictMap e), q.body.mapOrg (restrictMap e)⟩ := by
+  have hOK (φ : Fml) : φ.orgOK true true true = true := by induction φ <;> simp_all [Fml.orgOK]
+  have h := restrict_atomCorrespondence he hsub hedge
+  have := semanticAnswer_org (I := { I with org := restrict I.org e, constraints := cs }) (O' := I.org) (g := restrictMap e)
+    (bs := fun _ => True) (m := true) (ic := true) (r := true) (fun _ _ => trivial) h.constituent (fun _ => h.member)
+    (fun _ => h.inComponent) (fun _ => h.reach) (fun _ _ => hOK _) hL (q := q) ⟨hOK _, hOK _⟩
+  rw [← this, ← hcs]
 
 end Cascade.Reorganization.Refinement

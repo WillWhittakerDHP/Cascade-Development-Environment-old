@@ -27,9 +27,9 @@ def win (i : ι) (x : P → V) : U i → V := fun p => x p
 /-- Window readings of a carrier with points `pt`. -/
 def wr {S : Type} (pt : S → P → V) : ∀ i, S → (U i → V) := fun i s => win U i (pt s)
 
-/-- Overlap agreement of a family of window-local sets.  On a carrier it is a weaker demand than join-consistency
-(`OverlapAgreement.overlapAgree_of_joinConsistent`): the declared overlap forgets a correlation that the carrier has
-between coordinates private to the two windows, as in `eHex_overlapAgree`, `eHex_not_realized` and `hex_join_glues`. -/
+/-- Overlap agreement of a family of window-local sets.  For attainable families on a carrier it is a weaker
+demand than join-consistency (`OverlapAgreement.overlapAgree_of_joinConsistent`): the declared overlap can forget a
+correlation that the carrier has between coordinates private to the two windows, as in `eHex_overlapAgree`, `eHex_not_realized` and `hex_join_glues`. -/
 def OverlapAgree (e : ∀ i, Set (U i → V)) : Prop :=
   ∀ i j, ∀ a ∈ e i, ∃ b ∈ e j, ∀ p (hi : p ∈ U i) (hj : p ∈ U j), a ⟨p, hi⟩ = b ⟨p, hj⟩
 

@@ -7,8 +7,9 @@ import CascadeMemory.Causation.Actual.MinimalEdits
 The model with the variables `S0`, `S1` ("stopped at barrier 0, 1") has the stop profile of the flat accounts, and these
 variables name the arresting barrier (`vals_none`).  With both barriers closed, modified and updated Halpern–Pearl causation
 in the model name that barrier alone (`cause_iff_arrester`), while the minimal defeating edits of the barriers, with the
-other variables recomputed, name both (`updatedCause_roots`).  What separates them is the restoring of actual values in the
-updated clause (`updHPRestoring_iff`).  No intervention on the four variables separates the two orders by the stop bit; reading
+other variables recomputed, name both, and neither barrier is a modified cause at the level of the barriers, that is, in
+every minimal exact certificate (`updatedCause_roots`).  So neither correspondence survives the added variables.  What
+separates the updated notions is the restoring of actual values in the updated clause (`updHPRestoring_iff`).  No intervention on the four variables separates the two orders by the stop bit; reading
 a stopped-at variable does (`stopOf_eq`, `stoppedAt_differs`).
 -/
 
@@ -32,12 +33,15 @@ theorem cause_iff_arrester (o : Order) (k : Fin 2) :
   rintro (_ | _) <;> decide +kernel
 
 theorem updatedCause_roots (o : Order) (k : Fin 2) :
-    UpdatedCause (α := fun _ => Bool) (fun s => stopOf o (s 0) (s 1) (fun _ => none) = true) bothClosed k := by
+    let f : Settings → Prop := fun s => stopOf o (s 0) (s 1) (fun _ => none) = true
+    UpdatedCause (α := fun _ => Bool) f bothClosed k ∧ ¬ ModifiedCause (α := fun _ => Bool) f bothClosed k := by
   simp only [(vals_none o _).1]
-  refine ⟨by cases o <;> rfl, fun j => decide (j = k), false, by simp [bothClosed], ?_, fun S hS => ?_⟩
+  refine ⟨⟨by cases o <;> rfl, fun j => decide (j = k), false, by simp [bothClosed], ?_, fun S hS => ?_⟩, ?_⟩
   · cases o <;> fin_cases k <;> decide
   · have hk : k ∉ S := fun h => by simpa [bothClosed] using hS h
     cases o <;> fin_cases k <;> simp_all [stops, bothClosed]
+  · rintro ⟨-, x, hx⟩
+    cases o <;> fin_cases k <;> simp [stops, bothClosed] at hx
 
 /-- Updated Halpern–Pearl causation as in `updHP`, with the sets `Z'` restored to actual values taken from `zs` only. -/
 def updHPRestoring (zs : List V4) (o : Order) (k : Nat) : Bool :=

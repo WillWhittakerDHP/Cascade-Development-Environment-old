@@ -7,10 +7,11 @@ An exchange in which either side may speak next, one bit at a time, distinguishe
 two of which can share a rectangle of equal results (`Exchange.card_le_of_fooling`).  When any set of `k ≥ 1` boundary
 values may open on either side of a cut, deciding whether both can be open takes `k + 1` bits (`isLeast_depth_meets`):
 what one side can say in `k` bits, followed by the answer, and no interaction improves on it.
+If a side knows in advance what opens on the other, one bit, the answer, is enough.
 
 If one side is known to open at a single value, it matters who speaks first.  That side can name its value in `c` bits
 and have a one-bit reply iff `k ≤ 2 ^ c` (`RequestReply.exists_correct_iff`), whereas a message from the other side
-needs `k` bits (`OneWayCut.exists_message_under_promise_iff`).
+needs `2 ^ k` values, which is `k` bits (`OneWayCut.exists_message_to_single_iff`).
 -/
 
 set_option autoImplicit false

@@ -4,16 +4,17 @@ import CascadeMemory.PartialClassification.Marginals.Basic
 /-!
 # Which families of suppliers an interval presents
 
-In an interval of suppliers each open entry varies independently of the others.  A nonempty family of suppliers is the
+In an interval of suppliers each open entry varies independently of the others.  A family of suppliers is the
 family of an interval iff it is closed under mixing its members entry by entry and only finitely many entries hold in
 some member (`exists_interval_iff`).  So no interval presents a family with exclusive alternatives, or with an entry
 that may hold only if another does.
 
-An interval together with a decidable condition on suppliers presents such a family without listing it.  If no known
-entry is excluded, that family is also a declared listed one, of the tables of the interval that satisfy the condition
+An interval together with a decidable condition on suppliers presents such a family without listing it.  That family
+is also a declared listed one, of the tables of the interval that satisfy the condition
 (`AtomInterval.listedWhere_denote`), admitted when every entry names a declared whole
-(`AtomInterval.listedWhere_admitted`).  So the evaluator of listed families is exact for it
-(`Cascade.Supplied.runFamily_eq_semanticAnswerOver`), at the cost of trying every choice of open entries.  When the
+(`AtomInterval.listedWhere_admitted`).  The declared interval is refused when a known entry is excluded; the listed
+family is then empty and admitted, and no answer is possible over it.  So the evaluator of listed families is exact for
+it (`Cascade.Supplied.runFamily_eq_semanticAnswerOver`), at the cost of trying every choice of open entries.  When the
 constraints and the condition of an answer are oriented and the conditions on suppliers are clauses, the extreme members
 decide that answer (`AtomInterval.possibleAnsOver_iff_maximal`).
 -/
@@ -26,7 +27,7 @@ open PartialClassification.Marginals (MixClosed)
 /-- The extent of a supplier, as a function on (key, bearer) entries. -/
 def Atoms.entry (A : Atoms) : Key × ℕ → Prop := fun e => A.holds e.1 e.2
 
-theorem exists_interval_iff {𝒜 : Set Atoms} (hne : 𝒜.Nonempty) : (∃ V : AtomInterval, V.family = 𝒜) ↔
+theorem exists_interval_iff {𝒜 : Set Atoms} : (∃ V : AtomInterval, V.family = 𝒜) ↔
     MixClosed (Atoms.entry '' 𝒜) ∧ {e | ∃ A ∈ 𝒜, A.entry e}.Finite := by
   classical
   constructor
@@ -41,6 +42,9 @@ theorem exists_interval_iff {𝒜 : Set Atoms} (hne : 𝒜.Nonempty) : (∃ V : 
       obtain h | h := h (k, b) <;> rw [h] at hz
       exacts [hA.2 k b hz, hB.2 k b hz]
   · rintro ⟨hm, hfin⟩
+    obtain rfl | hne := 𝒜.eq_empty_or_nonempty
+    · exact ⟨⟨0, [(.constituent 0, 0)], []⟩, Set.eq_empty_of_forall_notMem fun A hA => by
+        simpa using hA.2 _ _ (hA.1 _ (List.mem_singleton_self _))⟩
     have hk : {e | ∀ A ∈ 𝒜, A.entry e}.Finite := hfin.subset fun e h => ⟨_, hne.some_mem, h _ hne.some_mem⟩
     refine ⟨⟨0, hk.toFinset.toList, hfin.toFinset.toList⟩, Set.ext fun A => ⟨fun hA => ?_, fun hA => ⟨fun e he => ?_,
       fun k b h => by simpa using ⟨A, hA, h⟩⟩⟩⟩
@@ -71,25 +75,27 @@ theorem exists_interval_iff {𝒜 : Set Atoms} (hne : 𝒜.Nonempty) : (∃ V : 
 namespace AtomInterval
 variable {V : AtomInterval} (p : Atoms → Prop) [DecidablePred fun T : AtomTable => p T.toAtoms]
 
-/-- The listed family of the tables of an interval whose suppliers satisfy `p`. -/
+/-- The listed family of the tables of an interval whose suppliers satisfy `p`; empty if a known entry is not
+possible. -/
 def listedWhere (V : AtomInterval) (p : Atoms → Prop) [DecidablePred fun T : AtomTable => p T.toAtoms] :
     SupplierFamily :=
   .listed V.wholes
-    (((Language.subsets V.openEntries).map fun S => ⟨V.wholes, V.known ++ S⟩).filter fun T => p T.toAtoms)
+    (((Language.subsets V.openEntries).map fun S => ⟨V.wholes, V.known ++ S⟩).filter fun T =>
+      (∀ e ∈ V.known, e ∈ V.possible) ∧ p T.toAtoms)
 
 theorem listedWhere_admitted (hV : V.InVocabulary) : (V.listedWhere p).Admitted := by
   intro T hT
-  obtain ⟨⟨S, hS, rfl⟩, -⟩ := by simpa using hT
+  obtain ⟨⟨S, hS, rfl⟩, -⟩ := by simpa only [listedWhere, List.mem_filter, List.mem_map] using hT
   refine ⟨rfl, fun e he => hV e ?_⟩
   simp only [List.mem_append] at he ⊢
   exact he.imp_right fun h => List.mem_of_mem_filter ((Language.sublist_of_mem_subsets hS).subset h)
 
-theorem listedWhere_denote (hV : V.Consistent) : (V.listedWhere p).denote = {A ∈ V.family | p A} := by
+theorem listedWhere_denote : (V.listedWhere p).denote = {A ∈ V.family | p A} := by
   classical
   ext A
   simp only [listedWhere, SupplierFamily.denote, List.mem_filter, List.mem_map, decide_eq_true_eq, Set.mem_ofPred_eq]
   constructor
-  · rintro ⟨_, ⟨⟨S, hS, rfl⟩, hp⟩, rfl⟩
+  · rintro ⟨_, ⟨⟨S, hS, rfl⟩, hV, hp⟩, rfl⟩
     refine ⟨⟨fun e he => ?_, fun k b h => ?_⟩, hp⟩
     · simp [AtomTable.toAtoms, he]
     · obtain h | h : (k, b) ∈ V.known ∨ (k, b) ∈ S := by simpa [AtomTable.toAtoms] using h
@@ -100,7 +106,7 @@ theorem listedWhere_denote (hV : V.Consistent) : (V.listedWhere p).denote = {A �
       have h1 := hA.1 (k, b)
       have h2 := hA.2 k b
       by_cases hk : (k, b) ∈ V.known <;> simp_all [AtomTable.toAtoms, openEntries]
-    exact ⟨_, ⟨⟨_, Language.mem_subsets List.filter_sublist, rfl⟩, e ▸ hp⟩, e⟩
+    exact ⟨_, ⟨⟨_, Language.mem_subsets List.filter_sublist, rfl⟩, V.family_nonempty_iff.1 ⟨A, hA⟩, e ▸ hp⟩, e⟩
 
 end AtomInterval
 

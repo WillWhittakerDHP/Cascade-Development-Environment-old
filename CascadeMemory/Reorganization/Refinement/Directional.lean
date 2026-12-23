@@ -50,7 +50,9 @@ def gF {O O' : Org} (g : Nat → Nat) (hr : ∀ X, X < O.n → g X < O'.n) (X : 
 removed.  `g` embeds the old blobs injectively, sends out-of-range indices out of range,
 preserves and reflects (reflexive) containment among old blobs, keeps every old bearer a
 constituent of exactly the images of the old blobs it was a constituent of, and every blob of
-`O'` that is not an image lies strictly beneath the image of an old *atomic* blob. -/
+`O'` that is not an image lies strictly beneath the image of an old *atomic* blob.  It compares two
+organizations along `g`, as the correspondences do; it does not say that a whole of `O` is the same
+whole, over time, as its image. -/
 structure Refines (O O' : Org) (g : Nat → Nat) : Prop where
   range : ∀ X, X < O.n → g X < O'.n
   out : ∀ X, O.n ≤ X → O'.n ≤ g X

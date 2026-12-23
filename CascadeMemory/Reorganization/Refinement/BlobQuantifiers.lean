@@ -1,15 +1,18 @@
 import CascadeMemory.Reorganization.Refinement.Directional
 import CascadeMemory.Reorganization.Refinement.Examples.PremiseNecessity
+import CascadeMemory.Reorganization.Refinement.TreeRefinement
 
 /-!
 # What containment and quantification over blobs need of a refinement
 
 An atom for containment between old blobs needs exactly the field `contain` of `Refines`, by its reading.  The backward half of that
-field follows from none of the other premises (`contain_independent`), and a language with this atom needs no `newBeneath`
+field follows from none of the other premises (`contain_independent`); on an acyclic organization it already keeps old blobs distinct
+(`eq_of_contain`).  A language with this atom needs no `newBeneath`
 (`newBeneath_independent`).  Unrestricted quantification over blobs is not preserved even by the plain furnace refinement, which
-satisfies every premise (`blob_quantifier_changes`).  Quantification restricted to the blobs at or above an old atomic place is: under a
-refinement of acyclic organizations those blobs are the old ones (`Refines.above_atomic_iff`).  Such quantification needs only that no new
-blob contains an old atomic place: `newBeneath` gives this and is stronger, since a new blob beside the old ones is harmless.
+satisfies every premise (`blob_quantifier_changes`).  Quantification restricted to the blobs at or above an old atomic place is.  Its range
+is exactly the old blobs when no new blob is at or above an old atomic place, and only then, provided that containment between old blobs
+is kept forward (`above_atomic_iff_of_contain`).  In a refinement of acyclic organizations `newBeneath` gives this condition
+(`Refines.above_atomic_iff`) and is stronger, since a new blob beside the old ones is harmless.
 -/
 
 set_option autoImplicit false
@@ -17,6 +20,11 @@ set_option autoImplicit false
 namespace Cascade.Reorganization.Refinement
 
 open FinHigraph
+
+theorem eq_of_contain {O O' : Org} {g : ℕ → ℕ} {hr : ∀ X, X < O.n → g X < O'.n} (hc : O.H.Acyclic)
+    (h : ∀ X Y, O'.H.SubStar (gF g hr X) (gF g hr Y) → O.H.SubStar X Y) {X Y : Fin O.n} (e : g X = g Y) : X = Y := by
+  have e' : gF g hr X = gF g hr Y := Fin.ext e
+  exact eq_of_subStar hc (h X Y (e' ▸ .refl)) (h Y X (e' ▸ .refl))
 
 theorem exists_atomic_below {n : ℕ} (H : FinHigraph n) (hc : H.acyclicCheck = true) (x : Fin n) :
     ∃ a, H.SubStar x a ∧ H.sub a = [] := by
@@ -28,18 +36,26 @@ theorem exists_atomic_below {n : ℕ} (H : FinHigraph n) (hc : H.acyclicCheck = 
       obtain ⟨a, ha, h⟩ := ih _ (hk ▸ H.rankOK_of_check hc x y hy) y rfl
       exact ⟨a, .head hy ha, h⟩
 
+theorem above_atomic_iff_of_contain {O O' : Org} {g : ℕ → ℕ} {hr : ∀ X, X < O.n → g X < O'.n} (hc : O.H.acyclicCheck = true)
+    (hs : ∀ X Y : Fin O.n, O.H.SubStar X Y → O'.H.SubStar (gF g hr X) (gF g hr Y)) :
+    (∀ Z : Fin O'.n, (∃ X : Fin O.n, O.H.sub X = [] ∧ O'.H.SubStar Z (gF g hr X)) ↔ ∃ Y, gF g hr Y = Z) ↔
+      ∀ Z : Fin O'.n, (∀ Y, gF g hr Y ≠ Z) → ∀ X : Fin O.n, O.H.sub X = [] → ¬ O'.H.SubStar Z (gF g hr X) := by
+  refine forall_congr' fun Z => ⟨fun h hn X h0 hZ => ?_, fun h => ⟨fun ⟨X, h0, hZ⟩ => ?_, ?_⟩⟩
+  · obtain ⟨Y, hY⟩ := h.1 ⟨X, h0, hZ⟩
+    exact hn Y hY
+  · by_contra hn
+    exact h (fun Y hY => hn ⟨Y, hY⟩) X h0 hZ
+  · rintro ⟨Y, rfl⟩
+    obtain ⟨X, hX, h0⟩ := exists_atomic_below O.H hc Y
+    exact ⟨X, h0, hs _ _ hX⟩
+
 theorem Refines.above_atomic_iff {O O' : Org} {g : ℕ → ℕ} (hR : Refines O O' g) (hc : O.H.acyclicCheck = true)
     (hc' : O'.H.acyclicCheck = true) (Z : Fin O'.n) :
     (∃ X : Fin O.n, O.H.sub X = [] ∧ O'.H.SubStar Z (gF g hR.range X)) ↔ ∃ Y, gF g hR.range Y = Z := by
-  constructor
-  · rintro ⟨X, hX, hZ⟩
-    by_contra hn
-    obtain ⟨W, hW, hs⟩ := hR.newBeneath Z fun Y h => hn ⟨Y, Fin.ext h⟩
-    cases subStar_atomic hW ((hR.contain _ _).2 (hs.to_reflTransGen.trans hZ))
-    exact O'.H.acyclic_of_check hc' _ (hs.trans_left hZ)
-  · rintro ⟨Y, rfl⟩
-    obtain ⟨X, hX, h0⟩ := exists_atomic_below O.H hc Y
-    exact ⟨X, h0, (hR.contain _ _).1 hX⟩
+  refine (above_atomic_iff_of_contain hc fun X Y => (hR.contain X Y).1).2 (fun Z hn X _ hZ => ?_) Z
+  obtain ⟨W, hW, hs⟩ := hR.newBeneath Z fun Y h => hn Y (Fin.ext h)
+  cases subStar_atomic hW ((hR.contain _ _).2 (hs.to_reflTransGen.trans hZ))
+  exact O'.H.acyclic_of_check hc' _ (hs.trans_left hZ)
 
 /-! ## Independence -/
 

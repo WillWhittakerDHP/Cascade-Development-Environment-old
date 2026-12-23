@@ -11,7 +11,9 @@ is to find is not addressed.
 
 Over a listed background the maximal non-excluding sets are the largest sets of premises true together at an unwanted
 situation.  So the premise values at the listed situations and a comparison of each pair of unwanted situations decide
-relevance, and essentiality needs no comparison of situations: no support is enumerated.
+relevance, and essentiality needs no comparison of situations: no support is enumerated.  This uses the explicit list.  When the exclusion
+is given only implicitly, as by a schema of functional dependencies, deciding whether an attribute lies in some minimal key
+(is prime) is known to be NP-complete (Lucchesi and Osborn, 1978), which is not proved here.
 -/
 
 set_option autoImplicit false

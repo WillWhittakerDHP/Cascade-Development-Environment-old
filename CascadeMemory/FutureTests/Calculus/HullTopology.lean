@@ -10,9 +10,9 @@ tests on which nonemptiness after admissions of members of `S` depends (`closure
 `mem_tests_admit_iff`).  The hull over `S` itself is the closure, for every family, exactly when each finite
 intersection of tests, the whole set included, is a union of tests (`hull_eq_closure_iff`).  Closure of `S` under
 intersection, with the whole set in `S`, suffices for this (`hull_eq_closure`) and is not necessary: the finite-window
-cells reconstruct the closure in the product topology (`hull_windows_eq_closure`), although the empty set need not be
-one of them.  So finite windows reconstruct from the sequences of finite support every sequence
-(`hull_windows_finite_support`).
+cells reconstruct the closure in the product of discrete topologies (`hull_windows_eq_closure`), although two of them
+may be disjoint and the empty set is not one of them.  So from the sequences of finite support finite windows
+reconstruct every sequence (`hull_windows_finite_support`).
 -/
 
 set_option autoImplicit false

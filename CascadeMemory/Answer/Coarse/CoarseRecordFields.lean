@@ -120,7 +120,9 @@ variable [LinearOrder K] [IsStrictOrderedRing K] in
 Four things are kept apart.  That a flow can pass (`L` admits some nonzero flow) is a property of the law.  That a
 difference drives the state `(v, i)` (`v ≠ 0`), that something passes in it (`i ≠ 0`), and that it sustains a load
 (`v ≠ 0`, `i = 0`, with `v` in the hold set) are properties of the state.  Under `i = v` a flow can pass, though
-nothing drives or passes at `(0, 0)`, and `(1, 1)` is driven and passes flow without sustaining a load. -/
+nothing drives or passes at `(0, 0)`, and `(1, 1)` is driven and passes flow without sustaining a load.  Under `i = 0`
+the state `(1, 0)` is driven and passes nothing; under `v = 0` the state `(0, 1)` passes flow undriven.  All three laws
+are sign-passive. -/
 def SignPassive (L : K → K → Prop) : Prop := L 0 0 ∧ ∀ v i, L v i → 0 ≤ v * i
 
 def series (L₁ L₂ : K → K → Prop) (v i : K) : Prop := ∃ v₁ v₂, v = v₁ + v₂ ∧ L₁ v₁ i ∧ L₂ v₂ i

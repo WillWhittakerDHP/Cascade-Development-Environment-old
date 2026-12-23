@@ -12,9 +12,12 @@ never halts, and that of the second exactly when `e` halts.
 
 That a program never halts is not recursively enumerable.  So over any indexed class containing both systems for every
 `e`, with their indices computable from `e`, a recursively enumerable set of true verdicts on viability omits a true
-positive and a true negative one (`exists_uncertified_start`); by `certified_iff_rePred` such sets are what certificate
-schemes certify.  The same holds for verdicts on the answers of viable states to the question whether a state is the
-start (`exists_uncertified` with `image_eq_start`), though both answers are present at every horizon.
+positive and a true negative one (`exists_uncertified_start`).  Such sets are what certificate schemes certify:
+`certified_iff_rePred` says so for systems with states and choices in `ℕ`, and applies here once `ℕ ⊕ ℕ` is coded by
+`ℕ`. The two systems are computably presented before the countdowns are added (`computablyPresented`), and the
+countdowns add only decidable comparisons of numbers.  The same holds for verdicts on the answers of viable states to
+the question whether a state is the start (`exists_uncertified` with `image_eq_start`), though both answers are
+present at every horizon.
 -/
 
 set_option autoImplicit false

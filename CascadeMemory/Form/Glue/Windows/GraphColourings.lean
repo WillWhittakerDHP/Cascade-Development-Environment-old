@@ -14,7 +14,8 @@ two constituents in each window and three values.  They are NP-hard because 3-co
 a special case of both.  They are in NP: a whole certifies that there is one, and one whole for each listed reading,
 extending it and passing every window, certifies exact realization; both certificates have size polynomial in the
 input and are checked window by window.  The two complexity statements are argued here and not proved in Lean; the
-theorems below are the equivalence behind the reduction.
+theorems below are the equivalence behind the reduction.  The hardness needs the full product given implicitly: over
+an explicitly listed carrier exact realization is checked directly.
 -/
 
 set_option autoImplicit false
@@ -51,7 +52,8 @@ theorem differ_compatible [Nontrivial C] : PairwiseCompatible (V := fun _ => C) 
   refine ⟨fun q => if q.1 = r then a else b, fun q q' h => Subtype.ext ?_, fun q hq hq' => ?_⟩
   · by_cases h1 : q.1 = r <;> by_cases h2 : q'.1 = r <;> simp only [h1, h2, if_true, if_false] at h
     exacts [h1.trans h2.symm, (hb h.symm).elim, (hb h).elim,
-      ((Sym2.mem_iff.1 (show q'.1 ∈ s(q.1, r) from (Sym2.mem_and_mem_iff h1).1 ⟨q.2, hr'⟩ ▸ q'.2)).resolve_right h2).symm]
+      ((Sym2.mem_iff.1 (show q'.1 ∈ s(q.1, r) from
+        (Sym2.mem_and_mem_iff h1).1 ⟨q.2, hr'⟩ ▸ q'.2)).resolve_right h2).symm]
   · obtain rfl := only q hq hq'
     simpa using ha hq
 

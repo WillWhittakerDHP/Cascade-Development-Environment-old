@@ -4,10 +4,10 @@ import Form.JointPotentialDemo
 /-!
 # What an adequate joint answer rests on, and which route gives it
 
-An adequate joint answer is the joint verdict as soon as the supplied meanings lie within their contracts wherever
-they matter and the verdict is that of every completion-relative reading (`jointAdequate_iff`).  The first of these
-conditions cannot be dropped: when a contract that matters cannot be met, no reading is relative and every verdict
-passes the second (`crAdequate_vacuous`).
+A verdict is an adequate joint answer exactly when the supplied meanings lie within their contracts wherever they
+matter and it is the verdict of every completion-relative reading; that it is the joint verdict then follows
+(`jointAdequate_iff`).  The first of these conditions cannot be dropped: when a contract that matters
+cannot be met, no reading is relative and every verdict passes the second (`crAdequate_vacuous`).
 
 Two equivalent, equally well-formed constraint lists have the same adequate answer but can be answered by different
 routes (`equivalent_lists_other_route`).

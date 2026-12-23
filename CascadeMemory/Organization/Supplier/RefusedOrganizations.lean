@@ -8,7 +8,9 @@ An organization's table gives every question the organization's verdict, whether
 (`semanticAnswer_tabulate`).  The evaluator of organizations and the generic evaluator at the organization's decider
 return the same outcome exactly when the input is well formed and the question in scope (`run_eq_iff`).  Outside, the
 first always refuses.  The second does not look at the form of the organization: if its own two checks pass, it returns
-the semantic verdict when no budget is set (`run_decider`), for instance on a containment cycle (`cycle_refused_and_answered`).
+the semantic verdict when no budget is set (`run_decider`), for instance on a containment cycle
+(`cycle_refused_and_answered`), where the trivial question is refused by the first and answered yes by the second
+(`cycle_trivial_yes`).
 -/
 
 set_option autoImplicit false
@@ -44,5 +46,16 @@ theorem cycle_refused_and_answered {q : Question} (hq : cycle.checkQ q = true) :
     (∃ s, Reference.run cycle (.polar q) none = .unsupported (.malformed s)) ∧
       Supplied.run cycle.toA cycle.org.decider (.polar q) none = .verdict (semanticAnswer cycle q) :=
   ⟨Reference.run_malformed_reason _ _ _ (by decide), run_decider _ _ (by decide) hq⟩
+
+theorem cycle_trivial_yes : cycle.checkQ ⟨.tt, .tt⟩ = true ∧
+    (∃ s, Reference.run cycle (.polar ⟨.tt, .tt⟩) none = .unsupported (.malformed s)) ∧
+      Supplied.run cycle.toA cycle.org.decider (.polar ⟨.tt, .tt⟩) none = .verdict (.determined .yes) := by
+  have hW : Admissible cycle ⟨fun _ => none, fun _ => true, fun _ _ => true⟩ :=
+    ⟨by simp [cycle, Input.candOf], by simp [cycle], by simp [cycle], by simp [cycle]⟩
+  have h (a : Ans) : PossibleAns cycle ⟨.tt, .tt⟩ a ↔ a = .yes :=
+    ⟨fun ⟨_, _, e⟩ => by simpa [answerOf, fsem] using e.symm, fun e => ⟨_, hW, by simp [e, answerOf, fsem]⟩⟩
+  have hs : semanticAnswer cycle ⟨.tt, .tt⟩ = .determined .yes := by
+    simp [semanticAnswer, possSem, h, Verdict.ofPoss]
+  exact ⟨by decide, hs ▸ cycle_refused_and_answered (by decide)⟩
 
 end Cascade.Organization.Refused

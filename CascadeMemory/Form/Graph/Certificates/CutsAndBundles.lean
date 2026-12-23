@@ -62,8 +62,8 @@ def FibreMeasurable {B : Type w} (π : Sel → B) (I : V → Set Sel) : Prop :=
 /-- The pooled graph of block `b`: an edge of some installation in the fibre over `b`. In the product
 system on pairs `(x, σ)`, whose steps follow the edges of `σ`, this is the existential abstraction along
 `(x, σ) ↦ (x, π σ)`: an edge is present in a block when some installation of the block has it. A measurable
-certificate is an inductive invariant of this abstraction, and one exists iff the abstraction leaves `t`
-unreachable (`exists_measurable_cert_iff`). Partitions correspond to the variability abstractions of
+certificate is an inductive invariant of this abstraction, and one exists iff for every installation `σ` the
+abstraction does not reach `(t, π σ)` from `(s, π σ)` (`exists_measurable_cert_iff`). Partitions correspond to the variability abstractions of
 Dimovski, Brabrand and Wąsowski (2015, cited for comparison), whose results state soundness only. -/
 def blockGraph {B : Type w} (E : Sel → V → V → Prop) (π : Sel → B) (b : B) (x y : V) : Prop :=
   ∃ σ, π σ = b ∧ E σ x y

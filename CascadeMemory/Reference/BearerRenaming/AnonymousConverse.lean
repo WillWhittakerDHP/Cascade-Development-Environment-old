@@ -12,7 +12,8 @@ renaming (`biso_iff_atoms`), so agreement on these atoms is agreement on the who
 
 An atom that tests the referent of a description by a fixed property of bearers, as `refIs` and the organizational
 atoms under a fixed supplier do, keeps its truth value under every renaming exactly when all bearers or none have the
-property (`test_neutral_iff`).
+property (`test_neutral_iff`).  Agreement on `refIs` already makes the reference equal (`ref_eq_of_refIs`), so only
+renamings that fix every bearer referred to remain.
 -/
 
 set_option autoImplicit false
@@ -77,6 +78,10 @@ theorem biso_needs_finite (I : Input) :
   have h : σ (2 * σ 1) = σ 1 := by simpa using (href (σ 1)).symm
   have := hσ h
   omega
+
+theorem ref_eq_of_refIs (I : Input)
+    (h : ∀ d b, fsem I W' [] [] (.refIs (.d d) b) ↔ fsem I W [] [] (.refIs (.d d) b)) : W'.ref = W.ref :=
+  funext fun d => Option.ext fun b => by simpa [fsem, Tm.eval] using h d b
 
 theorem test_neutral_iff (P : ℕ → Prop) (d : ℕ) :
     ANeutral (fun W => ∃ b, W.ref d = some b ∧ P b) ↔ ∀ b c, P b ↔ P c := by

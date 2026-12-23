@@ -7,7 +7,8 @@ The clauses are stated for a structural model given by its solutions under inter
 finitely many independent roots and one effect variable, a single root is a cause, minimality among sets of variables included, exactly
 when it is an original, updated or modified cause of the effect at the actual values.  So nothing is lost there by
 leaving out the restoring of actual values, contingencies at actual values, contingencies on the effect variable, and
-minimality.
+minimality.  Minimality is automatic for a single variable in every model where setting variables to their actual values
+changes nothing (`minimal_singleton_iff`).
 -/
 
 set_option autoImplicit false
@@ -45,6 +46,21 @@ def Updated (X : Finset V) : Prop :=
 /-- AC1 and AC2(aᵐ): `W` is held at its actual values. -/
 def Modified (X : Finset V) : Prop :=
   φ (actual sol) ∧ ∃ W, Disjoint X W ∧ ∃ x, ¬ φ (sol (setTo X x (setTo W (actual sol) fun _ => none)))
+
+variable {sol φ}
+
+theorem minimal_singleton_iff (v : V) :
+    (Minimal (Original sol φ) {v} ↔ Original sol φ {v}) ∧ (Minimal (Updated sol φ) {v} ↔ Updated sol φ {v}) ∧
+      ((∀ W, sol (setTo W (actual sol) fun _ => none) = actual sol) →
+        (Minimal (Modified sol φ) {v} ↔ Modified sol φ {v})) := by
+  have single {P : Finset V → Prop} (h : ¬ P ∅) : Minimal P {v} ↔ P {v} :=
+    ⟨fun hv => hv.1, fun hv => ⟨hv, fun _ hS hSv =>
+      ((Finset.subset_singleton_iff.1 hSv).resolve_left fun he => h (he ▸ hS)).ge⟩⟩
+  have e0 (x : ∀ v, β v) (I) : setTo ∅ x I = I := by funext v; simp [setTo]
+  refine ⟨single ?_, single ?_, fun hs => single ?_⟩
+  · exact fun ⟨_, V, _, x, w, h, hall⟩ => h (by simpa only [e0] using hall ∅ (by simp))
+  · exact fun ⟨_, V, _, x, w, h, hall⟩ => h (by simpa only [e0] using hall V subset_rfl ∅ (by simp))
+  · exact fun ⟨ha, V, _, x, h⟩ => h (by rwa [e0, hs])
 
 end Clauses
 
@@ -84,14 +100,25 @@ theorem holds_flat (f : (∀ i, α i) → Prop) (a : ∀ i, α i) (i : ι) (W Z 
     · by_cases h2 : some j ∈ W <;> by_cases h3 : some j ∈ Z <;> simp only [Option.some.injEq, h1, h2, h3, if_true,
         if_false, ne_eq, not_false_eq_true, Function.update_of_ne, patch_apply, Finset.mem_eraseNone] <;> rfl
 
+omit [Fintype ι] [∀ i, DecidableEq (α i)] in
+theorem flat_setTo_actual (f : (∀ i, α i) → Prop) (a : ∀ i, α i) (W : Finset (Option ι)) :
+    flat f a (setTo W (actual (flat f a)) fun _ => none) = actual (flat f a) := by
+  have e (i : ι) : (setTo W (actual (flat f a)) (fun _ => none) (some i)).getD (a i) = a i := by
+    unfold setTo; split_ifs <;> rfl
+  funext v
+  cases v with
+  | some i => exact e i
+  | none =>
+    simp only [flat, e]
+    unfold setTo; split_ifs <;> rfl
+
 /-- Being minimal among the sets that satisfy the clauses is AC3. -/
 theorem flat_singleton_iff (f : (∀ i, α i) → Prop) (a : ∀ i, α i) (i : ι) :
     (Minimal (Original (flat f a) Holds) {some i} ↔ OriginalCause f a i) ∧
       (Minimal (Updated (flat f a) Holds) {some i} ↔ UpdatedCause f a i) ∧
       (Minimal (Modified (flat f a) Holds) {some i} ↔ ModifiedCause f a i) := by
-  have single {P : Finset (Option ι) → Prop} (h : ¬ P ∅) : Minimal P {some i} ↔ P {some i} :=
-    ⟨fun hv => hv.1, fun hv => ⟨hv, fun _ hS hSv =>
-      ((Finset.subset_singleton_iff.1 hSv).resolve_left fun he => h (he ▸ hS)).ge⟩⟩
+  obtain ⟨hO, hU, hM⟩ := minimal_singleton_iff (sol := flat f a) (φ := Holds) (some i)
+  rw [hO, hU, hM (flat_setTo_actual f a)]
   have e0 (x : ∀ v, Val α v) (I) : setTo ∅ x I = I := by funext v; simp [setTo]
   have run (W x w) := holds_flat f a i W ∅ x w
   simp only [e0, Finset.notMem_empty, not_false_eq_true, true_imp_iff, false_imp_iff, imp_true_iff, true_and] at run
@@ -110,8 +137,7 @@ theorem flat_singleton_iff (f : (∀ i, α i) → Prop) (a : ∀ i, α i) (i : �
       Function.update (patch a w V.eraseNone) i (a i) = patch a w V.eraseNone :=
     Function.update_eq_self_iff.2 (keep hV w).symm
   refine ⟨?_, ?_, ?_⟩
-  · rw [single fun ⟨_, V, _, x, w, h, hall⟩ => h (by simpa only [e0] using hall ∅ (by simp))]
-    refine and_congr_right fun ha => ⟨fun ⟨V, hV, x, w, h, hall⟩ => ?_, fun ⟨b, x, hb, hf, h⟩ => ?_⟩
+  · refine and_congr_right fun ha => ⟨fun ⟨V, hV, x, w, h, hall⟩ => ?_, fun ⟨b, x, hb, hf, h⟩ => ?_⟩
     · have hh := hall ∅ (by simp)
       rw [e0] at hh
       by_cases hv : none ∈ V
@@ -123,8 +149,7 @@ theorem flat_singleton_iff (f : (∀ i, α i) → Prop) (a : ∀ i, α i) (i : �
         · exact ((holds_flat f a i W Z _ _).2.1 hn hz).2 ha
         · refine ((holds_flat f a i W Z _ _).2.2 hn hz).2 ?_
           rw [re, full, show roots (actual (flat f a)) i = b i from hb.symm, Function.update_eq_self]; exact hf
-  · rw [single fun ⟨_, V, _, x, w, h, hall⟩ => h (by simpa only [e0] using hall V subset_rfl ∅ (by simp))]
-    refine and_congr_right fun ha => ⟨fun ⟨V, hV, x, w, h, hall⟩ => ?_, fun ⟨b, x, hb, h, hall⟩ => ?_⟩
+  · refine and_congr_right fun ha => ⟨fun ⟨V, hV, x, w, h, hall⟩ => ?_, fun ⟨b, x, hb, h, hall⟩ => ?_⟩
     · have hh (V') (h' : V' ⊆ V) := hall V' h' ∅ (by simp)
       simp only [e0] at hh
       by_cases hv : none ∈ V
@@ -150,18 +175,11 @@ theorem flat_singleton_iff (f : (∀ i, α i) → Prop) (a : ∀ i, α i) (i : �
   · have stay (V : Finset (Option ι)) : patch a (roots (actual (flat f a))) V.eraseNone = a :=
       funext fun j => ite_self _
     have ha' : Holds (actual (flat f a)) ↔ f a := .rfl
-    rw [single]
-    · refine and_congr_right fun ha => ⟨fun ⟨V, hV, x, h⟩ => ?_, fun ⟨x, h⟩ => ?_⟩
-      · by_cases hv : none ∈ V
-        · exact absurd (((run V x _).1 hv).2 ha) h
-        · exact ⟨_, stay V ▸ mt ((run V x _).2 hv).2 h⟩
-      · exact ⟨∅, by simp, ext (Function.update a i x), mt ((run ∅ _ _).2 (by simp)).1 (by
-          rw [stay, re, Function.update_self]; exact h)⟩
-    · rintro ⟨ha, V, -, x, h⟩
-      rw [e0] at h
-      have e (j : ι) : (setTo V (actual (flat f a)) (fun _ => none) (some j)).getD (a j) = a j := by
-        unfold setTo; split_ifs <;> rfl
-      by_cases hv : none ∈ V <;> simp only [Holds, flat, e] at h <;> simp only [setTo, hv, if_true, if_false] at h <;>
-        exact h ha
+    refine and_congr_right fun ha => ⟨fun ⟨V, hV, x, h⟩ => ?_, fun ⟨x, h⟩ => ?_⟩
+    · by_cases hv : none ∈ V
+      · exact absurd (((run V x _).1 hv).2 ha) h
+      · exact ⟨_, stay V ▸ mt ((run V x _).2 hv).2 h⟩
+    · exact ⟨∅, by simp, ext (Function.update a i x), mt ((run ∅ _ _).2 (by simp)).1 (by
+        rw [stay, re, Function.update_self]; exact h)⟩
 
 end Cascade.Causation.Actual.StructuralModel

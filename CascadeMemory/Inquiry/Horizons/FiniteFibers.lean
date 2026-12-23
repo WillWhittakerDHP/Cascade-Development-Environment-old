@@ -8,6 +8,12 @@ finite horizons, an answer lost from the viable field is always lost at some fin
 finitely many admitted conditions give it. Finiteness alone does not suffice once the kernel can be
 smaller than the limit, and for a single law it is not necessary, since a viable condition keeps its
 answer however many others give it.
+
+The equivalence `finite_fiber_iff` is uniform over these laws. For one law, whether or not its kernel is
+the limit, that an answer met at every horizon is carried by a viable condition says only that the fibre
+over the answer meets the kernel or misses some horizon. A sharper exact condition on the fibre of a
+given law is not known here. Finitely many admitted successors at every state do not suffice, even with
+the kernel equal to the limit (`Chains.finiteSucc`, `Chains.loss_without_finite_witness`).
 -/
 
 set_option autoImplicit false

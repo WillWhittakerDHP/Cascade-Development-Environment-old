@@ -10,6 +10,10 @@ for a token `b` that is no candidate and that nothing else tests, that Boolean i
 there without changing admissibility or the answer of a question that does not test the tokens, whether or not anything
 denotes (`conditions_free`).  A shadow description of a token that carries the condition (`Cascade.reify`) also makes it
 askable, but quantifiers over descriptions see the shadow (`shadow_seen`).
+
+A report speaks of an attribute of a description's referent.  So a condition recorded as an existence flag can be imposed
+by the constraint `exists_ b` or its negation, but not reported under a source's policy.  For that, use the shadow
+description, whose attribute can be reported.
 -/
 
 set_option autoImplicit false

@@ -8,6 +8,9 @@ import Ops.Catalogue
 One bit for each step and pair of blobs says whether the first is linked to the second within that many steps.
 Together the constraints defining these bits are polynomial in the blobs, the edges with their gates and the smaller of
 the step bound and the number of blobs, however many parallel gated edges there are (`exists_linked_constraints`).
+With containment as the edges, all with the true gate, and `n` steps, the links are the strict descendants
+(`linked_containment`), so the same bits state these too, without unfolding shared containment as a tree.  In the direct
+computation, for an organization in index order, bitmaps filled in one counted pass do this (`Combined.Public.pass_ok`).
 Nothing is said about the frontier of a search over them; that is `gatedLinks_narrow`.
 `Cascade.Ops.LinkQ`, which the formula `Cascade.Standin.routeFml` states, is the same relation (`linkQ_iff_linked`).
 -/
@@ -55,6 +58,35 @@ theorem linked_min {ℓ : ℕ} {w : GV → ℕ} {a z : Fin n} : Linked es (min �
         exacts [.inl ⟨e, he, h1, h2, h⟩, .inr ⟨e.1, ⟨e, he, h1, h2, rfl⟩, h⟩]
       · rintro (⟨e, he, h1, h2, h⟩ | ⟨_, ⟨e, he, h1, h2, rfl⟩, h⟩)
         exacts [⟨e, he, h1, h2, .inl h⟩, ⟨e, he, h1, h2, .inr h⟩]
+
+theorem linked_containment (H : FinHigraph n) {w : GV → ℕ} {a z : Fin n} :
+    Linked ((List.finRange n).flatMap fun x => (H.sub x).map fun y => (x, y, .tt)) n w a z ↔ H.SubPlus a z := by
+  set es : List (Fin n × Fin n × G) := (List.finRange n).flatMap fun x => (H.sub x).map fun y => (x, y, .tt)
+  have step ℓ z : Linked es (ℓ + 1) w a z ↔ ∃ y, H.SubRel y z ∧ (y = a ∨ Linked es ℓ w a y) := by
+    rw [linked_succ]
+    constructor
+    · rintro ⟨e, he, rfl, -, h⟩
+      simp only [es, List.mem_flatMap, List.mem_map, List.mem_finRange, true_and] at he
+      obtain ⟨x, y, hy, rfl⟩ := he
+      exact ⟨x, hy, h⟩
+    · rintro ⟨y, hy, h⟩
+      exact ⟨(y, z, .tt), by simpa [es] using show z ∈ H.sub y from hy, rfl, rfl, h⟩
+  constructor
+  · suffices ∀ ℓ z, Linked es ℓ w a z → H.SubPlus a z from this n z
+    intro ℓ
+    induction ℓ with
+    | zero => rintro z ⟨k, h1, h2, -⟩; omega
+    | succ ℓ ih =>
+      intro z h
+      obtain ⟨y, hy, rfl | h⟩ := (step ℓ z).1 h
+      exacts [.single hy, .tail (ih y h) hy]
+  · intro h
+    obtain ⟨ℓ, h⟩ : ∃ ℓ, Linked es ℓ w a z := by
+      induction h with
+      | single h => exact ⟨1, (step 0 _).2 ⟨a, h, .inl rfl⟩⟩
+      | tail _ h ih => exact ih.imp' (· + 1) fun ℓ hl => (step ℓ _).2 ⟨_, h, .inr hl⟩
+    obtain ⟨k, h1, h2, s⟩ := linked_min.2 h
+    exact ⟨k, h1, h2.trans (min_le_right _ _), s⟩
 
 /-- The bit that says whether `a` is linked to `z` within `k` steps. -/
 def linkBit (k : ℕ) (a z : Fin n) : ℕ := Nat.pair k (Nat.pair a z)

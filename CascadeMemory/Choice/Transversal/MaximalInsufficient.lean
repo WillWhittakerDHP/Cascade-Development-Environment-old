@@ -7,8 +7,9 @@ import CascadeMemory.Choice.Transversal.SupplyEnumeration
 Beside held tests `A`, a supply from `B` is insufficient when it has no breaking test of some obstruction, so the maximal
 insufficient supplies are the complements in `B` of the minimal sets of breaking tests
 (`maximal_insufficient_iff`), while the minimal sufficient ones are the minimal transversals of those sets
-(`setOf_sufficient_eq_blocker`).  A procedure that asks which supplies suffice meets both kinds (`maximal_mem_branch`), and
-the open statement here is that it can list both together (`next_boundary_supply_quasipolynomial`).
+(`setOf_sufficient_eq_blocker`).  A procedure that names the minimal sufficient supplies by asking which
+supplies suffice must also ask about every maximal insufficient one (`maximal_mem_branch`).  The open statement here is
+that both kinds can be listed together in quasi-polynomial time (`next_boundary_supply_quasipolynomial`).
 -/
 
 set_option autoImplicit false

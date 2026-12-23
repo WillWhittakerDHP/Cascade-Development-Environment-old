@@ -7,7 +7,7 @@ import CascadeMemory.Inquiry.Wanted
 
 The formulas built for a gated link unfold its walks as a tree or list the settings of its gates, and as one constraint
 they keep every gate in the frontier.  Auxiliary bits avoid the first (`exists_linked_constraints`, in
-`SharedGatedLinks`); whether they avoid both is open (`gatedLinks_narrow`).
+`SharedGatedLinks`).  That they avoid both is stated in `gatedLinks_narrow`, with a construction expected to prove it.
 -/
 
 set_option autoImplicit false
@@ -27,7 +27,13 @@ assignment of the other variables extends to satisfy and which make the bit `r a
 So adding `cs` and reading these bits changes no answer.  When the gates of any two edges are equal or have no variable
 in common, some order `vs` of the variables also keeps in the frontier, after each prefix, a number polynomial in the
 blobs, the step bound and the size `g` of the largest gate, whatever the number of distinct gates.  Without that
-condition the frontier also depends on how the gates share variables, and no bound on it is asked. -/
+condition the frontier also depends on how the gates share variables, and no bound on it is asked.
+
+A routine construction should settle this; only the proof is missing.  Take the distinct gates one after another, each
+followed by one bit for every pair of blobs, which says whether an edge of that pair has a true gate among those taken so
+far, and which is defined from the previous such bit and the present gate.  Then take the bits of `linkConstraints` step by
+step, up to the smaller of `ℓ` and `n`, with the last of these bits in place of the gates.  A prefix keeps at most the
+variables of one gate, a few layers of `n ^ 2` bits and the bits `r a z`. -/
 def gatedLinks_narrow : Cascade.Wanted := ⟨
   ∃ c : ℕ, ∀ (n ℓ : ℕ) (es : List (Fin n × Fin n × G)), (∀ e ∈ es, ∀ u ∈ e.2.2.vars, ∀ j, u ≠ .aux j) →
     ∃ (vs : List GV) (cs : List G) (r : Fin n → Fin n → ℕ),

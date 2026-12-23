@@ -57,7 +57,8 @@ theorem no_exchangeable_criterion_for_arrester (crit : (Settings → Bool) → S
 
 open Classical in
 /-- The outcome law is that some component is active.  Circulators in parallel all produce; of barriers in series only
-the first one met does. -/
+the first one met does.  When both produce there is a further question, how much each delivered, which neither the
+outcome law nor the set of producers answers. -/
 theorem parallel_and_series_accounts (o : Order) :
     let series : Set (Fin 2) → Set (Fin 2) := fun s => {k | arrester o (fun j => decide (j ∈ s)) = some k}
     ProductionAccount Set.Nonempty (id : Set (Fin 2) → Set (Fin 2)) ∧ ProductionAccount Set.Nonempty series ∧

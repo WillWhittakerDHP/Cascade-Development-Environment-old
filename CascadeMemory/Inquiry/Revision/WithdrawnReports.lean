@@ -1,3 +1,4 @@
+import CascadeMemory.Answer.Polar.SeparatedPremises
 import CascadeMemory.Inquiry.Locality.BlockAnswers
 import CascadeMemory.Reference.Policies.ReportPolicies
 import Inquiry.Evidence
@@ -11,16 +12,17 @@ Putting sources on `record` leaves the same family as deleting exactly their rep
 leave no interpretation has the verdict `noAdmissible` whatever is accepted besides and whichever sources are withdrawn
 (`noAdmissible_of_constraints`).
 
-Withdrawing sources that report nothing inside a separated block, so that the outside becomes satisfiable, gives the
-answers of the block (`possible_retract_iff`; see `Inquiry.Locality.blockValues`).  It cannot when the conflict lies in the
-constraints, and it takes a source's local reports along with its remote ones (`Examples.remote_conflict`).
+On an input whose containment is acyclic, withdrawing sources that report nothing inside a separated block, so that the
+outside becomes satisfiable, gives the answers of the block (`possible_retract_iff`; see `Inquiry.Locality.blockValues`).
+It cannot when the conflict lies in the constraints, and it takes a source's local reports along with its
+remote ones (`Examples.remote_conflict`).
 -/
 
 set_option autoImplicit false
 
 namespace Cascade.Inquiry.Revision
 
-open _root_.Inquiry Reference Reference.Policies Support.Separation
+open _root_.Inquiry Reference Reference.Policies Support.Separation Answer.Polar.SeparatedPremises
 
 theorem admissibleA_withdraw_iff (A : Atoms) (I : InputA) (S : List ℕ) (W : World) :
     AdmissibleA A (S.foldr (fun s J => setPol J s .record) I) W ↔
@@ -74,11 +76,6 @@ theorem noAdmissible_of_constraints {I : Input} (h : ¬ ∃ W, Admissible { I wi
   let K : Input := { condAll I φs with reports := (condAll I φs).reports.filter (·.source ∉ S) }
   exact (fsem_congr { I with reports := [] } K rfl rfl W _ [] c).1 (hW.cons c (List.mem_append_left _ hc))
 
-theorem compile_reports (I : Input) (rs : List Report) : compile { I with reports := rs } = compile I := by
-  funext L env φ
-  fun_induction compile I L env φ <;> rw [compile] <;>
-    first | rfl | (simp only [*]; done) | (simp only [*]; rfl) | (split <;> simp_all)
-
 theorem possible_retract_iff {I : Input} {q : Question} {P : GV → Bool} {S : List ℕ}
     (hc : I.org.H.acyclicCheck = true) (hs : sepOK I q P = true)
     (hin : ∀ r ∈ I.reports, r.source ∈ S → inside P (I.reportG r) = false)
@@ -87,32 +84,17 @@ theorem possible_retract_iff {I : Input} {q : Question} {P : GV → Bool} {S : L
     PossibleAns (S.foldr (fun s J => retractSource J s) I) q a ↔
       a.code ∈ Locality.blockValues (I.allVars2 q) I.gdom (I.constraintsG2 q) P .ans := by
   let J : Input := { I with reports := I.reports.filter (·.source ∉ S) }
-  have rest {c : G} : (c ∈ J.reports.map J.reportG → c ∈ I.reports.map I.reportG) ∧
-      (c ∈ I.reports.map I.reportG → inside P c = true → c ∈ J.reports.map J.reportG) := by
-    simp only [List.mem_map]
-    refine ⟨fun ⟨r, hr, e⟩ => ⟨r, (List.mem_filter.1 hr).1, e⟩, ?_⟩
-    rintro ⟨r, hr, rfl⟩ hP
-    exact ⟨r, List.mem_filter.2 ⟨hr, by simpa using fun h => absurd hP (by simp [hin r hr h])⟩, rfl⟩
-  have hcomp : compile J = compile I := compile_reports I _
-  have hpart : J.chainParts q = I.chainParts q := by
-    unfold Input.chainParts Input.bodyParts; rw [hcomp]
-  have hE : J.existList = I.existList := rfl
-  have sub {c : G} (h : c ∈ J.constraintsG q) : c ∈ I.constraintsG q := by
-    unfold Input.constraintsG at h ⊢
-    rw [hcomp, hE] at h
-    simp only [List.mem_cons, List.mem_append] at h ⊢
-    exact h.imp_right (.imp_right rest.1)
   have mem {c : G} : (c ∈ J.constraintsG2 q → c ∈ I.constraintsG2 q) ∧
       (c ∈ I.constraintsG2 q → inside P c = true → c ∈ J.constraintsG2 q) := by
-    have := @rest c
-    unfold Input.constraintsG2 Input.constraintsG Input.restG
-    rw [hpart, hcomp, hE]
-    split <;> simp only [List.mem_cons, List.mem_append] <;> exact ⟨by tauto, by tauto⟩
+    rw [show c ∈ J.constraintsG2 q ↔ _ from mem_constraintsG2 I I.constraints _ q c,
+      show c ∈ I.constraintsG2 q ↔ _ from mem_constraintsG2 I I.constraints I.reports q c]
+    refine ⟨.imp_right (.imp_right fun ⟨r, hr, e⟩ => ⟨r, (List.mem_filter.1 hr).1, e⟩),
+      fun h hP => h.imp_right (.imp_right ?_)⟩
+    rintro ⟨r, hr, rfl⟩
+    exact ⟨r, List.mem_filter.2 ⟨hr, by simpa using fun h => absurd hP (by simp [hin r hr h])⟩, rfl⟩
   obtain ⟨hsep, hans⟩ := separated_of_sepOK I hs
-  have hv : ∀ u ∈ J.allVars2 q, u ∈ I.allVars2 q := by
-    intro u hu
-    simp only [Input.allVars2, List.mem_cons, List.mem_append, List.mem_flatMap] at hu ⊢
-    exact hu.imp_right (.imp_left (.imp (fun ⟨c, hc, h⟩ => ⟨c, mem.1 hc, h⟩) fun ⟨c, hc, h⟩ => ⟨c, sub hc, h⟩))
+  have hv : ∀ u ∈ J.allVars2 q, u ∈ I.allVars2 q := fun _ =>
+    mem_allVars2 I I.constraints _ (fun _ h => h) fun _ h => (List.mem_filter.1 h).1
   rw [← Locality.values_eq_blockValues (fun c hc => hsep c (mem.1 hc)) (fun c hP => ⟨mem.1, fun h => mem.2 h hP⟩) hans hout]
   simp only [PossibleAns, admissible_retract_iff, answerOf_retract]
   refine Iff.trans ?_ (J.ground2_iff_semantic q _ hv hc a).symm |>.trans ?_

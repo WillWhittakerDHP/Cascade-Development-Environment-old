@@ -1,45 +1,68 @@
+import CascadeMemory.Causation.Actual.RootModels
 import CascadeMemory.Causation.DifferenceHypergraph.Basic
 import CascadeMemory.Causation.HalpernPearl.FlatModel
 
 /-!
-# Joint modified causes in the flat root-copy model
+# Joint modified causes in a model with roots only
 
-For a set of roots, the modified contingency clause is `JointButFor` on the full cube.  Over
-finitely many roots, with inclusion-minimality (AC3), the modified causes are the `MinimalCause` sets, hence by
-`DifferenceHypergraph.minimalCause_iff` the minimal difference sets.
+For a set of roots, the modified clauses AC1 and AC2(aᵐ) of `Actual.StructuralModel.Modified` are `JointButFor` on the
+full product, with any value types.  With inclusion-minimality (AC3), the modified causes made of roots are the
+`MinimalCause` sets, hence by `DifferenceHypergraph.minimalCause_iff` the minimal difference sets.  At one Boolean root
+the clauses are `ModHP`.
 -/
 
 set_option autoImplicit false
 
 namespace Cascade.Causation.HalpernPearl
 
+open Actual.StructuralModel
 open DutyAssignment.Contribution (JointButFor)
 
-variable {ι : Type} [DecidableEq ι]
+variable {ι : Type} [DecidableEq ι] {α : ι → Type}
 
-/-- Modified HP (AC1, AC2(aᵐ)) for the set of roots `S`: `S` is set to `v` while a disjoint `W` is held at its actual
-values.  Minimality (AC3) is not included. -/
-def JointModHP (C : (ι → Bool) → Bool) (a : ι → Bool) (S : Finset ι) : Prop :=
-  C a = true ∧ ∃ W : Finset ι, Disjoint S W ∧ ∃ v : ι → Bool, C (S.piecewise v (W.piecewise a a)) = false
-
-theorem jointModHP_iff_jointButFor (C : (ι → Bool) → Bool) (a : ι → Bool) (S : Finset ι) :
-    JointModHP C a S ↔ JointButFor Set.univ (toSet C) S a := by
-  simp only [JointModHP, Finset.piecewise_same]
+theorem modified_flat_iff_jointButFor (f : (∀ i, α i) → Prop) (a : ∀ i, α i) (S : Finset ι) :
+    Modified (flat f a) Holds (S.map .some) ↔ JointButFor Set.univ {x | f x} S a := by
+  have roots_eq (W : Finset (Option ι)) (x : ∀ v, Val α v) :
+      (fun i => (setTo (S.map .some) x (setTo W (actual (flat f a)) fun _ => none) (some i)).getD (a i)) =
+        S.piecewise (roots x) a := by
+    funext i
+    have e : (some i ∈ S.map Function.Embedding.some) = (i ∈ S) := by simp
+    by_cases h : i ∈ S <;> by_cases h' : some i ∈ W <;>
+      simp only [setTo, e, h, h', if_true, if_false, Finset.piecewise] <;> rfl
+  have hn : none ∉ S.map Function.Embedding.some := by simp
   constructor
-  · rintro ⟨ha, -, -, v, hv⟩
-    exact ⟨trivial, ha, _, trivial, fun j hj => (S.piecewise_eq_of_notMem v a hj).symm, by simp [toSet, hv]⟩
+  · rintro ⟨ha, W, -, x, hx⟩
+    refine ⟨trivial, ha, S.piecewise (roots x) a, trivial, fun j hj => (S.piecewise_eq_of_notMem _ a hj).symm, ?_⟩
+    simp only [Holds, flat, roots_eq] at hx
+    by_cases h : none ∈ W <;> simp only [setTo, hn, h, if_true, if_false] at hx
+    · exact absurd ha hx
+    · exact hx
   · rintro ⟨-, ha, y, -, hy, hC⟩
+    refine ⟨ha, ∅, by simp, fun | none => True | some i => y i, ?_⟩
+    simp only [Holds, flat, roots_eq]
+    simp only [setTo, hn, Finset.notMem_empty, if_false]
     have e : S.piecewise y a = y := by
       funext j; by_cases hj : j ∈ S
       · simp [hj]
       · simpa [hj] using hy j hj
-    exact ⟨ha, ∅, by simp, y, by simpa [e, toSet] using hC⟩
+    exact fun h => hC (e ▸ h)
 
-theorem minimal_jointModHP_iff_minimalCause [Finite ι] (C : (ι → Bool) → Bool) (a : ι → Bool) (S : Finset ι) :
-    Minimal (JointModHP C a) S ↔ DifferenceHypergraph.MinimalCause Set.univ (toSet C) S a := by
-  simp only [minimal_iff_forall_lt, jointModHP_iff_jointButFor, DifferenceHypergraph.MinimalCause]
-  refine and_congr_right fun _ => ⟨fun h S' hS => ?_, fun h S' hS => h _ (Finset.coe_ssubset.2 hS)⟩
-  lift S' to Finset ι using Set.toFinite S'
-  exact h (Finset.coe_ssubset.1 hS)
+theorem minimal_modified_flat_iff_minimalCause (f : (∀ i, α i) → Prop) (a : ∀ i, α i) (S : Finset ι) :
+    Minimal (Modified (flat f a) Holds) (S.map .some) ↔
+      DifferenceHypergraph.MinimalCause Set.univ {x | f x} S a := by
+  simp only [minimal_iff_forall_lt, modified_flat_iff_jointButFor, DifferenceHypergraph.MinimalCause]
+  refine and_congr_right fun _ => ⟨fun h S' hS => ?_, fun h T hT => ?_⟩
+  · lift S' to Finset ι using S.finite_toSet.subset hS.subset
+    rw [← modified_flat_iff_jointButFor]
+    exact h (Finset.map_ssubset_map.2 (Finset.coe_ssubset.1 hS))
+  · obtain ⟨S', -, rfl⟩ := Finset.subset_map_iff.1 hT.subset
+    rw [modified_flat_iff_jointButFor]
+    exact h _ (Finset.coe_ssubset.2 (Finset.map_ssubset_map.1 hT))
+
+theorem modHP_iff_modified_flat [Fintype ι] (C : (ι → Bool) → Bool) (a : ι → Bool) (i : ι) :
+    ModHP C a i ↔ Modified (flat (α := fun _ => Bool) (C · = true) a) Holds {some i} := by
+  rw [modHP_iff_pivotal, ← Function.Embedding.some_apply, ← Finset.map_singleton, modified_flat_iff_jointButFor]
+  simp [JointButFor, DutyAssignment.Contribution.Pivotal, DutyAssignment.Contribution.OnlyAt,
+    DutyAssignment.Contribution.OnlyOn, toSet]
 
 end Cascade.Causation.HalpernPearl

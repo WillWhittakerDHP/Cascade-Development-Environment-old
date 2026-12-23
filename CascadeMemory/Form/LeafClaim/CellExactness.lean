@@ -18,7 +18,7 @@ Hence the encoding decodes on the same constituents and carries whole joint prof
 (`FlagTranslation.no_fixed_graph_decoder`).
 
 If the value of a leaf is to be read from its owner, distinct values need distinct owners, so all `2 ^ k` values of `k`
-yes/no attributes need `2 ^ k` holders.  Connections do better: the attributes can be read from connections to `k`
+yes/no attributes need `2 ^ k` holders (`card_le_holders`).  Connections do better: the attributes can be read from connections to `k`
 declared points (`markers_carry`).
 -/
 

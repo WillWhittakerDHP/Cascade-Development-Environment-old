@@ -3,11 +3,15 @@ import Ops.Class
 /-!
 # Constraints that are not conjunctions of literals
 
-The direct route admits constraints that are conjunctions of attribute literals.  An implication between literals about
-two different descriptions is equivalent to no list of literals (`implication_ne_lits`), so deriving literals from it
-loses part of what it says.  Constraints equivalent to a finite disjunction of constraint lists can instead be split:
-if the slots do not read the constraints, the possible answers of a request are the union of those under each case
-(`rPossible_iff_cases`), and each case may lie in the supported class.
+The direct route admits constraints that are conjunctions of attribute literals. An implication between literals about
+two different descriptions is equivalent to no list of literals over all interpretations (`implication_ne_lits`). Over
+the interpretations that respect the candidate referents and the reports it can be: a report that settles the premise
+turns the implication into its conclusion. The equivalence is therefore asked only there. If the constraints are
+equivalent there to a finite disjunction of constraint lists, an interpretation is admissible exactly when it is
+admissible under one of the lists (`admissible_iff_cases`). With a single list of literals, derived from the
+constraints and the reports together, this is exact admission by the derived literals. With several it is a case
+split: if the slots do not read the constraints, the possible answers of a request are the union of those under each
+case (`rPossible_iff_cases`), and each case may lie in the supported class.
 -/
 
 set_option autoImplicit false
@@ -17,19 +21,21 @@ namespace Cascade.Ops.ConstraintCases
 open Prep Reduce
 
 theorem admissible_iff_cases (I : Input) (Ks : List (List Fml))
-    (h : ∀ W, (∀ c ∈ I.constraints, fsem I W I.laws [] c) ↔ ∃ K ∈ Ks, ∀ c ∈ K, fsem I W I.laws [] c) (W : World) :
+    (h : ∀ W, (∀ d, W.ref d ∈ I.candOf d) → (∀ r ∈ I.reports, reportHolds W r (I.policyOf r.source)) →
+      ((∀ c ∈ I.constraints, fsem I W I.laws [] c) ↔ ∃ K ∈ Ks, ∀ c ∈ K, fsem I W I.laws [] c)) (W : World) :
     Admissible I W ↔ ∃ K ∈ Ks, Admissible { I with constraints := K } W := by
   have e (K : List Fml) (c : Fml) : fsem { I with constraints := K } W I.laws [] c ↔ fsem I W I.laws [] c :=
     fsem_congr I { I with constraints := K } rfl rfl W I.laws [] c
   constructor
   · intro hW
-    obtain ⟨K, hK, hc⟩ := (h W).1 hW.cons
+    obtain ⟨K, hK, hc⟩ := (h W hW.dom hW.rep).1 hW.cons
     exact ⟨K, hK, hW.dom, hW.exist, fun c hm => (e K c).2 (hc c hm), hW.rep⟩
   · rintro ⟨K, hK, hW⟩
-    exact ⟨hW.dom, hW.exist, (h W).2 ⟨K, hK, fun c hm => (e K c).1 (hW.cons c hm)⟩, hW.rep⟩
+    exact ⟨hW.dom, hW.exist, (h W hW.dom hW.rep).2 ⟨K, hK, fun c hm => (e K c).1 (hW.cons c hm)⟩, hW.rep⟩
 
 theorem rPossible_iff_cases (I : Input) (Ks : List (List Fml))
-    (h : ∀ W, (∀ c ∈ I.constraints, fsem I W I.laws [] c) ↔ ∃ K ∈ Ks, ∀ c ∈ K, fsem I W I.laws [] c)
+    (h : ∀ W, (∀ d, W.ref d ∈ I.candOf d) → (∀ r ∈ I.reports, reportHolds W r (I.policyOf r.source)) →
+      ((∀ c ∈ I.constraints, fsem I W I.laws [] c) ↔ ∃ K ∈ Ks, ∀ c ∈ K, fsem I W I.laws [] c))
     (σ : SlotInterp) (hσ : ∀ K ∈ Ks, ∀ n W args, σ n { I with constraints := K } W args ↔ σ n I W args)
     (r : Request) (a : Ans) :
     RPossible σ I r a ↔ ∃ K ∈ Ks, RPossible σ { I with constraints := K } r a := by

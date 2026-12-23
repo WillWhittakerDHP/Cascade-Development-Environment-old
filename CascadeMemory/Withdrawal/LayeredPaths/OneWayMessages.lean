@@ -9,7 +9,8 @@ A message that lets its recipient answer `f x y` for every `y` can take `N` valu
 At a cut with `k` boundary values, promising that every table entry extends to a whole saves nothing on whether both
 valves can be open: the least number of values is still `2 ^ k` (`exists_message_under_promise_iff`), or by
 `OneWayCut.card_ge` at least `2 ^ k - 1` if the left valve can also be promised to open.  This holds although under the
-promise "no permitted continuation separates them" is no longer an equivalence (`not_transitive_unseparated`).
+promise "no permitted continuation separates them" is no longer an equivalence (`not_transitive_unseparated`).  A message
+that need only serve partners open at a single value also takes `2 ^ k` values (`exists_message_to_single_iff`).
 -/
 
 set_option autoImplicit false
@@ -53,6 +54,13 @@ theorem allExtend_left_partner (A : Finset (Fin k)) (t : Fin k) : AllExtend (lef
 
 theorem bothOpen_left_partner (A : Finset (Fin k)) (t : Fin k) : BothOpen (left A) Eq (partner t) ↔ t ∈ A := by
   simp [BothOpen, left, partner]
+
+theorem exists_message_to_single_iff {α : Type*} [Fintype α] :
+    (∃ (msg : Finset (Fin k) → α) (answer : α → Fin k → Prop), ∀ A t, answer (msg A) t = opens A t) ↔
+      2 ^ k ≤ Fintype.card α := by
+  have inj : Function.Injective (opens (k := k)) := fun _ _ e => answers_determine fun t => iff_of_eq (congrFun e t)
+  rw [exists_message_iff, inj.encard_range, ENat.card_eq_coe_fintype_card, Fintype.card_finset, Fintype.card_fin,
+    Nat.cast_le]
 
 theorem exists_message_under_promise_iff {α : Type*} [Fintype α] :
     (∃ (msg : (Bool → Fin k → Prop) → α) (answer : α → (Fin k → Fin k → Prop) → (Fin k → Bool → Prop) → Prop),

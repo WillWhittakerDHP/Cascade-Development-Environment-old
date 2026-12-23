@@ -60,9 +60,10 @@ def Pivotal (Γ C : Set (∀ i, X i)) (i : ι) (x : ∀ i, X i) : Prop :=
 /-- Equipped to matter for `C`. -/
 def Equipped (Γ C : Set (∀ i, X i)) (i : ι) : Prop := ∃ x, Pivotal Γ C i x
 
-/-- `i` can matter at its actual value: it is but-for at some admitted configuration with that value.  This is a capacity
-of the value, not a contribution at `x`, under a contingency or otherwise; `x` enters only through `x i` and by
-being admitted and meeting `C`. -/
+/-- `i` can matter at its actual value: it is but-for at some admitted configuration with that value.  In general this is
+a capacity of the value, not but-for contribution at `x`: `x` enters only through `x i` and by being admitted and
+meeting `C`.  On the full Boolean cube it is original Halpern–Pearl singleton causation
+(`Causation.HalpernPearl.origHP_iff_canMatterAt`), but not updated or modified causation. -/
 def CanMatterAt (Γ C : Set (∀ i, X i)) (i : ι) (x : ∀ i, X i) : Prop :=
   x ∈ Γ ∧ x ∈ C ∧ ∃ w, w i = x i ∧ Pivotal Γ C i w
 
@@ -87,8 +88,11 @@ def MinimalCause (Γ C : Set (∀ i, X i)) (S : Set ι) (x : ∀ i, X i) : Prop 
 evidence: whether it has the duty, an assignment; whether its connections form the relevant route, connections with a
 supplied meaning and endpoints; whether it contributes, its operation over the interval of interest.  They come
 apart: the holder can be disconnected, either of two members with eligible routes can be the one designated, and a member
-of the route need not contribute.  Which criterion `C` is in force, such as running, delivering or holding a temperature,
-comes from the meaning of the role. -/
+of the route need not contribute.  Organization describes the assigned duty and a route; state and history describe the
+commands and the operating intervals; what was transferred or accomplished needs a further account of the interaction,
+which for two barriers in series is given by the variables saying where the cart stopped and not by whether it stopped.
+The claim decides which of these is needed, and they need not be investigated in any fixed order.  Which criterion `C` is
+in force, such as running, delivering or holding a temperature, comes from the meaning of the role. -/
 structure Duty (ι : Type) where
   holder : ι
 
