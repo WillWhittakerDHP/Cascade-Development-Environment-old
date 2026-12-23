@@ -129,7 +129,6 @@ end Order
 
 /-! ## Examples -/
 
-/-- The entries "`p` and `r`" and "not `p` and `r`". -/
 theorem Examples.common_entries_weaker :
     let c : Fin 2 → Bool × Bool → Prop := ![fun m => m.1 = true ∧ m.2 = true, fun m => m.1 = false ∧ m.2 = true]
     ⋂₀ {S | Maximal (fun S => (fam Set.univ c S).Nonempty) S} = ∅ ∧
@@ -149,7 +148,6 @@ theorem Examples.common_entries_weaker :
   · simp [profile, c] at b
   · simp [profile, c] at a
 
-/-- Two entries that say nothing, and two that contradict each other: entry `1` is withdrawn from both. -/
 theorem Examples.equal_unions_part :
     let u (n : ℕ) (c : Fin n → Bool → Prop) : Set Bool :=
       ⋃ S ∈ {S | Maximal (fun S => (fam Set.univ c S).Nonempty) S}, fam Set.univ c S
