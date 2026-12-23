@@ -116,6 +116,13 @@ class OrganizationTest(unittest.TestCase):
 
 
 class PartsTest(unittest.TestCase):
+    def test_reuse_guidance_is_for_unsettled_research_families(self):
+        f = {"members": [{"tier": "research"}], "rank": "family"}
+        self.assertIn("callers=true", existing.reuse_hint([f])["reuse"])
+        self.assertFalse(existing.reuse_hint([dict(f, rank="lead")]))
+        self.assertFalse(existing.reuse_hint([dict(f, standing={"status": "justified-difference"})]))
+        self.assertFalse(existing.reuse_hint([dict(f, members=[{"tier": "foundation"}])]))
+
     def test_the_servers_name_for_the_build_read_is_that_build(self):
         """The refresh reads a build by its content and is told the server's name for it: a workspace on that build
         is answered, and one on any other is refused."""

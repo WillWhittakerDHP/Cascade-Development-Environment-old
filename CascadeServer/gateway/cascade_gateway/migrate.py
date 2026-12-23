@@ -49,7 +49,14 @@ async def run(ws, action, targets=None, names=None, namespaces=None, modules=Non
     if (m.get("kind") or "research") != "research":
         raise C.GatewayError(f"{ws} is a {m['kind']} workspace; the corpus is changed in research workspaces")
     if action == "assess":
-        return await SY.examine(ws, "assess", b)
+        if targets:
+            raise C.GatewayError("assess checks workspace edits. Before editing, use trace_dependencies(direction='used_by') for each target.")
+        result = await SY.examine(ws, "assess", b)
+        if result.get("changed") != 0:
+            result["note"] = ("Compared edited modules with the pinned corpus. Integration separately checks "
+                              "downstream builds and external citations. For intentional removal without a successor, "
+                              "preserve independent results and record the loss with assess.py remove NAME --reason TEXT.")
+        return result
     head = C.git(ws, "rev-parse", "HEAD").strip() if apply else None
     script, args = command(action, targets, names, namespaces, modules, apply, b or {}, label, ws, head)
     if not (C.WS_ROOT / ws / "repo" / HOME / script).is_file():
