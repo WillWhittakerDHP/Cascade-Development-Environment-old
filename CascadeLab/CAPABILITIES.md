@@ -156,7 +156,7 @@ that anything was tested (freshness comes from receipts).
 - bound: small specs: ≤3 relations of arity ≤2, ≤3 elements per sort, ≤6 open tuples; one Lean file per run
 - lean_boundary: N's compiled `Cascade.askWith` evaluated by `#eval` (no kernel check: use `relational --kernel` on a spec of interest); on 1.0.1 (Lean 4.36) the compiled code also runs `T.ctorIdx`, implemented_by an unsafe `T.ctorIdx._impl`
 - limits: sampled bounded specs only; shared encoding; does not compare witnesses, routes or refusal reasons beyond `invalid`; a refusal other than `invalid` is counted by kind, not compared, on a typed spec, and is a validation disagreement on an ill-typed one; the generator never reaches the implication route or an outright decline, so agreement says nothing about those paths (research note 2026-12-06), and `--plant` is guaranteed only on a seed N answers or refuses `invalid`
-- source: `CascadeLab/cascadelab/relational_fuzz.py` · digest `25cd1592d9bc09dd` (22 files)
+- source: `CascadeLab/cascadelab/relational_fuzz.py` · digest `654cd574f2355a26` (22 files)
 - trust: A seeded generator feeding a comparison of N's compiled `Cascade.askWith` relational reply with `relational-enum` (an independent algorithm on the same representation): agreement is evidence on the sampled bounded specs only, shares the spec encoding, and compares outcome and possible-set (and N's `invalid` refusal against `well_typed`), not witnesses or routes. The adverse control (`--plant`) shows a wrong expectation is reported.
 - cites: `LEAN/Cascade/Ask.lean`, `LEAN/Cascade/Json.lean`, `LEAN/Cascade/Answer/Relational.lean`, `LEAN/Cascade/Answer/RelationalQuestion.lean`, `LEAN/Cascade/Language/Basic.lean`, `LEAN/Cascade/Language/Table.lean`; declarations `Cascade.askWith`, `Cascade.Answer.RelationalAsk`, `Cascade.Answer.validateRelational`, `Cascade.Answer.RelationalFamily.denote`, `Cascade.Language.Question.verdict`, `Cascade.Language.Listed.family`
 
@@ -207,7 +207,7 @@ that anything was tested (freshness comes from receipts).
 - bound: exact Fraction arithmetic: comfortable to n ≈ 10; witness search capped at 200,000 states (bound lowered to fit)
 - lean_boundary: none: experimental Lean (`resolves_univ_iff_ker_le`, `hist_resolves_iff`, `jordan_pbh_holds`) justifies the criteria; no computation here is kernel-checked
 - limits: discrete-time autonomous linear models over Q only: no inputs, noise, continuous time or nonlinearity; the whole state space is admitted, so `false` does not refute recovery on a restricted family; PBH applies to the unbounded horizon only
-- source: `CascadeLab/cascadelab/finite/observability.py` · digest `51785deb4349b97f` (14 files)
+- source: `CascadeLab/cascadelab/finite/observability.py` · digest `aefa6995f3186048` (14 files)
 - trust: Each answer is cross-checked, not certified: the rank route (the rank of the observability matrix) and the invariant-subspace iteration are independent algorithms on the same representation, exact PBH over every eigenvalue is an independent method on a modal representation, and the bounded witness search can only refute; all share the modeling assumptions of a known, discrete-time, autonomous linear model on the whole rational state space, and experimental Lean on 1.0.0 proves the kernel criterion, the stabilization the invariant route stops on, and the sufficiency of horizon n, but not the PBH state criterion over the algebraic closure (standard, argued) and none of these computations.
 - cites: `LEAN/Cascade/Observation.lean`, `LEAN/Cascade/Sufficiency.lean`; declarations `Cascade.Observation.Resolves`, `Cascade.Observation.resolves_iff_factor`, `Cascade.Sufficiency.SuffOn`
 
@@ -224,7 +224,7 @@ that anything was tested (freshness comes from receipts).
 - bound: small finite situations: every realization is rebuilt in memory for each run
 - lean_boundary: none: nothing here is kernel-checked; the Lean bridge to `relational` families is a later stage
 - limits: SQLite only; the reference algebra has no NULL, REAL values or aggregates beyond count (such cells are not_compared); column collations other than BINARY are not modelled in sql-distinct equality; sequence comparisons need a declared ORDER BY basis (default NULL ordering only); custom code receives only its permitted inputs but runs in-process and is not confined; dependence on an available source is not tested
-- source: `CascadeLab/cascadelab/sql/__init__.py` · digest `18eb3b48ec0a0492` (21 files)
+- source: `CascadeLab/cascadelab/sql/__init__.py` · digest `2a60f7fef8624ac2` (21 files)
 - trust: SQL results are SQLite's own (exact version recorded) and are kept raw; comparisons between realizations are rerunning plus explicit normalization, and agreement with the reference algebra is an independent method on a different representation (no planner or SQL syntax shared), established only on the runs made and under the stated encoding and interpretation, which are the investigator's claims.
 - cites: none (relies on no Cascade module)
 
@@ -241,7 +241,7 @@ that anything was tested (freshness comes from receipts).
 - bound: situations × words runs, refused above a ceiling (default 200,000); --sample labels its results as sampled
 - lean_boundary: none
 - limits: minimality is claimed only for word length; situation order is total rows then lexicographic; exhaustive claims only for controlled experiments (no random/date/time SQL functions recorded, custom code declared deterministic)
-- source: `CascadeLab/cascadelab/sql/explore.py` · digest `ca0ee9ccc6dbf479` (6 files)
+- source: `CascadeLab/cascadelab/sql/explore.py` · digest `a2958ee4b6b70e4c` (6 files)
 - trust: Exhaustive enumeration of every situation and every word up to the declared length, each run from its initial state; a separation found is a counterexample within the declared domain and encoding, agreement holds only within those bounds, and runs are refused unless the experiment is controlled.
 - cites: none (relies on no Cascade module)
 
@@ -275,7 +275,7 @@ that anything was tested (freshness comes from receipts).
 - bound: one process per alternative per workload; wall-clock timeout per run (default 60 s, reported as stopped)
 - lean_boundary: grounds are checked with `cascadelab lean` (kernel-checked, axioms verified) and recorded against the build; they prove facts about Lean models, not the executable alternatives
 - limits: alternatives are not confined beyond the process boundary and the server's job sandbox; search budgets are honoured by the alternatives themselves; costs are observations, not bounds; workloads are recorded inputs, never case-bank draws
-- source: `CascadeLab/cascadelab/trial.py` · digest `9076410315af7b56` (30 files)
+- source: `CascadeLab/cascadelab/trial.py` · digest `231f4eb0bd44583e` (30 files)
 - trust: Judges each alternative against an explicit finite reference (an independent method on a different representation) or a caller-supplied check, on the recorded workloads only; a verdict is reported as current only while the digests of the demand, alternative, reference, workload and check it was made with match the current files. Lean grounds are about models of an alternative and do not verify its code.
 - cites: none (relies on no Cascade module)
 

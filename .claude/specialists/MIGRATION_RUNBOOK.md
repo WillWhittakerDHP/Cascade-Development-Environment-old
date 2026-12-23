@@ -61,7 +61,9 @@ Steps, and what triggers each:
 | 66 | library | `CascadeServer/library` |
 | 67 | lessons | `Lessons/`, `CascadeServer/lessons`; also after an adoption, since lessons are checked against the active release |
 | 70 | backups | `sbin/cascade-backup`, backup units, schedule, layout or `70-backups.sh` |
-| 71 | working research editions | Edition list (`deploy/files/editions.txt`), edition setup or unit template. Verify 65 first. Removing a name stops and disables that instance. |
+| 73 | corpus refresh | `73-corpus-refresh.sh`, `sbin/cascade-corpus-refresh`, its units |
+| 76 | free text out of the live stores, once | After 60, 66 and 70. Later runs find nothing to do. |
+| 77 | commission registry | `deploy/files/registry.state`. After 65, 70 and 76. |
 
 Check the full merged diff from the last verified revision of each affected component and read the step scripts. Table order is not execution order. Run 65 before 60 when the gateway depends on a new memory endpoint.
 

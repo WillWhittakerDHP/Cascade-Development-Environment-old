@@ -52,6 +52,15 @@ as_ = lambda p, **k: {"commission": C, "participant_id": p, **k}
 # a first reading: opened by the lead for a reader, claim held back, recorded once
 r = call("/decl/reading/open", as_("lead", reader=critic, declaration=dg("X.t"), claim="every tree has a root", claim_source="brief"))
 ok(r["ok"] and r["participant_id"] == critic and "claim" not in r, "the lead opens a reading and the claim is not in the answer", r)
+
+
+def kept(words):
+    """Where the service's stores hold these words: its files, and everything its repository ever committed."""
+    return sorted(str(p.relative_to(T)) for p in T.rglob("*") if p.is_file() and ".git" not in p.parts and words in p.read_text(errors="ignore")) \
+        + (["git"] if words in m.cgit("log", "--all", "-p").stdout else [])
+
+
+ok(kept("every tree has a root") == [f"c/held-claims/{r['reading']}"], "until it is recorded the claim is held in one file, neither journalled nor committed", kept("every tree has a root"))
 st = call("/decl/reading/state", as_(critic))
 ok(st["open"]["declaration"] == "X.t" and "claim" not in json.dumps(st), "the state names the declaration and never the claim", st)
 ok(call("/decl/reading/state", as_("lead"))["open"] is None, "nobody else has it open")
@@ -61,6 +70,7 @@ ok(not call("/decl/reading/record", as_(other, account_sha256=ACC))["ok"], "nobo
 ok(not call("/decl/reading/record", as_(critic, text="It says trees have roots."))["ok"], "the account itself is not taken, only its digest")
 rec = call("/decl/reading/record", as_(critic, account_sha256=ACC, request_id="rec-000001"))
 ok(rec["ok"] and rec["claim"] == "every tree has a root" and rec["digests"]["closure"] == "c" * 32, "recording discloses the claim", rec)
+ok(kept("every tree has a root") == [], "and afterwards nowhere: not the journal, not a commit", kept("every tree has a root"))
 ok(call("/decl/reading/record", as_(critic, account_sha256=ACC, request_id="rec-000001"))["reading"] == rec["reading"],
    "the same request answers the same")
 ok(not call("/decl/reading/record", as_(critic, account_sha256="e" * 64))["ok"], "an account is not rewritten")
