@@ -1,12 +1,17 @@
 """Every way into the server is in config/surface.json, and none returns what an earlier store holds.
     python3 CascadeServer/tests/surface_test.py      (needs the gateway's requirements and PyYAML)
 
-1. The tools, REST operations, gateway routes and service routes are read from the code. One that the register does not
-   name fails, as does an entry with nothing behind it, or a parameter of a writing tool it does not list: whoever adds
-   one says there what it reads, what it keeps, whether that is free text, and who reads it back.
+1. The tools, REST operations, gateway routes and service routes are read from the code, the services from the units
+   that start them. One that the register does not name fails, as does an entry with nothing behind it, a parameter of a
+   tool it does not list, a program that listens and is no registered service, or a service that uses the path of a
+   request in a way this test cannot read: whoever adds one says there what it reads, what it keeps, whether that is
+   free text, and who reads it back.
 2. A store in the earlier format is made with a distinctive synthetic marker in a finished brief, a return, a handoff and
    a card (and in the records, transcript and journal beside them). The real service serves it, and every tool, operation
    and route is called with the identifiers and paths of what was planted. No answer or refusal may carry a marker.
+3. Every tool and every route of the research service is called with a sentence of its own in each argument. No sentence
+   may be in a file of any store afterwards unless the register says that this argument is kept (`keeps`), and a tool
+   that writes nothing leaves no file made or changed but the record of the call.
 """
 import ast, asyncio, contextlib, io, json, logging, os, re, socket, subprocess, sys, tempfile, time
 from pathlib import Path
@@ -23,7 +28,7 @@ P = F = 0
 def ok(cond, what, extra=""):
     global P, F
     P, F = P + bool(cond), F + (not cond)
-    print(("PASS " if cond else "FAIL ") + what + (f"  [{str(extra)[:900]}]" if not cond and extra != "" else ""), flush=True)
+    print(("PASS " if cond else "FAIL ") + what + (f"  [{str(extra)[:4000]}]" if not cond and extra != "" else ""), flush=True)
 
 
 def put(path, text):
@@ -67,26 +72,50 @@ logging.disable(logging.CRITICAL)
 SURFACE = json.loads((SERVER / "config/surface.json").read_text())
 
 # ------------------------------------------------------------------------------------------------------- the register
-SERVICES = {"research": "research/cascade_research_service.py", "bank": "bank/cascade_bank_service.py", "library": "library/cascade_library_service.py", "lessons": "lessons/cascade_lessons_service.py"}
+UNITS = {f.name: re.search(r"^ExecStart=(.*)$", f.read_text(), re.M)[1] for f in (SERVER / "deploy/files").glob("*.service")}
+SERVICES = {m[1]: f"{m[1]}/{m[2]}" for x in UNITS.values() if (m := re.search(r"/opt/cascade/(\w+)/([\w.-]+\.py)", x))}
+LISTENS = re.compile(r"serve_forever|HTTPServer|(?:TCP|Stream|UDP|Datagram)Server|start_(?:unix_)?server|\.listen\(|uvicorn\.run|^Listen\w+=|^Exec\w+=.*\b(?:uvicorn|socat)\b", re.M)
 
 
-def service_routes(path):
-    """The routes a service answers, from its source: the keys of its route tables, and what self.path is compared with."""
-    out, route = set(), re.compile(r"^/[a-z][a-z_/-]*$")
-    for n in ast.walk(ast.parse(path.read_text())):
-        if isinstance(n, ast.Dict) and n.keys and all(isinstance(k, ast.Constant) and isinstance(k.value, str) and route.match(k.value) for k in n.keys):
-            out |= {k.value for k in n.keys}
-        elif isinstance(n, ast.Compare) and isinstance(n.left, ast.Attribute) and n.left.attr == "path":
-            out |= {c.value for c in n.comparators if isinstance(c, ast.Constant) and isinstance(c.value, str)}
-    return out
+def routes_of(path):
+    """(the routes a service answers, the uses of a request's path that are not a comparison with a route or a look-up in a
+    table of them), from its source."""
+    tree, out, unread = ast.parse(path.read_text()), set(), []
+    up = {c: n for n in ast.walk(tree) for c in ast.iter_child_nodes(n)}
+    tables = {t.id: n.value for n in ast.walk(tree) if isinstance(n, ast.Assign) for t in n.targets if isinstance(t, ast.Name) and isinstance(n.value, ast.Dict)}
+    handlers = [n for n in ast.walk(tree) if isinstance(n, ast.ClassDef) and any("Handler" in ast.unparse(b) for b in n.bases)]
+    for n in (x for h in handlers for x in ast.walk(h)):
+        if isinstance(n, ast.Attribute) and n.attr in ("requestline", "raw_requestline") or isinstance(n, ast.Constant) and n.value == "path":
+            unread.append(ast.unparse(up[n]))
+        if not (isinstance(n, ast.Attribute) and n.attr == "path"):
+            continue
+        by, found = up[n], None
+        if isinstance(by, ast.Compare) and by.left is n and len(by.ops) == 1:
+            found = by.comparators[0] if isinstance(by.ops[0], (ast.Eq, ast.In)) else None
+        elif isinstance(by, ast.Subscript) and by.slice is n:
+            found = by.value
+        elif isinstance(by, ast.Call) and by.args == [n] and isinstance(by.func, ast.Attribute) and by.func.attr == "get":
+            found = by.func.value
+        found = tables.get(found.id) if isinstance(found, ast.Name) else found
+        names = found.keys if isinstance(found, ast.Dict) else [found]
+        if all(isinstance(k, ast.Constant) and isinstance(k.value, str) for k in names):
+            out |= {k.value for k in names}
+        else:
+            unread.append(ast.unparse(by))
+    return out, unread
 
 
 tools = {t.name: t for t in asyncio.run(A.mcp.list_tools())}
 ops_tools = {t.name for t in asyncio.run(A.ops_mcp.list_tools())}
 derived = {"tools": set(tools) | ops_tools, "rest": set(A.REST) - set(tools), "gateway": {getattr(r, "path", "") or "/" for r in A.inner.routes},
-           **{f"services/{k}": service_routes(SERVER / v) for k, v in SERVICES.items()}}
+           **{f"services/{k}": routes_of(SERVER / v)[0] for k, v in SERVICES.items()}}
 listed = {**{k: SURFACE[k] for k in ("tools", "rest", "gateway")}, **{f"services/{k}": v for k, v in SURFACE["services"].items()}}
-ok({f.stem for f in SERVER.glob("*/cascade_*_service.py")} == {Path(v).stem for v in SERVICES.values()}, "every service is looked at")
+ok(set(SERVICES) == set(SURFACE["services"]), "every service a unit starts is in the register", sorted(set(SERVICES) ^ set(SURFACE["services"])))
+listening = {str(f.relative_to(SERVER)) for f in SERVER.rglob("*") if f.is_file() and not {"tests", "__pycache__", "node_modules"} & set(f.parts)
+             and not f.name.endswith(("_test.py", ".md", ".txt")) and LISTENS.search(f.read_text(errors="replace"))}
+ok(listening == {*SERVICES.values(), "deploy/files/cascade-gateway.service"}, "nothing else on the server listens", listening ^ {*SERVICES.values(), "deploy/files/cascade-gateway.service"})
+unread = {k: u for k, v in SERVICES.items() if (u := routes_of(SERVER / v)[1])}
+ok(not unread, "a service answers by comparing the path with its routes, and in no other way", unread)
 for k, names in derived.items():
     ok(names == set(listed[k]) and names, f"{k}: {len(names)}, all in config/surface.json and nothing else", {"not in the register": sorted(names - set(listed[k])), "not in the code": sorted(set(listed[k]) - names)})
 known = set(listed["tools"]) | set(listed["gateway"])
@@ -94,16 +123,18 @@ bad = []
 for k, rows in listed.items():
     for name, e in rows.items():
         if "as" in e:
-            bad += [f"{k} {name}: `as` names nothing"] if e["as"] not in known or set(e) != {"as"} else []
+            bad += [f"{k} {name}: `as` names nothing"] if e["as"] not in known or not {"as"} <= set(e) <= {"as", "keeps"} else []
             continue
         writes = e.get("writes") != "nothing"
         if not (all(isinstance(e.get(x), str) and e[x] for x in ("reads", "writes", "read_back")) and (e.get("free_text") is False or isinstance(e.get("free_text"), str) and e["free_text"])):
             bad.append(f"{k} {name}: says what it reads, writes, whether that is free text, and who reads it back")
         elif not writes and e["free_text"]:
             bad.append(f"{k} {name}: free text where nothing is written")
-        elif writes and k == "tools" and e.get("parameters") != sorted(tools[name].input_schema.get("properties", {})):
+        elif not e["free_text"] and e.get("keeps"):
+            bad.append(f"{k} {name}: keeps an argument's words, and says it holds no free text")
+        elif k == "tools" and e.get("parameters") != sorted(tools[name].input_schema.get("properties", {})):
             bad.append(f"{k} {name}: its parameters are {sorted(tools[name].input_schema.get('properties', {}))}")
-ok(not bad, "each entry is complete, and lists a writing tool's parameters", bad)
+ok(not bad, "each entry is complete, and lists a tool's parameters", bad)
 
 # ----------------------------------------------------------------------------------------------- nothing planted returns
 proc = subprocess.Popen([sys.executable, "-I", "-B", str(SERVER / SERVICES["research"])], env={**os.environ, **env}, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -153,6 +184,90 @@ def service(path, body, method="POST"):
     return d.decode()
 
 
+def files():
+    """Every file of the stores but the record of calls: what it is now."""
+    return {f: (f.stat().st_mtime_ns, f.stat().st_size) for root in (R, CM, T / "gw", T / "srv") for f in root.rglob("*")
+            if f.is_file() and ".git" not in f.parts and T / "srv/state/usage" not in f.parents}
+
+
+said, kept, read = {}, {}, {}           # sentence -> (tool or route, argument); (tool or route, argument) -> the file with its sentence
+
+
+def sentence(where, argument):
+    said[text := f"zqsaid{len(said):05d}7f3a we first tried this"] = (where, argument)
+    return text, [text], [{"kind": text, "name": text}], {"name": text, "note": text}
+
+
+def changed():
+    """The files made or changed since this was last asked, and what they hold noted in `kept`."""
+    now = files()
+    new = [f for f, x in now.items() if read.get(f) != x]
+    read.update(now)
+    for f in new:
+        for text in re.findall(r"zqsaid\d{5}7f3a we first tried this", f.read_text(errors="replace")):
+            kept.setdefault(said[text], str(f.relative_to(T)))
+    return sorted(str(f.relative_to(T)) for f in new)
+
+
+async def told_to_every_tool():
+    made = {}
+    for name, t in tools.items():
+        props = t.input_schema.get("properties", {})
+        base = next(variants(props, t.input_schema.get("required", [])))
+        changed()
+        for p in props:
+            for value in sentence(name, p):
+                for more in ({}, {"commission": "CE-02", "participant_id": "lead"}):
+                    with contextlib.suppress(Exception):
+                        await asyncio.wait_for(A.mcp.call_tool(name, {k: v for k, v in {**base, **more, p: value}.items() if k in props}), 30)
+        if (new := changed()) and SURFACE["tools"][name].get("writes") == "nothing":
+            made[name] = new
+    return made
+
+
+def body_keys():
+    """{route of the research service: the keys of a request's body that its function, or one it hands the body to, reads}."""
+    tree = ast.parse((SERVER / SERVICES["research"]).read_text())
+    functions = {n.name: n for n in tree.body if isinstance(n, ast.FunctionDef)}
+
+    def keys(name, seen):
+        if name not in functions or name in seen:
+            return set()
+        seen.add(name)
+        body, out = functions[name].args.args[0].arg if functions[name].args.args else None, set()
+        is_body = lambda n: isinstance(n, ast.Name) and n.id in (body, "b")  # noqa: E731
+        for n in ast.walk(functions[name]):
+            if isinstance(n, ast.Subscript) and is_body(n.value):
+                out |= {c.value for c in ast.walk(n.slice) if isinstance(c, ast.Constant)}
+            elif isinstance(n, ast.Call) and (isinstance(n.func, ast.Attribute) and is_body(n.func.value) or any(is_body(x) for x in n.args)):
+                out |= {x.value for x in n.args if isinstance(x, ast.Constant)}
+                out |= keys(n.func.id, seen) if isinstance(n.func, ast.Name) else set()
+        return {k for k in out if isinstance(k, str)}
+    routes = next(n.value for n in tree.body if isinstance(n, ast.Assign) and getattr(n.targets[0], "id", "") == "ROUTES")
+    return {k.value: set().union(*(keys(x.id, set()) for x in ast.walk(v) if isinstance(x, ast.Name))) for k, v in zip(routes.keys, routes.values)}
+
+
+def told_to_the_service():
+    digests = {"name": "X.t", "statement": "a" * 32, "closure": "c" * 32, "gloss": "e" * 32}
+    base = {"participant_id": "lead", "issuer_participant": "lead", "role": "critic", "state": "stopped", "verdict": "stands", "declaration": digests,
+            "declarations": [digests], "account_sha256": "a1" * 32, "op": "review_declaration", "owner": True, "commissioner": True}
+    numbers = (f"{x}{i:03d}" for x in "AB" for i in range(100, 1000))
+    n = 0
+    for path, keys in sorted(body_keys().items()):
+        for k in sorted(keys - {"commission", "principal", "request_id", "owner"} | {"an argument nobody reads"}):
+            for value in sentence(path, k):
+                n, cid = n + 1, next(numbers)
+                body = {**base, "commission": cid, k: value, "request_id": f"said-{n}"}
+                if path == "/commission/open":
+                    body = {"text": "A question.", **{x: v for x, v in body.items() if x not in base or x == k}}
+                else:
+                    service("/commission/open", {"commission": cid, "text": "A question.", "request_id": f"open-{n}"})
+                if path == "/decl/reading/record":
+                    service("/decl/reading/open", {**base, "commission": cid, "request_id": f"read-{n}"})
+                service(path, body)
+                changed()
+
+
 async def every_tool():
     answers = 0
     for name, t in tools.items():
@@ -197,6 +312,16 @@ try:
             r = client.get("/atlas/" + x)
             look(f"/atlas/{x}", r.text)
             ok(r.status_code == 410 and "/atlas/lean/" in r.text, f"/atlas/{x.split('/')[0]}…: gone", r.status_code)
+    told_to_the_service()
+    with contextlib.redirect_stderr(io.StringIO()):
+        made = asyncio.run(told_to_every_tool())
+    for text in re.findall(r"zqsaid\d{5}7f3a we first tried this", git(CM / "repo", "log", "--all", "-p")):
+        kept.setdefault(said[text], "the history of commissions")
+    entries = {**SURFACE["services"]["research"], **SURFACE["tools"]}
+    extra = {f"{w}: {a}": f for (w, a), f in kept.items() if a not in entries[w].get("keeps", SURFACE["tools"].get(entries[w].get("as"), {}).get("keeps", ()))}
+    ok(("/commission/open", "text") in kept, "a sentence that is kept is found")
+    ok(not extra, f"of {len(said)} sentences, each in an argument of its own, only those the register says are kept are in a store", extra)
+    ok(not made, "a tool that writes nothing makes or changes no file", made)
     ok(not seen, f"no answer to {asked} calls carries a planted marker", seen)
 finally:
     proc.terminate()

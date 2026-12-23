@@ -471,6 +471,7 @@ push alone) reads the tree root above:
 | `axioms` | an axiom outside the standard three, with one dependency path to it | left |
 | `duplicates` | a declaration name with two home modules; a module name (any letter case) with two files | module names |
 | `final_names` | a corpus module or declaration whose `Cascade.` final name collides with the foundation plan's (`relocate.final_name_check`, plan `foundation-plan.json`) | left |
+| `theorem_docs` | a docstring on a theorem or lemma: its statement says what it says | what is written in the files |
 | `labels` | a module path or namespace component that is a registered commission label in any spelling, or one followed by a non-digit (`ci/commission-labels.json`, `COMMISSIONS`, `RECOVERIES`) | module paths |
 
 The checks run twice in `memory.yml`. The quick job has no Lean: it decides what the files alone can, and says the
@@ -486,6 +487,7 @@ commission the check can see, a missing plan and an absent
 
 ```
 integrity.py check [--dump .work/consolidation/dump]
+integrity.py prose --base REV                                                # the module headers, docstrings and comments a change adds, for its reviewer
 integrity.py labels [--dump DIR] [--accept-stale-labels] [--report-out FILE]   # labelled components grouped by label
 ```
 

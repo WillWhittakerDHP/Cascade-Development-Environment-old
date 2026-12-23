@@ -258,7 +258,7 @@ def idempotent(op, b, fn, passing=()):
     try:
         result = fn()
     except Bad as e:                    # refusals happen before any commit (writes roll back on refusal)
-        rec.update(stage="refused", refused_at=now(), error=str(e)[:2000])
+        rec.update(stage="refused", refused_at=now())
         atomic(rf, json.dumps(rec, indent=1, default=str))
         raise
     rec.update(stage="complete", completed_at=now(), result={k: v for k, v in result.items() if k not in passing})
