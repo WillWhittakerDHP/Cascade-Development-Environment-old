@@ -26,7 +26,7 @@ PINS = C.STATE / "editions" / "corpus-pins.json"
 
 # What such a commission may call. A tool added later is refused until somebody decides it cannot answer from production.
 MAY = frozenset("""
-    commission_open commission_status commission_preservation commission_covers commission_stop commission_close
+    commission_open commission_amend commission_status commission_preservation commission_covers commission_stop commission_close
     commission_transcript participant_issue handoff_post return_file return_mark lab_status lab_usage status
     landscape development opening_leads residual_questions inspect_definition decl_lookup search_theorems trace_dependencies existing first_reading review_declaration
     compare_unfolded compare_versions inspect_proof_goals goals evaluate_expression provenance find_related_mathlib_results

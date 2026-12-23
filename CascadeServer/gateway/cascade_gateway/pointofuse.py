@@ -81,9 +81,12 @@ def _notice(principal, rows, changed, files, workspace, more=None):
     path = _file("told", recipient(principal))
     told = _read(path, [])
     new = []
+    reuse = False
     for kind, name, what, r in _items(rows, changed):
         key = hashlib.sha256(json.dumps([kind, name, what], sort_keys=True).encode()).hexdigest()[:20]
         if key not in told:
+            if len(new) < SHOWN and kind in ("same", "unfolded"):
+                reuse = True
             new.append((key, _line(kind, r)))
     if new:                                     # everything found now is counted, so all of it has been told
         _write(path, (told + [k for k, _ in new])[-KEPT:])
@@ -94,6 +97,9 @@ def _notice(principal, rows, changed, files, workspace, more=None):
     if new:
         out["all"] = f"existing(workspace={workspace!r}, files={files[:4]!r}); matches to read, nothing is owed on them"
     stamp = ED.stamp()
+    if reuse and stamp.get("current"):
+        out["reuse"] = ("Consider reusing the matching construction. Inspect existing(name=…, callers=true) "
+                        "and plan any justified merge with migrate(action='consolidate', targets=[…]).")
     return {**out, "from": {k: stamp[k] for k in ("revision", "current", "why") if k in stamp}}
 
 

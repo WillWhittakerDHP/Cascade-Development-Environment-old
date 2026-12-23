@@ -485,6 +485,19 @@ exit 0
     ok(c != 0 and "would write them again" in o, "one without step 74 that does not say archived is refused", o)
     c, o = apply(archived)
     ok(c == 0 and "ran 60" in o, "one without step 74 that says cards=archived deploys: how the step is removed later", o)
+
+    # --------------------------------------------------------- apply.sh over a Commissions store of its own (CE-40.6)
+    def stored(state):
+        (D / "files/commissions.state").write_text(f"store={state}\n")
+        wg("add", "-A"); wg("commit", "-q", "-m", f"store {state}")
+        return wg("rev-parse", "HEAD")
+    separate, embedded = stored("separate"), stored("embedded")
+    subprocess.run(["git", "-C", str(G / "src"), "fetch", "-q"], check=True)
+    (G / "none").mkdir(); (G / "none/ACTIVE").touch()
+    c, o = apply(separate)
+    ok(c == 0 and "ran 60" in o, "a commit without the migration tool that says store=separate deploys", o)
+    c, o = apply(embedded)
+    ok(c != 0 and "Commissions store is active" in o, "one that says embedded and cannot reverse the move is refused", o)
 finally:
     for p in procs.values():
         p.terminate()

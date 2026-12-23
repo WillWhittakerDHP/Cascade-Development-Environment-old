@@ -131,6 +131,18 @@ if f=$(open_ research); then
   elif [ "${CASCADE_RECOVERY_REQUIRE_COMMISSIONS:-0}" = 1 ]; then bad "commissions: the research archive holds no commissions bundle"
   else say "commissions: none in this archive (they are still inside the research repository)"; fi
 fi
+# The inherited store (CE-40.6): the cards as frozen, their editions and the atlas, sealed once.
+if f=$(open_ inherited); then
+  d=$T/inherited; C=$T/inherited.git; git init -q --bare "$C"
+  h=$(sed -n 's/^head //p' "$d/ABOUT" 2>/dev/null); g=$(sed -n 's/^tag //p' "$d/ABOUT" 2>/dev/null)
+  if [ "$(cd "$d" && find . -type f ! -name MANIFEST | sort)" = "$(cut -c67- "$d/MANIFEST" 2>/dev/null | sort)" ] \
+     && (cd "$d" && sha256 -c MANIFEST) >/dev/null 2>&1 \
+     && git -C "$C" fetch -q "$d/cards/records.bundle" '+refs/*:refs/*' 2>/dev/null \
+     && git -C "$C" fsck --no-dangling --no-progress --connectivity-only >/dev/null 2>&1 \
+     && [ -n "$h" ] && [ "$(git -C "$C" rev-parse -q --verify "refs/tags/$g^{commit}" 2>/dev/null)" = "$h" ]; then
+    say "inherited: $f decrypts; $(wc -l < "$d/MANIFEST" | tr -d ' ') files match the manifest; the cards restore at the frozen head ${h:0:12} under tag $g"
+  else bad "inherited: $f: its files do not match the manifest, or the cards do not restore at the frozen head ${h:0:12}"; fi
+fi
 if f=$(open_ library); then
   n=$(tar -tf "$T/library/library.tar" 2>/dev/null | grep -c '^\./records/.*\.json$')
   [ "$n" -gt 0 ] && say "library: $f decrypts; $n records" || bad "library: $f holds no records"

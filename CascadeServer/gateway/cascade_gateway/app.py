@@ -354,9 +354,8 @@ async def claim_ids(claim_record):
     declaration needs none: the bank follows it through the shared resolver."""
     if not claim_record or not re.fullmatch(r"[a-z0-9]{8}|\d{4}-\d{2}-\d{2}-[a-z0-9-]{1,79}", claim_record):
         return {}
-    res = await R.call(me(), "/get", {"id": claim_record, "section": None, "store": None})
-    rec = res.get("record") or {}
-    return {"claim_record_ids": sorted({claim_record, rec.get("id") or claim_record, *rec.get("former_ids", [])})}
+    res = await R.call(me(), "/keys/former", {"id": claim_record})
+    return {"claim_record_ids": sorted({claim_record, res["id"], *res["former_ids"]})}
 
 
 async def op_bank_draw(families: int, commission: str, participant_id: str, purpose: str,
@@ -711,13 +710,12 @@ mcp = RecordedMCP("cascade-lab", instructions=(
     "beam (Lean Beam operations; list them with beam_tools); search and read mathematics with search_theorems, "
     "inspect_definition, trace_dependencies, compare_versions, source_read and find_related_mathlib_results "
     "(search_theorems match=\"statement\" or \"docstring\" searches Cascade's statements and docstrings, "
-    "match=\"shape\" finds statements of the same form, match=\"loogle\" runs Loogle over Cascade's own statements; "
-    "trace_dependencies used_by and transitive=true show where a result is used and what it rests on, proofs "
-    "included); to learn whether a definition or statement already exists under another name, in adopted or "
-    "research Lean, and where its family of equivalents stands, call existing "
-    "(read-only: name=DECL, or workspace with files for what you are writing); migrate merges, "
-    "renames and moves mathematics in a workspace (a call plans; apply=true does it); "
-    "for a question in ordinary words, search_theorems match=\"words\"; "
+    "match=\"shape\" finds statements of the same form, match=\"loogle\" runs Loogle over Cascade's own statements). "
+    "Before adding or revising mathematics, consider reuse, simplification or removal. For a read-only lookup, call existing"
+    "(name=DECL, callers=true) to find equivalents. Follow consumers with trace_dependencies(direction='used_by', "
+    "transitive=true). In a workspace, migrate merges, renames and moves mathematics (a call plans, apply=true executes). "
+    "After editing, migrate(action='assess') checks the workspace changes. "
+    "For a question in ordinary words, search_theorems match=\"words\"; "
     "run CascadeLab with lab, and use the living case bank: bank_catalogue (its casebooks: collections on measurement, "
     "inquiry and more, alongside the whole bank), bank_find (search, or read a few cases at random from a casebook, "
     "to think with), bank_open, bank_draw (independent families, from the whole bank or one casebook), bank_add "
@@ -1096,8 +1094,10 @@ async def migrate(workspace: str, action: str, commission: str, participant_id: 
     consolidate: `targets` (files, modules, declarations): merge what is equal and proved equivalent, one survivor for
     each; apply needs a `label` for the run. rename: `names` or `namespaces`, {old: new}. move: `modules`, {old: new}.
     prepare: compile and read the corpus here, which a first rename or move needs (most of an hour). status: what is
-    running and the last results. assess: what the check before a merge would say of everything this workspace
-    changed. What was done is recorded in the corpus's ledger, so citations of an old name still resolve."""
+    running and the last results. assess: compare actual workspace edits with the pinned corpus. To explore a
+    removal before editing, use trace_dependencies(direction="used_by"). A declaration may go without a successor.
+    Preserve independent results and explain losses. Record intentional removal with assess.py remove NAME --reason
+    TEXT. This records the reason only. Integration checks downstream builds and external citations separately."""
     b = await bound(commission, participant_id, "workspace_publish" if apply else "file_write")
     C.require(me(), "experiment")
     return await MG.run(workspace, action, targets, names, namespaces, modules, apply, label, b)
@@ -1581,6 +1581,9 @@ async def trace_dependencies(name: str, direction: str = "uses", build: str | No
         _bn, ident = I.resolve_build(build, release)
         res["experimental"] = await asyncio.to_thread(EX.users, ident["build_id"], name, True, limit)
     res["coverage_note"] = R.NOT_INDEXED
+    if direction == "used_by":
+        res["revision_hint"] = ("Before replacing or removing a declaration, check alternatives with existing(name=…, callers=true). "
+                                "After editing, migrate(action='assess') compares the workspace changes with its base.")
     if direction == "used_by" and isinstance(res.get("used_by"), list):
         found = await R.by_decl(me(), [h["name"] for h in res["used_by"] if isinstance(h, dict) and h.get("name")], per=0)
         if found:
@@ -2242,6 +2245,15 @@ async def commission_open(commission: str, text: str, title: str | None = None, 
     return res
 
 
+@mcp.tool()
+async def commission_amend(commission: str, text: str, participant_id: str, request_id: str | None = None) -> dict:
+    """Replace the brief of an open commission, when what it asks has been restated or narrowed. text: the whole brief
+    as it now stands (up to 60000 characters); commission_status then gives this one. participant_id: `lead` (or
+    `owner` on the Owner's own connection). Refused once the commission is stopped or closed."""
+    return await R.call(me(), "/commission/amend", {"commission": commission, "text": text, "participant_id": participant_id,
+                                                    "request_id": request_id}, write=True)
+
+
 @mcp.tool(annotations=RO)
 async def commission_status(commission: str, include_text: bool = False, include_openings: bool = False,
                             participant_id: str | None = None) -> dict:
@@ -2566,7 +2578,7 @@ REST = {
     "research_revise": (research_revise, True),
     "research_schema": (research_schema, True), "research_status": (research_status, True),
     "research_validate": (research_validate, True), "research_record": (research_record, True),
-    "commission_open": (commission_open, True), "commission_status": (commission_status, True),
+    "commission_open": (commission_open, True), "commission_amend": (commission_amend, True), "commission_status": (commission_status, True),
     "participant_issue": (participant_issue, True), "commission_preservation": (commission_preservation, True),
     "commission_covers": (commission_covers, True), "handoff_post": (handoff_post, True),
     "session_brief": (session_brief, False), "migrate": (migrate, True), "return_file": (return_file, True), "return_mark": (return_mark, True), "commission_stop": (commission_stop, True),

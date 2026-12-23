@@ -20,6 +20,7 @@ thinking (CE-40.7) before it serves.
 | Research memory (records, history) | server `/srv/cascade-research/repo`, pushed after every write to private `Cascade-Research-Memory` | sealed `research/` archive (bundle of every ref, as one consistent snapshot, plus the request journal, transcripts and key); Owner's mirror | step 65 clones GitHub; the archive adds anything unpushed |
 | Commissions (identities, briefs, phases, states, participants, returns, handoffs, reads, transcripts; their history) | after the transfer (CE-37): server `/srv/cascade-commissions/repo` (own Git repository, `ACTIVE` marks it; no remote unless the Owner adds one), transcripts beside it; before it: inside the research repository above | sealed inside the `research/` archive as `commissions/` (bundle, HEAD, refs, `state.tar`); the server's automated drill restores the bundle and checks its recorded HEAD | decrypt the research archive, clone `commissions/records.bundle` and unpack `state.tar` into `/srv/cascade-commissions`, then the research service |
 | Research atlas editions (historical coordinates and stable permalinks) | server `/srv/cascade-research/atlas/editions/` | sealed `atlas/` archive with SHA-256 manifest | decrypt, verify, and copy completed edition JSONs unchanged before starting the research service |
+| Inherited store: the frozen cards, their working editions, and the atlas editions (from step 75, CE-40.6) | the same places on the server until they are removed | sealed once as `inherited/`, never made again, so no age limit applies; private `Cascade-Research-Memory` | unpack; `sha256sum -c MANIFEST`; clone `cards/records.bundle` |
 | Case bank (ledger, protected artifacts, requests, packets, inputs) | server `/srv/cascade-bank` | sealed `bank/` archive (+ `HEAD.txt` checkpoint) | `cascadelab bank restore --trust HEAD` |
 | Library registry and restricted texts | server `/srv/cascade-library` | sealed `library/` archive (the `inbox` is not sealed: it holds uploads not yet registered) | unpack |
 | Lessons readers' store | server `/srv/cascade-lessons/state/lessons.db` | sealed `lessons/` archive | copy in |
@@ -46,8 +47,9 @@ archive when the newest one did not arrive complete.
 
 Commission records are a repository of their own, apart from the card store. What this means for recovery:
 
-- **Two different rollbacks.** *Software rollback* (deploying an earlier commit) does not move data. Do not deploy a
-  commit that lacks `commissions_migrate.py` while `/srv/cascade-commissions/ACTIVE` exists: `apply.sh` refuses.
+- **Two different rollbacks.** *Software rollback* (deploying an earlier commit) does not move data. While
+  `/srv/cascade-commissions/ACTIVE` exists, `apply.sh` refuses a commit that neither says `store=separate` in
+  `deploy/files/commissions.state` nor holds `commissions_migrate.py`.
   *Data restoration* (unpack an archive) returns the records to the time the archive was made, losing later writes. *Reversal*
   keeps the later writes: it pauses commission mutations, replays the store's commits since the import onto the card
   repository (each carrying a `Cascade-Research-Alias: <store sha>` trailer, so a second run changes nothing), copies
@@ -91,6 +93,34 @@ Commission records are a repository of their own, apart from the card store. Wha
   is not at the head of a freeze nobody lifted, and one whose head has moved since it was frozen. The answer to either is
   to put `/srv/cascade-research/repo` back at the tagged head from the private repository or the archive. The subject
   accounts are frozen in this repository (`CascadeMemory/subjects_frozen.py`).
+
+## Preparing the removal of the cards (CE-40.6, release 1)
+
+Removes nothing: cards are read, and the atlas served, as before. Deploy the merged commit through Cascade Ops with
+steps `65 60 70 75`, in that order (the gateway of step 60 asks the research service of step 65 a new question). Before it:
+`ops_status` shows no other deploy, `research_status` shows `cards_frozen`, and the last backup and drill are good. There is
+no drill to run: `seal-inherited` reads back what it sealed, and the monthly drill checks it from then on.
+
+Step 75 does the one-time work. It prints, in order:
+
+1. `the edition holds CT-01, CT-02, CT-03, CT-04; open: none`. Any other set (a CT-90, say), or one still open, stops it
+   there with nothing written; if the set is right, change `EXPECT` in the step. Then the import's report: `"ok": true`,
+   `"mismatches": []`, `"answers_equal": 12`. A different copy already in the store, or one differing answer, stops it with
+   nothing kept. Commission writes are paused meanwhile.
+2. `inherited: sealed and read back, … restored: cards@… c-trial-1@…`, then `pushed off-server`.
+
+A failed part leaves the later ones undone. Correct what it names and deploy step 75 again: finished parts are not redone.
+An import cut short by a kill or a reboot leaves commission writes paused, because the store may hold half of it. Deploy
+step 75 again: it goes back to the head recorded in `commissions-paused` and imports anew. Do not lift that pause by hand.
+In later deploys the step only compares the imported commissions (a warning if they differ), writes nothing to them, and
+pushes nothing once `inherited` is off-server. The next scheduled `cascade-backup drill` has an `inherited` line.
+
+To reverse the software, merge a commit that reverts this one and deploy it with `65 60 70`: `ops_deploy` takes only commits
+merged to main and has no rollback. The data may stay, since the older code ignores it (its backup keeps pushing the
+`inherited` kind). To take the data away as well: `git revert` the one commit in
+`/srv/cascade-commissions/repo` whose trailer is `Cascade-Research-Op: edition_import` (as `cascade-research`, with commission
+writes paused); and, to give up the sealed copy, remove
+`/var/lib/cascade-backup/repo/inherited` and run `CASCADE_BACKUP_DROP_KINDS=inherited cascade-backup run`. These need SSH.
 
 ## The Owner's copy (optional)
 
