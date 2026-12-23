@@ -7,34 +7,34 @@ declarations are not counted. Regenerate with `finder.py dump && account.py repo
 
 | | before | now | change |
 |---|---:|---:|---:|
-| Lean files in the tree | 831 | 732 | -99 |
-| lines | 250229 | 155410 | -94819 |
-| written declarations, in the files that compiled before (kept or removed) | 16936 | 14957 | -1979 |
-| written declarations, in 46 files that compile only now | — | 825 | |
-| digests carried by several declarations (a duplicate still to settle or a recorded coincidence) | 1215 | 120 | -1095 |
-| files that compile | 753 of 831 | 732 of 732 | |
+| Lean files in the tree | 831 | 743 | -88 |
+| lines | 250229 | 158404 | -91825 |
+| written declarations, in the files that compiled before (kept or removed) | 16939 | 14925 | -2014 |
+| written declarations, in 57 files that compile only now | — | 1052 | |
+| digests carried by several declarations (a duplicate still to settle or a recorded coincidence) | 1215 | 124 | -1091 |
+| files that compile | 753 of 831 | 743 of 743 | |
 
 Declarations by kind:
 
 | kind | before | now | change |
 |---|---:|---:|---:|
-| abbrev | 248 | 225 | -23 |
-| definition | 5360 | 4693 | -667 |
-| inductive | 217 | 181 | -36 |
-| instance | 176 | 133 | -43 |
+| abbrev | 248 | 227 | -21 |
+| definition | 5360 | 4742 | -618 |
+| inductive | 217 | 183 | -34 |
+| instance | 176 | 135 | -41 |
 | opaque | 6 | 3 | -3 |
-| structure | 118 | 90 | -28 |
-| theorem | 10833 | 10457 | -376 |
+| structure | 118 | 91 | -27 |
+| theorem | 10833 | 10596 | -237 |
 
-Files that compiled before and do not now: 5 (History/Research/B1B90/CriticProbe.lean, History/W/scratch/Closeout265.lean, Tooling/Deps.lean, Tooling/ReceiptDemo.lean, Tooling/Sweep.lean).
-Fewer files compile because fewer exist: 31 files that held declarations were removed once those
-declarations were merged into a survivor (`account.json`, `removed_that_held_declarations`), and 5
+Files that compiled before and do not now: 3 (Tooling/Deps.lean, Tooling/ReceiptDemo.lean, Tooling/Sweep.lean).
+Fewer files compile because fewer exist: 33 files that held declarations were removed once those
+declarations were merged into a survivor (`account.json`, `removed_that_held_declarations`), and 3
 were set apart by verified relocations outside the tree (history, controls, tooling: `set_apart_outside_the_tree`),
 kept but not counted in the tree now. Files and names are compared through the relocations since
 (`ledger/relocations.jsonl`): a moved file or a renamed declaration is the same file or name, not a removal.
 
-Names: 1613 names declared before are declared nowhere now; 494 more are declared in fewer
-files than before (copies under one name merged); 990 names are new (a characterization restated
+Names: 1613 names declared before are declared nowhere now; 510 more are declared in fewer
+files than before (copies under one name merged); 1205 names are new (a characterization restated
 against a survivor, or a renamed declaration). A deleted name is still written in 18
 places in compiling files and 0 only in files that do not compile
 (`account.names.json`, `still_written`).
@@ -47,6 +47,7 @@ Runs and engineers (`ledger/`):
 | `c1` | {"justified-difference": 14, "merged": 11} |
 | `c2` | {"merged": 39, "untouched": 1, "justified-difference": 3} |
 | `c3` | {"merged": 49, "justified-difference": 53, "blocked": 2, "untouched": 4} |
+| `ce40-unfolded` | {"merged": 8, "justified-difference": 21, "untouched": 2} |
 | `foundation` | {"merged": 87, "justified-difference": 85} |
 | `lead` | {"merged": 4, "justified-difference": 6, "untouched": 2} |
 | `lexicographer-1` | {"merged": 3} |

@@ -15,12 +15,13 @@ import CascadeMemory.Form.Graph.Certificates.TranslatedObservation
 namespace Cascade.Form.Graph.Certificates.TranslatedObservation
 
 open Relation
+open Form.Graph.DirectedReach (add)
 
 section
 variable {V : Type*}
 
 theorem nreach_selfloop {E : V → V → Prop} {p : V} :
-    ∀ {m : ℕ} {x y : V}, NReach (contract E p p) m x y → ∃ m' ≤ m, NReach E m' x y
+    ∀ {m : ℕ} {x y : V}, NReach (add E p p) m x y → ∃ m' ≤ m, NReach E m' x y
   | 0, _, _, h => ⟨0, le_rfl, h⟩
   | _ + 1, _, _, ⟨z, hz, h⟩ => by
     obtain ⟨m', hm', h'⟩ := nreach_selfloop h
@@ -29,7 +30,7 @@ theorem nreach_selfloop {E : V → V → Prop} {p : V} :
     · exact ⟨m', by omega, h'⟩
 
 theorem contract_reachLe_exact_iff (E : V → V → Prop) (p q : V) :
-    (∀ x y n, ReachLe (contract E p q) x y n ↔ ReachLe E x y n) ↔ (p = q ∨ E p q) := by
+    (∀ x y n, ReachLe (add E p q) x y n ↔ ReachLe E x y n) ↔ (p = q ∨ E p q) := by
   constructor
   · intro h
     obtain ⟨m, hm, hr⟩ := (h p q 1).1 ⟨1, le_rfl, q, Or.inr ⟨rfl, rfl⟩, rfl⟩

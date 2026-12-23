@@ -3,6 +3,7 @@ import CascadeMemory.Organization.Views.BooleanReadings
 namespace Cascade.Form.Glue.Attachment
 
 open Attachment
+open Windows.JoinDependency (res resSub)
 
 variable {P : Type} {V : P → Type}
 variable (C : Set (Set P)) (e : ∀ U : Set P, Set (Local V U))
@@ -86,8 +87,8 @@ theorem attach_leaf {A X : Set P} (hA : A ∈ C)
   rcases hU with hEq | hU
   · subst U
     have hover := hc X hXX A hCX
-    have hm : resTo (Set.inter_subset_left : X ∩ A ⊆ X) t ∈
-        resTo (Set.inter_subset_right : X ∩ A ⊆ A) '' e A := hover ▸ ⟨t, ht, rfl⟩
+    have hm : resSub (Set.inter_subset_left : X ∩ A ⊆ X) t ∈
+        resSub (Set.inter_subset_right : X ∩ A ⊆ A) '' e A := hover ▸ ⟨t, ht, rfl⟩
     obtain ⟨a, ha, he⟩ := hm
     rw [hG A hA] at ha
     obtain ⟨g, hg, rfl⟩ := ha
@@ -98,8 +99,8 @@ theorem attach_leaf {A X : Set P} (hA : A ∈ C)
     obtain ⟨g, hg, rfl⟩ := ht
     have hover := hc A hCX X hXX
     have ha : res A g ∈ e A := hG A hA ▸ (show res A g ∈ res A '' G from ⟨g, hg, rfl⟩)
-    have hm : resTo (Set.inter_subset_left : A ∩ X ⊆ A) (res A g) ∈
-        resTo (Set.inter_subset_right : A ∩ X ⊆ X) '' e X := hover ▸ ⟨_, ha, rfl⟩
+    have hm : resSub (Set.inter_subset_left : A ∩ X ⊆ A) (res A g) ∈
+        resSub (Set.inter_subset_right : A ∩ X ⊆ X) '' e X := hover ▸ ⟨_, ha, rfl⟩
     obtain ⟨s, hs, he⟩ := hm
     obtain ⟨z, hz, _, hzU⟩ := hfill g hg s hs
       (fun p hpa hpx => (congrFun he ⟨p,hpa,hpx⟩).symm)

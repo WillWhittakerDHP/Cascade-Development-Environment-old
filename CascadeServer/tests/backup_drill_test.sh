@@ -264,10 +264,12 @@ sys.exit(0 if w[\"active\"] == 2 and w[\"retired\"] == 1 and w[\"retired_with_un
 
 # Retired workspaces' unpublished work is sealed as its own kind (#386), and the drill reads it back.
 mkdir -p "$T/srv/cascade/state/usage" "$T/srv/cascade/state/jobs"; echo '{}' > "$T/srv/cascade/state/usage/u.jsonl"; echo j > "$T/srv/cascade/state/jobs/j.log"
+mkdir -p "$T/srv/cascade/state/gateway/test-history/e2e-pool-a/g1/repo.git"; echo pack > "$T/srv/cascade/state/gateway/test-history/e2e-pool-a/g1/repo.git/pack"
 sleep 1; "$T/cascade-backup" run > "$T/ret.log" 2>&1
 f=$(ls -1t "$R"/retired/*.age | head -1); X=$T/retx; mkdir -p "$X"
 age -d -i "$T/etc/cascade/secrets/backup-age-key" "$f" | zstd -dq | tar -C "$X" -xf -
 check "the usage history and job logs are sealed with the gateway state" "f=\$(ls -1t $R/lab/*.age | head -1); age -d -i $T/etc/cascade/secrets/backup-age-key \$f | zstd -dq | tar -xOf - ./gateway-state.tar | tar -t | has '^usage/u.jsonl$'"
+check "retired test slots' repositories are not, and the workspaces' records are" "f=\$(ls -1t $R/lab/*.age | head -1); age -d -i $T/etc/cascade/secrets/backup-age-key \$f | zstd -dq | tar -xOf - ./gateway-state.tar | tar -t > $T/gs.lst; ! grep -q test-history $T/gs.lst && grep -q '^gateway/workspaces/w1.json$' $T/gs.lst"
 check "a retired workspace's unpublished commit and draft are sealed" "[ -s $X/ws-w3-20261201T000000Z.bundle ] && tar -tf $X/ws-w3-20261201T000000Z-changes.tar | has -x Draft.lean && [ \$(git --git-dir=$GD/w3.git bundle list-heads $X/ws-w3-20261201T000000Z.bundle | wc -l) -ge 1 ] && grep -q 'retired workspaces: 1 with unpublished commits, 1 with changed files' $T/ret.log"
 "$T/cascade-backup" drill > /dev/null 2>&1; rc=$?
 check "the drill reads the retired archive back" "[ $rc = 0 ] && python3 -I -c 'import json,sys;c=json.load(open(sys.argv[1]))[\"checks\"][\"retired\"];sys.exit(0 if c[\"ok\"] and \"1 bundles\" in c[\"detail\"] else 1)' $J"
