@@ -340,17 +340,13 @@ class IndexAndInquiryTest(unittest.TestCase):
         finally:
             fam.write_text(saved)
 
-    def test_a_withdrawn_merge_is_shown_with_its_reason_and_currency(self):
+    def test_the_index_holds_no_remark_about_a_merge(self):
+        whole = "".join(p.read_text() for p in self.index.iterdir())
+        self.assertNotIn("type mismatch", whole)
+        self.assertFalse((self.index / "withdrawals.json").exists())
         code, got = self.ask("name", "A.double")
-        rows = got["declarations"][0]["merges_withdrawn"]
-        self.assertEqual([r["inputs_unchanged"] for r in rows], [True, False, False, None, None])   # the held one is out
-        self.assertEqual({r["reason"] for r in rows}, {"type mismatch"})
-        self.assertIn("a declaration it rested on", rows[1]["inputs_note"])
-        self.assertIn("the foundation build", rows[2]["inputs_note"])
-        self.assertTrue(rows[0]["both_stand"] and rows[0]["same_digest"])
-        self.assertFalse(rows[4]["both_stand"])                     # its survivor no longer stands
-        code, got = self.ask("name", "B.double")                    # asked from the other side
-        self.assertEqual(len(got["declarations"][0]["merges_withdrawn"]), 4)
+        self.assertNotIn("merges_withdrawn", got["declarations"][0])
+        self.assertNotIn('"why"', json.dumps(got))
 
     def test_an_absent_name_is_not_called_new(self):
         code, got = self.ask("name", "Nothing.here")

@@ -55,7 +55,7 @@ async def run(ws, action, targets=None, names=None, namespaces=None, modules=Non
         if result.get("changed") != 0:
             result["note"] = ("Compared edited modules with the pinned corpus. Integration separately checks "
                               "downstream builds and external citations. For intentional removal without a successor, "
-                              "preserve independent results and record the loss with assess.py remove NAME --reason TEXT.")
+                              "preserve independent results and record the loss with assess.py remove NAME --reason KIND --by OTHER.")
         return result
     head = C.git(ws, "rev-parse", "HEAD").strip() if apply else None
     script, args = command(action, targets, names, namespaces, modules, apply, b or {}, label, ws, head)

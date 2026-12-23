@@ -9,7 +9,7 @@
                     the reading before it, and the comparison with the last adopted edition
     assess.py plan --base COMMIT [--reader]
                     whether the change could alter any mathematics: `needs=true|false`, without Lean
-    assess.py remove NAME [NAME ...] --reason TEXT [--commission ID]
+    assess.py remove NAME [NAME ...] --reason KIND [--by NAME ...] [--commission ID]
                     record that a declaration is meant to go, in ledger/removals.json
 
 `compare.py` says what became of every declaration.  This says what follows from that.  A FACTS is a dump directory or
@@ -35,6 +35,7 @@ import gzip
 import json
 import os
 import pathlib
+import re
 import shutil
 import subprocess
 import sys
@@ -189,7 +190,7 @@ def judge(a, b, evidence=(), cited=None, activated=False, historical=lambda modu
     if hit:
         refused.append({"why": "cited outside the corpus, and gone or renamed with no ledger entry", **names(hit),
                         "cited_by": {r["name"]: who[r["name"]] for r in hit[:CAP]},
-                        "remedy": "make the rename with migrate (or relocate.py), record a declaration moved by hand with assess.py moved OLD=NEW --reason …, or record the removal: assess.py remove NAME --reason …"})
+                        "remedy": "make the rename with migrate (or relocate.py), record a declaration moved by hand with assess.py moved OLD=NEW --reason renamed, or record the removal: assess.py remove NAME --reason KIND --by OTHER"})
     elif unknown and at_stake:
         refused.append({"why": f"{len(at_stake)} name(s) vanished with no ledger entry, and whether anything cites them is not known: {unknown}",
                         **names(gone + renamed), "remedy": "record a rename or a move with assess.py moved OLD=NEW, so that whatever cites the old name is led to the new one; for a removal, run the check again when the server answers"})
@@ -351,6 +352,19 @@ def plan(base, repo, reader=False):
             or reader and n in (tools + "tree.py", tools + "finder.py", tools + "Dump.lean")]
 
 
+REMOVED = ("duplicate", "replaced", "refuted", "consequence", "unused", "scaffolding")
+MOVED = ("moved", "renamed", "split", "merged")
+
+
+def because(kind, names):
+    """Why a declaration went: a kind, with the declarations that take its place, refute it or prove it."""
+    if any(not re.fullmatch(r"[^\s@{},*]{1,300}", n) for n in names):
+        raise SystemExit("--by takes full names of declarations")
+    if kind in ("duplicate", "replaced", "refuted", "consequence") and not names:
+        raise SystemExit(f"--reason {kind} names the declarations with --by")
+    return f"{kind}: {', '.join(names)}" if names else kind
+
+
 def moved(pairs, reason, commission, path):
     """Record declarations moved from one existing module to another (or renamed) by hand.  The entry only says which
     is which; the comparison decides whether the statement is the same."""
@@ -398,9 +412,9 @@ def main(argv=None):
     q = sub.add_parser("plan")
     q.add_argument("--base", required=True); q.add_argument("--reader", action="store_true")
     r = sub.add_parser("remove")
-    r.add_argument("names", nargs="+"); r.add_argument("--reason", required=True); r.add_argument("--commission")
+    r.add_argument("names", nargs="+"); r.add_argument("--reason", required=True, choices=REMOVED); r.add_argument("--by", nargs="+", default=[], metavar="NAME", help="the declarations it rests on"); r.add_argument("--commission")
     m = sub.add_parser("moved", help="record declarations moved or renamed by hand")
-    m.add_argument("pairs", nargs="+", metavar="OLD=NEW"); m.add_argument("--reason", required=True); m.add_argument("--commission")
+    m.add_argument("pairs", nargs="+", metavar="OLD=NEW"); m.add_argument("--reason", required=True, choices=MOVED); m.add_argument("--commission")
     a = ap.parse_args(argv)
     if a.cmd == "moved":
         e = moved(a.pairs, a.reason, a.commission, HERE / "ledger" / "relocations.jsonl")
@@ -409,7 +423,7 @@ def main(argv=None):
     if a.cmd == "remove":
         path = HERE / "ledger" / REMOVALS
         doc = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {"schema": "CASCADE-REMOVALS-1", "removals": []}
-        doc["removals"].append({"names": sorted(set(a.names)), "reason": a.reason,
+        doc["removals"].append({"names": sorted(set(a.names)), "reason": because(a.reason, a.by),
                                 **({"authority": {"commission": a.commission}} if a.commission else {})})
         path.write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
         print(f"recorded {len(set(a.names))} removal(s) in {path}")

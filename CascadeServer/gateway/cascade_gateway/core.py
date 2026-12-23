@@ -1024,7 +1024,8 @@ def _slots():
 ADMISSION = Admission(_slots())
 
 
-async def run_job(ws, profile, args, stdin: str | None = None, timeout: float = 3600, ticket: Ticket | None = None):
+async def run_job(ws, profile, args, stdin: str | None = None, timeout: float = 3600, ticket: Ticket | None = None,
+                  readings=()):
     """Run one sandboxed job once admitted (ADMISSION). `timeout` bounds the run, not the wait in the queue; a caller
     that disconnects while queued leaves the queue. Pass `ticket` (ADMISSION.ticket) to watch the job's queue state."""
     get_ws(ws)
@@ -1034,7 +1035,7 @@ async def run_job(ws, profile, args, stdin: str | None = None, timeout: float = 
     t0 = time.time()
     waited = round(t0 - t.queued_at, 2)
     try:
-        proc = await asyncio.create_subprocess_exec(*job_cmd("run", job, ws, profile, *args),
+        proc = await asyncio.create_subprocess_exec(*job_cmd(*(("run-with", ",".join(readings)) if readings else ("run",)), job, ws, profile, *args),
                                                     stdin=asyncio.subprocess.PIPE if stdin is not None else asyncio.subprocess.DEVNULL,
                                                     stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE)
         JOBS[job] = proc

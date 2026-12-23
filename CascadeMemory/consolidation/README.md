@@ -358,9 +358,9 @@ It refuses a change when:
 - it changes adopted mathematics outside a candidate (M2 or M3), until the edition arrangements are activated;
 - it brings in an axiom the corpus doesn't accept.
 
-Everything else is shown: other changes in meaning, uncited removals, attributes, computability, reused names. Make a rename with `relocate.py` and it records itself. Record a removal with `assess.py remove NAME --reason TEXT`.
+Everything else is shown: other changes in meaning, uncited removals, attributes, computability, reused names. Make a rename with `relocate.py` and it records itself. Record a removal with `assess.py remove NAME --reason KIND --by OTHER` (kinds: duplicate, replaced, refuted, consequence, unused, scaffolding; the first four name the declarations concerned).
 
-`relocate.py` renames declarations where they stand and moves whole modules. To move one declaration into another existing module, move it by hand, build, and record it: `assess.py moved OLD=NEW --reason TEXT`. The entry only says which is which; the comparison decides whether the statement is the same, and shows a changed proof. Anything that cites the old name is then led to the new one.
+`relocate.py` renames declarations where they stand and moves whole modules. To move one declaration into another existing module, move it by hand, build, and record it: `assess.py moved OLD=NEW --reason moved` (or renamed, split, merged). The entry only says which is which; the comparison decides whether the statement is the same, and shows a changed proof. Anything that cites the old name is then led to the new one.
 
 `assess.py pair --base COMMIT [-j N]` runs the same check here. `judge` compares two dumps, or two files made by `compare.py pack`. What the comparison could not settle becomes a question with a key and the expertise it asks for. The key stays the same while the evidence does.
 

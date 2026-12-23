@@ -3,7 +3,9 @@
 
     python3 CascadeMemory/consolidation/tests/assess_test.py
 """
+import contextlib
 import copy
+import io
 import json
 import pathlib
 import sys
@@ -114,13 +116,22 @@ class Assess(unittest.TestCase):
         b = [dict(r, name="A.h2") if r["name"] == "h" else r for r in ROWS]
         with tempfile.TemporaryDirectory() as t:
             path = pathlib.Path(t, "relocations.jsonl")
-            A.moved(["h=A.h2"], "it belongs upstream", "CE-39", path)
+            A.moved(["h=A.h2"], "moved", "CE-39", path)
             recorded = A.evidence_between(None, t)
             self.assertEqual(judged(ROWS, b, recorded, cites={"h": ["x"]})["verdict"], "may be integrated")
             other = [dict(r, value={"d": "V10", "c": ["Nat"]}) if r["name"] == "A.h2" else r for r in b]
             self.assertIn("(M3)", json.dumps(judged(ROWS, other, recorded, cites={"h": ["x"]})))      # the entry vouches for nothing
             with self.assertRaises(SystemExit):
-                A.moved(["h"], "no new name", None, path)
+                A.moved(["h"], "moved", None, path)
+
+    def test_a_removal_gives_a_kind_and_declarations(self):
+        self.assertEqual(A.because("refuted", ["A.counter"]), "refuted: A.counter")
+        self.assertEqual(A.because("unused", []), "unused")
+        for kind, by in (("replaced", []), ("unused", ["it never led anywhere"])):
+            with self.assertRaises(SystemExit):
+                A.because(kind, by)
+        with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
+            A.main(["remove", "h", "--reason", "it never led anywhere"])
 
     def test_the_ledger_between_two_revisions(self):
         with tempfile.TemporaryDirectory() as t:

@@ -90,7 +90,8 @@ def _changed(ws, pin):
 
 
 async def _job(ws, *args):
-    rec, out, err = await C.run_job(ws, "python", [SCRIPT, *args], timeout=3600)
+    seen = tuple(dict.fromkeys(a.removeprefix(SEEN) for a in args if a.startswith(SEEN)))
+    rec, out, err = await C.run_job(ws, "python", [SCRIPT, *args], timeout=3600, readings=seen)
     line = next((x for x in reversed(out.splitlines()) if x.startswith("SYNC-RESULT ")), None)
     if line is None:
         raise C.GatewayError(f"the comparison did not finish (job {rec['job']}, exit {rec['exit']}): " + (out + err)[-1200:])

@@ -1104,7 +1104,7 @@ async def migrate(workspace: str, action: str, commission: str, participant_id: 
     running and the last results. assess: compare actual workspace edits with the pinned corpus. To explore a
     removal before editing, use trace_dependencies(direction="used_by"). A declaration may go without a successor.
     Preserve independent results and explain losses. Record intentional removal with assess.py remove NAME --reason
-    TEXT. This records the reason only. Integration checks downstream builds and external citations separately."""
+    KIND --by OTHER (duplicate, replaced, refuted, consequence, unused, scaffolding). Integration checks downstream builds and external citations separately."""
     b = await bound(commission, participant_id, "workspace_publish" if apply else "file_write")
     C.require(me(), "experiment")
     return await MG.run(workspace, action, targets, names, namespaces, modules, apply, label, b)
