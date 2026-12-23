@@ -289,7 +289,7 @@ def stale_strings(a, dump, project_dir, plan):
 
 def families(families_json, residuals_json):
     """The finder's families that hold a declaration of the foundation, by where they stand and who else is in them.
-    Ids only: `residuals.json` has the members and the reasons."""
+    Ids only: `residuals.json` has the members."""
     found = json.loads(pathlib.Path(families_json).read_text(encoding="utf-8"))["families"] if families_json else []
     now = {f["id"] for f in found} if families_json else None
     now_foundation = {f["id"] for f in found if any(m["file"].startswith("Cascade:") for m in f["members"])}

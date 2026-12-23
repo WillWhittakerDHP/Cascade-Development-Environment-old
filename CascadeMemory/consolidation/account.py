@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Before and after (CE-36): what the consolidation removed from the successor tree, over the fixed population.
+"""Before and after: what consolidation removed from the tree since a recorded baseline, and where the finder's
+families stand.
 
     account.py snapshot [--dump DIR] --out FILE     the written declarations of the tree, per file, with digests
     account.py report --before FILE [--base REV]    ACCOUNT.md and account.json from the current dump and tree
 
-`baseline.declarations.json` is the snapshot of the tree as first assembled (commit `--base`, default the commit
-that added it).  The report compares it with the current dump (`finder.py dump` first): files, lines,
-declarations by kind, the duplicate groups that remain, every name that is no longer declared anywhere, where a
+The report needs a baseline: a snapshot made earlier with `snapshot`, of the tree at commit `--base`.
+It compares that with the current dump (`finder.py dump` first): files, lines, declarations by kind, the duplicate groups that remain, every name that is no longer declared anywhere, where a
 deleted name is still mentioned, and the build.  Rerun it at any commit to see the residue.
 """
 import argparse
@@ -205,10 +205,10 @@ def report(before, base, out_dir, base_stats=None):
     led = "\n".join(f"| `{k}` | {json.dumps(v)} |" for k, v in ledgers.items())
     md = f"""# Before and after (CE-36, CE-38)
 
-Population: the successor tree as first assembled (commit `{base[:12]}`, pinned in `population.json`) together
+Population: the tree at the baseline commit `{base[:12]}`, together
 with the files added to it since from sources outside Git ({"; ".join(e["note"] for e in later) or "none"}):
 {bf} research Lean files, against the tree now. Written declarations are those of files that compile; generated
-declarations are not counted. Regenerate with `finder.py dump && account.py report --before baseline.declarations.json`.
+declarations are not counted. Regenerate with `finder.py dump && account.py report --before BASELINE`.
 
 | | before | now | change |
 |---|---:|---:|---:|
@@ -271,7 +271,7 @@ def load_ledgers():
                     if (was and was["decision"] == "merged" and was["ledger"] in FOUNDATION_LEDGERS
                             and e.get("decision") == "needs-foundation"):
                         continue            # asked of the foundation by a research ledger, and done on the candidate
-                    decisions[f] = {"decision": e.get("decision"), "why": e.get("why"), "ledger": p.stem,
+                    decisions[f] = {"decision": e.get("decision"), "ledger": p.stem,
                                     "survivor": e.get("survivor")}
             surv = e.get("survivor")
             surv = surv.get("name") if isinstance(surv, dict) else surv
@@ -280,8 +280,7 @@ def load_ledgers():
                 mapping.append({"old": name, "file": d.get("file") if isinstance(d, dict) else None,
                                 "survivor": surv, "survivor_file": None, "ledger": p.stem,
                                 "family": fams[0] if fams else None,
-                                "bridge": d in (e.get("bridges_deleted") or []),
-                                "why": (e.get("why") or "")[:700] or None})
+                                "bridge": d in (e.get("bridges_deleted") or [])})
     return mapping, decisions
 
 
@@ -304,7 +303,6 @@ def load_withdrawals():
     return out
 
 
-PINNED = ("CascadeMemory/Inherited/", "CascadeMemory/bridges/")
 # Merges made on a foundation candidate branch: Cascade#4 (the first two) and the integration candidate Cascade#5.
 FOUNDATION_LEDGERS = ("foundation", "p2-foundation", "s2-f-walks", "s2-f-syntax", "s2-f-verdict")
 
@@ -316,8 +314,8 @@ FAMILY_ID = re.compile(r"[A-Z]-[0-9a-f]{16}\b")
 
 
 def residuals(families_path, judgment_path, out_dir):
-    """Every family the finder still reports, with where it stands: decided in a ledger (and why), left by the
-    engine (and why), a pinned historical copy, inside the foundation, or not examined."""
+    """Every family the finder still reports, with where it stands: decided in a ledger, left by the
+    engine (and why), a pinned copy, inside the foundation, or not examined."""
     fam_doc = json.loads(pathlib.Path(families_path).read_text())
     fams = fam_doc["families"]
     mapping, decisions = load_ledgers()
@@ -328,11 +326,11 @@ def residuals(families_path, judgment_path, out_dir):
     rows = []
     for f in fams:
         ms = f["members"]
-        live = [m for m in ms if not m["file"].startswith(PINNED) and not tree_pinned(m["file"])]
+        live = [m for m in ms if not tree_pinned(m["file"])]
         tiers = {m["tier"] for m in ms}
         if f["id"] in decisions:
             d = decisions[f["id"]]
-            status, why = d["decision"] or "decided", f"{d['why']} ({d['ledger']})"
+            status, why = d["decision"] or "decided", f"recorded in ledger {d['ledger']}"
             if status == "merged" and d["ledger"] in FOUNDATION_LEDGERS:
                 status, why = "merged on the foundation candidate", (
                     "merged on the foundation candidate, which is not adopted; this dump reads the released foundation, "
@@ -340,12 +338,11 @@ def residuals(families_path, judgment_path, out_dir):
             elif status == "merged":
                 status, why = "merged in part", "a ledger merged this family and the finder still reports members: " + why
             elif status in ("blocked", "untouched") and len(live) < 2 and len(ms) >= 2:
-                # the block was against a pinned copy; pinned copies stay as history (README, the rule)
-                status, why = "pinned history", ("the other members are pinned copies of research sources (Inherited/, "
-                                                 f"bridges/), kept as history; {d['ledger']} had recorded it as {d['decision']}")
+                # the block was against a pinned copy, which no merge edits (README, the rule)
+                status, why = "pinned history", ("the other members are pinned: brought in at a pin and never edited; "
+                                                 f"{d['ledger']} recorded it as {d['decision']}")
         elif len(live) < 2 and len(ms) >= 2:
-            status, why = "pinned history", ("the other members are pinned: copies of research sources (Inherited/, "
-                                             "bridges/) or pinned material of the tree, kept as history")
+            status, why = "pinned history", "the other members are pinned: brought in at a pin and never edited"
         elif tiers == {"foundation"}:
             evidence = fam_doc.get("input", {})
             kind = evidence.get("foundation_kind") or "unrecorded provenance"

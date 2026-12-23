@@ -114,13 +114,13 @@ class Assess(unittest.TestCase):
         b = [dict(r, name="A.h2") if r["name"] == "h" else r for r in ROWS]
         with tempfile.TemporaryDirectory() as t:
             path = pathlib.Path(t, "relocations.jsonl")
-            A.moved(["h=A.h2"], "it belongs upstream", "CE-39", path)
+            A.moved(["h=A.h2"], "CE-39", path)
             recorded = A.evidence_between(None, t)
             self.assertEqual(judged(ROWS, b, recorded, cites={"h": ["x"]})["verdict"], "may be integrated")
             other = [dict(r, value={"d": "V10", "c": ["Nat"]}) if r["name"] == "A.h2" else r for r in b]
             self.assertIn("(M3)", json.dumps(judged(ROWS, other, recorded, cites={"h": ["x"]})))      # the entry vouches for nothing
             with self.assertRaises(SystemExit):
-                A.moved(["h"], "no new name", None, path)
+                A.moved(["h"], None, path)
 
     def test_the_ledger_between_two_revisions(self):
         with tempfile.TemporaryDirectory() as t:
@@ -130,7 +130,7 @@ class Assess(unittest.TestCase):
                 d.mkdir()
                 (d / "relocations.jsonl").write_text("".join(json.dumps(e) + "\n" for e in entries))
             self.assertEqual([e["id"] for e in A.evidence_between(a, b)], ["2"])
-            (b / A.REMOVALS).write_text(json.dumps({"removals": [{"names": ["h"], "reason": "unused"}]}))
+            (b / A.REMOVALS).write_text(json.dumps({"removals": [{"names": ["h"]}]}))
             got = A.evidence_between(a, b)
             self.assertEqual(judged(ROWS, without(ROWS, "h"), got[1:])["shown"][0]["what"], "removed, as the ledger records")
 

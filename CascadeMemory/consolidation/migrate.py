@@ -29,7 +29,7 @@ What is executed here and what is not.  Executed: members whose last name compon
 (copies and versions), when the construction is not a coincidence of small shapes: size at least MIN_SIZE, or the
 two files share at least MIN_SHARED such families.  Left to judgment and listed in the plan: members under another
 name (a rename is a decision), duplicates inside one file, private-only families, small coincidences, and
-members in a pinned historical copy (Inherited/, bridges/); a maintained subject's own file survives.  Pinned
+members in a pinned copy; a maintained file outside the tree survives.  Pinned
 material inside the tree (the `pinned` setting of tree.py, by default `Pinned/`) takes no part: a declaration in
 it is never deleted and never a survivor, a merge whose caller is in it is left to judgment, and a run that
 would nevertheless rewrite a pinned file stops before writing anything.
@@ -381,7 +381,7 @@ class Plan:
                     continue
             if any(self.tier(i) == "maintained" for i in idxs):
                 # a maintained subject's own file (Corpus/) is where its mathematics lives, so it survives and
-                # research files import it; a pinned copy of a research source (Inherited/, bridges/) is a
+                # research files import it; a pinned copy of a research source is a
                 # historical source, and no caller is moved onto it
                 pinned = [i for i in idxs if self.tier(i) == "maintained" and not self.corpus(i)]
                 if pinned and any(self.tier(i) == "research" for i in idxs):

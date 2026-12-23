@@ -1,22 +1,15 @@
 {
  "compiled": {
-  "CascadeMemory/Inherited": ".",
   "CascadeMemory/Pinned": "CascadeMemory",
   "CascadeMemory/Tooling": "."
  },
  "exclude": [
   "Controls",
-  "History",
   "Incoming",
-  "Inherited",
   "Pinned",
   "Tooling",
-  "bridges",
   "build",
-  "consolidation",
-  "recovery",
-  "subjects",
-  "tools"
+  "consolidation"
  ],
  "holding": "Incoming",
  "module_root": ".",

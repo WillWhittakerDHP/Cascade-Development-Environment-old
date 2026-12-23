@@ -1,9 +1,9 @@
 {
  "schema": "CASCADE-CONSOLIDATION-LEDGER-HAND-1",
- "engineer": "engineer-9",
  "entries": [
   {
    "family": "E-060285fceaf14e9d",
+   "class": "equivalence_proof",
    "decision": "merged",
    "survivor": {
     "name": "B3A11.Whole.Isolates",
@@ -22,23 +22,11 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [
-    {
-     "name": "B3A11.Whole.isolates_iff",
-     "why": "restated as the characterization of the survivor: Isolates c ↔ (wet ∨ closes) ∧ seated ∧ outdoor; it is the file main theorem"
-    }
-   ],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/COMMISSIONS/B3-A11/synthesis/Whole.lean": 5,
-    "CascadeMemory/Successor/COMMISSIONS/B3-A11/synthesis/Synthesis.lean": 1
-   },
-   "why": "Isolates (no route sewer→room) is the independently stated whole condition; Crit only named the derived criterion, which is now the right-hand side of isolates_iff",
-   "class": "equivalence_proof",
-   "scope": "unconditional",
    "commit": "2d81c48f252e733bcc84b0a7997c96ad56f1a2f5"
   },
   {
    "family": "E-08f245b262f9d2f3",
+   "class": "equivalence_proof",
    "decision": "merged",
    "survivor": {
     "name": "Cascade.Assembly.Amalg",
@@ -52,37 +40,12 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [
-    {
-     "name": "B3A12.Hiding.bc_iff_amalg",
-     "why": "restated: the relative Beck–Chevalley equation (the body of BC) ↔ Amalg S, a characterization of the adopted Amalg"
-    },
-    {
-     "name": "B3A12.Hiding.bc_iff_fieldEq",
-     "why": "restated with the equation explicit"
-    },
-    {
-     "name": "B3A12.Hiding.bc_point_iff_rect",
-     "why": "now Amalg (pointSquare Γ) ↔ Rect Γ"
-    },
-    {
-     "name": "B3A12.Hiding.Trap.trap_bc_fails",
-     "why": "now ¬ Amalg (pointSquare law)"
-    }
-   ],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/COMMISSIONS/B3-A12/attachment/Hiding.lean": 4,
-    "CascadeMemory/Successor/Research/Ladder.lean": 2
-   },
-   "why": "adopted foundation definition wins; BC was a second name for Amalg. Research/Ladder.lean bc_iff_trunk (not m5) now states the equation explicitly; it is then close to B1B91.beckChevalley_iff_amalg (PointDetermination) — lead for its owner",
-   "class": "equivalence_proof",
-   "scope": "unconditional",
    "commit": "2d81c48f252e733bcc84b0a7997c96ad56f1a2f5"
   },
   {
    "family": "E-12b664a3e5ae2260",
+   "class": "equivalence_proof",
    "decision": "merged",
-   "scope": "conditional: the square commutes",
    "survivor": {
     "name": "B3A12.Hiding.BeckChevalley",
     "file": "CascadeMemory/Successor/COMMISSIONS/B3-A12/attachment/Hiding.lean"
@@ -95,21 +58,11 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [
-    {
-     "name": "B3A12.Hiding.bc_iff_weakPullback",
-     "why": "now unconditional with the case explicit: BeckChevalley ↔ (square commutes) ∧ (matching pairs realised); the commutation hypothesis moved into the statement because BeckChevalley forces it (new half proved) and realisation alone does not"
-    }
-   ],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/COMMISSIONS/B3-A12/attachment/Hiding.lean": 1
-   },
-   "why": "the condition was a technical case: WeakPullback had no use but the bridge, so its body is the right-hand side of the one theorem",
-   "class": "equivalence_proof",
    "commit": "2d81c48f252e733bcc84b0a7997c96ad56f1a2f5"
   },
   {
    "family": "E-14bcc31930c35205",
+   "class": "equivalence_proof",
    "decision": "merged",
    "survivor": {
     "name": "CascadeResearch.Histories.KeySim",
@@ -123,26 +76,11 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [
-    {
-     "name": "CascadeResearch.Histories.transport_iff_keySim",
-     "why": "restated: (every continuation restarts at an equal key) ↔ KeySim — the multi-step characterization of the one-step survivor"
-    },
-    {
-     "name": "CascadeResearch.Histories.rightSat_iff_keySim",
-     "why": "was rightSat_iff_transport; now states RightSat κ (contRel S κ) ↔ KeySim S κ"
-    }
-   ],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/COMMISSIONS/B3-A10/histories/Ladder.lean": 3
-   },
-   "why": "KeySim is the one-step primitive and the more used; Transport was its closure under runs",
-   "class": "equivalence_proof",
-   "scope": "unconditional",
    "commit": "c6d812b7e33de8cf1fd83080df0264a36bbace49"
   },
   {
    "family": "E-2320b7a8c6c52abf",
+   "class": "equivalence_proof",
    "decision": "merged",
    "survivor": {
     "name": "B3A06.Filter.filt",
@@ -156,24 +94,11 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [
-    {
-     "name": "B3A06.Filter.consistent_eq_filt",
-     "why": "restated: {states reached by a compatible trajectory} = filt …; the trajectory characterization of the recursive filter"
-    }
-   ],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/COMMISSIONS/B3-A06/observability/Filter.lean": 1,
-    "CascadeMemory/Successor/COMMISSIONS/B3-A09/inquiry/Probabilistic.lean": 1,
-    "CascadeMemory/Successor/COMMISSIONS/B3-A09/inquiry/InformationStates.lean": 2
-   },
-   "why": "filt is the recursive definition every later result computes with; consistent was its trajectory description, now the left-hand side of the theorem",
-   "class": "equivalence_proof",
-   "scope": "unconditional",
    "commit": "c6d812b7e33de8cf1fd83080df0264a36bbace49"
   },
   {
    "family": "E-ed7041a38feacb4a",
+   "class": "equivalence_proof",
    "decision": "merged",
    "survivor": {
     "name": "Research.B026.Recon.E",
@@ -189,18 +114,11 @@
    "bridges_deleted": [
     "Research.B026.Critic.answerPreservation_E_eq"
    ],
-   "retained": [],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/Research/B026/AnswerPreservation.lean": 1,
-    "CascadeMemory/Successor/Research/Critic/ReconBridges.lean": 1
-   },
-   "why": "AnswerPreservation was a verbatim copy elaborated on its own E; it now imports Recon and is stated over Recon.E",
-   "commit": "50639fec9a6cd6aad743839591856a6d773e3733",
-   "class": "equivalence_proof",
-   "scope": "unconditional"
+   "commit": "50639fec9a6cd6aad743839591856a6d773e3733"
   },
   {
    "family": "D-79fb72328cb2dc8c",
+   "class": "definitional_copy",
    "decision": "merged",
    "survivor": {
     "name": "Research.B026.Recon.E",
@@ -216,17 +134,11 @@
    "bridges_deleted": [
     "Research.B026.Critic.answerPreservation_E_eq"
    ],
-   "retained": [],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/Research/B026/AnswerPreservation.lean": 1
-   },
-   "why": "same merge as E-ed7041a38feacb4a",
-   "commit": "50639fec9a6cd6aad743839591856a6d773e3733",
-   "class": "definitional_copy",
-   "scope": "unconditional"
+   "commit": "50639fec9a6cd6aad743839591856a6d773e3733"
   },
   {
    "family": "E-576836f5f7ab02e4",
+   "class": "equivalence_proof",
    "decision": "merged",
    "survivor": {
     "name": "Research.B026.Recon.R",
@@ -247,30 +159,11 @@
    "bridges_deleted": [
     "Research.B026.Critic.answerPreservation_R_eq"
    ],
-   "retained": [
-    {
-     "name": "B3A13.Views.realized_sub_canon",
-     "why": "now about Recon.R"
-    },
-    {
-     "name": "B3A13.Views.realizable_iff_canon",
-     "why": "now about Recon.R"
-    }
-   ],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/Research/B026/AnswerPreservation.lean": 1,
-    "CascadeMemory/Successor/COMMISSIONS/B3-A13/state/Views.lean": 3,
-    "CascadeMemory/Successor/COMMISSIONS/B3-A13/state/Openings.lean": 3,
-    "CascadeMemory/Successor/RECOVERIES/RR-10/JointBounds.lean": 3,
-    "CascadeMemory/Successor/Research/Critic/ReconBridges.lean": 1
-   },
-   "why": "one reconstruction: the greatest admitted family whose local families lie inside the given ones. Views.canon and AnswerPreservation.R were the same set under other names",
-   "commit": "50639fec9a6cd6aad743839591856a6d773e3733",
-   "class": "equivalence_proof",
-   "scope": "unconditional"
+   "commit": "50639fec9a6cd6aad743839591856a6d773e3733"
   },
   {
    "family": "D-867c8d3c3f447ce1",
+   "class": "definitional_copy",
    "decision": "merged",
    "survivor": {
     "name": "Research.B026.Recon.R",
@@ -291,30 +184,11 @@
    "bridges_deleted": [
     "Research.B026.Critic.answerPreservation_R_eq"
    ],
-   "retained": [
-    {
-     "name": "B3A13.Views.realized_sub_canon",
-     "why": "now about Recon.R"
-    },
-    {
-     "name": "B3A13.Views.realizable_iff_canon",
-     "why": "now about Recon.R"
-    }
-   ],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/Research/B026/AnswerPreservation.lean": 1,
-    "CascadeMemory/Successor/COMMISSIONS/B3-A13/state/Views.lean": 3,
-    "CascadeMemory/Successor/COMMISSIONS/B3-A13/state/Openings.lean": 3,
-    "CascadeMemory/Successor/RECOVERIES/RR-10/JointBounds.lean": 3,
-    "CascadeMemory/Successor/Research/Critic/ReconBridges.lean": 1
-   },
-   "why": "one reconstruction: the greatest admitted family whose local families lie inside the given ones. Views.canon and AnswerPreservation.R were the same set under other names",
-   "commit": "50639fec9a6cd6aad743839591856a6d773e3733",
-   "class": "definitional_copy",
-   "scope": "unconditional"
+   "commit": "50639fec9a6cd6aad743839591856a6d773e3733"
   },
   {
    "family": "B-f513c8f1457f74e6",
+   "class": "duplicate_statement_loose",
    "decision": "merged",
    "survivor": {
     "name": "Research.B026.Recon.le_R_E",
@@ -328,17 +202,11 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/Research/B026/AnswerPreservation.lean": 1
-   },
-   "why": "same statement once E and R are one (explicit S r versus implicit)",
-   "commit": "50639fec9a6cd6aad743839591856a6d773e3733",
-   "class": "duplicate_statement_loose",
-   "scope": "unconditional"
+   "commit": "50639fec9a6cd6aad743839591856a6d773e3733"
   },
   {
    "family": "E-6f351f1f62f7897a",
+   "class": "equivalence_proof",
    "decision": "merged",
    "survivor": {
     "name": "B027.HistoryRecords.StepDet",
@@ -352,31 +220,11 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [
-    {
-     "name": "B027.HistoryRecords.det_iff_stepCover",
-     "why": "restated with the covering condition explicit"
-    },
-    {
-     "name": "B027.HistoryRecords.exists_typeT_of_stepDet",
-     "why": "was exists_typeT_of_stepCover; hypothesis is now StepDet"
-    },
-    {
-     "name": "B027.HistoryRecords.stepMonotone_of_stepDet",
-     "why": "was stepMonotone_of_stepCover; hypothesis is now StepDet"
-    }
-   ],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/Research/B027/HistoryRecords2.lean": 6,
-    "CascadeMemory/Successor/Research/B032/FutureTests.lean": 1
-   },
-   "why": "StepDet says what is wanted (D′ is a function of D over all families); StepCover was its exact covering criterion, now the right-hand side of det_iff_stepCover. Survivor chosen as the primitive notion although StepCover had more users",
-   "commit": "e88e08c26835cc82616c1845c089b917329023f2",
-   "class": "equivalence_proof",
-   "scope": "unconditional"
+   "commit": "e88e08c26835cc82616c1845c089b917329023f2"
   },
   {
    "family": "E-872443e2e9d59426",
+   "class": "equivalence_proof",
    "decision": "merged",
    "survivor": {
     "name": "B027.HistoryRecords.StepDet",
@@ -398,39 +246,16 @@
     "HistoricalTests.stepCover_iff_covered (composition of the two bridges)",
     "HistoricalTests.certificate_iff_covered (folded into stepDet_iff_covered)"
    ],
-   "retained": [
-    {
-     "name": "HistoricalTests.stepDet_iff_finiteCertificate",
-     "why": "was stepCover_iff_finiteCertificate: StepDet ↔ every next reading has a finite certificate"
-    },
-    {
-     "name": "HistoricalTests.stepDet_iff_covered",
-     "why": "StepDet ↔ every next-reading set is covered by cells; carries the proof of certificate_iff_covered"
-    }
-   ],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/Research/B032/FutureTests.lean": 4
-   },
-   "why": "third name for the same condition; with StepCover merged into StepDet the finite-certificate form is a characterization of StepDet",
-   "commit": "e88e08c26835cc82616c1845c089b917329023f2",
-   "class": "equivalence_proof",
-   "scope": "unconditional"
+   "commit": "e88e08c26835cc82616c1845c089b917329023f2"
   },
   {
    "family": "E-cb200340930b44f9",
-   "decision": "justified-difference",
-   "why": "StepDet and StepMonotone agree only when every Ψ-type is finite (det_iff_monotone_of_finite). StepDet ⇒ StepMonotone always (stepMonotone_of_stepDet); the converse fails for infinite types: ExChain.monotone_not_enough proves StepMonotone ∧ ¬ StepDet in the tree. Two notions, both kept.",
-   "scope": "conditional: every Ψ-type finite",
-   "retained": [
-    {
-     "name": "B027.HistoryRecords.StepMonotone",
-     "why": "genuinely weaker; separated by ExChain.monotone_not_enough"
-    }
-   ],
-   "class": "equivalence_proof"
+   "class": "equivalence_proof",
+   "decision": "justified-difference"
   },
   {
    "family": "E-8f9e4e8ea977444c",
+   "class": "equivalence_proof",
    "decision": "merged",
    "survivor": {
     "name": "B033.lastSupplierField",
@@ -444,26 +269,11 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [
-    {
-     "name": "CriticB033.creativeField_eq",
-     "why": "restated: {encoding-(a) field of avail S} = lastSupplierField S"
-    },
-    {
-     "name": "CriticB033.creativeField_realized",
-     "why": "stated over the same explicit set; proved from lastSupplierField_anti"
-    }
-   ],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/Research/CriticB033/CreativeSupplyField.lean": 2
-   },
-   "why": "the critic computed the encoding-(a) field of the creative supply and proved it is lastSupplierField; the computed set is now the left-hand side of that theorem, not a second named field",
-   "commit": "8f7cf0dafd487f4d80e9b5b364453b20a6a3f4ae",
-   "class": "equivalence_proof",
-   "scope": "unconditional"
+   "commit": "8f7cf0dafd487f4d80e9b5b364453b20a6a3f4ae"
   },
   {
    "family": "E-96c7d90c5705fc5b",
+   "class": "equivalence_proof",
    "decision": "merged",
    "survivor": {
     "name": "Research.CT03Judge.EdgeOK",
@@ -477,22 +287,11 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [
-    {
-     "name": "Research.CT03Judge.edgeOK_iff",
-     "why": "restated: EdgeOK P G ↔ toTop is an edge-endpoint homomorphism into the top (explicit)"
-    }
-   ],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/Research/CT03Judge/TopTransfer.lean": 1
-   },
-   "why": "TopHomOnEdges had no use but the bridge; its body is the right-hand side of edgeOK_iff",
-   "commit": "8f7cf0dafd487f4d80e9b5b364453b20a6a3f4ae",
-   "class": "equivalence_proof",
-   "scope": "unconditional"
+   "commit": "8f7cf0dafd487f4d80e9b5b364453b20a6a3f4ae"
   },
   {
    "family": "E-96f03352e2715b7b",
+   "class": "equivalence_proof",
    "decision": "merged",
    "survivor": {
     "name": "B059.OffDiagonalCover.AntichainOf",
@@ -506,26 +305,11 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [
-    {
-     "name": "B059.OffDiagonalCover.hasCover_iff_antichain",
-     "why": "restated: Nonempty (Cover n k) ↔ AntichainOf n k"
-    },
-    {
-     "name": "B059.OffDiagonalCover.Cover",
-     "why": "structure (data), not a second proposition; coverNumber is still defined as the least k with a cover"
-    }
-   ],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/Research/B059/OffDiagonalCover.lean": 2
-   },
-   "why": "HasCover was only a name for Nonempty (Cover n k). One proposition survives (AntichainOf, the form the kernel decides); the Cover structure stays as the data of the problem, and hasCover_iff_antichain says its existence is AntichainOf",
-   "commit": "8f7cf0dafd487f4d80e9b5b364453b20a6a3f4ae",
-   "class": "equivalence_proof",
-   "scope": "unconditional"
+   "commit": "8f7cf0dafd487f4d80e9b5b364453b20a6a3f4ae"
   },
   {
    "family": "E-a3c1b9af6625decc",
+   "class": "equivalence_proof",
    "decision": "merged",
    "survivor": {
     "name": "LawTransport.Descends",
@@ -539,30 +323,11 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [
-    {
-     "name": "Duty.exact_rule_exists_iff",
-     "why": "restated as the fibre characterization of the survivor: Descends L p G ↔ no success shares its p-value with a failure; accepted is the witness in the proof"
-    },
-    {
-     "name": "Duty.acceptsAll_iff_separates, passes_eq_iff_separates, separates_of_injective, exists_sound_clearing_iff_separates",
-     "why": "same names, now stated with Descends L p G"
-    }
-   ],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/Research/DutyAssignment/WeakestRule.lean": 8,
-    "CascadeMemory/Successor/Research/DutyAssignment/TwoComponents.lean": 2,
-    "CascadeMemory/Successor/Research/DutyAssignment/DivisionBridge.lean": 1,
-    "CascadeMemory/Successor/Research/Critic/DutyAssignmentLimits.lean": 8
-   },
-   "why": "one notion — some p-rule decides G throughout L — defined once as LawTransport.Descends L p G (argument order background, map, law). Duty.Separates was its fibre form",
-   "commit": "8f7cf0dafd487f4d80e9b5b364453b20a6a3f4ae",
-   "note": "theorems named separates_* in files m5 does not own (DutyAssignmentLimits.separates_all_iff_injective, separates_not_injective, DivisionBridge.separates_proj_iff_hull) keep their names; only their statements were moved to Descends",
-   "class": "equivalence_proof",
-   "scope": "unconditional"
+   "commit": "8f7cf0dafd487f4d80e9b5b364453b20a6a3f4ae"
   },
   {
    "family": "A-4c852ac7431bba73",
+   "class": "alias_definition",
    "decision": "merged",
    "survivor": {
     "name": "B031.ResponseWarrants.loopEquiv",
@@ -576,22 +341,11 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [
-    {
-     "name": "B031.FeedbackWarrants.loopEquiv_intertwines",
-     "why": "was loopFamilyEquiv_intertwines"
-    }
-   ],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/Research/Organized/FeedbackWarrants.lean": 9
-   },
-   "why": "loopFamilyEquiv was loopEquiv with its type re-read as an equivalence of admitted families (the same sets by unfolding); callers use loopEquiv directly. Survivor is the original, earlier in the import order, not the alias the finder proposed by user count",
-   "commit": "e70e454310ade42c75a0367ea4ad11ca4ebfa7f7",
-   "class": "alias_definition",
-   "scope": "unconditional"
+   "commit": "e70e454310ade42c75a0367ea4ad11ca4ebfa7f7"
   },
   {
    "family": "A-9c2d0082f2c31397",
+   "class": "alias_definition",
    "decision": "merged",
    "survivor": {
     "name": "CertCut.Reach",
@@ -605,17 +359,11 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/Research/CertificatesCutsBundles.lean": 11
-   },
-   "why": "reachRel G was the eta-expansion of Reach G; Profile, accept, Possible, Necessary and the C2/C3 statements now use Reach G",
-   "commit": "e70e454310ade42c75a0367ea4ad11ca4ebfa7f7",
-   "class": "alias_definition",
-   "scope": "unconditional"
+   "commit": "e70e454310ade42c75a0367ea4ad11ca4ebfa7f7"
   },
   {
    "family": "E-dfb7f8cbe62b5753",
+   "class": "equivalence_proof",
    "decision": "merged",
    "survivor": {
     "name": "Research.WindowGluing.PairwiseCompatible",
@@ -639,27 +387,11 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [
-    {
-     "name": "Research.B065.WindowRealization.pairwise_iff_subCompatible",
-     "why": "the criterion on directed families, with the inclusion form explicit; carries the proof of pairwise_of_subCompatible"
-    },
-    {
-     "name": "Research.B065.WindowRealization.subCompatible_of_pairwise",
-     "why": "the unconditional half: a compatible family restricts exactly along inclusions"
-    }
-   ],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/Research/B065/WindowRealization.lean": 16
-   },
-   "why": "the equivalence holds on directed families and every use of SubCompatible in the tree is at a directed family (hd in scope, or the directed W), so the conditional equivalence is used at its condition: all B065 statements now assume PairwiseCompatible. Off directed families the inclusion form is strictly weaker (incomparable windows are unconstrained); no result used it there",
-   "commit": "1545605add04ea2daa6a3393dae21e9272bef42a",
-   "scope": "conditional: Directed (· ⊆ ·) U",
-   "note": "labels_subCompatible replaced by the existing Research.WindowCofinality.labels_compatible; the codes family is shown pairwise compatible directly from codes_image",
-   "class": "equivalence_proof"
+   "commit": "1545605add04ea2daa6a3393dae21e9272bef42a"
   },
   {
    "family": "D-1b2441d2cfae54cf",
+   "class": "definitional_copy",
    "decision": "merged",
    "survivor": {
     "name": "Research.WindowGluing.res",
@@ -678,18 +410,11 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/Research/LawTransport/CriticConjunction.lean": 9,
-    "CascadeMemory/Successor/Research/Critic/ReconBridges.lean": 4
-   },
-   "why": "restriction to a window, defined once as WindowGluing.res; Research/Critic/LocalHull.lean was a partial copy of Research/Organized/LocalHull.lean in the same namespace (made for the B026 bridge); every declaration in it was a copy, so the file is deleted and its one importer (Critic/ReconBridges) imports the original",
-   "commit": "73f838dd2664a40e4e4e3a130863629d7e6de454",
-   "class": "definitional_copy",
-   "scope": "unconditional"
+   "commit": "73f838dd2664a40e4e4e3a130863629d7e6de454"
   },
   {
    "family": "D-2d047ada36a2e58f",
+   "class": "definitional_copy",
    "decision": "merged",
    "survivor": {
     "name": "RR18.LocalHull.AgreeOn",
@@ -703,17 +428,11 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/Research/Critic/ReconBridges.lean": 1
-   },
-   "why": "Research/Critic/LocalHull.lean was a partial copy of Research/Organized/LocalHull.lean in the same namespace (made for the B026 bridge); every declaration in it was a copy, so the file is deleted and its one importer (Critic/ReconBridges) imports the original",
-   "commit": "73f838dd2664a40e4e4e3a130863629d7e6de454",
-   "class": "definitional_copy",
-   "scope": "unconditional"
+   "commit": "73f838dd2664a40e4e4e3a130863629d7e6de454"
   },
   {
    "family": "D-4540425ef603b9b4",
+   "class": "definitional_copy",
    "decision": "merged",
    "survivor": {
     "name": "RR18.LocalHull.ReadsOnly",
@@ -727,17 +446,11 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/Research/Critic/ReconBridges.lean": 1
-   },
-   "why": "Research/Critic/LocalHull.lean was a partial copy of Research/Organized/LocalHull.lean in the same namespace (made for the B026 bridge); every declaration in it was a copy, so the file is deleted and its one importer (Critic/ReconBridges) imports the original",
-   "commit": "73f838dd2664a40e4e4e3a130863629d7e6de454",
-   "class": "definitional_copy",
-   "scope": "unconditional"
+   "commit": "73f838dd2664a40e4e4e3a130863629d7e6de454"
   },
   {
    "family": "D-ac0ac238b11e6de8",
+   "class": "definitional_copy",
    "decision": "merged",
    "survivor": {
     "name": "RR18.LocalHull.LocalConj",
@@ -751,17 +464,11 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/Research/Critic/ReconBridges.lean": 1
-   },
-   "why": "Research/Critic/LocalHull.lean was a partial copy of Research/Organized/LocalHull.lean in the same namespace (made for the B026 bridge); every declaration in it was a copy, so the file is deleted and its one importer (Critic/ReconBridges) imports the original",
-   "commit": "73f838dd2664a40e4e4e3a130863629d7e6de454",
-   "class": "definitional_copy",
-   "scope": "unconditional"
+   "commit": "73f838dd2664a40e4e4e3a130863629d7e6de454"
   },
   {
    "family": "D-c02c31f9ec1938e7",
+   "class": "definitional_copy",
    "decision": "merged",
    "survivor": {
     "name": "RR18.LocalHull.H",
@@ -775,17 +482,11 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/Research/Critic/ReconBridges.lean": 1
-   },
-   "why": "Research/Critic/LocalHull.lean was a partial copy of Research/Organized/LocalHull.lean in the same namespace (made for the B026 bridge); every declaration in it was a copy, so the file is deleted and its one importer (Critic/ReconBridges) imports the original",
-   "commit": "73f838dd2664a40e4e4e3a130863629d7e6de454",
-   "class": "definitional_copy",
-   "scope": "unconditional"
+   "commit": "73f838dd2664a40e4e4e3a130863629d7e6de454"
   },
   {
    "family": "S-8d7df42bdd5ca6bb",
+   "class": "duplicate_statement",
    "decision": "merged",
    "survivor": {
     "name": "RR18.LocalHull.relLocal_iff",
@@ -799,17 +500,11 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/Research/Critic/ReconBridges.lean": 1
-   },
-   "why": "Research/Critic/LocalHull.lean was a partial copy of Research/Organized/LocalHull.lean in the same namespace (made for the B026 bridge); every declaration in it was a copy, so the file is deleted and its one importer (Critic/ReconBridges) imports the original",
-   "commit": "73f838dd2664a40e4e4e3a130863629d7e6de454",
-   "class": "duplicate_statement",
-   "scope": "unconditional"
+   "commit": "73f838dd2664a40e4e4e3a130863629d7e6de454"
   },
   {
    "family": "S-a551e4e9a756245d",
+   "class": "duplicate_statement",
    "decision": "merged",
    "survivor": {
     "name": "RR18.LocalHull.hull_localConj",
@@ -823,17 +518,11 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/Research/Critic/ReconBridges.lean": 1
-   },
-   "why": "Research/Critic/LocalHull.lean was a partial copy of Research/Organized/LocalHull.lean in the same namespace (made for the B026 bridge); every declaration in it was a copy, so the file is deleted and its one importer (Critic/ReconBridges) imports the original",
-   "commit": "73f838dd2664a40e4e4e3a130863629d7e6de454",
-   "class": "duplicate_statement",
-   "scope": "unconditional"
+   "commit": "73f838dd2664a40e4e4e3a130863629d7e6de454"
   },
   {
    "family": "S-d4616d6fd3884941",
+   "class": "duplicate_statement",
    "decision": "merged",
    "survivor": {
     "name": "RR18.LocalHull.subset_hull",
@@ -847,17 +536,11 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/Research/Critic/ReconBridges.lean": 1
-   },
-   "why": "Research/Critic/LocalHull.lean was a partial copy of Research/Organized/LocalHull.lean in the same namespace (made for the B026 bridge); every declaration in it was a copy, so the file is deleted and its one importer (Critic/ReconBridges) imports the original",
-   "commit": "73f838dd2664a40e4e4e3a130863629d7e6de454",
-   "class": "duplicate_statement",
-   "scope": "unconditional"
+   "commit": "73f838dd2664a40e4e4e3a130863629d7e6de454"
   },
   {
    "family": "S-a7a192ce9079a5f4",
+   "class": "duplicate_statement",
    "decision": "merged",
    "survivor": {
     "name": "RR18.LocalHull.proj_eq_iff",
@@ -876,18 +559,11 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/Research/LawTransport/CriticConjunction.lean": 3,
-    "CascadeMemory/Successor/Research/Critic/ReconBridges.lean": 2
-   },
-   "why": "one statement about WindowGluing.res; Research/Critic/LocalHull.lean was a partial copy of Research/Organized/LocalHull.lean in the same namespace (made for the B026 bridge); every declaration in it was a copy, so the file is deleted and its one importer (Critic/ReconBridges) imports the original",
-   "commit": "73f838dd2664a40e4e4e3a130863629d7e6de454",
-   "class": "duplicate_statement",
-   "scope": "unconditional"
+   "commit": "73f838dd2664a40e4e4e3a130863629d7e6de454"
   },
   {
    "family": "D-27b62d9ce4c16bb4",
+   "class": "definitional_copy",
    "decision": "merged",
    "survivor": {
     "name": "Research.CT03.OwnW.P",
@@ -901,17 +577,11 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/Research/CT03Judge/TopTransfer.lean": 1
-   },
-   "why": "CT03Judge/TopTransfer re-checked the CT-03 witnesses on its own copies of the definitions and re-proved the same statements; it now imports Research/CT03/TopNeeds (the original) and keeps only what the judge added",
-   "commit": "44b95d1e9e49eac283cbcf9ee5dc97150186e881",
-   "class": "definitional_copy",
-   "scope": "unconditional"
+   "commit": "44b95d1e9e49eac283cbcf9ee5dc97150186e881"
   },
   {
    "family": "D-30e8e570bb8946f9",
+   "class": "definitional_copy",
    "decision": "merged",
    "survivor": {
     "name": "Research.CT03.OwnW.G",
@@ -930,17 +600,11 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/Research/CT03Judge/TopTransfer.lean": 1
-   },
-   "why": "CT03Judge/TopTransfer re-checked the CT-03 witnesses on its own copies of the definitions and re-proved the same statements; it now imports Research/CT03/TopNeeds (the original) and keeps only what the judge added; HomNotToTop.G was the same structure (loop on the leaf owned by the closed whole) and now is OwnW.G",
-   "commit": "44b95d1e9e49eac283cbcf9ee5dc97150186e881",
-   "class": "definitional_copy",
-   "scope": "unconditional"
+   "commit": "44b95d1e9e49eac283cbcf9ee5dc97150186e881"
   },
   {
    "family": "D-5418cd6e9ca8c7de",
+   "class": "definitional_copy",
    "decision": "merged",
    "survivor": {
     "name": "Research.CT03.EdgesW.G",
@@ -954,17 +618,11 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/Research/CT03Judge/TopTransfer.lean": 1
-   },
-   "why": "CT03Judge/TopTransfer re-checked the CT-03 witnesses on its own copies of the definitions and re-proved the same statements; it now imports Research/CT03/TopNeeds (the original) and keeps only what the judge added",
-   "commit": "44b95d1e9e49eac283cbcf9ee5dc97150186e881",
-   "class": "definitional_copy",
-   "scope": "unconditional"
+   "commit": "44b95d1e9e49eac283cbcf9ee5dc97150186e881"
   },
   {
    "family": "D-904daeb05018e998",
+   "class": "definitional_copy",
    "decision": "merged",
    "survivor": {
     "name": "Research.CT03.LicW.G",
@@ -978,17 +636,11 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/Research/CT03Judge/TopTransfer.lean": 1
-   },
-   "why": "CT03Judge/TopTransfer re-checked the CT-03 witnesses on its own copies of the definitions and re-proved the same statements; it now imports Research/CT03/TopNeeds (the original) and keeps only what the judge added",
-   "commit": "44b95d1e9e49eac283cbcf9ee5dc97150186e881",
-   "class": "definitional_copy",
-   "scope": "unconditional"
+   "commit": "44b95d1e9e49eac283cbcf9ee5dc97150186e881"
   },
   {
    "family": "S-05f304d7f8cd9c48",
+   "class": "duplicate_statement",
    "decision": "merged",
    "survivor": {
     "name": "Research.CT03.EdgesW.own",
@@ -1002,17 +654,11 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/Research/CT03Judge/TopTransfer.lean": 1
-   },
-   "why": "CT03Judge/TopTransfer re-checked the CT-03 witnesses on its own copies of the definitions and re-proved the same statements; it now imports Research/CT03/TopNeeds (the original) and keeps only what the judge added",
-   "commit": "44b95d1e9e49eac283cbcf9ee5dc97150186e881",
-   "class": "duplicate_statement",
-   "scope": "unconditional"
+   "commit": "44b95d1e9e49eac283cbcf9ee5dc97150186e881"
   },
   {
    "family": "S-2d94d2f87678059a",
+   "class": "duplicate_statement",
    "decision": "merged",
    "survivor": {
     "name": "Research.CT03.LicW.edges",
@@ -1026,17 +672,11 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/Research/CT03Judge/TopTransfer.lean": 1
-   },
-   "why": "CT03Judge/TopTransfer re-checked the CT-03 witnesses on its own copies of the definitions and re-proved the same statements; it now imports Research/CT03/TopNeeds (the original) and keeps only what the judge added",
-   "commit": "44b95d1e9e49eac283cbcf9ee5dc97150186e881",
-   "class": "duplicate_statement",
-   "scope": "unconditional"
+   "commit": "44b95d1e9e49eac283cbcf9ee5dc97150186e881"
   },
   {
    "family": "S-31cb0437036f1dc9",
+   "class": "duplicate_statement",
    "decision": "merged",
    "survivor": {
     "name": "Research.CT03.EdgesW.pres",
@@ -1050,17 +690,11 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/Research/CT03Judge/TopTransfer.lean": 1
-   },
-   "why": "CT03Judge/TopTransfer re-checked the CT-03 witnesses on its own copies of the definitions and re-proved the same statements; it now imports Research/CT03/TopNeeds (the original) and keeps only what the judge added",
-   "commit": "44b95d1e9e49eac283cbcf9ee5dc97150186e881",
-   "class": "duplicate_statement",
-   "scope": "unconditional"
+   "commit": "44b95d1e9e49eac283cbcf9ee5dc97150186e881"
   },
   {
    "family": "S-341b771d6bd1daf2",
+   "class": "duplicate_statement",
    "decision": "merged",
    "survivor": {
     "name": "Research.CT03.EdgesW.ans",
@@ -1074,17 +708,11 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/Research/CT03Judge/TopTransfer.lean": 1
-   },
-   "why": "CT03Judge/TopTransfer re-checked the CT-03 witnesses on its own copies of the definitions and re-proved the same statements; it now imports Research/CT03/TopNeeds (the original) and keeps only what the judge added",
-   "commit": "44b95d1e9e49eac283cbcf9ee5dc97150186e881",
-   "class": "duplicate_statement",
-   "scope": "unconditional"
+   "commit": "44b95d1e9e49eac283cbcf9ee5dc97150186e881"
   },
   {
    "family": "S-3a88af3f63d730d7",
+   "class": "duplicate_statement",
    "decision": "merged",
    "survivor": {
     "name": "Research.CT03.EdgesW.lic",
@@ -1098,17 +726,11 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/Research/CT03Judge/TopTransfer.lean": 1
-   },
-   "why": "CT03Judge/TopTransfer re-checked the CT-03 witnesses on its own copies of the definitions and re-proved the same statements; it now imports Research/CT03/TopNeeds (the original) and keeps only what the judge added",
-   "commit": "44b95d1e9e49eac283cbcf9ee5dc97150186e881",
-   "class": "duplicate_statement",
-   "scope": "unconditional"
+   "commit": "44b95d1e9e49eac283cbcf9ee5dc97150186e881"
   },
   {
    "family": "S-45b0944d3ebc753b",
+   "class": "duplicate_statement",
    "decision": "merged",
    "survivor": {
     "name": "Research.CT03.LicW.ans",
@@ -1122,17 +744,11 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/Research/CT03Judge/TopTransfer.lean": 1
-   },
-   "why": "CT03Judge/TopTransfer re-checked the CT-03 witnesses on its own copies of the definitions and re-proved the same statements; it now imports Research/CT03/TopNeeds (the original) and keeps only what the judge added",
-   "commit": "44b95d1e9e49eac283cbcf9ee5dc97150186e881",
-   "class": "duplicate_statement",
-   "scope": "unconditional"
+   "commit": "44b95d1e9e49eac283cbcf9ee5dc97150186e881"
   },
   {
    "family": "S-54cb59bdf7bcd52c",
+   "class": "duplicate_statement",
    "decision": "merged",
    "survivor": {
     "name": "Research.CT03.OwnW.lic",
@@ -1146,17 +762,11 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/Research/CT03Judge/TopTransfer.lean": 1
-   },
-   "why": "CT03Judge/TopTransfer re-checked the CT-03 witnesses on its own copies of the definitions and re-proved the same statements; it now imports Research/CT03/TopNeeds (the original) and keeps only what the judge added",
-   "commit": "44b95d1e9e49eac283cbcf9ee5dc97150186e881",
-   "class": "duplicate_statement",
-   "scope": "unconditional"
+   "commit": "44b95d1e9e49eac283cbcf9ee5dc97150186e881"
   },
   {
    "family": "S-59370acee1886ba4",
+   "class": "duplicate_statement",
    "decision": "merged",
    "survivor": {
     "name": "Research.CT03.OwnW.edges",
@@ -1175,17 +785,11 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/Research/CT03Judge/TopTransfer.lean": 1
-   },
-   "why": "CT03Judge/TopTransfer re-checked the CT-03 witnesses on its own copies of the definitions and re-proved the same statements; it now imports Research/CT03/TopNeeds (the original) and keeps only what the judge added; HomNotToTop.edges was the same statement about the same G",
-   "commit": "44b95d1e9e49eac283cbcf9ee5dc97150186e881",
-   "class": "duplicate_statement",
-   "scope": "unconditional"
+   "commit": "44b95d1e9e49eac283cbcf9ee5dc97150186e881"
   },
   {
    "family": "S-6050e48cd435480e",
+   "class": "duplicate_statement",
    "decision": "merged",
    "survivor": {
     "name": "Research.CT03.OwnW.not_ans_top",
@@ -1204,17 +808,11 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/Research/CT03Judge/TopTransfer.lean": 1
-   },
-   "why": "CT03Judge/TopTransfer re-checked the CT-03 witnesses on its own copies of the definitions and re-proved the same statements; it now imports Research/CT03/TopNeeds (the original) and keeps only what the judge added; CT03.EdgesW.not_ans_top restated OwnW.not_ans_top (same presentation P, same question) and is replaced by a prose pointer",
-   "commit": "44b95d1e9e49eac283cbcf9ee5dc97150186e881",
-   "class": "duplicate_statement",
-   "scope": "unconditional"
+   "commit": "44b95d1e9e49eac283cbcf9ee5dc97150186e881"
   },
   {
    "family": "S-6f5cdb6291381276",
+   "class": "duplicate_statement",
    "decision": "merged",
    "survivor": {
     "name": "Research.CT03.OwnW.pres",
@@ -1228,17 +826,11 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/Research/CT03Judge/TopTransfer.lean": 1
-   },
-   "why": "CT03Judge/TopTransfer re-checked the CT-03 witnesses on its own copies of the definitions and re-proved the same statements; it now imports Research/CT03/TopNeeds (the original) and keeps only what the judge added",
-   "commit": "44b95d1e9e49eac283cbcf9ee5dc97150186e881",
-   "class": "duplicate_statement",
-   "scope": "unconditional"
+   "commit": "44b95d1e9e49eac283cbcf9ee5dc97150186e881"
   },
   {
    "family": "S-6fbd8e3b2fb94dbc",
+   "class": "duplicate_statement",
    "decision": "merged",
    "survivor": {
     "name": "Research.CT03.OwnW.ans",
@@ -1252,17 +844,11 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/Research/CT03Judge/TopTransfer.lean": 1
-   },
-   "why": "CT03Judge/TopTransfer re-checked the CT-03 witnesses on its own copies of the definitions and re-proved the same statements; it now imports Research/CT03/TopNeeds (the original) and keeps only what the judge added",
-   "commit": "44b95d1e9e49eac283cbcf9ee5dc97150186e881",
-   "class": "duplicate_statement",
-   "scope": "unconditional"
+   "commit": "44b95d1e9e49eac283cbcf9ee5dc97150186e881"
   },
   {
    "family": "S-82902b855589d58b",
+   "class": "duplicate_statement",
    "decision": "merged",
    "survivor": {
     "name": "Research.CT03.LicW.own",
@@ -1276,17 +862,11 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/Research/CT03Judge/TopTransfer.lean": 1
-   },
-   "why": "CT03Judge/TopTransfer re-checked the CT-03 witnesses on its own copies of the definitions and re-proved the same statements; it now imports Research/CT03/TopNeeds (the original) and keeps only what the judge added",
-   "commit": "44b95d1e9e49eac283cbcf9ee5dc97150186e881",
-   "class": "duplicate_statement",
-   "scope": "unconditional"
+   "commit": "44b95d1e9e49eac283cbcf9ee5dc97150186e881"
   },
   {
    "family": "S-a036455d79a566cc",
+   "class": "duplicate_statement",
    "decision": "merged",
    "survivor": {
     "name": "Research.CT03.LicW.kn",
@@ -1300,17 +880,11 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/Research/CT03Judge/TopTransfer.lean": 1
-   },
-   "why": "CT03Judge/TopTransfer re-checked the CT-03 witnesses on its own copies of the definitions and re-proved the same statements; it now imports Research/CT03/TopNeeds (the original) and keeps only what the judge added",
-   "commit": "44b95d1e9e49eac283cbcf9ee5dc97150186e881",
-   "class": "duplicate_statement",
-   "scope": "unconditional"
+   "commit": "44b95d1e9e49eac283cbcf9ee5dc97150186e881"
   },
   {
    "family": "S-ad611feb2dff6ba5",
+   "class": "duplicate_statement",
    "decision": "merged",
    "survivor": {
     "name": "Research.CT03.OwnW.kn",
@@ -1324,17 +898,11 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/Research/CT03Judge/TopTransfer.lean": 1
-   },
-   "why": "CT03Judge/TopTransfer re-checked the CT-03 witnesses on its own copies of the definitions and re-proved the same statements; it now imports Research/CT03/TopNeeds (the original) and keeps only what the judge added",
-   "commit": "44b95d1e9e49eac283cbcf9ee5dc97150186e881",
-   "class": "duplicate_statement",
-   "scope": "unconditional"
+   "commit": "44b95d1e9e49eac283cbcf9ee5dc97150186e881"
   },
   {
    "family": "S-bb6c0e58f1b90a2b",
+   "class": "duplicate_statement",
    "decision": "merged",
    "survivor": {
     "name": "Research.CT03.EdgesW.not_edges",
@@ -1348,17 +916,11 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/Research/CT03Judge/TopTransfer.lean": 1
-   },
-   "why": "CT03Judge/TopTransfer re-checked the CT-03 witnesses on its own copies of the definitions and re-proved the same statements; it now imports Research/CT03/TopNeeds (the original) and keeps only what the judge added",
-   "commit": "44b95d1e9e49eac283cbcf9ee5dc97150186e881",
-   "class": "duplicate_statement",
-   "scope": "unconditional"
+   "commit": "44b95d1e9e49eac283cbcf9ee5dc97150186e881"
   },
   {
    "family": "S-bff55b5a43cbd2de",
+   "class": "duplicate_statement",
    "decision": "merged",
    "survivor": {
     "name": "Research.CT03.LicW.not_ans_top",
@@ -1372,17 +934,11 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/Research/CT03Judge/TopTransfer.lean": 1
-   },
-   "why": "CT03Judge/TopTransfer re-checked the CT-03 witnesses on its own copies of the definitions and re-proved the same statements; it now imports Research/CT03/TopNeeds (the original) and keeps only what the judge added",
-   "commit": "44b95d1e9e49eac283cbcf9ee5dc97150186e881",
-   "class": "duplicate_statement",
-   "scope": "unconditional"
+   "commit": "44b95d1e9e49eac283cbcf9ee5dc97150186e881"
   },
   {
    "family": "S-d3582c4b855f4bdc",
+   "class": "duplicate_statement",
    "decision": "merged",
    "survivor": {
     "name": "Research.CT03.LicW.pres",
@@ -1396,17 +952,11 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/Research/CT03Judge/TopTransfer.lean": 1
-   },
-   "why": "CT03Judge/TopTransfer re-checked the CT-03 witnesses on its own copies of the definitions and re-proved the same statements; it now imports Research/CT03/TopNeeds (the original) and keeps only what the judge added",
-   "commit": "44b95d1e9e49eac283cbcf9ee5dc97150186e881",
-   "class": "duplicate_statement",
-   "scope": "unconditional"
+   "commit": "44b95d1e9e49eac283cbcf9ee5dc97150186e881"
   },
   {
    "family": "S-da3cf7e6a8055d89",
+   "class": "duplicate_statement",
    "decision": "merged",
    "survivor": {
     "name": "Research.CT03.EdgesW.kn",
@@ -1420,17 +970,11 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/Research/CT03Judge/TopTransfer.lean": 1
-   },
-   "why": "CT03Judge/TopTransfer re-checked the CT-03 witnesses on its own copies of the definitions and re-proved the same statements; it now imports Research/CT03/TopNeeds (the original) and keeps only what the judge added",
-   "commit": "44b95d1e9e49eac283cbcf9ee5dc97150186e881",
-   "class": "duplicate_statement",
-   "scope": "unconditional"
+   "commit": "44b95d1e9e49eac283cbcf9ee5dc97150186e881"
   },
   {
    "family": "S-eab341e308b9f94b",
+   "class": "duplicate_statement",
    "decision": "merged",
    "survivor": {
     "name": "Research.CT03.LicW.not_lic",
@@ -1444,17 +988,11 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/Research/CT03Judge/TopTransfer.lean": 1
-   },
-   "why": "CT03Judge/TopTransfer re-checked the CT-03 witnesses on its own copies of the definitions and re-proved the same statements; it now imports Research/CT03/TopNeeds (the original) and keeps only what the judge added",
-   "commit": "44b95d1e9e49eac283cbcf9ee5dc97150186e881",
-   "class": "duplicate_statement",
-   "scope": "unconditional"
+   "commit": "44b95d1e9e49eac283cbcf9ee5dc97150186e881"
   },
   {
    "family": "S-37334f24c651c629",
+   "class": "duplicate_statement",
    "decision": "merged",
    "survivor": {
     "name": "Research.CT03.ans_top_of_edgeOK",
@@ -1468,20 +1006,11 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [
-    {
-     "name": "example in CT03Judge/TopTransfer.lean after edgeOK_iff",
-     "why": "alternative proof of the survivor statement"
-    }
-   ],
-   "callers_rewritten": {},
-   "why": "one statement; the judge's proof (the toTop instance of ans_of_edgeHom through edgeOK_iff) is kept as an unnamed `example` proving the same statement, so the alternative proof is not lost and no second name exists",
-   "commit": "44b95d1e9e49eac283cbcf9ee5dc97150186e881",
-   "class": "duplicate_statement",
-   "scope": "unconditional"
+   "commit": "44b95d1e9e49eac283cbcf9ee5dc97150186e881"
   },
   {
    "family": "D-08eafc01d464c112",
+   "class": "definitional_copy",
    "decision": "merged",
    "survivor": {
     "name": "Research.CT03Critic.NonHolderW.P",
@@ -1495,17 +1024,11 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/Research/CT03Judge/TopTransfer.lean": 6
-   },
-   "why": "the same presentation (closed whole 1 with point parts 2, 3, nothing closed or excluded) written by the critic and again by the judge for the same claim of the same trial; the judge file now imports the critic file and uses its P. Survivor is the earlier, imported file",
-   "commit": "44b95d1e9e49eac283cbcf9ee5dc97150186e881",
-   "class": "definitional_copy",
-   "scope": "unconditional"
+   "commit": "44b95d1e9e49eac283cbcf9ee5dc97150186e881"
   },
   {
    "family": "D-0dc4d51622610d8b",
+   "class": "definitional_copy",
    "decision": "merged",
    "survivor": {
     "name": "CascadeResearch.Identity.Flags",
@@ -1519,17 +1042,11 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/COMMISSIONS/B3-A03/identity/CriticProbe.lean": 2
-   },
-   "why": "the critic probe carried verbatim copies because Identity.lean and Hybrid.lean were not importable; in the tree they are, so the probe imports them and is stated over their definitions",
-   "commit": "10d51047a3183d25c8eb79c4487f5a47d09fa5f2",
-   "class": "definitional_copy",
-   "scope": "unconditional"
+   "commit": "10d51047a3183d25c8eb79c4487f5a47d09fa5f2"
   },
   {
    "family": "D-1132fd9539d06ea0",
+   "class": "definitional_copy",
    "decision": "merged",
    "survivor": {
     "name": "CascadeResearch.IdentityHybrid.hybIn",
@@ -1543,17 +1060,11 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/COMMISSIONS/B3-A03/identity/CriticProbe.lean": 2
-   },
-   "why": "the critic probe carried verbatim copies because Identity.lean and Hybrid.lean were not importable; in the tree they are, so the probe imports them and is stated over their definitions",
-   "commit": "10d51047a3183d25c8eb79c4487f5a47d09fa5f2",
-   "class": "definitional_copy",
-   "scope": "unconditional"
+   "commit": "10d51047a3183d25c8eb79c4487f5a47d09fa5f2"
   },
   {
    "family": "D-5447607f84df103b",
+   "class": "definitional_copy",
    "decision": "merged",
    "survivor": {
     "name": "CascadeResearch.Identity.satA",
@@ -1567,17 +1078,11 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/COMMISSIONS/B3-A03/identity/CriticProbe.lean": 2
-   },
-   "why": "the critic probe carried verbatim copies because Identity.lean and Hybrid.lean were not importable; in the tree they are, so the probe imports them and is stated over their definitions",
-   "commit": "10d51047a3183d25c8eb79c4487f5a47d09fa5f2",
-   "class": "definitional_copy",
-   "scope": "unconditional"
+   "commit": "10d51047a3183d25c8eb79c4487f5a47d09fa5f2"
   },
   {
    "family": "D-7958b95f2f8ed6e0",
+   "class": "definitional_copy",
    "decision": "merged",
    "survivor": {
     "name": "CascadeResearch.Identity.Claim",
@@ -1591,17 +1096,11 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/COMMISSIONS/B3-A03/identity/CriticProbe.lean": 2
-   },
-   "why": "the critic probe carried verbatim copies because Identity.lean and Hybrid.lean were not importable; in the tree they are, so the probe imports them and is stated over their definitions",
-   "commit": "10d51047a3183d25c8eb79c4487f5a47d09fa5f2",
-   "class": "definitional_copy",
-   "scope": "unconditional"
+   "commit": "10d51047a3183d25c8eb79c4487f5a47d09fa5f2"
   },
   {
    "family": "D-88e494b0e94d2dbe",
+   "class": "definitional_copy",
    "decision": "merged",
    "survivor": {
     "name": "CascadeResearch.IdentityHybrid.imp",
@@ -1615,17 +1114,11 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/COMMISSIONS/B3-A03/identity/CriticProbe.lean": 2
-   },
-   "why": "the critic probe carried verbatim copies because Identity.lean and Hybrid.lean were not importable; in the tree they are, so the probe imports them and is stated over their definitions",
-   "commit": "10d51047a3183d25c8eb79c4487f5a47d09fa5f2",
-   "class": "definitional_copy",
-   "scope": "unconditional"
+   "commit": "10d51047a3183d25c8eb79c4487f5a47d09fa5f2"
   },
   {
    "family": "D-aa94d640ab40111e",
+   "class": "definitional_copy",
    "decision": "merged",
    "survivor": {
     "name": "CascadeResearch.IdentityHybrid.eA",
@@ -1644,17 +1137,11 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/COMMISSIONS/B3-A03/identity/CriticProbe.lean": 3
-   },
-   "why": "the critic probe carried verbatim copies because Identity.lean and Hybrid.lean were not importable; in the tree they are, so the probe imports them and is stated over their definitions",
-   "commit": "10d51047a3183d25c8eb79c4487f5a47d09fa5f2",
-   "class": "definitional_copy",
-   "scope": "unconditional"
+   "commit": "10d51047a3183d25c8eb79c4487f5a47d09fa5f2"
   },
   {
    "family": "D-b8910a772ce0d7fa",
+   "class": "definitional_copy",
    "decision": "merged",
    "survivor": {
     "name": "CascadeResearch.IdentityHybrid.iff",
@@ -1668,17 +1155,11 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/COMMISSIONS/B3-A03/identity/CriticProbe.lean": 2
-   },
-   "why": "the critic probe carried verbatim copies because Identity.lean and Hybrid.lean were not importable; in the tree they are, so the probe imports them and is stated over their definitions",
-   "commit": "10d51047a3183d25c8eb79c4487f5a47d09fa5f2",
-   "class": "definitional_copy",
-   "scope": "unconditional"
+   "commit": "10d51047a3183d25c8eb79c4487f5a47d09fa5f2"
   },
   {
    "family": "D-c561b701c9998e3c",
+   "class": "definitional_copy",
    "decision": "merged",
    "survivor": {
     "name": "CascadeResearch.IdentityHybrid.flag",
@@ -1692,17 +1173,11 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/COMMISSIONS/B3-A03/identity/CriticProbe.lean": 2
-   },
-   "why": "the critic probe carried verbatim copies because Identity.lean and Hybrid.lean were not importable; in the tree they are, so the probe imports them and is stated over their definitions",
-   "commit": "10d51047a3183d25c8eb79c4487f5a47d09fa5f2",
-   "class": "definitional_copy",
-   "scope": "unconditional"
+   "commit": "10d51047a3183d25c8eb79c4487f5a47d09fa5f2"
   },
   {
    "family": "D-d711ce68682ef309",
+   "class": "definitional_copy",
    "decision": "merged",
    "survivor": {
     "name": "CascadeResearch.Identity.Kind",
@@ -1716,19 +1191,12 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/COMMISSIONS/B3-A03/identity/CriticProbe.lean": 2
-   },
-   "why": "the critic probe carried verbatim copies because Identity.lean and Hybrid.lean were not importable; in the tree they are, so the probe imports them and is stated over their definitions",
-   "commit": "10d51047a3183d25c8eb79c4487f5a47d09fa5f2",
-   "class": "definitional_copy",
-   "scope": "unconditional"
+   "commit": "10d51047a3183d25c8eb79c4487f5a47d09fa5f2"
   },
   {
    "family": "X-m5-identity-critic-diverged",
+   "class": "engine_judgment",
    "decision": "merged",
-   "why": "beyond the listed families, in the same file (engine_judgment: diverged versions / other names): IdentityCritic.couplingsH, candsH, sAh, idFh deleted in favour of IdentityHybrid.couplings, cands, sA, idF; IdentityCritic.Case and satD (the draft's case without handle-level kinds) deleted in favour of Identity.Case and Identity.satD — designation_congruent now takes sub and the hypothesis sub k = true (the case made explicit), selective_anchor_separates is stated with satD deRe; IdentityCritic.SelCoupled deleted: it is Identity.Coupled planLevel; IdentityCritic.idF (a flag per pair of handles, a different thing from Hybrid.idF) renamed pairIdF.",
    "survivor": {
     "name": "CascadeResearch.Identity.{Case,satD,Coupled}; CascadeResearch.IdentityHybrid.{couplings,cands,sA,idF}",
     "file": "CascadeMemory/Successor/COMMISSIONS/B3-A03/identity/Identity.lean"
@@ -1770,11 +1238,11 @@
      "kind": "definition"
     }
    ],
-   "commit": "10d51047a3183d25c8eb79c4487f5a47d09fa5f2",
-   "class": "engine_judgment"
+   "commit": "10d51047a3183d25c8eb79c4487f5a47d09fa5f2"
   },
   {
    "family": "D-20a3586481edd2d2",
+   "class": "definitional_copy",
    "decision": "merged",
    "survivor": {
     "name": "B3A06.Filter.post",
@@ -1788,18 +1256,11 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/COMMISSIONS/B3-A13/state/Change.lean": 9,
-    "CascadeMemory/Successor/COMMISSIONS/B3-A06/observability/CriticProbe.lean": 1
-   },
-   "why": "the successor family of a set under a step relation, defined once in B3-A06; B3-A13 Change imports it (its update is post τ A ∩ φ over the same post)",
-   "commit": "2e3c39e035f97e382d2171f24034a7ed6bb729e6",
-   "class": "definitional_copy",
-   "scope": "unconditional"
+   "commit": "2e3c39e035f97e382d2171f24034a7ed6bb729e6"
   },
   {
    "family": "D-1f85510610905075",
+   "class": "definitional_copy",
    "decision": "merged",
    "survivor": {
     "name": "B3A13.Change.Table.bookOn",
@@ -1818,22 +1279,11 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [
-    {
-     "name": "name",
-     "why": "why"
-    }
-   ],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/Research/RankedRuns/BookMagazine.lean": 22
-   },
-   "why": "A011 BookMagazine is the ranked-run reading of B3-A13's book-and-magazine example (its header says so) and had its own copies of the state type C and of bookOn; it now imports Change and uses them. The two differed only technically (abbrev versus def): the survivor is made an abbrev, which BookMagazine's DecidablePred instances need and Change's proofs do not mind. onlyBook stays two things: a Prop law in Change, an ℕ∞ cost law in BookMagazine",
-   "commit": "2e3c39e035f97e382d2171f24034a7ed6bb729e6",
-   "class": "definitional_copy",
-   "scope": "unconditional"
+   "commit": "2e3c39e035f97e382d2171f24034a7ed6bb729e6"
   },
   {
    "family": "D-c65f97d9f7e5a613",
+   "class": "definitional_copy",
    "decision": "merged",
    "survivor": {
     "name": "R6SplitCondition.perClass",
@@ -1852,173 +1302,126 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/COMMISSIONS/B3-A01/repair/probes/r7_two_records.lean": 3
-   },
-   "why": "r7 re-declared r6's signed per-class encoding (and its Record type) to run its guards; r7 now imports r6 and uses perClass and Record. splitOK (Bool, evaluated by #guard) and SplitOK (Prop, used in proofs) stay: different computational uses",
-   "commit": "b3f22004e4e42d68bf4b26ac1a442a782183b2d2",
-   "note": "the _INVERTED variants of these probes (not m5 files) carry their own copies and are untouched",
-   "class": "definitional_copy",
-   "scope": "unconditional"
+   "commit": "b3f22004e4e42d68bf4b26ac1a442a782183b2d2"
   },
   {
    "family": "D-3e3973abd6663ce9",
-   "decision": "justified-difference",
-   "why": "B004.Progress.Rftt and B005.HullAccount.Rfork are the same two-situation relation (ρ 0 = {0,1}, ρ 1 = {0,2}) written as a throwaway witness for two unrelated claims (the P3 acquisition patterns in B004; \"decided, not exact\" in B005). A closed example value that coincides with another; B005/HullAccount does not import B004/Progress and nothing relates the two uses.",
    "class": "definitional_copy",
-   "scope": "unconditional"
+   "decision": "justified-difference"
   },
   {
    "family": "D-d9ed6938d43a24d9",
-   "decision": "justified-difference",
-   "why": "the DecidableRel instances of the two coinciding example relations Rftt and Rfork (see D-3e3973abd6663ce9); they go with their relations.",
    "class": "definitional_copy",
-   "scope": "unconditional"
+   "decision": "justified-difference"
   },
   {
    "family": "D-319841a62939726b",
+   "class": "definitional_copy",
    "decision": "blocked",
-   "why": "blocked: owner maintained subject. The survivor lives in a maintained subject (CascadeMemory/Corpus or CascadeMemory/Inherited), whose modules are compiled with the repository as root (CascadeMemory.Corpus.…) and are not on the successor tree build path; no successor file imports one, and migrate.py leaves families with a maintained-subject member to be \"handled with the corpus\". The research copy in the m5 file cannot be pointed at the survivor from inside the tree.",
    "survivor": {
     "name": "Corpus.Withdrawal.rPrem",
     "file": "CascadeMemory/Corpus/Withdrawal/Resolution.lean"
-   },
-   "class": "definitional_copy",
-   "scope": "unconditional"
+   }
   },
   {
    "family": "D-6389eb61af74d885",
+   "class": "definitional_copy",
    "decision": "blocked",
-   "why": "blocked: owner maintained subject. The survivor lives in a maintained subject (CascadeMemory/Corpus or CascadeMemory/Inherited), whose modules are compiled with the repository as root (CascadeMemory.Corpus.…) and are not on the successor tree build path; no successor file imports one, and migrate.py leaves families with a maintained-subject member to be \"handled with the corpus\". The research copy in the m5 file cannot be pointed at the survivor from inside the tree.",
    "survivor": {
     "name": "Corpus.Withdrawal.rR",
     "file": "CascadeMemory/Corpus/Withdrawal/Resolution.lean"
-   },
-   "class": "definitional_copy",
-   "scope": "unconditional"
+   }
   },
   {
    "family": "D-9608d65f81b616e2",
+   "class": "definitional_copy",
    "decision": "blocked",
-   "why": "blocked: owner maintained subject. The survivor lives in a maintained subject (CascadeMemory/Corpus or CascadeMemory/Inherited), whose modules are compiled with the repository as root (CascadeMemory.Corpus.…) and are not on the successor tree build path; no successor file imports one, and migrate.py leaves families with a maintained-subject member to be \"handled with the corpus\". The research copy in the m5 file cannot be pointed at the survivor from inside the tree.",
    "survivor": {
     "name": "Corpus.Withdrawal.nonemptyOrInf",
     "file": "CascadeMemory/Corpus/Withdrawal/Infinite.lean"
-   },
-   "class": "definitional_copy",
-   "scope": "unconditional"
+   }
   },
   {
    "family": "D-ab677c42c959f065",
+   "class": "definitional_copy",
    "decision": "blocked",
-   "why": "blocked: owner maintained subject. The survivor lives in a maintained subject (CascadeMemory/Corpus or CascadeMemory/Inherited), whose modules are compiled with the repository as root (CascadeMemory.Corpus.…) and are not on the successor tree build path; no successor file imports one, and migrate.py leaves families with a maintained-subject member to be \"handled with the corpus\". The research copy in the m5 file cannot be pointed at the survivor from inside the tree.",
    "survivor": {
     "name": "Corpus.Withdrawal.LabelLoss.R",
     "file": "CascadeMemory/Corpus/Withdrawal/Resolution.lean"
-   },
-   "class": "definitional_copy",
-   "scope": "unconditional"
+   }
   },
   {
    "family": "D-c269b2febf69f75d",
+   "class": "definitional_copy",
    "decision": "blocked",
-   "why": "blocked: owner maintained subject. The survivor lives in a maintained subject (CascadeMemory/Corpus or CascadeMemory/Inherited), whose modules are compiled with the repository as root (CascadeMemory.Corpus.…) and are not on the successor tree build path; no successor file imports one, and migrate.py leaves families with a maintained-subject member to be \"handled with the corpus\". The research copy in the m5 file cannot be pointed at the survivor from inside the tree.",
    "survivor": {
     "name": "Corpus.Withdrawal.LabelLoss.Resp",
     "file": "CascadeMemory/Corpus/Withdrawal/Resolution.lean"
-   },
-   "class": "definitional_copy",
-   "scope": "unconditional"
+   }
   },
   {
    "family": "D-d6059b93b6dfaba1",
+   "class": "definitional_copy",
    "decision": "blocked",
-   "why": "blocked: owner maintained subject. The survivor lives in a maintained subject (CascadeMemory/Corpus or CascadeMemory/Inherited), whose modules are compiled with the repository as root (CascadeMemory.Corpus.…) and are not on the successor tree build path; no successor file imports one, and migrate.py leaves families with a maintained-subject member to be \"handled with the corpus\". The research copy in the m5 file cannot be pointed at the survivor from inside the tree.",
    "survivor": {
     "name": "Corpus.Withdrawal.rBase",
     "file": "CascadeMemory/Corpus/Withdrawal/Resolution.lean"
-   },
-   "class": "definitional_copy",
-   "scope": "unconditional"
+   }
   },
   {
    "family": "D-e54ccb3c777de727",
+   "class": "definitional_copy",
    "decision": "blocked",
-   "why": "blocked: owner maintained subject. The survivor lives in a maintained subject (CascadeMemory/Corpus or CascadeMemory/Inherited), whose modules are compiled with the repository as root (CascadeMemory.Corpus.…) and are not on the successor tree build path; no successor file imports one, and migrate.py leaves families with a maintained-subject member to be \"handled with the corpus\". The research copy in the m5 file cannot be pointed at the survivor from inside the tree.",
    "survivor": {
     "name": "Corpus.Withdrawal.tails",
     "file": "CascadeMemory/Corpus/Withdrawal/Infinite.lean"
-   },
-   "class": "definitional_copy",
-   "scope": "unconditional"
+   }
   },
   {
    "family": "D-e6ec4503e609fd24",
+   "class": "definitional_copy",
    "decision": "blocked",
-   "why": "blocked: owner maintained subject. The survivor lives in a maintained subject (CascadeMemory/Corpus or CascadeMemory/Inherited), whose modules are compiled with the repository as root (CascadeMemory.Corpus.…) and are not on the successor tree build path; no successor file imports one, and migrate.py leaves families with a maintained-subject member to be \"handled with the corpus\". The research copy in the m5 file cannot be pointed at the survivor from inside the tree.",
    "survivor": {
     "name": "Corpus.Withdrawal.LabelLoss.prem",
     "file": "CascadeMemory/Corpus/Withdrawal/Resolution.lean"
-   },
-   "class": "definitional_copy",
-   "scope": "unconditional"
+   }
   },
   {
    "family": "S-15f90a0f60d577e0",
+   "class": "duplicate_statement",
    "decision": "blocked",
-   "why": "blocked: owner maintained subject. The survivor lives in a maintained subject (CascadeMemory/Corpus or CascadeMemory/Inherited), whose modules are compiled with the repository as root (CascadeMemory.Corpus.…) and are not on the successor tree build path; no successor file imports one, and migrate.py leaves families with a maintained-subject member to be \"handled with the corpus\". The research copy in the m5 file cannot be pointed at the survivor from inside the tree.",
    "survivor": {
     "name": "Corpus.Withdrawal.isUpperSet_tails",
     "file": "CascadeMemory/Corpus/Withdrawal/Infinite.lean"
-   },
-   "class": "duplicate_statement",
-   "scope": "unconditional"
+   }
   },
   {
    "family": "M-6e19f432f0742964",
+   "class": "definitional_copy_loose",
    "decision": "blocked",
-   "why": "blocked: owner maintained subject. The survivor lives in a maintained subject (CascadeMemory/Corpus or CascadeMemory/Inherited), whose modules are compiled with the repository as root (CascadeMemory.Corpus.…) and are not on the successor tree build path; no successor file imports one, and migrate.py leaves families with a maintained-subject member to be \"handled with the corpus\". The research copy in the m5 file cannot be pointed at the survivor from inside the tree.",
    "survivor": {
     "name": "A001.RegionRoute.fibres",
     "file": "CascadeMemory/Inherited/A001/RegionRoute.lean"
-   },
-   "class": "definitional_copy_loose",
-   "scope": "unconditional"
+   }
   },
   {
    "family": "M-66b5c3ae0afe1c59",
-   "decision": "justified-difference",
-   "why": "Histories.full (\"every label is synchronized\") and A010.Designation.everyReport (\"keep every report\") are both the constant-true predicate fun _ => True, each named in the vocabulary of its own subject (synchronization sets of an LTS product; kept reports of a joint family). A one-token shape shared by unrelated files, not a shared notion.",
    "class": "definitional_copy_loose",
-   "scope": "unconditional"
+   "decision": "justified-difference"
   },
   {
    "family": "M-bd8482c10220ac31",
-   "decision": "justified-difference",
-   "why": "A010.Designation.allBut r0 (keep every report but r0) and B004.Progress.AllBut m a (a response relation: every response except the situation's own label) are both \"≠\" with the arguments in a different order and role (a predicate on reports; a relation between situations and responses). A small coincidence between unrelated examples.",
    "class": "definitional_copy_loose",
-   "scope": "unconditional"
+   "decision": "justified-difference"
   },
   {
    "family": "M-e60bd276ccdf69a8",
-   "decision": "justified-difference",
-   "why": "Organization.Incidence.wholesOf I m, CascadeResearch.A07.profile sat m and B031.ResponseWarrants.B R u are all the row {x | R u x} of a relation, each with its own vocabulary: the wholes a participant is incident to; the records a case satisfies; the responses admitted at a drive. The adopted wholesOf is monomorphic (M W : Type) while ResponseWarrants.B is universe-polymorphic (Type*) and carries 53 statements at that generality; substituting the incidence name would misname the other two subjects and lower the generality of one. A relabelled one-line shape with its own vocabulary in three subjects, recorded rather than forced.",
-   "retained": [
-    {
-     "name": "B031.ResponseWarrants.B",
-     "why": "own vocabulary, Type*"
-    },
-    {
-     "name": "CascadeResearch.A07.profile",
-     "why": "own vocabulary"
-    }
-   ],
    "class": "definitional_copy_loose",
-   "scope": "unconditional"
+   "decision": "justified-difference"
   },
   {
    "family": "G-4085e9f0bbc0fab3",
+   "class": "special_case",
    "decision": "merged",
    "survivor": {
     "name": "Research.B004.Progress.breaksSomeIn_partIssue_iff",
@@ -2032,17 +1435,11 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/Research/B004/Progress.lean": 1
-   },
-   "why": "Same conclusion under [Nonempty A] and under the exact hypothesis Nonempty A ∨ Nonempty O: only the hypotheses differed, so the cases went into one theorem under the unprimed name (by_cases on Nonempty A); the in-file caller passes Or.inl inferInstance.",
-   "commit": "5cd5cb4fe7594c2e973671c0a507a6f915ee7f08",
-   "class": "special_case",
-   "scope": "unconditional"
+   "commit": "5cd5cb4fe7594c2e973671c0a507a6f915ee7f08"
   },
   {
    "family": "G-7a38cd88887c690f",
+   "class": "special_case",
    "decision": "merged",
    "survivor": {
     "name": "Research.B012.WitnessBound.exists_small_aObstruction",
@@ -2056,31 +1453,21 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/Research/B012/WitnessBound.lean": 1
-   },
-   "why": "Same conclusion under [Nonempty Y] and under the exact hypothesis Nonempty Y ∨ 1 ≤ k: one theorem with the cases in it, under the unprimed name; exists_small_certificate passes Or.inl inferInstance.",
-   "commit": "5cd5cb4fe7594c2e973671c0a507a6f915ee7f08",
-   "class": "special_case",
-   "scope": "unconditional"
+   "commit": "5cd5cb4fe7594c2e973671c0a507a6f915ee7f08"
   },
   {
    "family": "G-990df066bcf7978e",
-   "decision": "justified-difference",
-   "why": "Lead does not hold. UpGrows.mem concludes Γ' ∈ mentionSome R from a grown context; mem_of_not_acq needs ¬Acq and concludes membership of Γ itself. Neither is an instance of the other; both kept.",
    "class": "special_case",
-   "scope": "unconditional"
+   "decision": "justified-difference"
   },
   {
    "family": "G-b096dc2dee200ad2",
-   "decision": "justified-difference",
-   "why": "PoolingCertificates.wins_iff is the deliberately named one-line corollary (B := fun _ => True) of the general statement and is used as such by Critic/PoolingCertificatesReview.wins_iff_orig; kept as a one-line consequence.",
    "class": "special_case",
-   "scope": "unconditional"
+   "decision": "justified-difference"
   },
   {
    "family": "G-2bf8c6ebde98980c",
+   "class": "special_case",
    "decision": "merged",
    "survivor": {
     "name": "Research.B047.DirectedFiniteLocal.realized_W_of_finite",
@@ -2094,20 +1481,11 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [
-    {
-     "name": "Research.B026.Factor.CountableChain.realized_canon_univ_countable",
-     "why": "Justified difference: countable index type versus finite local sets are independent sufficient conditions with different proofs (chain extension vs. directed finite choice); neither implies the other, and the countable one is used by CountableChain.free upstream of B047."
-    }
-   ],
-   "callers_rewritten": {},
-   "why": "Finite value types make every local set on a finite window finite, so realized_canon_univ_finite was the special case of realized_W_of_finite (finite local sets, any values); it had no users and is deleted. extend_finite stays as the Tychonoff proof of the extension step.",
-   "commit": "6ad6ada2ff494972b260d0c50a44d4240fc852b7",
-   "class": "special_case",
-   "scope": "unconditional"
+   "commit": "6ad6ada2ff494972b260d0c50a44d4240fc852b7"
   },
   {
    "family": "G-2e9c54d82406808c",
+   "class": "special_case",
    "decision": "merged",
    "survivor": {
     "name": "Research.WindowGluing.Triangle.third",
@@ -2121,17 +1499,11 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/Research/RelativeSplitThreeCoords.lean": 1
-   },
-   "why": "fin3_third (with i ≠ j) is the special case of Triangle.third (no hypothesis). RelativeSplitThreeCoords now imports Research.WindowGluing and uses the general lemma.",
-   "commit": "6ad6ada2ff494972b260d0c50a44d4240fc852b7",
-   "class": "special_case",
-   "scope": "unconditional"
+   "commit": "6ad6ada2ff494972b260d0c50a44d4240fc852b7"
   },
   {
    "family": "G-54e0bef3815e8302",
+   "class": "special_case",
    "decision": "merged",
    "survivor": {
     "name": "B004.Progress.Acq.upGrows",
@@ -2145,17 +1517,11 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/Research/B004/Progress.lean": 1
-   },
-   "why": "The critic's version without Γ' ⊆ Γ is the general theorem; Acq.upGrows now is that statement (hypothesis dropped, critic's proof), the critic copy is deleted and the one caller drops the argument.",
-   "commit": "6ad6ada2ff494972b260d0c50a44d4240fc852b7",
-   "class": "special_case",
-   "scope": "unconditional"
+   "commit": "6ad6ada2ff494972b260d0c50a44d4240fc852b7"
   },
   {
    "family": "G-8463395ad800fcac",
+   "class": "special_case",
    "decision": "merged",
    "survivor": {
     "name": "Research.WindowGluing.glue_of_jd",
@@ -2169,15 +1535,11 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {},
-   "why": "glue_of_jd_cover was glue_of_jd under two extra hypotheses (cover, NeZero n), with no users; its proof via the factorization is kept as an unnamed example (a second proof of the survivor for covers).",
-   "commit": "6ad6ada2ff494972b260d0c50a44d4240fc852b7",
-   "class": "special_case",
-   "scope": "unconditional"
+   "commit": "6ad6ada2ff494972b260d0c50a44d4240fc852b7"
   },
   {
    "family": "G-ac7c8e9992330370",
+   "class": "special_case",
    "decision": "merged",
    "survivor": {
     "name": "B004.OverlapResolution.pairwiseWitnessed_iff",
@@ -2201,18 +1563,11 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/Research/B004/OverlapResolution.lean": 2,
-    "CascadeMemory/Successor/Research/Choice/Transversal.lean": 1
-   },
-   "why": "The critic's statement without downward closure is the general one. pairwiseWitnessed_iff now carries no downward-closure hypothesis (direct proof: an obstruction of size ≤ 2 inside Γ is itself a pair of Γ); the critic's proof through the k-witnessed hierarchy is kept as an unnamed example. The two primed re-proofs in the same file (same statements as Tri_not_pairwiseWitnessed and the finite case of partIssue_pairwiseWitnessed) became unnamed examples.",
-   "commit": "6ad6ada2ff494972b260d0c50a44d4240fc852b7",
-   "class": "special_case",
-   "scope": "unconditional"
+   "commit": "6ad6ada2ff494972b260d0c50a44d4240fc852b7"
   },
   {
    "family": "G-f503c792b755d4d7",
+   "class": "special_case",
    "decision": "merged",
    "survivor": {
     "name": "B004.OverlapResolution.not_mem_iff_exists_obstruction",
@@ -2231,25 +1586,11 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [
-    {
-     "name": "B004.OverlapResolution.exists_obstruction_of_not_mem",
-     "why": "forward half, which needs no downward closure (so it is not a half of the iff under the same hypotheses)"
-    }
-   ],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/Research/B004/OverlapResolution.lean": 2,
-    "CascadeMemory/Successor/Research/B004/Progress.lean": 1,
-    "CascadeMemory/Successor/Research/B013/ObstructionDuality.lean": 1,
-    "CascadeMemory/Successor/Research/Choice/Transversal.lean": 1
-   },
-   "why": "The critic's version (finiteness on the state Γ, any situation type) is the general theorem; not_mem_iff_exists_obstruction now is that statement, split into exists_obstruction_of_not_mem (finite Γ, no downward closure; the critic's induction) and the iff. Progress's [Finite W] copy of the forward half is deleted in favour of it; callers pass Set.toFinite.",
-   "commit": "6ad6ada2ff494972b260d0c50a44d4240fc852b7",
-   "class": "special_case",
-   "scope": "unconditional"
+   "commit": "6ad6ada2ff494972b260d0c50a44d4240fc852b7"
   },
   {
    "family": "G-9e163564c9faf1b6",
+   "class": "special_case",
    "decision": "merged",
    "survivor": {
     "name": "Research.B065.WindowRealization.exact_of_countable_infinite",
@@ -2263,22 +1604,16 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {},
-   "why": "Finite value types are the case 'no infinite value type' of exact_of_countable_infinite; the named special case had no users. Its proof (via closed local sets) is kept as an unnamed example, the consistency check against B047 it was written as.",
-   "commit": "6ad6ada2ff494972b260d0c50a44d4240fc852b7",
-   "class": "special_case",
-   "scope": "unconditional"
+   "commit": "6ad6ada2ff494972b260d0c50a44d4240fc852b7"
   },
   {
    "family": "G-a639b3a4fff6f40c",
-   "decision": "justified-difference",
-   "why": "Lead does not hold. free_of_finite_windows_values (finite windows, finite value types, ANY index type) is not an instance of WindowCofinality.free_of_cofinal (countably cofinal cover): the finite windows of an uncountable type are not countably cofinal, which is exactly the case B047 adds. Independent sufficient conditions; both kept.",
    "class": "special_case",
-   "scope": "unconditional"
+   "decision": "justified-difference"
   },
   {
    "family": "H-5671e333c4af278e",
+   "class": "half_of_iff",
    "decision": "merged",
    "survivor": {
     "name": "Duty.sufficient_iff_subset",
@@ -2292,17 +1627,11 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/Research/DutyAssignment/WeakestRule.lean": 1
-   },
-   "why": "subset_accepted was the forward half of sufficient_iff_subset; the iff now carries its proof and the one caller uses (sufficient_iff_subset …).1.",
-   "commit": "8306c972c1b22e64724fa56ac02957412eafd205",
-   "class": "half_of_iff",
-   "scope": "unconditional"
+   "commit": "8306c972c1b22e64724fa56ac02957412eafd205"
   },
   {
    "family": "H-844da541ef282593",
+   "class": "half_of_iff",
    "decision": "merged",
    "survivor": {
     "name": "Research.A007.Relax.relax_runningIntersection_iff",
@@ -2316,59 +1645,41 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/Research/A007/Relax.lean": 2
-   },
-   "why": "relax_runningIntersection was the reverse half of relax_runningIntersection_iff with the same proof; the two callers use (relax_runningIntersection_iff …).2.",
-   "commit": "8306c972c1b22e64724fa56ac02957412eafd205",
-   "class": "half_of_iff",
-   "scope": "unconditional"
+   "commit": "8306c972c1b22e64724fa56ac02957412eafd205"
   },
   {
    "family": "H-e5b5d0dc7d1eb851",
-   "decision": "justified-difference",
-   "why": "Diagnosis.stepCost_eq is the forward half of ChangeOnlyConverse.changeOnly_iff_stepCost_eq, but it is the upstream lemma the iff is proved from: Diagnosis.rank_eq_weight needs it before the converse's jump-run construction (the critic's file, which imports Diagnosis) exists. It is stated once; deleting it would mean moving the whole converse file into Diagnosis. Kept as the lemma and the iff built on it.",
    "class": "half_of_iff",
-   "scope": "unconditional"
+   "decision": "justified-difference"
   },
   {
    "family": "O-11567c0d592beab5",
-   "decision": "justified-difference",
-   "why": "Lead does not hold. Inseparable.mono is monotonicity in the set Δ, Inseparable.anti_access in the access A: different statements that only share a shape.",
    "class": "duplicate_statement_reordered",
-   "scope": "unconditional"
+   "decision": "justified-difference"
   },
   {
    "family": "O-1c82d16b93ce0af7",
-   "decision": "justified-difference",
-   "why": "Same conclusion (free realization on all finite windows) under independent hypotheses: CountableChain.free needs a countable index type and any values; free_finite_W needs finite value types and any index type. Neither implies the other and the proofs differ (chain extension / finite local sets), and the countable one lives upstream of B047. Kept as two theorems; a single disjunctive statement would only wrap them.",
    "class": "duplicate_statement_reordered",
-   "scope": "unconditional"
+   "decision": "justified-difference"
   },
   {
    "family": "O-4bb7fd95e46d4850",
-   "decision": "justified-difference",
-   "why": "Same conclusion under independent hypotheses and with different proofs: CountableChain.extend (countable index, chain construction) and Compact.extend_finite (finite value types, Tychonoff). Neither hypothesis implies the other.",
    "class": "duplicate_statement_reordered",
-   "scope": "unconditional"
+   "decision": "justified-difference"
   },
   {
    "family": "O-9860b10bc3171f2a",
-   "decision": "justified-difference",
-   "why": "Same conclusion under independent hypotheses: glue_iff_jd (countable index type) and glue_iff_jd_finite (finite value types, any index type; used by real_bool_univ_glue on ℝ). Neither implies the other.",
    "class": "duplicate_statement_reordered",
-   "scope": "unconditional"
+   "decision": "justified-difference"
   },
   {
    "family": "O-71698e3b13f418bc",
-   "decision": "justified-difference",
-   "why": "Lead does not hold. antichain_mono_n is monotonicity in the number of rows n (downward), antichain_mono_k in the number of rectangles k (upward): different statements.",
    "class": "duplicate_statement_reordered",
-   "scope": "unconditional"
+   "decision": "justified-difference"
   },
   {
    "family": "O-276aaf801919b2ed",
+   "class": "duplicate_statement_reordered",
    "decision": "merged",
    "survivor": {
     "name": "Research.B002.image_eq_join_iff",
@@ -2382,15 +1693,11 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {},
-   "why": "Identical statements. B002's theorem is the one name; Recon's verbatim restatement is now an unnamed example carrying the second proof (as an instance of recon_eq_iff). The empty leftover namespace Research.B002Check in Critic/ReconBridges was removed and its prose updated.",
-   "commit": "8306c972c1b22e64724fa56ac02957412eafd205",
-   "class": "duplicate_statement_reordered",
-   "scope": "unconditional"
+   "commit": "8306c972c1b22e64724fa56ac02957412eafd205"
   },
   {
    "family": "O-51caf009a0f9edea",
+   "class": "duplicate_statement_reordered",
    "decision": "merged",
    "survivor": {
     "name": "B004.OverlapResolution.up_antitone",
@@ -2409,17 +1716,11 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/Research/B006/Grounds.lean": 4
-   },
-   "why": "Same statements about Organization.Incidence.up / exImg (binder names differ). Grounds already imports B004.OverlapResolution; its copies of up_anti and of exImg_mono are deleted and its four uses call up_antitone.",
-   "commit": "8306c972c1b22e64724fa56ac02957412eafd205",
-   "class": "duplicate_statement_reordered",
-   "scope": "unconditional"
+   "commit": "8306c972c1b22e64724fa56ac02957412eafd205"
   },
   {
    "family": "O-985086b4ca1869af",
+   "class": "duplicate_statement_reordered",
    "decision": "merged",
    "survivor": {
     "name": "B004.OverlapResolution.mentionSome_down",
@@ -2433,17 +1734,11 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/Research/B012/WitnessBound.lean": 1
-   },
-   "why": "Same statement with the arguments in another order; isLowerSet_mentionSome now uses mentionSome_down.",
-   "commit": "8306c972c1b22e64724fa56ac02957412eafd205",
-   "class": "duplicate_statement_reordered",
-   "scope": "unconditional"
+   "commit": "8306c972c1b22e64724fa56ac02957412eafd205"
   },
   {
    "family": "O-a4b7b46d21f9ad63",
+   "class": "duplicate_statement_reordered",
    "decision": "merged",
    "survivor": {
     "name": "B006.ExperimentOrder.down_order_iff_resolves",
@@ -2457,15 +1752,11 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {},
-   "why": "The critic's statement is the instance of down_order_iff_resolves at an inhabited M (then O₂ is inhabited). It had no users; it stays in the critic's file as an unnamed example with the critic's prose.",
-   "commit": "b65f94030bb8baaef2b10c6517d94d8e7f5f86e2",
-   "class": "duplicate_statement_reordered",
-   "scope": "unconditional"
+   "commit": "b65f94030bb8baaef2b10c6517d94d8e7f5f86e2"
   },
   {
    "family": "O-ce9f45603c443984",
+   "class": "duplicate_statement_reordered",
    "decision": "merged",
    "survivor": {
     "name": "Research.B047.DirectedFiniteLocal.realized_W_of_finite",
@@ -2479,20 +1770,11 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [
-    {
-     "name": "Research.B026.Factor.CountableChain.realized_canon_univ_countable",
-     "why": "independent hypothesis (countable index type)"
-    }
-   ],
-   "callers_rewritten": {},
-   "why": "Same pair as in G-2bf8c6ebde98980c: the finite-value copy was a special case of realized_W_of_finite and is deleted; the countable-index theorem realized_canon_univ_countable is an independent sufficient condition and stays (see that entry).",
-   "commit": "b65f94030bb8baaef2b10c6517d94d8e7f5f86e2",
-   "class": "duplicate_statement_reordered",
-   "scope": "unconditional"
+   "commit": "b65f94030bb8baaef2b10c6517d94d8e7f5f86e2"
   },
   {
    "family": "O-d5066498c95a1685",
+   "class": "duplicate_statement_reordered",
    "decision": "merged",
    "survivor": {
     "name": "Research.B065.WindowRealization.exact_of_compact_closed",
@@ -2506,17 +1788,11 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/Research/B065/WindowRealization.lean": 1
-   },
-   "why": "exact_of_finite_closed was the one-line instance of exact_of_compact_closed at finite discrete value types; its only use (the consistency-check example) calls the general theorem.",
-   "commit": "b65f94030bb8baaef2b10c6517d94d8e7f5f86e2",
-   "class": "duplicate_statement_reordered",
-   "scope": "unconditional"
+   "commit": "b65f94030bb8baaef2b10c6517d94d8e7f5f86e2"
   },
   {
    "family": "O-f569bbd41da89b27",
+   "class": "duplicate_statement_reordered",
    "decision": "merged",
    "survivor": {
     "name": "B004.OverlapResolution.exImg_mono",
@@ -2530,17 +1806,11 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/Research/B006/Grounds.lean": 3
-   },
-   "why": "Same statement about Organization.Incidence.exImg; Grounds imports B004.OverlapResolution, so its copy is deleted and its uses resolve to B004's (the upstream one; done together with O-51caf009a0f9edea).",
-   "commit": "b65f94030bb8baaef2b10c6517d94d8e7f5f86e2",
-   "class": "duplicate_statement_reordered",
-   "scope": "unconditional"
+   "commit": "b65f94030bb8baaef2b10c6517d94d8e7f5f86e2"
   },
   {
    "family": "B-b965dbcc197bdfed",
+   "class": "duplicate_statement_loose",
    "decision": "merged",
    "survivor": {
     "name": "Form.Joint.JInput.essential_mem",
@@ -2554,15 +1824,11 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {},
-   "why": "Same statement as the adopted theorem, with no users; the re-derivation from the general theory is kept as an unnamed example (second proof of the survivor).",
-   "commit": "b65f94030bb8baaef2b10c6517d94d8e7f5f86e2",
-   "class": "duplicate_statement_loose",
-   "scope": "unconditional"
+   "commit": "b65f94030bb8baaef2b10c6517d94d8e7f5f86e2"
   },
   {
    "family": "B-c965a3068062ecb9",
+   "class": "duplicate_statement_loose",
    "decision": "merged",
    "survivor": {
     "name": "Form.Joint.JInput.sameOut_of_agree_essential",
@@ -2576,15 +1842,11 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {},
-   "why": "Same statement as the adopted theorem, with no users; the re-derivation via graft_least is kept as an unnamed example (second proof of the survivor).",
-   "commit": "b65f94030bb8baaef2b10c6517d94d8e7f5f86e2",
-   "class": "duplicate_statement_loose",
-   "scope": "unconditional"
+   "commit": "b65f94030bb8baaef2b10c6517d94d8e7f5f86e2"
   },
   {
    "family": "O-d6a46cc2ef948d68",
+   "class": "duplicate_statement_reordered",
    "decision": "merged",
    "survivor": {
     "name": "LawTransport.descends_of_injective",
@@ -2598,19 +1860,11 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/Research/DutyAssignment/WeakestRule.lean": 1,
-    "CascadeMemory/Successor/Research/Critic/DutyAssignmentLimits.lean": 1
-   },
-   "why": "Found by the rescan after Duty.Separates was merged into LawTransport.Descends: the two became the same statement (argument order differs). WeakestRule imports LawTransport.PipesOutlets and the two callers use descends_of_injective. Not one of the 110 assigned families.",
-   "commit": "92797980d930415a620b8a507b8ad9ad190c8e3a",
-   "class": "duplicate_statement_reordered",
-   "scope": "unconditional",
-   "from": "rescan"
+   "commit": "92797980d930415a620b8a507b8ad9ad190c8e3a"
   },
   {
    "family": "S-56a0fb581bd1da18",
+   "class": "duplicate_statement",
    "decision": "merged",
    "survivor": {
     "name": "B3A08.Step.Compose.Q_total",
@@ -2624,15 +1878,7 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/Research/Organized/FeedbackWarrants.lean": 1
-   },
-   "why": "Found by the rescan: FeedbackWarrants re-proved totality of the very same Q (it opens B3A08.Step.Compose (E2 Q par)); the copy is deleted and whole_two cites Compose.Q_total. Not one of the 110 assigned families.",
-   "commit": "92797980d930415a620b8a507b8ad9ad190c8e3a",
-   "class": "duplicate_statement",
-   "scope": "unconditional",
-   "from": "rescan"
+   "commit": "92797980d930415a620b8a507b8ad9ad190c8e3a"
   }
  ]
 }
