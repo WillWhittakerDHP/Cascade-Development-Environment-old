@@ -59,12 +59,7 @@
   {"path": "CascadeServer/sandbox/", "class": "engineering", "readers": ["CascadeServer/deploy/60-services.sh"], "holds": "what a sandboxed job runs"},
   {"path": "CascadeServer/sbin/", "class": "engineering", "readers": ["CascadeServer/deploy/60-services.sh"], "holds": "commands installed on the server"},
   {"path": "CascadeServer/tests/", "class": "engineering", "readers": [".github/workflows/gateway-retrieval.yml"], "holds": "its tests"},
-  {"path": "CascadeServer/proposals/ctoridx-audit/", "class": "historical research material", "readers": ["CascadeServer/NOTES_DESIGN_PRESSURE.md"], "holds": "an audit of one Lean feature"},
-  {"path": "CascadeServer/proposals/deductive-analysis/", "class": "historical research material", "readers": ["CascadeServer/README.md"], "holds": "the plan of an analysis"},
-  {"path": "CascadeServer/proposals/lean-verify/", "class": "engineering", "readers": [], "holds": "the design of one tool"},
-  {"path": "CascadeServer/proposals/mathematical-memory/", "class": "mixed", "readers": ["ENGINEERING.md"], "holds": "the design of the corpus tools, beside findings of the work that led to it"},
-  {"path": "CascadeServer/proposals/native-check/", "class": "engineering", "readers": ["CascadeServer/NOTES_DESIGN_PRESSURE.md"], "holds": "scripts that measure a native check"},
-  {"path": "CascadeServer/proposals/release-workspaces/", "class": "engineering", "readers": ["CascadeServer/gateway/cascade_gateway/release.py"], "holds": "the design of release workspaces"},
-  {"path": "CascadeServer/proposals/shape-search/", "class": "mixed", "readers": ["CascadeServer/gateway/cascade_gateway/inspect.py"], "holds": "review packets and verdicts of one evaluation, beside the source of an unfolding probe"}
+  {"path": "CascadeServer/proposals/mathematical-memory/", "class": "engineering", "readers": ["ENGINEERING.md"], "holds": "the decisions, design, plan and component inventory of the corpus and its tools"},
+  {"path": "CascadeServer/proposals/release-workspaces/", "class": "engineering", "readers": ["CascadeServer/gateway/cascade_gateway/release.py"], "holds": "the design of release workspaces"}
  ]
 }

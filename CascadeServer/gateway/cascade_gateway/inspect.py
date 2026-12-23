@@ -1512,7 +1512,7 @@ async def inspect_experimental(workspace, path, source, name):
 
 # ------------------------------------------------------------------------- pairwise unfolding (CE-16 Tier 2)
 
-# Bounded unfolding, as evaluated in proposals/shape-search/tier2 (Unfold.lean): each round delta-expands, once, every
+# Bounded unfolding: each round delta-expands, once, every
 # application headed by an owned definition that is not recursive, an instance, a projection or irreducible; rounds
 # stop at `depth` or when nothing changes. Mathlib and core constants are never unfolded.
 UNFOLD_HELPERS = r"""
