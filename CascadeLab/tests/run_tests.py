@@ -990,6 +990,16 @@ class Casebooks(unittest.TestCase):
         sel = next(e for e in self.events("select") if e["batch"] == "auth-same-claim")
         self.assertEqual(sel["authored_excluded_families"], [f])
 
+    def test_a_case_developed_for_several_claims_is_evidence_for_none(self):
+        a = self.L.add(self.wd, {"original": "Two gauges disagree. Question?"}, "lead", commission="C-A",
+                       developed_for=["2026-12-08-x-claim", "2026-12-08-y-claim"])
+        self.assertTrue(a["developed_for_recorded"])
+        s = bank.state(bank._ledger(self.wd))
+        self.assertTrue(all(a["family"] in bank.authored_for(s, claim_record=c) for c in ("2026-12-08-x-claim", "2026-12-08-y-claim")))
+        self.assertNotIn(a["family"], bank.authored_for(s, claim_record="2026-12-08-z-claim"))
+        with self.assertRaises(SystemExit):
+            self.L.add(self.wd, {"original": "Another. Question?"}, "lead", developed_for=[])
+
     def test_authored_origin_is_shown_when_drawn_elsewhere(self):
         a = self.L.add(self.wd, {"original": "An authored case. Question?", "domains": ["air"]}, "lead",
                        commission="C-A", developed_for="a claim", casebooks=["measurement"])

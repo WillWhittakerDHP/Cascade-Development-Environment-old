@@ -2,10 +2,11 @@
 """Take what investigators wrote to one another out of the live stores, once (deploy step 76).
 
     present_stores.py gateway [--apply]             as cascade-gw, the gateway stopped: its records and logs
-    present_stores.py workspaces [--apply]          as cascade-gw, at any time: each live workspace's checkout and Git store
+    present_stores.py workspaces [--hold|--apply]   as cascade-gw: each live workspace's checkout and Git store
     present_stores.py library --root DIR [--apply]  as cascade-library: sources, cards and question records
 
-Without --apply it only counts. It prints counts and never a text. Step 76 seals the originals first (cascade-backup
+Without --apply it only counts, at any time; for workspaces it also names each whose Git store cannot be read (and exits 1),
+which is worth knowing before a deploy. It prints counts and never a text. Step 76 seals the originals first (cascade-backup
 seal-before-present). What it does not touch is withheld when it is read: the bank's ledger (hash-chained), bridges,
 formalizations and assessments (an assessment is pinned to a digest of what it judged) and the commissions' store.
 Running it again changes nothing.
@@ -98,39 +99,43 @@ def gateway(apply):
         return {**r, "args": kept, "error": U.own_words(r.get("error"))}
     done["usage records"] = logs(U.USAGE, usage, apply)
     done["job records"] = logs(C.ROOT / "state/jobs", lambda r: {**r, "args": U.words_only(r.get("args"))} if "args" in r else r, apply)
-    old = C.STATE / "expindex"
-    done["per-commit index files"] = sum(1 for p in old.rglob("*") if p.is_file()) if old.is_dir() else 0
-    if apply and old.is_dir():
-        shutil.rmtree(old)
+    # The index of past commits goes. `units` stays: compiled references of a file set, which named.py looks up by the
+    # digest of the files a commission may read, and would only compile again.
+    old = [p for p in (C.STATE / "expindex").glob("*") if p.name != "units"]
+    done["per-commit index files"] = len(old)
+    for p in old if apply else ():
+        shutil.rmtree(p) if p.is_dir() and not p.is_symlink() else p.unlink()
     return done
 
 
-def workspaces(apply):
-    """Live research workspaces: the current tree without the prose of past work, their own commits and nothing before them. A file
-    somebody changed stays as it is. A commit goes only when it is on main, or its branch's tip is in the server's mirror."""
+def workspaces(apply, hold=False):
+    """Live research workspaces, each cut to its own commits and the present tree (core.cut). `hold` only bundles the commits that
+    a cut would drop and nothing else has, so that the seal holds them. One whose store cannot be read is left whole, named,
+    and marked: the gateway serves nothing from it until this runs clean on it, or it is retired. One at work is cut when
+    its job ends."""
     sys.path.insert(0, os.environ.get("CASCADE_GATEWAY_CODE", "/opt/cascade/gateway"))
     from cascade_gateway import core as C
-    live, left = 0, []
+    live, held, broken, owed = 0, 0, [], []
     for ws in sorted(p.stem for p in (C.STATE / "workspaces").glob("*.json")):
         m = read(C.ws_meta_path(ws)) or {}
         if m.get("retired_at") or m.get("system") or (m.get("kind") or "research") != "research" or m.get("base") == "atlas" or not (C.WS_ROOT / ws / "repo").is_dir():
             continue
         live += 1
-        if not apply:
-            continue
         try:
-            C.leave_out_prose(ws)
-            C.git(ws, "sparse-checkout", "reapply")
-            own = {m.get("branch"), "main"}
-            for line in C.git(ws, "for-each-ref", "--format=%(refname) %(objectname)", "refs/remotes/origin").splitlines():
-                ref, commit = line.split()
-                if ref.removeprefix("refs/remotes/origin/") not in own and C.git(
-                        "mirror", "-c", f"safe.directory={C.MIRROR}", "rev-list", "-1", commit, bare_dir=C.MIRROR, check=False).strip():
-                    C.git(ws, "update-ref", "-d", ref)
-            C.trim(ws)
-        except Exception as e:  # noqa: BLE001 — one workspace that cannot be cut is left whole, and named
-            left.append(f"{ws} ({type(e).__name__})")
-    return {"live research workspaces": live, **({"workspaces left as they were": left} if left else {})}
+            C.git(ws, "rev-parse", "--verify", "HEAD^{commit}")
+            C.git(ws, "rev-list", "--objects", "--quiet", "--all", "HEAD")          # everything it refers to is there
+            if hold:
+                held += C.hold_commits(ws)
+            elif apply:
+                C.cut(ws) or owed.append(ws)
+            elif C.at_work(ws):
+                owed.append(ws)
+        except Exception as e:  # noqa: BLE001
+            broken.append(f"{ws} ({type(e).__name__})")
+            if apply:
+                C._mark(ws, unreadable=type(e).__name__)
+    return {"live research workspaces": live, **({"commits bundled that nothing refers to": held} if hold else {}),
+            "Git stores that cannot be read": broken, "at work": owed}
 
 
 def library(root, apply):
@@ -158,10 +163,11 @@ def main():
     ap.add_argument("store", choices=("gateway", "workspaces", "library"))
     ap.add_argument("--root", type=Path, default=Path("/srv/cascade-library"))
     ap.add_argument("--apply", action="store_true")
+    ap.add_argument("--hold", action="store_true")
     a = ap.parse_args()
-    done = library(a.root, a.apply) if a.store == "library" else (gateway if a.store == "gateway" else workspaces)(a.apply)
+    done = library(a.root, a.apply) if a.store == "library" else gateway(a.apply) if a.store == "gateway" else workspaces(a.apply, a.hold)
     print(json.dumps({"applied": a.apply, **done}, indent=1))
-    return 1 if done.get("workspaces left as they were") else 0
+    return 1 if done.get("Git stores that cannot be read") and not (a.apply or a.hold) else 0
 
 
 if __name__ == "__main__":

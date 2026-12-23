@@ -31,7 +31,7 @@ def put(p, doc):
 
 def run(*args):
     env = {**os.environ, "CASCADE_ROOT": str(T), "CASCADE_GW_STATE": str(STATE), "CASCADE_GATEWAY_CODE": str(REPO / "CascadeServer/gateway"),
-           "CASCADE_REPO_SNAPSHOT": str(T / "absent"), "PYTHONDONTWRITEBYTECODE": "1"}
+           "CASCADE_REPO_SNAPSHOT": str(T / "absent"), "CASCADE_UNIT_ACTIVE": str(T / "active"), "PYTHONDONTWRITEBYTECODE": "1"}
     p = subprocess.run([sys.executable, str(SCRIPT), *args], env=env, capture_output=True, text=True)
     return p.returncode, json.loads(p.stdout) if p.stdout.startswith("{") else p.stdout + p.stderr
 
@@ -70,6 +70,27 @@ repo.parent.mkdir(parents=True); (STATE / "git").mkdir()
 subprocess.run(["git", "clone", "-q", f"--separate-git-dir={STATE / 'git/one.git'}", str(src), str(repo)], check=True)
 g(repo, "checkout", "-qb", "lab/one"); put(repo / "B.lean", "theorem c : True := trivial\n"); g(repo, "add", "."); g(repo, "commit", "-qm", "mine")
 own = g(repo, "rev-parse", "HEAD"); (repo / "RESEARCH/mine.md").write_text("changed here")
+# commits only a reflog or an older stash still names, and one that main has
+(repo / "B.lean").write_text("theorem d : True := trivial\n"); g(repo, "commit", "-qam", "reset away"); gone = g(repo, "rev-parse", "HEAD"); g(repo, "reset", "-q", "--hard", own)
+(repo / "B.lean").write_text("theorem e : True := trivial\n"); g(repo, "stash", "-q"); stash1 = g(repo, "rev-parse", "stash@{0}")
+(repo / "B.lean").write_text("theorem f : True := trivial\n"); g(repo, "stash", "-q"); stash2 = g(repo, "rev-parse", "stash@{0}")
+(repo / "RESEARCH/mine.md").write_text("changed here")
+put(STATE / "expindex/units/k.json", {"ok": True, "records": []})
+old = __import__("time").time() - 86400
+for p in (STATE / "git/one.git/objects").rglob("*"):
+    if p.is_file():
+        os.utime(p, (old, old))
+fresh = subprocess.run(["git", "-C", str(repo), "hash-object", "-w", "--stdin"], input="being written", capture_output=True, text=True).stdout.strip()
+# a workspace whose store has lost an object, and one with a job that outlived the gateway
+for name in ("broken", "busy"):
+    where = T / f"workspaces/{name}/repo"
+    where.parent.mkdir(parents=True)
+    subprocess.run(["git", "clone", "-q", f"--separate-git-dir={STATE / f'git/{name}.git'}", str(src), str(where)], check=True)
+    put(STATE / f"workspaces/{name}.json", {"ws": name, "kind": "research", "branch": "main", "base": "main"})
+lost = g(src, "rev-parse", "HEAD:A.lean")
+(STATE / f"git/broken.git/objects/{lost[:2]}/{lost[2:]}").unlink()
+put(STATE / "jobs-active.json", {"jobs": [{"job": "j1", "workspace": "busy", "state": "running"}, {"job": "ended", "workspace": "one", "state": "running"}]})
+active = put(T / "active", "#!/bin/sh\n[ \"$1\" = cascade-job-j1.service ]\n"); active.chmod(0o755)
 
 before = everything(T / "state")
 code, r = run("gateway")
@@ -81,13 +102,45 @@ ok(code == 0 and MARK not in after, "every planted remark is gone", [x for x in 
 ok(json.loads(meta.read_text()) == {"ws": "one", "kind": "research", "branch": "lab/one", "base": "main"}, "the rest of a record stays")
 rows = day.read_text().splitlines()
 ok(json.loads(rows[0])["args"]["name"] == "A.b" and rows[1:] == [plain, "{broken"], "a log keeps every line, and the ones without free text byte for byte", rows)
-ok(json.loads((STATE / "questions/Q-1.json").read_text())["answers"] == [{"response": "r"}] and not (STATE / "expindex").exists(), "labels stay; the per-commit index goes")
+ok(json.loads((STATE / "questions/Q-1.json").read_text())["answers"] == [{"response": "r"}]
+   and [p.name for p in (STATE / "expindex").iterdir()] == ["units"], "labels stay; the index of past commits goes, and the compiled units stay")
 code, r = run("gateway", "--apply")
 ok(code == 0 and not any(v for k, v in r.items() if k != "applied"), "a second run finds nothing", r)
 
+code, r = run("workspaces")
+ok(code == 1 and r["Git stores that cannot be read"] == ["broken (GatewayError)"] and r["at work"] == ["busy"] and "unreadable" not in (STATE / "workspaces/broken.json").read_text(),
+   "before a deploy: which stores cannot be read, which are at work, and nothing changed", r)
+code, r = run("workspaces", "--hold")
+bundles = lambda: sorted((STATE / "held-commits/one").glob("*.bundle"))  # noqa: E731
+ok(code == 0 and r["commits bundled that nothing refers to"] >= 2 and len(bundles()) == 1 and "refs/held" not in g(repo, "for-each-ref"), "commits nothing refers to are bundled for the seal", r)
 code, r = run("workspaces", "--apply")
 have = lambda c: subprocess.run(["git", "-C", str(repo), "cat-file", "-e", c], capture_output=True).returncode == 0  # noqa: E731
-ok(code == 0 and r["live research workspaces"] == 1, "the live workspace is cut", r)
+ok(code == 0 and r["live research workspaces"] == 3 and len(bundles()) == 1, "the live workspaces are cut, and nothing is bundled twice", r)
+ok(r["Git stores that cannot be read"] == ["broken (GatewayError)"] and json.loads((STATE / "workspaces/broken.json").read_text())["unreadable"] == "GatewayError",
+   "one whose store cannot be read is named and marked, and the rest go on", r)
+at = lambda *a: subprocess.run(["git", f"--git-dir={STATE / 'git/busy.git'}", *a], capture_output=True).returncode == 0  # noqa: E731
+ok(r["at work"] == ["busy"] and json.loads((STATE / "workspaces/busy.json").read_text())["cut_owed"] and at("cat-file", "-e", first), "one with a job still running is left for later", r)
+ok(not have(gone) and not have(stash1) and have(stash2) and have(fresh), "an older stash and a commit reset away leave the store; the present stash and an object just written stay")
+back = T / "back"
+subprocess.run(["git", "clone", "-q", str(T / "shared/mirror/repo.git"), str(back)], check=True)
+subprocess.run(["git", "-C", str(back), "fetch", "-q", str(bundles()[0]), "refs/held/*:refs/held/*"], check=True)
+ok(g(back, "show", f"{gone}:B.lean") == "theorem d : True := trivial" and g(back, "show", f"{stash1}:B.lean") == "theorem e : True := trivial", "and come back from the bundle, on a clone of the mirror")
+active.write_text("#!/bin/sh\nexit 1\n")
+sys.path.insert(0, str(REPO / "CascadeServer/gateway"))
+os.environ.update(CASCADE_ROOT=str(T), CASCADE_GW_STATE=str(STATE), CASCADE_REPO_SNAPSHOT=str(T / "absent"), CASCADE_UNIT_ACTIVE=str(active))
+from cascade_gateway import core as C  # noqa: E402
+t = C.ADMISSION.ticket("busy", "elab"); C.ADMISSION.running[t.id] = t
+C.cut_if_owed("busy")
+ok(at("cat-file", "-e", first), "while its gateway runs a job of it, still")
+C.ADMISSION.running.clear()
+for p in (STATE / "git/busy.git/objects").rglob("*"):
+    if p.is_file():
+        os.utime(p, (old, old))
+C.cut_if_owed("busy")
+ok(not at("cat-file", "-e", first) and "cut_owed" not in C.get_ws("busy"), "and at the next chance it is cut")
+subprocess.run(["git", f"--git-dir={STATE / 'git/broken.git'}", "hash-object", "-w", str(src / "A.lean")], check=True, capture_output=True)
+code, r = run("workspaces", "--apply")
+ok(code == 0 and not r["Git stores that cannot be read"] and "unreadable" not in (STATE / "workspaces/broken.json").read_text(), "one that was mended is cut, and served again", r)
 ok(have(own) and have(base) and g(repo, "rev-parse", "HEAD") == own, "its own commit and the commit of main under it stay, by name")
 ok(not have(first) and not have(other), "main's past and another branch are not in its store")
 ok(not (repo / "RESEARCH/old.md").exists() and (repo / "RESEARCH/mine.md").read_text() == "changed here" and (repo / "B.lean").exists(),

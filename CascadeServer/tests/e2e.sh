@@ -300,7 +300,7 @@ concurrency)
 release)
   # a release workspace (item 0b): a Cascade checkout pinned to a shelf entry; never built or published here
   WR=e2e-pool-release; RB=candidate/e2e-probe-never-pushed
-  api release_workspace_create '{"workspace":"'"$WR"'","branch":"'"$RB"'","purpose":"e2e release probe"}' > /tmp/e2e-rel.json
+  api release_workspace_create '{"workspace":"'"$WR"'","branch":"'"$RB"'"}' > /tmp/e2e-rel.json
   jqok 'd["ok"]' < /tmp/e2e-rel.json || exit 1; MADE="$MADE $WR"
   jqok 'd["ok"] and d["result"]["kind"] == "release" and d["result"]["ready"] and d["result"]["pins"]["shelf"].startswith("lean")' < /tmp/e2e-rel.json; ok $? "release workspace: Cascade checkout pinned to the Mathlib shelf" "$(show 'd' 300 < /tmp/e2e-rel.json)"
   api lake '{"workspace":"'"$WR"'","args":["env","lean","--version"]}' | jqok 'd["ok"] and "Lean (version" in d["result"]["stdout"]'; ok $? "release workspace: its toolchain runs in the sandbox"
@@ -308,7 +308,7 @@ release)
   release_slot "$WR" || exit 1
   # a Mode B probe (D2): the same release-shaped checkout on a local probe/* branch; never published
   WP=$WR
-  api release_workspace_create '{"workspace":"'"$WP"'","branch":"probe/e2e","probe":true,"purpose":"e2e Mode B probe",'"$BIND"'}' > /tmp/e2e-rprobe.json
+  api release_workspace_create '{"workspace":"'"$WP"'","branch":"probe/e2e","probe":true,'"$BIND"'}' > /tmp/e2e-rprobe.json
   jqok 'd["ok"]' < /tmp/e2e-rprobe.json || exit 1; MADE="$MADE $WP"
   jqok 'd["ok"] and d["result"]["probe"] and d["result"]["publishable"] is False and d["result"]["ready"]' < /tmp/e2e-rprobe.json
   ok $? "probe workspace: release-shaped, pinned, marked unpublishable" "$(show 'd' 300 < /tmp/e2e-rprobe.json)"

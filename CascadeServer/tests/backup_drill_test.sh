@@ -369,6 +369,10 @@ f=$(ls -1t "$R"/commissions/*.age | head -1)
 check "and the kind \`commissions\` holds the registry and its journal alone" \
   "[ \"\$(age -d -i $T/etc/cascade/secrets/backup-age-key $f | zstd -dq | tar -t | grep -v '/\$' | sort | tr '\\n' ' ')\" = './HEAD ./records.bundle ./refs ./requests.tar ' ]"
 # The live stores as they were before step 76: sealed once, read back, pushed, and checked by the drill.
+install -d "$T/moves"; for i in 1 2 3; do echo "$i" > "$T/moves/f$i"; done
+sed -n '/^whole() {/,/^}/p' "$T/cascade-backup" > "$T/whole.sh"; echo 'log() { echo "$*"; }' >> "$T/whole.sh"
+check "the copy sealed there is one during which nothing changed: tried again, and refused if it never settles" \
+  "( t=$T; . $T/whole.sh; tar() { [ -e $T/again ] || { touch $T/again; return 1; }; command tar \"\$@\"; }; install -d $T/to; whole $T/moves $T/to -- f1 f2 && [ -s $T/to/f2 ] && [ ! -e $T/to/f3 ] ) && ( t=$T; . $T/whole.sh; sleep() { :; }; tar() { return 1; }; install -d $T/to2; ! whole $T/moves $T/to2 -- f1 )"
 "$T/cascade-backup" seal-before-present > "$T/bp.log" 2>&1; rc=$?
 BP=$(ls "$R"/before-present/*.age 2>/dev/null | head -1)
 check "the stores before step 76 are sealed, read back and pushed" "[ $rc = 0 ] && grep -q 'before-present: sealed and read back' $T/bp.log && git -C $T/remote.git ls-tree -r --name-only main | has \"before-present/$(basename "$BP")\""

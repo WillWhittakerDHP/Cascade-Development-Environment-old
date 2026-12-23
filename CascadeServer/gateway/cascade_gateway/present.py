@@ -10,8 +10,9 @@ later is held to the same rule. An investigator's call reaches
                   what those branches changed are read
     foundations   the adopted release and its ordinary build
 
-For a commission's workspaces, draws and revisions the call also gives a `participant_id` issued in that commission, and
-the commission is open. A connection with `ops` or `release` also reads every registered release and stopped work, and
+For a commission's workspaces, draws and revisions the call also gives a `participant_id` issued in that commission,
+which is open. When it is stopped its lead reads no more of it, and the specialists already issued finish; when it is
+closed nobody does. How a draw was made stays readable to another line, whatever became of its commission. A connection with `ops` or `release` also reads every registered release and stopped work, and
 may rerun a declaration at the commit its receipt names (inspect_experimental: Lean's answer, not the old files).
 
 This is not authentication. The commission and participant a call names are its own statement: every session of one
@@ -39,29 +40,6 @@ class NotHere(C.Forbidden):
     pass
 
 
-def _brief(doc):
-    """The brief in a commission_status answer, wherever the service puts it."""
-    if isinstance(doc, dict):
-        for k, v in doc.items():
-            if k == "brief" and isinstance(v, str):
-                return v
-        for k in ("commission",):
-            if got := _brief(doc.get(k)):
-                return got
-    return ""
-
-
-async def named_in_brief(principal, cid):
-    from . import research as R
-    try:
-        code, doc = await R._request("POST", "/commission/status", {"commission": cid, "principal": principal.name},
-                                     sock=await R.commission_sock(cid))
-        text = _brief(doc) if code == 200 else ""
-    except Exception:  # noqa: BLE001 — without the brief only what the server itself recorded counts
-        text = ""
-    return re.findall(r"(?<![0-9a-zA-Z])[0-9a-f]{7,40}(?![0-9a-zA-Z])", text)
-
-
 def published_heads(cid):
     """The commits the commission's own workspaces published."""
     out = set()
@@ -74,14 +52,15 @@ def published_heads(cid):
     return out
 
 
-async def own_revision(principal, cid, commit):
+async def own_revision(principal, cid, commit, participant):
     """Whether a commit is one this commission is bound to: a commit of main that its brief names or that it was opened
-    on, or a commit of its own branches."""
+    on, or a commit of its own branches. Refuses a call that may not read the commission's work."""
     from . import inspect as I, research as R, trials as TR
     if not cid or not SHORT.fullmatch(commit):
         return False
+    mine = await R.member(principal, cid, participant)
     main = await asyncio.to_thread(C.on_main)
-    bound = [*await named_in_brief(principal, cid), TR.store_of(R._registry().get(cid)) or "-"]
+    bound = [*(mine.get("revisions") or ()), TR.store_of(R._registry().get(cid)) or "-"]
     if any(commit.startswith(x) or x.startswith(commit) for x in bound) and len([x for x in main if x.startswith(commit)]) == 1:
         return True
     heads = published_heads(cid)
@@ -89,7 +68,7 @@ async def own_revision(principal, cid, commit):
         lambda: any(I.on_branch(commit, h, main) for h in heads))
 
 
-def _workspace(ws, cid, principal):
+def _workspace(ws, cid, principal, retiring=False):
     """Refuse a workspace of another commission; True for one of the commission named."""
     from .atlas import BRANCH
     try:
@@ -103,16 +82,18 @@ def _workspace(ws, cid, principal):
     if (m.get("commission") or None) != cid:
         raise NotHere(f"{ws} is not a workspace of " + (cid or "a call that names no commission") +
                       (": pass the commission it belongs to" if not cid else "; workspace_list(commission=…) shows yours"))
+    if m.get("unreadable") and not retiring:
+        raise NotHere(f"{ws}: {C.UNREADABLE}")
     return bool(cid)
 
 
-async def _source(value, cid, principal):
+async def _source(value, cid, principal, participant):
     """Refuse a source that is not the adopted foundation's or the commission's own; True for the commission's."""
     from . import inspect as I
     if not value or value == I._source_for():
         return False
     if value.startswith("exp:"):
-        if await own_revision(principal, cid, value[4:]):
+        if await own_revision(principal, cid, value[4:], participant):
             return True
         raise NotHere("this reads the adopted foundation, or a revision your own commission is bound to; the current corpus is "
                       "read with development, inspect_definition and search_theorems")
@@ -141,22 +122,22 @@ async def gate(name, args, principal):
     cid = R.canonical(cid) if cid and R.is_commission_number(cid) else None
     own = bool(cid) and name in OF_A_COMMISSION
     if s.get("workspace") and name not in ("workspace_create", "ws_create", "release_workspace_create"):
-        own |= _workspace(s["workspace"], cid, principal)
+        own |= _workspace(s["workspace"], cid, principal, name in ("workspace_retire", "ws_retire"))
     kind, what = NP.parse(s.get("population"))
     if kind == "workspace":
         own |= _workspace(what, cid, principal)
     elif kind == "revision":
-        if not await own_revision(principal, cid, what):
+        if not await own_revision(principal, cid, what, s.get("participant_id")):
             raise NotHere("population: the current corpus, the adopted build, or a workspace or revision of your own commission")
         own = True
     if not name.startswith(("library_", "bank_", "release_", "ops_")):
-        own |= await _source(source, cid, principal)
+        own |= await _source(source, cid, principal, s.get("participant_id"))
         if s.get("release") and s["release"] != (active := C.versions()["cascade"]["active_release"]):
             raise NotHere(f"the adopted release is {active}; leave `release` out")
         if s.get("build") and s["build"] not in (C.ordinary_build_name(), C.foundation_identity(C.ordinary_build_name()).get("build_id")):
             raise NotHere(f"the ordinary build is {C.ordinary_build_name()}; leave `build` out")
     base = (s.get("base") or "").removeprefix("exp:")
-    if name in ("workspace_create", "ws_create") and HEX.fullmatch(base) and not await own_revision(principal, cid, base):
+    if name in ("workspace_create", "ws_create") and HEX.fullmatch(base) and not await own_revision(principal, cid, base, s.get("participant_id")):
         raise NotHere("base: main, a commit of main that your commission's brief names, or one its own workspaces published")
     if own:
         await R.member(principal, cid, s.get("participant_id"))

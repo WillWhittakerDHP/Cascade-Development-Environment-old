@@ -15,7 +15,7 @@ async def lab_status(): ...
 def register(mcp):
     @mcp.tool(
         description="x")
-    def bank_draw(): ...
+    def bank_draw(families: int, *, casebook: str = ""): ...
 
     @mcp.tool(name="workspace_list")
     def listing(): ...
@@ -117,10 +117,22 @@ class Tree(unittest.TestCase):
         self.refused("[a](../README.md#nowhere)", "no anchor")
 
     def test_tools(self):
-        self.assertEqual(G.allowed_tools(self.root) - G.COMING, {"lab_status", "bank_draw", "workspace_list"})
+        self.assertEqual(set(G.allowed_tools(self.root)) - set(G.COMING), {"lab_status", "bank_draw", "workspace_list"})
 
     def test_unknown_tool(self):
         self.refused("Call `bank_borrow(x)`.", "bank_borrow")
+
+    def test_unknown_argument(self):
+        self.assertEqual(self.problems("Call `bank_draw(families=2, casebook=…, commission=…)`."), [])
+        self.refused("Call `bank_draw(families=2, population=…)`.", "population")
+
+    def test_unknown_argument_in_what_the_server_says(self):
+        self.put("CascadeServer/gateway/cascade_gateway/say.py", 'NEXT = "call bank_draw(purpose=…)"\n')
+        self.assertEqual(len(G.check(self.root)[1]), 1, G.check(self.root)[1])
+
+    def test_unknown_argument_in_a_hook(self):
+        self.put(".claude/hooks/stop.py", 'NEXT = "call bank_draw(purpose=…)"\n')
+        self.assertEqual(len(G.check(self.root)[1]), 1, G.check(self.root)[1])
 
     def test_removed_tool_though_registered(self):
         self.refused("Then return_file it.", "return_file")

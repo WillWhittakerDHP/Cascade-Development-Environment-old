@@ -2,8 +2,10 @@
 
 ## 1.22.0 — The Lab holds instruments, receipts and fixtures (2026-12-23; CE-40.6)
 
-No instrument changes what it computes.
+No instrument changes what it computes, but for one: which families a draw leaves out.
 
+- **`bank add`: `developed_for`** may be a list of declarations or claim records. A draw naming any of them leaves the
+  case's family out, as it does for `claim_record`. A text recorded there before still matches nothing.
 - **Removed:** commission returns, critiques and investigation packets kept beside the instruments.
 - **The conjectural example trace** (`T-CL03-INV-HIST-SUFF`) is synthetic: it shows the form and claims nothing.
 - **The manuals and the index** describe the instruments as they are, without the investigations they came from.

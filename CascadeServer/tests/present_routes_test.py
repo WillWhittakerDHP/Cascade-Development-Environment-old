@@ -9,92 +9,13 @@ may be kept is listed below (KEPT_FOR_ITS_OWNER, DESCRIBES); a tool that neither
 """
 import asyncio
 import copy
-import importlib.util
 import json
 import os
 import re
-import shutil
 import subprocess
-import sys
-import tempfile
-import threading
-import time
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[2]
-root = Path(tempfile.mkdtemp(prefix="present-routes-"))
-MARK = "PLANTED we suspect that the gauge lemma was never worth repairing"
-subprocess.run([sys.executable, "-I", "-B", str(REPO / "CascadeLab/bin/cascadelab"), "bank", "init-synthetic", str(root / "bank/wd"),
-                "--cases", "80"], check=True, stdout=subprocess.DEVNULL, env={**os.environ, "HOME": str(root)})
-(root / "bank/requests").mkdir()
-for d in ("code", "library", "memory", "gw/workspaces", "srv/state"):
-    (root / d).mkdir(parents=True)
-for f in ("bank/cascade_bank_service.py", "library/cascade_library_service.py"):
-    shutil.copy(REPO / "CascadeServer" / f, root / "code")
-shutil.copy(REPO / "CascadeMemory/consolidation/resolver.py", root / "code/cascade_resolver.py")
-ROWS = {n: {"name": n, "digests": {k: (c + str(i)) * 16 for i, k in enumerate(("statement", "closure", "gloss"))}} for n, c in (("T.main", "a"), ("T.other", "b"))}
-(root / "resolver.json").write_text(json.dumps({"schema": "CASCADE-RESOLVER-1", "source": {}, "reused": [], "old": {}, "present": {
-    n: [["T", "T.lean", *(r["digests"][k] for k in ("statement", "closure", "gloss"))]] for n, r in ROWS.items()}}))
-(root / "VERSIONS.json").write_text(json.dumps({"cascade": {"active_release": "1.0.0", "releases": {"1.0.0": {"source": "N-r2"}}}}))
-ENV = dict(CASCADE_BANK_ROOT=str(root / "bank"), CASCADE_BANK_SOCKET=str(root / "bank.sock"), CASCADE_BANK_LAB=str(REPO / "CascadeLab"),
-           CASCADE_LIBRARY_ROOT=str(root / "library"), CASCADE_LIBRARY_SOCKET=str(root / "library.sock"), CASCADE_RESOLVER_TABLE=str(root / "resolver.json"),
-           CASCADE_RESEARCH_ROOT=str(root / "memory"), CASCADE_COMMISSIONS_ROOT=str(root / "commissions"), CASCADE_RESEARCH_SOCKET=str(root / "research.sock"), CASCADE_RESEARCH_REMOTE="",
-           CASCADE_VERSIONS_JSON=str(root / "VERSIONS.json"), CASCADE_REPO_SNAPSHOT=str(REPO),
-           CASCADE_ROOT=str(root / "srv"), CASCADE_GW_STATE=str(root / "gw"), CASCADE_LESSONS_SOCKET=str(root / "none.sock"))
-os.environ.update(ENV)
-services = [subprocess.Popen([sys.executable, "-I", "-B", str(root / "code" / f)], stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
-            for f in ("cascade_bank_service.py", "cascade_library_service.py")]
-spec = importlib.util.spec_from_file_location("rsvc", REPO / "CascadeServer/research/cascade_research_service.py")
-RS = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(RS)
-RS.init_commissions()
-RS.log = lambda *a, **k: None
-RS.Handler.log_message = lambda *a, **k: None
-threading.Thread(target=RS.Server(RS.SOCK, RS.Handler).serve_forever, daemon=True).start()
-sys.path.insert(0, str(REPO / "CascadeServer/gateway"))
-from cascade_gateway import app as A, candidates as CA, core as C, facts as F  # noqa: E402
-
-
-class Facts:
-    closures = property(lambda self: {r["digests"]["closure"]: [n] for n, r in ROWS.items()})
-    get = staticmethod(lambda n: ROWS.get(n))
-
-
-F.load = lambda *a: (Facts(), None)
-SCOPES = ["bank", "experiment", "inspect", "lean", "library", "memory", "source"]          # an investigator's
-ME = C.Principal("t1", "oauth:Claude", SCOPES)
-A.PRINCIPAL.set(ME)
-passed = failed = 0
-N = iter(range(10 ** 6))
-
-
-def ok(cond, name, extra=""):
-    global passed, failed
-    passed, failed = passed + bool(cond), failed + (not cond)
-    print(("PASS " if cond else "FAIL ") + name + (f"  [{str(extra)[:900]}]" if not cond else ""))
-
-
-class Request:
-    method = "POST"
-
-    def __init__(self, op, body):
-        self.path_params, self.body = {"op": op}, body
-
-    async def json(self):
-        return copy.deepcopy(self.body)
-
-
-async def call(tool, args, rest=False):
-    """(whether it was accepted, everything the caller is told)"""
-    try:
-        if rest:
-            r = await asyncio.wait_for(A.rest(Request(tool, args)), 60)
-            return r.status_code == 200, r.body.decode()
-        r = await asyncio.wait_for(A.mcp.call_tool(tool, copy.deepcopy(args)), 60)
-        return not getattr(r, "is_error", False), json.dumps(getattr(r, "structured_content", None), default=str) + "".join(getattr(c, "text", "") for c in r.content)
-    except Exception as e:  # noqa: BLE001 — a refusal is an answer too, and is searched like one
-        return False, f"{type(e).__name__}: {e}" + (f" ({e.__cause__!r})" if type(e).__name__ == "UnexpectedToolError" else "")
-
+from synthetic_lab import A, C, CA, MARK, N, REPO, ROWS, SCOPES, call, ok, origin, root, run
 
 # ---- which tools there are. A new one has to be put in one of these
 OTHERS_STORE = """commission_open commission_amend commission_close commission_stop commission_status participant_issue session_brief
@@ -119,7 +40,7 @@ STORES = {"workspaces": "records without purpose", "git": "private Git stores", 
           "oauth.json": "", "secrets": "", "release-receipts": "engineering", "alerts.json": "", "jobs-active.json": "", "admission-hold.json": "",
           "atlas": "page files", "editions": "made from the corpus", "orientation": "made from the corpus", "opening-leads": "scope and independence",
           "point-of-use": "digests", "populations": "made from Lean", "questions": "generated, keys and states", "sweep": "states", "sync": "digests",
-          "handed-on": "slots", "expindex": "removed by step 76"}
+          "handed-on": "slots", "held-commits": "bundles for recovery; no tool reads them", "expindex": "removed by step 76"}
 
 # Words that are kept, for the commission that wrote them alone: what an examination asks, claims and answers.
 KEPT_FOR_ITS_OWNER = {("bank_draw", "claim"), ("bank_draw", "questions"), ("bank_seal", "claim"), ("bank_answers", "answers"),
@@ -167,30 +88,6 @@ def planted(tool, args, params):
 def strings(root_, *skip):
     return [str(p.relative_to(root_)) for p in root_.rglob("*") if p.is_file() and ".git" not in p.parts and not p.name.startswith(skip or ("\0",))
             and MARK in p.read_text(errors="ignore")]
-
-
-def origin():
-    """A development repository, its mirror, and a host that makes checkouts as plain directories."""
-    src, host = root / "origin", root / "host.sh"
-    src.mkdir()
-    g = lambda *a: subprocess.run(["git", "-C", str(src), "-c", "user.name=F", "-c", "user.email=f@example.invalid", *a], check=True, capture_output=True)  # noqa: E731
-    g("init", "-qb", "main")
-    (src / "CascadeMemory").mkdir()
-    (src / "CascadeMemory/A.lean").write_text("theorem a : True := trivial\n")
-    g("add", "-A"); g("commit", "-qm", "one")
-    C.MIRROR.parent.mkdir(parents=True)
-    subprocess.run(["git", "clone", "-q", "--bare", str(src), str(C.MIRROR)], check=True)
-    for d in (C.WS_ROOT, C.STATE / "git"):
-        d.mkdir(parents=True, exist_ok=True)
-    host.write_text(f'set -eu\ncase "$1" in\nws-create*) mkdir -p "{C.WS_ROOT}/$2/repo";;\nws-retire) mv "{C.WS_ROOT}/$2" "{C.WS_ROOT}/retired-$2";;\nesac\n')
-    C.JOB_CMD, C.REPO_URL = ["sh", str(host)], str(src)
-    C.ordinary_build_name = lambda *a: "ordinary"
-    C.foundation_identity = lambda *a: {"status": "verified-build", "release": "1.0.0", "build_id": "local", "toolchain": {"elan": "local"}}
-
-    def push(ws, branch, head="HEAD"):
-        subprocess.run(["git", f"--git-dir={C.ws_gitdir(ws)}", "push", "-q", str(src), f"{head}:refs/heads/{branch}"], check=True)
-        return {"pushed": True}
-    C.push_branch = push
 
 
 async def work_in_a_workspace(names, tools, draw):
@@ -242,16 +139,51 @@ async def work_in_a_workspace(names, tools, draw):
         ok(done and "banker-1" not in r and "participants" not in r, "commission_status names no participant to a caller that gave none", r)
     done, r = await call("commission_status", one)
     ok(done and "banker-1" in r, "and does to one that did", r)
+    fin = {"commission": "B9-A01", "participant_id": "banker-1"}           # at work when its lead's session ends
+    done, r = await call("workspace_create", {**fin, "workspace": "cascade-research-3"})
+    ok(done, "a specialist has a workspace of its own", r)
     done, r = await call("commission_stop", {**one, "reason": "done"}, rest=True)
     if not done:
         done, r = await call("commission_stop", one, rest=True)
     ok(done, "the commission is stopped", r)
-    for tool, args in own + [("search_theorems", {"query": "own", "population": "workspace:" + ws}), ("workspace_create", {"workspace": "cascade-research-2", "base": head})]:
-        for who in (one, two, {}):
-            if (tool, who) in (("workspace_list", two), ("workspace_list", {})):
-                continue
-            done, r = await call(tool, {**args, **who})
-            ok(not done and said not in r, f"{tool}: a stopped commission's is refused to {who.get('commission', 'a call that names none')}", r)
+    for tool, args in own:
+        done, r = await call(tool, {**args, **fin})
+        ok(done and (tool not in ("file_read", "source_read") or said in r), f"{tool}: a specialist already at work still reads it", r)
+    done, r = await call("file_write", {**fin, "workspace": "cascade-research-3", "path": "COMMISSIONS/B9-A01/Last.lean", "content": "theorem last : True := trivial\n"})
+    ok(done, "writes", r)
+    done, r = await call("workspace_publish", {**fin, "workspace": "cascade-research-3"})
+    ok(done, "and publishes", r)
+    done, r = await call("participant_issue", {"commission": "B9-A01", "role": "critic"})
+    ok(not done and "stopped" in r, "no participant is added to it", r)
+    more = [("search_theorems", {"query": "own", "population": "workspace:" + ws}), ("workspace_create", {"workspace": "cascade-research-2", "base": head})]
+
+    async def shut_out(whom, state):
+        for tool, args in own + more:
+            for who in whom:
+                if (tool, who) in (("workspace_list", two), ("workspace_list", {})):
+                    continue
+                done, r = await call(tool, {**args, **who})
+                if tool == "inspect_sampling_provenance" and who in (two, {}):
+                    ok(done and '"select"' in r and MARK not in r and "mechanical record" in r, f"how a {state} commission's draw was made stays readable to {who.get('commission', 'a call that names none')}", r)
+                else:
+                    ok(not done and said not in r, f"{tool}: a {state} commission's is refused to {who.get('participant_id', 'nobody')} of {who.get('commission', 'none')}", r)
+    await shut_out((one, two, {}), "stopped")
+    done, r = await call("commission_status", one)
+    ok(done and "Synthetic" not in r, "its brief is not served", r)
+    done, r = await call("commission_close", {"commission": "B9-A01"})
+    ok(done, "it is closed", r)
+    await shut_out((one, two, {}, fin), "closed")
+    done, r = await call("commission_close", {"commission": "B9-A01", "reopen": True})
+    ok(done and "# Synthetic" in r, "reopened, it answers with its brief", r)
+    done, r = await call("file_read", {"workspace": ws, "path": rel, **one})
+    ok(done and said in r, "and its lead goes on", r)
+    done, r = await call("commission_stop", {"commission": "B9-A01"})
+    (Path(os.environ["CASCADE_COMMISSIONS_ROOT"]) / "repo/commissions/B9-A01/COMMISSION.md").unlink()         # as one stopped before the renewal
+    done, r = await call("commission_close", {"commission": "B9-A01", "reopen": True})
+    ok(not done and "text=" in r and "not held" in r, "one whose brief the server does not hold is not reopened without one", r)
+    done, r = await call("commission_close", {"commission": "B9-A01", "reopen": True, "text": "# Given again"})
+    ok(done and "# Given again" in r, "and is with one", r)
+    done, r = await call("commission_stop", {"commission": "B9-A01"})
     token = A.PRINCIPAL.set(C.Principal("t2", "engineering", [*SCOPES, "ops"]))
     for tool, args in own[:1] + own[3:]:
         done, r = await call(tool, {**args, **one})
@@ -419,19 +351,39 @@ async def main():
     planted_here = {"gw/workspaces/theirs.json", "gw/sweep/ledger.json", "library/records/question/OQ-0001.json", f"library/records/source/{src['id']}.json"}
     ok(not (stray := [f for f in held if f not in planted_here and "/requests/" not in f]), "no other store, log or cache holds it", stray)
     ok(critic, "setup")
+
+    # ---- an argument a tool does not have is refused, on every tool, before anything is done
+    heard = []
+    for tool in sorted(tools):
+        done, r = await call(tool, {"nota": "x"})
+        if done or "takes no nota" not in r:
+            heard.append((tool, r[:120]))
+    ok(not heard and len(tools) > 60, f"none of {len(tools)} tools drops an argument in silence", heard[:3])
+    done, r = await call("bank_apply", dict(valid["bank_apply"](), conclusion="It holds.", scope="everywhere"))
+    ok(not done and "conclusion, scope" in r and "concludes" in r, "the refusal names it and what the tool takes", r)
+
+    # ---- a case written while developing a claim is no evidence for it, whichever of its declarations a draw names
+    done, r = await call("bank_add", dict(valid["bank_add"](), developed_for=["T.main", "T.other"]))
+    first = lambda r: json.JSONDecoder().raw_decode(r[r.index("{"):])[0]  # noqa: E731
+    made = first(r)
+    ok(done and made.get("developed_for_recorded"), "a case names the declarations it was developed for", r)
+    done, r = await call("bank_add", dict(valid["bank_add"](), developed_for=["we were testing the lemma"]))
+    ok(not done, "by name, never in words", r)
+    spare = iter(dict.fromkeys(c["family"] for c in CASES if c["family"] not in used and c["family"] != case["family"]))
+    for claim in ("T.main", "T.other", None):
+        fams, book = [made["family"]] + ([next(spare), next(spare)] if claim else []), f"dev-{next(N)}"
+        done, r = await call("bank_casebook", dict(mine, action="define", casebook=book, title="Gauges", description="Readings of gauges.", request_id=rid()))
+        done, r = await call("bank_casebook", dict(mine, action="assign", casebook=book, members=[{"family": f} for f in fams], request_id=rid()))
+        ok(done, "a casebook with it", r)
+        done, r = await call("bank_draw", {"commission": "B9-A02", "participant_id": critic, "families": max(1, len(fams) - 1), "casebook": book, "request_id": rid(),
+                                           **({"claim_record": claim} if claim else {})})
+        got = first(r)["provenance"] if done else {}
+        if claim:
+            ok(done and sorted(got["families"]) == sorted(fams[1:]), f"a draw for {claim} leaves it out", r)
+        else:
+            ok(done and got["families"] == fams and [x.split("@")[0] for x in got["authored_in_bank"][0]["developed_for"]] == ["T.main", "T.other"],
+               "a draw that names no claim may hold it, and says what it was developed for", r)
     await work_in_a_workspace(names, tools, d1)
 
 
-try:
-    for _ in range(100):
-        if (root / "bank.sock").exists() and (root / "library.sock").exists():
-            break
-        time.sleep(0.1)
-    asyncio.run(main())
-finally:
-    for p in services:
-        p.terminate()
-    if not failed:
-        shutil.rmtree(root, ignore_errors=True)
-print(f"\n{passed} passed, {failed} failed")
-sys.exit(bool(failed))
+run(main)

@@ -361,12 +361,14 @@ def authored_for(s, claim_record=None, participant_id=None, commission=None):
     (1.13.0, Owner: a case made to develop a claim cannot later become independent evidence for it). Claim-relative
     independence in general is not decidable here: draw provenance shows every authored origin for judgment.
     1.20.0: a case applied to the claim's declaration, or used to build its construction, is likewise no independent
-    evidence for it. Claims are compared through the resolver (claims.py), whoever made the case and wherever."""
+    evidence for it. Claims are compared through the resolver (claims.py), whoever made the case and wherever.
+    1.22.0: an origin's `developed_for` may list several; each counts. Written before, it is text and matches nothing."""
     out = {f for f, uses in s.get("applied", {}).items() for u in uses
            if any(C.may_be_same(claim_record, c) for c in u["claims"])}
     for f, origins in s.get("authored", {}).items():
         for o in origins:
-            if C.may_be_same(claim_record, o.get("claim_record")) or \
+            named = o.get("developed_for")
+            if any(C.may_be_same(claim_record, c) for c in [o.get("claim_record"), *(named if isinstance(named, list) else ())]) or \
                     (participant_id and commission and o.get("participant_id") == participant_id
                      and o.get("commission") == commission):
                 out.add(f)

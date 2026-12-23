@@ -221,6 +221,20 @@ on_remote() {  # on_remote KIND: asked of the backup repository now, its snapsho
   log "$1: $(basename "$f") is on the backup repository"
 }
 
+whole() {  # whole FROM TO [TAR OPTION…] -- NAME…: a copy during which nothing changed. The services are stopped; a timer
+  local from=$1 to=$2 opt=() n names=() rc; shift 2          # (alerts, the corpus refresh) may still write, so it is tried again
+  while [ "$1" != -- ]; do opt+=("$1"); shift; done; shift
+  for n; do [ ! -e "$from/$n" ] || names+=("$n"); done
+  [ ${#names[@]} -gt 0 ] || return 0
+  for n in 1 2 3 4 5; do
+    rm -rf "$to"; install -d "$to"; rc=0
+    { tar -C "$from" "${opt[@]}" -cf - "${names[@]}" 2>"$t/copy.err" || echo $? > "$t/copy.rc"; } | tar -C "$to" -xf - || rc=2
+    if [ -s "$t/copy.rc" ]; then rc=$(cat "$t/copy.rc"); rm -f "$t/copy.rc"; fi
+    case $rc in 0) return 0;; 1) sleep 2;; *) break;; esac
+  done
+  log "before-present: $from could not be copied whole: $(head -c 400 "$t/copy.err" | tr '\n' ' ')"; return 1
+}
+
 seal_before_present() {
   local t f lib=${CASCADE_LIBRARY_ROOT:-/srv/cascade-library}
   ensure_repo
@@ -229,8 +243,8 @@ seal_before_present() {
     if [ -n "${CASCADE_BACKUP_REPO:-}" ] && offsite_has before-present "$f"; then log "before-present: already off-server"; return 0; fi
   else
     t=$(mktemp -d); trap "rm -rf '$t'" EXIT; chmod 700 "$t"; install -d "$t/in/state" "$t/in/library" "$t/out"
-    tar -C "$ROOT/state" --exclude=gateway/git --exclude=gateway/test-history -cf - $(cd "$ROOT/state" && ls -d gateway usage jobs 2>/dev/null) | tar -C "$t/in/state" -xf -
-    tar -C "$lib" -cf - $(cd "$lib" && ls -d records requests 2>/dev/null) | tar -C "$t/in/library" -xf -
+    whole "$ROOT/state" "$t/in/state" --exclude=gateway/git --exclude=gateway/test-history -- gateway usage jobs || exit 1
+    whole "$lib" "$t/in/library" -- records requests || exit 1
     (cd "$t/in"; find . -type f ! -name MANIFEST -print0 | sort -z | xargs -0 sha256sum > MANIFEST)
     f=$(seal "$t/in" .before-present-unverified)
     $AGE -d "${IDS[@]}" "$f" | zstd -dq | tar -C "$t/out" -xf -

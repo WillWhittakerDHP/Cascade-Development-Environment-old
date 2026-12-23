@@ -5,6 +5,7 @@ one added later included, since the arguments are judged and not the name.
 import asyncio
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -49,14 +50,16 @@ OWN, OTHER, RESEARCH, EXPERIMENTAL = BR["lab/b9-a01"], BR["lab/b9-a02"], BR["res
 (T / "shared/mirror").mkdir(parents=True)
 subprocess.run(["git", "clone", "-q", "--bare", str(SRC), str(C.MIRROR)], check=True)
 
-for ws, m in {"mine": {"commission": "B9-A01"}, "theirs": {"commission": "B9-A02"}, "stopped": {"commission": "B9-A03"}, "nobody": {}, "probe": {"system": True}}.items():
+for ws, m in {"mine": {"commission": "B9-A01"}, "theirs": {"commission": "B9-A02"}, "stopped": {"commission": "B9-A03"}, "closed": {"commission": "B9-A04"},
+              "damaged": {"commission": "B9-A01", "unreadable": "GatewayError"}, "nobody": {}, "probe": {"system": True}}.items():
     (T / "gw/workspaces" / f"{ws}.json").write_text(json.dumps({"ws": ws, **m}))
 (T / "gw/published" / f"{OWN}.json").write_text(json.dumps({"commission": "B9-A01"}))
 (T / "gw/published" / f"{OTHER}.json").write_text(json.dumps({"commission": "B9-A02"}))
 
 
 BRIEF = f"Continue from the Lean at `{NAMED[:12]}`, `{RESEARCH}` and `{EXPERIMENTAL}`."
-ISSUED = {"B9-A01": {"lead", "critic-1"}, "B9-A02": {"lead"}, "B9-A03": {"lead"}}
+ISSUED = {"B9-A01": {"lead", "critic-1"}, "B9-A02": {"lead"}, "B9-A03": {"lead", "critic-1"}, "B9-A04": {"lead", "critic-1"}}
+STATES = {"B9-A03": "stopped", "B9-A04": "closed"}
 
 
 async def request(method, path, body=None, sock=None, timeout=0):
@@ -66,7 +69,10 @@ async def request(method, path, body=None, sock=None, timeout=0):
     if path == "/commission/check":
         if body["participant_id"] not in ISSUED.get(cid, ()):
             return 400, {"error": f"participant_id: {body['participant_id']} was not issued in commission {cid}"}
-        return 200, {"commission": cid, "participant_id": body["participant_id"], "state": "stopped" if cid == "B9-A03" else "open"}
+        if STATES.get(cid) == "stopped" and body["participant_id"] == "lead" or STATES.get(cid) == "closed":
+            return 400, {"error": f"commission {cid} is {STATES[cid]}"}
+        named = BRIEF if cid in ("B9-A01", "B9-A03") else ""
+        return 200, {"commission": cid, "participant_id": body["participant_id"], "state": STATES.get(cid, "open"), "revisions": re.findall(r"[0-9a-f]{12,40}", named)}
     return 200, {"commission": {"brief": BRIEF if cid == "B9-A01" else "Something else."}}
 
 
@@ -111,8 +117,16 @@ for part, want, what in ((None, False, "no participant id"), ("critic-1", True, 
             failed += 1; print("FAIL the refusal names an issued participant", LAST)
 for tool, args in (("file_read", {"workspace": "stopped"}), ("retrieve_draw", {"request_id": "d1"}), ("search_theorems", {"population": "workspace:stopped"}),
                    ("workspace_list", {}), ("a_tool_added_later", {"workspace": "stopped"})):
-    reads(False, f"{tool}: a stopped commission's", tool, commission="B9-A03", **args)
+    shut = {k: v.replace("stopped", "closed") for k, v in args.items()}
+    reads(False, f"{tool}: a stopped commission's lead reads no more of it", tool, commission="B9-A03", participant_id="lead", **args)
+    reads(True, f"{tool}: its specialists finish", tool, commission="B9-A03", participant_id="critic-1", **args)
+    reads(False, f"{tool}: not one it did not issue", tool, commission="B9-A03", participant_id="critic-2", **args)
+    reads(False, f"{tool}: a closed one's nobody", tool, commission="B9-A04", participant_id="critic-1", **shut)
     reads(True, f"{tool}: engineering reads it", tool, ENG, commission="B9-A03", **args)
+reads(True, "source: a stopped commission's specialist still reads the revision its brief names", "source_read", commission="B9-A03", participant_id="critic-1", source=f"exp:{NAMED}")
+reads(False, "a workspace whose store could not be read is not served", "file_read", workspace="damaged", commission="B9-A01")
+reads(True, "it can be retired", "workspace_retire", workspace="damaged", commission="B9-A01")
+reads(True, "and engineering reaches it", "file_read", ENG, workspace="damaged")
 DOWN = True
 reads(False, "with the registry down a commission's workspace is refused", "file_read", workspace="mine", commission="B9-A01")
 reads(True, "and the corpus is still read", "search_theorems", query="x", commission="B9-A01")

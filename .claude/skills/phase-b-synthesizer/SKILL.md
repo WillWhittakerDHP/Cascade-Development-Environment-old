@@ -76,7 +76,7 @@ You also call the research server's tools yourself, for the quick reads that ori
 |---|---|
 | The commission | `commission_status`, `participant_issue`, `commission_stop` |
 | Orientation | `landscape` (compact, or `detail="extended"`), `development`, `lab_status`, `get_active_foundation` |
-| Finding mathematics | `search_theorems` (by name, `match="words"`, `"statement"` or `"docstring"`, `match="shape"`, `match="related"`), `sweep_candidates`, `search`, `inspect_definition`, `trace_dependencies`, `compare_versions`, `compare_unfolded`, `find_related_mathlib_results`, `source_list`, `source_read`, `fetch`, and the generated views |
+| Finding mathematics | `search_theorems` (by name, `match="words"`, `"statement"` or `"docstring"`, `match="shape"`, `match="related"`), `sweep_candidates`, `search`, `inspect_definition`, `trace_dependencies`, `compare_unfolded`, `find_related_mathlib_results`, `source_list`, `source_read`, `fetch`, and the generated views |
 | Existing mathematics | `existing`: `name=DECLARATION`, or `workspace` with `files`, says whether a definition or statement already exists under another name; read-only ([existing mathematics](../../specialists/EXISTING_MATHEMATICS.md)) |
 | Lean | `workspace_create`, `workspace_list`, `workspace_publish`, `workspace_retire`, `file_write`, `file_edit`, `file_read`, `file_list`, `lean_check`, `lean_snippet`, `evaluate_expression`, `inspect_proof_goals`, `beam` (operations listed by `beam_tools`), `lake` |
 | Lab instruments | `lab`, `experiment_with_histories`, `python_script` |

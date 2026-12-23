@@ -446,12 +446,119 @@ def on_main():
     return set(out.split())
 
 
-def trim(ws, bare_dir=None):
-    """Cut a workspace's private Git store down to its own commits and the commits of main they start from (or have
-    merged). What lay before those is dropped from the store; no commit changes its name. Returns the commits kept."""
+HELD = STATE / "held-commits"             # bundles: what a cut would have destroyed, with nothing serving it
+
+
+def at_work(ws):
+    """Whether a job of this workspace runs or waits, as this process or the last gateway to serve knows it."""
+    if any(t.ws == ws for t in (*ADMISSION.running.values(), *ADMISSION.waiting)):
+        return True
+    if ADMISSION.publishing:
+        return False
+    try:                                   # another process (deploy step 76): a job outlives the gateway that started it
+        jobs = [j for j in json.loads(ADMISSION.FILE.read_text()).get("jobs") or () if j.get("workspace") == ws]
+    except (OSError, ValueError):
+        jobs = []
+    return any(subprocess.run([*UNIT_ACTIVE, f"cascade-job-{j['job']}.service"], capture_output=True).returncode == 0 for j in jobs)
+
+
+UNIT_ACTIVE = os.environ.get("CASCADE_UNIT_ACTIVE", "systemctl is-active --quiet").split()
+
+
+def hold_commits(ws, bare_dir=None):
+    """Bundle the commits of a workspace's store that no branch or tag of it reaches and the server's mirror lacks: an
+    older stash, a commit amended or reset away. They exist nowhere else, and a cut drops them. The bundle goes to
+    HELD, which the daily backup carries; a commit already in one is not bundled again. Returns how many it wrote."""
     def run(*args, **kw):
         return git(ws, *args, bare_dir=bare_dir, **kw)
 
+    here = {x.split()[1] for x in run("cat-file", "--batch-all-objects", "--batch-check=%(objecttype) %(objectname)").splitlines()
+            if x.startswith("commit ")}
+    head = ["HEAD"] if run("rev-parse", "-q", "--verify", "HEAD", check=False).strip() else []
+    loose = here - set(run("rev-list", "--all", *head).split())
+    if not loose:
+        return 0
+    known = set()
+    if MIRROR.is_dir():
+        known = {x.split()[0] for x in git("mirror", "-c", f"safe.directory={MIRROR}", "cat-file", "--batch-check", bare_dir=MIRROR,
+                                           input="".join(c + "\n" for c in sorted(here))).splitlines() if x.split()[1] == "commit"}
+    loose -= known
+    out = HELD / ws
+    for b in sorted(out.glob("*.bundle")) if out.is_dir() else ():
+        loose -= {x.split()[0] for x in run("bundle", "list-heads", str(b)).splitlines()}
+    if not loose:
+        return 0
+    refs = [f"refs/held/{c}" for c in sorted(loose)]
+    run("update-ref", "--stdin", input="".join(f"create {r} {r.rsplit('/', 1)[1]}\n" for r in refs))
+    try:
+        out.mkdir(parents=True, exist_ok=True)
+        tmp = out / f".{uuid.uuid4().hex}.tmp"
+        # what the mirror has is a prerequisite of the bundle, not part of it
+        run("bundle", "create", "-q", str(tmp), "--stdin", input="".join(r + "\n" for r in refs) + "".join(f"^{c}\n" for c in sorted(known)))
+        run("bundle", "verify", "-q", str(tmp))
+        if {x.split()[0] for x in run("bundle", "list-heads", str(tmp)).splitlines()} != loose:
+            raise GatewayError(f"{ws}: the bundle of its unreferenced commits is not whole; nothing was cut")
+        os.replace(tmp, out / f"{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}-{uuid.uuid4().hex[:6]}.bundle")
+    finally:
+        for t in out.glob(".*.tmp"):
+            t.unlink(missing_ok=True)
+        run("update-ref", "--stdin", input="".join(f"delete {r}\n" for r in refs), check=False)
+    return len(loose)
+
+
+UNREADABLE = ("its Git store could not be read when the live stores were cut to present work, so it is not served. The server's "
+              "operator mends it (CascadeServer/RECOVERY.md) or retires it; nothing in it was changed")
+
+
+def cut(ws):
+    """A live research workspace as one made today: the prose of past work out of its checkout, and in its Git store its
+    own commits and nothing before them. A file somebody changed stays. Another branch goes only when its tip is in the
+    server's mirror. False, and owed, while a job of it runs or waits."""
+    if at_work(ws):
+        _mark(ws, cut_owed=True)
+        return False
+    leave_out_prose(ws)
+    git(ws, "sparse-checkout", "reapply")
+    own = {get_ws(ws).get("branch"), "main"}
+    for line in git(ws, "for-each-ref", "--format=%(refname) %(objectname)", "refs/remotes/origin").splitlines():
+        ref, commit = line.split()
+        if ref.removeprefix("refs/remotes/origin/") not in own and git(
+                "mirror", "-c", f"safe.directory={MIRROR}", "rev-list", "-1", commit, bare_dir=MIRROR, check=False).strip():
+            git(ws, "update-ref", "-d", ref)
+    if trim(ws) is None:
+        return False
+    _mark(ws, cut_owed=None, unreadable=None)
+    return True
+
+
+def cut_if_owed(ws):
+    """The next chance of a workspace that was at work when its store was to be cut. It never fails the caller."""
+    try:
+        if json.loads(ws_meta_path(ws).read_text()).get("cut_owed"):
+            cut(ws)
+    except Exception as e:  # noqa: BLE001 — still owed
+        print(f"{ws}: its store is not cut yet ({type(e).__name__})", flush=True)
+
+
+def _mark(ws, **fields):
+    m = json.loads(ws_meta_path(ws).read_text())
+    new = {k: v for k, v in {**m, **fields}.items() if v is not None or k not in fields}
+    if new != m:
+        atomic_json(ws_meta_path(ws), new)
+
+
+def trim(ws, bare_dir=None):
+    """Cut a workspace's private Git store down to its own commits and the commits of main they start from (or have
+    merged). What lay before those is dropped from the store; no commit changes its name. Commits nothing refers to are
+    bundled first (`hold_commits`). Returns the commits kept; None, having done nothing, while the workspace is at work
+    (`cut_owed`). An object written in the last hours stays, whatever refers to it. `bare_dir`: a store being made."""
+    def run(*args, **kw):
+        return git(ws, *args, bare_dir=bare_dir, **kw)
+
+    if not bare_dir and at_work(ws):
+        _mark(ws, cut_owed=True)
+        return None
+    run("config", "fetch.unpackLimit", "1")            # what is fetched arrives as a pack, and a cut can drop it at once
     main, parents = on_main(), {}
     for line in run("rev-list", "--parents", "--all", *(["HEAD"] if run("rev-parse", "-q", "--verify", "HEAD", check=False).strip() else [])).splitlines():
         c, *ps = line.split()
@@ -475,6 +582,7 @@ def trim(ws, bare_dir=None):
     keep = {c for c in cut if parents.get(c)} | (had & seen)
     if seen == set(parents) and keep == had:
         return len(seen)
+    hold_commits(ws, bare_dir)
     if keep:
         tmp = gd / "shallow.lock"
         tmp.write_text("".join(c + "\n" for c in sorted(keep)))
@@ -483,8 +591,11 @@ def trim(ws, bare_dir=None):
     for ref in ("FETCH_HEAD", "ORIG_HEAD"):
         (gd / ref).unlink(missing_ok=True)
     run("repack", "-adq")
-    run("prune", "--expire=now")
+    run("prune", "--expire=now" if bare_dir else f"--expire={RECENT}")
     return len(seen)
+
+
+RECENT = "3.hours.ago"          # a loose object younger than this may belong to a commit being made
 
 
 def main_base(ws, head):
@@ -622,12 +733,15 @@ def create_ws(principal: Principal, ws: str, base: str = "main", branch: str | N
         raise GatewayError(f"build {fname} did not verify on this server ({ident['status']}); choose another build")
     if slot and ws_meta_path(ws).exists():
         current = get_ws(ws)
+        if current.get("unreadable"):
+            raise GatewayError(f"{ws}: {UNREADABLE}; take another of {', '.join(research_slots())}")
         if (current.get("commission") or None) == cid:
             if (current.get("system") or current.get("kind", "research") != "research"
                     or current.get("base") != base or (asked and current.get("branch") != asked)
                     or current.get("build_id") != ident["build_id"]):
                 raise GatewayError(f"{ws} has a different checkout or build; inspect workspace_status before resuming")
-            return {**current, "reused": True}
+            cut_if_owed(ws)
+            return {**get_ws(ws), "reused": True}
         hand_on(ws, current)
     if slot and not cid and not asked:
         branch = f"lab/{ws}-{time.strftime('%Y%m%d%H%M%S', time.gmtime())}"
@@ -1055,6 +1169,7 @@ async def run_job(ws, profile, args, stdin: str | None = None, timeout: float = 
     finally:
         ADMISSION.release(t)
     touch_ws(ws)
+    await asyncio.to_thread(cut_if_owed, ws)
     rec = {"job": job, "ws": ws, "profile": profile, "exit": proc.returncode, "secs": round(time.time() - t0, 2),
            "queue_secs": waited}
     _job_log(dict(rec, outcome="completed", **{"class": t.klass, "connection": t.connection}, **_caller(t)), args)

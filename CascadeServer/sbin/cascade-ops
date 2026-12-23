@@ -13,7 +13,7 @@ attempt logged), and there is no way to pass --unmerged or --rollback. Those sta
                                            (a deploy restarts the gateway; the unit outlives it), then e2e unless
                                            --no-e2e; returns at once with an operation id. The deploy guard refuses
                                            while another deploy or e2e runs, and refuses steps that restart services
-                                           (60 65 67 77, or all) while research jobs run or wait; --when-idle
+                                           (60 65 67 76 77, or all) while research jobs run or wait; --when-idle
                                            instead waits in the unit (up to 2 h) for the jobs to finish. Interrupting
                                            running research is break-glass (apply.sh over SSH), never an ops option.
   cascade-ops alerts [--write]             what has failed or gone stale (failed cascade units, backups, the

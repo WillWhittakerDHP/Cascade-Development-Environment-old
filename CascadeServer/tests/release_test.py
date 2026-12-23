@@ -110,11 +110,11 @@ check(RL.lean_tree_digest(d)[1] == 1, "the receipt's tree digest counts sources,
 for b, good in (("probe/swap-1", True), ("probe/", False), ("probe/../main", False), ("candidate/x", False)):
     check(bool(RL.PROBE_RE.match(b)) == good, f"probe branch {b!r} {'allowed' if good else 'refused'}")
 check(not RL.BRANCH_RE.match("probe/swap-1"), "a probe branch is not a publishable branch name")
-ok, e = refused(RL.create, prin, "prb-x", "candidate/x", "main", "", True, want="probe/<name>")
+ok, e = refused(RL.create, prin, "prb-x", "candidate/x", "main", True, want="probe/<name>")
 check(ok, "probe=true with a candidate/* branch is refused", e)
-ok, e = refused(RL.create, prin, "prb-y", "probe/x", "main", "", False, want="probe=true")
+ok, e = refused(RL.create, prin, "prb-y", "probe/x", "main", False, want="probe=true")
 check(ok, "a probe/* branch without probe=true is refused, and the reply names probe=true", e)
-ok, e = refused(RL.create, C.Principal("t3", "oauth:X", ["inspect"]), "prb-z", "probe/x", "main", "", True,
+ok, e = refused(RL.create, C.Principal("t3", "oauth:X", ["inspect"]), "prb-z", "probe/x", "main", True,
                 want="lean")
 check(ok or "lean" in e, "creating a probe needs lean", e)
 make_ws("prb-a")

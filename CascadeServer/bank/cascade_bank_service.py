@@ -72,17 +72,20 @@ DECLARATION_RE = re.compile(r"[^\s@{},*]{1,300}(@[0-9a-f]{32})?")
 
 
 def card_ids(b):
-    """1.20.0: the gateway sends every id the claim's card has had. Kept, so a sealed claim's draws compare too."""
+    """1.20.0: the gateway sends every id a claim's card has had, one list for each claim named. Kept, so a sealed
+    claim's draws compare too."""
     ids = b.get("claim_record_ids")
     if ids is None or CL is None:
         return
-    if not (isinstance(ids, list) and len(ids) <= 20 and all(isinstance(x, str) and CLAIM_RECORD_RE.fullmatch(x) for x in ids)):
+    each = ids if isinstance(ids, list) and ids and all(isinstance(x, list) for x in ids) else [ids]
+    if len(each) > 20 or not all(isinstance(ids, list) and len(ids) <= 20 and all(isinstance(x, str) and CLAIM_RECORD_RE.fullmatch(x) for x in ids) for ids in each):
         raise Bad("claim_record_ids: the ids one research card has had")
     f = BANK / "card_ids.json"
     known = json.loads(f.read_text()) if f.exists() else []
-    if len(ids) > 1 and sorted(ids) not in known:
-        known.append(sorted(ids))
-        atomic(f, known)
+    for ids in each:
+        if len(ids) > 1 and sorted(ids) not in known:
+            known.append(sorted(ids))
+            atomic(f, known)
     for x in known:
         CL.cards(x)
 
@@ -360,6 +363,12 @@ def idempotent(op, rid, params, fn, private=()):
     return dict(result, replayed=False)
 
 
+def _origin(o):
+    """A case's origin. What it was developed for is shown as the claims named; written before as text, only that there
+    was one: the draw's reader judges independence from it, and the bank could not."""
+    return {k: (True if k == "developed_for" and v and not isinstance(v, list) else v) for k, v in o.items()}
+
+
 def _drawn(res):
     """A draw as its commission sees it: the packet as it was, and the provenance without anybody's remarks."""
     p = res.get("provenance")
@@ -367,7 +376,7 @@ def _drawn(res):
         return res
     p = dict(p)
     if p.get("authored_in_bank"):
-        p["authored_in_bank"] = [{k: v for k, v in o.items() if k != "developed_for"} for o in p["authored_in_bank"]]
+        p["authored_in_bank"] = [_origin(o) for o in p["authored_in_bank"]]
     if isinstance(p.get("unresolved_history"), list):
         p["unresolved_history"] = len(p["unresolved_history"])
     return dict(res, provenance=p)
@@ -403,6 +412,10 @@ def need_lab(field):
         raise Bad(f"{field}: this bank runs a CascadeLab without sealed claims and the reference shelf (needs 1.2.0)")
 
 
+def _none(k):
+    raise Bad(f"{k}: a name or an id is missing from the list")
+
+
 def text(b, k, n=4000, required=True):
     v = b.get(k)
     if v is None and not required:
@@ -428,9 +441,13 @@ def add(body):
     part = text(body, "participant_id", 80)
     # 1.13.0: the authoring commission (the binding's, or `conversation`), and the case's origin and casebooks
     com = name(body, "commission") if body.get("commission") is not None else "case-authoring"
-    extra = {k: body[k] for k in ("claim_record", "casebooks") if body.get(k) is not None}
+    extra = {k: body[k] for k in ("developed_for", "claim_record", "casebooks") if body.get(k) is not None}
     card_ids(body)
     ref = {"claim_record": claim_ref(extra["claim_record"])} if extra.get("claim_record") else {}
+    if "developed_for" in extra:
+        if not isinstance(extra["developed_for"], list) or not 0 < len(extra["developed_for"]) <= 20:
+            raise Bad("developed_for: a list of the declarations the claim is about (Name or Name@statement digest), or its claim record")
+        ref["developed_for"] = [claim_ref(x, "developed_for") or _none("developed_for") for x in extra["developed_for"]]
     return idempotent("add", body.get("request_id", ""), {"case": case, "participant_id": part, "commission": com,
                                                           **extra},
                       lambda: LV.add(WD, case, part, com, request_id=body.get("request_id"), **{**extra, **ref}))
@@ -448,8 +465,7 @@ def brief():
 
 
 # passages left out: each from the first text up to the second
-BRIEF_EDITS = (('   "notes": "...", or any other', "\nDomain vocabulary."), (' or {"<casebook>"', "\n  developed_for"),
-               ("  developed_for  if", "\nWith neither"))
+BRIEF_EDITS = (('   "notes": "...", or any other', "\nDomain vocabulary."), (' or {"<casebook>"', "\n  developed_for"))
 
 
 def open_(body):

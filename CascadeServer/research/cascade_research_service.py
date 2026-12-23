@@ -662,7 +662,8 @@ def bind(b, op):
     lead's calls; specialists already running finish their work. A closed commission refuses everything. The Owner's
     own connection may write as participant `owner` under any open commission.
     Without a commission, an op in INFORMAL_OPS is an informal write: binding role `informal`, provenance from the
-    connection. Returns the binding: commission (None if informal), participant, role and the commission's state."""
+    connection. Returns the binding: commission (None if informal), participant, role and the commission's state.
+    Participants are issued only while a commission is open, so one named here under a stopped one was issued before."""
     if b.get("commission") in (None, ""):
         if op in INFORMAL_OPS:
             if b.get("participant_id") not in (None, ""):
@@ -699,11 +700,17 @@ def bind(b, op):
 
 
 def commission_check(b):
-    """The gateway's check before a bank, library or workspace write (no write here)."""
+    """The gateway's check before a bank, library or workspace write, or before a call that reads a commission's own work
+    (`read_own`): then also the revisions its brief names, which a running specialist of a stopped one still needs."""
     op = b.get("op")
     if not isinstance(op, str) or not re.match(r"^[a-z_]{2,40}(?::[a-z_]{2,20})?$", op):
         raise Bad("op: the operation being checked")
-    return bind(b, op)
+    res = bind(b, op)
+    if op == "read_own" and res["commission"]:
+        f = _cdir(res["commission"]) / "COMMISSION.md"
+        res["revisions"] = sorted(set(re.findall(r"(?<![0-9a-zA-Z])[0-9a-f]{7,40}(?![0-9a-zA-Z])",
+                                                 f.read_text(encoding="utf-8") if f.exists() else "")))
+    return res
 
 
 def commission_open(b):
@@ -803,7 +810,7 @@ SHOWN = ("id", "title", "phase", "phase_skill", "kind", "state", "continues", "o
 
 def commission_status(b):
     """An open commission: its record, its brief, and its participants with any first reading each has not recorded
-    yet. Any other is its number and its state."""
+    yet. Any other is its number and its state: its brief stays here, for its lead if it is reopened."""
     cid, _ = _cid(b)
     c = _cload(cid)
     if c["state"] != "open":
@@ -833,12 +840,16 @@ def commission_pause(b):
 def commission_state(b):
     """stop: the ordinary end of a commission; specialists already running finish. close: nothing more is written under
     it, for exceptional cases. Leads and successors administer both, and reopen. A commission that the Owner's own
-    connection closed is reopened only by the Owner."""
+    connection closed is reopened only by the Owner. open: the answer carries the brief kept here; where none is (a
+    commission stopped before the registry was renewed), `text` gives one, and without it nothing changes."""
     who = principal(b)
     cid, _ = _cid(b)
     to = b.get("state")
     if to not in COM_STATES:
         raise Bad("state: open, stopped or closed")
+    text, f = _text(b, "text", 60000, required=False), _cdir(cid) / "COMMISSION.md"
+    if text and to != "open":
+        raise Bad("text: a brief is given only to reopen a commission")
 
     def run():
         _paused()
@@ -849,12 +860,24 @@ def commission_state(b):
             raise Bad("only the recovery lead or owner reopens or closes the investigation")
         if c["state"] == "closed" and to != "closed" and c.get("closed_owner") and not b.get("owner"):
             raise Bad("this commission was closed by the Owner's own connection; only the Owner reopens it")
+        if to == "open" and not f.exists():
+            if not text:
+                raise Bad(f"the brief of commission {cid} is not held: it was {c['state']} before the registry was renewed. "
+                          "Reopen it with a brief, commission_close(commission, reopen=true, text=…), or open a new "
+                          "commission. Nothing was changed")
+            atomic(f, text.rstrip() + "\n")
+        elif text:
+            raise Bad(f"text: the brief of commission {cid} is held and comes back with it; leave text out "
+                      "(commission_amend changes the brief of an open one)")
         c.update(state=to, **{f"{to}_at": now(), f"{to}_by": who})
         if to == "closed":
             c["closed_owner"] = bool(b.get("owner"))
         _csave(c)
         return {"commission": cid, "state": to, **_ccommit(cid, to, c.get("title") or cid, who)}
-    return idempotent("commission_state", b, run)
+    res = idempotent("commission_state", b, run)
+    if to == "open" and f.exists() and _cload(cid)["state"] == "open":       # the brief is not kept in the request log
+        res = {**res, "brief": f.read_text(encoding="utf-8")}
+    return res
 
 
 class Handler(BaseHTTPRequestHandler):

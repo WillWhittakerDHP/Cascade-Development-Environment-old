@@ -446,7 +446,7 @@ def labels(b):
 
 async def op_bank_add(case: dict | None = None, commission: str | None = None, participant_id: str | None = None,
                       request_id: str | None = None, casebooks: list | None = None,
-                      claim_record: str | None = None):
+                      claim_record: str | None = None, developed_for: list[str] | None = None):
     if not case:
         return await bank_call("/brief", {})
     b = await bank_bound(commission, participant_id, "bank_add")
@@ -454,8 +454,9 @@ async def op_bank_add(case: dict | None = None, commission: str | None = None, p
     com, part = labels(b)
     body = {"request_id": r, "case": case, "participant_id": part, "commission": com}
     body.update({k: v for k, v in (("casebooks", casebooks),
-                                   ("claim_record", claim_record)) if v})
-    body.update(await claim_ids(claim_record))
+                                   ("claim_record", claim_record), ("developed_for", developed_for)) if v})
+    if ids := [i["claim_record_ids"] for x in [claim_record, *(developed_for or [])] if (i := await claim_ids(x))]:
+        body["claim_record_ids"] = ids
     return dict(await bank_call("/add", body), request_id_to_retry_with=r, commission=b["commission"])
 
 
@@ -618,13 +619,9 @@ def bank_viewer(commission):
 
 
 async def op_provenance(batch: str, commission: str | None = None):
-    res = await bank_call("/provenance", {"batch": batch, "viewer": bank_viewer(commission)})
-    owner = next((e["commission"] for e in res.get("events") or [] if e.get("commission")), None)
-    if not C.ENGINEERING.get() and R.is_commission_number(owner):
-        code, com = await R._request("POST", "/commission/status", {"commission": owner, "principal": me().name})
-        if code != 200 or com["commission"]["state"] != "open":
-            raise PR.NotHere("the draw belongs to a commission that is not open")
-    return res
+    """What the bank says of a draw to this viewer. To another line that is how it was made, and only that: a review from
+    outside rests on it, so it is given whatever became of the commission that drew."""
+    return await bank_call("/provenance", {"batch": batch, "viewer": bank_viewer(commission)})
 
 
 async def op_retrieve(request_id: str, commission: str | None = None):
@@ -691,16 +688,23 @@ async def _with_leads(name, args, res):
 class RecordedMCP(MCPServer):
     """MCPServer that records every tool call (usage.py) where it enters: one place for every tool."""
 
+    def _declared(self, name, arguments):
+        """The SDK drops an argument a tool does not declare, in silence, and the caller believes it was heard. Refuse it.
+        `commission` and `participant_id` go with any call: the gate and the usage record read them (as in `rest`)."""
+        tool = self._tool_manager.get_tool(name)
+        takes = set((tool.parameters or {}).get("properties") or ()) if tool else set()
+        if tool and (more := set(arguments or {}) - takes - set(ATTRIBUTION_ONLY)):
+            raise C.GatewayError(f"{name} takes no {', '.join(sorted(map(str, more)))}: nothing was done. It takes "
+                                 + (", ".join(sorted(takes)) or "no arguments"))
+
     async def call_tool(self, name, arguments, context=None):
         t0, outcome, err = time.time(), "ok", None
         _set_call(name, arguments)
         try:
+            self._declared(name, arguments)
             await PR.gate(name, arguments, PRINCIPAL.get())
             await TR.gate(name, arguments)
             await RV.gate(name, arguments)
-            # The SDK drops an undeclared field in silence. Where only labels are taken, the caller is told instead.
-            if name == "question_answer" and (more := set(arguments or {}) - set(pyinspect.signature(question_answer).parameters)):
-                raise C.GatewayError(f"question_answer takes no {', '.join(sorted(more))}: nothing was recorded")
             res = await super().call_tool(name, arguments, context)
             if getattr(res, "is_error", False):
                 outcome = "error"
@@ -1130,17 +1134,18 @@ async def bank_draw(families: int, commission: str, participant_id: str,
 @mcp.tool()
 async def bank_add(case: dict | None = None, commission: str | None = None, participant_id: str | None = None,
                    request_id: str | None = None, casebooks: list[str] | None = None,
-                   claim_record: str | None = None) -> dict:
+                   developed_for: list[str] | None = None, claim_record: str | None = None) -> dict:
     """Add a case to the living bank: from a house, a laboratory, a survey, an archive, a historical dispute or
     everyday reasoning, whenever a concrete situation sharpens a question. Call with no case to get the authoring
     brief. With a case ({"original": …, optional "family" for a sibling, "corrects" for a correction, "split_of"
     to move a variant into a family of its own, `source_ref` and labels}) it is saved and its new ID
     returned. A split's new family carries all the exposure of the family it left; the named case is retired.
     `casebooks`: place it at once, ["measurement-and-inquiry"].
-    `claim_record`: if you wrote it while developing a claim, the declaration the claim is about (kept in the ledger,
-    never shown to readers): it is then never drawn as independent evidence for that claim record, nor by you in this
-    commission, and every later draw that includes it shows its origin."""
-    return await op_bank_add(case, commission, participant_id, request_id, casebooks, claim_record)
+    `developed_for`: if you wrote it while developing a claim, the declarations the claim is about, by name, or the
+    claim's record id (kept in the ledger, never shown to readers): it is then never drawn as independent evidence for
+    a claim about any of them, nor by you in this commission, and every later draw that includes it shows its origin.
+    `claim_record` says the same of a single one."""
+    return await op_bank_add(case, commission, participant_id, request_id, casebooks, claim_record, developed_for)
 
 
 @mcp.tool()
@@ -1848,11 +1853,13 @@ async def commission_stop(commission: str, request_id: str | None = None) -> dic
 
 
 @mcp.tool()
-async def commission_close(commission: str, reopen: bool = False, request_id: str | None = None) -> dict:
+async def commission_close(commission: str, reopen: bool = False, text: str | None = None, request_id: str | None = None) -> dict:
     """Close a commission: afterwards nothing more can be written under it. Exceptional; the ordinary end is
-    commission_stop. reopen=true reopens a closed (or stopped) one; a commission the Owner's own connection closed is
-    reopened only by the Owner."""
+    commission_stop. reopen=true reopens a closed (or stopped) one and answers with its `brief`; a commission the Owner's
+    own connection closed is reopened only by the Owner. text: a brief, needed only to reopen one whose brief the server
+    does not hold (the refusal says so)."""
     return await R.call(me(), "/commission/state", {"commission": commission, "state": "open" if reopen else "closed",
+                                                    "text": text,
                                                     "request_id": request_id}, write=True)
 
 

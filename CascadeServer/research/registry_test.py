@@ -285,15 +285,17 @@ try:
     code, out = apply(reverted); ok(code != 0 and "put the earlier store back first" in out, "and refuses its revert until the earlier store is back", out)
 
     # ----------------------------------------------------------------------------------------------------- the way back
+    r = ask("/commission/state", {"commission": "CE-01", "state": "open"})
+    ok("not held" in str(r) and "text=" in str(r), "a commission stopped before the renewal has no brief to be opened again with, and the refusal says what to give", r)
     ok(ask("/commission/amend", {"commission": "CE-02", "participant_id": "lead", "text": "amended"})["ok"] and ask("/commission/open", {"commission": "CE-04", "text": "# CE-04\nnew"})["ok"]
-       and ask("/commission/participant", {"commission": "CE-02", "role": "critic"})["participant_id"] == "critic-2" and ask("/commission/state", {"commission": "CE-01", "state": "open"})["ok"]
+       and ask("/commission/participant", {"commission": "CE-02", "role": "critic"})["participant_id"] == "critic-2" and ask("/commission/state", {"commission": "CE-01", "state": "open", "text": "# CE-01\nagain"})["ok"]
        and ask("/decl/review", {"commission": "CE-02", "participant_id": "critic-2", "verdict": "stands", "declarations": [DIG]})["ok"]
        and ask("/decl/reading/record", {"commission": "CE-02", "participant_id": "critic-1", "account_sha256": "9" * 64})["ok"], "work goes on in the renewed registry")
     put(D / "files/registry.state", "registry=inherited\n")
     code, out = step(77)
     ok(code == 0 and "the store is back" in out, "registry=inherited puts the earlier store back", out)
     c, c1 = (yaml.safe_load((C / x / "commission.yaml").read_text()) for x in ("CE-02", "CE-01"))
-    ok((C / "CE-01/HANDOFF.md").read_text() == mark("handoff") and c1["state"] == "open" and c1["stopped_reason"] == mark("reason") and (C / "CE-02/COMMISSION.md").read_text() == "amended\n"
+    ok((C / "CE-01/HANDOFF.md").read_text() == mark("handoff") and c1["state"] == "open" and c1["stopped_reason"] == mark("reason") and (C / "CE-02/COMMISSION.md").read_text() == "amended\n" and (C / "CE-01/COMMISSION.md").read_text().startswith("# CE-01\nagain")
        and [p["id"] for p in c["participants"]] == ["lead", "critic-1", "critic-2"] and c["participants"][1]["purpose"] == mark("purpose") and (C / "CE-04/commission.yaml").exists()
        and len(list((CM / "repo/declaration-reviews").iterdir())) == 9 and not (CM / "repo/REGISTRY.json").exists(), "with what it held and what was written since", (c, c1))
     t = {x: (CM / "repo" / x).read_text() for x in ("declaration-reviews/00003-CE-01-critic-1.md", "first-readings/CE-02-critic-1-01.md")}
@@ -305,7 +307,7 @@ try:
     code, out = apply(reverted); ok(code == 0, "and the revert can be deployed", out)
     put(D / "files/registry.state", "registry=renewed\n"); time.sleep(1)
     code, out = step(77)
-    ok(code == 0 and ask("/status")["commissions"]["count"] == 5 and found(CM, R / "requests", GW) == {mark("stopped-brief")}, "and it can be renewed again, with the brief of the commission opened again", (out[-600:], found(CM, R / "requests", GW)))
+    ok(code == 0 and ask("/status")["commissions"]["count"] == 5 and not found(CM, R / "requests", GW), "and it can be renewed again", (out[-600:], found(CM, R / "requests", GW)))
 finally:
     subprocess.run([T / "bin/systemctl", "stop", "cascade-research"], env=ENV)
     if not failed:

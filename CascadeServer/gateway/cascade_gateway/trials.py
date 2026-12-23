@@ -27,13 +27,14 @@ PINS = C.STATE / "editions" / "corpus-pins.json"
 MAY = frozenset("""
     commission_open commission_amend commission_status commission_stop commission_close
     participant_issue question_answer lab_status lab_usage status
-    landscape development opening_leads residual_questions inspect_definition decl_lookup search_theorems trace_dependencies existing first_reading review_declaration
+    landscape development opening_leads residual_questions inspect_definition decl_lookup search_theorems trace_dependencies existing inspect_experimental first_reading review_declaration
     compare_unfolded compare_versions inspect_proof_goals goals evaluate_expression provenance find_related_mathlib_results
     get_active_foundation source_list source_read search fetch
     beam beam_tools lab lake lean_check lean_snippet lean_verify python python_script job_cancel experiment_with_histories
     file_edit file_list file_read file_write workspace_create workspace_list workspace_publish workspace_retire
     workspace_status workspace_sync migrate ws_create ws_list ws_retire publish sync
     bank_find bank_open bank_status bank_catalogue
+    release_workspace_create release_check
 """.split())
 
 
@@ -93,6 +94,8 @@ async def gate(tool, args):
     why = None
     if tool not in MAY:
         why = f"{tool} reads or writes outside that revision"
+    elif tool == "release_workspace_create" and a.get("probe") is not True:
+        why = "a release branch is made by engineering; probe=true gives the adopted release to change and rebuild"
     elif tool == "search_theorems" and a.get("match") == "loogle":
         why = "Loogle's index is of the production corpus; match=\"shape\" or \"words\" searches the revision"
     elif tool == "search_theorems" and (away := _elsewhere(a.get("population"), rev, R.canonical(cid))):

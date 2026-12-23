@@ -9,7 +9,9 @@ backquotes, and names of agents and skills. It fails when
   * a reachable page isn't in GUIDANCE/reachable.json, or the register lists a page that isn't reached;
   * a link or a named page doesn't exist, or a link's anchor doesn't;
   * a link leads to another branch, a commit, an engineering plan or decision page, or a removed directory, or a page names one;
-  * a page or an agent's tool list names a tool the server doesn't register.
+  * a page or an agent's tool list names a tool the server doesn't register;
+  * a call written out, `tool(argument=…)`, gives an argument the tool doesn't have. The server refuses such a call. This
+    also reads the engineering pages, the session hooks and the text the gateway itself sends.
 
 BOUNDARY pages belong to engineering. They are listed and must exist, but their own text and links aren't checked.
 """
@@ -43,8 +45,8 @@ SNAKE = re.compile(r"(?<![\w./-])(?:mcp__Cascade_[A-Za-z]+__)?([a-z]+(?:_[a-z]+)
 
 
 def registered(root):
-    """The names of the functions the gateway decorates with `….tool(…)`."""
-    names = set()
+    """{name: its arguments} of the functions the gateway decorates with `….tool(…)`."""
+    names = {}
     for p in sorted((root / GATEWAY).glob("*.py")):
         for node in ast.walk(ast.parse(p.read_text())):
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
@@ -53,12 +55,40 @@ def registered(root):
                     if isinstance(f, ast.Attribute) and f.attr == "tool":
                         given = [k.value.value for k in getattr(d, "keywords", [])
                                  if k.arg == "name" and isinstance(k.value, ast.Constant)]
-                        names.add(given[0] if given else node.name)
+                        a = node.args
+                        names[given[0] if given else node.name] = {x.arg for x in (*a.posonlyargs, *a.args, *a.kwonlyargs)}
     return names
 
 
+ANY_CALL = {"commission", "participant_id"}          # recorded with every call, whatever the tool
+
+
+def wrong_arguments(text, tools):
+    """(tool, argument) of every call written out in `text` with an argument the tool doesn't have."""
+    out = []
+    for m in re.finditer(r"(?<![\w./-])(?:mcp__Cascade_[A-Za-z]+__)?([a-z]\w*)\(", text):
+        if m[1] not in tools:
+            continue
+        depth, i, given = 1, m.end(), ""
+        while i < len(text) and depth and i < m.end() + 2000:
+            c = text[i]
+            if c in "\"'" and re.match(r"[=(,\[{: ]", text[i - 1]):           # a quoted value is not read
+                j = text.find(c, i + 1)
+                i = j if j > 0 else i
+            depth += (c in "([{") - (c in ")]}")
+            given += c if depth == 1 else " "
+            i += 1
+        out += [(m[1], a) for a in re.findall(r"(?:^|[(,\s])([a-z_]\w*)\s*=(?!=)", given) if not depth and a not in tools[m[1]] | ANY_CALL]
+    return out
+
+
+def said(path):
+    """What a Python file says: its string constants."""
+    return "\n".join(n.value for n in ast.walk(ast.parse(path.read_text())) if isinstance(n, ast.Constant) and isinstance(n.value, str))
+
+
 def allowed_tools(root):
-    return {t for t in registered(root) if t not in REMOVED and not t.startswith(REMOVED_PREFIX)} | COMING
+    return {t: a for t, a in registered(root).items() if t not in REMOVED and not t.startswith(REMOVED_PREFIX)} | dict.fromkeys(COMING, set())
 
 
 def anchors(text):
@@ -174,8 +204,11 @@ def walk(root):
                 add(names[name], page)
         for m in sorted(set(MENTION.findall(text))):
             problems.append(f"{page}: names the removed directory {m}")
-        for t in sorted((tool_names(text, tools) | frontmatter_tools(text)) - tools):
+        for t in sorted((tool_names(text, tools) | frontmatter_tools(text)) - set(tools)):
             problems.append(f"{page}: names the tool {t}, which the server doesn't have")
+    code = [p for p in (*root.glob(".claude/hooks/*.py"), *root.glob(GATEWAY + "/*.py"))]
+    for page, text in [(p, (root / p).read_text()) for p in sorted(reached)] + [(p.relative_to(root).as_posix(), said(p)) for p in sorted(code)]:
+        problems += [f"{page}: {t}({a}=…), and {t} takes no `{a}`" for t, a in wrong_arguments(text, tools)]
     return reached, list(dict.fromkeys(problems))
 
 

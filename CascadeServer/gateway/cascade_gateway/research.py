@@ -147,21 +147,24 @@ def canonical(v: str) -> str:
 
 
 async def member(principal: C.Principal, commission, participant_id) -> dict:
-    """The binding of a call that reads a commission's own work: the commission is open and the participant was issued
-    in it. The refusal names neither the participants nor anything else of the commission."""
+    """The binding of a call that reads a commission's own work: the participant was issued in it, and it is open, or
+    stopped while that specialist was at work: specialists finish, its lead does not go on. A closed one's work is read
+    by none. The refusal names neither the participants nor anything else of the commission. `revisions`: the commits
+    its brief names."""
     if not participant_id:
         raise Unbound(f"participant_id: needed to read the work of {commission} (lead, or the id its lead issued you)")
     code, res = await _request("POST", "/commission/check", {"commission": commission, "participant_id": participant_id,
                                                              "op": "read_own", "principal": principal.name, "owner": principal.is_owner})
     if code != 200:
         raise Unbound(f"refused under commission {commission!s:.40}: {res.get('error')}")
-    if res.get("state") != "open":
+    if res.get("state") not in ("open", "stopped"):
         raise Unbound(f"commission {commission} is {res.get('state')}: its workspaces, draws and revisions are not read")
     return res
 
 
 async def known(principal: C.Principal, commission=None, participant=None) -> bool:
-    """Whether this call gave a participant id issued in the open commission it names: only then is it shown others'."""
+    """Whether this call gave a participant id issued in the commission it names, and may read its work (`member`): only
+    then is it shown others'."""
     if C.ENGINEERING.get():
         return True
     commission, participant = commission or (C.CALL.get() or (None, None, None))[2], participant or C.CALL_PARTICIPANT.get()
