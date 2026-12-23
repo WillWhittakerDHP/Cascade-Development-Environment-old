@@ -430,7 +430,7 @@ class IndexAndInquiryTest(unittest.TestCase):
         self.assertEqual(got["totals"]["same_after_unfolding_only"], 1)
         self.assertTrue(any(f["class"] == "definitional_copy" for f in by["Fresh.twice"]["families_of_those"]))
         # the Lab shows the end of the output: the totals are said again there, then what to run after a change
-        self.assertEqual(list(got)[-2:], ["totals", "after_a_change"])
+        self.assertEqual(list(got)[-3:], ["totals", "reuse", "after_a_change"])
         self.assertEqual(got["totals"]["declarations_read"], got["declarations_read"])
         self.assertEqual(got["totals"]["with_an_existing_copy"], 4)
         self.assertEqual(got["totals"]["index"]["revision"], "0" * 40)
@@ -443,7 +443,7 @@ class IndexAndInquiryTest(unittest.TestCase):
         self.assertTrue(all(isinstance(line, str) for line in got["declarations"]))
         self.assertIn("same digest as ", got["declarations"][0])
         self.assertIn(" more (--limit N, or without --summary for all)", got["declarations"][-1])
-        self.assertEqual(list(got)[-2:], ["totals", "after_a_change"])
+        self.assertEqual(list(got)[-3:], ["totals", "reuse", "after_a_change"])
         self.assertEqual(got["totals"]["with_an_existing_copy"], 4)
 
     def test_other_tools_or_build_are_refused(self):
