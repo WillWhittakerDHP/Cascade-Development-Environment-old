@@ -5,6 +5,12 @@ records arrived intact. What stays true lives here. Current sizes, drill results
 `ops_backup_drill`, then `ops_status` on that op. Its `drill` holds `checks`, the storage `inventory` and the
 `manifest` digests. Background: CE-20 (#386).
 
+This file describes the arrangement while the conversion still needs the inherited cards. **From CE-40.6, restoring the
+infrastructure never puts cards, returns, transcripts, card atlas editions or historical archives back into service.**
+They stay sealed in archives of their own, which only disaster recovery opens. The commission store then has a separate
+archive, the steps below that clone or start the card store go, and a restored host passes the checks against historical
+thinking (CE-40.7) before it serves.
+
 ## What exists, and how each part comes back
 
 | Data | Authoritative home | Copies | Comes back by |
@@ -26,7 +32,8 @@ records arrived intact. What stays true lives here. Current sizes, drill results
 Every archive is age-encrypted to the server's key **and** the Owner's offline recovery key, kept on the server (14 per kind, from daily backups)
 and force-pushed as a snapshot (the newest 4 per kind) to the private backup repository `Cascade-Case-Bank`. The
 server's drill shows that the server's key decrypts and restores every kind, and that the remote holds byte-identical
-archives. The Owner's key is the way back from the loss of the whole server. Nobody is asked to test it routinely (decision of 19 Dec 2026: [plan](proposals/mathematical-memory/IMPLEMENTATION.md#backup-follow-through) to stop sealing the kinds that have no confidentiality reason).
+archives. The Owner's key is the way back from the loss of the whole server. Nobody is asked to test it routinely (decision of 19 Dec 2026).
+Every kind stays sealed: the inherited material to keep it outside investigative access, whatever its confidentiality.
 
 An archive over GitHub's 100 MB file limit (the `lab` archive is the first: 149 MB from 17 Dec 2026, when it began failing
 `cascade-backup.service`) leaves the server as numbered parts of at most 90 MB (`NAME.age.part000…`) beside a manifest
@@ -47,9 +54,9 @@ Commission records are a repository of their own, apart from the card store. Wha
   transcripts, and removes `ACTIVE`.
 - **What still points at the card repository.** Imported history keeps its original commit ids: `legacy/ARCHIVE.json`
   pins the card repository at the import (`card_head`), and preservation markers (`research log through <sha>`) and
-  return/handoff records written before the transfer name commits there. That repository may be archived read-only, but
-  it must stay retrievable (private `Cascade-Research-Memory`, the sealed `research/` archive).
-  Without it, old markers are reported *unavailable*, never as covered.
+  return/handoff records written before the transfer name commits there. Until CE-40.6 the repository is still read for
+  them. CE-40.6 removes the markers and those records from service, archives the private `Cascade-Research-Memory` and
+  revokes the server's key to it; the sealed `research/` archive is then the only copy recovery uses.
 - **Pause.** `/commission/pause` (principal beginning `cutover:`) refuses commission mutations (open, participant,
   handoff, return, mark, state, transcript) while reads, bindings and card writes continue. A flag file in the store (or
   the research root before the transfer) survives a restart.
@@ -100,7 +107,7 @@ schedule. Its results never gate anything, and no issue is opened asking for the
 3. Stop the services and `cascade-backup.timer`, then restore the data. First put the archives of the off-server snapshot in `/var/lib/cascade-backup/repo/<kind>/` (join any `.partNNN` files with `cat`): each backup replaces that snapshot whole, and one that would drop a kind it holds is refused (`CASCADE_BACKUP_DROP_KINDS="kind …"` gives a kind up on purpose).
    - **Bank.** Decrypt `bank/`. Run `cascadelab bank validate-snapshot` and then `bank restore snapshot.json /srv/cascade-bank/wd --protected protected --archive inputs/<…>.zip --trust <HEAD.txt head>` as `cascade-bank`; this is the same pair `cascade-backup verify` runs every drill. Copy `requests`, `packets` and `inputs` back. [ledger/README.md](../ledger/README.md) says which copy is writable and how the writer's authority passes. Before any draw, compare the restored head with `HEAD.txt` and with the Owner's last check.
    - **Research.** Decrypt `research/`. If its `HEAD` is not on GitHub (unpushed writes), run `git fetch records.bundle 'refs/heads/*:refs/remotes/backup/*'` in `/srv/cascade-research/repo` and fast-forward. Unpack `state.tar` into `/srv/cascade-research`; if the cards were frozen it holds `cards-frozen`, and the repository must be at the head that names.
-   - **Atlas.** Decrypt `atlas/`; verify `SHA256SUMS` over all `editions/*.json` before restoring. Copy the exact immutable editions to `/srv/cascade-research/atlas/editions/` with `cascade-research` ownership before starting services. Do not recalculate their layouts: historical permalinks must return the same edition bytes.
+   - **Atlas.** Decrypt `atlas/`; verify `SHA256SUMS` over all `editions/*.json` before restoring. Copy the exact immutable editions to `/srv/cascade-research/atlas/editions/` with `cascade-research` ownership before starting services. Do not recalculate their layouts. This step goes with CE-40.6.
    - **Library.** Unpack `library.tar` into `/srv/cascade-library`.
    - **Lessons.** Copy `lessons.db` into `/srv/cascade-lessons/state/`.
    - **Gateway state.** Unpack `gateway-state.tar` into `/srv/cascade/state/`.

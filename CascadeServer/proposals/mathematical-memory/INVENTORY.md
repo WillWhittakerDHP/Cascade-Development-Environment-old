@@ -1,15 +1,15 @@
 # Engineering inventory for the transition to Lean as the sole source
 
-Companion to [DESIGN.md](DESIGN.md). It covers every component that today produces or consumes cards, card relations, card reviews, settlement, subject accounts or views generated from them. It is based on a read-only survey of `main` plus the CE-36 guidance (since merged in #462), `claude/happy-carson-nd7jlx` (the CE-36 successor tree and consolidation tools), the CE-35 branches and `atlas`, on 17 December 2026. Line numbers refer to `main` at `ab52d6f2`.
+Companion to [DESIGN.md](DESIGN.md). It covers every component that today produces or consumes cards, card relations, card reviews, settlement, subject accounts or views generated from them. It is based on a read-only survey of `main` plus the CE-36 guidance (since merged in #462), `claude/happy-carson-nd7jlx` (the CE-36 successor tree and consolidation tools), the CE-35 branches and `atlas`, on 17 December 2026. Line numbers refer to `main` at `ab52d6f2`. The destinations follow decisions 97–102: nothing here keeps, serves or searches earlier thinking.
 
-**R** retain · **A** adapt · **X** replace · **D** delete after the transition (frozen in recovery storage where it holds history)
+**R** retain · **A** adapt · **X** replace · **D** delete after the transition (historical content sealed, for disaster recovery only)
 
 ## Couplings that set the order
 
 1. **The commission registry lived in the card repository.** Commissions, participants, returns, handoffs, transcripts and preservation state were kept under `research/commissions/` in `Cascade-Research-Memory`. The `bind()` check that authorizes every bank, workspace, Library and release write reads them (`app.py` `bound()` at 166, `library.py:70`, `release.py:468`), and the bank's continuation chain depends on them. Freezing or removing the card store before this registry moved would have stopped the whole Lab. **Done by CE-37 (19 Dec 2026):** the records are now in `/srv/cascade-commissions`.
 2. **The experimental index takes its work list from cards.** `expindex.cited_units()` reads `/exp_units`, the experimental files cited by cards. Re-source it from the corpus tree and the pinned population.
 3. **The sweep takes its open questions from cards.** `candidates.open_questions()` feeds the `answers_question` kind. Re-source it from `Wanted` constants.
-4. **The bank stores card identifiers in `claim_record`** (`cascade_bank_service.py:53`, events, `/provenance`). The ledger is hash-chained and immutable. New entries name a declaration and its digest, or a case-bank claim. Historical entries stay readable through the recovery map (`former-ids.json` plus CE-36's `mapping.json`).
+4. **The bank stores card identifiers in `claim_record`** (`cascade_bank_service.py:53`, events, `/provenance`). The ledger is hash-chained and immutable. New entries name a declaration and its digest, or a case-bank claim. Old entries keep their card identifier. The resolver returns the declaration it became, through a bare map no tool displays, and never the card.
 5. **CE-36 deletes duplicate declarations, which strands existing citations.** Use the shared resolver with the original pin and path. A reference to a survivor can require a specific instantiation. Preserve ambiguities for conversion.
 6. **Out-of-repo consumers** include:
    - the private memory repository and its working-edition branches;
@@ -46,12 +46,13 @@ Will refined the evidential rule on 17 December 2026 (DESIGN §9; `GUIDANCE/READ
 | `research_record`, `research_record_batch`, `research_relate`, `research_revise`, `research_maintain`, `research_rekey`, `research_schema`, `research_validate` | Card writes and format | Writing becomes Lean in a corpus revision plus `workspace_publish`. `attach_verify_receipts` and `_bridge_check`'s non-circularity logic are reusable. | D at freeze |
 | `research_settle` | Settlement and conclusions | A proof establishes its formal statement, and the environment computes that. Conclusions (both draws and independent review, unchanged) are recorded in the bank ledger, against the bank entry citing the declarations at their digests, with no separate conclusion store. The firm-rule checks carry over: `bank_apply(conclusion=…, scope=…, evidence=[draw ids])`, with `verified_evidence()` for the draws, `review_declaration(…, application=ID)` for the review and the service's independence check. `bank_applications` shows the computed standing. | X |
 | `research_review` | Reviews pinned to a card revision | Reviews keyed to statement, definition-closure and gloss digests | X |
-| `research_log`, `research_reuse` | Commit trailers; card reuse | Over the commission store and corpus publish history. Reuse becomes imports of existing declarations by a commission's Lean. | A |
-| `commission_*`, `participant_issue`, `handoff_post`, `return_file`, `return_mark`, `commission_transcript` | Commission registry in the card repository | An independent store, with a separate service only if needed. The `commission_status` text that says A and B mathematics is "in the current cards" changes. | A (first) |
+| `research_log`, `research_reuse` | Commit trailers; card reuse | The log goes. Reuse becomes imports of existing declarations by a commission's Lean. | D / A |
+| `handoff_post`, `return_file`, `return_mark`, `commission_transcript` | Filed accounts of an investigation | None. Removed in CE-40.6; a residual question's label and disposition are recorded without text (DESIGN §14) | D |
+| `commission_*`, `participant_issue` | Commission registry in the card repository | An independent store, with a separate service only if needed. The `commission_status` text that says A and B mathematics is "in the current cards" changes. | A (first) |
 | `inspect_definition`, `inspect_experimental` | Add a `research` block from cards | Add reviews, applications and scope from the new stores | A |
 | `trace_dependencies` | `used_by` annotated with card counts | Drop the card annotation | R |
 | `sweep_candidates`, `sweep_mark` | Sweep ledger; open card questions; adopted build plus per-commit experimental Lean | Open questions from `Wanted`; the one current population; filters for generated declarations, binders and size (DESIGN §12) | R / A |
-| `atlas_info`, `atlas_accept` | Card atlas editions per memory commit | Editions per corpus revision and build | X |
+| `atlas_info`, `atlas_accept` | Card atlas editions per memory commit | The current corpus edition only; card editions go | X |
 | `bank_draw`, `bank_add` (`claim_record`) | Card id | Declaration and digest, or claim id. Resolve original and current references for eligibility and exposure. Use the ledger for premise evidence on existing cases as well as new ones | A |
 | `bank_seal`, `bank_answers`, `bank_unseal`, `bank_amend`, `bank_close` | Sealed examination | Unchanged; interpretive conclusions rest here | R |
 | `usage.py` (`OPEN_TOOLS`, `STRUCTURAL`, `consults()`) | Counts card opens | Counts declaration and view tools | A |
@@ -63,11 +64,11 @@ Will refined the evidential rule on 17 December 2026 (DESIGN §9; `GUIDANCE/READ
 
 | Component | Class |
 |---|---|
-| `cascade_research_service.py`, commission section (about lines 3328–3908: bind, open, participant, handoff, return, mark, state, transcript, preservation, `predecessor_notice`) | A: becomes the commission store, either a separate service or an independent store within the existing one (DESIGN §7, step 1) |
-| The rest of the service (records, relations, reviews, settlement, rekey, exposure, between, partners, changes, discover, atlas, reuse) | D: the repository is frozen read-only and kept in recovery |
+| `cascade_research_service.py`, commission section (about lines 3328–3908) | `handoff`, `return`, `mark`, `transcript`, `preservation` and `predecessor_notice`: D. `bind`, `open`, `participant` and `state`: A, which becomes the commission store, either a separate service or an independent store within the existing one (DESIGN §7, step 1) |
+| The rest of the service (records, relations, reviews, settlement, rekey, exposure, between, partners, changes, discover, atlas, reuse) | D: the repository is sealed and no service reads it |
 | `FORMAT.md` | D: replaced by DESIGN §§3 and 9 and the corpus contribution guide |
 | `reconcile_migration.py`, `rekey_repo_refs.py` | D |
-| Tests: `binding`, `commissions`, `preservation`, `structure` | A |
+| Tests: `binding`, `commissions`, `structure` | A |
 | Other tests | D |
 
 ## `memory.py` and subjects (`CascadeMemory/`)
@@ -78,7 +79,7 @@ Will refined the evidential rule on 17 December 2026 (DESIGN §9; `GUIDANCE/READ
 | `verify`, `changes`, `impact` | R | Already declaration-based |
 | `find` | A | Drop seed-card search |
 | `check` | A | CE-38 checks the unified population. Extra axioms currently warn and must fail. Verify transitive dependencies and unique homes. |
-| `account.md`, `add`, `amend`, `answer` | X | Convert by part (DESIGN §12). Extract useful constructions, arguments, qualifications and counterexamples. State open mathematics as `Wanted`. Preserve relevant dissent. Freeze the original text. |
+| `account.md`, `add`, `amend`, `answer` | X | Convert by part (DESIGN §12). Extract useful constructions, arguments, qualifications and counterexamples. State open mathematics as `Wanted`, and an objection's mathematics as a limit, counterexample or `Wanted`. Nothing else is kept. |
 | `legacy.json`, `dispose`, `seed.json`, `seed` | D | Conversion inputs only |
 | `reviews.json`, `review`, `examine` | X / A | Digest-keyed review store; `examine` becomes a declaration packet |
 | `revision begin/claim/settle/enact/reopen/close` | A | Retarget to corpus modules. `commitments()` / `compare_commitments` is worth keeping as "does the replacement still answer what we answered before", over declarations. |
@@ -104,22 +105,22 @@ Will refined the evidential rule on 17 December 2026 (DESIGN §9; `GUIDANCE/READ
 | `cascadelab/bank/living.py`, `workflow.py` (`claim_record`) | A |
 | `cascadelab/registry.py` (`"research": [card keys]` per instrument) → `CAPABILITIES.md` (diffed in CI) | A: link to declarations or case ids |
 | `directory/` (`DeclTrace`, `duplicates.py`, `compare.py`, `traces.py`, `build.py`) | R |
-| `gateway/atlas.py`, service `_atlas_*`, editions under `/srv/cascade-research/atlas/editions/` | X: corpus-revision editions. The `atlas` branch already has a Lean release index (`BuildIndex.lean`, `pack.py`). |
-| `Atlas/app/index.html` (`#card=` permalinks), `Atlas/README.md`, lesson slide links | A: re-key to declarations. Old permalinks resolve through the frozen editions. |
+| `gateway/atlas.py`, service `_atlas_*`, editions under `/srv/cascade-research/atlas/editions/` | X: the current corpus edition. The `atlas` branch already has a Lean release index (`BuildIndex.lean`, `pack.py`). |
+| `Atlas/app/index.html` (`#card=` permalinks), `Atlas/README.md`, lesson slide links | A: re-key to declarations. Old permalinks answer with the page that says the material has gone. |
 | `Lessons/check.py`, `lessons/cascade_lessons_service.py`, `gateway/lessons.py`, `deploy/67-lessons.sh`, `lessons.yml` | R: already checks lessons against declarations |
-| `scripts/structure_page.py`, `scripts/changes_page.py` | A |
+| `scripts/structure_page.py`, `scripts/changes_page.py` | A if they render the current mathematics, otherwise D |
 
 ## Hooks, scripts and CI
 
 | Component | Class |
 |---|---|
-| `.claude/hooks/cascade_stop.py`: `cards_only()`, `NOTICE_CARDS`, startup lines, `research_*` regexes, preservation state | A: preserve prior coverage and detect late work across the registry move. Support both historical research-log and new revision-based coverage markers. Preservation publishes corpus work and files openings that stay in returns. Update the notices and regexes. `cascade_stop_test.py` and `stop-hook.yml` follow. |
+| `.claude/hooks/cascade_stop.py`: `cards_only()`, `NOTICE_CARDS`, startup lines, `research_*` regexes, preservation state | A: remove coverage markers, preservation, openings and return notices. Keep the stop and the save of uncommitted Lean. `cascade_stop_test.py` and `stop-hook.yml` follow. |
 | `.github/workflows/gateway-retrieval.yml` | D |
 | `.github/workflows/memory.yml` | A: keep `check`, `verify` and facts; drop dispositions; add the regeneration comparison of reference views |
 | `cascade-integration.yml` → `scripts/research-register.py` (earlier register) | D |
 | `research-lean.yml`, `lean-smoke.yml`, `cascade-paranoid-check.yml`, `release-verify`, `foundation-publish`, `live-pointers`, `scripts/c_inventory.py`, `scripts/research-lean.py` | R |
 | `scripts/eng-state.sh`, `session-check.sh`, `provision-session.sh` | A (minor) |
-| `scripts/owner-recovery-check.sh` (REPOS includes `Cascade-Research-Memory`; REQUIRE includes `research atlas`) | A: optional since 19 Dec 2026 (no longer a gate or an obligation); the server's automated drill covers the frozen repository, the commission store and corpus editions |
+| `scripts/owner-recovery-check.sh` (REPOS includes `Cascade-Research-Memory`; REQUIRE includes `research atlas`) | A: optional since 19 Dec 2026 (no longer a gate or an obligation); the server's automated drill covers the commission store and, in a separate sealed archive, the frozen repository |
 
 ## Deploy, backup, recovery
 
@@ -128,7 +129,7 @@ Will refined the evidential rule on 17 December 2026 (DESIGN §9; `GUIDANCE/READ
 | `deploy/65-research.sh`, `cascade-research.service`, `.slice`, `lib.sh` (`CASCADE_MEMORY_*`), `30-identities.sh` | A: the commission-store service. The card repository is read-only. |
 | `68-research-pilot.sh`, `69-research-adopt-pilot.sh` | D |
 | `71-research-editions.sh`, `files/editions.txt`, gateway edition routing (`store="edition:"`, `PHASE_C_RE`) | X: CE-37 preserves C and trial routing. CE-39 verifies C on isolated corpus revisions. CE-40 switches routing before retiring editions. Phase D dispatch is deferred. |
-| `sbin/cascade-backup` `snap_research`, atlas editions archive | A: back up the commission store and corpus editions; keep the frozen card bundle |
+| `sbin/cascade-backup` `snap_research`, atlas editions archive | A: back up the commission store in an archive of its own; the frozen card bundle stays sealed apart from it |
 | `sbin/cascade-admin research …`, `cascade-ops reconcile`, `ops.py` | A / D |
 | `RECOVERY.md` (rows 14–15; steps 55–59, 73, 87–90), `tests/backup_drill_test.sh` | A |
 | `tests/e2e.sh` 268–333 (research, maintained `sh79jsfg`, editions, atlas) | X: declaration-view, open-statement, review and regeneration checks |
@@ -140,7 +141,7 @@ The drafts once under `staged/` were reconciled with the live files, permissions
 
 Still to revise when the mechanisms land:
 - `CascadeServer/research/FORMAT.md` (delete);
-- `CascadeServer/README.md`, `OPERATIONS.md`, `DESIGN_COMMISSIONS.md`, `NOTES_DESIGN_PRESSURE.md`, `ENGINEERING.md`;
+- `CascadeServer/README.md`, `OPERATIONS.md`, `ENGINEERING.md`;
 - the MCP server instructions text for the Cascade Lab connector, which tells every client to contribute with `research_record`;
 - the `memory.py` command reference.
 
@@ -171,5 +172,5 @@ Still to revise when the mechanisms land:
 | One resolver for references by declaration name and digest (bank, Library, reviews, Laboratory receipts), through the survivor mapping | Small | Built once for `claim_record`, shared by display, provenance and draw exclusions. Recover the original use, with uncertainty explicit |
 | Access-controlled bank query for a declaration's applications | Small | Reuses the bank's exposure, reservation, sealing and holdout logic; the corpus holds no case references |
 | Loogle self-index | Medium, if needed | Only if extended pattern search proves insufficient; uses existing Loogle infrastructure |
-| Ranked word search over names, glosses, docstrings and statement constants (no model-written readings or embeddings), and an explicitly invoked historical search over returns (labelled history; sealed material excluded; a successor's own predecessors' lead openings excluded for that successor and for specialists acting for it, kept for Will, the companion, recovery and preservation) | Small–medium | |
+| Ranked word search over names, glosses, docstrings and statement constants (no model-written readings or embeddings) | Small–medium | No search over returns, cards, briefs or past Lean (decisions 4, 97) |
 | Conversion tooling (dispositions, grouping, fidelity workers) | Medium | Temporary; reuses CE-35's recovery map and CE-36's mapping |
