@@ -8,7 +8,9 @@ A word may have a meaning at some organizations only.  An interpreted question (
 *uninterpreted* where the meaning is missing.  An expansion by the meanings available at each case
 (`Cascade.Family.expand`) loses the cases without one: supplying the meaning `μ` restricts the family to the cases
 that have `μ` (`field_witnessed`), so the use of a word counts as evidence about the organization.  The cases lost
-are those the first encoding answers *uninterpreted* (`fst_image_expand_interp`).
+are those the first encoding answers *uninterpreted*.  As the type of a meaning depends on the organization,
+`fst_image_expand_interp` expands each case by the answer its meaning gives there, which is `none` where the
+presupposition fails: there is such an answer exactly when there is a meaning, so the same cases remain.
 -/
 
 set_option autoImplicit false

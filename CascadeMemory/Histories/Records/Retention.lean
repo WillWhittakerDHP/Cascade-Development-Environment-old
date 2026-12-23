@@ -441,7 +441,8 @@ theorem D'_eq_iUnion (fin : Hist → Z) (σ : Z → Z' → Prop) (v' : Z' → Y'
     exact ⟨hF, h, hh, z', hσ, hv', hs⟩
 
 /-- **Item 9, converse (Nerode form).**  If equal old records give equal new records, and states
-of equal reading have preimage histories of equal `Ψ`-type, then a reading-level `T` exists. -/
+of equal reading have preimage histories of equal `Ψ`-type, then a reading-level `T` exists.  The second
+hypothesis, at `z₁ = z₂`, makes every state the last state of some history. -/
 theorem exists_T_of_D_determines (fin : Hist → Z) (σ : Z → Z' → Prop) (v' : Z' → Y')
     (w : Z → Y) (Ψ : Set (Set Hist))
     (hdet : ∀ H H' : Set Hist, D (w ∘ fin) Ψ H = D (w ∘ fin) Ψ H' →

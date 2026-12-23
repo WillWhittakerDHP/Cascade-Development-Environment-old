@@ -1,4 +1,5 @@
 import CascadeMemory.Agreement.CommonQuestion.ComponentFeasibility
+import CascadeMemory.Correspondence.Presentations.Transfer
 
 /-!
 # Report links and subject links as press-congruences
@@ -24,6 +25,7 @@ demands one raw count language for both wirings, whereas translated words use th
 namespace Cascade.Agreement.CommonQuestion.PressCongruence
 
 open CommonQuestion
+open Correspondence.Presentations.Transfer (HObs HStrong HWeak)
 
 /-- (1) Closing an `f`-invariant link relation under a common `f` adds no demand. -/
 theorem invariant_links_closure_free {X β : Type*} (R : X → X → Prop) (f : X → X)
@@ -75,8 +77,9 @@ discard only what the correspondence does not mention: here the wiring, for the 
 position, on which press acts.  A path that changes the wiring during the run is neither a translated word nor a
 link. -/
 theorem subject_translation :
-    (∀ s, count .B s = swap12 (count .A s)) ∧ (∀ s, press s = press s) := by
-  refine ⟨fun s => ?_, fun _ => rfl⟩
+    HObs (fun s (_ : Unit) => count .A s) (fun s (_ : Unit) => count .B s) id swap12 id ∧
+      HStrong (fun s (_ : Unit) => press s) (fun s (_ : Unit) => press s) (fun _ => [()]) id := by
+  refine ⟨fun s _ => ?_, fun _ _ => rfl⟩
   cases s <;> rfl
 
 /-- The report correspondence: the B-position with the same raw count. -/
@@ -88,10 +91,10 @@ def reportCorr : Pos → Pos
 /-- (3b) Report correspondence, identity on answers: HObs holds, but it fails
 to commute with press even up to the next observation (HWeak fails). -/
 theorem report_translation :
-    (∀ s, count .B (reportCorr s) = count .A s) ∧
-      ∃ s, count .B (reportCorr (press s)) ≠ count .B (press (reportCorr s)) := by
-  refine ⟨fun s => ?_, ⟨.off, ?_⟩⟩
-  · cases s <;> rfl
-  · decide
+    HObs (fun s (_ : Unit) => count .A s) (fun s (_ : Unit) => count .B s) id id reportCorr ∧
+      ¬ HWeak (fun s (_ : Unit) => press s) (fun s (_ : Unit) => press s) (fun s (_ : Unit) => count .B s)
+        id (fun _ => [()]) reportCorr := by
+  refine ⟨fun s _ => ?_, fun h => absurd (h .off () [] ()) (by decide)⟩
+  cases s <;> rfl
 
 end Cascade.Agreement.CommonQuestion.PressCongruence

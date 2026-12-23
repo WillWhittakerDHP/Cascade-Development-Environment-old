@@ -5,10 +5,11 @@ import CascadeMemory.RankedRuns.PenalizedField.JointMinMarginal
 # How large a penalty must be
 
 What penalties bounded by `K` separate, for each `K`.  With finite penalties the exact record is `SameRecordUpTo K`
-(`field_fin_le_iff_sameRecordUpTo`); two-value penalties decide it, and a bound one above the spread of least costs
-recovers `SameRecordFin`.  With `⊤` allowed the exact record is a list of switch points cut off at `K`
-(`field_bounded_iff`).  The largest least-cost difference between values with different argmin sets then suffices,
-and need not be the least sufficient bound (`least_bound_cK`).
+(`field_fin_le_iff_sameRecordUpTo`).  It is decided by the penalties that are `0` at one value, at most `K` at another
+and `K` elsewhere (`field_fin_le_iff_twoValue`), so the least bound that separates two tables is the least `K` at which
+one of these does.  A bound one above the spread of least costs recovers `SameRecordFin`.  With `⊤` allowed the exact
+record is a list of switch points cut off at `K` (`field_bounded_iff`).  The largest least-cost difference between
+values with different argmin sets then suffices, and need not be the least sufficient bound (`least_bound_cK`).
 -/
 
 set_option autoImplicit false
@@ -330,20 +331,33 @@ theorem separates_of_raise {ρ σ : B → ℕ∞} {q : Q} {b₁ b₂ : B} (h : �
 
 theorem field_fin_le_iff_twoValue (K : ℕ) (c c' : Q → B → ℕ∞) :
     (∀ ρ : B → ℕ, (∀ b, ρ b ≤ K) → field c (finPen ρ) = field c' (finPen ρ)) ↔
-      ∀ b₁ b₂ x y, x ≤ K → y ≤ K → field c (finPen (prF b₁ b₂ x y K)) = field c' (finPen (prF b₁ b₂ x y K)) := by
-  refine ⟨fun h b₁ b₂ x y hx hy => h _ (prF_le hx hy le_rfl), fun h ρ hρ => ?_⟩
-  have key : ∀ d d' : Q → B → ℕ∞, (∀ b₁ b₂ x y, x ≤ K → y ≤ K →
-      field d (finPen (prF b₁ b₂ x y K)) = field d' (finPen (prF b₁ b₂ x y K))) →
-      field d (finPen ρ) ⊆ field d' (finPen ρ) := by
+      ∀ b₁ b₂, ∀ x ≤ K, field c (finPen (prF b₁ b₂ 0 x K)) = field c' (finPen (prF b₁ b₂ 0 x K)) := by
+  refine ⟨fun h b₁ b₂ x hx => h _ (prF_le (Nat.zero_le K) hx le_rfl), fun h ρ hρ => ?_⟩
+  -- subtract the smaller of the two penalties and charge every other value `K`
+  have low : ∀ b₁ b₂, ρ b₁ ≤ ρ b₂ → ∃ σ : B → ℕ∞, (∀ b, finPen ρ b ≤ σ b) ∧ σ b₁ = finPen ρ b₁ ∧
+      σ b₂ = finPen ρ b₂ ∧ field c σ = field c' σ := by
+    intro b₁ b₂ hle
+    refine ⟨fun b => finPen (prF b₁ b₂ 0 (ρ b₂ - ρ b₁) K) b + (ρ b₁ : ℕ), fun b => ?_, ?_, ?_, ?_⟩
+    · have := hρ b
+      simp only [finPen, prF]; norm_cast; split_ifs with h h' <;> [subst h; subst h'; skip] <;> omega
+    · simp [finPen, prF]
+    · simp only [finPen, prF]; norm_cast; split_ifs <;> simp_all
+    · rw [field_shift _ fun _ => rfl, field_shift _ fun _ => rfl]
+      exact h _ _ _ ((Nat.sub_le _ _).trans (hρ _))
+  have pair : ∀ b₁ b₂, ∃ σ : B → ℕ∞, (∀ b, finPen ρ b ≤ σ b) ∧ σ b₁ = finPen ρ b₁ ∧ σ b₂ = finPen ρ b₂ ∧
+      field c σ = field c' σ := fun b₁ b₂ => (le_total (ρ b₁) (ρ b₂)).elim (low b₁ b₂) fun hle =>
+    let ⟨σ, h0, h1, h2, h3⟩ := low b₂ b₁ hle; ⟨σ, h0, h2, h1, h3⟩
+  have key : ∀ d d' : Q → B → ℕ∞, (∀ b₁ b₂, ∃ σ : B → ℕ∞, (∀ b, finPen ρ b ≤ σ b) ∧ σ b₁ = finPen ρ b₁ ∧
+      σ b₂ = finPen ρ b₂ ∧ field d σ = field d' σ) → field d (finPen ρ) ⊆ field d' (finPen ρ) := by
     intro d d' h q hq
     by_contra hq'
     obtain ⟨b₁, hb₁, hS⟩ := mem_field_iff.1 hq
     obtain ⟨b₂, -, hb₂⟩ := exists_least (m d' + finPen ρ) ⟨b₁, mem_univ b₁⟩
-    obtain ⟨h1, h2⟩ := separates_of_raise (σ := finPen (prF b₁ b₂ (ρ b₁) (ρ b₂) K))
-      (fun b => by simp only [finPen, prF]; split_ifs <;> simp_all) (by simp [finPen, prF])
-      (by simp only [finPen, prF]; split_ifs <;> simp_all) hb₁ hS (fun b => hb₂ b trivial) hq'
-    exact h2 (h b₁ b₂ _ _ (hρ _) (hρ _) ▸ h1)
-  exact (key c c' h).antisymm (key c' c fun b₁ b₂ x y hx hy => (h b₁ b₂ x y hx hy).symm)
+    obtain ⟨σ, h0, h1, h2, h3⟩ := h b₁ b₂
+    obtain ⟨k1, k2⟩ := separates_of_raise h0 h1 h2 hb₁ hS (fun b => hb₂ b trivial) hq'
+    exact k2 (h3 ▸ k1)
+  exact (key c c' pair).antisymm (key c' c fun b₁ b₂ =>
+    let ⟨σ, h0, h1, h2, h3⟩ := pair b₁ b₂; ⟨σ, h0, h1, h2, h3.symm⟩)
 
 private lemma exists_normal {D : ℕ} (hc : SpreadLe D c) :
     ∃ d : Q → B → ℕ∞, (∀ ρ, field d ρ = field c ρ) ∧ ∀ b, (m d b).toNat ≤ D := by

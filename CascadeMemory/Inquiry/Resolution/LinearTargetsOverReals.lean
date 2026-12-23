@@ -90,7 +90,8 @@ theorem consistentValues_singleton_or_unbounded (A : V →ₗ[ℝ] V) (C : V →
 
 /-- **Item 6c.** No gradual improvement: if the extended diameter of the consistent target values
 (for some initial state `x`; it is the same for all) tends to `0`, then the target is resolved at
-every date from some date on. -/
+every date from some date on. The extended diameter is essential: Mathlib's real `Metric.diam` is `0`
+on unbounded sets, so with it the hypothesis would hold for `halfHidden`, which resolves no date. -/
 theorem eventually_datedResolved_of_tendsto_ediam (A : V →ₗ[ℝ] V) (C : V →ₗ[ℝ] W)
     (F : V →ₗ[ℝ] Y) (x : V)
     (h : Tendsto (fun t => Metric.ediam (consistentValues A C F t x)) atTop (𝓝 0)) :
@@ -154,7 +155,7 @@ theorem shift3_not_resolved_zero : ¬ DatedResolved shift3 readZ targetY 0 := by
   have := h (0, 1, 0) ((mem_unseen_shift3 _).2 rfl)
   simp at this
 
-/-- The date-1 target is resolved. -/
+/-- The date-1 target is resolved: it is the first reading itself, since `targetY ∘ shift3 = readZ`. -/
 theorem shift3_resolved_one : DatedResolved shift3 readZ targetY 1 := by
   rw [datedResolved_iff]
   intro u hu
@@ -234,7 +235,8 @@ theorem mem_unseen_halfHidden (u : ℝ × ℝ) : u ∈ unseen halfHidden readFst
   simp [readFst, halfHidden_pow_apply]
 
 /-- **Item 6d.** On every unseen state the date-`t` target tends to `0`, yet the target is
-resolved at no date. -/
+resolved at no date. The dynamics contract the unseen difference, but no history narrows the set of
+possible values; a supplied bound on the initial state does that, not the readings. -/
 theorem halfHidden_tendsto_but_never_resolved :
     (∀ v ∈ unseen halfHidden readFst,
         Tendsto (fun t : ℕ => targetSnd ((halfHidden ^ t) v)) atTop (𝓝 0)) ∧

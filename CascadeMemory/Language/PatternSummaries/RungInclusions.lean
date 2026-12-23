@@ -2,8 +2,12 @@ import Mathlib
 import CascadeMemory.Language.PatternSummaries.Retention
 import CascadeMemory.Language.PatternSummaries.Separations
 
-/-! Critic probes for akn89d8z: rung inclusions the card's ladder wording presupposes,
-the r = 0 degenerate case, and that the empty description is admitted. -/
+/-!
+# Inclusions between the rungs
+
+Each of support, down-closure and union of patterns determines the next, and multiplicities clipped at `r ≥ 1`
+determine the support; at `r = 0` they say nothing.
+-/
 
 namespace Cascade.Language.PatternSummaries.RungInclusions
 
@@ -41,7 +45,7 @@ theorem clipped_supp (r : ℕ) (hr : 1 ≤ r) (t : X → Finset F) (u : Y → Fi
 theorem clipped_zero (t : X → Finset F) (u : Y → Finset F) :
     ∀ T, min (mult t T) 0 = min (mult u T) 0 := by intro T; simp
 
-/-- Image-size form of the minimality statement. -/
+/-- The counting bound `complete_C_invariant_card` for the values taken, with no finiteness of `β`. -/
 theorem complete_C_invariant_range {β : Type}
     (ι : ∀ (X : Type) [Fintype X], (X → Finset F) → β)
     (hι : ∀ (X Y : Type) [Fintype X] [Fintype Y] (t : X → Finset F) (u : Y → Finset F),

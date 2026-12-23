@@ -23,9 +23,9 @@ theorem reach_iff_exists_reachIn (x z : X) :
     induction h with
     | nil x => exact ⟨0, fun _ => x, rfl, rfl, fun _ h => absurd h (Nat.not_lt_zero _)⟩
     | @cons x _ _ a _ hs _ ih =>
-      obtain ⟨n, s, h0, hn, hp⟩ := ih
+      obtain ⟨n, s, rfl, hn, hp⟩ := ih
       exact ⟨n + 1, fun | 0 => x | k + 1 => s k, rfl, hn, fun
-        | 0, _ => ⟨a, h0 ▸ hs⟩
+        | 0, _ => ⟨a, hs⟩
         | k + 1, hk => hp k (Nat.lt_of_succ_lt_succ hk)⟩
   · rintro ⟨n, s, rfl, rfl, hp⟩
     induction n with

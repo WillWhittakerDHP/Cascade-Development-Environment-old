@@ -184,7 +184,10 @@ open Feedback.Balance
 
 variable {pool tgt : ℝ → ℝ} {m c h u : ℝ}
 
-/-- The scalar loop as a behaviour: drive `u`, response `s`, balance `pool s = tgt (u - h s)`. -/
+/-- The scalar loop as a behaviour: drive `u`, response `s`, balance `pool s = tgt (u - h s)`.  The reference `u`, the
+quantity `h s` read against it, their difference `u - h s`, the net drive `tgt (u - h s)` which that difference gives, and
+the response `s` permitted there are five things; the passage that carries a transfer and the actual transfer do not
+appear in the equation. -/
 def loopR (pool tgt : ℝ → ℝ) (h : ℝ) : ℝ → ℝ → Prop := fun u s => pool s = tgt (u - h * s)
 
 theorem loopR_iff (u s : ℝ) : loopR pool tgt h u s ↔ loopG pool tgt h u s = 0 := by
@@ -293,6 +296,9 @@ theorem whole_consistent_iff (G : Set E2) :
       ext x; cases x <;> simp [ha, hb]
     subst hG; simp [Multiplicity.P, Q]
 
+/-- Two members with exactly one response each at every stimulus, whose broadcast has two at the empty one.  Uncoupled,
+such members have one pair of responses, so the second comes from the coupling; but the coupling alone does not fix the
+number either, since under the same broadcast `Compose.P` in place of `P` gives none (`Compose.whole_none`). -/
 theorem whole_two :
     (∀ E, ∃! G, Consistent Multiplicity.P E G) ∧ (∀ E, ∃! G, Consistent Q E G) ∧
       {G | Consistent (par Multiplicity.P Q) ∅ G} = {∅, Set.univ} ∧ (∅ : Set E2) ≠ Set.univ := by

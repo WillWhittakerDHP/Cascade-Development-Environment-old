@@ -368,7 +368,10 @@ end Standby
 
 namespace Readings
 
-/-- A history: (installed capacity, measured capacity), in units. -/
+/-- A history: (installed capacity, measured capacity), in units.  What is built and what is verified are its two
+coordinates; what is required is the figure `κ`, which no history contains, and what was designed would be a third
+coordinate.  A requirement can belong to one stage of construction, so a history can meet today's figure and miss the
+final one. -/
 abbrev Hist := Fin 3 × Fin 3
 
 /-- The figure. -/
@@ -387,11 +390,17 @@ def evidence (Γ : Set Hist) : Set Hist := restrict Γ (fun h => meas h = 1)
 inductive Verdict | met | breached
   deriving DecidableEq
 
-/-- (a) `κ` as a requirement on the tested equipment: a verdict on the record. -/
+/-- (a) `κ` as a requirement on the tested equipment: a verdict on the record.  A manual mixes seven kinds of statement:
+identification and applicability, installation requirement, physical explanation, operating limit, procedure,
+maintenance requirement, and troubleshooting guidance.  The two requirements and the limit are read as here;
+applicability and explanation, like `asClaim`, are true or false; a procedure or guidance yields no verdict
+(`asRecommendation`) unless following it is itself required. -/
 def asRequirement (h : Hist) : Option Readings.Verdict := some (if κ ≤ meas h then .met else .breached)
 /-- (b) `κ` as a claim about the equipment: "capacity ≥ κ". -/
 def asClaim (h : Hist) : Bool := decide (κ ≤ cap h)
-/-- (c) `κ` as a recommendation: no failure criterion, no verdict. -/
+/-- (c) `κ` as a recommendation: no failure criterion, no verdict.  It answers alike in every history, so it does not
+show that what it recommends is necessary: `UnderCapacity.breach_without_loss` has the service without the specified
+rate. -/
 def asRecommendation (_ : Hist) : Option Readings.Verdict := none
 
 def actual : Hist := (1, 1)
@@ -429,7 +438,8 @@ theorem claim_open_tol : Field.Underdetermined (evidence tolLaw) asClaim :=
 
 /-- Duty `D`: measured capacity at least `κ`. -/
 def dutyMet (h : Hist) : Bool := decide (κ ≤ meas h)
-/-- Accepted deviation `A`: measured capacity 1. -/
+/-- Accepted deviation `A`: measured capacity 1.  It is a breach of `D` with an acceptance on record.  An unnoticed
+deviation is a breach with neither an acceptance nor a record of the miss, and a defect is a breach not accepted. -/
 def acceptedDev (h : Hist) : Bool := decide (meas h = 1)
 /-- The amended duty `D ∪ A`. -/
 def amendedMet (h : Hist) : Bool := dutyMet h || acceptedDev h

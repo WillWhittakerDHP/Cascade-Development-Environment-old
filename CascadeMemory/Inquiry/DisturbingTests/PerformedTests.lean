@@ -6,8 +6,8 @@ import Mathlib.Data.List.Basic
 
 `asks t x` is the sequence of tests that `t` performs on `x`. The strategy's choices are a function `next` of
 the readings so far, so two strategies perform the same tests on `x` up to the first place where, following
-the readings, one asks something else. A strategy that no fixed list refines on a family performs different
-sequences on two of its members.
+the readings, one asks something else, and up to there they get the same readings. A strategy that no fixed
+list refines on a family performs different sequences on two of its members.
 -/
 
 set_option autoImplicit false
@@ -58,15 +58,26 @@ theorem take_asks_eq_iff (s s' : Tree E Y) (x : X) (n : ℕ) :
   | zero => simp
   | succ n ih =>
     cases s with
-    | stop => cases s' <;> simp [asks, run, Tree.next]
+    | stop =>
+      cases s' <;> simp [asks, run, Tree.next]
+      exact ⟨0, n.succ_pos⟩
     | ask e k =>
       cases s' with
-      | stop => simpa [asks, run, Tree.next] using ⟨0, by simp, by simp [Tree.next]⟩
+      | stop => simp [asks, run, Tree.next, Nat.exists_lt_succ_left]
       | ask e' k' =>
         rw [Nat.forall_lt_succ_left]
         by_cases he : e' = e
         · subst he; simp [asks, run, Tree.next, ih]
         · simp [asks, run, Tree.next, he]
+
+theorem take_run_eq_of_take_asks {s s' : Tree E Y} {x : X} {n : ℕ}
+    (h : (M.asks s' x).take n = (M.asks s x).take n) : (M.run s' x).take n = (M.run s x).take n := by
+  have key : ∀ (w : List E) (x : X) (n : ℕ), (M.run (preset w) x).take n = M.run (preset (w.take n)) x := by
+    intro w
+    induction w with
+    | nil => simp [preset, run]
+    | cons e w ih => intro x n; cases n <;> simp [preset, run, ih]
+  rw [← M.run_preset_asks s', ← M.run_preset_asks s, key, key, h]
 
 theorem next_set_eq_asks (s : Tree E Y) (x : X) {i j : ℕ} (hij : j ≤ i) (y' : Y) :
     s.next (((M.run s x).set i y').take j) = (M.asks s x)[j]? := by

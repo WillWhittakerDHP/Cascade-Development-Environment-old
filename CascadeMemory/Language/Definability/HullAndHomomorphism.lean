@@ -1,5 +1,5 @@
 import Cascade.Family.Hull
-import Cascade.Language.Horn
+import Cascade.Language.Canonical
 
 /-!
 # The hull and extremal decision: two instances of the bracket theorem
@@ -17,18 +17,18 @@ namespace Cascade.Language.Definability
 open Family
 
 /-- The numbers, unnamed, with one unary relation of extent `X`. -/
-def unary (X : Set ℕ) : Interp Boundary.sig ℕ := ⟨fun _ => Set.univ, fun _ => none, fun _ es => ∃ n ∈ X, es = [n]⟩
+def unary (X : Set ℕ) : Interp Ghost.sig ℕ := ⟨fun _ => Set.univ, fun _ => none, fun _ es => ∃ n ∈ X, es = [n]⟩
 
 theorem unary_homLE (X : Set ℕ) {Y : Set ℕ} {n : ℕ} (hn : n ∈ Y) : HomLE (unary X) (unary Y) :=
   ⟨⟨fun _ => n, fun _ _ _ => trivial, nofun, fun _ _ ⟨_, _, h⟩ => ⟨n, hn, h ▸ rfl⟩⟩⟩
 
 theorem hull_extremal_independent :
-    (∀ φ : Formula Boundary.sig, φ.PosEx →
+    (∀ φ : Formula Ghost.sig, φ.PosEx →
       ((∀ X ∈ ({{0}, {1}} : Set (Set ℕ)), sat (unary X) Assign.empty φ) ↔ sat (unary {0}) Assign.empty φ) ∧
       ((∃ X ∈ ({{0}, {1}} : Set (Set ℕ)), sat (unary X) Assign.empty φ) ↔ sat (unary {0}) Assign.empty φ)) ∧
     (⋂₀ {{0}, {1}} ∉ ({{0}, {1}} : Set (Set ℕ)) ∧ ⋃₀ {{0}, {1}} ∉ ({{0}, {1}} : Set (Set ℕ))) ∧
     MonoQ (fun X : Set ℕ => 0 ∈ X) ∧
-    ¬ ∃ φ : Formula Boundary.sig, φ.PosEx ∧ ∀ X, sat (unary X) Assign.empty φ ↔ 0 ∈ X := by
+    ¬ ∃ φ : Formula Ghost.sig, φ.PosEx ∧ ∀ X, sat (unary X) Assign.empty φ ↔ 0 ∈ X := by
   refine ⟨fun φ hφ => ?_, ?_, fun X Y h hX => h hX, fun ⟨φ, hφ, h⟩ => ?_⟩
   · have h : sat (unary {1}) Assign.empty φ ↔ sat (unary {0}) Assign.empty φ :=
       ⟨posEx_mono hφ _ _ (unary_homLE _ rfl), posEx_mono hφ _ _ (unary_homLE _ rfl)⟩

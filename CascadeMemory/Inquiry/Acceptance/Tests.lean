@@ -37,7 +37,12 @@ theorem inter_nonempty_iff_not_subset_empty :
 /-- Correction owed in case `c` under grant `K`.  Leaving the work in place is warranted when no open case is owed
 (`J ∩ D ⊆ K`, `no_owed_iff`).  The entry "accepted deviation" asserts that the actual case is a breach: it is
 warranted only when `J ⊆ D`, and false only when the actual case lies outside `D`, so a warranted decision can carry
-an unwarranted entry that is true. -/
+an unwarranted entry that is true.
+
+Work that meets the rule and work the rule does not apply to both lie outside `D`, so neither test tells them apart;
+only a question about applicability does.  `K` is unconditional and undated: a grant valid only in the cases `V` relieves
+those in `K ∩ V`, and one no longer in force relieves none.  That `J`, `D` and `K` are the open cases, the breaches and
+the coverage under an actual rule is a premise, not something derived here. -/
 def owed (D K : Set α) (c : α) : Prop := c ∈ D ∧ c ∉ K
 
 /-- "Correction would be due in every open case absent any grant" iff `J ⊆ D`. -/
@@ -95,7 +100,10 @@ theorem example_tests_separate :
 section Readings
 variable {α ρ : Type*}
 
-/-- The set of (reading, correction-owed) pairs over the open cases. -/
+/-- The set of (reading, correction-owed) pairs over the open cases.  If an observation may read a case `c` in several
+ways, take as cases the pairs `(c, x)` in which `c` can read `x`, with `r = Prod.snd`: a pair `(x, False)` then
+disappears when a sufficient grant is revoked exactly if some open case can read `x` and all that can are breaches.
+This covers what readings are possible, not how probable they are. -/
 def pairs (r : α → ρ) (J : Set α) (duty : α → Prop) : Set (ρ × Prop) :=
   (fun c => (r c, duty c)) '' J
 
@@ -148,7 +156,10 @@ theorem false_not_mem_P0_iff (x : ρ) :
     (x, False) ∉ P0 r J D ↔ ∀ c ∈ J, r c = x → c ∈ D :=
   false_not_mem_pairs_iff r J (· ∈ D) x
 
-/-- Some pair disappears when the (sufficient) grant `K` is revoked. -/
+/-- Some pair disappears when the (sufficient) grant `K` is revoked.  A pair `(x, False)` that disappears makes
+revocation *certainly* detectable at `x`: observing `x` afterwards excludes that no correction is owed, which is as hard
+as establishing the breach there (`disappears_iff`).  Revocation is *possibly* detectable when the pair set changes at
+all, which needs only an open breach (`Revocation.revocation_changes_pairs_iff`). -/
 def Disappears (Pbefore Pafter : Set (ρ × Prop)) : Prop := ∃ p ∈ Pbefore, p ∉ Pafter
 
 /-- Revoking a sufficient grant removes a pair iff some reading `x` of an open case
@@ -279,7 +290,9 @@ theorem exists_fixed_point_iff (base : Prop) : (∃ v : Prop, (v ↔ ¬ comp bas
     exact ⟨False, by simp [comp, hb]⟩
 
 /-- (b) Authority evaluated at issue against the base predicate (`v ↔ ¬ base`): a consistent
-solution exists, and every solution makes the work comply. -/
+solution exists, and every solution makes the work comply.  Evaluating compliance as it stands at issue,
+`v ↔ ¬ comp base False`, is the same condition only on the premise that the approval is not yet in force at issue; if
+it is, the condition is that of `no_fixed_point`. -/
 theorem issue_time_consistent (base : Prop) :
     (∃ v : Prop, (v ↔ ¬ base)) ∧ ∀ v : Prop, (v ↔ ¬ base) → comp base v := by
   refine ⟨⟨¬ base, Iff.rfl⟩, fun v h => ?_⟩
@@ -295,7 +308,9 @@ section Identification
 
 /-- Grant identifying the joint. -/
 def G1 (j0 c : Joint) : Prop := c = j0
-/-- Grant by limit on a width reading. -/
+/-- Grant by limit on a width reading.  The identifying grant `G1 j` always covers `j` itself, so the two disagree about
+the identified joint exactly when its width exceeds the bound; a correction upward past the bound exposes this
+(`identification_vs_limit`). -/
 def G2 (width : Joint → ℕ) (c : Joint) : Prop := width c ≤ 5
 
 def widthReported : Joint → ℕ | retained => 3 | new => 4

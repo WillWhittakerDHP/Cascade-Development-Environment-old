@@ -5,7 +5,8 @@ import CascadeMemory.Organization.Occupancy.DatedResolution
 
 A report is addressed to a role or to a constituent, and to one quantity there.  When there are at least
 two values, reading it at another address imposes the same constraint, under every assignment of values,
-iff both addresses name one bearer and one quantity (`sameConstraint_iff`).  So a misreading can be wrong
+iff both addresses name one bearer and one quantity (`sameConstraint_iff`; this is the case of a single
+allowed value of `sameClaim_iff` in `Organization.Occupancy.ReadingClaims`).  So a misreading can be wrong
 while the organization is fixed: a set-point register read for the compartment is one.  When there are
 also at least two constituents, a misreading that is harmless in the present organization is exposed by
 some other one (`forall_sameConstraint_iff_eq`).

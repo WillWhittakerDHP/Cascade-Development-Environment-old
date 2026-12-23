@@ -4,9 +4,16 @@ import CascadeMemory.Settling.Strategies.Settleability
 # Settling a question with an instrument of unknown behaviour
 
 A situation is a case together with the behaviour of an instrument, and calibration tests read something about the
-behaviour alone, possibly without determining it.  When the cases have no common acceptable response, the instrument may
-be read first: `n + 1` readings settle the question iff, whatever the instrument reads, `n` calibration readings settle it
-on the situations that give that reading.
+behaviour alone, possibly without determining it.  When every live case can occur with every live behaviour and the cases
+have no common acceptable response, the instrument may be read first: `n + 1` readings settle a question about the case
+iff, whatever the instrument reads, `n` calibration readings settle it on the situations that give that reading.
+
+That the instrument may go first is special to a single instrument.  With several, calibration may be needed to tell which
+one to read (`calibration_first`): there calibrating first settles in two readings, and no instrument read first does.
+In general, if `k` calibration readings leave only sets of behaviours on each of which `m` readings settle the question,
+then `k + m` readings settle it (`settleable_prod_of_calibration`).  This is an upper bound.  A formula for the least
+number of readings with several instruments, in terms of the numbers that suffice once the behaviour is known, is not
+given here.
 -/
 
 set_option autoImplicit false
@@ -55,5 +62,46 @@ theorem settleable_unknown_behaviour_iff {R : X → Y → Prop} {t : ι → X ×
         ext s; simp [cell, hc, and_assoc]
       refine settleable_mono _ t subset_rfl le_rfl ?_ (ih (e ▸ h o') o)
       exact e ▸ fun s hs => ⟨⟨hs.1.1, hs.2⟩, hs.1.2⟩
+
+theorem settleable_prod_of_calibration {R : X → Y → Prop} {t : ι → X × E → O} {c : ι → E → O} {K A : Set ι} {Γ : Set X}
+    (hK : ∀ i ∈ K, ∀ s, t i s = c i s.2) (hKA : K ⊆ A) {m : ℕ} :
+    ∀ {k : ℕ} {B : Set E},
+      Settleable (fun e (C : {C : Set E // Settleable (fun s => R s.1) t A m (Γ ×ˢ C)}) => e ∈ C.1) c K k B →
+        Settleable (fun s => R s.1) t A (k + m) (Γ ×ˢ B)
+  | 0, _, h => by
+    obtain ⟨C, hC⟩ := (settleable_zero_iff ..).1 h
+    exact settleable_mono _ t subset_rfl (by omega) (Set.prod_mono subset_rfl hC) C.2
+  | k + 1, B, h => by
+    obtain ⟨C, hC⟩ | ⟨i, hi, h⟩ := (settleable_succ_iff ..).1 h
+    · exact settleable_mono _ t subset_rfl (by omega) (Set.prod_mono subset_rfl hC) C.2
+    · rw [Nat.add_right_comm]
+      refine (settleable_succ_iff ..).2 (.inr ⟨i, hKA hi, fun o => ?_⟩)
+      refine settleable_mono (Γ := Γ ×ˢ cell c B i o) _ t subset_rfl le_rfl ?_ (settleable_prod_of_calibration hK hKA (h o))
+      exact fun s hs => ⟨hs.1.1, hs.1.2, (hK i hi s).symm.trans hs.2⟩
+
+/- Three instruments and a calibration test, `none`, that reads the behaviour `e`.  Instrument `i` reports the case when
+`e = i` and otherwise reads `0`. -/
+theorem calibration_first :
+    let R := fun (s : Bool × Fin 3) (y : Bool) => s.1 = y
+    let t : Option (Fin 3) → Bool × Fin 3 → Fin 3 := fun i s => i.elim s.2 fun i => if s.2 = i ∧ s.1 = true then 1 else 0
+    (∀ e, Settleable R t {some e} 1 (Set.univ ×ˢ {e})) ∧ Settleable R t Set.univ 2 Set.univ ∧
+      ∀ j : Fin 3, ¬ ∀ o, Settleable R t Set.univ 1 (cell t Set.univ (some j) o) := by
+  intro R t
+  refine ⟨fun e => ⟨.ask (some e) fun o => .stop (o = 1), ⟨rfl, fun _ => trivial⟩, ?_⟩,
+    ⟨.ask none fun e => .ask (some e) fun o => .stop (o = 1), ⟨trivial, fun _ => ⟨trivial, fun _ => trivial⟩⟩, ?_⟩,
+    fun j h => ?_⟩
+  · rintro o ⟨x, e'⟩ ⟨⟨-, h⟩, rfl⟩
+    obtain rfl : e' = e := h
+    revert x e'; decide
+  · rintro e o ⟨x, e'⟩ ⟨⟨-, rfl⟩, rfl⟩
+    revert x e'; decide
+  · have key : ∀ (j : Fin 3) (i : Option (Fin 3)), ∃ e, t (some j) (true, e) = 0 ∧ t (some j) (false, e) = 0 ∧
+        t i (true, e) = t i (false, e) := by decide
+    obtain ⟨y, hy⟩ | ⟨i, -, hi⟩ := (settleable_succ_iff ..).1 (h 0)
+    · obtain ⟨e, a, b, -⟩ := key j none
+      exact absurd ((hy (true, e) ⟨trivial, a⟩).trans (hy (false, e) ⟨trivial, b⟩).symm) (by simp)
+    · obtain ⟨e, a, b, d⟩ := key j i
+      obtain ⟨y, hy⟩ := (settleable_zero_iff ..).1 (hi (t i (false, e)))
+      exact absurd ((hy (true, e) ⟨⟨trivial, a⟩, d⟩).trans (hy (false, e) ⟨⟨trivial, b⟩, rfl⟩).symm) (by simp)
 
 end Cascade.Settling

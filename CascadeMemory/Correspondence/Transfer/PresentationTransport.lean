@@ -37,6 +37,12 @@ family and **respects** the labelled answers.
 5. **Reorganization with partial correspondence** (`trStatus`, `trStatus_comp`, `field_trStatus`).  When new
    cases correspond to old cases only partially, transported questions become *uninterpreted* outside the
    correspondence.  Transport composes as Kleisli composition, and *uninterpreted* is absorbing.
+6. **Competing correspondences** (`transport_family_iff`, `field_post_family`).  Every member of a family transports the
+   answers exactly when each member covers the source and the union of the family respects the answers; coverage by
+   the union does not give coverage by each member.  The field along the union is the union of the fields along the
+   members, so an answer is excluded under every member exactly when it is excluded along the union.  With
+   inapplicability as one of the answers this includes verdicts of applicability.  Which member is warranted is
+   supplied, not derived.
 -/
 
 set_option autoImplicit false
@@ -52,7 +58,8 @@ variable {M N L A : Type}
 def post (ρ : M → N → Prop) (Δ : Set N) (S : Set M) : Set N := {y | y ∈ Δ ∧ ∃ x ∈ S, ρ x y}
 
 
-/-- `ρ` respects the labelled answers `p` and `q` on admitted cases. -/
+/-- `ρ` respects the labelled answers `p` and `q` on admitted cases.  Neither this nor the equality of fields it gives under coverage
+says that related cases concern the same bearer, occasion or physical quantity; that is supplied with `ρ`. -/
 def Respects (ρ : M → N → Prop) (Γ : Set M) (Δ : Set N) (p : M → A) (q : N → A) : Prop :=
   ∀ x ∈ Γ, ∀ y ∈ Δ, ρ x y → p x = q y
 
@@ -80,6 +87,22 @@ theorem transport_iff (ρ : M → N → Prop) (Γ : Set M) (Δ : Set N) (p : M �
     · rintro ⟨y, ⟨hy, x, hx, hxy⟩, rfl⟩
       exact ⟨x, hx, hr x (hS hx) y hy hxy⟩
 
+theorem respects_family_iff {ι : Type} (ρ : ι → M → N → Prop) (Γ : Set M) (Δ : Set N) (p : M → A) (q : N → A) :
+    (∀ i, Respects (ρ i) Γ Δ p q) ↔ Respects (fun x y => ∃ i, ρ i x y) Γ Δ p q :=
+  ⟨fun h x hx y hy ⟨i, r⟩ => h i x hx y hy r, fun h i x hx y hy r => h x hx y hy ⟨i, r⟩⟩
+
+theorem transport_family_iff {ι : Type} (ρ : ι → M → N → Prop) (Γ : Set M) (Δ : Set N) (p : M → A) (q : N → A) :
+    (∀ i, ∀ S ⊆ Γ, Field S p = Field (post (ρ i) Δ S) q) ↔
+      (∀ i, Organization.Lift.Cov (ρ i) Γ Δ) ∧ Respects (fun x y => ∃ i, ρ i x y) Γ Δ p q := by
+  rw [← respects_family_iff, ← forall_and]
+  exact forall_congr' fun i => transport_iff (ρ i) Γ Δ p q
+
+theorem field_post_family {ι : Type} (ρ : ι → M → N → Prop) (Δ : Set N) (S : Set M) (q : N → A) :
+    Field (post (fun x y => ∃ i, ρ i x y) Δ S) q = ⋃ i, Field (post (ρ i) Δ S) q := by
+  ext a
+  simp only [Set.mem_iUnion]
+  exact ⟨fun ⟨y, ⟨hy, x, hx, i, r⟩, e⟩ => ⟨i, y, ⟨hy, x, hx, r⟩, e⟩,
+    fun ⟨i, y, ⟨hy, x, hx, r⟩, e⟩ => ⟨y, ⟨hy, x, hx, i, r⟩, e⟩⟩
 
 /-- Totality composes. -/
 theorem total_comp {ρ : M → N → Prop} {σ : N → L → Prop} {Γ : Set M} {Δ : Set N} {Θ : Set L}
@@ -153,7 +176,9 @@ end Relabel
 section Coarsening
 variable {M M' W A : Type}
 
-/-- The fibre-product correspondence of two views onto a common coarse presentation. -/
+/-- The fibre-product correspondence of two views onto a common coarse presentation.  That the values shown by one view
+are shown by the other (coverage) supplies counterparts, and does not say that the two views identify a common
+subject. -/
 def fibre (v : M → W) (v' : M' → W) : M → M' → Prop := fun x x' => v x = v' x'
 
 /-- **Every whole question is respected** by the fibre-product correspondence. -/
@@ -186,7 +211,8 @@ end Coarsening
 section Partial
 variable {M N L A : Type}
 
-/-- Transport a status-valued question along a partial correspondence from new to old cases. -/
+/-- Transport a status-valued question along a partial correspondence from new to old cases.  Reading an unmatched new
+case as *uninterpreted* is one policy; under another it may be given a meaning `h` of its own, `(τ y).elim (h y) g`. -/
 def trStatus (τ : N → Option M) (g : M → Reference.Presentations.DependentCarrier.Status A) (y : N) : Reference.Presentations.DependentCarrier.Status A :=
   match τ y with
   | none => .uninterpreted
@@ -204,8 +230,9 @@ theorem trStatus_comp (τ₂ : L → Option N) (τ₁ : N → Option M) (g : M �
   | none => rfl
   | some y => simp only [Option.bind_some]
 
-/-- **The field after reorganization**: transported answers of matched cases, together with *uninterpreted*
-exactly when some admitted new case has no counterpart. -/
+/-- **The field after reorganization**: the old field on the matched old cases, to which *uninterpreted* is added
+exactly when some admitted new case has no counterpart.  The old field may already contain *uninterpreted*, so finding
+it in the new field does not show that a counterpart is missing. -/
 theorem field_trStatus (τ : N → Option M) (g : M → Reference.Presentations.DependentCarrier.Status A) (Δ : Set N) :
     Field Δ (trStatus τ g) =
       Field {x | ∃ y ∈ Δ, τ y = some x} g ∪ {s | s = .uninterpreted ∧ ∃ y ∈ Δ, τ y = none} := by

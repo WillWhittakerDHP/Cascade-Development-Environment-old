@@ -26,7 +26,9 @@ def Offers (S : P → Set Q) (M : Set Q) : Prop := ∃ p, M ⊆ S p
 /-- Menu preservation over a class `𝓜` of menus: every menu of `𝓜` offered by `SC` is offered by
 `SD`.  At `𝓜 = Set.univ` this is menu preservation; at `𝓜 = {M | M.Finite}`, finite-menu
 preservation.  Menus matter because the procedure is committed before the client chooses: a follow-up that is
-a known function of the first verdict makes, with the verdict, a single question. -/
+a known function of the first verdict makes, with the verdict, a single question.  If a restriction on
+testing leaves each question of a menu guaranteed by some procedure, it can lose the menu only through what it
+forces to be committed before the client chooses. -/
 def Preserves (𝓜 : Set (Set Q)) (SC : P → Set Q) (SD : R → Set Q) : Prop :=
   ∀ M ∈ 𝓜, Offers SC M → Offers SD M
 

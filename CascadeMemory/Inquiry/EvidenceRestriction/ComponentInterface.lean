@@ -4,7 +4,11 @@ import CascadeMemory.Inquiry.EvidenceRestriction.StableDescent
 # The component as an interface
 
 The component of an admitted pair can be read from either side, so it is itself a compatible interface, the
-finest one.  This file compares it with an arbitrary compatible interface `I`: at a realized reading, the answers
+finest one (`iface_const_on_comp`: it determines every compatible interface value).  For cases with an inside and an
+outside value, `Observation.Views.CommonInformation.K` is the same component, and `common_factors` there factors
+every jointly readable label through it; here the cases are the admitted pairs.
+
+This file compares the component with an arbitrary compatible interface `I`: at a realized reading, the answers
 it leaves open lie within those `I` leaves open, and are the same if `I` retains components.  It keeps every later
 uniform verdict, for all targets into a type with two values, exactly when each component is Ferrers.
 When some component is not Ferrers, evidence creates a jointly readable distinction (the component of the

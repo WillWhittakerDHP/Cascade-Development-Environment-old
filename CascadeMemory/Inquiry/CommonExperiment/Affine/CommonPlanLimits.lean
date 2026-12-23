@@ -64,7 +64,10 @@ theorem common_plan_countable {κ : Type} [Countable κ] (Q : κ → Hist Y n �
 
 /-- (b) Obstructions `i`, each a finite union of flat pieces `Q i k`: one plan
 on a menu `S` wide for all pieces together avoids the whole union iff each
-obstruction is separately avoidable with all real commands. -/
+obstruction is separately avoidable with all real commands. Such unions come from a hidden discrete mode:
+if law `a` allows the flat records `A a k` in mode `k`, the pair `(a, b)` has the pieces `A a k ∧ A b l`, one
+for each pair of modes; a mode that may change every round is a sequence of modes. A regime selected by an
+inequality need not be of this kind: see `CheckValve.obs_countable_union_iff`. -/
 theorem common_plan_finite_unions {ι : Type} {κ : ι → Type} [∀ i, Finite (κ i)]
     {S : Set ℝ} (hs : Wide (Σ i, κ i) S) (Q : ∀ i, κ i → Hist Y n → Prop)
     (hq : ∀ i k, Flat (Q i k)) :
@@ -116,7 +119,9 @@ def Pair.laws : Pair → CheckValve.Law × CheckValve.Law
   | .bothRev => (.both, .rev)
   | .fwdRev => (.fwd, .rev)
 
-/-- Complete one-round histories `(0, u, y)` compatible with both laws of the pair. -/
+/-- Complete one-round histories `(0, u, y)` compatible with both laws of the pair. The laws model an
+organization that changes with the sign of the load `u`: they agree over a half-line of commands for `bothFwd` and
+`bothRev`, where two affine replies `c u + d` agree at one command, at none or at all. -/
 def obs (p : Pair) : Hist ℝ 1 → Prop := fun r : ℝ × ℝ × ℝ =>
   r.1 = 0 ∧ r.2.2 = p.laws.1.reply r.2.1 ∧ r.2.2 = p.laws.2.reply r.2.1
 
@@ -336,7 +341,10 @@ theorem fixed_point_Icc (f : ℝ → ℝ) (hf : ContinuousOn f (Set.Icc 0 1))
   obtain ⟨b, hb, hb0⟩ := intermediate_value_Icc' zero_le_one hg ⟨h1, h0⟩
   exact ⟨b, hb, by simp only at hb0; linarith⟩
 
-/-- The plan whose command is `f` of the initial reading. -/
+/-- The plan whose command is `f` of the initial reading. By `E_iff` its run from the setting `b` can lie in
+`E` exactly when `f b = b`. So some continuous rule from a set of settings to commands in the same set avoids `E`
+exactly when that set lacks the fixed-point property for continuous self-maps; discontinuous rules, such as
+`threshold`, are not bound by it. -/
 def feedback (f : ℝ → ℝ) : Plan ℝ Set.univ 1 := ((), fun b : ℝ => ⟨f b, Set.mem_univ _⟩)
 
 /-- Early protocol: for a rule `u = f b` with `f` continuous on `[0,1]` and

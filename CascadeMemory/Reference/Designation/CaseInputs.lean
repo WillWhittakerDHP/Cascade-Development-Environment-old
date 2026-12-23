@@ -47,8 +47,9 @@ def claimInput (n : ℕ) (cand : ℕ → List (Option ℕ)) (xs : List ExClaim) 
 def readCase (W : World) : Case := ⟨W.ref, W.val 0, W.val 1, fun a => W.val (a + 2)⟩
 
 /-- **Claim lists translate, with their updates.**  The native worlds present exactly the cases of the claim
-family, for every claim list and all candidate lists, so any question on cases has the same field over
-both; withdrawing a source deletes it, and correcting a designation changes only its candidate list. -/
+family over the base where slot `d < n` designates from `cand d` and every slot `d ≥ n` designates nothing, so a
+claim at such a slot empties both.  Withdrawing a source deletes it, and correcting a designation changes only
+its candidate list.  Bases that leave the other slots free or fill them are compared in `claimInput_field`. -/
 theorem claimInput_translation (A : Atoms) (n : ℕ) (cand : ℕ → List (Option ℕ)) (xs : List ExClaim) :
     readCase '' {W | AdmissibleA A (claimInput n cand xs) W} =
         famC {c | ∀ d, c.desig d ∈ if d < n then cand d else [none]} ExClaim.holds xs ∧
@@ -76,6 +77,62 @@ theorem claimInput_translation (A : Atoms) (n : ℕ) (cand : ℕ → List (Optio
         (key _).2 ⟨fun _ _ _ _ => rfl, hc⟩, rfl⟩
   · rw [claimInput, claimInput, editInput, deleteSources_withReports, List.filter_map]
     congr 2
+
+/-- The case with designations kept only at the slots `d < n`. -/
+def Case.truncate (n : ℕ) (c : Case) : Case := { c with desig := fun d => if d < n then c.desig d else none }
+
+/-- **Fields agree over any base with the listed designations at the slots `d < n`**, whatever it does at the
+others, when claims and question concern only slots `d < n`.  Withdrawal keeps the condition on claims, so the
+fields agree after each update of `claimInput_translation` too. -/
+theorem claimInput_field {α : Type} (A : Atoms) {n : ℕ} {cand : ℕ → List (Option ℕ)} {B : Set Case}
+    (hB : Case.truncate n '' B = {c | ∀ d, c.desig d ∈ if d < n then cand d else [none]})
+    {xs : List ExClaim} (hs : ∀ x ∈ xs, x.slot < n) {q : Case → α} (hq : ∀ c, q (c.truncate n) = q c) :
+    Field (famC B ExClaim.holds xs) q =
+      Field {W | AdmissibleA A (claimInput n cand xs) W} (fun W => q (readCase W)) := by
+  have k : ∀ c, ∀ x ∈ xs, (ExClaim.holds (c.truncate n) x ↔ ExClaim.holds c x) := fun c x hx => by
+    obtain ⟨a, b, r, v⟩ := x
+    have := hs _ hx
+    cases r <;> simp_all [ExClaim.holds, Case.truncate, Case.coord]
+  have h : Case.truncate n '' famC B ExClaim.holds xs =
+      readCase '' {W | AdmissibleA A (claimInput n cand xs) W} := by
+    rw [(claimInput_translation A n cand xs).1, ← hB]
+    ext c
+    constructor
+    · rintro ⟨c, ⟨hb, hc⟩, rfl⟩
+      exact ⟨⟨c, hb, rfl⟩, fun x hx => (k c x hx).2 (hc x hx)⟩
+    · rintro ⟨⟨c, hb, rfl⟩, hc⟩
+      exact ⟨c, ⟨hb, fun x hx => (k c x hx).1 (hc x hx)⟩, rfl⟩
+  have h' := congrArg (q '' ·) h
+  simp only [Set.image_image, hq] at h'
+  exact h'
+
+/-- The two bases in use satisfy the hypothesis of `claimInput_field`: one slot with listed candidates and the
+others free, as in `famD`, and every slot fixed, for any `n`. -/
+theorem truncate_bases (dc : List (Option ℕ)) (n k : ℕ) :
+    Case.truncate 1 '' {c | c.desig 0 ∈ dc} = {c | ∀ d, c.desig d ∈ if d < 1 then dc else [none]} ∧
+      Case.truncate n '' fixedDesig k = {c | ∀ d, c.desig d ∈ if d < n then [some k] else [none]} := by
+  constructor <;> ext c <;> constructor
+  · rintro ⟨c, hc, rfl⟩ d
+    by_cases hd : d < 1
+    · obtain rfl : d = 0 := by omega
+      simpa [Case.truncate] using hc
+    · simp only [Case.truncate, if_neg hd, List.mem_singleton]
+  · intro h
+    refine ⟨c, by simpa using h 0, ?_⟩
+    have : (fun d => if d < 1 then c.desig d else none) = c.desig := by
+      funext d
+      have := h d
+      split_ifs at this ⊢ <;> simp_all
+    simp only [Case.truncate, this]
+  · rintro ⟨c, hc, rfl⟩ d
+    by_cases hd : d < n <;> simp [Case.truncate, hd, hc d]
+  · intro h
+    refine ⟨{ c with desig := fun _ => some k }, fun _ => rfl, ?_⟩
+    have : (fun d => if d < n then some k else none) = c.desig := by
+      funext d
+      have := h d
+      split_ifs at this ⊢ <;> simp_all
+    simp only [Case.truncate, this]
 
 /-- **Independence of the roles is needed for `separated_field`.**  Where intended and actual existence are
 constrained to agree, a satisfiable intended claim settles actual existence with nothing observed. -/

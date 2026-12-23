@@ -21,13 +21,15 @@ passage, port-testing, retention, route-isolation and formation modules.
 2. **Accessible endpoints in the actual drain** (`drain_accessible_conceals_trap`): with the house
    fixed and the experimenter restricted to sewer, room and outdoors, a dry and a wet trap behind a
    closing valve give identical walks of every length, while their port behaviours differ.
-3. **What A05 already derived** (`isolates_iff_cutset`): `Form.Graph.RouteIsolation.isolates_iff`
-   coincides with A05's own route-list (cut-set) criterion on the same four parts.
+3. **The criterion on a route list** (`isolates_iff_cutset`): `Form.Graph.RouteIsolation.isolates_iff`
+   coincides with a route-list (cut-set) criterion on the same four Boolean coordinates.  The list is written by
+   hand, in the form of A05's.  A05's own model has more coordinates (`Excursion/Hiding/DrainModels.lean`).
 4. **Concealment is single-time** (`run_evap`, `trap_fut_iff`): under the declared evaporation law,
    repeated exterior observation recovers the trap's depth exactly; the "threshold class `≥ 2`" is
    a horizon-one artefact.
-5. **Nondeterminism is outside `Retention`** (`Branch.may_equiv`, `Branch.must_separates`): for
-   relational operations the retained record depends on a chosen semantics (may/must/branching).
+5. **Nondeterministic operations** (`Branch.may_equiv`, `Branch.must_separates`): the retained record depends on
+   the question asked of the set of possible states (may, must).  For each such question the
+   least record is given by `Observation.Retention.relational_record`; branching is compared by bisimilarity.
 6. **The missing quantifier pattern** (`rviabChoice`, `rviab_sub_viab`, `Square.*`): controller-input /
    nature-response viability `∃x ∀s'` — the kernel `V (rviabChoice T)` of the general choice-system
    construction (`ChoiceSystem/Predecessor/Basic.lean`) — is strictly inside the viability kernel
@@ -261,16 +263,18 @@ def passesP : Pt → Cfg → Bool
   | .plug, c => !seated c
   | .vent, c => !outdoor c
 
-/-- A05's organization: the enumerated routes from sewer to room. -/
+/-- The routes from sewer to room, listed by hand as A05 lists its own; nothing here computes them from the graph
+`E`.  `Cascade.Excursion.SimpleRoutes.simpleRoutes` lists the routes of any finite graph. -/
 def routes : List (List Pt) := [[.trap, .valve], [.plug], [.vent]]
 
-/-- A05's whole condition (`Inspection.HiddenConditions.SealAndCheckValve.isolates`): every route
-has a part that does not pass. -/
+/-- Every listed route has a part that does not pass: the form of A05's whole condition
+(`Inspection.HiddenConditions.SealAndCheckValve.isolates`), over the four Boolean coordinates only.  A05's trap
+depth, sewer charge, detection law and clear or blocked vent have no counterpart here;
+`Cascade.Excursion.Hiding.DrainModels.isolates_iff_graph` compares the two models. -/
 def cutIsolates (c : Cfg) : Bool := routes.all (fun r => r.any (fun p => !passesP p c))
 
-/-- **`Form.Graph.RouteIsolation.isolates_iff` coincides with A05's own route-list criterion.**  The
-new content is that the route list is computed from a graph, not that the criterion stops being
-stipulated. -/
+/-- **No walk from sewer to room exists exactly when every route of the hand-written list `routes` has a part that
+does not pass.**  This is agreement with that list on the four-coordinate model, not with A05's whole model. -/
 theorem isolates_iff_cutset (c : Cfg) : Isolates c ↔ cutIsolates c = «true» := by
   rw [isolates_iff]; revert c; decide
 

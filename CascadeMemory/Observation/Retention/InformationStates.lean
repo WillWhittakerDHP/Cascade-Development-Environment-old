@@ -17,9 +17,13 @@ iff `σ` resolves `σ ∘ U` on `𝓕`.  As the critic observed, this is `resolv
 (their `image_update_as_summary` derives N-r2's `image_update_iff` from it); its value is to make
 the *collection* `𝓕` an explicit premise.  Taking `𝓕` = all subfamilies of `D` and `σ` = image under
 a view recovers the A06 critic's pointwise criterion (`pointwise_of_all_subfamilies`).  Iterating
-needs `𝓕` closed under the updates (`summary_filter_iter`).  On the information states an inquiry
-actually reaches, filtering can be exact although two different reachable states share a summary
-and pointwise lumpability fails (`reachable_shared_view_exact`).  *What* must be retained is the
+needs `𝓕` closed under the updates (`summary_filter_iter`).  On a declared closed collection
+filtering can be exact although two different members share a summary and pointwise lumpability
+fails (`reachable_shared_view_exact`); no single inquiry reaches both of those members
+(`no_start_reaches_both` in `DeclaredCollections.lean`).  The backward question, whether the present
+fixes the effect of a ground about the past, is the same square: the information states are families of
+lawful two-time histories, `σ` is the present and `U` restricts by the ground
+(`Cascade.Observation.Recovery.Exactness.image_update_as_summary`).  *What* must be retained is the
 critic's theorem: the future-answer map is the coarsest exact recursive summary answering a
 question (`Cascade.Observation.Recovery.Exactness.refines_fut`, a Nerode-type minimal-realization statement).
 
@@ -134,20 +138,21 @@ theorem reachable_exact_not_pointwise :
     · exact absurd h (by decide)
 
 
-/-! ### Reachability doing real work
+/-! ### Two members of a closed collection with one view
 
 States `0, 1` share a view; `0 ↦ 2 or 3`, `1 ↦ 3`; `2, 3` stay put and are separated by the view.
-Pointwise lumpability fails (`{0}` and `{1}` have different successor views).  The reachable
+Pointwise lumpability fails (`{0}` and `{1}` have different successor views).  The declared
 information states `{0}`, `{0, 1}`, `{2, 3}` are closed under the update, and the two *different*
 states `{0}` and `{0, 1}` share a view and also share a successor, so the view filter is exact on
-what the inquiry can reach. -/
+this collection.  It is what can be reached from `{0}` together with what can be reached from `{0, 1}`; no single start
+reaches both (`no_start_reaches_both` in `DeclaredCollections.lean`). -/
 
 def sα : Fin 4 → Fin 3 := ![0, 0, 1, 2]
 def sR (m m' : Fin 4) : Prop :=
   (m = 0 ∧ (m' = 2 ∨ m' = 3)) ∨ (m = 1 ∧ m' = 3) ∨ (m = 2 ∧ m' = 2) ∨ (m = 3 ∧ m' = 3)
 def sObs (_ : Fin 4) (_ : Unit) : Prop := True
 
-/-- The reachable information states. -/
+/-- A declared closed collection of information states, not what one inquiry reaches. -/
 def sReach : Set (Set (Fin 4)) := {{0}, {0, 1}, {2, 3}}
 
 theorem s_update_0 : condUpdate sR sObs () {0} = {2, 3} := by

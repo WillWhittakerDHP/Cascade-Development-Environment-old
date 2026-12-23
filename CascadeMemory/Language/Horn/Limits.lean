@@ -12,7 +12,9 @@ that premise without removing it.
 
 Possibility of a positive formula under two-premise rules with one impossible conclusion expresses
 3-colourability of a graph (`Rule.exists_iff_colorable`).  Rules and formula are of size linear in the graph, so
-deciding such possibility is NP-hard, although every rule is Horn and necessity is decided at one member.
+deciding such possibility is NP-hard, although every rule is Horn and necessity is decided at one member.  For
+finitely many open tuples and ground rules, and a formula without quantifiers, it is NP-complete: a member of the
+family that satisfies the formula is a certificate checked in polynomial time.
 -/
 
 set_option autoImplicit false

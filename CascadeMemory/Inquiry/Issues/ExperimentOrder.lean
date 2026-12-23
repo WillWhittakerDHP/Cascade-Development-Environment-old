@@ -39,7 +39,11 @@ variable {M O₁ O₂ : Type}
 /-- `u` resolves the issue `I` on `Γ`: every outcome cell, realized or not, is in `I`. -/
 def ResolvesIssue (Γ : Set M) (u : M → O₁) (I : Issue M) : Prop := ∀ o, Schema.OutcomeCells.cell Γ u o ∈ I
 
-/-- The issue "what is `v`?": the states on which `v` is pairwise constant. -/
+/-- The issue "what is `v`?": the states on which `v` is pairwise constant. It is the canonical issue for `v`: `v`
+resolves it, and an observation resolves every downward-closed issue containing `∅` that `v` resolves iff it resolves
+this one (`issue_order_iff`). Comparing observations by everything they resolve so reduces to one issue, as minimal
+grounds reduce to the obstruction catalogue `Support.Resolution.ObstructionCatalogue.obsBase`; that reduction needs an
+obstruction-complete base, and this one no such hypothesis. -/
 def constIssue (v : M → O₂) : Issue M := {s | ∀ m ∈ s, ∀ n ∈ s, v m = v n}
 
 /-- Downward closed and containing `∅` (Cascade's `IsIssue` without `cover`). -/
@@ -112,7 +116,11 @@ theorem issue_order_iff (Γ : Set M) (u : M → O₁) (v : M → O₂) :
   · intro h I hI hv
     exact mono Γ ((resolvesIssue_constIssue_iff_resolves Γ u v).mp h) hI hv
 
-/-- Items 1 and 2 combined: the issue order is kernel refinement on `Γ`. -/
+/-- Items 1 and 2 combined: the issue order is kernel refinement on `Γ`. So when neither of `u`, `v` refines the other,
+each resolves an issue the other does not, the issue of its own value (`constIssue`), and naming the issue to be
+resolved selects between them when exactly one resolves it. When both or neither do, it does not: neither coordinate of
+`Bool × Bool` resolves whether the two are equal. Two such observations may still settle a question at different members
+of `Γ` (`Inquiry.WarrantedDates.resolvedBy_incomparable`), and choosing between them stays open here. -/
 theorem issue_order_iff_resolves (Γ : Set M) (u : M → O₁) (v : M → O₂) :
     (∀ I : Issue M, DownIssue I → ResolvesIssue Γ v I → ResolvesIssue Γ u I) ↔
       Resolves Γ u v :=

@@ -37,7 +37,10 @@ open Organization.Correspondence.Wholes (Pres1)
 
 variable {X Y V B : Type*}
 
-/-- Restriction of admitted edges by evidence `U ⊆ X`, `W ⊆ Y`. -/
+/-- Restriction of admitted edges by evidence `U ⊆ X`, `W ⊆ Y`.  It narrows inside values and readings already in
+`X` and `Y`, so a new kind of observation counts as restriction only if every future test is in `Y` from the start.
+Evidence on readings alone and deletion of single pairs are other models; which one fits an inquiry depends on its
+acts of observation. -/
 def Restrict (R : X → Y → Prop) (U : Set X) (W : Set Y) : X → Y → Prop :=
   fun x y => R x y ∧ x ∈ U ∧ y ∈ W
 

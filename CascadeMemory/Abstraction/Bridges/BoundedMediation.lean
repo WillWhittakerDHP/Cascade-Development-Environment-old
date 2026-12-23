@@ -1,12 +1,15 @@
 import CascadeMemory.Abstraction.Bridges.Examples.HypothesisLimits
 import CascadeMemory.Form.Graph.Certificates.TranslatedObservation
+import Organization.Redescription
 
 /-!
 # Mediation within a bound
 
 A quotient with strongly connected blocks makes no mediated step out of an unmediated one
 (`coarse_adjUnmediated_of_adjUnmediated`), but it shortens the mediating routes, so with a bound on their length it
-can. For reachability the shortening shows already at one step (`chain_merge_not_adj`).
+can. For reachability the shortening shows already at one step (`chain_merge_not_adj`). Nor does a coarse step determine
+which of the identified vertices it reaches: two completions with one coarsening can differ on a single step
+(`Organization.Redescription.new_grain_not_coarse`).
 -/
 
 set_option autoImplicit false

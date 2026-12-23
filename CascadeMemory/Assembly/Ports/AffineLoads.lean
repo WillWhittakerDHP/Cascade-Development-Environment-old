@@ -8,7 +8,8 @@ Proportional readers in parallel load an affine writer as one reader of their to
 What a reader draws belongs to the arrangement (`draw_eq_zero_iff`), and the assembled family shows whether the writer is
 at its unloaded port state but not whether it kept its unloaded value (`wport_eq_unloaded_iff`, `value_not_of_family`).
 The two port laws and the balance together fix the value when `1 + R g ≠ 0`; for `R ≠ 0` no two of them bound it
-(`value_open_without_each`, `value_eq_of_storage`).
+(`value_open_without_each`, `value_eq_of_storage`).  Dividing by it is needed: over the integers a source with two loads
+can have no operating point (`no_integer_operating_point`).
 -/
 
 set_option autoImplicit false
@@ -24,7 +25,7 @@ theorem mem_junction_Rd_iff {κ : Type*} [Fintype κ] {g : κ → K} {m : K × (
   exact ⟨fun ⟨h, hS⟩ => ⟨⟨h, Finset.sum_congr rfl fun k _ => hS k, rfl⟩, hS⟩, fun ⟨h, hS⟩ => ⟨h.1, hS⟩⟩
 
 theorem wport_eq_unloaded_iff (hm : m ∈ Cons E R g) : wport m = (E, 0) ↔ m.2.1 = 0 :=
-  ⟨congrArg Prod.snd, fun h => Prod.ext (by simpa [h] using (mem_Cons.1 hm).1) h⟩
+  ⟨congrArg Prod.snd, fun h => Prod.ext (by simpa [h, wport] using (mem_Cons.1 hm).1) h⟩
 
 theorem draw_eq_zero_iff (h : 1 + R * g ≠ 0) (hm : m ∈ Cons E R g) : m.2.1 = 0 ↔ E * g = 0 := by
   rw [(mem_Cons_iff h m).1 hm]
@@ -41,7 +42,8 @@ theorem value_not_of_family [LinearOrder K] [IsStrictOrderedRing K] :
 theorem value_open_without_each (hR : R ≠ 0) (v : K) :
     (∃ i j, (v, i) ∈ W E R ∧ i = j) ∧ (∃ i j, (v, j) ∈ Rd g ∧ i = j) ∧ ∃ i j, (v, i) ∈ W E R ∧ (v, j) ∈ Rd g := by
   have h : (v, (E - v) / R) ∈ W E R := by simp [W, mul_div_cancel₀ _ hR]
-  exact ⟨⟨_, _, h, rfl⟩, ⟨_, g * v, rfl, rfl⟩, _, _, h, rfl⟩
+  have h' : (v, g * v) ∈ Rd g := rfl
+  exact ⟨⟨_, _, h, rfl⟩, ⟨_, _, h', rfl⟩, _, _, h, h'⟩
 
 /-- `i - j` is what a store at the connection takes up; the balance `i = j` says that there is none. -/
 theorem value_eq_of_storage (h : 1 + R * g ≠ 0) (hm : m ∈ Amal E R g) :

@@ -40,6 +40,10 @@ theorem adjUnmediated_iff_leavingArcs {R : V → V → Prop} {u v : V} :
     rw [hS] at this
     exact hab.2 (Prod.ext_iff.1 this)
 
+theorem leavingArcs_preimage_cross (R : V → V → Prop) (f : V → β) (T : Set β) :
+    ∀ e ∈ leavingArcs R (f ⁻¹' T), f e.1 ≠ f e.2 :=
+  fun _ h he => h.2.2 (show _ ∈ T from he ▸ h.2.1)
+
 /-- With strongly connected blocks, a cut splits no block iff it is pulled back from the quotient. -/
 theorem leavingArcs_cross_iff {R : V → V → Prop} {f : V → β} (hall : ∀ b, BlockStrong R f b) (S : Set V) :
     (∀ e ∈ leavingArcs R S, f e.1 ≠ f e.2) ↔ ∃ T, f ⁻¹' T = S := by
@@ -50,8 +54,8 @@ theorem leavingArcs_cross_iff {R : V → V → Prop} {f : V → β} (hall : ∀ 
     refine not_rtg_of_closed (· ∈ S) hp hq (fun a b ha hab => ?_) (hall _ p q hpq rfl)
     by_contra hb
     exact h (a, b) ⟨hab.1, ha, hb⟩ (hab.2.1.trans hab.2.2.symm)
-  · rintro ⟨T, rfl⟩ e ⟨_, h1, h2⟩ he
-    exact h2 (show f e.2 ∈ T from he ▸ h1)
+  · rintro ⟨T, rfl⟩
+    exact leavingArcs_preimage_cross R f T
 
 /-- `k`-edge-reachability in the labelled quotient: `b` still reaches `c` after fewer than `k` fine edges are
 removed (`SimpleGraph.IsEdgeReachable` for the multigraph with one edge for each fine edge). -/

@@ -12,7 +12,10 @@ end Cascade.Form.LeafClaim.PortionFormulas
 namespace Cascade.Form.LeafClaim.PortionFormulas
 open _root_.Form _root_.Form.Pres Cascade.Form.LeafClaim.PortionFormulas
 
-/-- One-portion formulas. -/
+/-- One-portion formulas.  Portions are the declared referents and the anonymous leaves of an open holder.  A formula
+here is evaluated at one leaf, so it speaks of a declared point or an anonymous leaf; a declared whole enters through
+`under` and `inFrom`.  When `Cascade.Assembly` is read at organizations the portions are the parts, and the compatibility
+relates a portion on one side to a portion or a record on the other. -/
 inductive _root_.Cascade.Form.LeafClaim.PortionFormulas.LF where
   | tt
   | ff

@@ -9,6 +9,10 @@ original vertices it adds no bounded verdict exactly when it identifies nothing;
 condition is that identified vertices reach each other (`Cascade.Relational.zoom_exact_iff`). Two routes a quotient
 adds: one through a merged port that an added edge does not give, and one of a controlled member whose controller is
 forgotten.
+
+Reach is not contact. In `EroomAir` the sink `1` and the ceiling `2` each touch the air `4`, so they reach each other,
+but they do not touch: a description that omits the air and reads reach as contact invents one
+(`reach_through_air_not_contact`).
 -/
 
 set_option autoImplicit false
@@ -53,6 +57,9 @@ theorem merge_adds_route_edge_does_not :
     | refl => exact .inl rfl
     | tail _ hst ih => unfold add Eroom at hst; omega
   exact absurd (inv 3 h) (by decide)
+
+theorem reach_through_air_not_contact : ReflTransGen EroomAir 1 2 ∧ ¬ EroomAir 1 2 :=
+  ⟨roomAir_fibres_connected 1 2 (by decide), by unfold EroomAir Eroom; decide⟩
 
 /-- A driven position `0, …, 3` with a feedback limit switch. The switch reads whether the previous position was at
 least `1`; a step keeps the position or, if the switch was off, advances it by one. -/

@@ -14,8 +14,8 @@ leaf name can collide with a leaf of the coarse completion, so the lift first re
 completion admissibly (`Form.Pres.rename`): leaves owned by a coarse point stay (they must), every other
 leaf is shifted past every extra.  The only collision left is a coarse point leaf `h` equal to a
 point extra `h`; the new premise `extras_point` (a point extra that is also a coarse point is its own
-chosen holder) makes the two owners agree there.  It is automatic when the fine containment is
-sound (`extras_point_auto`).
+chosen holder) makes the two owners agree there.  It follows from the other fields by the point clause
+of `K.holder` (`extras_point_auto`), without sound containment, and is filled in when omitted.
 -/
 
 set_option linter.deprecated false
@@ -25,15 +25,23 @@ set_option linter.unusedVariables false
 namespace Cascade.Organization.Redescription.RelaxedSection
 open _root_.Form _root_.Form.Pres Organization.Redescription.Gen Organization.Redescription.Joint
 
+theorem extras_point_auto {P Pc : Pres} (K : Coarsening P Pc) {h s : Nat} (hpc : Pc.isPoint h = true)
+    (hsh : P.isHolder s = true) (hc : K.cmap s = h) : s = h := by
+  subst hc
+  exact ((K.holder s hsh).2 hpc).2.symm
+
 /-- **A relaxed section**: as `Section`, except that extras may be points (premise `extras_holder`
-weakened to `P.isHolder h`), with the side premise `extras_point`. -/
+weakened to `P.isHolder h`), with the side premise `extras_point`,
+which has a proof from `sec_holder` as its default. -/
 structure RelSection {P Pc : Pres} (K : Coarsening P Pc) where
   sec : Nat → Nat
   extras : List Nat
   sec_holder : ∀ o, Pc.isHolder o = true → P.isHolder (sec o) = true ∧ K.cmap (sec o) = o ∧
     (P.isPoint (sec o) = true → Pc.isPoint o = true)
   extras_holder : ∀ h ∈ extras, P.isHolder h = true
-  extras_point : ∀ h ∈ extras, P.isPoint h = true → Pc.isPoint h = true → sec h = h
+  extras_point : ∀ h ∈ extras, P.isPoint h = true → Pc.isPoint h = true → sec h = h := fun h _ _ hp =>
+    have hs := sec_holder h (Pc.isHolder_of_isPoint hp)
+    extras_point_auto K hp hs.1 hs.2.1
   pres : ∀ x ∈ P.refs, x ∉ P.unsettled → (∃ h ∈ extras, x ∈ P.ups h) ∨
     ∃ y ∈ Pc.refs, y ∉ Pc.unsettled ∧ ∀ o, Pc.isHolder o = true → y ∈ Pc.ups o → x ∈ P.ups (sec o)
   lic : ∀ oa oc, HolderOpt Pc oa → HolderOpt Pc oc → Pc.lic oa oc = true →
@@ -48,20 +56,9 @@ def ofSection {P Pc : Pres} {K : Coarsening P Pc} (Sc : Section K) : RelSection 
   extras := Sc.extras
   sec_holder := Sc.sec_holder
   extras_holder h hh := (Sc.extras_holder h hh).1
-  extras_point h hh hp := by
-    have := (Sc.extras_holder h hh).2; rw [hp] at this; cases this
   pres := Sc.pres
   lic := Sc.lic
   kn := Sc.kn
-
-/-- **The side premise is automatic for sound fine containment**: a fine holder whose image is a
-point `h` that is also a fine point is `h` itself. -/
-theorem extras_point_auto {P Pc : Pres} (K : Coarsening P Pc) (hs : P.struct = true) {h s : Nat}
-    (hp : P.isPoint h = true) (hpc : Pc.isPoint h = true) (hsh : P.isHolder s = true)
-    (hc : K.cmap s = h) : s = h := by
-  have hr : h ∈ Pc.refs := Pc.mem_refs_of_isHolder (Pc.isHolder_of_isPoint hpc)
-  have : h ∈ P.ups s := (K.ups s hsh h hr).1 (by rw [hc]; exact Pc.self_mem_ups h)
-  exact P.point_bottom hs (P.mem_refs_of_isHolder hsh) this hp
 
 /-- The executable certificate of a relaxed section (`sectionB` with the extras clause relaxed). -/
 def relSectionB {P Pc : Pres} (K : Coarsening P Pc) (sec : Nat → Nat) (extras : List Nat) : Bool :=
@@ -92,14 +89,6 @@ def RelSection.ofCheck {P Pc : Pres} (K : Coarsening P Pc) (sec : Nat → Nat) (
     simp only [relSectionB, Bool.and_eq_true, List.all_eq_true] at h
     have := h.1.1.1.2 hh hm
     revert this; cases P.isHolder hh <;> simp
-  extras_point hh hm hp hpc := by
-    simp only [relSectionB, Bool.and_eq_true, List.all_eq_true] at h
-    have := h.1.1.1.2 hh hm
-    simp only [Bool.and_eq_true, Bool.or_eq_true, Bool.not_eq_true', beq_iff_eq] at this
-    rcases this.2 with (h' | h') | h'
-    · rw [hp] at h'; cases h'
-    · rw [hpc] at h'; cases h'
-    · exact h'
   pres x hx hu := by
     simp only [relSectionB, Bool.and_eq_true, List.all_eq_true] at h
     have := h.1.1.2 x hx

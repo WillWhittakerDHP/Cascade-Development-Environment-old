@@ -69,7 +69,9 @@ def witness : Finset ℕ → History
 theorem witness_realizes : ∀ G ∈ inspectorFamily,
     consistent (witness G) = true ∧ gapSet (witness G) obs = G := by decide
 
-/-- Observations `i < j` (0-indexed) can share a run under gap set `G`. -/
+/-- Observations `i < j` (0-indexed) can share a run under gap set `G`.  A run is an interval of operation.  Which
+demand or call an observation answers is a different grouping, which needs an assignment supplied by a causal or
+protocol premise: several runs may answer one call, and running after a call is not yet responding to it. -/
 def sameRun (G : Finset ℕ) (i j : ℕ) : Bool := decide (∀ g ∈ Finset.Ico i j, g ∉ G)
 
 def possiblySame (𝒢 : Finset (Finset ℕ)) (i j : ℕ) : Bool := decide (∃ G ∈ 𝒢, sameRun G i j)

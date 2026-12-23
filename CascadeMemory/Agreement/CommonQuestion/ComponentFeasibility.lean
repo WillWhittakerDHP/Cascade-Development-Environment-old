@@ -175,7 +175,8 @@ theorem second_switch_decoded (w : Wiring) (s : Pos) :
   cases w <;> cases s <;> decide
 
 /-- Permission (a positive count) is wiring-free after any number of presses
-from any common position. -/
+from any common position.  With links between equal positions, permission therefore has a compatible answer across
+both wirings while the wiring is undetermined, and is not refuted as one question (`exists_compatible_iff`). -/
 theorem permission_wiring_free (w : Wiring) (s : Pos) (n : ℕ) :
     0 < count w (press^[n] s) ↔ press^[n] s ≠ .off := by
   generalize press^[n] s = t

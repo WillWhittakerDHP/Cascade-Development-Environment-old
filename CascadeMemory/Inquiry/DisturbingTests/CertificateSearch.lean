@@ -7,8 +7,9 @@ import Mathlib.Topology.LocallyConstant.Basic
 The allowed readings generate a topology on the admitted laws. A target is locally certified exactly when it is
 locally constant for it, and allowing fewer disturbances makes it coarser. An inquiry whose answers are right on
 the family, and which may also give up, can answer only at laws near which the target is constant. If the allowed
-disturbances are enumerated, one search answers at all of these. In the gentle family it
-answers for the unloaded value at every law except `0`, though that value is identified in the limit there too.
+disturbances are enumerated, one search answers at all of these. In the gentle family, with gentle currents as small
+as one likes, it answers for the unloaded value at every law except `0`, though that value is identified in the
+limit there too. Such a family cannot be analytic in the parameter.
 -/
 
 set_option autoImplicit false
@@ -79,7 +80,7 @@ theorem Sound.eventually_eq {q : Θ → Ans} {T : Tree D Ω (Option Ans)} (hA : 
     {θ : F} {a : Ans} (h : run r T θ = some a) :
     ∀ᶠ θ' : F in @nhds F (observational r F A) θ, q θ' = q θ := by
   classical
-  refine eventually_observational_iff.2 ⟨(path r T θ).toFinset, fun d hd => path_subset hA θ d (List.mem_toFinset.1 hd),
+  refine eventually_observational_iff.2 ⟨(path r T θ).toFinset, fun d hd => path_subset (r := r) hA θ d (List.mem_toFinset.1 (Finset.mem_coe.1 hd)),
     fun θ' h' => ?_⟩
   rw [← hT θ θ.2 a h, ← hT θ' θ'.2 a]
   rw [(run_eq_of_agree r T fun d hd => h' d (by simpa using hd)).1, h]
@@ -112,7 +113,7 @@ theorem search_eq_some_iff {q : Θ → Ans} {a : ℕ → D} {θ : F} :
     have hv : ∃ v, ∀ θ' ∈ F, ((List.range n).map a).map (r θ') = ((List.range n).map a).map (r θ) → q θ' = v := by
       refine ⟨q θ, fun θ' hθ' he => h ⟨θ', hθ'⟩ fun d hd => ?_⟩
       have hd' : d ∈ (List.range n).map a :=
-        List.mem_map.2 ⟨i d, List.mem_range.2 ((Nat.lt_succ_of_le (Finset.le_sup hd)).trans_le hn), hi hd⟩
+        List.mem_map.2 ⟨i d, List.mem_range.2 ((Nat.lt_succ_of_le (Finset.le_sup hd)).trans_le hn), hi d hd⟩
       exact List.map_eq_map_iff.1 he d hd'
     have hr : run r (search r F q a n) θ = some hv.choose := by
       rw [search, run_ofList]; exact dif_pos hv
@@ -144,9 +145,10 @@ theorem eventually_U_eq_iff {A : Set ℝ} (hA : A ⊆ gentle) (h0 : ∀ ε > 0, 
     · rw [decode_low (hA hi).2 h'] at h; linarith
     · rw [decode_high (hA hi).2 h'] at h; rw [h]
 
-/-- A response analytic in the parameter that stops carrying it below the current, as `V` does (`collapse`), carries
-it at no current: the gentle family could not have been analytic. -/
-theorem eq_zero_of_analytic_of_collapse {W : ℝ → ℝ → ℝ}
+/-- If the response at each gentle current is analytic in the parameter and, as with `V` (`collapse`), does not carry
+the parameter while it is at most the current, then it carries it at no gentle current, nor at `0` if the responses
+are continuous there. -/
+theorem const_of_analytic_of_collapse {W : ℝ → ℝ → ℝ}
     (ha : ∀ i ∈ gentle, AnalyticOnNhd ℝ (fun θ => W θ i) (Set.Icc 0 1))
     (hc : ∀ θ ∈ admitted, ContinuousWithinAt (W θ) (Set.Ioi 0) 0)
     (h : ∀ i ∈ gentle, ∀ θ ∈ Set.Icc 0 i, W θ i = W 0 i) :

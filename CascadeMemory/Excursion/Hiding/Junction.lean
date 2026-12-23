@@ -65,7 +65,7 @@ theorem synthesis_junction :
    whether the part passes at all (`Counterexamples.Bypass.bypass_conceals_passage`).
 2. With only accessible endpoints, the drain conceals the trap's condition behind a closing valve
    (`Counterexamples.Drain.drain_accessible_conceals_trap`).
-3. The derived drain criterion coincides with A05's route-list criterion
+3. The derived drain criterion coincides with the criterion on a hand-written list of three routes
    (`Counterexamples.Drain.isolates_iff_cutset`).
 4. Concealment is single-time: waiting recovers the trap depth
    (`Counterexamples.TrapTime.trap_fut_iff`).

@@ -7,7 +7,8 @@ import CascadeMemory.Observation.ReadingVerdicts.Settlement
 
 Each history answers "met?" by *inapplicable* (the duty never arose), *yes* or *no* (breached): this is `polar`.
 The verdicts on a duty depend on the evidence only through the set of these answers, which also separates the kinds
-of undetermined duty.
+of undetermined duty.  A duty is undetermined when *no* occurs together with another answer, and not whenever the
+answers are underdetermined: with *yes* and *inapplicable* alone it is met.
 -/
 
 set_option autoImplicit false

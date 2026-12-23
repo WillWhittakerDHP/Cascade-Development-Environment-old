@@ -7,7 +7,17 @@ import Mathlib
 A preset course is a word of commands fixed in advance.  Flat obstructions each avoided by some real
 preset course are avoided together by one course on any menu wide for the family: any `m + 1` distinct
 settings for `m` obstructions, all real commands for countably many.  When every compatible record shows
-the same readings before the last one, plans achieve no more than preset courses.
+the same readings before the last one, plans achieve no more than preset courses; nor do they if the
+commands answered after a past depend only on the commands before.
+
+Passive operation, with inputs independent of the hidden law and state, is a preset course chosen by
+nature.  At each horizon let `R` be the records the laws allow and `P ⊆ R` those that leave the objection
+standing, compatible when cut short.  A plan is assured to separate when it avoids `P`.  For admissible
+passive courses (`passive_courses`) there are three cases.  No record of a passive course separates, and
+a plan avoiding `P` makes a new distinction.  Or some record of a passive course separates while some
+course is never assured to, and such a plan gives a guarantee: under the constant input 1, Holds and
+Follows are told apart from the setting 0 but not from the setting 1.  Or every course is assured to
+separate from some date on, by which a plan is too, and control can only gain time before that date.
 -/
 
 set_option autoImplicit false
@@ -121,6 +131,66 @@ theorem avoids_iff_avoidsPreset_of_late [Nonempty Y] {P : Hist Y n → Prop}
     have hu : u = v := by simpa using congrFun e (Fin.last n)
     subst hk hu
     exact hs
+
+/-- At every round, under the iterated predecessor (`back`), all pasts with the same commands and some
+answerable command from `S` have the same answerable commands. -/
+def AnswersByCommands (S : Set ℝ) : (n : ℕ) → (Hist Y n → Prop) → Prop
+  | 0, _ => True
+  | n + 1, P => (∀ h k : Hist Y n, commands h = commands k →
+      {u ∈ S | ∃ y, P (h, u, y)}.Nonempty → {u ∈ S | ∃ y, P (k, u, y)}.Nonempty →
+        {u ∈ S | ∃ y, P (h, u, y)} = {u ∈ S | ∃ y, P (k, u, y)}) ∧
+      AnswersByCommands S n (back S P)
+
+theorem AnswersByCommands.avoids_iff_avoidsPreset (hne : S.Nonempty) {P : Hist Y n → Prop}
+    (hP : AnswersByCommands S n P) : Avoids S P ↔ AvoidsPreset S P := by
+  refine ⟨fun h => ?_, AvoidsPreset.avoids⟩
+  induction n with
+  | zero =>
+    obtain ⟨p, hp⟩ := h
+    exact ⟨Fin.elim0, fun k => k.elim0, fun r hr _ => hp r trivial hr⟩
+  | succ n ih =>
+    obtain ⟨w, hwS, hw⟩ := ih hP.2 (by rw [avoids_iff hne] at h ⊢; exact h)
+    obtain ⟨u, huS, hu⟩ : ∃ u ∈ S, ∀ k y, commands k = w → ¬ P (k, u, y) := by
+      by_cases ne : ∃ k, commands k = w ∧ {u ∈ S | ∃ y, P (k, u, y)}.Nonempty
+      · obtain ⟨k, hk, hn⟩ := ne
+        have := mt (hw k) (not_not.2 hk)
+        simp only [back, not_forall] at this
+        obtain ⟨u, huS, hu⟩ := this
+        refine ⟨u, huS, fun j y hj hy => hu ?_⟩
+        exact ((hP.1 j k (hj.trans hk.symm) ⟨u, huS, y, hy⟩ hn).subset ⟨huS, y, hy⟩).2
+      · exact hne.imp fun u huS => ⟨huS, fun k y hk hy => ne ⟨k, hk, u, huS, y, hy⟩⟩
+    refine ⟨Fin.snoc w u, Fin.lastCases (by simpa using huS) fun j => by simpa using hwS j, ?_⟩
+    rintro ⟨k, v, y⟩ hy e
+    obtain rfl : v = u := by simpa using congrFun e (Fin.last n)
+    exact hu k y (funext fun j => by simpa using congrFun e j.castSucc) hy
+
+/-- By horizon `n` the course `w` is assured to separate: no record in `P` has its commands. -/
+def SeparatedAt (P : ∀ n, Hist Y n → Prop) (w : ℕ → ℝ) (n : ℕ) : Prop :=
+  ∀ r, P n r → commands r ≠ fun k : Fin n => w k
+
+theorem SeparatedAt.avoids {P : ∀ n, Hist Y n → Prop} {w : ℕ → ℝ} (h : SeparatedAt P w n)
+    (hw : ∀ k, w k ∈ S) : Avoids S (P n) :=
+  AvoidsPreset.avoids ⟨_, fun k => hw k, h⟩
+
+theorem passive_courses (R : ∀ n, Hist Y n → Prop) {P : ∀ n, Hist Y n → Prop}
+    (cut : ∀ n h u y, P (n + 1) (h, u, y) → P n h)
+    {W : Set (ℕ → ℝ)} (hW : ∀ w ∈ W, ∀ k, w k ∈ S) :
+    (∀ w ∈ W, ∀ n r, R n r → (commands r = fun k : Fin n => w k) → P n r) ∨
+    ((∃ w ∈ W, ∃ n r, R n r ∧ (commands r = fun k : Fin n => w k) ∧ ¬ P n r) ∧
+      ∃ w ∈ W, ∀ n, ¬ SeparatedAt P w n) ∨
+    ∀ w ∈ W, ∃ m, Avoids S (P m) ∧ ∀ n, SeparatedAt P w n ↔ m ≤ n := by
+  classical
+  by_cases never : ∃ w ∈ W, ∀ n, ¬ SeparatedAt P w n
+  · by_cases some : ∃ w ∈ W, ∃ n r, R n r ∧ (commands r = fun k : Fin n => w k) ∧ ¬ P n r
+    · exact .inr (.inl ⟨some, never⟩)
+    · push Not at some
+      exact .inl some
+  push Not at never
+  refine .inr (.inr fun w hw => ⟨Nat.find (never w hw), (Nat.find_spec (never w hw)).avoids (hW w hw),
+    fun n => ⟨Nat.find_min' _, fun h => ?_⟩⟩)
+  refine Nat.le_induction (Nat.find_spec (never w hw)) (fun n _ ih => ?_) n h
+  rintro ⟨g, u, y⟩ hg e
+  exact ih g (cut n g u y hg) (funext fun j => by simpa using congrFun e j.castSucc)
 
 variable [AddCommGroup Y] [Module ℝ Y]
 

@@ -359,7 +359,10 @@ theorem minEq_iff_portBound {P P' : WRel V} (hpos : Pos P) (hpos' : Pos P') :
       exact ⟨k, hk, ht'⟩
 
 /-- **The least-weight port record restates the canonical record of all bounded exterior
-experiments** (`Cascade.Agreement.view`), on any family of configurations. -/
+experiments** (`Cascade.Agreement.view`), on any family of configurations.  That record is ideal: it holds the answers
+to all bounded experiments at once and may be infinite.  No finite list of them need suffice
+(`ProbeLimits.finite_menu_blind`), no policy that always stops need find the port record
+(`AdaptiveProbes.absent_or_heavy`), and nothing here says that the contexts and endpoints can be set up or read. -/
 theorem bounded_restates (hd : Interfaces.Disjoint In Face) (hP : ∀ c, PartOf (part c) In Face)
     (hpos : ∀ c, Pos (part c)) (Γ : Set Cfg) :
     Restates Γ (fun c => portBound (part c) Face) (Cascade.Agreement.view (outcome (In := In) part)) := by

@@ -6,7 +6,12 @@ import CascadeMemory.Correspondence.Presentations.Transfer
 After a translated word the target may go on with any operations from a set `Ω` containing the translations.
 Agreement with the translated source run is then a condition on single source operations, for every such `Ω` and
 every observation of the target.  Allowing single letters of the translations already asks more than allowing
-only whole translations.
+only whole translations.  For the whole repertoire the condition is `HWeakFull`.
+
+Native operations between source operations need, besides, a source state for each native result
+(`exists_interleaved_transfer_iff`).  Such a state can be missing: in `Examples.WeakNotStrong` exchanging the bits of
+the image of `true` hides the visible bit, and every translated state has its hidden bit off.  `HWeakFull` fails in
+that example too.
 -/
 
 set_option autoImplicit false
@@ -49,6 +54,14 @@ theorem exists_interleaved_transfer_iff {N : Type*} (ν : N → Op₂) {Ω : Set
   exact and_congr_right fun _ => ⟨fun ⟨g, hg⟩ s n => ⟨g s n, hg s n⟩, fun h => by
     choose g hg using h
     exact ⟨g, hg⟩⟩
+
+theorem Examples.WeakNotStrong.swap_no_counterpart :
+    ¬ ∃ s', Fut Examples.WeakNotStrong.act₂ Examples.WeakNotStrong.obs₂ Set.univ (Examples.WeakNotStrong.τ s')
+      (Examples.WeakNotStrong.act₂ (Examples.WeakNotStrong.τ true) .swap) := by
+  rintro ⟨s', h⟩
+  have := congrFun (h [] fun _ _ => trivial) .hidden
+  revert this
+  cases s' <;> decide
 
 /-- The target turns through four positions, one at a time, and the source operation is two turns.  Every target
 operation is a letter of a translation and every target question is translated, yet `HObs` and `HWeak` do not

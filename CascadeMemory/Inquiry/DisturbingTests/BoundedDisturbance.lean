@@ -30,7 +30,8 @@ universe u v w x
 
 variable {Θ : Type x} {D : Type u} {Ω : Type v} {Ans : Type w}
 
-/-- The answer returned by running the inquiry on the subject `θ`. -/
+/-- The answer returned by running the inquiry on the subject `θ`. Readings are exact, and the subject's one law
+`r θ` stays fixed throughout the inquiry. -/
 def run (r : Θ → D → Ω) : Tree D Ω Ans → Θ → Ans
   | done a, _ => a
   | ask d k, θ => run r (k (r θ d)) θ
@@ -45,7 +46,8 @@ def UsesOnly (A : Set D) : Tree D Ω Ans → Prop
   | done _ => True
   | ask d k => d ∈ A ∧ ∀ o, UsesOnly A (k o)
 
-/-- The inquiry answers `q` on the admitted set `F`. -/
+/-- The inquiry answers `q` on the admitted set `F`. What can be answered is relative to `F` and to the allowed set
+`A` of `UsesOnly`, both given beforehand. -/
 def Answers (r : Θ → D → Ω) (F : Set Θ) (q : Θ → Ans) (T : Tree D Ω Ans) : Prop :=
   ∀ θ ∈ F, run r T θ = q θ
 
@@ -157,7 +159,8 @@ universe u v w x
 
 open Set Tree
 
-/-- The gentle family `V θ i = 6 - i + (θ - i)₊ - θ (i - 1)₊`. -/
+/-- The gentle family `V θ i = 6 - i + (θ - i)₊ - θ (i - 1)₊`: a constructed example in normalized units, not a
+physical law. -/
 noncomputable def V (θ i : ℝ) : ℝ := 6 - i + max (θ - i) 0 - θ * max (i - 1) 0
 
 /-- The unloaded value. -/

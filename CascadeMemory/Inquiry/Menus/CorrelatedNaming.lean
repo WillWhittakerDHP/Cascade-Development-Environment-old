@@ -1,4 +1,4 @@
-import CascadeMemory.Inquiry.Menus.Preservation
+import CascadeMemory.Inquiry.Menus.AdmittedCases
 
 /-!
 # Naming that carries evidence
@@ -16,7 +16,9 @@ variable {P R Q Case Z : Type*}
 
 /-- The questions answered correctly after procedure `p`, when question `q` is named only in the cases
 `G q`.  `W p` holds the answer functions that continuations after `p` can realize, and `target q` is the
-correct answer.  Naming is evidence-free when every `G q` is the set of all admitted cases. -/
+correct answer.  Naming is evidence-free when every `G q` is the set of all admitted cases.
+The continuation is told the name, so each question is judged alone, on the cases in which it can be named; as
+long as `G` does not depend on the menu offered, `preserves_univ_iff` for these sets is the exact comparison. -/
 def guaranteed (W : P → Set (Case → Z)) (target : Q → Case → Z) (G : Q → Set Case) (p : P) : Set Q :=
   {q | ∃ w ∈ W p, Set.EqOn w (target q) (G q)}
 
@@ -42,23 +44,23 @@ theorem not_all_cases_of_preserves :
   obtain ⟨_, ⟨b, rfl⟩, hb⟩ := h (show () ∈ _ from ⟨id, trivial, fun _ _ => rfl⟩)
   exact Bool.false_ne_true ((hb (Set.mem_univ false)).symm.trans (hb (Set.mem_univ true)))
 
-/-- C's record separates case `0` from the other two and D's separates none.  Neither answers "is it
-case `1`?" on all cases, but C does when it is asked only in cases `0` and `1`. -/
-theorem all_cases_not_sufficient :
-    let WC : Unit → Set (Fin 3 → Bool) := fun _ => {w | w 1 = w 2}
-    let WD : Unit → Set (Fin 3 → Bool) := fun _ => Set.range (Function.const (Fin 3))
-    let target : Unit → Fin 3 → Bool := fun _ c => decide (c = 1)
-    Preserves Set.univ (guaranteed WC target fun _ => Set.univ) (guaranteed WD target fun _ => Set.univ) ∧
-      ¬ Preserves Set.univ (guaranteed WC target fun _ => {0, 1}) (guaranteed WD target fun _ => {0, 1}) := by
-  simp only [preserves_univ_iff, guaranteed]
-  refine ⟨fun _ => ⟨(), ?_⟩, fun h => ?_⟩
-  · rintro _ ⟨w, hw, h⟩
-    have h1 := h (Set.mem_univ 1); have h2 := h (Set.mem_univ 2)
-    simp_all
-  · obtain ⟨_, h⟩ := h ()
-    obtain ⟨_, ⟨b, rfl⟩, hb⟩ := h (show () ∈ _ from
-      ⟨fun c => decide (c ≠ 0), by simp, by simp [Set.EqOn]⟩)
-    have h0 := hb (show (0 : Fin 3) ∈ _ by simp); have h1 := hb (show (1 : Fin 3) ∈ _ by simp)
-    simp_all
+/-- A name that may be given only in the cases `Γ`, the same for every question, acts as restricting the
+admitted cases to `Γ`.  So dominating the guarantees that hold on all cases is not sufficient for the menus C
+answers on the cases in which they are named: `preserves_not_of_restricted` has the three cases, with one
+question asked only in the first two. -/
+theorem guaranteedOn_eq_guaranteed {Case O K Z P Q : Type} [Nonempty Z] (Γ : Set Case) (armed : P → Set K)
+    (obs : K → Case → O) (ask : Q → Case → Z) :
+    guaranteedOn Γ armed obs ask =
+      guaranteed (fun p => {w | ∃ k ∈ armed p, ∃ f : O → Z, w = f ∘ obs k}) ask fun _ => Γ := by
+  ext p q
+  constructor
+  · rintro ⟨k, hk, h⟩
+    classical
+    let f : O → Z := fun o => if ho : ∃ m ∈ Γ, obs k m = o then ask q ho.choose else Classical.arbitrary Z
+    refine ⟨_, ⟨k, hk, f, rfl⟩, fun m hm => ?_⟩
+    have ho : ∃ m' ∈ Γ, obs k m' = obs k m := ⟨m, hm, rfl⟩
+    simpa [f, dif_pos ho] using h _ ho.choose_spec.1 _ hm ho.choose_spec.2
+  · rintro ⟨_, ⟨k, hk, f, rfl⟩, h⟩
+    exact ⟨k, hk, fun m hm m' hm' e => (h hm).symm.trans ((congrArg f e).trans (h hm'))⟩
 
 end Cascade.Inquiry.Menus.Preservation

@@ -19,6 +19,11 @@ third is what the gap forces.  A fourth candidate is the whole family indexed by
 of them carries state through a change of organization, membership, description or components, the
 subject staying the same, is open; different kinds of attribution may need different ones.
 
+The model here is flat: fixed constituents, with subsets of them as organizations.  Rivals exist, with
+arbitrary readings in place of subsets (`Organization.Views`) and with conditions depending on a varying
+membership (`Organization.Sections`).  Which assumptions of the flat model capture the subject, and which
+hide the question where state attaches, is open.
+
 ## The setting
 
 A bearer has constituents `P`; constituent `p` takes values in `V p` (heterogeneous, as Will asked).
@@ -55,6 +60,12 @@ questions are the two halves of a sheaf condition:
 
 Attaching state to organizations and attaching it to the bearer agree only under conditions on the
 *shape* of the organizations: a whole-level organization for separation, acyclic overlap for gluing.
+Acyclic means that the organizations can be listed in a running-intersection order, each meeting the union
+of the earlier ones inside a single earlier one; it does not mean that no organizations among them overlap
+in a cycle.  The triangle's three organizations together with the whole glue every compatible family, in
+exactly one way (`realized_iff_eq_canon_of_univ_mem`).  So the triangle's failure condemns neither every
+cover containing a cycle nor every larger cover, and it does not rank organizations by expressiveness.
+
 Where gluing fails, the reading of the organizations matters: if they are simultaneous descriptions
 of one bearer at one time (intended and observed, say), an unrealisable compatible family is an
 **inconsistency to be located**; if they are different occasions or measurement contexts, it may be
@@ -92,8 +103,8 @@ def familyOf (G : Set (∀ p, V p)) (U : Set P) : Set (Local V U) := res U '' G
 
 This is attribution over one fixed set of constituents, with fixed value types and flat subsets as
 organizations: time, hierarchy, ports, directed reach and change of constituents are not represented.
-The subject is given.  Nothing here waits on, or answers, the question what makes two attributions
-concern one bearer. -/
+The subject is given: nothing here waits on the question what makes two attributions concern one bearer,
+nor answers it, and partial results on identifying handles do not answer it either. -/
 def Realized (C : Set (Set P)) (e : ∀ U : Set P, Set (Local V U)) (G : Set (∀ p, V p)) : Prop :=
   ∀ U ∈ C, e U = res U '' G
 

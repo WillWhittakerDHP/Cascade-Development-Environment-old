@@ -9,6 +9,12 @@ injective question it is choosing tests that separate every two situations.  Con
 is one of choosing completing observations, with one situation more than there are points to cover and the same
 sets to choose from (`sufficient_iff_cover`).  A least completing menu is therefore a least cover, in both
 directions and with the same size.
+
+Two known facts about set cover carry over.  Deciding from explicit tables whether some completing menu has at most
+`k` observations is NP-complete: that a menu completes is checked pair by pair, and set cover is NP-complete.  And
+choosing at each step an observation that separates the most confused pairs still left gives a completing menu, when
+there is one, of at most `1 + log n` times the least size, where `n` is the number of confused pairs.  Only the
+reduction is proved here.
 -/
 
 set_option autoImplicit false

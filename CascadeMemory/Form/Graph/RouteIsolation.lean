@@ -11,8 +11,9 @@ list of routes* with local passage meanings.  Here the routes are not listed: th
 stated as reachability — **no gas route from the sewer to the room** — in a directed organization
 graph, and the organization supplies local passage meanings: each part passes gas between its two ports
 through its own hidden interior or does not.  The criterion is then a theorem (`isolates_iff`), and the
-independent critic proves it coincides with A05's route-list form
-(`Excursion.Hiding.Counterexamples.Drain.isolates_iff_cutset`). What is gained is that no route can
+independent critic proves it coincides with the criterion on a hand-written list of the three routes
+(`Excursion.Hiding.Counterexamples.Drain.isolates_iff_cutset`; A05's own model has further coordinates, compared in
+`Excursion/Hiding/DrainModels.lean`). What is gained is that no route can
 be silently omitted; what is still supplied is the graph, edge directions, passage meanings, the
 choice of reachability (not flow) as the target, and coverage, which this module does not touch (A05
 review's required correction).
@@ -48,7 +49,11 @@ namespace Cascade.Form.Graph.RouteIsolation
 
 open Cascade.Excursion Cascade.Answer Excursion.Hiding.Passage Excursion.Hiding.Interfaces
 
-/-- A configuration: trap wet, valve closes, plug seated, vent outdoors. -/
+/-- A configuration: trap wet, valve closes, plug seated, vent outdoors. The plug and the vent's end are matters of
+construction, the valve of which passage is allowed, and the water in the trap is a retained condition. Two configurations
+that differ only in the water can differ on isolation (`isolates_iff`) though nothing is commanded or moves in either, and
+what is observed is a further fact again, which may be seen elsewhere than the condition. A condition retained in this
+way may be called passive; no passivity property in the sense of energy is meant. -/
 abbrev Cfg := Bool × Bool × Bool × Bool
 
 def wet (c : Cfg) : Bool := c.1
@@ -152,7 +157,11 @@ theorem stuck_valve_settles_trap :
 by the same faulty procedure); plug seated, vent outdoors. -/
 def Correlated : Set Cfg := {(true, false, true, true), (false, true, true, true)}
 
-/-- The product of its marginals on trap and valve: every cross-combination. -/
+/-- The product of its marginals on trap and valve: every cross-combination. Pooling the coordinates separately lets
+each value come from a different member, and so admits the dry trap with the valve that does not close, which no
+member has. A joint summary `α '' Γ` takes all its values from one member; if the question factors through `α` on
+`Γ`, its answer field is unchanged (`Cascade.Family.field_view`). So `correlated_vs_marginals` is about products of
+marginals, not about summaries of a whole family. -/
 def Marginals : Set Cfg :=
   {c | (wet c = true ∨ wet c = false) ∧ (closes c = true ∨ closes c = false) ∧
     seated c = true ∧ outdoor c = true}

@@ -10,7 +10,8 @@ open Cascade.Histories.JointReturns (sync run_sync_iff joinable_iff exists_merge
 # A010 · When local returns make a return of the whole
 
 Nothing here is adopted.  Untimed synchronous composition (Hoare CSP) of two labelled transition
-systems `S` (alphabet `A`) and `T` (alphabet `B`); shared labels are those in both alphabets.
+systems `S` (alphabet `A`) and `T` (alphabet `B`); shared labels are those in both alphabets.  The comparison
+with CSP is for words over the two alphabets: here a label in neither is an inert step.
 
 **Provenance.**  The base (`LTS`, `Run`, `Run.nil_iff`, `Run.cons_iff`, `Run.single`,
 `Run.append`, `run_append_iff`, `sync`, `proj`, `proj_nil`, `proj_cons_pos`, `proj_cons_neg`,

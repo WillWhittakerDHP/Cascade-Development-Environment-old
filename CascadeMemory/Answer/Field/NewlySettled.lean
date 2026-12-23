@@ -3,9 +3,12 @@ import Cascade.Family
 /-!
 # What a reading adds to a family
 
-An answer newly settled by accepted evidence is distinguished from one the family had already confined.  And one
-fixed question, asked again after every restriction, determines the whole family: a summary that must answer it
-under all further evidence keeps everything.
+An answer newly settled by accepted evidence is distinguished from one the family had already confined.
+
+For a class of questions the coarsest sufficient summary of a family is the view of their fields
+(`Cascade.Observation.Retention.view_coarsest`, with the family as state and its field as the answer to a question).
+One fixed question, asked again after every restriction, already determines the whole family: a summary that must
+answer it under all further evidence keeps everything.
 -/
 
 set_option autoImplicit false

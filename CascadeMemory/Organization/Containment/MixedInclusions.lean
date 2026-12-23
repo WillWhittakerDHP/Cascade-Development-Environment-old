@@ -5,8 +5,9 @@ import CascadeMemory.Organization.Containment.Union
 
 A union inclusion is mixed when it holds in some faithful realization and not in all. With a nonempty right
 side this takes three distinct names (`three_names_of_mixed`); where no two names are comparable, any three
-give one (`mixed_of_incomparable`). With an empty right side, `{g} ⊆ ∅` is mixed exactly when `g` is least
-(`mixed_empty_iff`), so there one name is enough.
+give one (`mixed_of_incomparable`). That is not the only shape: with only `a, b < g`, `{g} ⊆ {a, b}` is mixed too.
+With an empty right side, `{g} ⊆ ∅` is mixed exactly when `g` is least (`mixed_empty_iff`), so there one name is
+enough.
 -/
 
 set_option autoImplicit false

@@ -22,7 +22,12 @@ variable {α : Type*}
 examined set.  A position may be a portion of a thing (a face, a bearing, an occasion), and an examined
 set holds the portions the observer could have distinguished from where they stood, facing as they did,
 for as long as they looked: a joist seen on one face has that face examined, not the joist.  Passing from
-a face to the joist takes an admission law, a restriction of `Adm` like any other. -/
+a face to the joist takes an admission law, a restriction of `Adm` like any other.
+A record kept portion by portion (witnessed, excluded or open) holds only the separate statuses of the
+portions, the marginals `Cascade.PartialClassification.Marginals.marg` of the compatible patterns.  What
+can be recovered from it is a question about that projection: the determined negatives of a question can
+always be read from it exactly when the question is
+`Cascade.PartialClassification.Marginals.MarginalAdequate`. -/
 def clearCompat (L Adm : Set (Set α)) : Set (Set α) :=
   {P | P ∈ Adm ∧ ∃ S ∈ L, Disjoint P S}
 
@@ -106,7 +111,9 @@ some admitted pattern. -/
 def consistentPlacements {ι : Type*} (Adm : Set (Set α)) (e : ι → Set α) : Set ι :=
   {i | ∃ P ∈ Adm, Disjoint P (e i)}
 
-/-- If the empty pattern is admitted, all-clear readings rule out no placement. -/
+/-- If the empty pattern is admitted, all-clear readings rule out no placement.  So as a matter of possibility they never
+show whether two passes shared a reference.  That must be kept from how the passes were made, and it can be the whole of what
+they establish (`shared_vs_sep`). -/
 theorem consistentPlacements_eq_univ {ι : Type*} {Adm : Set (Set α)} (h0 : (∅ : Set α) ∈ Adm)
     (e : ι → Set α) : consistentPlacements Adm e = Set.univ :=
   Set.eq_univ_of_forall fun _ => ⟨∅, h0, Set.empty_disjoint _⟩
@@ -160,7 +167,11 @@ theorem dep_excluded_iff_unreachable (Adm : Set (Set α)) (S : Set α → Set α
 /-! ## 8. The load of a restriction -/
 
 /-- Patterns removed by restricting `Adm₀` to `Adm` that would otherwise be compatible
-`Q`-patterns. -/
+`Q`-patterns.  Common construction, a shared exposure or a mechanism, offered as the warrant for a restriction under
+which the readings exclude `Q`, must each remove these same patterns once the readings are in
+(`Limits.loadSet_eq_of_excluded`), and they differ only in what else they exclude and why.  A restriction that does not yield
+the exclusion can remove fewer.  To find whether a success rests on leaving out the possibility it meant to exclude, list the load and ask
+what independently warrants excluding each member. -/
 def loadSet (L Adm₀ Adm : Set (Set α)) (Q : Set α → Prop) : Set (Set α) :=
   {P | P ∈ Adm₀ \ Adm ∧ ∃ S ∈ L, Disjoint P S ∧ Q P}
 
@@ -215,7 +226,9 @@ this one watch.  When `E` and `W` are intervals so is `E ∩ W`, and the contact
 def Detects (τ : ℕ) (W E : Finset β) : Prop := τ ≤ (E ∩ W).card
 
 /-- Events of the admitted class `Ev` compatible with every watch in `Ws` staying quiet.  Every watch
-listed is performed, and contact in different watches is never added together. -/
+listed is performed, and contact in different watches is never added together.  A record must therefore keep each watch and
+its extent, not only the instants covered: watches with the same union can exclude different events at a threshold of 2 or
+more. -/
 def quietCompat (τ : ℕ) (Ws : Finset (Finset β)) (Ev : Set (Finset β)) : Set (Finset β) :=
   {E | E ∈ Ev ∧ ∀ W ∈ Ws, ¬ Detects τ W E}
 
@@ -535,7 +548,8 @@ theorem SA_no_run : ¬ Q4 (SAf : Set ℕ) := by
   omega
 
 /-- Under shared placement `A`, "all six positive" (identical readings: `P ∩ SA = SA`) is
-produced by a pattern with a run of four and by one without. -/
+produced by a pattern with a run of four and by one without.  A run that is found shows that a run exists; it supports a cause
+only as far as the admitted causes that produce runs are restricted. -/
 theorem positives_do_not_settle :
     ((SAf : Set ℕ) ∪ {4, 5, 6}) ∈ floorPatterns ∧ (SAf : Set ℕ) ∈ floorPatterns ∧
       ((SAf : Set ℕ) ∪ {4, 5, 6}) ∩ (F A ∪ Reach.G A) = F A ∪ Reach.G A ∧

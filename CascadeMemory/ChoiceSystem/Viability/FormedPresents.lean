@@ -66,7 +66,8 @@ invariance kernel (∀ evolutions), which is `AInv`.  The replay treats inputs a
   terminal conditions from the family a whole question is asked over.
 * **Realized responses carry more than formed conditions**
   (`Examples.AdmittedConditions.response_not_function`): one formed condition, two admissible
-  responses — realized contribution needs its own carrier.
+  responses.  In a nondeterministic step the realized response must be recorded separately from the
+  formed condition; where each condition and input have at most one response, those two fix it.
 
 So *admitted condition*, *enabled condition at an input*, *n-step formed*, *viable*, *discriminating*,
 *invariant* and *realized edge* are distinct carriers with explicit maps between them.  Which one a question should be
@@ -82,7 +83,12 @@ open Predecessor
 
 variable {S X : Type}
 
-/-- A relational system: admitted conditions and an input-indexed step relation. -/
+/-- A relational system: admitted conditions and an input-indexed step relation.  An admitted condition is one that
+could be the case, faults included, under the supplied local meanings and joint laws.  An enabled response
+(`step s x s'`) is one available at an input; this says neither which response occurs nor what it accomplishes, and
+a claim of contribution needs an actual response or history with its physical or causal interpretation.  Whether a
+step from a condition to itself counts as operating progress or only as passive persistence is a modelling choice
+about which steps are admitted; the kernels do not settle it. -/
 structure Sys (S X : Type) where
   adm : Set S
   step : S → X → S → Prop
@@ -97,7 +103,14 @@ def formedTo (K : Set S) (x : X) : Set S := {s | s ∈ T.adm ∧ ∃ s', T.step 
 it; its response set is that successor alone.  `P (viabChoice T) K` is "admitted, with some input
 leading to an admitted condition of `K`"; `iter (viabChoice T) n` is `n`-step formation (`0` is
 admission, `n+1` requires a response into the `n`-step formed); `V (viabChoice T)` is the viability
-kernel. -/
+kernel.
+
+One may read the formed family as a behaviour in the sense of Willems: admission and joint laws interconnect by
+intersection, the coordinates a question reads are manifest and the others latent, and a division into drive and response
+is chosen within the behaviour, so a response need not be a function of a drive
+(`Examples.AdmittedConditions.response_not_function`); what laws local to windows can implement within a family is its
+relative hull (`Form.Splits.LocalHull.relLocal_iff`).  This is a heuristic correspondence only: no theorem relates the
+two theories, and shift invariance and completeness of trajectories are not represented. -/
 def viabChoice : ChoiceSys S (X × S) where
   adm := T.adm
   en s c := T.step s c.1 c.2 ∧ c.2 ∈ T.adm
@@ -225,13 +238,18 @@ theorem inv_strict : true ∈ V (viabChoice T₂) ∧ true ∉ Inv T₂ := by
 /-- One condition with two admissible responses. -/
 def T₃ : Sys Bool Unit := ⟨Set.univ, fun s _ _ => s = true⟩
 
-/-- **A realized response is not a function of the formed condition.** -/
+/-- **A realized response is not a function of the formed condition**, in this nondeterministic system.  Where
+each condition and input have at most one response, those two fix it, so the example supports distinguishing
+enabled from realized responses in a nondeterministic step and not a further primitive in every account. -/
 theorem response_not_function :
     true ∈ formedTo T₃ T₃.adm () ∧ T₃.step true () true ∧ T₃.step true () «false» := by
   refine ⟨⟨trivial, true, rfl, trivial⟩, rfl, rfl⟩
 
 /-- A passive condition: nothing switches; each condition persists by a stay-put response. -/
 def T₄ : Sys Bool Unit := ⟨Set.univ, fun s _ s' => s' = s⟩
+
+/-- The alternating system: each condition's only response is to the other condition. -/
+def T₅ : Sys Bool Unit := ⟨Set.univ, fun s _ s' => s' = !s⟩
 
 /-- **Passivity is not deadlock**: every condition of a stutter system is viable. -/
 theorem passive_viable : V (viabChoice T₄) = Set.univ :=

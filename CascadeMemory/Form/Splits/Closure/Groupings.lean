@@ -100,7 +100,9 @@ instance [Finite ι] : Finite (Setoid ι) :=
     (fun r s h => Setoid.ext fun a b => Iff.of_eq (congrFun (congrFun h a) b))
 
 /-- **Finest splitting.**  With finitely many coordinates, a nonempty criterion has a finest grouping
-along which it splits; every splitting grouping is coarser. -/
+along which it splits; every splitting grouping is coarser.  It is canonical for the given coordinates
+only: parity of two bits does not split, but after a bijective recoding of the pair it is a condition
+on one new bit (`Recoding.XorRecoding.rect_image`). -/
 theorem exists_finest [Finite ι] (C : Set (∀ i, X i)) (hne : C.Nonempty) :
     ∃ r : Setoid ι, SplitsS r C ∧ ∀ s : Setoid ι, SplitsS s C → r ≤ s := by
   obtain ⟨r, -, hr⟩ := exists_minimal_le_of_wellFoundedLT (fun r : Setoid ι => SplitsS r C) ⊤
@@ -313,7 +315,8 @@ theorem not_rel_discrete : ¬ RelSplits (id : Fin 3 → Fin 3) Γ C :=
   not_rel_of_sep id (by decide) (by decide)
 
 /-- **Two incomparable minimal answers**: relative splitting along both groupings, not along their
-meet. -/
+meet.  The correlation `x 0 = x 1` lets either of the pairs `{0, 2}` and `{1, 2}` carry `C`: they are
+alternative supports, as when a target has several incomparable minimal determining sets of views. -/
 theorem no_meet : RelSplits g₁ Γ C ∧ RelSplits g₂ Γ C ∧ ¬ RelSplits (fun i => (g₁ i, g₂ i)) Γ C :=
   ⟨rel_g₁, rel_g₂, not_rel_of_sep _ (by decide) (by decide)⟩
 

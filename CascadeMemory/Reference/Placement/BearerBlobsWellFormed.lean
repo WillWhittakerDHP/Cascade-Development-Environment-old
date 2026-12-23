@@ -1,5 +1,6 @@
 import CascadeMemory.Reference.Placement.BearerBlobs
 import Cascade.FinHigraph.Separations
+import Organization.ProductMeaning
 
 /-!
 # The organization with a blob for each bearer is well formed
@@ -10,6 +11,10 @@ reflexive descendants, then so is `finerOrg O m` (`finerOrg_wellFormed`), and an
 not, may name its bearers, since the construction does not read reference.  Well-formedness of `O` alone is not
 enough: it lets an atomic blob lie in one component and below another, and the added blob is then strictly below both
 (`finerOrg_not_wellFormed`).
+
+When every bearer placed at an atomic blob is below `m`, the blobs of `O` have the same constituents
+(`finerOrg_constituentOf_iff`) and the same ordered meanings (`finerOrg_ordMeans_iff`) in `finerOrg O m` as in `O`,
+whether or not `O` is well formed.
 -/
 
 set_option autoImplicit false
@@ -17,7 +22,10 @@ set_option autoImplicit false
 namespace Cascade.Reference.Placement
 open Cascade.FinHigraph
 
-/-- `finer O m` with each added blob holding its one bearer. -/
+/-- `finer O m` with each added blob holding its one bearer.  The blobs of `O` keep their constituents and ordered
+meanings when `m` exceeds every bearer placed at an atomic blob (`finerOrg_constituentOf_iff`, `finerOrg_ordMeans_iff`).
+Otherwise an atomic blob that gains a child loses its bearers from `m` upward: one holding `0` and `5` keeps only `0`
+when `m = 1`. -/
 def finerOrg (O : Org) (m : ℕ) : Org := ⟨O.n + m, finer O m, Fin.addCases O.μ fun b => [b.val]⟩
 
 variable {O : Org} {m : ℕ}
@@ -102,5 +110,98 @@ theorem finerOrg_not_wellFormed :
     let O : Org := ⟨3, Separations.Hgap, fun x => if x = 1 then [0] else []⟩
     O.wellFormed = true ∧ (finerOrg O 1).wellFormed = false := by
   decide
+
+theorem finerOrg_natAdd (b : Fin m) :
+    (finerOrg O m).H.sub (b.natAdd O.n) = [] ∧ (finerOrg O m).μ (b.natAdd O.n) = [b.val] := by
+  simp [finerOrg, finer]
+
+theorem finerOrg_constituentOf_iff (hm : ∀ x, O.H.sub x = [] → ∀ b ∈ O.μ x, b < m) {X : Fin O.n} {b : ℕ} :
+    ConstituentOf (finerOrg O m).H (finerOrg O m).μ (X.castAdd m) b ↔ ConstituentOf O.H O.μ X b := by
+  constructor
+  · rintro ⟨a, ha, hs, hb⟩
+    induction a using Fin.addCases with
+    | left a =>
+      have hs : (finer O m).sub (a.castAdd m) = [] := hs
+      refine ⟨a, finer_subStar_castAdd ha, ?_, by simpa [finerOrg] using hb⟩
+      by_contra h
+      simp [finer, h] at hs
+    | right c =>
+      obtain rfl : b = c := by simpa [finerOrg] using hb
+      exact finer_subStar_iff.1 ha
+  · rintro ⟨a, ha, hs, hb⟩
+    exact ⟨Fin.natAdd O.n ⟨b, hm a hs b hb⟩, finer_subStar_iff.2 ⟨a, ha, hs, hb⟩,
+      (finerOrg_natAdd _).1, by rw [(finerOrg_natAdd _).2]; exact List.mem_singleton.2 rfl⟩
+
+theorem finer_labels {x : Fin O.n} (h : O.H.sub x ≠ []) : (finer O m).labels (x.castAdd m) = O.H.labels x := by
+  simp [labels, finer, h, Function.comp_def]
+
+theorem finer_partitioned (x : Fin O.n) : (finer O m).partitioned (x.castAdd m) = O.H.partitioned x := by
+  by_cases h : O.H.sub x = []
+  · rw [O.H.partitioned_false_of_sub_nil h]
+    have : (finer O m).labels (x.castAdd m) ⊆ [0] := by
+      intro c hc
+      simp [labels, finer, h] at hc
+      simp [hc]
+    have := ((List.nodup_dedup _).subperm this).length_le
+    exact decide_eq_false (Nat.not_le.2 (Nat.lt_succ_of_le this))
+  · simp [partitioned, finer_labels h]
+
+theorem finerOrg_ordMeans_iff (hm : ∀ x, O.H.sub x = [] → ∀ b ∈ O.μ x, b < m) {X : Fin O.n} {v : Value ℕ} :
+    OrdMeans (finerOrg O m).H (finerOrg O m).μ (X.castAdd m) v ↔ OrdMeans O.H O.μ X v := by
+  constructor
+  · intro h
+    generalize hu : X.castAdd m = u at h
+    induction h using OrdMeans.rec (motive_2 := fun u cs vs _ => ∀ X : Fin O.n, X.castAdd m = u → O.H.sub X ≠ [] →
+      OrdMeansTup O.H O.μ X cs vs) generalizing X with
+    | atom hs hd =>
+      subst hu
+      have hs : (finer O m).sub (X.castAdd m) = [] := hs
+      refine .atom ?_ (by simpa [finerOrg] using hd)
+      by_contra h
+      simp [finer, h] at hs
+    | @union _ y v hs hp hy h ih =>
+      subst hu
+      induction y using Fin.addCases with
+      | left y =>
+        have hy := finer_subRel_castAdd.1 hy
+        exact .union (List.ne_nil_of_mem hy) ((finer_partitioned X).symm.trans hp) hy (ih rfl)
+      | right c =>
+        obtain ⟨h1, h2⟩ := finer_subRel_natAdd.1 hy
+        obtain ⟨d, hd, rfl⟩ := (ordMeans_atomic_iff _ _ (finerOrg_natAdd c).1 v).1 h
+        obtain rfl : d = c := by simpa [finerOrg] using hd
+        exact .atom h1 h2
+    | prod hp _ ih =>
+      subst hu
+      have hp := (finer_partitioned X).symm.trans hp
+      have hs : O.H.sub X ≠ [] := fun e => by simp [O.H.partitioned_false_of_sub_nil e] at hp
+      exact .prod hp (finer_labels (m := m) hs ▸ ih X rfl hs)
+    | nil => exact .nil
+    | @cons _ y c cs v vs hy _ _ ih iht =>
+      rename_i X hu hs
+      subst hu
+      obtain ⟨hy, hc⟩ := (mem_component_iff _ _ _ _).1 hy
+      induction y using Fin.addCases with
+      | left y => exact .cons ((mem_component_iff _ _ _ _).2 ⟨finer_subRel_castAdd.1 hy, by
+          simpa [finerOrg, finer] using hc⟩) (ih rfl) (iht X rfl hs)
+      | right => exact absurd (finer_subRel_natAdd.1 hy).1 hs
+  · intro h
+    induction h using OrdMeans.rec (motive_2 := fun X cs vs _ =>
+      OrdMeansTup (finerOrg O m).H (finerOrg O m).μ (X.castAdd m) cs vs) with
+    | @atom X d hs hd =>
+      have hy : (finer O m).SubRel (X.castAdd m) (Fin.natAdd O.n ⟨d, hm X hs d hd⟩) := finer_subRel_natAdd.2 ⟨hs, hd⟩
+      exact .union (List.ne_nil_of_mem hy) ((finer_partitioned X).trans (O.H.partitioned_false_of_sub_nil hs)) hy
+        (.atom (finerOrg_natAdd _).1 (by rw [(finerOrg_natAdd _).2]; exact List.mem_singleton.2 rfl))
+    | @union X y _ _ hp hy _ ih =>
+      have hy : (finer O m).SubRel (X.castAdd m) (y.castAdd m) := finer_subRel_castAdd.2 hy
+      exact .union (List.ne_nil_of_mem hy) ((finer_partitioned X).trans hp) hy ih
+    | @prod X _ hp _ ih =>
+      have hs : O.H.sub X ≠ [] := fun e => by simp [O.H.partitioned_false_of_sub_nil e] at hp
+      refine .prod ((finer_partitioned X).trans hp) ?_
+      rw [show (finerOrg O m).H.labels _ = _ from finer_labels hs]
+      exact ih
+    | nil => exact .nil
+    | cons hy _ _ ih iht =>
+      obtain ⟨hy, hc⟩ := (mem_component_iff _ _ _ _).1 hy
+      exact .cons ((mem_component_iff _ _ _ _).2 ⟨finer_subRel_castAdd.2 hy, by simpa [finerOrg, finer] using hc⟩) ih iht
 
 end Cascade.Reference.Placement

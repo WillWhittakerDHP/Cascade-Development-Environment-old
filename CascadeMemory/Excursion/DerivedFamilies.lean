@@ -5,9 +5,9 @@ import Mathlib.Order.Basic
 /-!
 # Families of excursion relations derived from outside step relations
 
-The families `Correlated` and `Disjunctive` of `Cascade.Excursion` give their excursion relations directly.  No two step
-relations with the in-steps `Correlated.Ein` have the excursions `σ₁` and `σ₂` over one inside and interface
-(`Correlated.not_derived`).  `DerivedPair` has another pair, derived from sealed step relations, for which the union
+The families `Correlated` and `Disjunctive` of `Cascade.Excursion` give their excursion relations directly.  With inside
+`{0, 5}` the step `2 → 3` of `Correlated.Ein` is not an in-step, and no other choice helps: no two step relations with the
+in-steps `Correlated.Ein` have the excursions `σ₁` and `σ₂` over one inside and interface (`Correlated.not_derived`).  `DerivedPair` has another pair, derived from sealed step relations, for which the union
 allows a route that each member refuses.  The disjunctive family is derived (`Disjunctive.derived`).
 -/
 

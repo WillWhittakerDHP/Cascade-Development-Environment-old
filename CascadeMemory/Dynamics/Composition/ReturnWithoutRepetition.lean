@@ -24,8 +24,8 @@ theorem free_schedule_return_without_repetition :
     Nat.rec (false, false) fun n p => if l n then (p.1, !p.2) else (!p.1, p.2)
   have h : ∀ x (_ : Bool) y y', y = (!x) → y' = (!x) → y = y' := fun _ _ _ _ h h' => h.trans h'.symm
   refine ⟨⟨fun x _ y => y = !x⟩, ⟨fun x _ y => y = !x⟩, l, z, h, h, fun n => ?_, ⟨by decide, rfl⟩, by decide⟩
-  change (_ → (if l n then _ else _ : Bool × Bool).1 = _) ∧ _
-  cases l n <;> simp [z]
+  have hz : z (n + 1) = if l n then ((z n).1, !(z n).2) else (!(z n).1, (z n).2) := rfl
+  cases hl : l n <;> simp [sync, hz, hl]
 
 theorem one_deterministic_return_without_repetition :
     ∃ (S : LTS Bool Unit) (T : LTS Unit Unit) (z : ℕ → Bool × Unit), Deterministic T ∧

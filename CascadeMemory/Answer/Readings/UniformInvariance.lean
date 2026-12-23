@@ -93,7 +93,9 @@ theorem multiField_eq_possible {S : Space X Sig A} (hi : S.Invariant) {G : X →
     exact ⟨x, hb, σ, hσ, hc, he⟩
 
 /-- Completion-relative invariance is unchanged if a reading may choose a nonempty set of meanings
-within the contract at each member: all such multi-readings give one pooled field. -/
+within the contract at each member: all such multi-readings give one pooled field.  So a supplied meaning that is itself
+a nonempty set of acceptable readings at a member needs no separate standard, though without invariance it can attain a
+field that no single-valued reading attains. -/
 theorem invariant_iff_multi {S : Space X Sig A} :
     S.Invariant ↔
       ∀ G G', MultiRelative S G → MultiRelative S G' → multiField S G = multiField S G' := by

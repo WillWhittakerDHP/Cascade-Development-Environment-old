@@ -77,7 +77,9 @@ theorem subset_hull {X Y : Type*} (Γ : Set (X × Y)) : Γ ⊆ hull Γ := fun p 
 
 /-! ## The Galois connection -/
 
-/-- **Projections ⊣ products.** -/
+/-- **Projections ⊣ products.**  Here a family is given and the least product containing it is sought.  Whether given
+marginals `S` and `T` belong to some family is the opposite question, answered by `exists_marginals_iff`; when they do,
+`S ×ˢ T` is the largest such family. -/
 theorem hull_gc (Γ : Set (X × Y)) (S : Set X) (T : Set Y) :
     Γ ⊆ S ×ˢ T ↔ Prod.fst '' Γ ⊆ S ∧ Prod.snd '' Γ ⊆ T := by
   constructor

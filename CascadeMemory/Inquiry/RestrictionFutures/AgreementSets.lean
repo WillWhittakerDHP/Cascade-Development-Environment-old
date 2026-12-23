@@ -7,8 +7,8 @@ import Mathlib.Order.UpperLower.Closure
 For evidence sets `E k` and a downward-closed issue, the futures of a family under words of the `E k` are
 determined by the finite sets of indices that some non-resolving part satisfies together
 (`rfutRep_range_iff_agreementSets`).  Observations with outcomes in different types `O i` are the case
-`E ⟨i, v⟩ = os i ⁻¹' {v}` over `Σ i, O i`; one outcome type is the case over `ι × O`, where a partition issue
-with some answer gives the valued agreement catalogue `DC` (`agreementSets_partIssue`).
+`E ⟨i, v⟩ = os i ⁻¹' {v}` over `Σ i, O i`; one outcome type is the case over `ι × O` (`famCells_eq_range`), where a
+partition issue with some answer gives the valued agreement catalogue `DC` (`agreementSets_partIssue_eq_DC`).
 -/
 
 set_option autoImplicit false
@@ -57,6 +57,20 @@ theorem agreementSets_partIssue {B : Type} [Nonempty B] (q : W → B) (E : κ �
     exact ⟨{x, y}, Set.pair_subset hx hy,
       (notMem_partIssue_iff_pair q _).2 ⟨x, by simp, y, by simp, hne⟩,
       fun k hk => Set.pair_subset (h k hk).1 (h k hk).2⟩
+
+theorem famCells_eq_range {ι O : Type} (os : ι → W → O) :
+    famCells os = Set.range fun p : ι × O => os p.1 ⁻¹' {p.2} := by
+  ext E; simp [famCells, eq_comm]
+
+theorem agreementSets_partIssue_eq_DC {ι O B : Type} [Nonempty B] (q : W → B) (os : ι → W → O) (Γ : Set W) :
+    agreementSets (fun p : ι × O => os p.1 ⁻¹' {p.2}) (partIssue q) Γ = DC q os Γ := by
+  rw [agreementSets_partIssue]
+  ext F
+  refine and_congr_right fun _ => ⟨?_, ?_⟩
+  · rintro ⟨x, hx, y, hy, hne, h⟩
+    exact ⟨_, ⟨x, hx, y, hy, hne, rfl⟩, h⟩
+  · rintro ⟨_, ⟨x, hx, y, hy, hne, rfl⟩, h⟩
+    exact ⟨x, hx, y, hy, hne, h⟩
 
 theorem DC_eq_lowerClosure {ι O B : Type} [Finite ι] (q : W → B) (os : ι → W → O) (Γ : Set W) :
     DC q os Γ = lowerClosure (VDC q os Γ) := by

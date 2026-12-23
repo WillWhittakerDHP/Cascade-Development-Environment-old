@@ -17,15 +17,18 @@ needed for warrant.  Several statements below are short consequences of their hy
 
 1. **A plan can be observed while the installation stays hidden** (`plan_observation_never_settles`).  If every
    observation factors through the plan and the installation is free within each plan fibre, no restriction
-   by observation outcomes ever determines the installation.  The positive converse needs a supplied
-   conformance law and an observation that separates plans (`conformance_law_settles`).
+   by observation outcomes ever determines the installation.  A supplied conformance law together with an
+   observation that separates plans suffices to settle it (`conformance_law_settles`).  They are not necessary: an
+   observation of the installation itself settles it without either.  Neither is derived from observation here.
 2. **A criterion of acceptable performance is not a membership condition** (`criterion_as_admission`).  Used as
-   a question, conformance can be determined *no* by evidence; used to admit cases, it makes conformance
-   vacuously determined and turns the same evidence into an empty family.
-3. **An accurate report about the wrong candidate warrants nothing about the target**
-   (`misdesignation_leaves_target_open`), and anchoring the report to the target is what makes it bear on the
-   target (`anchored_report_settles`).  Report accuracy, designation and the target's condition are three
-   separately variable attributions.
+   a question, conformance can be determined *no* by evidence; used to admit cases, it leaves no
+   answer but *yes*, possibly on an empty family, where nothing is determined, and turns the same evidence into
+   an empty family.
+3. **An accurate report about another candidate can leave the target open**: the target stays underdetermined
+   when it varies among the accepted cases in which the report concerns another candidate
+   (`misdesignation_leaves_target_open`).  It does not say that the report warrants nothing.
+   Anchoring the report to the target settles the target (`anchored_report_settles`).  Report accuracy, designation
+   and the target's condition are three separately variable attributions.
 4. **Intended and installed organization as kinds.**  The intended/installed pair is a joint attribution;
    whether the installation is derivable from the plan is a property of the admitted family
    (`installed_derivable_iff_not_free`), and accepting a conformance law is the evidence that creates the
@@ -53,7 +56,8 @@ theorem plan_observation_never_settles (Γ : Set M) (plan : M → P) (inst : M �
   show obs m' ∈ U
   rw [hobs m' hm', ep, ← hobs m hm]; exact hU
 
-/-- **A conformance law and a plan-separating observation settle the installation.** -/
+/-- **A conformance law and a plan-separating observation settle the installation.**  Sufficient, not necessary:
+`Cascade.Observation.resolves_iff_outcomes` is the exact condition. -/
 theorem conformance_law_settles (Γ : Set M) (plan : M → P) (inst : M → X) (obs : M → O) (h : P → X)
     (hlaw : ∀ m ∈ Γ, inst m = h (plan m)) (hsep : ∀ m ∈ Γ, ∀ m' ∈ Γ, obs m = obs m' → plan m = plan m')
     (o : O) (hne : (restrict Γ fun m => obs m = o).Nonempty) :
@@ -70,8 +74,9 @@ section Criterion
 variable {M : Type}
 
 /-- **Admission manufactures conformance.**  Asked as a question over all cases, evidence `E` that excludes
-conformance determines *no*; imposed as admission, conformance is vacuously determined on what remains and the
-same evidence empties the family.  A population of participants defined by successful performance is such an
+conformance determines *no*; imposed as admission, conformance can only be *yes* on what remains, and the same
+evidence empties the family.  What remains may itself be empty, and then conformance is not determined: that it is
+determined *yes* is that some case of `Γ` conforms.  A population of participants defined by successful performance is such an
 admission.  A role predicate such as "participates in" or "serves as" is instead to be read as a qualification
 `κ` and asked, which removes no case; holding it is not the bearer's existing. -/
 theorem criterion_as_admission (Γ : Set M) (κ : M → Bool) (E : M → Prop)

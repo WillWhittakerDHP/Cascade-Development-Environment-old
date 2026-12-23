@@ -11,7 +11,8 @@ Two systems present together act on a common stock of labels.  System `S` takes 
 satisfying `A`, system `T` in those satisfying `B`; a label in both alphabets is a **shared
 occurrence** that both must perform together, and a label in only one leaves the other where it is.
 This is the synchronous parallel composition of Hoare's *Communicating Sequential Processes* (1985,
-ch. 2): composition is defined on the systems, not on their separately described histories.
+ch. 2), for words over the two alphabets (a label in neither is an inert step of `sync`): composition is defined on
+the systems, not on their separately described histories.
 
 **The trace theorem of synchronous composition** (`run_sync_iff`): a joint run along `w` is exactly
 a pair of component runs along the two projections of `w`.  Composition is therefore *exact* when
@@ -45,7 +46,9 @@ open Cascade.Answer
 
 variable {X Y L : Type}
 
-/-- Synchronous composition over the alphabets `A` and `B`. -/
+/-- Synchronous composition over the alphabets `A` and `B`.  A label in neither alphabet is a step at which both parts
+stand still, so it can be inserted anywhere in a word; Hoare's trace law is `run_sync_iff` for words whose labels
+all lie in `A` or `B`.  Time is not represented. -/
 def sync (S : Dynamics.Runs.LTS X L) (T : Dynamics.Runs.LTS Y L) (A B : L → Prop) : Dynamics.Runs.LTS (X × Y) L where
   step p a q := (A a → S.step p.1 a q.1) ∧ (¬ A a → q.1 = p.1) ∧
     (B a → T.step p.2 a q.2) ∧ (¬ B a → q.2 = p.2)
@@ -169,7 +172,9 @@ theorem proj_eq_nil_iff (A : L → Prop) [DecidablePred A] {w : List L} :
 
 
 /-- **Joinability of separately realized histories.**  Component runs along `u` and `v` are the two
-projections of one joint run exactly when the shared occurrences agree in order. -/
+projections of one joint run exactly when the shared occurrences agree in order.  So the endpoints of joint runs with
+projections `u` and `v` are all pairs of endpoints of a run along `u` and one along `v` if these agree, and none
+otherwise; a joint loop with these projections exists when this relation from starts to ends meets the diagonal. -/
 theorem joinable_iff (S : Dynamics.Runs.LTS X L) (T : Dynamics.Runs.LTS Y L) (A B : L → Prop) [DecidablePred A]
     [DecidablePred B] {x x' : X} {y y' : Y} {u v : List L} (hu : ∀ a ∈ u, A a) (hv : ∀ b ∈ v, B b)
     (r₁ : Dynamics.Runs.Run S x u x') (r₂ : Dynamics.Runs.Run T y v y') :

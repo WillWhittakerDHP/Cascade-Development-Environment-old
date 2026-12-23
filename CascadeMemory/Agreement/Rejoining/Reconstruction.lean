@@ -188,7 +188,8 @@ theorem amalg_iff_closed {Γ : Set M} (S : PreSurgery Γ X Y I) :
     exact ⟨m'', hm'', congrArg Prod.fst e, congrArg Prod.snd e⟩
 
 /-- **The two identifications are equality of extractions** with the reconstruction of the
-side sets. -/
+side sets.  They do not say that the side sets are realized: for that every supplied entry must have a partner on the
+other side (`E_R_sides_eq_iff`). -/
 theorem idents_iff_E_eq {Γ : Set M} (S : PreSurgery Γ X Y I) (Γ₁ : Set X) (Γ₂ : Set Y) :
     (S.ins '' Γ = {x | x ∈ Γ₁ ∧ ∃ y ∈ Γ₂, S.ι x = S.κ y} ∧
       S.out '' Γ = {y | y ∈ Γ₂ ∧ ∃ x ∈ Γ₁, S.ι x = S.κ y}) ↔

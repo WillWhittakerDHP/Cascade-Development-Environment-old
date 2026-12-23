@@ -36,7 +36,6 @@ theorem field_relationFamily (A : X → Set V) (Lic : X → Prop) (K : X → Z �
       (field_elementFamily A Lic (S · z) hA).ge (show x ∈ {x | _} from ⟨hl, a, ha, hs⟩)
     exact ⟨(x, v, z), ⟨hl, hk, hs, hv⟩, rfl⟩
 
-/-- One pair of single-valued readouts gives the field for every reported value. -/
 theorem single_valued_iff (A : X → Set V) (Lic : X → Prop) (K : X → Z → Prop) (R : V → Prop)
     (hA : ∀ x, (A x).Nonempty) :
     (∃ (I : Type) (ι : X → I) (κ : Z → I), ∀ z,

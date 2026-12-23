@@ -94,7 +94,8 @@ theorem C5_coarse_not_bridge : ¬ (coarseGraph G5 f5).IsBridge s(f5 0, f5 1) := 
 
 /-! ## 4. Overlapping regions -/
 
-/-- Coarse relation for a membership relation `ρ w b` ("`w` lies in region `b`"). -/
+/-- Coarse relation for a membership relation `ρ w b` ("`w` lies in region `b`"): transport of `R` along `ρ`
+(`Organization.Correspondence.transR ρ R`) off the diagonal. -/
 def CoarseO (R : V → V → Prop) (ρ : V → β → Prop) (b c : β) : Prop :=
   b ≠ c ∧ ∃ p q, ρ p b ∧ ρ q c ∧ R p q
 

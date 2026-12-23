@@ -185,11 +185,13 @@ theorem adjUnmediated_iff_isBridge (G : SimpleGraph V) (x y : V) :
 
 /-! ## (E2) Quotients of an arbitrary relation -/
 
-/-- Coarse relation on blocks. -/
+/-- Coarse relation on blocks: some arc crosses from `b` to `c`.  It forgets how many do, so with strong blocks it
+settles which crossings are unmediated only together with `UniqueCrossing`, whether the arc is single. -/
 def Coarse (R : V → V → Prop) (f : V → β) (b c : β) : Prop :=
   b ≠ c ∧ ∃ u v, f u = b ∧ f v = c ∧ R u v
 
-/-- Every arc from block `f u` to block `f v` is `u → v`. -/
+/-- Every arc from block `f u` to block `f v` is `u → v`.  Only arcs in the direction of the step count: one from `f v`
+back to `f u` does not matter. -/
 def UniqueCrossing (R : V → V → Prop) (f : V → β) (u v : V) : Prop :=
   ∀ u' v', R u' v' → f u' = f u → f v' = f v → u' = u ∧ v' = v
 
@@ -247,9 +249,10 @@ theorem uniqueCrossing_of_adjUnmediated {R : V → V → Prop} {f : V → β} {u
   have h3 := rtg_inBlock_delArc (R := R) (u := u) hne (hv v' v hv' rfl)
   exact (h1.tail ⟨hR, hc⟩).trans h3
 
-/-- (E2, preservation) Needs strong connectivity of every block reachable from `f u` in the
+/-- (E2, preservation) Assumes strong connectivity of every block reachable from `f u` in the
 coarse relation with the arc `f u → f v` removed (this includes `f u`, and `f v` whenever it
-matters). -/
+matters).  This is sufficient and not necessary: a block from which every coarse route
+to `f v` uses that arc may be disconnected. -/
 theorem coarse_adjUnmediated_of_adjUnmediated' {R : V → V → Prop} {f : V → β} {u v : V}
     (hne : f u ≠ f v)
     (hconn : ∀ b, ReflTransGen (DelArc (Coarse R f) (f u) (f v)) (f u) b → BlockStrong R f b)

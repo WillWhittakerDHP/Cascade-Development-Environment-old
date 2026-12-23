@@ -30,7 +30,10 @@ open Predecessor
 
 variable {S C : Type} (M : ChoiceSys S C)
 
-/-- The horizon preorder: `y` survives every finite horizon that `x` survives. -/
+/-- The horizon preorder: `y` survives every finite horizon that `x` survives.  It is defined from all the
+horizons, so it is no evidence about them that could be had independently; a relation that can be checked
+without them certifies that `s` is viable when it is a simulation, preserving admission, from the adjoined
+self-loop to `s` (`mem_V_iff_exists_sim`). -/
 def hle (x y : S) : Prop := ∀ n, x ∈ iter M n → y ∈ iter M n
 
 /-- Simulation: for `R x y` with `x` admitted, every enabled choice `c` of `x` whose response set

@@ -12,12 +12,11 @@ set_option autoImplicit false
 
 namespace Cascade.Dynamics.Runs
 
-open Cascade.Answer (Field)
-
 theorem settled_answer_reopens :
     ∃ (f : Fin 3 → Fin 3) (A : Set (Fin 3)) (q : Fin 3 → Bool),
-      Field A q = {false} ∧ Field (post ⟨fun x (_ : Unit) y => y = f x⟩ A [()]) q = {false, true} := by
+      Answer.Field A q = {false} ∧
+        Answer.Field (post ⟨fun x (_ : Unit) y => y = f x⟩ A [()]) q = {false, true} := by
   refine ⟨![0, 2, 2], {0, 1}, fun x => decide (x = 2), ?_, ?_⟩ <;> ext b <;> cases b <;>
-    simp [Field, post, Run.cons_iff, Run.nil_iff]
+    simp [Answer.Field, post, Run.cons_iff, Run.nil_iff]
 
 end Cascade.Dynamics.Runs

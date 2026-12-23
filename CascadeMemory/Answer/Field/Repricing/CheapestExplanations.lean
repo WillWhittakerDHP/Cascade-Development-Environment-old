@@ -271,7 +271,10 @@ theorem F_update_threshold (w : ι → ℕ∞) (i : ι) {f : E} (hf : P.D f = �
 
 /-! ## The product record under overwrites -/
 
-/-- `a ~ᵢ b`: prices `a` and `b` of report `i` give the same field whatever the other prices. -/
+/-- `a ~ᵢ b`: prices `a` and `b` of report `i` give the same field whatever the other prices.
+The class of a price is what a record must keep of it for later repricings although the present field need not show it, as
+the slack `r` of `Cascade.Balance.Meter.MeterRecord` is for later readings; the two are alike in this role, and no map between
+the models is meant. -/
 def Equiv (i : ι) (a b : ℕ∞) : Prop := ∀ w : ι → ℕ∞, P.F (update w i a) = P.F (update w i b)
 
 lemma equiv_refl (i : ι) (a : ℕ∞) : P.Equiv i a a := fun _ => rfl

@@ -3,9 +3,11 @@ import CascadeMemory.Inspection.Reach.Basic
 /-!
 # What silence says about uncovered positions, by how the admitted patterns tie them to the covered ones
 
-One examined set `Cov`, exact detection, any admitted family `Γ`.  Silence settles "nothing in `S`" exactly when no
-uncovered position of `S` can be affected without a covered one.  It leaves every region outside `Cov` as if untested
-exactly when `Γ` is closed under deleting the covered part of a pattern, and a single region `S` as if untested exactly
+One examined set `Cov`, exact detection, any admitted family `Γ`; silence leaves `clearCompat {Cov} Γ`, which is `Γ` cut
+down to `Histories.Edits.Examples.MissingA2.silentExact Cov`.  Silence settles "nothing in `S`" exactly when no
+uncovered position of `S` can be affected without a covered one.  So, with `S` everything and the exceptions to a law as
+patterns, a law can be established by examining less than everything when `Γ` is restricted.  Silence leaves
+every region outside `Cov` as if untested exactly when `Γ` is closed under deleting the covered part of a pattern, and a single region `S` as if untested exactly
 when no admitted pattern has a covered position in `S` and the traces of `Γ` on `S ∪ Cov` are closed under that deletion.
 Every product of a family on `Cov` that admits `∅` with a family off `Cov` is closed under it.
 -/

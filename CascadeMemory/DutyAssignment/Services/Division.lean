@@ -479,7 +479,7 @@ def Breached (E : Set α) (a c : α → Prop) : Prop := ∀ x ∈ E, a x ∧ ¬ 
 where the duty never arose. -/
 def Met (E : Set α) (a c : α → Prop) : Prop := ∀ x ∈ E, a x → c x
 /-- The evidence settles none of the three: it retains a breach together with a case where the duty never arose, a
-case where it was met, or both.  This differs from having no admitted case (empty evidence), from having no criterion
+case where it was met, or both (`undetermined_iff_field`).  This differs from having no admitted case (empty evidence), from having no criterion
 `c` to read (no verdict is then defined), and from declining to answer. -/
 def Undetermined (E : Set α) (a c : α → Prop) : Prop :=
   ¬ NeverArose E a ∧ ¬ Breached E a c ∧ ¬ Met E a c

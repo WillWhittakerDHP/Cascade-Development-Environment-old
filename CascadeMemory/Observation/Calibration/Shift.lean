@@ -5,6 +5,10 @@ import Mathlib
 
 Readings indexed by `ι`: `reading v e i = v i + e i` (true value plus occasion error) in an additive
 commutative group `G`. A history is a pair `(v, e)`; an admitted family is a set of histories.
+
+Instances, each on two occasions: reference and subject bits with reversals (`CarryOver`, `Bool` under `xor`); a control of
+value `0` beside a sample `m`, with backgrounds `b₁`, `b₂` (`Family.Expansion.Examples.Differential`, in `ℤ`); two dated
+readings with a joint error law (`ReadingVerdicts.P2`, in `ℝ`).
 -/
 
 namespace Cascade.Observation.Calibration.Shift
@@ -42,7 +46,10 @@ theorem anchored (v e : ι → G) (i₀ j : ι) (z : G) (hz : v i₀ = z) (he : 
   simp only [Shift.reading]; rw [hz, he]; abel
 
 /-- Hence two admitted histories with the same readings, the reference fixed at `z` and the
-carry-over premise, agree on the subject. -/
+carry-over premise, agree on the subject.  Both premises are supplied, the value by the reference's own certification: by
+`shift_preserves` the readings are the same for accounts that differ by a shift, so they do not test the premises, which
+choose among those accounts.  With them the reference shows the subject's error, `reading i₀ - z`; this is what entitles a
+real reference sample to stand for a reading of the instrument's behaviour. -/
 theorem anchored_determined (v e v' e' : ι → G) (i₀ j : ι) (z : G)
     (hz : v i₀ = z) (hz' : v' i₀ = z) (he : e i₀ = e j) (he' : e' i₀ = e' j)
     (h : Shift.reading v e = Shift.reading v' e') : v j = v' j := by

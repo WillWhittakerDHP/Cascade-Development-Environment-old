@@ -11,6 +11,10 @@ reading resolves `q`.  What a further observation takes off the first grade is t
 separates (`confusedMass_eq_add`).  Conditioning on a subfamily restricts the family (`support_given`), so
 completion is kept, while whether `o` is needed can change either way, as it does under restriction
 (`Conditioned.need_not_monotone`).
+
+The statements about pair masses hold in the same way for countably many situations and a summable weight, with
+infinite sums for the finite ones, and the entropy criterion does when the conditional entropy is finite.  Only
+finitely many situations are treated here.
 -/
 
 set_option autoImplicit false

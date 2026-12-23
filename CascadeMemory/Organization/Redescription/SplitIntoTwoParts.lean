@@ -6,9 +6,16 @@ import CascadeMemory.Organization.Redescription.MultiSection
 
 The bipartite split `2 ↦ 5, 6` keeps its properties beside any further settled referents, unrelated to it and alike at
 both grains: it is jointly conservative, has no relaxed section, and no coarsened fine completion has a closed walk of
-three leaves of `2`.  Declaring the whole closed at the fine grain only destroys joint conservativity.  When both
-grains declare it closed and only connections from `5` to `6` are licensed, the split is jointly conservative although
-no `MultiSection` of it exists, so such sections are not necessary, even with one referent.
+three leaves of `2`, distinct or not.  So no map of leaves keeping owners carries the connections of a coarse triangle
+inside `2` to connections of a coarsened fine completion, and a condition that yields such a map for every coarse
+completion is not necessary for joint conservativity.
+
+Declaring the whole closed at the fine grain only destroys joint conservativity.  Two leaves of `2` joined only through
+an unowned leaf are at distance `2` in a coarse completion; in a fine one, a connection from a leaf of `2` ends at a
+leaf of `2`, so the distance from `2` to `2` is `1` or there is none (`closed_dist`).
+
+When both grains declare it closed and only connections from `5` to `6` are licensed, the split is jointly conservative
+although no `MultiSection` of it exists, so such sections are not necessary, even with one referent.
 -/
 
 set_option autoImplicit false
@@ -156,15 +163,10 @@ def Closed : Pres := { Pf with closedB := [2] }
 
 def KClosed : Coarsening Closed OneHolder.P := Coarsening.ofCheck cmap (by decide)
 
-theorem closed_not_jointConservative : ¬ JointConservative KClosed := by
-  intro h
-  let G : Comp := ⟨[0, 1, 2], fun a => if a = 1 then none else some 2, [(0, 1), (1, 2)]⟩
-  have hG : OneHolder.P.Completes G := (OneHolder.P.completesB_iff G).1 (by decide)
-  obtain ⟨H, hH, hd⟩ := (jointConservative_iff_profile KClosed (by decide)).1 h G hG
-  have hd := hd 2 (by decide) 2 (by decide)
-  rw [← distB_eq hG, show OneHolder.P.distB G 2 2 = some 2 by decide] at hd
-  obtain ⟨-, ⟨a, c, ha, -, w⟩, -⟩ := dist_spec hd
+theorem closed_dist {H : Comp} (hH : Closed.Completes H) {d : Nat} (hd : Closed.dist H 2 2 = some d) : d = 1 := by
+  obtain ⟨h1, ⟨a, c, ha, -, w⟩, -⟩ := dist_spec hd
   cases w with
+  | nil => omega
   | @cons _ _ m _ he _ =>
     have hm : Closed.den H 2 m := by
       rcases ((lic_iff _).1 (hH.lic _ he)).2 2 (by decide) with h | ⟨d, hd, -⟩
@@ -174,11 +176,20 @@ theorem closed_not_jointConservative : ¬ JointConservative KClosed := by
         | none => rw [hc] at h; exact absurd (h.1 hx) (by simp [Pres.upsO])
         | some o' => rw [hc] at h; exact ⟨o', hc, h.1 hx⟩
       · exact absurd hd (by simp [Closed, Pf])
-    obtain ⟨d, hd', hle⟩ := pairRoute_iff_dist.1
+    obtain ⟨d', hd', hle⟩ := pairRoute_iff_dist.1
       (⟨a, m, 1, ha, hm, le_rfl, le_rfl, .cons he (.nil _)⟩ : Closed.PairRoute H 2 2 1)
     rw [hd] at hd'
     cases hd'
     omega
+
+theorem closed_not_jointConservative : ¬ JointConservative KClosed := by
+  intro h
+  let G : Comp := ⟨[0, 1, 2], fun a => if a = 1 then none else some 2, [(0, 1), (1, 2)]⟩
+  have hG : OneHolder.P.Completes G := (OneHolder.P.completesB_iff G).1 (by decide)
+  obtain ⟨H, hH, hd⟩ := (jointConservative_iff_profile KClosed (by decide)).1 h G hG
+  have hd := hd 2 (by decide) 2 (by decide)
+  rw [← distB_eq hG, show OneHolder.P.distB G 2 2 = some 2 by decide] at hd
+  exact absurd (closed_dist hH hd) (by decide)
 
 end Cascade.Organization.Redescription.BipartiteSplit
 

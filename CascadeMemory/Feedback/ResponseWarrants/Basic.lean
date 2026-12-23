@@ -23,7 +23,12 @@ variable {U A Ans C : Type*}
 /-- The admitted response family at drive `u`.  The member laws and their interconnection supply it (slope and
 Lipschitz data of those laws supply certificates about it).  Calling one admitted response *the* response is a
 convention, which the family itself supplies only when it has exactly one member; that the realized response lies
-in the family is evidence about the occasion. -/
+in the family is evidence about the occasion.
+
+`R`, the questions, and any evolution law or map used to study the family are premises, as is every hypothesis tying such
+a law to the family; no theorem here shows that a system has these laws.  Membership says that a response is permitted at
+the drive, not that it occurs: compatible endpoints are not a transition, a command is not a completed motion, and
+permission with a selected drive is not an actual transfer. -/
 def B (R : U → A → Prop) (u : U) : Set A := {x | R u x}
 
 /-- Some response is admitted at `u`. -/
@@ -47,7 +52,8 @@ def Possibly (R : U → A → Prop) (π : A → Ans) (P : Ans → Prop) (u : U) 
   ∃ x ∈ B R u, P (π x)
 
 /-- Responses admitted under some drive in `D` (drive uncertainty).  Which drives `D` holds is evidence about
-the occasion. -/
+the occasion.  Uncertainty about the laws has the same form: for laws `R m`, take the pairs `(u, m)` as drives and the
+behaviour `fun p => R p.2 p.1`. -/
 def DriveB (R : U → A → Prop) (D : Set U) : Set A := ⋃ u ∈ D, B R u
 
 /-- Robust existence: every drive in `D` admits a response. -/
@@ -117,7 +123,8 @@ theorem existence_without_determines :
       ¬ Determines (fun (_ : Unit) (_ : Bool) => True) id () :=
   ⟨⟨true, trivial⟩, determines_const_two_responses.2⟩
 
-/-- Vacuity: with no admitted response, every criterion holds necessarily. -/
+/-- Vacuity: with no admitted response, every criterion holds necessarily, so an empty family establishes nothing
+positive about a response. -/
 theorem necessarily_of_not_existence {R : U → A → Prop} {u : U} (h : ¬ Existence R u)
     (π : A → Ans) (P : Ans → Prop) : Necessarily R π P u :=
   fun x hx => (h ⟨x, hx⟩).elim

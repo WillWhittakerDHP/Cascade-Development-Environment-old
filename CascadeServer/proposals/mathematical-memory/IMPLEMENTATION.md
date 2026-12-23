@@ -338,7 +338,7 @@ The arrangement itself is in [RECOVERY.md](../../RECOVERY.md). It needs nothing 
 1. Stop sealing the kinds with no confidentiality reason (research with commissions, atlas, retired bundles without protected material), so they recover with plain Git and no key.
 2. Once the server's own drill shows that works, remove `scripts/owner-recovery-check.sh`'s local snapshot mirror if nothing else uses it.
 
-Done separately on 19 December: backups daily, restore drill monthly and after any change to `cascade-backup`, local retention 14 per kind, and failed or stale operations raised as `alert` issues.
+Done separately on 19 December: backups daily, restore drill monthly (its schedule since 23 December is in [Routine 5](../../../.claude/specialists/MIGRATION_RUNBOOK.md#routine-5-the-backup-drill)), local retention 14 per kind, and failed or stale operations raised as `alert` issues.
 
 ## After CE-41
 

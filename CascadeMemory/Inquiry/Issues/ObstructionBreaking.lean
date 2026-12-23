@@ -9,8 +9,9 @@ New notions (the release lacks them): `BreaksSome`, `BreaksSomeIn`, `KWitnessed`
 `Acq`, `UpGrows`, `ExShrinks`.
 
 **P1.** `breaksSomeIn_partIssue_iff`: for `partIssue q`, breaking an in-`s`-cell obstruction is
-B003's "`o` separates some confused pair".  Hypothesis `Nonempty A ∨ Nonempty O` (exact);
-without both it fails (`breaksSomeIn_partIssue_empty_counterexample`).
+B003's "`o` separates some confused pair".  Hypothesis `Nonempty A ∨ Nonempty O`; without both it
+holds exactly when `B` is empty (`Limits.ObstructionBreaking.breaksSomeIn_partIssue_iff_exact_of_isEmpty`;
+`breaksSomeIn_partIssue_empty_counterexample` has `B = Unit`).
 
 **P2.** `kWitnessed_iff` (finite `W`, no downward closure needed); strictness via `AllBut`
 (`allBut_strict`, `kWitnessed_hierarchy_strict`); level 2 = `PairwiseWitnessed` up to `∅ ∈ I`
@@ -74,9 +75,10 @@ theorem breaksSomeIn_iff_cells (I : Issue W) (Γ : Set W) (s : W → B) (o : W �
     exact ⟨S, fun w hw => (hS' hw).1, hS, ⟨b, fun w hw => (hS' hw).2⟩, ho⟩
 
 /-- **P1.** For the partition issue of `q`, breaking an in-cell obstruction is exactly B003's
-"`o` separates some still-confused pair", as soon as an answer *or an outcome* exists: this is the
-exact hypothesis (without both it fails, `breaksSomeIn_partIssue_empty_counterexample`).  When `A`
-is empty so is `M`; then both sides fail iff `O` is nonempty. -/
+"`o` separates some still-confused pair", as soon as an answer *or an outcome* exists.  The exact
+condition is `Nonempty A ∨ Nonempty O ∨ IsEmpty B`: when `A` is empty so is `M`, the right side fails, and the
+left side fails iff `O` is nonempty or `B` is empty
+(`Limits.ObstructionBreaking.breaksSomeIn_partIssue_iff_exact_of_isEmpty`). -/
 theorem breaksSomeIn_partIssue_iff (hAO : Nonempty A ∨ Nonempty O) (Γ : Set M) (s : M → B)
     (q : M → A) (o : M → O) :
     BreaksSomeIn (partIssue q) Γ s o ↔ ∃ x y, Confused Γ s q x y ∧ o x ≠ o y := by
@@ -105,7 +107,7 @@ theorem breaksSome_partIssue_iff [Nonempty A] (Γ : Set M) (q : M → A) (o : M 
     BreaksSome (partIssue q) Γ o ↔ ∃ x y, Confused Γ (fun _ => ()) q x y ∧ o x ≠ o y := by
   rw [breaksSome_iff_in_const]; exact breaksSomeIn_partIssue_iff (Or.inl inferInstance) Γ _ q o
 
-/-- **P1, the hypothesis is needed.** With no situations, no answers and no outcomes, `∅` is an
+/-- **P1, some hypothesis is needed.** With no situations, no answers and no outcomes, but a value of `s`, `∅` is an
 obstruction of the partition issue lying in no fibre of `o`, so `o` "breaks" it, yet there is no
 confused pair. -/
 theorem breaksSomeIn_partIssue_empty_counterexample :
@@ -126,7 +128,11 @@ variable {W : Type}
 
 /-- `I` is **k-witnessed**: a state resolves as soon as every sub-state with at most `k` elements
 resolves.  The size bound is `encard ≤ k` (so infinite `T` are never tested); with `ncard`, an
-infinite `T` would have `ncard = 0` and would be tested.  Over finite `W` the two coincide. -/
+infinite `T` would have `ncard = 0` and would be tested.  Over finite `W` the two coincide.
+For `mentionSome R` this says that the response sets `wholesOf R m` have Helly number at most `k`: every subfamily of
+which every at most `k` members have a common member has one.  The size belongs to `R` as modelled: the responses a
+practice lists and all those that would serve can give different sizes, and one more response acceptable everywhere
+makes every state resolve, so a claim about a practice must say which of the two it means. -/
 def KWitnessed (k : ℕ) (I : Issue W) : Prop :=
   ∀ Γ : Set W, (∀ T ⊆ Γ, T.encard ≤ k → T ∈ I) → Γ ∈ I
 

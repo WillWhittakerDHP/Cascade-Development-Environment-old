@@ -12,7 +12,8 @@ open _root_.Organization.CellGen Counterexamples
 
 /-- `S₁` lists only `10`, and its classification also puts `13` in the gas class.  "Is `10` gas?" is marked `listed` over
 `S₁` and over `S₂`, which lists `13` too.  Whether a source is closed-world has to be supplied with the source: neither the
-listing nor the marker says it. -/
+listing nor the marker says it.  What `listed` guarantees is that listing more bearers keeps the verdict
+(`cellScopeC_listed_sound`). -/
 theorem listed_not_exhaustive : ∃ S₁ S₂ : Spec, Spec.ListingExtension S₁ S₂ ∧
     (13 ∉ S₁.bs ∧ 13 ∈ S₂.bs ∧ S₁.cls 0 13 = true) ∧
     ∀ T ∈ [S₁, S₂], T.cellScope ⟨1, [[some 10]], T.org, [], [], [], []⟩ qGas = .listed :=

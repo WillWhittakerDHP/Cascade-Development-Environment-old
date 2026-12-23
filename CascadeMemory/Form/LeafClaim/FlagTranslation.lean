@@ -28,11 +28,16 @@ def CoSup (P : Pres) (G : Comp) (w : LVal) (a b x : Nat) : Prop :=
 /-- One leaf of `r` receives a direct connection from `s` and carries every feature of `as`. -/
 def SameSiteL (P : Pres) (G : Comp) (w : LVal) (as : List Nat) (s r : Nat) : Prop :=
   ∃ f ∈ G.E, P.den G s f.1 ∧ P.den G r f.2 ∧ ∀ a ∈ as, w a f.2 = true
-/-- The source-level site language. A compilation answers one formula at a time. A joint profile is one question for it
-only when it is one formula, as finitely many questions with prescribed answers are: the conjunction of the
-questions and negated questions, compiled together with a site budget (`SF.sites`) for all their co-witness atoms.
-Questions compiled separately, or infinitely many, are not. An answer preserved this way, whether by flags or by added
-point tokens, identifies no source leaf with a target leaf. -/
+/-- The source-level site language, compiled in two ways.
+Flags on holders keep the presentation. They preserve the answer to a formula under `Guarded` (`sat_test_iff`) and can
+fail to without it (`Guards.open_parts`). For a fixed `Φ` one witness serves every formula over the atoms and features
+of `Φ`, infinitely many included (`profile_iff`); questions compiled with different `Φ` are not joined.
+Point tokens are extra declared points added below the open holders before compiling
+(`Cascade.Form.LeafClaim.PointTokens.tokP`). They preserve the answer to each formula over declared names whose
+co-witness atoms (`SF.sites`) are within the budget (`PointTokens.compile_iff`). That is a statement for one formula, so
+finitely many questions with prescribed answers are asked together as one conjunction.
+Neither gives in general a decoder on the same completion (`no_fixed_graph_decoder`, for flags) or says which source
+leaf is which target leaf. -/
 inductive SF where
   | tt
   | ff

@@ -27,6 +27,13 @@ family by a condition on the guidance coordinate alone.  Over Version N:
   settled by a silent guidance act: conclusions change, the house does not.
 * `physical_act_silent_iff` — the mirror statement for evidence about the house and questions about guidance.
 
+Codes, referenced standards, manufacturer literature, professional guidance, research, professional experience and
+the particular inspection contribute differently.  What a source restricts depends on what it says: a code
+requirement restricts the guidance coordinate (`guidanceAct`), and the particular inspection restricts the physical
+one (`physicalAct`).  On a rectangle each, if it leaves some situation standing, is silent about the other's
+coordinate (`rectangle_silent` and its mirror `rectangle_physical_silent`).  So the sources are not one ladder on
+which more authority means more physical truth.
+
 This is the family-level content of "conservative" in Version N (`Cascade.Family.expand_all_questions_iff`,
 `Cascade.Supply`), read for two coordinates.  It needs no time: dating the two kinds of change separately is a
 further, Book III, matter.
@@ -37,9 +44,7 @@ open Cascade.Answer
 
 variable {P G A : Type}
 
-/-- Restrict a family by a condition on the guidance coordinate alone.  Codes, referenced standards, manufacturer
-literature, professional guidance, research, professional experience and the particular inspection contribute
-differently; they are not one ladder on which more authority means more physical truth. -/
+/-- Restrict a family by a condition on the guidance coordinate alone. -/
 def guidanceAct (Γ : Set (P × G)) (g : G → Prop) : Set (P × G) := {s | s ∈ Γ ∧ g s.2}
 
 /-- Restrict a family by a condition on the physical coordinate alone. -/
@@ -71,6 +76,13 @@ theorem physical_act_silent_iff (Γ : Set (P × G)) (p : P → Prop) :
     (∀ (B : Type) (q : G → B), Field (physicalAct Γ p) (q ∘ Prod.snd) = Field Γ (q ∘ Prod.snd)) ↔
       Prod.snd '' physicalAct Γ p = Prod.snd '' Γ := by
   simp only [Field.comp]; exact Field.eq_iff_forall
+
+theorem rectangle_physical_silent (S : Set P) (T : Set G) (p : P → Prop) (hp : ∃ s ∈ S, p s) :
+    Prod.snd '' physicalAct (S ×ˢ T) p = Prod.snd '' (S ×ˢ T) := by
+  obtain ⟨s, hs, hps⟩ := hp
+  refine Set.Subset.antisymm (Set.image_mono fun _ (h : _ ∧ _) => h.1) ?_
+  rintro _ ⟨⟨_, t⟩, ⟨-, ht⟩, rfl⟩
+  exact ⟨(s, t), ⟨⟨hs, ht⟩, hps⟩, rfl⟩
 
 /-! ## Correlated account and guidance -/
 

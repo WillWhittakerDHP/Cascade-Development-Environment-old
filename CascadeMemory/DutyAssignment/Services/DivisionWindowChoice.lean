@@ -14,7 +14,8 @@ open Cascade.DutyAssignment.Services.Selection (hull_mono)
 3. `pump_sees_send`: if the pump's window is {s, r, d} (it can read whether the call was sent),
    a sound clearing division exists for G = {1111, 0000} and its canonical pump duty is breached by
    the lost call 1100: window-locality attributes the lost call to a part that never received it.
-4. `admit_G_idle`, `law_not_idle`: admitting only G makes the empty demand (no duties) sound;
+4. `sound_of_subset`, `admit_G_idle`, `law_not_idle`: when every admitted history has the service, every
+   assignment is sound; so admitting only G makes the empty demand (no duties) sound;
    under the transmission law the empty demand is not sound. Restricting Γ to G and to {s = r} are
    different restrictions with different consequences.
 5. `law_blames_pump`: with receipt unknown (Eunk), the law-restricted evidence Eunk ∩ {s = r} is
@@ -39,6 +40,10 @@ theorem division_mono_G (Γ W : Set (∀ i, X i)) {G G' : Set (∀ i, X i)} (h :
     ∃ D : J → Set (∀ i, X i), WindowLocal u D ∧ Clears G D ∧ Sound Γ W D := by
   rw [division] at hd ⊢
   exact fun x hx => hd ⟨hx.1, hull_mono u h hx.2⟩
+
+/-- When only histories with the service are admitted, every assignment of duties is sound, the empty one included. -/
+theorem sound_of_subset {Γ W : Set (∀ i, X i)} (h : Γ ⊆ W) (D : J → Set (∀ i, X i)) : Sound Γ W D :=
+  Set.inter_subset_left.trans h
 
 end General
 
@@ -104,7 +109,7 @@ def idle : Two → Set Hist := fun _ => Set.univ
 
 theorem admit_G_idle : WindowLocal win2 idle ∧ Clears Division.G idle ∧ Sound Division.G W idle := by
   refine ⟨fun _ _ _ _ => Iff.rfl, fun _ _ => Set.mem_iInter.2 fun _ => trivial, ?_⟩
-  exact fun x hx => G_sub_W hx.1
+  exact sound_of_subset G_sub_W _
 
 theorem law_not_idle : ¬ Sound ΓLaw W idle := by
   intro h

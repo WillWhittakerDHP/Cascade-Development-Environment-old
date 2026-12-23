@@ -45,7 +45,10 @@ variable {S C : Type} (M : ChoiceSys S C)
 /-- `U` defeats `s`: every enabled choice at `s` has some response in `U`. -/
 def Defeats (U : Set S) (s : S) : Prop := ∀ c, M.en s c → (M.resp s c ∩ U).Nonempty
 
-/-- Finite-witness condition at `s`: every set defeating `s` has a finite subset defeating `s`. -/
+/-- Finite-witness condition at `s`: every set defeating `s` has a finite subset defeating `s`.  It is
+`Cascade.Withdrawal.Compact` for the family of sets defeating `s`, the form in which an exclusion is said
+to be finitely witnessed: `U` defeats `s` when, for the situations `c` enabled at `s` and the premises
+`x ∉ M.resp s c` indexed by states `x`, the premises in `U` exclude every situation. -/
 def FW (s : S) : Prop :=
   ∀ U : Set S, Defeats M U s → ∃ F : Finset S, (↑F : Set S) ⊆ U ∧ Defeats M (↑F) s
 

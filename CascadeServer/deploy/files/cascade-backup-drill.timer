@@ -1,5 +1,5 @@
 [Unit]
-Description=Cascade backup restore drill, monthly (and on demand after a change to cascade-backup)
+Description=Cascade backup restore drill, monthly
 
 [Timer]
 OnCalendar=*-*-01 09:43:00

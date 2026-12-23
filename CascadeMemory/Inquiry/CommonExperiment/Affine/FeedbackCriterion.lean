@@ -5,7 +5,8 @@ import CascadeMemory.Inquiry.CommonExperiment.Affine.PresetCourses
 
 For a flat obstruction with all real commands, a plan exists exactly when no record is compatible or at
 some round the past fixes the command of every compatible record.  Hence if a plan exists and no preset
-course does, the command to avoid at some round depends on the readings before it.
+course does, the command to avoid at some round depends on the readings before it; for one round this is
+also sufficient.
 -/
 
 set_option autoImplicit false
@@ -133,5 +134,23 @@ theorem bad_command_depends_on_readings {P : Hist Y n → Prop} (hp : Flat P)
   by_contra h
   push Not at h
   exact hne (hk r ⟨r, hr, ⟨fun _ _ => rfl, fun _ _ => rfl⟩, rfl⟩ ⟨s, hs, ⟨hc, h⟩, rfl⟩)
+
+theorem feedback_only_iff {P : Hist Y 1 → Prop} (hp : Flat P) :
+    (Avoids Set.univ P ∧ ¬ AvoidsPreset Set.univ P) ↔
+      (∀ r, (answered P 0 r).Subsingleton) ∧ ∃ r s, P r ∧ P s ∧ commands r 0 ≠ commands s 0 := by
+  constructor
+  · rintro ⟨plan, noPreset⟩
+    obtain ⟨k, hk, r, s, hr, hs, -, hne, -⟩ := bad_command_depends_on_readings hp plan noPreset
+    obtain rfl : k = 0 := Subsingleton.elim _ _
+    exact ⟨hk, r, s, hr, hs, hne⟩
+  · rintro ⟨one, r, s, hr, hs, hne⟩
+    refine ⟨(avoids_iff_answered_subsingleton hp).2 (.inr ⟨0, one⟩), ?_⟩
+    rintro ⟨w, -, hw⟩
+    have : commands s 0 - commands r 0 ≠ 0 := sub_ne_zero.2 hne.symm
+    refine hw _ (hp r s hr hs ((w 0 - commands r 0) / (commands s 0 - commands r 0))) (funext fun j => ?_)
+    rw [Subsingleton.elim j 0, commands_blend]
+    simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+    field_simp
+    ring
 
 end Cascade.Inquiry.CommonExperiment.Affine

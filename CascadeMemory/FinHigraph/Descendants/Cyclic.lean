@@ -5,9 +5,9 @@ import Organization.Supplier
 
 A fuelled search over `n` blobs finds nothing more after `n` rounds.  So the computed descendant list is the transitive
 closure of containment on every presentation, cyclic or not (`mem_desc`), the decider of every organization decides its
-supplier (`decider_decides'`), and a verdict of the search stage is the semantic verdict (`runPolar_sound`).  The
-acyclicity hypothesis of `Cascade.FinHigraph.mem_desc_iff` and `Cascade.Org.decider_decides` is sufficient, not
-necessary.
+supplier (`Cascade.FinHigraph.Descendants.decider_decides`), and a verdict of the search stage is the semantic verdict
+(`runPolar_sound`).  The acyclicity hypothesis of `Cascade.FinHigraph.mem_desc_iff` and `Cascade.Org.decider_decides`
+is sufficient, not necessary.
 -/
 
 set_option autoImplicit false

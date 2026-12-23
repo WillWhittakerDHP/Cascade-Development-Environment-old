@@ -9,7 +9,8 @@ initial state iff the target vanishes on the weakly unobservable subspace (`reso
 dimension over a Hausdorff topological state space, a linear recursive observer driven by the readings alone, the
 current one included, can estimate the current state with error tending to `0` iff zero readings throughout force the
 state to tend to `0` and no input moves the state without moving the next reading (`estimates_necessary`,
-`exists_unknown_input_observer`).
+`exists_unknown_input_observer`).  The first condition does not imply the second: a state that is `0` whenever all
+readings are can still have no such observer (`exists_zero_readings_force_zero_no_observer`).
 -/
 
 set_option autoImplicit false
@@ -104,7 +105,7 @@ theorem exists_unknown_input_observer [FiniteDimensional K V] [TopologicalSpace 
   have hE : (LinearMap.id - E ∘ₗ C) ∘ₗ B = 0 := LinearMap.ext fun v => by
     have := congrArg Subtype.val (LinearMap.congr_fun hR v)
     simpa [E, sub_eq_zero] using this.symm
-  obtain ⟨L, hL⟩ := (exists_gain_tendsto_iff (A - E ∘ₗ C ∘ₗ A) C).2 (by
+  obtain ⟨L, hL⟩ := (exists_gain_tendsto_iff (A - E ∘ₗ C ∘ₗ A) C LinearMap.id).2 (by
     intro x hx
     choose g hg using fun w => (R w).2
     have ht : ∀ n, traj A B (fun n => -g (C (A (((A - E ∘ₗ C ∘ₗ A) ^ n) x)))) x n =
@@ -118,6 +119,18 @@ theorem exists_unknown_input_observer [FiniteDimensional K V] [TopologicalSpace 
     (L + (A - E ∘ₗ C ∘ₗ A - L ∘ₗ C) ∘ₗ E) (LinearMap.ext fun x => by simp; abel) u x s
   rw [hE] at this
   exact (hL _).congr fun n => (this n).symm
+
+theorem exists_zero_readings_force_zero_no_observer :
+    ∃ (A : Module.End ℝ (ℝ × ℝ)) (B : ℝ →ₗ[ℝ] ℝ × ℝ) (C : ℝ × ℝ →ₗ[ℝ] ℝ),
+      (∀ u x, (∀ n, C (traj A B u x n) = 0) → ∀ n, traj A B u x n = 0) ∧
+        ∀ (S : Type) [AddCommGroup S] [Module ℝ S] (N : Module.End ℝ S) (J : ℝ →ₗ[ℝ] S) (G : S →ₗ[ℝ] ℝ × ℝ)
+          (E : ℝ →ₗ[ℝ] ℝ × ℝ), ¬ Estimates A B C LinearMap.id N J G E := by
+  -- the input enters the first coordinate and is read, through the second, one step late
+  refine ⟨LinearMap.inr ℝ ℝ ℝ ∘ₗ LinearMap.fst ℝ ℝ ℝ, LinearMap.inl ℝ ℝ ℝ, LinearMap.snd ℝ ℝ ℝ,
+    fun u x h n => Prod.ext ?_ (h n), fun S _ _ N J G E h => ?_⟩
+  · simpa [traj] using h (n + 1)
+  · have := (estimates_necessary h).2 (show (1 : ℝ) ∈ _ by simp)
+    simp at this
 
 /-- Which targets an observer can estimate without knowing the input: those that vanish on every state reached
 from `0` with zero readings throughout, and tend to `0` along every trajectory with zero readings.

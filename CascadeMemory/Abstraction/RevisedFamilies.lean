@@ -11,8 +11,8 @@ set_option autoImplicit false
 
 namespace Cascade.Abstraction
 
-theorem revision_defeats_factor : ¬ Sufficient [2, 3] q6 α6 (fun v => v == 1 || v == 3) ∧
-    Sufficient [2, 3] q6 α6 (· == 3) := by
+theorem revision_defeats_factor : Sufficient [1, 3] q6 α6 (fun v => v == 1 || v == 3) ∧
+    ¬ Sufficient [2, 3] q6 α6 (fun v => v == 1 || v == 3) ∧ Sufficient [2, 3] q6 α6 (· == 3) := by
   unfold Sufficient; decide
 
 theorem α6_sufficient_iff (ws : List (Fin 4)) :

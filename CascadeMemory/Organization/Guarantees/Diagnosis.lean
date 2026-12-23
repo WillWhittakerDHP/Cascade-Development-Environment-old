@@ -123,7 +123,9 @@ theorem not_diagnoses_of_compliant (P : ι → Set H) (E : Set H) {h : H} (hE : 
   rw [hF] at this
   exact this
 
-/-- Observation `o` (under `obs`, within `Γ`) reveals a breach. -/
+/-- Observation `o` (under `obs`, within `Γ`) reveals a breach. It warrants a breach in the actual history
+only if that history lies in `Γ`: a `Γ` that is too narrow manufactures revelations (`reveals_of_narrow`;
+`reveals_antitone`, read backwards). -/
 def Reveals (P : ι → Set H) (Γ : Set H) (obs : H → O) (o : O) : Prop :=
   ∀ h ∈ Γ, obs h = o → breaches P h ≠ ∅
 
@@ -264,7 +266,8 @@ end Catalogue
 
 section Pump
 
-/-- Volume at (real) time `t` with inlet rate `a` and outlet rate `b`. -/
+/-- Volume at (real) time `t` with inlet rate `a` and outlet rate `b`, both constant. Faults that vary during
+the run are not modelled; for them the final volume does not decide success. -/
 def vol (a b : ℤ) (t : ℝ) : ℝ := 10 + ((a : ℝ) - b) * t
 
 /-- Success over `[0, T]`: the volume stays in `[6, 14]` throughout. -/
@@ -407,7 +410,7 @@ theorem final18_witnesses :
 theorem final18_no_diagnosis (S : Set Station) : ¬ Diagnoses pumpDuty (evidence4 18) S :=
   not_diagnoses_of_compliant _ _ final18_witnesses.1.1 final18_witnesses.1.2 S
 
-/-- Refined observation: inlet reading together with final volume. -/
+/-- Refined observation: inlet reading, by an exact sensor, together with final volume. -/
 def inletFinal (h : ℤ × ℤ) : ℤ × ℤ := (h.1, final4 h)
 
 theorem final4_factor : final4 = Prod.snd ∘ inletFinal := rfl

@@ -232,7 +232,10 @@ there is no valve at the site establishes that `0` does not exist. -/
 def plannedFamily : Set (DualCase Cand) :=
   {w | w.desig = some 0 ∧ w.called 0 = true ∧ w.ex 0 = false}
 
-/-- Conformance of the designated candidate: it exists if it was called for. -/
+/-- Conformance of the designated candidate: it exists if it was called for.  Conformance is determined `some false`
+exactly when the family is nonempty and every admitted case designates a candidate that is called for and absent;
+the candidate may vary with the case.  A determined absence of a named candidate, `w.ex c = false` throughout a
+nonempty family, puts no condition on `desig`. -/
 def conforms (w : DualCase Cand) : Option Bool := w.desig.map fun c => !w.called c || w.ex c
 
 /-- **A coherent discrepancy.**  The family is nonempty; conformance is determined *no*; actual existence is

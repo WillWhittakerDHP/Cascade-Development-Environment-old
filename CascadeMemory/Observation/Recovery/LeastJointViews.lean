@@ -1,13 +1,15 @@
-import CascadeMemory.Observation.Recovery.LinearRecovery
+import CascadeMemory.Observation.Recovery.NeverSeenHorizon
 
 /-!
 # When a target has a least self-updating view beside the readings
 
 A target is augmented until its next value follows from its present value and the readings supplied to the observer.
-If the supplied readings themselves determine their successors, as the whole record from any date on does, one such
-augmentation leaves the least joint information (`isGreatest_jointViews`).  For a fixed number of consecutive
-readings there may be none (`ConsecutiveReadings.not_exists_isGreatest`): one reading is the plain observer, two
-are an observer with feedthrough, more are an observer that also reads ahead.
+If the supplied readings, with the present and next value of the target, determine the next readings, one such
+augmentation leaves the least joint information (`isGreatest_jointViews`); the whole record from any date on
+determines its successor by itself.  In general the joint views are the subspaces of `mem_jointViews_iff`, whose
+condition on `A x` passes to intersections but not to sums.  So there may be no greatest one, as for any fixed
+number of consecutive readings in `ConsecutiveReadings.not_exists_isGreatest`: one reading is the plain observer,
+two are an observer with feedthrough, more are an observer that also reads ahead.
 -/
 
 set_option autoImplicit false
@@ -23,16 +25,33 @@ joint information, so a least joint view is a greatest member. -/
 def jointViews (A : Module.End K V) (R : Submodule K V) (F : V →ₗ[K] Z) : Set (Submodule K V) :=
   {Q | ∃ P ≤ LinearMap.ker F, P ⊓ R ≤ P.comap A ∧ P ⊓ R = Q}
 
-theorem isGreatest_jointViews (A : Module.End K V) {R : Submodule K V} (hR : R ≤ R.comap A) (F : V →ₗ[K] Z) :
+theorem mem_jointViews_iff {A : Module.End K V} {R : Submodule K V} {F : V →ₗ[K] Z} {Q : Submodule K V} :
+    Q ∈ jointViews A R F ↔
+      Q ≤ LinearMap.ker F ⊓ (LinearMap.ker F).comap A ⊓ R ∧ ∀ x ∈ Q, A x ∈ R → A x ∈ Q := by
+  constructor
+  · rintro ⟨P, hF, hP, rfl⟩
+    exact ⟨fun x hx => ⟨⟨hF hx.1, hF (hP hx)⟩, hx.2⟩, fun x hx hA => ⟨hP hx, hA⟩⟩
+  · rintro ⟨hQ, h⟩
+    have e : (Q ⊔ Q.map A) ⊓ R = Q := by
+      refine le_antisymm ?_ (le_inf le_sup_left fun x hx => (hQ hx).2)
+      rintro _ ⟨hx, hR⟩
+      obtain ⟨y, hy, _, ⟨z, hz, rfl⟩, rfl⟩ := Submodule.mem_sup.1 hx
+      exact Q.add_mem hy (h z hz (by simpa using R.sub_mem hR (hQ hy).2))
+    refine ⟨Q ⊔ Q.map A, sup_le (fun x hx => (hQ hx).1.1) ?_, ?_, e⟩
+    · rintro _ ⟨x, hx, rfl⟩
+      exact (hQ hx).1.2
+    · rw [e]
+      exact fun x hx => Submodule.mem_sup_right ⟨x, hx, rfl⟩
+
+theorem isGreatest_jointViews (A : Module.End K V) {R : Submodule K V} (F : V →ₗ[K] Z)
+    (hR : LinearMap.ker F ⊓ (LinearMap.ker F).comap A ⊓ R ≤ R.comap A) :
     IsGreatest (jointViews A R F) (neverSeen A F ⊓ R) := by
-  refine ⟨⟨_, fun x hx => by simpa using mem_neverSeen.1 hx 0,
-    fun x hx => neverSeen_invariant A F x hx.1, rfl⟩, ?_⟩
-  rintro _ ⟨P, hPF, hP, rfl⟩ x hx
-  have : ∀ k, (A ^ k) x ∈ P ⊓ R := fun k => by
-    induction k with
-    | zero => exact hx
-    | succ k ih => rw [pow_succ', Module.End.mul_apply]; exact ⟨hP ih, hR ih.2⟩
-  exact ⟨mem_neverSeen.2 fun k => hPF (this k).1, hx.2⟩
+  have h0 := (isGreatest_neverSeen A F).1
+  refine ⟨mem_jointViews_iff.2 ⟨fun x hx => ⟨⟨h0.2 hx.1, h0.2 (h0.1 hx.1)⟩, hx.2⟩,
+    fun x hx hA => ⟨h0.1 hx.1, hA⟩⟩, fun Q hQ => ?_⟩
+  obtain ⟨hQ, h⟩ := mem_jointViews_iff.1 hQ
+  exact le_inf ((isGreatest_neverSeen A F).2 ⟨fun x hx => h x hx (hR (hQ hx)), fun x hx => (hQ hx).1.1⟩)
+    fun x hx => (hQ hx).2
 
 namespace ConsecutiveReadings
 

@@ -9,6 +9,11 @@ atom answers no and its negation yes (`answer_rel_of_none`).  Over a family wher
 denotes in some members and not in others, and `R(c)` holds in none, the trivial presupposition
 gives the determined fields `{no}` for `R(c)` and `{yes}` for `¬R(c)`, while the presupposition
 `c = c` gives `{no, inapplicable}` and `{yes, inapplicable}` (`fields_of_partly_denoting`).
+
+An answer is its body gated by its presupposition
+(`Cascade.Language.GapCodes.Exactness.answer_eq_gate`), while weak Kleene gates by "every atom is
+defined" (`Cascade.Language.GapCodes.eval_weak_eq_gate`).  So under the trivial presupposition the
+negated atom answers yes where weak Kleene, reading the atom as undefined, gives inapplicable.
 -/
 
 set_option autoImplicit false

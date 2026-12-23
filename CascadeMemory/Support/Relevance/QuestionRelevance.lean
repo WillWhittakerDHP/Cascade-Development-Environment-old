@@ -50,10 +50,22 @@ def pairBase : Set ((ι → β) × (ι → β)) := {xy | xy.1 ∈ D ∧ xy.2 ∈
 /-- Premise `i` of the pair catalogue: the pair agrees at `i`. -/
 def pairPrem (i : ι) (xy : (ι → β) × (ι → β)) : Prop := xy.1 i = xy.2 i
 
-/-- `J` determines `f` on `D` (functional dependence `J → f`, dependence atom `=(J, f)`). -/
+/-- `J` determines `f` on `D` (functional dependence `J → f`, dependence atom `=(J, f)`).  A claim that a coordinate
+matters should say which of three relations it means: `f` *reads* `J` when `J` determines `f` on every reading
+(`D = Set.univ`), `J` *determines* `f` on the family `D`, and one outcome of `J` *warrants* an answer when the part of `D`
+with that outcome has just that answer (`Answer.Field.Determined`).  Reading gives determining on every `D`, determining
+gives a warrant at every realized outcome, and neither converse holds.  That a report matters
+(`Supply.report_matters_iff`) is none of these, since it compares the fields of the report and of its negation; and
+agreement on every route question (`Form.Pres.agree_route_iff_dist`) concerns what a whole question language reads.
+Which of the three, if any, is the relevance of an inquiry is left open.  They do come apart: a coordinate can be
+relevant on `D` and unread (`Examples.NonMono.first_bit_gains_relevance`), one outcome can warrant where the coordinate
+does not determine (`Examples.And2.warrant_without_determination`), and a coordinate can be a `Flip` though none of its
+values warrants anything (`Examples.Xor2.essential`, `Examples.Xor2.no_warrant`). -/
 def Determines (J : Set ι) : Prop := ∀ x ∈ D, ∀ y ∈ D, (∀ i ∈ J, x i = y i) → f x = f y
 
-/-- A minimal determining set. -/
+/-- A minimal determining set.  Reading `D` as a relation instance with the coordinates as attributes and `f = id`, these
+are the candidate keys of that instance (not the keys a schema of dependencies implies); as supports of the pair catalogue
+(`pSupport_iff`) they are what why-provenance calls minimal witnesses. -/
 def MinDet (S : Set ι) : Prop := Determines D f S ∧ ∀ T, T ⊂ S → ¬ Determines D f T
 
 /-- **Single-flip sensitivity inside `D`** (Book I §14.3's notion, relative to a family): two members
@@ -63,7 +75,12 @@ def Flip (i : ι) : Prop := ∃ x ∈ D, ∃ y ∈ D, (∀ j, j ≠ i → x j = 
 /-- The coordinates where two readings agree. -/
 def Agree (x y : ι → β) : Set ι := {j | x j = y j}
 
-/-- §9.4 relevant premise of the pair catalogue (adopted `Cascade.Support.Relevant`). -/
+/-- §9.4 relevant premise of the pair catalogue (adopted `Cascade.Support.Relevant`).  On a correlated family this can
+hold of coordinates that are not a `Flip`, and the flips can fail to determine `f` (`Examples.CorrelatedFamily.separation`);
+whether `PRelevant`, `Flip` or neither alone should be called relevance to the question there is left open.  With `f = id`
+and finitely many coordinates these are the prime attributes of the instance `D`, those in some candidate key, and the
+flips are those in every key.  In causal terms a flip is a but-for cause of the exclusion, and a relevant premise a
+necessary element of a sufficient set (NESS). -/
 abbrev PRelevant (i : ι) : Prop :=
   Cascade.Support.Relevant (pairBase D f) pairPrem (fun _ => ()) Set.univ Set.univ i
 

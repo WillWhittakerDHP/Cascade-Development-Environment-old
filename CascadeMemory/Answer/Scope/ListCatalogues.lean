@@ -5,8 +5,13 @@ import Cascade.AskScoped
 
 A question that carries two lists of premises has the catalogue that keeps the elements of the lists at the kept
 positions.  For the `which`, request, listed-organizations and joint settings the lists are the constraints and then the
-reports, as in the polar catalogue; for the presentation, leaf-claim and split settings they are the evidence of the
+reports, as in the polar catalogue; for the two stand-in settings they are those of the world input of the gates, both
+empty when there is none; for the presentation, leaf-claim and split settings they are the evidence of the
 presentation: its known connections and then its excluded ones.
+
+With the polar, relational and supplied catalogues this leaves only the tree setting.  A tree question is a tree of local
+values and compatibilities, a path and a question at the node: it carries no list of premises
+beside its model, so none is read off here.
 -/
 
 set_option autoImplicit false
@@ -32,6 +37,17 @@ def which : Catalogue Setting.which :=
 def request : Catalogue Setting.request :=
   ofLists (·.I.constraints) (·.I.reports) (fun q c r => { q with I := { q.I with constraints := c, reports := r } })
     fun _ => rfl
+
+/-- The constraints and then the reports of the world input, none without one.  The stand-ins, the endpoint lists and
+the world condition of each alternative are the declared model. -/
+def standins (n : Nat) : Catalogue (Setting.standins n) :=
+  ofLists (fun q => (q.worlds.map (·.I.constraints)).getD []) (fun q => (q.worlds.map (·.I.reports)).getD [])
+    (fun q c r => { q with worlds := q.worlds.map fun w => { w with I := { w.I with constraints := c, reports := r } } })
+    (by rintro ⟨_, _, _, _, _ | _⟩ <;> rfl)
+
+/-- As for `standins`: the questions are the same, with the endpoint lists read as sets of candidates. -/
+def standinCandidates (n : Nat) : Catalogue (Setting.standinCandidates n) :=
+  { standins n with }
 
 /-- Constraints, then reports; the listed organizations are the declared model. -/
 def orgs : Catalogue Setting.orgs :=

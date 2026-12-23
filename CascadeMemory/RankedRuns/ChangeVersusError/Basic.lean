@@ -51,7 +51,11 @@ abbrev Run (W : Type*) (n : ℕ) := Fin (n + 1) → W
 /-- A time-indexed change law: `c i w w'` is the cost of the step from time `i` to `i+1`. -/
 abbrev Law (W : Type*) (n : ℕ) := Fin n → W → W → ℕ∞
 
-/-- A dated report with an error cost. -/
+/-- A dated report with an error cost. Its content is about the whole state at its time, and an explanation can only
+let the subject change or declare reports false. The report does not say what part of the subject it is about, under
+what conditions it was made, whether it is an indication or a measurement, or through what channel it came. When the
+state separates the parts or conditions, the content can be confined to some of them
+(`exists_constant_consistent_iff`). -/
 structure Report (W : Type*) (n : ℕ) where
   /-- valid time -/
   t : Fin (n + 1)
@@ -94,7 +98,8 @@ noncomputable def pen (ρ : RankedRuns.Report W n) (h : Run W n) : ℕ∞ :=
 noncomputable def violated [Fintype J] (r : J → RankedRuns.Report W n) (h : Run W n) : Finset J :=
   open Classical in univ.filter (fun j => h (r j).t ∉ (r j).φ)
 
-/-- The rank (implausibility) of a run: change cost plus the penalties of the reports. -/
+/-- The rank (implausibility) of a run: change cost plus the penalties of the reports. The costs are supplied;
+the rank is not a probability. -/
 noncomputable def rank [Fintype J] (c : RankedRuns.Law W n) (r : J → RankedRuns.Report W n) (h : Run W n) : ℕ∞ :=
   stepCost c h + ∑ j, pen (r j) h
 
@@ -239,13 +244,16 @@ def presentSeq (c : RankedRuns.Law W n) (l : List (RankedRuns.Report W n)) : Set
 
 theorem rankSeq_nil (h : Run W n) : rankSeq c [] h = stepCost c h := by simp [rankSeq]
 
-/-- **Conditioning on one more report adds its penalty** (a Spohn-style ranking update with a fixed
-cost per report). -/
+/-- **Conditioning on one more report adds its penalty** (a fixed
+cost per report). This holds by the definition of `rankSeq`. It is not Spohn's conditionalization, which depends on
+order (`conditionalize_order_dependent`). -/
 theorem rankSeq_append (l : List (RankedRuns.Report W n)) (ρ : RankedRuns.Report W n) (h : Run W n) :
     rankSeq c (l ++ [ρ]) h = rankSeq c l h + pen ρ h := by
   simp [rankSeq, add_assoc]
 
-/-- **Order of receipt is irrelevant**: permuted arrival lists give the same ranking. -/
+/-- **Order of receipt is irrelevant**: permuted arrival lists give the same ranking. This holds by construction,
+since no penalty depends on what arrived before; an order effect needs penalties that do. So it records a choice
+about the prices and says nothing about change against error. -/
 theorem rankSeq_perm {l l' : List (RankedRuns.Report W n)} (hl : l.Perm l') : rankSeq c l = rankSeq c l' := by
   funext h; simp only [rankSeq]; rw [(hl.map _).sum_eq]
 
@@ -282,7 +290,8 @@ theorem presentSeq_eq_presentAttr (r : J → RankedRuns.Report W n) (l : List J)
 
 /-! ### Contrast: a recency policy -/
 
-/-- Recency: the reports `l` arrive, then `ρ` arrives last and is made infallible. -/
+/-- Recency: the reports `l` arrive, then `ρ` arrives last and is made infallible. For conflicting reports the
+policy itself makes the ranking depend on order. -/
 noncomputable def rankRec (c : RankedRuns.Law W n) (l : List (RankedRuns.Report W n)) (ρ : RankedRuns.Report W n) : Run W n → ℕ∞ :=
   rankSeq c (l ++ [{ ρ with e := ⊤ }])
 
@@ -347,7 +356,8 @@ theorem rankRec_stay (b : Bool) (h : Run Bool 1) :
 /-- **Recency: order matters** (ranked analogue of
 `Cascade.Inquiry.ChangeVersusRevision.Counterexamples.dated_conflict_order_dependent`): receiving "earlier true" then "earlier false"
 (the latter infallible) makes the runs with earlier condition false the most plausible, and the
-reverse order the opposite. -/
+reverse order the opposite. This holds by construction, the last report being made infallible, and both reports are
+about time `0`, so it sets report against report, not change against error. -/
 theorem recency_order_dependent :
     bestRec free [early true] (early false) = {h | h 0 = false} ∧
       bestRec free [early false] (early true) = {h | h 0 = true} ∧

@@ -116,22 +116,24 @@ theorem localAmalg_of_amalg (S : PreSurgery Γ X Y I) (hA : Amalg S) (q : X → 
   obtain ⟨m'', hm'', e1, e2⟩ := hA m hm m' hm' he
   exact ⟨m'', hm'', e2, by rw [e1]; exact him, by rw [e1]⟩
 
-/-- **T3, general form.** If `q` separates points of each interface fibre and every member's
-inside part has some evidence in `𝓘`, local amalgamation is amalgamation. -/
+/-- **T3, general form.** If `q` separates the occurring inside parts of each interface fibre and
+every member's inside part has some evidence in `𝓘`, local amalgamation is amalgamation. -/
 theorem amalg_of_localAmalg_fibreInj (S : PreSurgery Γ X Y I) (q : X → A)
-    (𝓘 : Set (X → Prop)) (hq : ∀ x x', S.ι x = S.ι x' → q x = q x' → x = x')
+    (𝓘 : Set (X → Prop))
+    (hq : ∀ m ∈ Γ, ∀ n ∈ Γ, S.ι (S.ins m) = S.ι (S.ins n) → q (S.ins m) = q (S.ins n) →
+      S.ins m = S.ins n)
     (h𝓘 : ∀ m ∈ Γ, ∃ i ∈ 𝓘, i (S.ins m)) (h : LocalAmalg S q 𝓘) : Amalg S := by
   intro m hm m' hm' he
   obtain ⟨i, hi, him⟩ := h𝓘 m hm
   obtain ⟨m'', hm'', ho, -, e⟩ := h m hm m' hm' he i hi him
-  refine ⟨m'', hm'', hq _ _ ?_ e, ho⟩
+  refine ⟨m'', hm'', hq _ hm'' _ hm ?_ e, ho⟩
   rw [S.compat m'' hm'', ho, ← he]
 
 /-- **T3, trivial inside class.** -/
 theorem amalg_of_localAmalg_true (S : PreSurgery Γ X Y I) (q : X → A)
     (hq : ∀ x x', S.ι x = S.ι x' → q x = q x' → x = x')
     (h : LocalAmalg S q {fun _ => True}) : Amalg S :=
-  amalg_of_localAmalg_fibreInj S q _ hq (fun _ _ => ⟨_, rfl, trivial⟩) h
+  amalg_of_localAmalg_fibreInj S q _ (fun _ _ _ _ => hq _ _) (fun _ _ => ⟨_, rfl, trivial⟩) h
 
 /-- **T3.** The identity question needs no inside evidence. -/
 theorem amalg_iff_localAmalg_id (S : PreSurgery Γ X Y I) :
@@ -305,14 +307,15 @@ theorem diag_id_isolates :
     Isolates diagS.ι diagS.κ (id : Bool → Bool) {fun _ => True} :=
   fun _ _ _ => ⟨_, rfl, trivial, fun _ _ e _ => e⟩
 
-/-- The constant question on `Bool` does not isolate (so by T6 some family is local for it
-without amalgamating: the diagonal is one). -/
-theorem const_not_isolates :
-    ¬ Isolates diagS.ι diagS.κ (fun _ : Bool => ()) {fun _ => True} := by
+/-- Under the trivial inside class a constant question does not isolate, as soon as one interface
+value has two inside points and two outside points over it (so by T6 some family is local for it
+without amalgamating: the diagonal of `Bool × Bool` over a one-point interface is one). -/
+theorem const_not_isolates {ι : X → I} {κ : Y → I} (c : A) {x x' : X} {y y₂ : Y}
+    (hx : x' ≠ x) (e : ι x' = ι x) (hy : y ≠ y₂) (h₁ : κ y = ι x) (h₂ : κ y₂ = ι x) :
+    ¬ Isolates ι κ (fun _ => c) {fun _ => True} := by
   intro h
-  obtain ⟨i, hi, -, hiso⟩ := h true ⟨true, false, by decide, rfl, rfl⟩ ⟨false, by decide, rfl⟩
-  rw [Set.mem_singleton_iff.1 hi] at hiso
-  exact absurd (hiso false rfl rfl trivial) (by decide)
+  obtain ⟨i, rfl, -, hiso⟩ := h x ⟨y, y₂, hy, h₁, h₂⟩ ⟨x', hx, e⟩
+  exact hx (hiso x' e rfl trivial)
 
 /-! ## T8 (dual): all inside evidences, identity question, outside class `𝓞` -/
 

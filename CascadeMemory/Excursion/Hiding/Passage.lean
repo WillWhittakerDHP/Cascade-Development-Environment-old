@@ -274,7 +274,12 @@ def PartOf (P : WRel V) (In Face : V → Prop) : Prop :=
 def CtxOf (C : WRel V) (In : V → Prop) : Prop := ∀ j x y, C j x y → ¬ In x ∧ ¬ In y
 
 /-- **The port behaviour of a part, by itself**: its nonempty walks between interface vertices,
-with their weights.  This is defined from the part alone, without any context. -/
+with their weights.  This is defined from the part alone, without any context.  It models providing or restricting
+a passage for an isolated part in one fixed state: which ports are joined by walks of which total weight, not how
+much flows, under what driving difference or by what material law, nor that an observation covers or detects the
+passages.  It serves every context at once, so several parts can be replaced together (`plug_two`), over a
+correlated family too; messages owed only to admitted partners can each suffice and fail together
+(`Cascade.Form.Splits.PromiseCut.const_pair_not_adequate`). -/
 def Trav (P : WRel V) (Face : V → Prop) : WRel V := fun k x y =>
   Face x ∧ Face y ∧ ∃ j m r, k = j + r ∧ P j x m ∧ WSteps P r m y
 

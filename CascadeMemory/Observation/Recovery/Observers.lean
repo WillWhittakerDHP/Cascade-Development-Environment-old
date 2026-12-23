@@ -214,7 +214,9 @@ section Normed
 
 variable {V : Type} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
-/-- **A contraction gives geometric convergence of the error.** -/
+/-- **Power bound of the error**, geometric convergence when `ρ < 1`; for `ρ = 1` it gives none (`T = id`).  The
+bound is relative to the initial error: a date from which the error is within a tolerance in every admitted case
+needs a supplied bound on the initial errors (`ToleranceAndDecay.Decay.current_univ` has no such date). -/
 theorem contraction_bound (T : V →ₗ[ℝ] V) {ρ : ℝ} (hρ : 0 ≤ ρ) (hT : ∀ v, ‖T v‖ ≤ ρ * ‖v‖)
     (e₀ : V) (n : ℕ) : ‖(T ^ n) e₀‖ ≤ ρ ^ n * ‖e₀‖ := by
   induction n with

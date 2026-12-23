@@ -22,8 +22,14 @@ variable {m n : ℕ}
 
 /-! ### Lower bounds, attained -/
 
-/-- `msg r` is what reaches the chooser when the row is `r`: a one-way message, or the transcript of
-any deterministic exchange with a chooser who has no private input. -/
+/-! In `chooseNum_le_card_message`, `msg r` is what reaches the chooser when the row is `r`: a one-way
+message, or the transcript of any deterministic exchange with a chooser who has no private input. The
+count is necessary, not sufficient: a given `msg` can take `chooseNum M` values and leave no securing
+rule (`exists_message_card_eq_chooseNum_no_rule`). A rule exists exactly when each message value has
+one column passing in all its rows
+(`Cascade.DutyAssignment.Designation.exists_clearing_designation_iff`, with `info := msg` and
+`duty c := {r | M r c}`). -/
+
 theorem chooseNum_le_card_message {α : Type*} [DecidableEq α] {M : Fin m → Fin n → Bool}
     (msg : Fin m → α) (g : α → Fin n) (h : ∀ r, M r (g (msg r)) = true) :
     chooseNum M ≤ (Finset.univ.image msg).card :=
@@ -31,7 +37,8 @@ theorem chooseNum_le_card_message {α : Type*} [DecidableEq α] {M : Fin m → F
     ⟨_, Finset.mem_image_of_mem _ (Finset.mem_image_of_mem _ (Finset.mem_univ r)), h r⟩).trans
     Finset.card_image_le
 
-/-- The sender may simply name the column. -/
+/-! The bound is attained by a sender who simply names the column. -/
+
 theorem exists_message_card_eq_chooseNum (M : Fin m → Fin n → Bool) (hM : ∀ r, ∃ c, M r c = true) :
     ∃ f : Fin m → Fin n, (∀ r, M r (f r) = true) ∧ (Finset.univ.image f).card = chooseNum M := by
   obtain ⟨C, hC, h⟩ := chooseNum_spec M hM
@@ -40,7 +47,20 @@ theorem exists_message_card_eq_chooseNum (M : Fin m → Fin n → Bool) (hM : �
     (chooseNum_le_card_message f id fun r => (hf r).2)⟩
   exact hC ▸ Finset.card_le_card (Finset.image_subset_iff.2 fun r _ => (hf r).1)
 
-/-- The message `msg = M` attains the bound, since `rowsNum M` is the number of values of `M`. -/
+theorem exists_message_card_eq_chooseNum_no_rule :
+    let M : Fin 4 → Fin 2 → Bool := fun r c => decide ((r : ℕ) / 2 = c)
+    ∃ msg : Fin 4 → Fin 2, (Finset.univ.image msg).card = chooseNum M ∧
+      ¬ ∃ g : Fin 2 → Fin 2, ∀ r, M r (g (msg r)) = true := by
+  intro M
+  obtain ⟨f, hf, hc⟩ := exists_message_card_eq_chooseNum M (by decide)
+  have h : f = ![0, 0, 1, 1] := by
+    funext r
+    have := of_decide_eq_true (hf r)
+    fin_cases r <;> exact Fin.ext this.symm
+  exact ⟨![0, 1, 0, 1], by rw [← hc, h]; decide, by decide⟩
+
+/-! The message `msg = M` attains the next bound, since `rowsNum M` is the number of values of `M`. -/
+
 theorem rowsNum_le_card_message {α : Type*} [DecidableEq α] {M : Fin m → Fin n → Bool}
     (msg : Fin m → α) (judge : α → Fin n → Bool) (h : ∀ r c, judge (msg r) c = M r c) :
     rowsNum M ≤ (Finset.univ.image msg).card := by
@@ -48,9 +68,10 @@ theorem rowsNum_le_card_message {α : Type*} [DecidableEq α] {M : Fin m → Fin
   rw [rowsNum, this, ← Finset.image_image]
   exact Finset.card_image_le
 
-/-- One-way judging on the table of all Boolean rows takes `2 ^ n` messages. If the judge first names
+/-! One-way judging on the table of all Boolean rows takes `2 ^ n` messages. If the judge first names
 the column, one of `n` requests and a one-bit reply suffice
 (`Cascade.Withdrawal.RequestReply.exists_correct_iff`). -/
+
 theorem rowsNum_allRows (n : ℕ) :
     rowsNum (fun (r : Fin (2 ^ n)) (c : Fin n) => (r : ℕ).testBit c) = 2 ^ n := by
   rw [rowsNum, Finset.card_image_of_injective, Finset.card_univ, Fintype.card_fin]
@@ -60,7 +81,10 @@ theorem rowsNum_allRows (n : ℕ) :
   · have hp := Nat.pow_le_pow_right two_pos (not_lt.1 hi)
     rw [Nat.testBit_lt_two_pow (r.2.trans_le hp), Nat.testBit_lt_two_pow (s.2.trans_le hp)]
 
-/-! ### Rows that each pass in one column of their own -/
+/-! ### Rows that each pass in one column of their own
+
+The pump at `T = 5` is the case `f = id` on `Fin 3` (`pump_T5`: success is equality of the rates):
+every inlet has a suitable outlet, and all three numbers are 3. -/
 
 theorem nums_of_injective {M : Fin m → Fin n → Bool} {f : Fin m → Fin n} (hf : f.Injective)
     (h : ∀ r c, M r c = true ↔ c = f r) : chooseNum M = m ∧ coverNum M = m ∧ rowsNum M = m := by
@@ -72,7 +96,8 @@ theorem nums_of_injective {M : Fin m → Fin n → Bool} {f : Fin m → Fin n} (
   have h2 : rowsNum M ≤ m := Finset.card_image_le.trans (by simp)
   omega
 
-/-- On the admissible rates `eqSuccess` is success over five minutes. -/
+/-! On the admissible rates `eqSuccess` is success over five minutes. -/
+
 theorem mem_eqSuccess_iff {a b : ℕ} (ha : a ∈ rates) (hb : b ∈ rates) :
     (a, b) ∈ eqSuccess ↔ SafeOn a b 5 := by
   have cast : ∀ {x : ℕ}, x ∈ rates → (x : ℤ) ∈ pumpRates := by
@@ -86,8 +111,9 @@ result in any column of `N c`. -/
 def eroded (N : Fin n → Finset (Fin n)) (M : Fin m → Fin n → Bool) : Fin m → Fin n → Bool :=
   fun r c => decide (∀ c' ∈ N c, M r c' = true)
 
-/-- `chooseNum (eroded N M)` is the least number of messages that secure success despite the
+/-! `chooseNum (eroded N M)` is the least number of messages that secure success despite the
 deviations, provided every row has a column that tolerates them. -/
+
 theorem chooseNum_le_eroded {N : Fin n → Finset (Fin n)} (hN : ∀ c, c ∈ N c)
     {M : Fin m → Fin n → Bool} (hM : ∀ r, ∃ c, eroded N M r c = true) :
     chooseNum M ≤ chooseNum (eroded N M) ∧ rowsNum (eroded N M) ≤ rowsNum M := by
@@ -95,8 +121,9 @@ theorem chooseNum_le_eroded {N : Fin n → Finset (Fin n)} (hN : ∀ c, c ∈ N 
   exact ⟨hc ▸ chooseNum_le_card_message f id fun r => of_decide_eq_true (hf r) _ (hN _),
     rowsNum_le_card_message M (fun v c => decide (∀ c' ∈ N c, v c' = true)) fun _ _ => rfl⟩
 
-/-- Pump at `T = 4`, inlet `9 + r`, outlet setting `7 + c`: one message secures success if the outlet
+/-! Pump at `T = 4`, inlet `9 + r`, outlet setting `7 + c`: one message secures success if the outlet
 keeps its setting, and three, as many as judging takes, if it may be off by one. -/
+
 theorem pump_eroded :
     let M : Fin 3 → Fin 7 → Bool := fun r c => decide (okEnd (9 + (r : ℕ)) (7 + (c : ℕ)) 4)
     let M' := eroded (fun c => {c' | (c' : ℕ) ≤ c + 1 ∧ (c : ℕ) ≤ c' + 1}) M
@@ -108,12 +135,21 @@ theorem pump_eroded :
   obtain ⟨c, hc, -⟩ := h 0
   exact hC ▸ Finset.card_pos.2 ⟨c, hc⟩
 
-/-! ### Why a run failed -/
+/-! ### Why a run failed
 
-/-- A run with row `r` in which the chooser, told `msg r`, chose the failing column `c`. Either the match
-was impossible, or some column passes but the message left none that passes in every row it allows
-(no arrangement), or it left one that was not chosen. The last is a breach if choosing was the
-chooser's duty. -/
+In `failure_cases` the row was `r` and the chooser, told `msg r`, chose the failing column `c`.
+
+* Impossible match: no column passes in row `r`. This is a fact about the admissible settings and the
+  demand.
+* No arrangement in time: some column passes in row `r`, but none passes in every row that `msg r`
+  leaves open, so no rule on `msg` secures every row. Once the information structure is part of the
+  plan this is a failure of the design in the sense of `not_guarantee_iff`: whatever rule is the duty,
+  some admissible run follows it and fails. If every row has a passing column and `msg` takes fewer
+  than `chooseNum M` values, some row is of this kind (`chooseNum_le_card_message`).
+* Available arrangement unused: the message left a column that passes in every row it allows, and
+  another was chosen. This is a fact about the actual history, and a breach if choosing was the
+  chooser's duty. -/
+
 theorem failure_cases {R C α : Type*} {M : R → C → Bool} (msg : R → α) {r : R} {c : C}
     (h : M r c = false) :
     (∀ c', M r c' = false) ∨
@@ -128,7 +164,8 @@ theorem failure_cases {R C α : Type*} {M : R → C → Bool} (msg : R → α) {
 
 /-! ### Pass-sets as modes -/
 
-/-- The modes are the nonempty pass-sets of the values of part `false`. -/
+/-! The modes are the nonempty pass-sets of the values of part `false`. -/
+
 theorem represents_passSets {V : Bool → Type} (Cr : Set (∀ p, V p)) :
     let pass (x : V false) : Set (V true) := {y | ∃ h ∈ Cr, h false = x ∧ h true = y}
     Represents (Mode := {S // S.Nonempty ∧ S ∈ Set.range pass})
@@ -142,7 +179,8 @@ theorem represents_passSets {V : Bool → Type} (Cr : Set (∀ p, V p)) :
     obtain ⟨h, hh, h0, h1⟩ : g true ∈ pass (g false) := (hS false).symm ▸ hS true
     exact (funext (Bool.forall_bool.2 ⟨h0, h1⟩) : h = g) ▸ hh
 
-/-- Rows that pass nowhere need no rectangle. -/
+/-! Rows that pass nowhere need no rectangle. -/
+
 theorem coverNum_le_nonempty_rows (M : Fin m → Fin n → Bool) :
     coverNum M ≤ ((Finset.univ.image M).erase fun _ => false).card := by
   refine (coverNum_le M (K := ((Finset.univ.image M).erase fun _ => false).image fun v =>

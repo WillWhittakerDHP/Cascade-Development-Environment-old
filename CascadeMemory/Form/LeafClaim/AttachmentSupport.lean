@@ -68,7 +68,10 @@ private theorem top_reads_flags (P : Pres) (bits : F → Nat → Prop) :
 flags to a particular graph's holder existence is required at family level.
 `Q` may couple the readings, so one realization carries a whole joint profile of them, on the top completion and
 not in general on the supplied graph (`fixed_graph_flags_iff`). `Q` sees no counts, common witnesses, leaf laws or
-connections. The equivalence is semantic and bounds no running time. -/
+connections. At each scope the reading is the union of the feature patterns of the scope's leaves, the marginal reading
+of `Cascade.Language.PatternSummaries.marginals_iff`, so flags retain that union per scope and nothing finer
+(`Cascade.Form.LeafClaim.SupportReading.support_not_determines`).
+The equivalence is semantic and bounds no running time. -/
 theorem unrestricted_flag_family (P : Pres) (Q : (F → Nat → Prop) → Prop) :
     (∃ G w, P.Completes G ∧ Q (Support P G w)) ↔
       (∃ G, P.Completes G) ∧ ∃ bits, Q (flagReading P bits) := by

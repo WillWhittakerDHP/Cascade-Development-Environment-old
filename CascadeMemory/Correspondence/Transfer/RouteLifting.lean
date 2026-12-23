@@ -32,6 +32,10 @@ theorem transGen_pushOff_iff {f : α → β} {R : α → α → Prop} {x y : β}
       · exact ih.tail ⟨e, hs⟩
   exact (reflTransGen_iff_eq_or_transGen.1 key).resolve_left hxy.symm
 
+theorem push_transGen_of_entryExit {f : α → β} {R : α → α → Prop} (h : EntryExit f R) {x y : β} (hxy : x ≠ y)
+    (t : TransGen (push f R) x y) : push f (TransGen R) x y :=
+  lift_of_entryExit h ((transGen_pushOff_iff hxy).2 t)
+
 /-- From `p`, a route inside its fibre and then a step into the fibre of `q`, another one, arriving at `q`. -/
 def Hop (f : α → β) (R : α → α → Prop) (p q : α) : Prop :=
   ∃ d, ReflTransGen (InBlock R f (f p)) p d ∧ R d q ∧ f d ≠ f q

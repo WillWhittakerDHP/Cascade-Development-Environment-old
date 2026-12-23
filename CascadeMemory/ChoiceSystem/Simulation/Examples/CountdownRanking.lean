@@ -6,6 +6,7 @@ import CascadeMemory.Inquiry.Horizons.FiniteSurvival
 
 With a countdown available at every state of the descending chains, the pairs `(2, 0)` at the start,
 `(1, i)` at `R i` and `(0, j)` at countdown `j`, ordered lexicographically, certify that the start is lost.
+Restricted to the original states they certify the same for the descending chains alone.
 -/
 
 set_option autoImplicit false
@@ -30,5 +31,10 @@ theorem lexRank_isCert : IsCert (extend M) Set.univ fun a b => lexRank a < lexRa
   · exact h.elim
   · obtain rfl : j = k + 1 := h
     exact ⟨_, rfl, trivial, Prod.Lex.toLex_lt_toLex.2 (.inr ⟨rfl, k.lt_succ_self⟩)⟩
+
+theorem lexRank_isCert_inl : IsCert M Set.univ fun a b => lexRank (.inl a) < lexRank (.inl b) := by
+  intro w _ hw c hc
+  obtain ⟨_, ⟨t, ht, rfl⟩, -, h⟩ := lexRank_isCert (.inl w) trivial hw (.inl c) hc
+  exact ⟨t, ht, trivial, h⟩
 
 end Cascade.ChoiceSystem.Simulation.Examples.DescendingChains

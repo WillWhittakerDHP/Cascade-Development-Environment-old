@@ -5,8 +5,19 @@ import CascadeMemory.Assembly.FieldLocality.LocalAmalgamation
 # What passes through the interface when amalgamation is only local
 
 Under local amalgamation, an inside evidence matters to every outside evidence only through the pairs of interface
-value and answer it leaves (`fields_eq_iff_interface_answers`).  An inside target is a function of the interface value
-exactly when the outside part determines it and it amalgamates locally (`resolves_val_iff`).
+value and answer it leaves (`fields_eq_iff_interface_answers`).  Equality of these sets of pairs is equality of hitting
+profiles on the tests `{x | ι x = v ∧ q x = a}`, the pieces into which the answers of `q` cut the interface fibres:
+`(v, a)` is in the set of `i` iff an occurring inside part passing `i` lies in the test of `v` and `a`.  For a single
+outside evidence `o`, `LocalAmalgamation.fieldEqQ_class_iff_localAmalg` writes the field as the union, over the
+interface values `v` that `o` leaves possible, of the slices `{a | (v, a) is in the set of i}`; so a restricted class
+of outside evidences needs only these unions, one for each `o` in the class.
+
+An inside target is a function of the interface value (`Observation.Filtering.Counterexamples.IfaceFactor`, which is
+`Resolves Γ (val S) (q ∘ S.ins)` unfolded) exactly when the outside part determines it and it amalgamates locally for
+the trivial inside evidence (`resolves_val_iff`).  By `fieldEqQ_class_iff_localAmalg` the second condition is the field
+equation of the target for the trivial inside evidence and every outside evidence, so for a target that the outside
+part determines, descent to the interface and that field equation coincide.
+
 `iface_of_out_ident` gives the realized interface values from the outside identification alone, as
 `CutImage.iface_of_ins_ident` does from the inside one.
 -/
@@ -29,9 +40,6 @@ theorem iface_of_out_ident (S : PreSurgery Γ X Y I) (Γ₁ : Set X) (Γ₂ : Se
   · rintro ⟨y, ⟨hy, x, hx, e⟩, rfl⟩; exact ⟨⟨x, hx, e⟩, y, hy, rfl⟩
   · rintro ⟨⟨x, hx, e⟩, y, hy, rfl⟩; exact ⟨y, ⟨hy, x, hx, e⟩, rfl⟩
 
-/-- The right side is equality of hitting profiles on the tests `{x | ι x = v ∧ q x = a}`, the pieces into which the
-answers of `q` cut the interface fibres: `(v, a)` is in the set of `i` iff an occurring inside part passing `i` lies
-in the test of `v` and `a`. -/
 theorem fields_eq_iff_interface_answers (S : PreSurgery Γ X Y I) (q : X → A) {𝓘 : Set (X → Prop)}
     (hL : LocalAmalg S q 𝓘) {i i' : X → Prop} (hi : i ∈ 𝓘) (hi' : i' ∈ 𝓘) :
     (∀ o : Y → Prop, Field (restrict Γ fun m => i (S.ins m) ∧ o (S.out m)) (q ∘ S.ins) =

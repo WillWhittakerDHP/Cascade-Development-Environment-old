@@ -3,17 +3,16 @@ import CascadeMemory.Inquiry.RestrictionFutures.Compression
 /-!
 # Restriction futures when the demand or the description changes
 
-Under arbitrary evidence restriction: an image of the family determines the futures of a question that is not
-constant on the domain only if it is injective there; pairing two questions gives the meet of their future
-equivalences; and mention-all resolution, read as "every response acceptable somewhere is acceptable
-everywhere", is the partition issue of the map to sets of acceptable responses.
+Under arbitrary evidence restriction, an image of the family determines the futures of a question that is not
+constant on the domain only if it is injective there; and pairing two questions gives the meet of their future
+equivalences and the union of their sets of separated pairs.
 -/
 
 set_option autoImplicit false
 
 namespace Cascade.Inquiry.RestrictionFutures.DemandChange
 
-open _root_.Inquiry.Resolution _root_.Organization.Incidence Compression
+open _root_.Inquiry.Resolution Compression
 open Cascade.Withdrawal (SameFuture)
 
 variable {W A B : Type}
@@ -54,11 +53,8 @@ theorem rfut_partIssue_prod_iff (q₁ : W → A) (q₂ : W → B) (Γ Γ' : Set 
   · simp only [rfut_partIssue_iff_eq_or_resolved, key]; tauto
   · exact fun ⟨h₁, h₂⟩ E => by rw [key, key, h₁ E, h₂ E]
 
-theorem mem_partIssue_wholesOf_iff (R : W → A → Prop) (Γ : Set W) :
-    Γ ∈ partIssue (wholesOf R) ↔ exImg R Γ ⊆ up R Γ := by
-  constructor
-  · rintro ⟨S, hS⟩ a ⟨w, hw, ha⟩ v hv
-    exact ((hS w hw).trans (hS v hv).symm).subset ha
-  · exact fun h => ⟨up R Γ, fun w hw => Set.Subset.antisymm (fun a ha => h ⟨w, hw, ha⟩) fun a ha => ha hw⟩
+theorem Delta_prod (q₁ : W → A) (q₂ : W → B) (Γ : Set W) :
+    Delta (fun w => (q₁ w, q₂ w)) Γ = Delta q₁ Γ ∪ Delta q₂ Γ := by
+  ext p; simp [Delta]; tauto
 
 end Cascade.Inquiry.RestrictionFutures.DemandChange

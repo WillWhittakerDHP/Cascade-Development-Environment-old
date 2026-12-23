@@ -22,9 +22,16 @@ stays the same (as in `datedOrg`), is a further definition.
 
 "An organized bearer" can mean (a) a bearer placed in an organization outside it, which is this set, or (b) a bearer for
 which an organization is supplied while the bearer stays outside it, the organization placing its occurrences or
-conditions (`AtomicPlacement.OrgOcc`).  Only (b) lets one bearer be at several atomic blobs of a well-formed
-organization, through its occurrences.  Neither makes the bearer a whole or gives it constituents, and a question about
-an organized bearer has to say which it means. -/
+conditions (`AtomicPlacement.OrgOcc`).  Under (b) several occurrences of one bearer can lie at different atomic blobs
+(`AtomicPlacement.one_situation_two_atoms`); that does not place the bearer at them.  Under either reading each placed
+element of a well-formed organization, the bearer in (a) and an occurrence in (b), lies at no more than one atomic blob
+(`atomic_placement_unique`, `AtomicPlacement.occ_unique_placement`).  So uniqueness of atomic placement does not separate
+the two readings, and no property that does is given here.  Neither makes the bearer a whole or gives it constituents, and a question about
+an organized bearer has to say which it means.
+
+Placement is keyed by bearer token and is the same in every interpretation.  If a token names one bearer throughout the
+family it places that bearer; if tokens are only labels in each interpretation, it places whatever carries the label in
+each, so a fixed placement is already a varying placement of things. -/
 def placedAt (I : Input) (b : Nat) : Set (Fin I.org.n) :=
   {x | ConstituentOf I.org.H I.org.μ x b}
 

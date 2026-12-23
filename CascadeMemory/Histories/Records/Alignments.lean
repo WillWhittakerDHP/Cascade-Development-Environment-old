@@ -21,14 +21,18 @@ sources whose names must be aligned.
 * **Shared witnesses.**  A record is satisfied when one assignment serves every clause (`Sat`).
   Satisfying the clauses separately is weaker (`sat_imp_sepSat`) and strictly so when clauses share a
   name (`Examples.TwiceOccurring.shared_name_separates`).  Clauses reading disjoint names combine by
-  intersection (`sat_append_of_disjoint`): this is the exact condition under which "project then
-  join" is safe.
+  intersection (`sat_append_of_disjoint`), so "project then join" is safe for them.  Disjointness is
+  sufficient, not necessary: a list repeated after itself reads the same names and is satisfied where
+  the list is.
 * **Alignments between sources.**  Two records keep their own names; a supplied alignment `ρ` says
   which names denote one occurrence (`SatAligned`).  Global identifiers are one representation of an
   alignment: an alignment is induced by global identifiers exactly when it is *difunctional*
-  (`globalIds_iff_difunctional`), and satisfaction never distinguishes an alignment from the equality
-  it generates, so a non-difunctional "not identified" can never be expressed by alignment alone
-  (`satAligned_closed`).  Distinctness is a separate clause.
+  (`globalIds_iff_difunctional`).  Which names denote one occurrence is supplied, not discovered by the
+  identifiers, and nothing follows from it about the reliability or independence of the sources.
+  Satisfaction never distinguishes an alignment from the equality it generates
+  (`satAligned_difunctionalClosure`, in `Records/SuppliedSameness`), so a non-difunctional "not identified"
+  can never be expressed by alignment alone.  `satAligned_closed` says only that the equalities between two
+  assignments are always difunctional.  Distinctness is a separate clause.
 * **Same, different or unsupplied.**  For one pair of names, leaving the alignment unsupplied admits
   exactly the union of "same occurrence" and "different occurrences" (`unknown_eq_union`).  With a
   coverage clause, corroboration of one occurrence and two occurrences give different counts
@@ -66,7 +70,8 @@ theorem sat_imp_sepSat {cs : List (Clause H N O)} {h : H} (hs : Sat cs h) : SepS
 def ReadsOnly (c : Clause H N O) (Ns : Set N) : Prop :=
   ∀ h w w', (∀ n ∈ Ns, w n = w' n) → (c h w ↔ c h w')
 
-/-- **Clauses about disjoint names combine by intersection.** -/
+/-- **Clauses about disjoint names combine by intersection.**  Disjointness is sufficient only: `Sat (cs ++ cs) h`
+is `Sat cs h` whatever names `cs` reads. -/
 theorem sat_append_of_disjoint {cs₁ cs₂ : List (Clause H N O)} {N₁ N₂ : Set N}
     (h₁ : ∀ c ∈ cs₁, ReadsOnly c N₁) (h₂ : ∀ c ∈ cs₂, ReadsOnly c N₂) (hd : Disjoint N₁ N₂) (h : H) :
     Sat (cs₁ ++ cs₂) h ↔ Sat cs₁ h ∧ Sat cs₂ h := by

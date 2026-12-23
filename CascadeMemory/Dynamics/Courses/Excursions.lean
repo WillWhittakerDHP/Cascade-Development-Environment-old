@@ -146,7 +146,9 @@ inductive RunIn (S : LTS X L) (C : X → Prop) : X → List L → X → Prop
       RunIn S C x (a :: w) z
 
 /-- The word **forces** the passage: it can be applied, and every course along it (not merely every
-endpoint) leaves `C`, and every course ends in `C`. -/
+endpoint) leaves `C`, and every course ends in `C`.  Only courses that spend the whole word count: one that blocks
+earlier is ignored (`ForcesMax` in `ConditionTraces.lean` counts it).  Under a total law none blocks and the two
+agree. -/
 def Forces (S : LTS X L) (C : X → Prop) (x : X) (w : List L) : Prop :=
   (∃ z, Run S x w z) ∧ (∀ z, Run S x w z → C z) ∧ ¬ ∃ z, RunIn S C x w z
 

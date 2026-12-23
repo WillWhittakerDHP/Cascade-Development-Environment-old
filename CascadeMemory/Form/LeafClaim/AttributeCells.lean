@@ -38,11 +38,11 @@ variable {P r name} {G : Comp} {w : Nat → A}
 
 theorem name_mem (p : A) : name p ∈ names name := by simp [names]
 
-private theorem cells_ups (o : Nat) :
+theorem cells_ups (o : Nat) :
     (cells P r name).ups o = (P.expose r (names name) true false).ups o :=
   upsF_congr (P.expose r (names name) true false) (cells P r name) _ _ fun _ _ => rfl
 
-private theorem cells_lic (oa oc : Option Nat) :
+theorem cells_lic (oa oc : Option Nat) :
     (cells P r name).lic oa oc = (P.expose r (names name) true false).lic oa oc := by
   have : (cells P r name).upsO = (P.expose r (names name) true false).upsO := by
     funext o; cases o <;> simp [upsO, cells_ups]
@@ -64,8 +64,8 @@ theorem den_cell (h : ExposeOK P r (names name)) (hG : (cells P r name).Complete
     · exact ho
     · exact absurd (P.struct_up h.st h.w_ref hx).1 hp
 
-/-- When `A` is nonempty, `r` owns no leaf itself in a completion of the cells, so no leaf of `r` is left without a
-value. -/
+/-- When `A` is nonempty, `r` owns no leaf itself in a completion of the cells.  Leaves of parts of `r` declared before
+the cells are leaves of `r` in no cell, so they carry no value. -/
 theorem owner_ne [Nonempty A] (h : ExposeOK P r (names name)) (hG : (cells P r name).Completes G) {a : Nat}
     (ha : a ∈ G.leaves) : G.owner a ≠ some r := by
   intro ho
@@ -73,6 +73,24 @@ theorem owner_ne [Nonempty A] (h : ExposeOK P r (names name)) (hG : (cells P r n
   have := (hG.own a ha r ho).1
   simp [isHolder, hasChild, cells, hr] at this
   exact this.2.2 _ (name_mem (Classical.arbitrary A))
+
+/-- When no part of `r` was declared before the cells, the leaves of `r` in any completion are exactly those owned by
+the cells, so each has a value. -/
+theorem den_iff_owner [Nonempty A] (h : ExposeOK P r (names name)) (hr : ∀ o ∈ P.refs, r ∈ P.ups o → o = r)
+    (hG : (cells P r name).Completes G) {a : Nat} (ha : a ∈ G.leaves) :
+    (cells P r name).den G r a ↔ ∃ p, G.owner a = some (name p) := by
+  constructor
+  · rintro ⟨o, ho, hx⟩
+    have hh : o ∈ P.refs ++ names name := mem_refs_of_isHolder _ (hG.own a ha o ho).1
+    rcases List.mem_append.1 hh with hh | hh
+    · rw [cells_ups, ups_expose_old h hh] at hx
+      exact absurd (hr o hh hx ▸ ho) (owner_ne h hG ha)
+    · obtain ⟨p, -, rfl⟩ := List.mem_map.1 hh
+      exact ⟨p, ho⟩
+  · rintro ⟨p, ho⟩
+    refine ⟨_, ho, ?_⟩
+    rw [cells_ups, ups_expose_part h (name_mem p)]
+    exact List.mem_cons_of_mem _ (self_mem_ups _ _)
 
 /-- Holders declared before keep their leaves. -/
 theorem den_reown (h : ExposeOK P r (names name)) (hG : P.Completes G) {x a : Nat} (hx : x ∈ P.refs)
@@ -149,6 +167,16 @@ def run (r : Nat) (pts : List Nat) : Pres := ⟨r :: pts, [], [r], [], [], [], [
 def runComp (r : Nat) (pts L : List Nat) (E : List Edge) : Comp :=
   ⟨L ++ pts, fun a => if a ∈ L then some r else some a, E⟩
 
+theorem run_ups (r : Nat) (pts : List Nat) (o : Nat) : (run r pts).ups o = [o] := by
+  simp [Pres.ups, run, upsF, parentOf]
+
+theorem run_exposeOK {pts : List Nat} (hinj : Function.Injective name) (fresh : ∀ p, name p ∉ r :: pts) :
+    ExposeOK (run r pts) r (names name) := by
+  refine ⟨by simp [run], by simp [run], by simpa [names, run] using fresh,
+    (Finset.nodup_toList _).map hinj, by simp [mentionsOK, run], ?_, ?_⟩
+  · simp [Pres.struct, run_ups]
+  · simp [Pres.term, run, termB, parentOf]
+
 /-- Any values on any nonempty list of leaves, with any connections among them and the points, are realized. -/
 theorem every_profile {pts L : List Nat} {E : List Edge} (hinj : Function.Injective name)
     (fresh : ∀ p, name p ∉ r :: pts) (hr : r ∉ pts) (hL : L ≠ []) (disj : ∀ a ∈ L, a ∉ pts)
@@ -158,12 +186,8 @@ theorem every_profile {pts L : List Nat} {E : List Edge} (hinj : Function.Inject
     Q.Completes G ∧ (∀ a ∈ G.leaves, Q.den G r a ↔ a ∈ L) ∧ (∀ p, Q.Exists G (name p) ↔ ∃ a ∈ L, w a = p) ∧
       ∀ a ∈ L, ∀ q i ρ, ρ i = some a → (Claim.holds Q G ρ (has name q i) ↔ q (w a) = true) := by
   intro Q G
-  have ups : ∀ o, (run r pts).ups o = [o] := fun o => by simp [Pres.ups, run, upsF, parentOf]
-  have h : ExposeOK (run r pts) r (names name) := by
-    refine ⟨by simp [run], by simp [run], by simpa [names, run] using fresh,
-      (Finset.nodup_toList _).map hinj, by simp [mentionsOK, run], ?_, ?_⟩
-    · simp [Pres.struct, ups]
-    · simp [Pres.term, run, termB, parentOf]
+  have ups := run_ups r pts
+  have h : ExposeOK (run r pts) r (names name) := run_exposeOK hinj fresh
   have h0 : (run r pts).Completes (runComp r pts L E) := by
     refine ⟨hE, fun a ha o ho => ?_, fun x hx _ => ?_, fun e _ => by simp [lic, excl, run], by simp [run]⟩
     · by_cases e : a ∈ L
@@ -207,7 +231,8 @@ theorem every_profile {pts L : List Nat} {E : List Edge} (hinj : Function.Inject
       exact hinj ho ▸ hp
     · exact fun hq => ⟨a, mem a ha, hi, _, hq, own a ha⟩
 
-/-- The one-leaf completion with a dry run also answers the shared-witness and the cross-cell question no. -/
+/-- The completion whose run has one leaf, in the cell with neither attribute, also answers the shared-witness and the
+cross-cell question no. -/
 theorem Gdry_refutes : ¬ Claim.holds ExistentialAttribution.P ExistentialAttribution.Gdry Env.empty
       ExistentialAttribution.leakToFurnace ∧
     ¬ Claim.holds ExistentialAttribution.P ExistentialAttribution.Gdry Env.empty ExistentialAttribution.crossCut := by

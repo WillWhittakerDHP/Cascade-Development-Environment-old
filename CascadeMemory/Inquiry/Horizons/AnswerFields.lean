@@ -35,7 +35,8 @@ For `q : S → A`:
 `Wₙ₊₁ = G ∪ preCtl Wₙ`.  `mu G`: intersection of the pre-fixed sets of `W ↦ G ∪ preCtl W`.
 * `iUnion_stage_sub_mu`: uniform deadline implies guaranteed conclusion.
 * `Fan.root_mem_mu`, `Fan.root_not_mem_iUnion_stage`, `Fan.ctr_mem_stage`: environment-chosen countdown.
-* `mu_eq_iUnion_stage_of_finite_responses`: finitely many responses per input gives equality.
+* `mu_eq_iUnion_stage_of_finite_responses`: finitely many responses per input gives equality; for one
+  finite response set inside each, see `mu_eq_iUnion_stage_of_finite_refinement` (`FiniteResponseDeadline`).
 Note: `preCtl` and `mu` do not consult `adm`.
 -/
 

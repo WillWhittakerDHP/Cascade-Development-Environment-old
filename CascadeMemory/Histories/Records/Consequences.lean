@@ -77,7 +77,9 @@ theorem scoped_transport_iff {X L K : Type} (S : LTS X L) (κ : X → K) (P : Se
 
 open Inquiry.Revision.Justification
 
-/-- Derivation leaves every asserted world family unchanged exactly for rules sound on the base. -/
+/-- Derivation leaves every asserted world family unchanged exactly for rules sound on the base.  Soundness is asked of
+the worlds in the supplied base only: a rule false at a world outside it passes, and whether the base rightly excludes
+that world is a premise this does not test. -/
 theorem derivation_preserves_families_iff {M Tok : Type} (J : JInquiry M Tok) :
     (∀ E, fam J E = Cascade.Support.fam J.base J.content E) ↔
       ∀ t A, A ∈ J.just t → ∀ m ∈ J.base, (∀ s ∈ A, J.content s m) → J.content t m := by

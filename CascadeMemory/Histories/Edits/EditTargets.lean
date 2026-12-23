@@ -39,6 +39,10 @@ open Classical
 
 /-! ## The model -/
 
+/-- The events of a history.  When a reading is discounted for a fault in its own chain of measurement, its law is
+changed: it is a `relaw` to the law that holds under some possible extent of the fault, and the entry keeps its
+standing (`relaw_pooled_determined_iff` says when the answer is restored).  A withdrawal for no stated cause is a
+`withdraw`, which keeps the law.  Which of the two an actual discount is, is a matter of interpretation. -/
 inductive Ev (M E C A : Type) where
   | assert (e : E) (c : C) (law : C → M → Prop)
   | infer (e : E) (c : C) (law : C → M → Prop)
@@ -108,6 +112,10 @@ can change it for a past reply. -/
 def Q2 (S : Setup M E) (pol : Edits.Policy E C) (R : M → A → Prop) (h : History M E C A) (k : ℕ) : Prop :=
   ∃ a, Q1 h k = some a ∧ Warranted S R (run S pol (h.take k)) a
 
+/-- Is the reply at `k` warranted by the present state?  The response relation is the same as in `Q2`, so the two can
+differ only through changed grounds: they agree when the families of the two states are equal.  In
+`Reference.Presentations.Counterexamples`, `asMade` and `reread` acceptance differ through a changed meaning of the
+question over fixed cases; neither separation is an instance of the other. -/
 def Q2reread (S : Setup M E) (pol : Edits.Policy E C) (R : M → A → Prop) (h : History M E C A) (k : ℕ) :
     Prop :=
   ∃ a, Q1 h k = some a ∧ Warranted S R (run S pol h) a

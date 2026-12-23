@@ -88,7 +88,9 @@ section Meaning
 variable {W T R K V I : Type}
 
 /-- Designation through the interpretation in force: in world `w` at time `t`, role `r` designates
-`den (μ w t) (occ w t) r`, where `μ w t` is the interpretation in force and `occ w t` the occupancy. -/
+`den (μ w t) (occ w t) r`, where `μ w t` is the interpretation in force and `occ w t` the occupancy.
+`I` may be the states of an account, for instance the sets of entries then standing: a report is then read by the
+account as it stood when the report was made. -/
 def meaningHist (μ : W → T → I) (occ : W → T → R → K) (den : I → (R → K) → R → K) :
     W → T → R → K :=
   fun w t r => den (μ w t) (occ w t) r

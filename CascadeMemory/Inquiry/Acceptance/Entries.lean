@@ -19,7 +19,9 @@ namespace Cascade.Inquiry.Acceptance
 open Set Answer Joint
 
 /-- **After a sufficient grant, registering exactly the excused departures is the question of breach**, open whenever a
-breach and a non-breach are both open.  The conditional entry "excused if a departure" is already settled. -/
+breach and a non-breach are both open.  With no grant nothing is registered, so it is the grant that creates the
+question.  The conditional entry "excused if a departure" is already settled, but it also holds in open cases that are
+no departure, so a register admitting it records something else. -/
 theorem register_after_grant {α : Type} {J D K : Set α} (h : J ∩ D ⊆ K) :
     (∀ c ∈ J, c ∈ D ∩ K ↔ c ∈ D) ∧
     (Field.Underdetermined J (· ∈ D ∩ K) ↔ (J ∩ D).Nonempty ∧ (J \ D).Nonempty) ∧

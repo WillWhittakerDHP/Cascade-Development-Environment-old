@@ -6,6 +6,7 @@ For work on Cascade infrastructure, tools and releases. Research starts at [CLAU
 
 1. Read the brief and any predecessor handoff and late returns in `commission_status`. For plan work, read your commission's section of the [plan](CascadeServer/proposals/mathematical-memory/IMPLEMENTATION.md), not its history. `scripts/eng-state.sh` shows the registry, gateway, operations and open work in one pass (`--commission CE-nn` finds a predecessor's workspaces). Never infer absence from an inaccessible service.
 2. Check only what your task depends on, when it depends on it: the exact checkout and remote commit before you build on it, a workspace's branch and build before you edit in it (`workspace_status`), the client's tool list (`lab_status(my_tools=[...])`) when a tool seems missing or behaves unexpectedly, and running operations before you deploy. A check that passed stays good until something it depends on changes.
+3. When you open a new engineering commission, not when you resume one, run one `ops_backup_drill` ([when drills run](.claude/specialists/MIGRATION_RUNBOOK.md#routine-5-the-backup-drill)).
 
 ## 2. How to work here
 
@@ -107,7 +108,7 @@ The launch prompt carries this authority as well (§9), because a session takes 
 Follow each PR through integration within §5. Verify CI, merge when authorized and check the exact result on the target branch. Where Will decides, give the PR, recommendation and consequence of waiting. Apply approval already given within its scope. Keep unfinished work visible under §8.
 
 - For repository changes, check what a fresh session actually reads and can recover.
-- For a service change, deploy only authorized merged code. Confirm `ops_deploy`, `ops_status` and e2e, including coverage of changed behavior. Run the backup drill only if the change touches `cascade-backup` or how a service stores its data.
+- For a service change, deploy only authorized merged code. Confirm `ops_deploy`, `ops_status` and e2e, including coverage of changed behavior. A deploy calls for no restore drill: those run monthly, once at the start of an engineering commission, and once at the freeze of the inherited store (Owner, 23 Dec 2026).
 - For Lean or build changes, exercise a real workspace on the intended build. Check acceptance and refusal where those rules changed. Use `lean_verify` where replay matters. Distinguish a candidate’s own build from checks of downstream users against that candidate.
 - Report branch, merge, deployment, verified behavior and adoption separately.
 - **Finish your own administration.** Close the issues you opened that are done, retire your workspaces, and stop your commission when its work is finished (`commission_stop`): stopped is the ordinary end, and engineering commissions owe no preservation. Leave nothing for Will to close, retire or relay.

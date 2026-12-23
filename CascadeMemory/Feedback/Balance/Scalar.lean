@@ -161,7 +161,8 @@ theorem pinv_lip (hS : SlopeAgg p m) (a b : ℝ) : m * |pinv hS a - pinv hS b| �
   have := hS.abs_le (pinv hS a) (pinv hS b)
   rwa [p_pinv hS, p_pinv hS] at this
 
-/-- The iteration map. -/
+/-- The iteration map, a way of computing the balance.  Its convergence says nothing about a physical trajectory, which
+needs an evolution law of its own, and its divergence says nothing against existence or uniqueness of the balance. -/
 def Φ (hS : SlopeAgg p m) (t : ℝ → ℝ) (h u : ℝ) (s : ℝ) : ℝ := pinv hS (t (u - h * s))
 
 /-- **Fixed points of `Φ` are exactly the balances.** -/

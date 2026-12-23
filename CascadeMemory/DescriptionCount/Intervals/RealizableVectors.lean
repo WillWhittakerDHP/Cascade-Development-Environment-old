@@ -13,10 +13,10 @@ Commission A005, formalizer-1.
 * `possibleCount_iff_mem_image`: for every input and formula, the possible counts are the count
   image of the realizable set (no hypotheses).
 * `possibleCount_ordConnected_of_flipConnected`: flip-connected realizable set ⇒ gap-free count set.
-* `realizable_mixClosed_of_free`: on a free family (acyclic organization, unary formula) the
+* `realizable_mixClosed_of_free`: on a free family, for a unary formula and any organization, the
   realizable set is mix-closed, hence flip-connected; `possibleCount_ordConnected_of_free` recovers
-  the gap-free part of `possibleCount_interval` without `choice_count_interval` and without the
-  global guard.
+  the gap-free part of `possibleCount_interval` without `choice_count_interval`, the
+  global guard or acyclicity.
 * `Realizable.Examples.CoupledDescriptions.realizable_coupled`: for `Icoupled`/`inGas` the
   realizable set is exactly `{00, 11}`;
   `Realizable.Examples.CoupledDescriptions.coupled_not_flipConnected`: it is not flip-connected.
@@ -93,9 +93,15 @@ theorem satVec_eq_uev {I : Input} {φ : Fml} (hc : I.org.H.acyclicCheck = true) 
     · rfl
     · exact absurd (e.mpr hu') hx
 
+theorem satVec_congr {I : Input} {φ : Fml} (hu : uf φ = true) {W W' : World} {x : Fin I.nDesc}
+    (h : W.ref x = W'.ref x) : satVec I φ W x = satVec I φ W' x := by
+  unfold satVec
+  congr 1
+  rw [fsem_usem I W _ _ _ φ hu, fsem_usem I W' _ _ _ φ hu, h]
+
 /-- **(C) Free families are an instance.** The realizable set is closed under mixing. -/
 theorem realizable_mixClosed_of_free {I : Input} {φ : Fml} (hf : freeFamily I = true)
-    (hc : I.org.H.acyclicCheck = true) (hu : uf φ = true) : MixClosed (realizable I φ) := by
+    (hu : uf φ = true) : MixClosed (realizable I φ) := by
   classical
   rintro _ ⟨Wv, hWv, rfl⟩ _ ⟨Ww, hWw, rfl⟩ s
   let W : World := ⟨fun d => if h : d < I.nDesc then (if (⟨d, h⟩ : Fin I.nDesc) ∈ s then Ww.ref d
@@ -107,21 +113,20 @@ theorem realizable_mixClosed_of_free {I : Input} {φ : Fml} (hf : freeFamily I =
       · simp only [W, hd, hs, dite_true, ite_false]; exact hWv.dom d
     · simp only [W, hd, dite_false]; exact hWv.dom d
   · funext x
-    rw [satVec_eq_uev hc hu]
     by_cases hs : x ∈ s
-    · simp only [mix, hs, ite_true, satVec_eq_uev hc hu, W, x.isLt, dite_true]
-    · simp only [mix, hs, ite_false, satVec_eq_uev hc hu, W, x.isLt, dite_true]
+    · simp only [mix, hs, ite_true]; exact satVec_congr hu (by simp [W, hs])
+    · simp only [mix, hs, ite_false]; exact satVec_congr hu (by simp [W, hs])
 
 theorem realizable_flipConnected_of_free {I : Input} {φ : Fml} (hf : freeFamily I = true)
-    (hc : I.org.H.acyclicCheck = true) (hu : uf φ = true) : FlipConnected (realizable I φ) :=
-  flipConnected_of_mixClosed _ (realizable_mixClosed_of_free hf hc hu)
+    (hu : uf φ = true) : FlipConnected (realizable I φ) :=
+  flipConnected_of_mixClosed _ (realizable_mixClosed_of_free hf hu)
 
-/-- **Gap-free part of `possibleCount_interval`, recovered from (A).** No global guard needed, and
-`choice_count_interval` is not used. -/
+/-- **Gap-free part of `possibleCount_interval`, recovered from (A).** Neither the global guard nor
+acyclicity is needed, and `choice_count_interval` is not used. -/
 theorem possibleCount_ordConnected_of_free {I : Input} {φ : Fml} (hf : freeFamily I = true)
-    (hc : I.org.H.acyclicCheck = true) (hu : uf φ = true) :
+    (hu : uf φ = true) :
     {k | PossibleCount I φ k}.OrdConnected :=
-  possibleCount_ordConnected_of_flipConnected I φ (realizable_flipConnected_of_free hf hc hu)
+  possibleCount_ordConnected_of_flipConnected I φ (realizable_flipConnected_of_free hf hu)
 
 /-! ## The coupled example -/
 
@@ -175,10 +180,35 @@ theorem coupled_not_ordConnected : ¬ {k | PossibleCount Icoupled inGas k}.OrdCo
 theorem coupled_not_flipConnected : ¬ FlipConnected (realizable Icoupled inGas) :=
   fun h => coupled_not_ordConnected (possibleCount_ordConnected_of_flipConnected _ _ h)
 
+theorem interval_overstates_one_description :
+    let I : Input := ⟨1, [[some 0, none]], heaterOrg, [], [], [.denotes (.d 0)], []⟩
+    intervalCounts ⟨I, inGas⟩ = .answer (.possible [0, 1]) ∧ ∀ k, PossibleCount I inGas k ↔ k = 1 := by
+  intro I
+  have hc : ∀ W, Admissible I W → countOf I inGas W = 1 := fun W hW => by
+    have h0 := hW.dom 0
+    have hd := hW.cons _ (List.mem_singleton_self _)
+    have e0 : I.candOf 0 = [some 0, none] := by decide
+    simp only [e0, List.mem_cons, List.not_mem_nil, or_false] at h0
+    simp only [fsem, Tm.eval] at hd
+    have hr : W.ref 0 = some 0 := h0.resolve_right (by rintro h; simp [h] at hd)
+    have : fsem I W I.laws [0] inGas := (fsem_usem I W I.laws 0 [] inGas uf_inGas).2
+      ((uev_iff heaterOrg (by decide) _ inGas uf_inGas).1 (by rw [hr]; decide))
+    show cntR _ 1 = 1
+    simp [cntR, this]
+  refine ⟨by decide, fun k => ⟨fun ⟨W, hW, h⟩ => h ▸ hc W hW, ?_⟩⟩
+  rintro rfl
+  have hW : Admissible I ⟨fun d => if d = 0 then some 0 else none, fun _ => true, fun _ _ => false⟩ := by
+    refine ⟨fun d => ?_, fun _ _ _ _ => rfl, fun c hc => ?_, fun r hr => by simp [I] at hr⟩
+    · by_cases h : d = 0 <;> simp [Input.candOf, I, h]
+    · obtain rfl := List.mem_singleton.1 hc
+      simp [fsem, Tm.eval]
+  exact ⟨_, hW, hc _ hW⟩
+
 /-- **(C), coupled case, exactly.** The realizable satisfaction vectors are `{00, 11}`.  Each description alone can be true
 or false, so the product of the marginals is all four vectors, and `intervalCounts` publishes the counts of that product:
 the recombined marginals overstate the joint family by `01` and `10`.  (`intervalCounts` reads the candidate lists, which
-here give the marginals of the admissible family; under a constraint they can be larger.) -/
+here give the marginals of the admissible family; under a constraint they can be larger, and then the interval is wrong
+for a single description: `interval_overstates_one_description`.) -/
 theorem realizable_coupled :
     realizable Icoupled inGas = ({![false, false], ![true, true]} : Set (Fin 2 → Bool)) := by
   have hw1 : ∀ v : Fin 2 → Bool, wt v ≠ 1 → v = ![false, false] ∨ v = ![true, true] := by

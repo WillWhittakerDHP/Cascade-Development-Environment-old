@@ -1,19 +1,21 @@
 import CascadeMemory.DutyAssignment.Rules.WeakestRule
 import CascadeMemory.DutyAssignment.Services.DivisionWindowChoice
+import CascadeMemory.DutyAssignment.Services.VerdictClassifier
 
 /-!
 # A failed link between two parts, and what a duty on the link can say
 
 The lost call `(m, s, r, d) = (1, 1, 0, 0)` under four readings of the step from sending to receipt; the limit of the
 channel's duty `s → r`, which clears the intended nights and faults a success; and a connection that was never
-installed, whose missing duty is on the configuration and not on the channel.
+installed, whose missing duty is on the configuration and not on the channel.  Where receipt is not observed, the
+pump's duty can be undetermined in each of the three ways of `undetermined_iff_field`.
 -/
 
 set_option autoImplicit false
 
 namespace Cascade.DutyAssignment.Services.Division
 
-open WindowChoice LawTransport
+open WindowChoice LawTransport Correspondence.Transfer.FamilyTransfer
 
 /-- The lost call fails the service.  With the link unassigned it breaches no duty; with sending and receipt one
 event no history realizes it; a transmission law excludes it, so observing it leaves no admitted case; with the link
@@ -31,6 +33,14 @@ theorem lost_call_readings :
     · simp [h3, chain, imp] at hn
     · exact hj
     · simp [h3, chain, imp] at hn
+
+/-- Evidence of each undetermined kind for the pump's duty: receipt unknown without delivery, receipt known with
+delivery unknown, and the mixture. -/
+theorem undetermined_kinds_occur [DecidablePred called] [DecidablePred delivered] :
+    Answer.Field Eunk (polar called delivered) = {.no, .inapplicable} ∧
+      Answer.Field {mk true true true true, mk true true true false} (polar called delivered) = {.no, .yes} ∧
+      Answer.Field (insert (mk true true true true) Eunk) (polar called delivered) = {.no, .yes, .inapplicable} := by
+  simp [Answer.Field, Eunk, polar, called, delivered, Set.image_insert_eq, Set.insert_comm, Set.pair_comm]
 
 /-- Beside `m → s` and `r → d`, the duty `s → r` is a rule on `(s, r)`, is not idle, is sound and clears the two
 intended nights; no sound rule on `(s, r)` clears every success. -/

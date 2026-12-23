@@ -5,8 +5,8 @@ import CascadeMemory.Contact.Tilings.Contact
 
 In any linear order, finitely many nondegenerate intervals whose consecutive endpoints coincide form a tiling
 (`isTiling_of_localNoGap`), and their contact is index adjacency (`meets_iff_adj_of_localNoGap`).  Finiteness is
-needed: `noGap_not_covers` indexes intervals of `ℝ` by `WithTop ℕ`.  Density enters only in the other direction, from
-covering to coinciding endpoints, and only at two pairs of endpoints for each two consecutive intervals
+needed: `noGap_not_covers` indexes intervals of `ℝ` by `WithTop ℕ`.  Density enters only in the other direction,
+from covering to coinciding endpoints, and only at two pairs of endpoints for each two consecutive intervals
 (`Sorted.localNoGap_iff_not_covBy`).  Density at shared endpoints alone is not enough: the two intervals of
 `Density.int_covers_not_meets` cover, share no endpoint and do not meet.
 -/

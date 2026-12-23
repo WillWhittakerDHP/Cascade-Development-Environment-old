@@ -8,8 +8,10 @@ Two laws for when closing after redescribing the parts and assembling agrees wit
 redescribing.  Under covering the reverse inclusion always holds (`transR_tc_le`).
 
 * `sum_tc_exact_iff`: two parts `X`, `Y` with steps inside them and links across, in both directions, form one
-  relation on `X ⊕ Y`, redescribed along `Sum.LiftRel C₁ C₂`.  Closure is exact exactly when the exchange through
-  co-participation in `C₁` or in `C₂` holds, if both cover.
+  relation on `X ⊕ Y`, redescribed along `Sum.LiftRel C₁ C₂`.  Redescribing it is the same as redescribing each part
+  and the links and then assembling (`transR_liftRel`).  Closure is exact exactly when the exchange through
+  co-participation in `C₁` or in `C₂` holds, if both cover.  For parts on one carrier, redescription along a single
+  correspondence preserves unions (`transR_or`), so `transR_tc_exact_iff` at the union is the law.
 * `comp3_tc_exact_iff`: a composite of three parts, redescribed part by part.  If the three correspondences cover,
   closure is exact exactly when two exchanges hold: one step through the two middle co-participations, and the
   closure law of the assembled relation.
@@ -24,6 +26,18 @@ open Relation AssemblyOrder Cascade.Organization.Correspondence.CoParticipation
 theorem shareW_liftRel {X Y X' Y' : Type} (C₁ : X → X' → Prop) (C₂ : Y → Y' → Prop) :
     ShareW (Sum.LiftRel C₁ C₂) = Sum.LiftRel (ShareW C₁) (ShareW C₂) := by
   ext (a | a) (b | b) <;> simp [ShareW]
+
+theorem transR_liftRel {X Y X' Y' : Type} (C₁ : X → X' → Prop) (C₂ : Y → Y' → Prop) (R : X ⊕ Y → X ⊕ Y → Prop) :
+    transR (Sum.LiftRel C₁ C₂) R = Sum.elim
+      (fun x' => Sum.elim (tH C₁ C₁ (fun x y => R (.inl x) (.inl y)) x') (tH C₁ C₂ (fun x y => R (.inl x) (.inr y)) x'))
+      (fun x' => Sum.elim (tH C₂ C₁ (fun x y => R (.inr x) (.inl y)) x')
+        (tH C₂ C₂ (fun x y => R (.inr x) (.inr y)) x')) := by
+  ext (a | a) (b | b) <;> simp [transR, tH]
+
+theorem transR_or {A B : Type} (C : A → B → Prop) (R S : A → A → Prop) :
+    transR C (fun a a' => R a a' ∨ S a a') = fun x y => transR C R x y ∨ transR C S x y := by
+  ext x y
+  simp only [transR, and_or_left, exists_or]
 
 theorem sum_tc_exact_iff {X Y X' Y' : Type} {C₁ : X → X' → Prop} {C₂ : Y → Y' → Prop}
     (h₁ : Organization.Grain.Covers C₁) (h₂ : Organization.Grain.Covers C₂) {R : X ⊕ Y → X ⊕ Y → Prop} :

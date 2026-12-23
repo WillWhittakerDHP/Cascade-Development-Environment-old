@@ -36,7 +36,13 @@ variable {F : Type*} [Field F] [LinearOrder F] [IsStrictOrderedRing F]
 /-- `R r a b = ∑_{a < i ≤ b} r i`. -/
 def R (r : ℕ → F) (a b : ℕ) : F := ∑ i ∈ Ioc a b, r i
 
-/-- A history for the data `m, L, U, r, cap`. -/
+/-- A history for the data `m, L, U, r, cap`: `s i` is the level of a single store at cut `i`, `r i` the recorded
+inflow less the recorded outflow of interval `i`, and `h i` an outward transfer that went unrecorded, at most `cap i`
+(`k * c i` for `k` branches each passing at most `c i`; unrestricted outflow is `cap = h`). The accuracy of the
+meters, a common clock, the boundary, conservation and storage in one store are held fixed, and every conclusion
+about `h` is relative to them. What is found is a volume: without a law relating volumes to units, such as a cap, a
+threshold or persistence, seepage with no individual bearer realizes every history, and nothing follows about a
+participant or how many there are. -/
 structure IsHistory (m : ℕ) (L U r cap s h : ℕ → F) : Prop where
   band : ∀ i, i ≤ m → L i ≤ s i ∧ s i ≤ U i
   step : ∀ i, 1 ≤ i → i ≤ m → 0 ≤ h i ∧ h i ≤ cap i ∧ r i = s i - s (i - 1) + h i
@@ -190,7 +196,9 @@ theorem history_of_windowCondition (hW : WindowCondition m L U r cap)
     refine ⟨by linarith, by linarith, by ring⟩
 
 /-- **Target (1): window feasibility.** With nonnegative caps on the intervals, a history exists
-iff `L i ≤ U i` at every cut and `L b - U a ≤ R a b ≤ U b - L a + C a b` for all `a < b ≤ m`. -/
+iff `L i ≤ U i` at every cut and `L b - U a ≤ R a b ≤ U b - L a + C a b` for all `a < b ≤ m`. This is about levels at
+the cuts only, the discrete counterpart of a law bracketing the change of storage over every interval of time;
+whether the level can stay within bounds between two cuts is not decided. -/
 theorem window_feasibility (hcap : ∀ i, 1 ≤ i → i ≤ m → 0 ≤ cap i) :
     (∃ s h : ℕ → F, IsHistory m L U r cap s h) ↔ WindowCondition m L U r cap :=
   ⟨fun ⟨_, _, H⟩ => windowCondition_of_history H,
@@ -333,7 +341,12 @@ theorem least_omitted (hfeas : ∃ s h : ℕ → F, IsHistory m L U r cap s h) :
 def pairSet (m : ℕ) : Finset (ℕ × ℕ) :=
   ((range (m + 1)) ×ˢ (range (m + 1))).filter (fun p => p.1 < p.2)
 
-/-- The window bound `max(0, max_{a<b≤m} (R a b + L a - U b))`. It does not involve the caps. -/
+/-- The window bound `max(0, max_{a<b≤m} (R a b + L a - U b))`. It does not involve the caps. The surplus
+`R a b + L a - U b` of a window is the recorded net arrival beyond the room the bands leave. A failing closure says
+only that the commitments of the account fail together; with the others held fixed, a positive surplus says that at
+least this much outward transfer was omitted. A change to a commitment held fixed, such as the capacity or the
+calibration of a meter, is a possible repair if the changed record has a history with `h = 0`. Admitting more repairs
+can remove a forced omission, and the reason to keep a commitment has to come from evidence other than the balance. -/
 noncomputable def omittedBound (m : ℕ) (L U r : ℕ → F) : F :=
   (insert 0 ((pairSet m).image fun p => R r p.1 p.2 + L p.1 - U p.2)).max'
     (Finset.insert_nonempty _ _)

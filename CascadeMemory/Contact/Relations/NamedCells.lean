@@ -1,4 +1,5 @@
 import CascadeMemory.Contact.Relations.Symmetry
+import CascadeMemory.Contact.Tilings.CellContact
 import CascadeMemory.Observation.Constancy.SymmetryAndLocality
 
 /-!
@@ -16,6 +17,9 @@ observation invariant under a group of permutations resolves contact.
 * Naming some cells, contact of two distinct cells is resolvable just when both are named or no third cell is unnamed
   (`named_resolves_touch_iff`).  An observation that resolves it determines it, so a fragment can leave out the question
   itself only if its other answers together settle it (`Observation.resolves_iff_factor`).
+
+For what the geometry of tiles settles, their shared edges or the faces of a cell complex, see
+`Tilings.CellContact`.
 -/
 
 set_option autoImplicit false
@@ -33,7 +37,8 @@ theorem invariant_resolves_contact_iff (G : Subgroup (Perm W)) (U V : Set W) :
   have hΓ : ∀ t ∈ transport '' (G : Set (Perm W)), ∀ Rc, t Rc ∈ Configs W ↔ Rc ∈ Configs W := by
     rintro _ ⟨σ, -, rfl⟩ Rc
     refine ⟨fun h => ?_, transport_mem⟩
-    simpa [transport] using transport_mem (σ := σ⁻¹) h
+    have := transport_mem (σ := σ⁻¹) h
+    rwa [show transport σ⁻¹ (transport σ Rc) = Rc from funext₂ fun x y => by simp [transport, Perm.inv_def]] at this
   have := exists_invariant_resolves_iff hΓ fun Rc => contact Rc U V
   simp only [Set.forall_mem_image, SetLike.mem_coe] at this
   rw [this]
@@ -56,6 +61,10 @@ theorem permInvariant_resolves_contact_iff {O : Type} {obs : (W → W → Prop) 
     {a b c : W} (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c) (U V : Set W) :
     Resolves (Configs W) obs (fun Rc => contact Rc U V) ↔ U = ∅ ∨ V = ∅ ∨ (U ∩ V).Nonempty := by
   classical
+  have third (u v : W) : ∃ w, w ≠ u ∧ w ≠ v := by
+    by_contra hw
+    have hw (w : W) : w = u ∨ w = v := by_contra fun h => hw ⟨w, not_or.1 h⟩
+    have := hw a; have := hw b; have := hw c; grind
   constructor
   · intro h
     rcases U.eq_empty_or_nonempty with hU | ⟨u, hu⟩
@@ -66,9 +75,7 @@ theorem permInvariant_resolves_contact_iff {O : Type} {obs : (W → W → Prop) 
     have h := ((invariant_resolves_contact_iff ⊤ U V).1 ⟨O, obs, fun σ _ => hobs σ, h⟩).resolve_left hd
     have hn {x} (hx : x ∈ U) : x ∉ V := fun hx' => hd ⟨x, hx, hx'⟩
     have huv : u ≠ v := fun e => hn hu (e ▸ hv)
-    obtain ⟨w, hwu, hwv⟩ : ∃ w, w ≠ u ∧ w ≠ v := by
-      by_contra! hw
-      have := hw a; have := hw b; have := hw c; grind
+    obtain ⟨w, hwu, hwv⟩ := third u v
     have h1 := h (swap v w) trivial u hu v hv
     have h2 := h (swap u w) trivial u hu v hv
     rw [swap_apply_of_ne_of_ne huv hwu.symm, swap_apply_left] at h1

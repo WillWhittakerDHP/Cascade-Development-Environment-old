@@ -4,8 +4,9 @@ import CascadeMemory.Observation.Recovery.Exactness
 /-!
 # What an observer gain can achieve
 
-In finite dimension one gain `L` drives every error into the never-seen subspace, where no gain acts
-(`exists_gain_pow_mem`).  So some gain makes all errors vanish asymptotically iff the never-seen errors already do.
+In finite dimension one gain `L` drives every error, within `dim V` steps, into the never-seen subspace, where no
+gain acts (`exists_gain_pow_finrank_mem`); if that subspace is `0` the observer is then exact.  Some gain
+makes a target's error vanish asymptotically from every start iff it already does so on the never-seen errors.
 The matrices `N` that close a functional observer with feedthrough are the matrices `N₀ - L ∘ q` for one closing
 `N₀`, where `q` is the quotient by the target values of states with two zero readings.  Stability of `N`, and its
 characteristic polynomial, are therefore questions about gains for the pair `(N₀, q)`.
@@ -76,24 +77,29 @@ theorem exists_gain_pow_mem [FiniteDimensional K V] (A : Module.End K V) (C : V 
   | zero => exact ⟨x, fun i hi => absurd hi (Nat.not_lt_zero i), rfl⟩
   | succ k ih => rw [pow_succ' (A - _), Module.End.mul_apply]; exact hL k (by omega) _ ih
 
-theorem exists_gain_tendsto_iff [FiniteDimensional K V] [TopologicalSpace V] (A : Module.End K V)
-    (C : V →ₗ[K] W) :
-    (∃ L : W →ₗ[K] V, ∀ x, Tendsto (fun n => ((A - L ∘ₗ C) ^ n) x) atTop (𝓝 0)) ↔
-      ∀ x ∈ neverSeen A C, Tendsto (fun n => (A ^ n) x) atTop (𝓝 0) := by
+theorem exists_gain_pow_finrank_mem [FiniteDimensional K V] (A : Module.End K V) (C : V →ₗ[K] W) :
+    ∃ L : W →ₗ[K] V, ∀ x, ((A - L ∘ₗ C) ^ Module.finrank K V) x ∈ neverSeen A C := by
+  obtain ⟨L, hL⟩ := exists_gain_pow_mem A C
+  refine ⟨L, fun x => ?_⟩
+  obtain ⟨z, hz, e⟩ := hL (Module.finrank K V) x
+  rw [← e, mem_neverSeen]
+  intro k
+  rw [← Module.End.mul_apply, ← pow_add]
+  exact unobSub_stable A C _ (unob_stable_at_finrank A C) (k + 1) hz _ (by omega)
+
+theorem exists_gain_tendsto_iff [FiniteDimensional K V] [TopologicalSpace Z] (A : Module.End K V)
+    (C : V →ₗ[K] W) (F : V →ₗ[K] Z) :
+    (∃ L : W →ₗ[K] V, ∀ x, Tendsto (fun n => F (((A - L ∘ₗ C) ^ n) x)) atTop (𝓝 0)) ↔
+      ∀ x ∈ neverSeen A C, Tendsto (fun n => F ((A ^ n) x)) atTop (𝓝 0) := by
   constructor
   · rintro ⟨L, hL⟩ x hx
     simpa only [Exactness.gain_invisible_on_neverSeen A C L _ x hx] using hL x
   · intro h
-    obtain ⟨L, hL⟩ := exists_gain_pow_mem A C
+    obtain ⟨L, hL⟩ := exists_gain_pow_finrank_mem A C
     refine ⟨L, fun x => ?_⟩
-    have hx : ((A - L ∘ₗ C) ^ Module.finrank K V) x ∈ neverSeen A C := by
-      obtain ⟨z, hz, e⟩ := hL (Module.finrank K V) x
-      rw [← e, mem_neverSeen]
-      intro k
-      rw [← Module.End.mul_apply, ← pow_add]
-      exact unobSub_stable A C _ (unob_stable_at_finrank A C) (k + 1) hz _ (by omega)
     rw [← tendsto_add_atTop_iff_nat (Module.finrank K V)]
-    simpa only [pow_add, Module.End.mul_apply, Exactness.gain_invisible_on_neverSeen A C L _ _ hx] using h _ hx
+    simpa only [pow_add, Module.End.mul_apply, Exactness.gain_invisible_on_neverSeen A C L _ _ (hL x)]
+      using h _ (hL x)
 
 /-- Pole placement for a gain: the polynomials reachable as characteristic polynomial of `A - L C` are the monic
 ones of the right degree that keep the characteristic polynomial of the never-seen dynamics as a factor. -/

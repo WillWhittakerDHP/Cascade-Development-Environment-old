@@ -219,7 +219,9 @@ theorem occTrace_append (w u : List (Letter R K V)) (o : R → K) :
 /-! ## B. Translation into a word without role repairs -/
 
 /-- Replace each role repair by a constituent repair of the current occupant, tracking
-installs, starting from occupancy `o`. -/
+installs, starting from occupancy `o`.  The new word reads no occupancy, but the reading is not eliminated: it has moved into
+the record used to translate.  For a known word that record is exactly the occupancy on `S w` (`translate_eq_iff`); if only
+the class of role-repair words is known it is the whole occupancy (`Hypotheses.roleOnly_targetTrace_iff'`). -/
 def translate : List (Letter R K V) → (R → K) → List (Letter R K V)
   | [], _ => []
   | rep k v :: w, o => rep k v :: translate w o
@@ -347,8 +349,8 @@ theorem occTrace_all_eq_iff [Nonempty V] (p p' : R → K) :
   · rintro rfl u; rfl
 
 /-- **Target C.** The target traces of `w ++ u` agree for every future word `u` iff the
-occupancies agree on `S w ∪ U w`.  Needs `Nonempty V` (with `V` empty no letter but `ins` exists
-and every trace is uninformative). -/
+occupancies agree on `S w ∪ U w`.  `Nonempty V` serves this proof only: with `V` empty a configuration exists only if `K`,
+and hence `R`, is empty, and `Hypotheses.targetTrace_future_iff'` states the result without it. -/
 theorem targetTrace_future_iff [Nonempty V] (w : List (Letter R K V)) (σ σ' : Config R K V) :
     (∀ u, targetTrace (w ++ u) σ = targetTrace (w ++ u) σ') ↔
       ∀ r ∈ S w ∪ U w, σ.occ r = σ'.occ r := by

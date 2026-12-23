@@ -1,12 +1,14 @@
-import CascadeMemory.Settling.Strategies.Settleability
+import CascadeMemory.Settling.Obstructions.Inseparability
 
 /-!
 # Remedies requested along the way
 
 A policy reads tests, receives requested reports, asks that the case be confined, and finally responds.  It settles a
 family iff the policy without its confinements settles the cases that every confinement met on their own route lets
-through (`Policy.settles_iff`).  So requesting confinements adaptively excludes no fewer cases than one confinement
-made at the start; what adaptive requests can save is reports, which are tests and are chosen by question trees.
+through (`Policy.settles_iff`).  So if any set of cases may be the initial confinement, requesting confinements
+adaptively excludes no fewer cases than one confinement made at the start.  When confinements come from a menu,
+adaptive confinement can keep strictly more cases than every fixed choice that settles (`Policy.confine_after_reading`),
+because the set it keeps need not be on offer.  Requested reports are tests and are chosen by question trees.
 -/
 
 set_option autoImplicit false
@@ -50,6 +52,39 @@ theorem settles_iff (R : X → Y → Prop) (t : ι → X → O) :
         ext x; simp only [cell, Set.mem_inter_iff, Set.mem_setOf_eq]; grind
       exact (settles_iff R t (k o) _).trans (this ▸ Iff.rfl)
   | .confine C p, Γ => by rw [settles, settles_iff R t p, strat, kept, Set.inter_assoc]
+
+/- The menu offers `{0, 3, 4}` and `{0, 1, 2}`.  One confinement after the reading settles; a fixed choice settles only
+by making both, which keeps `0` alone. -/
+theorem confine_after_reading :
+    let R := fun x y : Fin 5 => x = y
+    let t := fun (_ : Unit) (x : Fin 5) => decide (x < 2)
+    let C : Bool → Set (Fin 5) := fun b => if b then {0, 3, 4} else {0, 1, 2}
+    let p : Policy (Fin 5) Unit Bool (Fin 5) := .ask () fun b => .confine (C b) (.stop (if b then 0 else 2))
+    p.settles R t Set.univ ∧ ∀ S ⊆ Set.range C, ∀ n, Settleable R t Set.univ n (⋂₀ S) → ⋂₀ S ⊂ p.kept t := by
+  intro R t C p
+  have pair {a b : Fin 5} {Γ : Set (Fin 5)} {n : ℕ} (ha : a ∈ Γ) (hb : b ∈ Γ) (hab : a ≠ b) (ht : t () a = t () b) :
+      ¬ Settleable R t Set.univ n Γ :=
+    not_settleable_of_obstruction R t Set.univ (Set.pair_subset ha hb) ⟨a, .inl rfl⟩
+      (by rintro ⟨⟩ - x (rfl | rfl) y (rfl | rfl) <;> first | rfl | exact ht | exact ht.symm)
+      (fun ⟨y, hy⟩ => hab ((hy a (.inl rfl)).trans (hy b (.inr rfl)).symm)) n
+  refine ⟨by intro b; cases b <;> simp [settles, cell, t, C, R] <;> intro x <;> fin_cases x <;> simp, fun S hS n h => ?_⟩
+  have mem (b : Bool) : C b ∈ S := by
+    by_contra hb
+    have hS' : ∀ D ∈ S, D = C !b := by
+      intro D hD
+      obtain ⟨c, rfl⟩ := hS hD
+      cases b <;> cases c <;> first | rfl | exact absurd hD hb
+    cases b
+    · exact pair (a := 3) (b := 4) (fun D hD => hS' D hD ▸ by simp [C]) (fun D hD => hS' D hD ▸ by simp [C])
+        (by decide) (by decide) h
+    · exact pair (a := 0) (b := 1) (fun D hD => hS' D hD ▸ by simp [C]) (fun D hD => hS' D hD ▸ by simp [C])
+        (by decide) (by decide) h
+  refine ⟨fun x hx => ?_, fun hk => ?_⟩
+  · have h1 := hx _ (mem true)
+    have h2 := hx _ (mem false)
+    fin_cases x <;> simp_all [C, p, kept, t]
+  · have h2 : (2 : Fin 5) ∈ p.kept t := by simp [p, kept, t, C]
+    simpa [C] using hk h2 _ (mem true)
 
 end Policy
 

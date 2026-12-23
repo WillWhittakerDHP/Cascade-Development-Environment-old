@@ -11,6 +11,12 @@ For a total criterion `Q : U → V → Bool`, the response profile of `u` is `Q 
 So AND, OR and XOR are the one-bit interfaces whose two profiles stand in a special relation
 (one constant, or complementary).  The selector `if u then a else b` passes one bit across the
 cut, yet admits none of the three splits.
+
+How many profiles occur says how much one side must tell the other; how they are related says which
+gate, if any, combines a condition on each side.  So a cut has no AND, OR or XOR split for one of two
+reasons: more than two profiles occur, and more than one bit must pass; or exactly two occur, neither
+constant and not complementary, and one bit passes but none of the three operations combines the parts.
+With AND and OR alone, two complementary nonconstant profiles, as for parity, also give no split.
 -/
 
 namespace Cascade.Form.Splits.GateProfiles

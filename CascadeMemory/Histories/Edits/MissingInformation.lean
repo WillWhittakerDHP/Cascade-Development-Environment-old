@@ -67,7 +67,9 @@ open Cascade.Answer Cascade.Family Cascade.Supply Cascade.Observation
 
 variable {M O : Type}
 
-/-- What the inquiry's history records about the test. -/
+/-- What the inquiry's history records about the test.  A test that was blocked, was indecisive or whose capture failed
+would be a further status.  Whatever the status `s`, `Γ ×ˢ {s}` leaves the situations as they were, and differs from the
+family of another status when `Γ` is nonempty.  A negative is a standing outcome, which restricts. -/
 inductive Status (O : Type) where
   | notPerformed : MissingA1.Status O
   | standing : O → MissingA1.Status O
@@ -100,7 +102,10 @@ theorem withdrawn_conservative (Γ : Set M) (o : O) :
     Conservative Γ (famWithdrawn Γ o) Prod.fst := fst_image_singleton Γ _
 
 /-- **Same warranted answers about situations**: every question about situations has the same field
-under (i) and (iii) (both are conservative traces of `Γ`; `Cascade.Supply.conservative_iff`). -/
+under (i) and (iii) (both are conservative traces of `Γ`; `Cascade.Supply.conservative_iff`).  So withdrawing a
+standing outcome while keeping its record, and retracting the report so that no test counts as performed, move the
+situations from the same family to the same family.  Whether that move is conservative, restricting or reopening does
+not tell which act it was; the kind of act has to be supplied, as `Status` does. -/
 theorem same_fields (Γ : Set M) (o : O) (B : Type) (q : M → B) :
     Field (famNotPerformed (O := O) Γ) (q ∘ Prod.fst) = Field (famWithdrawn Γ o) (q ∘ Prod.fst) := by
   rw [conservative_iff.1 (notPerformed_conservative Γ) B q,
@@ -154,7 +159,10 @@ def admits (out : M → O) : MissingA1.Status O → M → Prop
   | .withdrawn o => fun m => out m = o
   | _ => fun _ => True
 
-/-- The re-admission act on a joint family: it consults the record, never a new observation. -/
+/-- The re-admission act on a joint family: it consults the record, never a new observation.  It fits a withdrawal for
+no stated cause.  A finding discounted for a fault in its own chain of measurement has its law `out` in dispute, and
+reading the record by `out` again does not answer that: the answer returns when the laws still possible agree on it
+(`Cascade.Histories.Edits.relaw_pooled_determined_iff`), for which new evidence on the fault may be needed. -/
 def readmitAct (out : M → O) (F : Set (M × MissingA1.Status O)) : Set (M × MissingA1.Status O) :=
   (fun p => (p.1, p.2.readmit)) '' {p | p ∈ F ∧ admits out p.2 p.1}
 
@@ -226,10 +234,15 @@ open Cascade.Answer Cascade.Family Cascade.Supply Cascade.Observation
 variable {T : Type}
 
 /-- Histories (event sets) compatible with silence of an exact detector of coverage `Cov`:
-the detector reports `h ∩ Cov`, and silence means that report is empty. -/
+the detector reports `h ∩ Cov`, and silence means that report is empty.  A silent report always has this one content,
+so what it adds to an admitted family `Γ` is `Γ ∩ silentExact Cov`, fixed by `Γ` and the coverage
+(`Cascade.Inspection.Reach.clearCompat {Cov} Γ`).  Several silent detectors together are one whose coverage is the union
+of theirs. -/
 def silentExact (Cov : Set T) : Set (Set T) := {h | h ∩ Cov = ∅}
 
-/-- **Silence settles "nothing occurred in `S`" exactly when `S` is covered** (B3-A10). -/
+/-- **Silence settles "nothing occurred in `S`" exactly when `S` is covered** (B3-A10), every history being admitted.
+A positive report needs no coverage: events reported by a detector that reports only what occurred lie in every
+compatible history, so one of them settles that something occurred (`Set.Nonempty.mono`). -/
 theorem silence_settles_iff (Cov S : Set T) :
     (∀ h ∈ silentExact Cov, ∀ t ∈ S, t ∉ h) ↔ S ⊆ Cov := by
   constructor
@@ -323,7 +336,9 @@ def supplied (Γ : Set M) (law : Λ → M → R) (r : R) (l : Λ) : Set M :=
   restrict Γ (fun m => law l m = r)
 
 /-- **The pooled field is the union of the supplied fields.**  `Q` may read the law as well as the
-situation (as in `missing_not_union`, where the answer is the result read under the law). -/
+situation (as in `missing_not_union`, where the answer is the result read under the law).  In the terms of
+`Cascade.Answer.Readings.Pooling.pool`, it is the pool of the supplied fields over all the laws; there evidence is pooled
+over the admitted readings, here answers over the candidate laws. -/
 theorem pooled_field (Γ : Set M) (law : Λ → M → R) (r : R) (Q : Λ × M → A) :
     Field (pooled Γ law r) Q = ⋃ l, Field (supplied Γ law r l) (fun m => Q (l, m)) := by
   ext a
@@ -471,7 +486,7 @@ theorem mentionSome_before_mentionAll :
 /-- **The reverse, in general**: once the mention-all demand is resolved on a nonempty family, with
 settled complete answer `S₀`, the mention-some demand is resolved iff `S₀` is nonempty.  So the
 reverse order (mention-all settled, mention-some open) happens exactly when the settled complete
-answer is "none". -/
+answer is "none".  `S₀` is the image of `Γ` (`Inquiry.Issues.MentionAll.mem_mentionSome_iff_of_mentionAll`). -/
 theorem mentionSome_of_mentionAll {W B : Type} {P : W → B → Prop} {Γ : Set W} (hΓ : Γ.Nonempty)
     (hall : Γ ∈ partIssue (fun w => {b | P w b})) :
     ∃ S₀ : Set B, (∀ w ∈ Γ, {b | P w b} = S₀) ∧ (Γ ∈ mentionSome P ↔ S₀.Nonempty) := by
@@ -512,7 +527,9 @@ theorem selected_sub_compatible (K : Rp → X → Prop) (o : X → Rp) (legal : 
   exact ⟨hx, legal x⟩
 
 /-- …with equality for every report iff, on the family, the selection rule is the whole
-compatibility relation. -/
+compatibility relation.  For the family of all cases this is also the condition for `o` to keep every answer to a
+question possible after any later restriction (`Cascade.Answer.Field.LabelSelection.uniform_selector_iff`); keeping them on
+one family only is weaker, and depends on distinct representatives (`LabelSelection.selector_iff_representatives`). -/
 theorem selected_eq_compatible_iff (K : Rp → X → Prop) (o : X → Rp) (legal : ∀ x, K (o x) x)
     (Γ : Set X) :
     (∀ r, restrict Γ (fun x => o x = r) = restrict Γ (K r)) ↔ ∀ x ∈ Γ, ∀ r, K r x ↔ o x = r := by
@@ -697,7 +714,10 @@ theorem alt_after_not_original : ¬ Resolves Set.univ (fun m => dObs 2 (dStep 1 
 
 /-- **No repair by re-running**: once test 1 has been performed (prompted by the reply `a = true`),
 if the reply is corrected to `a = false`, no strategy whatever, run afterwards, settles the target on
-the corrected cell — together with test 1's own reading. -/
+the corrected cell — together with test 1's own reading.  Had the reply been `a = false` from the start, test 2 would
+have settled it (`alt_before_resolves`).  So where reports choose the acts, two histories whose corrected reports agree
+can leave different evidence, and reports cannot be exchanged as in `Cascade.Dynamics.FutureEquivalence.Exchange`, where they
+only update a state. -/
 theorem no_repair_after_selected (σ : Inquiry.DisturbingTests.AdaptivePlans.Tree (Fin 3) Bool) :
     ¬ Resolves {m | m.1 = false}
       (fun m => (dObs 1 m, (tests dStep).run σ (dStep 1 m))) dQ := by

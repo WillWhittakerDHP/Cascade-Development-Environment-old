@@ -5,9 +5,10 @@ import Mathlib.Topology.Instances.Real.Lemmas
 
 A history on `[a, c)` that is constant between finitely many dates has a least set of such dates, its change points
 (`constBetween_iff`), and is determined by its values at `a` and at them (`eqOn_of_changePoints`).  A reading at one
-instant does not show that a value is held over a window (`point_reading_leaves_window_open`).  If every value is
-held for at least `δ > 0`, and there are two values, equal readings at `s` and `t` show in every such history that the value
-is held between them exactly when `t - s ≤ δ` (`equal_readings_held_iff`).
+instant does not show that a value is held over a window (`point_reading_leaves_window_open`).  Suppose that
+every instant lies in an interval `[a, a + δ)`, with `δ > 0`, on which the value is constant, so that a new value is
+already taken at the date of change.  If there are two values, equal readings at `s` and `t` show in every such history
+that the value is held between them exactly when `t - s ≤ δ` (`equal_readings_held_iff`).
 -/
 
 set_option autoImplicit false
@@ -87,7 +88,9 @@ theorem point_reading_leaves_window_open {s e : ℝ} (h : s < e) (t : ℝ) :
   ⟨fun _ => 0, fun u => u - t, continuous_const, by fun_prop, by simp, fun _ _ => rfl, fun ⟨v, hv⟩ => by
     linarith [hv s ⟨le_rfl, h.le⟩, hv e ⟨h.le, le_rfl⟩]⟩
 
-/-- Every value `x` takes is held for at least `δ`. -/
+/-- Every instant lies in an interval `[a, a + δ)`, its first date included and its end not, on which `x` is constant.
+So each value is held for at least `δ` and a new one is already taken at the date of change; a history whose new value
+begins only just after that date is excluded, however long it holds its values. -/
 def Dwells {V : Type*} (δ : ℝ) (x : ℝ → V) : Prop :=
   ∀ u, ∃ a, u ∈ Ico a (a + δ) ∧ ∀ r ∈ Ico a (a + δ), x r = x u
 

@@ -13,6 +13,10 @@ contact balance (`existsUnique_contactBalance`), which is a balance wherever the
 (`ContactBalance.eq_zero`).  One inequality bounds how far it moves when the drive, the laws or the coupling change
 (`ContactBalance.rate`), and relaxation along the residual approaches it at the rate of the lower slope
 (`ContactBalance.relaxation_rate`).
+
+`E` may be a space of square-integrable histories, with `K` a closed convex set of compatible ones; the balance is then
+a whole history.  `ContactBalance.rate` compares two organizations of the members on the same `K` by the difference of
+their residuals.  It does not cover a change of `K` itself.
 -/
 
 set_option autoImplicit false

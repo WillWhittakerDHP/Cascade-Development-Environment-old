@@ -86,12 +86,7 @@ theorem rel_of_and_or {r s : Setoid ι} {Γ C : Set (∀ i, X i)} (hΓ : SplitsS
   · exact ⟨v, ⟨hv.2, hv.1⟩, fun l hl => (hzv l fun e => h.2 (Quotient.exact (by rw [← hk, ← hl, e]))).symm⟩
   · exact ⟨u, ⟨hu.2, hu.1⟩, fun l hl => (hzu l fun e => hk (by rw [← hl, e])).symm⟩
 
-/-- **One gate.**  With an admitted flip at every coordinate, `C` cannot be both a proper conjunction
-along `r` and a proper disjunction along `s`. -/
-theorem eq_top_of_and_or {r s : Setoid ι} {Γ C : Set (∀ i, X i)} (hΓ : SplitsS r Γ)
-    (hA : RelSplits (Quotient.mk r) Γ C) (hO : RelSplits (Quotient.mk s) Γ Cᶜ)
-    (hf : ∀ i, Equipped Γ C i) : r = ⊤ ∨ s = ⊤ := by
-  have key i j : r i j ∨ s i j := rel_of_and_or hΓ hA hO (hf i) (hf j)
+theorem eq_top_or_eq_top {r s : Setoid ι} (key : ∀ i j, r i j ∨ s i j) : r = ⊤ ∨ s = ⊤ := by
   by_contra! h
   obtain ⟨a, b, hab⟩ : ∃ a b, ¬ r a b := by
     by_contra! h'; exact h.1 (Setoid.ext fun a b => ⟨fun _ => trivial, fun _ => h' a b⟩)
@@ -99,6 +94,13 @@ theorem eq_top_of_and_or {r s : Setoid ι} {Γ C : Set (∀ i, X i)} (hΓ : Spli
     ((key x b).resolve_left fun hb => hab (r.trans (r.symm hx) hb))
     (s.symm ((key a b).resolve_left hab))) id
   exact h.2 (Setoid.ext fun x y => ⟨fun _ => trivial, fun _ => s.trans (hs x) (s.symm (hs y))⟩)
+
+/-- **One gate.**  With an admitted flip at every coordinate, `C` cannot be both a proper conjunction
+along `r` and a proper disjunction along `s`. -/
+theorem eq_top_of_and_or {r s : Setoid ι} {Γ C : Set (∀ i, X i)} (hΓ : SplitsS r Γ)
+    (hA : RelSplits (Quotient.mk r) Γ C) (hO : RelSplits (Quotient.mk s) Γ Cᶜ)
+    (hf : ∀ i, Equipped Γ C i) : r = ⊤ ∨ s = ⊤ :=
+  eq_top_or_eq_top fun i j => rel_of_and_or hΓ hA hO (hf i) (hf j)
 
 /-- **A conjunction is not an exclusive or of conditions that separate two flipped coordinates.** -/
 theorem rel_of_and_xor {r : Setoid ι} {Γ C : Set (∀ i, X i)} (hΓ : SplitsS r Γ)

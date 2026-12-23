@@ -17,7 +17,8 @@ open Preservation
 
 variable {F : Type*} [Fintype F] [DecidableEq F]
 
-/-- The record after reading channel `q`: whether there was a fault, then whether it was `q`. -/
+/-- The record after reading channel `q`: whether there was a fault, then whether it was `q`.
+For the three faults of the fault log this is `FaultLog.obs`. -/
 def record (q : F) (s : Option F) : Bool × Bool := (s.isNone, decide (s = some q))
 
 /-- The questions "was it `i`?" that a reading of some channel in `P` settles. -/

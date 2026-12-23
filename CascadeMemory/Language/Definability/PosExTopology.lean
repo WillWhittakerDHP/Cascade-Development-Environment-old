@@ -33,6 +33,16 @@ theorem isTopologicalBasis_posEx :
 theorem isOpen_posEx {φ : Formula σ} (hφ : φ.PosEx) : IsOpen {I : Interp σ E | sat I Assign.empty φ} :=
   isTopologicalBasis_posEx.isOpen ⟨φ, hφ, rfl⟩
 
+theorem mem_of_isOpen_of_homLE {U : Set (Interp σ E)} (hU : IsOpen U) {I J : Interp σ E} (hI : I ∈ U)
+    (h : HomLE I J) : J ∈ U := by
+  obtain ⟨_, ⟨φ, hφ, rfl⟩, hIφ, hφU⟩ := isTopologicalBasis_posEx.exists_subset_of_mem_open hI hU
+  exact hφU (posEx_mono hφ _ _ h hIφ)
+
+theorem isCompact_upset (I : Interp σ E) : IsCompact {J : Interp σ E | HomLE I J} := by
+  refine isCompact_of_finite_subcover fun V hV hc => ?_
+  obtain ⟨i, hi⟩ := Set.mem_iUnion.1 (hc (HomLE.refl I))
+  exact ⟨{i}, fun J hJ => by simpa using mem_of_isOpen_of_homLE (hV i) hi hJ⟩
+
 theorem decides_iff_isGenericPoint {Γ : Set (Interp σ E)} {t : Interp σ E} :
     (∀ φ : Formula σ, φ.PosEx → ((∃ I ∈ Γ, sat I Assign.empty φ) ↔ sat t Assign.empty φ)) ↔
       IsGenericPoint t (closure Γ) := by

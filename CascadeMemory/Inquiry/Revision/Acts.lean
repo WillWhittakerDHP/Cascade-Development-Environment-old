@@ -303,12 +303,15 @@ end Redundant
 
 /-! ## §4 Objection -/
 
-/-- The standing of an objection against an entry. -/
+/-- The standing of an objection against an entry.  It is supplied: who may raise an objection, and by what rule it
+is upheld or defeated, is left open here. -/
 inductive Status
   | none | unresolved | upheld | defeated
   deriving DecidableEq
 
-/-- Whether a policy keeps the target of an objection active. -/
+/-- Whether a policy keeps the target of an objection active.  Such a policy only retains or suspends entries.  It
+is not Dung's theory of argumentation: an objection brings no contrary evidence and is not itself open to objection.
+For objections to a content, a source, a law or a meaning see `objection_targets`. -/
 def keeps (skeptical : Bool) : Revision.Status → Prop
   | .none => True
   | .unresolved => skeptical = false
@@ -465,7 +468,8 @@ inductive Act
   /-- Replace the whole body of admitted evidence (a correction of what was said). -/
   | rebase (e : H → Prop)
 
-/-- The inquiry state: the evidence admitted so far, as one constraint. -/
+/-- The inquiry state: the evidence admitted so far, as one constraint.  An inquiry state holds possibilities and
+grounds for conclusions; answering a question changes it and need not change the bearer. -/
 def act : (H → Prop) → Act → (H → Prop)
   | ev, .admit e => fun h => ev h ∧ e h
   | _, .rebase e => e

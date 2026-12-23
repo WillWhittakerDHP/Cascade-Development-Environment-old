@@ -6,8 +6,9 @@ import Mathlib.Logic.Function.Basic
 
 Features are assigned one at a time in a given order, and a branch is abandoned once a constraint whose features are
 all assigned is false.  The assignments returned are the legal ones among those of the unpruned enumeration
-(`search_eq_filter`), so as a set they do not depend on the order (`mem_search`).  The number of nodes visited does
-depend on it (`visits_order`), and is not bounded by the number of assignments returned (`visits_unbounded`).
+(`search_eq_filter`), each once (`search_nodup`), so as a set they do not depend on the order (`mem_search`).  The
+number of nodes visited does depend on it (`visits_order`), and is not bounded by the number of
+assignments returned (`visits_unbounded`).
 -/
 
 set_option autoImplicit false
@@ -49,6 +50,19 @@ theorem mem_search_nil {l done : List ι} {x y : ι → Bool} :
       cases hy : y i <;> [right; left] <;> intro j hl <;> by_cases hj : j = i
       all_goals first | (subst hj; simpa using hy) | simpa [hj] using h j ⟨hj, hl⟩
 
+theorem search_nodup (cs : List (Constraint ι)) {l done : List ι} (hn : l.Nodup) (x : ι → Bool) :
+    (search cs done l x).Nodup := by
+  have sub {l done : List ι} {x : ι → Bool} : (search cs done l x).Sublist (search [] done l x) := by
+    induction l generalizing done x <;> simp only [search] <;> split <;> simp_all [open?, List.Sublist.append]
+  refine sub.nodup ?_
+  induction l generalizing done x with
+  | nil => simp [search, open?]
+  | cons i l ih =>
+    have hi := List.nodup_cons.1 hn
+    simp only [search, open?, List.all_nil, if_true]
+    refine List.nodup_append.2 ⟨ih hi.2 _, ih hi.2 _, ?_⟩
+    rintro a ha b hb rfl
+    simpa using (mem_search_nil.1 ha i hi.1).symm.trans (mem_search_nil.1 hb i hi.1)
 /-- **Pruning is exact**, if the constraints read only the listed features and those already assigned. -/
 theorem search_eq_filter {cs : List (Constraint ι)}
     (hr : ∀ c ∈ cs, ∀ x y : ι → Bool, (∀ i ∈ c.1, x i = y i) → c.2 x = c.2 y) {l done : List ι}

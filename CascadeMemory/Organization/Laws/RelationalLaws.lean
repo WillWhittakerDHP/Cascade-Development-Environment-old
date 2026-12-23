@@ -11,7 +11,7 @@ A family `n : N → B → B → Prop` of named relations is a classification in 
 each with its rows (`Law B N B`), or the ordered pairs (`onPairs`).  Whether a law is separable depends on that
 choice: functionality is pointwise on rows and, with two distinct bearers, not separable on pairs.  Converse and
 composition are then separable on neither: `separable_of_onPairs` carries failure on rows to pairs.  Exclusion is
-pointwise on pairs.
+pointwise on pairs, hence on rows (`pointwise_of_onPairs`).
 -/
 
 set_option autoImplicit false
@@ -42,6 +42,11 @@ theorem separable_of_onPairs {L : Organization.Laws.Law B N B} (h : Separable (o
   obtain ⟨A, hA⟩ := h
   exact ⟨fun a => {s | ∀ b, (fun n => {_u | b ∈ s n}) ∈ A (a, b)},
     fun c => (hA fun n x _ => c n x.1 x.2).trans Prod.forall⟩
+
+theorem pointwise_of_onPairs {L : Organization.Laws.Law B N B} (h : Pointwise (onPairs L)) :
+    Pointwise L := by
+  obtain ⟨A, hA⟩ := h
+  exact ⟨{s | ∀ b, (fun n => {_u | b ∈ s n}) ∈ A}, fun c => (hA fun n x _ => c n x.1 x.2).trans Prod.forall⟩
 
 theorem excludes_onPairs_pointwise (n₁ n₂ : N) : Pointwise (onPairs (B := B) (Excludes n₁ n₂)) :=
   ⟨{t | ¬ (() ∈ t n₁ ∧ () ∈ t n₂)}, fun c => (Prod.forall (p := fun x => ¬ (c n₁ x () ∧ c n₂ x ()))).symm⟩

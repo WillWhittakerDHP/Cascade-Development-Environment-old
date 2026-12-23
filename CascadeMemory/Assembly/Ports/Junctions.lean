@@ -10,6 +10,10 @@ members draw together (`port_image_junction`), so whether the unloaded value, or
 read off that intersection.  Sharing the value alone amalgamates exactly when the value fixes the total flow
 (`junctionPS_amalg_iff`); sharing the whole port state always assembles the junction from the members' own laws
 (`junction_eq_join`).
+
+An open junction can be functional in two senses: the members' separate flows are fixed by the value
+(`open_flows_subsingleton_iff`), or their total is (`open_port_subsingleton_iff`).  Where every member admits the value,
+each holds exactly when every member's own law is functional there; the second needs flows that cancel.
 -/
 
 set_option autoImplicit false
@@ -25,7 +29,10 @@ variable {V I κ T : Type*} [Fintype κ] [AddCommMonoid I]
 at `v`.  The supply `{p | p.2 = 0}` closes the junction (the flows sum to zero), and `Set.univ` leaves it open.  The
 values and flows may themselves be functions of time, or of the junction when members meet at several: the family of
 joint histories, or of the states of several wholes with a member in common, is then derived from the members' laws and
-the balance.  What a member's own law says across times or junctions must still be supplied. -/
+the balance.  What a member's own law says across times or junctions must still be supplied.
+
+Membership says that the laws permit a state, not that it occurred.  That `m` is the state realized on an occasion needs a
+reading of the occasion, or that some state of the junction is realized and `m` is the only one; the laws supply neither. -/
 def Junction (W : Set (V × I)) (S : κ → Set (V × I)) : Set (V × (κ → I)) :=
   {m | (m.1, ∑ k, m.2 k) ∈ W ∧ ∀ k, (m.1, m.2 k) ∈ S k}
 
@@ -80,6 +87,21 @@ theorem flows_subsingleton {V I κ : Type*} [Fintype κ] [AddCancelCommMonoid I]
   rw [← Finset.add_sum_erase _ _ (Finset.mem_univ k₀), ← Finset.add_sum_erase _ b (Finset.mem_univ k₀),
     Finset.sum_congr rfl fun k hk => h k (Finset.ne_of_mem_erase hk)] at e
   exact funext fun k => if hk : k = k₀ then hk ▸ add_right_cancel e else h k hk
+
+theorem open_port_subsingleton_iff {V I κ : Type*} [Fintype κ] [AddCancelCommMonoid I] {S : κ → Set (V × I)} {v : V}
+    (h : ∀ k, ∃ i, (v, i) ∈ S k) :
+    {i | (v, i) ∈ port '' Junction Set.univ S}.Subsingleton ↔ ∀ k, {i | (v, i) ∈ S k}.Subsingleton := by
+  classical
+  constructor
+  · choose j hj using h
+    intro H k i hi i' hi'
+    have mem (x) (hx : (v, x) ∈ S k) :
+        x + ∑ l ∈ Finset.univ \ {k}, j l ∈ {i | (v, i) ∈ port '' Junction Set.univ S} :=
+      ⟨(v, Function.update j k x), ⟨trivial, fun l => by rcases eq_or_ne l k with rfl | hl <;> simp [*]⟩,
+        congrArg (Prod.mk v) (Finset.sum_update_of_mem (Finset.mem_univ k) j x)⟩
+    exact add_right_cancel (H (mem i hi) (mem i' hi'))
+  · rintro H _ ⟨⟨_, a⟩, ha, ⟨⟩⟩ _ ⟨⟨_, b⟩, hb, ⟨⟩⟩
+    exact Finset.sum_congr rfl fun k _ => H k (ha.2 k) (hb.2 k)
 
 theorem two_zeroDrop_not_subsingleton :
     ¬ {j | (0, j) ∈ Junction {p : ℤ × ℤ | p.2 = 0} (fun _ : Fin 2 => {p | p.1 = 0})}.Subsingleton := fun h => by

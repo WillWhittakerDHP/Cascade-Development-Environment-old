@@ -1,5 +1,8 @@
 import Cascade.Language.Horn
 import Cascade.Reference.Varying
+import CascadeMemory.Language.Polarity.TupleOrientation
+import Mathlib.Data.Finset.Powerset
+import Mathlib.Order.Preorder.Finite
 
 /-!
 # Reference questions over an interval of suppliers with correlated entries
@@ -15,33 +18,28 @@ family lies below some member of the subfamily along `pol` (`possibleAnsOver_iff
 * Implications, none leading from `pol = true` to `pol = false`: the family is nonempty iff the closure of the
   known entries is possible (`AtomInterval.constrained_implications_nonempty_iff`), and then the constructed
   upper supplier decides (`AtomInterval.possibleAnsOver_iff_of_upward`).
-* Constraints without one deciding member, such as exclusive alternatives: the maximal members along
-  `pol` are such a subfamily, since an interval has finitely many possible entries.
+* Any clauses, also those without one deciding member such as exclusive alternatives: the maximal members along
+  `pol` are such a subfamily, since an interval has finitely many possible entries
+  (`AtomInterval.exists_maximal_ge`, `AtomInterval.possibleAnsOver_iff_maximal`).
 -/
 
 set_option autoImplicit false
 
 namespace Cascade.Language
 
-/-- Satisfaction is carried from `I` to `J` when `J` has every tuple of `I` for the symbols occurring
-positively and `I` every tuple of `J` for those occurring negatively. -/
-theorem sat_mono_of_occ {σ : Signature} {E : Type} : ∀ {I J : Interp σ E}, I.dom = J.dom → I.const = J.const →
-    ∀ (φ : Formula σ) (ρ : Assign E), (∀ r ∈ φ.occ true, ∀ es, I.holds r es → J.holds r es) →
-      (∀ r ∈ φ.occ false, ∀ es, J.holds r es → I.holds r es) → sat I ρ φ → sat J ρ φ
-  | _, _, _, _, .tt, _, _, _, h | _, _, _, _, .ff, _, _, _, h => h
-  | _, _, hd, hc, .not φ, ρ, h1, h2, h => fun h' => h (sat_mono_of_occ hd.symm hc.symm φ ρ h2 h1 h')
-  | _, _, hd, hc, .and φ ψ, ρ, h1, h2, h =>
-    have h1 := List.forall_mem_append.1 h1; have h2 := List.forall_mem_append.1 h2
-    ⟨sat_mono_of_occ hd hc φ ρ h1.1 h2.1 h.1, sat_mono_of_occ hd hc ψ ρ h1.2 h2.2 h.2⟩
-  | _, _, hd, hc, .or φ ψ, ρ, h1, h2, h =>
-    have h1 := List.forall_mem_append.1 h1; have h2 := List.forall_mem_append.1 h2
-    h.imp (sat_mono_of_occ hd hc φ ρ h1.1 h2.1) (sat_mono_of_occ hd hc ψ ρ h1.2 h2.2)
-  | _, _, _, hc, .rel r ts, ρ, h1, _, ⟨es, hes, h⟩ =>
-    ⟨es, evalList_congr hc ρ ts ▸ hes, h1 r (by simp [Formula.occ]) es h⟩
-  | _, _, _, hc, .eq t u, ρ, _, _, h => by simpa only [sat, eval_congr hc ρ] using h
-  | _, _, hd, hc, .ex _ _ φ, _, h1, h2, ⟨e, he, h⟩ => ⟨e, hd ▸ he, sat_mono_of_occ hd hc φ _ h1 h2 h⟩
-  | _, _, hd, hc, .all _ _ φ, _, h1, h2, h => fun e he =>
-    sat_mono_of_occ hd hc φ _ h1 h2 (h e (hd ▸ he))
+theorem Formula.mem_occ_of_mem_reads {σ : Signature} {E : Type} {B : Interp σ E} {t : σ.rel × List E} :
+    ∀ {b : Bool} {φ : Formula σ} {ρ : Assign E}, t ∈ φ.reads B b ρ → t.1 ∈ φ.occ b
+  | _, .not φ, _, h => mem_occ_of_mem_reads (φ := φ) h
+  | _, .and _ _, _, h | _, .or _ _, _, h =>
+    List.mem_append.2 (h.imp mem_occ_of_mem_reads mem_occ_of_mem_reads)
+  | _, .rel _ _, _, ⟨hb, hr, _⟩ => by simp [occ, hb, hr]
+  | _, .ex _ _ φ, _, ⟨_, _, h⟩ | _, .all _ _ φ, _, ⟨_, _, h⟩ => mem_occ_of_mem_reads (φ := φ) h
+
+theorem sat_mono_of_occ {σ : Signature} {E : Type} {I J : Interp σ E} (hd : I.dom = J.dom) (hc : I.const = J.const)
+    (φ : Formula σ) (ρ : Assign E) (h1 : ∀ r ∈ φ.occ true, ∀ es, I.holds r es → J.holds r es)
+    (h2 : ∀ r ∈ φ.occ false, ∀ es, J.holds r es → I.holds r es) : sat I ρ φ → sat J ρ φ :=
+  sat_mono_of_reads hd hc rfl rfl φ ρ (fun t ht => h1 t.1 (Formula.mem_occ_of_mem_reads ht) t.2)
+    fun t ht => h2 t.1 (Formula.mem_occ_of_mem_reads ht) t.2
 
 /-- The condition under which a polar question has a given answer. -/
 def Question.condOf {σ : Signature} (q : Question σ) : Ans → Formula σ
@@ -156,6 +154,48 @@ theorem constrained_eq : V.constrained Cs = Atoms.ofInterp '' Clause.family keyB
     · simpa [Atoms.ofInterp] using hlo e.1 [e.2] ⟨_, rfl, h⟩
     · obtain ⟨b', hb, h⟩ := hup k [b] (by simpa [Atoms.ofInterp] using h)
       cases hb; exact h
+
+theorem ext_of_possible {J J' : Interp keySig ℕ} (h : J ∈ Clause.family keyBase V.lo V.up Cs)
+    (h' : J' ∈ Clause.family keyBase V.lo V.up Cs)
+    (e : ∀ x ∈ V.possible, J.holds x.1 [x.2] ↔ J'.holds x.1 [x.2]) : J = J' := by
+  obtain ⟨⟨hd, hc, -, hu⟩, -⟩ := h
+  obtain ⟨⟨hd', hc', -, hu'⟩, -⟩ := h'
+  have hh : J.holds = J'.holds := funext₂ fun k es => propext
+    ⟨fun h => by obtain ⟨b, rfl, hb⟩ := hu k es h; exact (e _ hb).1 h,
+      fun h => by obtain ⟨b, rfl, hb⟩ := hu' k es h; exact (e _ hb).2 h⟩
+  cases J; cases J'
+  exact congr (congr (congrArg Interp.mk (hd.trans hd'.symm)) (hc.trans hc'.symm)) hh
+
+theorem exists_maximal_ge (pol : Key → Bool) {J : Interp keySig ℕ}
+    (hJ : J ∈ Clause.family keyBase V.lo V.up Cs) :
+    ∃ T ∈ {T ∈ Clause.family keyBase V.lo V.up Cs |
+      ∀ T' ∈ Clause.family keyBase V.lo V.up Cs, PolLE pol T T' → T' = T}, PolLE pol J T := by
+  classical
+  have hfin : (Clause.family keyBase V.lo V.up Cs).Finite := by
+    refine .of_finite_image (f := fun J => V.possible.toFinset.filter fun x => J.holds x.1 [x.2])
+      (V.possible.toFinset.powerset.finite_toSet.subset ?_) fun J hJ J' hJ' h => ext_of_possible hJ hJ' fun x hx => ?_
+    · rintro _ ⟨J, -, rfl⟩
+      exact Finset.mem_coe.2 (Finset.mem_powerset.2 (Finset.filter_subset _ _))
+    · simpa [hx] using Finset.ext_iff.1 h x
+  let _ : Preorder (Interp keySig ℕ) :=
+    { le := PolLE pol
+      le_refl := fun _ => ⟨rfl, rfl, fun _ _ _ h => h, fun _ _ _ h => h⟩
+      le_trans := fun _ _ _ h k => ⟨h.dom.trans k.dom, h.const.trans k.const,
+        fun r hr es x => k.up r hr es (h.up r hr es x), fun r hr es x => h.down r hr es (k.down r hr es x)⟩ }
+  obtain ⟨T, hJT, hT⟩ := hfin.exists_le_maximal hJ
+  refine ⟨T, ⟨hT.1, fun T' hT' h => ext_of_possible hT' hT.1 fun x _ => ?_⟩, hJT⟩
+  have h2 : PolLE pol T' T := hT.2 hT' h
+  cases hp : pol x.1
+  · exact ⟨h.down _ hp _, h2.down _ hp _⟩
+  · exact ⟨h2.up _ hp _, h.up _ hp _⟩
+
+theorem possibleAnsOver_iff_maximal (hcons : ∀ c ∈ I.constraints, KeyOriented pol (translate I.laws c))
+    (hq : KeyOriented pol ((translateQ I.laws q).condOf a)) :
+    PossibleAnsOver (V.constrained Cs) I q a ↔
+      PossibleAnsOver (Atoms.ofInterp '' {T ∈ Clause.family keyBase V.lo V.up Cs |
+        ∀ T' ∈ Clause.family keyBase V.lo V.up Cs, PolLE pol T T' → T' = T}) I q a := by
+  rw [constrained_eq]
+  exact possibleAnsOver_iff_of_cofinal (Set.sep_subset _ _) (fun _ => exists_maximal_ge pol) hcons hq
 
 theorem constrained_implications_nonempty_iff :
     (V.constrained (Implication.toClause '' K)).Nonempty ↔ Implication.Guard K V.lo V.up := by

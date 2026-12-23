@@ -37,7 +37,8 @@ variable {R K V : Type}
 def run {X A : Type} (act : A → X → X) (x : X) (w : List A) : X :=
   w.foldl (fun s a => act a s) x
 
-/-- Future equivalence under an alphabet, observed at role level. -/
+/-- Future equivalence under an alphabet, observed at role level.  It says which information about a configuration matters
+relative to a class of operations; it is no general criterion of the physical persistence of a bearer or a constituent. -/
 def Fut {A : Type} (act : A → Config R K V → Config R K V) (σ σ' : Config R K V) : Prop :=
   ∀ w : List A, roleState (run act σ w) = roleState (run act σ' w)
 

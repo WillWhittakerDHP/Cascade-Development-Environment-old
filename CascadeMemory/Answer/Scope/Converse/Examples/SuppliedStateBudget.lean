@@ -22,8 +22,9 @@ the constraints, so keeping a subset of the premises never increases the relevan
 (`openCount_keep_le`).  The only refusal a kept question can meet that the full one escaped is therefore
 the state budget (`supplied_keep_answered_or_budget`, in `Answer/Scope/Converse/StateBudget.lean`).
 
-That an answered supplied question can be `notAnalysed` is proved, at the default policy and with a
-contradictory premise, by `Examples.DefaultBudget.answered_notAnalysed`.
+That an answered supplied question can be `notAnalysed` is proved, at the default policy, by
+`Examples.DefaultBudget.determined_notAnalysed` (pinning premises) and `answered_notAnalysed` (a contradictory
+premise).
 -/
 
 namespace Cascade.Answer.Scope.Converse.Examples.SuppliedStateBudget

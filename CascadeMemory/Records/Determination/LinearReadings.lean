@@ -8,7 +8,8 @@ weights (marginals, probabilities of named events, total mass, or several of the
 probability of a question `q` is `μ ⬝ᵥ q`.  The file settles which questions a reading fixes for all its values
 (`reading_determines_iff`) or at one value (`reading_determines_at_iff`), the sharp bounds otherwise
 (`le_of_reading_iff`), which values are realized at all (`exists_law_iff`), and how small an exact reading can
-be (`finrank_span_le_of_reading_determines`).  A further observation `L'` is covered by reading `L.prod L'`.
+be (`finrank_span_le_of_reading_determines`; recording a basis of the span of the questions attains the bound).  A
+further observation `L'` is covered by reading `L.prod L'`.
 Everything rests on Farkas' lemma over `ℚ` (`exists_nonneg_combination_iff`) and linear duality.
 
 A configuration carries everything the question can depend on.  If a passage changes a part, the configuration has

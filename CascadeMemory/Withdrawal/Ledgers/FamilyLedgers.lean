@@ -1,4 +1,5 @@
 import CascadeMemory.Withdrawal.Ledgers.EntryLedgerDepth
+import CascadeMemory.Withdrawal.SurvivalDepth
 
 /-!
 # Entry ledgers: the least record for the admitted family and for one question
@@ -15,13 +16,16 @@ namespace Cascade.Withdrawal.Ledgers.EntryLedger
 variable {P D X V : Type*} [DecidableEq P] [DecidableEq D] (ext : P → Set X)
 
 open Classical in
-/-- The documents in which a content that excludes `x` is accepted. -/
+/-- The documents in which a content that excludes `x` is accepted: the blocking sources of `x`, as for
+deletions alone, with the accepted entries as the retained claims. -/
 noncomputable def blockDocs (S : State P D) (x : X) : Finset D :=
-  (S.map Entry.doc).toFinset.filter fun d => ∃ p, status S p d = .accepted ∧ x ∉ ext p
+  SurvivalDepth.blockers (((S.map label).toFinset.filter fun k => status S k.1 k.2 = .accepted).image Prod.swap)
+    (fun p x => x ∈ ext p) x
 
 open Classical in
 /-- The clauses that exclude `x` and are only recorded.  They are clauses, not documents, because an
-acceptance names a content. -/
+acceptance names a content: two contents excluding the same cases, each only recorded in `d`, are told apart by
+accepting one of them. -/
 noncomputable def blockClauses (S : State P D) (x : X) : Finset (P × D) :=
   (S.map label).toFinset.filter fun k => status S k.1 k.2 = .recorded ∧ x ∉ ext k.1
 
@@ -35,10 +39,12 @@ theorem label_mem_of_ne_absent {S : State P D} {p : P} {d : D} (h : status S p d
 
 theorem mem_blockDocs {S : State P D} {x : X} {d : D} :
     d ∈ blockDocs ext S x ↔ ∃ p, status S p d = .accepted ∧ x ∉ ext p := by
-  simp only [blockDocs, Finset.mem_filter, List.mem_toFinset, and_iff_right_iff_imp]
-  rintro ⟨p, hp, -⟩
-  obtain ⟨e, he, h⟩ := List.mem_map.1 (label_mem_of_ne_absent (by rw [hp]; decide))
-  exact List.mem_map.2 ⟨e, he, congrArg Prod.snd h⟩
+  simp only [blockDocs, SurvivalDepth.blockers, Finset.mem_image, Finset.mem_filter, List.mem_toFinset]
+  constructor
+  · rintro ⟨_, ⟨⟨k, ⟨-, hk⟩, rfl⟩, hx⟩, rfl⟩
+    exact ⟨k.1, hk, hx⟩
+  · rintro ⟨p, hp, hx⟩
+    exact ⟨(d, p), ⟨⟨(p, d), ⟨label_mem_of_ne_absent (by rw [hp]; decide), hp⟩, rfl⟩, hx⟩, rfl⟩
 
 theorem mem_blockClauses {S : State P D} {x : X} {k : P × D} :
     k ∈ blockClauses ext S x ↔ status S k.1 k.2 = .recorded ∧ x ∉ ext k.1 := by

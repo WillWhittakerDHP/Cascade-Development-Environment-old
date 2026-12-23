@@ -82,7 +82,10 @@ theorem hull_least (D E : Set (∀ i, X i)) (hE : LocalConj u E) (hDE : D ⊆ E)
   obtain ⟨d, hd, hxd⟩ := hx j
   exact (hP j x d hxd).2 ((hEq d).1 (hDE hd) j)
 
-/-- **Relative presentation test.** -/
+/-- **Relative presentation test.**  Read `Γ` as the behaviour of a plant and `C ∩ Γ` as a desired behaviour: the
+latter is obtained by adding laws that each read one window iff the hull adds nothing to it within `Γ`.  This is a static
+model of decentralized control by interconnection; a correspondence with canonical controllers of behavioural systems
+theory is an unverified analogy.  Latent variables and a restricted stock of laws are in `LatentVariables`. -/
 theorem relLocal_iff (Γ C : Set (∀ i, X i)) :
     (∃ P : J → (∀ i, X i) → Prop, (∀ j, ReadsOnly (u j) (P j)) ∧ ∀ x ∈ Γ, x ∈ C ↔ ∀ j, P j x) ↔
       Γ ∩ H u (C ∩ Γ) = C ∩ Γ := by

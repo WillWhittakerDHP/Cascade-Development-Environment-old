@@ -52,7 +52,10 @@ theorem exists_admitted_iff_copyCost_le {M : Type*} (c : J → Set M) (k : ℕ) 
   · exact fun h => ⟨_, h, fun g hg hn => by_contra fun hm => hn (mem_image_of_mem _ (mem_filter.2 ⟨hg, hm⟩))⟩
 
 /-- **Budget and fault bound.** Under a law that only permits or forbids, what holds of every run of rank at
-most `k` is what the reports establish about the lawful runs when at most `k` sources are faulty. -/
+most `k` is what the reports establish about the lawful runs when at most `k` sources are faulty.
+This is about every run within the budget, not only the best ones. When some run has rank at most `k` the best
+runs are among them, so what is established holds of the best runs; the converse fails, since a run within the
+budget need not be best. -/
 theorem forall_runRank_le_iff_established [Fintype J] {H : Type*} {law : H → ℕ∞}
     (hl : ∀ h, law h = 0 ∨ law h = ⊤) (hon : J → H → Prop) [∀ j h, Decidable (hon j h)] (k : ℕ) (C : Set H) :
     (∀ h, runRank law (copyCost src fun _ => 1) hon h ≤ k → h ∈ C) ↔

@@ -6,8 +6,9 @@ import CascadeMemory.Organization.Correspondence.Wholes
 # Continuity of a role and continuity of its occupant
 
 The condition of a role at every time tells a succession of `a` by `b` from the continuing `a` iff the two
-conditions differ (`roleState_repl_eq_iff`): with equal conditions, only a feature that distinguishes the
-occupants, or evidence that the occupancy did not change, decides whether one bearer was observed twice.
+conditions differ (`roleState_repl_eq_iff`).  With equal conditions the role's condition leaves it open whether
+one bearer was observed twice; a feature that distinguishes the occupants, or evidence of whether the occupancy
+changed between the observations (`Attribution.repl_time_eq_iff`), can decide it.
 Conversely, a system taken to be the same across a replacement can differ in contents and in answers
 (`Replacement.continuing_system_not_preserving`).
 -/

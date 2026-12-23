@@ -10,6 +10,24 @@ total, are the conditional law of the present state.  Unnormalized likelihoods n
 (`unnormalized_likelihood_no_law`).  The factorization is an assumption about dependence.  A copied report and an
 independent one leave the same support and require different posteriors (`copy_vs_independent_posterior`), and equal
 posteriors can part when one source is withdrawn or corrected (`source_revision_not_from_posterior`).
+
+## What separates estimates from verdicts
+
+Verdicts are read on the support and estimates on the weights, so the separations sort as follows.
+
+* **Change of weight, support fixed.**  An independent report in place of a copy moves the posterior and no verdict
+  (`copy_vs_independent_posterior`).  An update by a positive likelihood changes no verdict, whether or not it moves the
+  posterior (`positive_likelihood_support`).
+* **Change of support.**  A changed verdict needs one.  An update can settle an open question iff its likelihood
+  vanishes at a possible case (`update_never_settles_iff`).  Putting an outer bound in place of the support can lose a
+  verdict (`outer_inconclusive`).
+* **Restriction of the estimator class.**  The conditional mean and the best affine estimate differ under one law, with
+  weights and support fixed (`kalman_correction`).
+* **None of these.**  An average of possible states need not be a possible state (`estimate_outside_family`): the
+  estimate ranges over all values, the verdict over the possible ones.  Withdrawing or correcting a source
+  separates records whose weights and support agree (`source_revision_not_from_posterior`).
+
+This sorts the separations named here; it is not a proof that every separation falls under one of these headings.
 -/
 
 set_option autoImplicit false

@@ -1,7 +1,7 @@
 import Mathlib
 
 /-!
-# Coarsest sufficient partition (B053, item 2)
+# Coarsest sufficient partition
 
 `X`: selectors (finite where needed); `Mv`: moves; `H m`: the selectors move `m` handles.
 A partition of `X` (a `Setoid X`) is *sufficient* iff every block lies inside some `H m`.
@@ -27,7 +27,8 @@ def IsCoarsestSufficient (s : Setoid X) : Prop :=
 def UnionClosed : Prop :=
   ∀ m m', (H m ∩ H m').Nonempty → ∃ m'', H m ∪ H m' ⊆ H m''
 
-/-- A set of selectors is handled iff some single move handles all of it (down-closure). -/
+/-- A set of selectors is handled iff some single move handles all of it (down-closure): the faces
+of the nerve of the family `x ↦ {m | x ∈ H m}`, with the empty set if there is a move. -/
 def Handled (A : Set X) : Prop := ∃ m, A ⊆ H m
 
 /-- The move condition is the same as: the down-closed family of handled sets is closed

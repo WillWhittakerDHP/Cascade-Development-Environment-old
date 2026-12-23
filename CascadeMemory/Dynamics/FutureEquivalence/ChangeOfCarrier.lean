@@ -6,7 +6,8 @@ import CascadeMemory.Dynamics.FutureEquivalence.Exchange
 Old and new states are paired by a relation `C` that the updates preserve: the graph of a map commuting with the
 updates, in either direction, or, where there is no such map, the pairs reached by the same reports from two given
 states.  When some new diagnosis exists at all, old future equivalence passes to paired states exactly if the new
-diagnosis at a paired state is a function of the old diagnoses after every list of reports.
+diagnosis at a paired state is a function of the old diagnoses after every list of reports.  With equality for `C` and
+the update unchanged, this is the case of a revision that replaces only the diagnosis.
 -/
 
 set_option autoImplicit false

@@ -8,12 +8,13 @@ import Cascade.Substitution
 
 * without determinacy, a nonempty `Γ` is indispensable for the full grammar iff it leaves the question open or
   there is a witness (`indispensable_univ_iff_or`); `Undetermined.indispensable` has no witness;
-* one fact serves a whole class of deletions and questions iff no situation of one `Rest` shares its view with
-  a member of any `Γ` of the class and answers its own question differently (`replaced_across_iff`);
+* when every `Γ i` of a class determines its question `q i`, one fact replaces all the deletions iff no situation
+  of a `Rest i` shares its view with a member of any `Γ j` and answers `q i` otherwise than `Γ i` does
+  (`replaced_across_iff`);
 * for a family given by laws, a premise indispensable among the laws `C` stays so, in every grammar, when other
   laws are dropped (`indispensable_of_fewer_laws`); if `C` determines the question, it is indispensable for
-  the full grammar iff the other laws of `C` all hold at both members of one witness pair
-  (`indispensable_law_iff`).
+  the full grammar iff the other laws of `C` all hold at both members of one witness pair, one member of
+  which satisfies the premise too (`indispensable_law_iff`).
 -/
 
 set_option autoImplicit false

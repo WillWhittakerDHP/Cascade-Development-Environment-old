@@ -22,7 +22,10 @@ section Requirements
 variable {α ι : Type*} (J : Set α) (D K : ι → Set α)
 
 /-- Correction is owed under some requirement `i`: the case breaches it (`D i`) and no grant for it (`K i`) covers the
-case.  `owed2` is the case of two requirements. -/
+case.  `owed2` is the case of two requirements.  The requirements can also be different duties, such as to correct
+and to find out.  An inspection or a referral may discharge the second, which relief from the first does not, so `K i`
+holds the cases in which some act discharges `i`, and leaving the work settles everything owed only if each duty passes
+its own test (`no_owedAny_iff`). -/
 def owedAny (c : α) : Prop := ∃ i, owed (D i) (K i) c
 
 theorem no_owedAny_iff : (∀ c ∈ J, ¬ owedAny D K c) ↔ ∀ i, J ∩ D i ⊆ K i := by
@@ -68,12 +71,14 @@ def WithinAuthority (V : Set α → Set α) (J : Set α) : Prop := J ⊆ V J
 
 /-- Authority conditioned on actual breach, on a breach established when signing, and on a finding `e` entered in the
 record.  The first two require an established breach; the third, when some case is open, requires only the entry,
-mistaken or not. -/
+mistaken or not.  Conditioning validity on actual breach costs the grant no relief: `K ∩ D` relieves every open breach
+exactly when `K` does, so where acting beyond authority is merely void no finding is needed. -/
 theorem withinAuthority_iff :
     (WithinAuthority (fun _ => D) J ↔ J ⊆ D) ∧
     (WithinAuthority (fun J => {_c | J ⊆ D}) J ↔ J ⊆ D) ∧
-    ∀ e : Prop, WithinAuthority (fun _ => {_c | e}) J ↔ J = ∅ ∨ e := by
-  refine ⟨Iff.rfl, ⟨fun h c hc => h hc hc, fun h _ _ => h⟩, fun e => ?_⟩
+    (∀ e : Prop, WithinAuthority (fun _ => {_c | e}) J ↔ J = ∅ ∨ e) ∧
+    ((∀ c ∈ J, ¬ owed D (K ∩ D) c) ↔ ∀ c ∈ J, ¬ owed D K c) := by
+  refine ⟨Iff.rfl, ⟨fun h c hc => h hc hc, fun h _ _ => h⟩, fun e => ?_, by simp [no_owed_iff]⟩
   by_cases he : e <;> simp [WithinAuthority, he, subset_empty_iff]
 
 /-- **Later evidence does not cure a grant that needed an established breach when signed.**  The grant `K` was signed
@@ -84,21 +89,20 @@ theorem established_when_signed_iff (Jt Js : Set α) :
   rw [no_owed_iff, subset_inter_iff]
   by_cases h : Jt ⊆ D <;> simp [h, subset_empty_iff]
 
-/-- **When a signature shows a breach.**  If signers sign whenever the grant covers the open breaches, or obey a
-rule that asks only for an entered finding `e` once one is entered, a signature shows an established breach only when
-every case is a breach.  Under the other two conditions of `withinAuthority_iff`, obedience is exactly the premise
-needed. -/
+/-- **When a signature shows a breach.**  If signers sign whenever the grant covers the open breaches, a signature shows
+an established breach only when every case is a breach.  If they obey a rule that asks for an entered finding, where
+`e J` says that one is entered when `J` is open, a signature shows an established breach exactly when entered findings
+are correct; one mistaken entry defeats the inference.  Under the other two conditions of `withinAuthority_iff`,
+obedience alone is enough. -/
 theorem signature_shows_breach_iff :
     ((∀ J, J ∩ D ⊆ K → J ⊆ D) ↔ D = univ) ∧
-    ∀ e : Prop, (∀ J, WithinAuthority (fun _ => {_c | e}) J → J ⊆ D) ↔ (e → D = univ) := by
-  refine ⟨⟨fun h => eq_univ_of_forall fun c => by_contra fun hc => hc (h {c} ?_ rfl), ?_⟩, fun e => ⟨fun h he => ?_, ?_⟩⟩
+    ∀ e : Set α → Prop, (∀ J, WithinAuthority (fun J => {_c | e J}) J → J ⊆ D) ↔ ∀ J, e J → J ⊆ D := by
+  refine ⟨⟨fun h => eq_univ_of_forall fun c => by_contra fun hc => hc (h {c} ?_ rfl), ?_⟩,
+    fun e => ⟨fun h J he => h J fun _ _ => he, fun h J hJ c hc => h J (hJ hc) hc⟩⟩
   · rintro _ ⟨rfl, h⟩
     exact (hc h).elim
   · rintro rfl J -
     exact subset_univ J
-  · exact univ_subset_iff.1 (h univ fun _ _ => he)
-  · intro h J hJ c hc
-    exact h (hJ hc) ▸ mem_univ c
 
 end Validity
 

@@ -25,6 +25,7 @@ The register of what Will has settled, by number. Commission briefs cite these n
 |---|---|
 | The Owner's recovery-key drill is removed as a condition of CE-37, of host moves and of every migration. It supersedes the earlier requirement in DESIGN §7, the CE-37 brief and guidance. Cutover conditions that remain are the server's own: the latest scheduled backup succeeded, the off-server copy is current and byte-identical, the automated restore drill passed, and restoration and reversal are rehearsed. | Will, 19 Dec 2026 |
 | Backup and recovery are automatic and need no Owner participation when they work; Git history is used wherever it recovers adequately; encryption remains only for material with a confidentiality reason (bank, secrets, restricted texts, readers' data). Plan: [IMPLEMENTATION](IMPLEMENTATION.md#backup-follow-through). | Will, 19 Dec 2026 |
+| Restore drills run monthly, once at the beginning of a commission, and once at the freeze of the inherited store, and at no other routine time. | Will, 23 Dec 2026 |
 | No private GitHub mirror of Commissions unless a recovery requirement the existing arrangement cannot satisfy is found. None is found. | Will, 19 Dec 2026 |
 | Exposure of the preservation routes and participant attribution fields (`issuer_participant`, `requested_by`) through the gateway stands as approved. | Will, 19 Dec 2026 |
 

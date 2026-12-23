@@ -1,17 +1,20 @@
 import CascadeMemory.Answer.Scope.Converse.StateBudget
+import Cascade.Cost
 import Mathlib.Data.Finset.Powerset
+import Mathlib.Data.Finset.Prod
 import Mathlib.Data.List.Induction
 import Mathlib.Tactic.IntervalCases
 
 /-!
 # An answered supplied question left unanalysed at the default policy
 
-Eighteen descriptions each denote bearer 0 or nothing, the one premise is a hypothetical contradiction, and
-the question is whether some description denotes nothing.  With the premise the search holds no state and the
-reply is that no interpretation is admissible.  Without it every ordering of the variables needs more than
-100000 states before the last variable of the question, so the comparison run and the single removal are
-refused at the default policy.  The hypothesis of `supplied_label_iff` that the report is not `notAnalysed`
-is therefore needed.  `Examples.SuppliedStateBudget` computes a small case with an admissible situation.
+Eighteen descriptions each denote bearer 0 or nothing, and the question is whether some description denotes
+nothing.  Without premises every ordering of the variables needs more than 100000 states just before its last
+reference variable, so that run is refused at the default policy.  Two sets of hypothetical premises keep the
+full search small.  Eighteen of them, each saying that one description denotes nothing, pin every reference as
+soon as it is processed, and the answer is yes.  A single contradiction leaves no state, and the reply is that
+no interpretation is admissible; there the single removal is refused too.  In both cases the scope is
+`notAnalysed`, so the hypothesis of `supplied_label_iff` that it is not is needed.
 -/
 
 set_option autoImplicit false
@@ -19,7 +22,6 @@ set_option autoImplicit false
 namespace Cascade.Frontier.Problem
 variable {pb : Problem}
 
-/-- A finished run held, at each nonempty prefix of the ordering, at most the budget of states. -/
 theorem run_done_states {pos lastPos : GV → ℕ} (hp : pb.PosOK pos lastPos) {b : ℕ} {F S ops mx}
     (h : pb.run pos lastPos (some b) = .done F S ops mx) {P rest : List GV} (hs : pb.vars = P ++ rest)
     (hP : P ≠ []) : ∃ F S, pb.Inv P F S ∧ S.length ≤ b := by
@@ -52,31 +54,79 @@ theorem run_done_states {pos lastPos : GV → ℕ} (hp : pb.PosOK pos lastPos) {
           (inv_step hp hv hI _ _ (hpend.dueG_spec hp hv)) (hlen ▸ hpend.later)
           (fun _ => not_lt.1 hn) _ _ _ _ h P r hP hs (by omega)
 
-/-- A contradictory closed constraint leaves no state, whatever the budget. -/
-theorem run_of_closed_false {pos lastPos : GV → ℕ} {b : ℕ} (h : pb.closedOK = false) :
-    ∃ F ops mx, pb.run pos lastPos (some b) = .done F [] ops mx := by
-  have H : ∀ (rest F : List GV) i pend ops mx, ∃ F' ops' mx',
-      pb.loop lastPos (some b) i pend rest F [] ops mx = .done F' [] ops' mx' := by
-    intro rest
-    induction rest with
-    | nil => intros; exact ⟨_, _, _, rfl⟩
-    | cons v rest ih => intros; simpa [loop, step, uniq, dedupAdj] using ih ..
-  simpa [run, h] using H ..
+theorem run_done_of_bound {pos lastPos : GV → ℕ} (hp : pb.PosOK pos lastPos) {b : ℕ}
+    (hb : ∀ P F S, P ⊆ pb.vars → pb.Inv P F S → S.Nodup → S.length ≤ b) :
+    ∃ F S ops mx, pb.run pos lastPos (some b) = .done F S ops mx := by
+  suffices H : ∀ (rest Q F : List GV) pend S ops mx, pb.vars = Q ++ rest → pb.Inv Q F S →
+      pb.PendOK pos Q.length pend →
+      ∃ F' S' ops' mx', pb.loop lastPos (some b) Q.length pend rest F S ops mx = .done F' S' ops' mx' from
+    H pb.vars [] [] _ _ 0 1 (by simp) inv_base (pb.pendOK_init pos)
+  intro rest
+  induction rest with
+  | nil => intros; exact ⟨_, _, _, _, rfl⟩
+  | cons v rest ih =>
+    intro Q F pend S ops mx hv hI hpend
+    have hlen : (Q ++ [v]).length = Q.length + 1 := by simp
+    have hv' : pb.vars = (Q ++ [v]) ++ rest := by simp [hv]
+    have hI' := inv_step hp hv hI _ ((dueNow Q.length pend).length + 1) (hpend.dueG_spec hp hv)
+    simp only [loop]
+    rw [if_neg (not_lt.2 (hb _ _ _ (hv' ▸ List.subset_append_left _ _) hI' (uniq_nodup _))), ← hlen]
+    exact ih _ _ _ _ _ _ hv' hI' (hlen ▸ hpend.later)
 
 end Cascade.Frontier.Problem
 
 namespace Cascade.Answer.Scope.Converse.Examples.DefaultBudget
-open Cascade Cascade.Reference Cascade.Supplied Cascade.Answer Cascade.Frontier
+open Cascade Cascade.Reference Cascade.Supplied Cascade.Answer Cascade.Frontier G
 
-/-- Every search is a run of the frontier program over a legitimate ordering of the variables. -/
+theorem nubFast_subset (l : List GV) : nubFast l ⊆ l := by
+  have H : ∀ (l : List GV) (acc : Std.HashMap GV Unit × Array GV), ∀ u ∈ (l.foldl (fun acc u =>
+      if acc.1.contains u then acc else (acc.1.insert u (), acc.2.push u)) acc).2.toList,
+      u ∈ acc.2.toList ∨ u ∈ l := by
+    intro l
+    induction l with
+    | nil => intro acc u hu; exact .inl hu
+    | cons v l ih =>
+      intro acc u hu
+      rcases ih _ u hu with h | h
+      · dsimp only at h
+        split at h
+        · exact .inl h
+        · simp only [Array.toList_push, List.mem_append, List.mem_singleton] at h
+          rcases h with h | rfl
+          · exact .inl h
+          · exact .inr List.mem_cons_self
+      · exact .inr (List.mem_cons_of_mem _ h)
+  intro u hu
+  simpa using H l _ u hu
+
+theorem chooseOrder_subset (I : InputA) (D : Decider) (q : Question) : chooseOrder I D q ⊆ allVars2 I D q := by
+  have H : ∀ key, nubFast (orderedVarsBy I D key q) ⊆ allVars2 I D q := by
+    intro key u hu
+    have hu := nubFast_subset _ hu
+    unfold orderedVarsBy at hu
+    simp only [allVars2]
+    split at hu
+    · simp only [List.mem_cons, List.mem_append] at hu ⊢; tauto
+    · rename_i a rest e
+      simp only [List.mem_cons, List.mem_append, List.mem_flatMap, List.mem_mergeSort, List.mem_map] at hu ⊢
+      rw [e]
+      rcases hu with h | (h | ⟨_, ⟨c, hc, rfl⟩, h⟩) | h
+      · exact .inl h
+      · exact .inr (.inl (.inl ⟨a, List.mem_cons_self, h⟩))
+      · exact .inr (.inl (.inl ⟨c, List.mem_cons_of_mem _ hc, h⟩))
+      · exact .inr (.inr h)
+  unfold chooseOrder
+  dsimp only
+  split <;> exact H _
+
 theorem runPolar_run (I : InputA) (D : Decider) (q : Question) (b : ℕ) : ∃ vs pos lastPos st,
-    (problemWith2 I D q vs).PosOK pos lastPos ∧ (runPolar I D q (some b)).1 =
+    vs ⊆ allVars2 I D q ∧ (problemWith2 I D q vs).PosOK pos lastPos ∧ (runPolar I D q (some b)).1 =
       (Reference.finishRun (some b) ((problemWith2 I D q vs).run pos lastPos (some b)) st).1 := by
   simp only [runPolar]
   split
   · rename_i h
-    exact ⟨_, _, _, _, posOK_of_fastOK h (allVars2_cover I D q), rfl⟩
-  · exact ⟨_, _, _, _, posOK_slow _ (List.nodup_dedup _) _ _ _
+    exact ⟨_, _, _, _, chooseOrder_subset I D q, posOK_of_fastOK h (allVars2_cover I D q), rfl⟩
+  · exact ⟨_, _, _, _, fun _ hu => List.mem_dedup.1 hu, posOK_slow _ (List.nodup_dedup _) _ _ _
       (fun c hc u hu => List.mem_dedup.2 (allVars2_cover I D q c hc u hu)), rfl⟩
 
 theorem runFamily_fixed {I : InputA} {T : AtomTable} {q : Question}
@@ -99,25 +149,118 @@ def ask (cs : List Fml) : SuppliedAsk := ⟨I cs, .fixed ⟨0, []⟩, q⟩
 abbrev problem (cs : List Fml) (vs : List GV) : Problem :=
   problemWith2 (I cs) (AtomTable.decider ⟨0, []⟩) q vs
 
-def tags : List Status := [.hypothetical]
+theorem reply_of_bound {cs : List Fml} (hv : validateSupplied (ask cs) = none)
+    (hb : ∀ vs P F S, vs ⊆ allVars2 (I cs) (AtomTable.decider ⟨0, []⟩) q → P ⊆ vs →
+      (problem cs vs).Inv P F S → S.Nodup → S.length ≤ 100000) :
+    Setting.supplied.askWith Setting.supplied.default (ask cs) =
+      .answered (semanticAnswerOver {(⟨0, []⟩ : AtomTable).toAtoms} (I cs) q) .evaluator := by
+  obtain ⟨vs, pos, lastPos, st, hsub, hp, h⟩ := runPolar_run (I cs) (AtomTable.decider ⟨0, []⟩) q 100000
+  obtain ⟨F, S, ops, mx, hr⟩ := Problem.run_done_of_bound hp fun P F S hP => hb vs P F S hsub hP
+  rcases supplied_answered_or_budget Setting.supplied.default hv (Nat.zero_le _) with ⟨v, h'⟩ | h'
+  · rw [h']; exact congrArg (Out.answered · _) (Setting.askWith_sound h')
+  · change dispatch validateSupplied [suppliedRoute (some 100000) 16] (ask cs) = _ at h'
+    simp only [dispatch, hv, tryRoutes, suppliedRoute, ite_true, suppliedExec] at h'
+    rw [show runFamily (ask cs).input (ask cs).family (.polar (ask cs).q) (some 100000) 16 = _ from
+      runFamily_fixed hv 100000 16, h, hr] at h'
+    cases h'
 
-theorem reply : Setting.supplied.askWith Setting.supplied.default (ask [.ff]) =
+/-- One hypothesis for each description: it denotes nothing. -/
+def pins : List Fml := (List.range 18).map fun d => .not (.denotes (.d d))
+
+theorem reply_ff : Setting.supplied.askWith Setting.supplied.default (ask [.ff]) =
     .answered .noAdmissible .evaluator := by
-  have hv : validateSupplied (ask [.ff]) = none := by decide
-  obtain ⟨vs, pos, lastPos, st, -, h⟩ := runPolar_run (I [.ff]) (AtomTable.decider ⟨0, []⟩) q 100000
-  have hc : (problem [.ff] vs).closedOK = false := by
-    refine Bool.eq_false_iff.2 fun hc => ?_
-    simp only [Problem.closedOK, List.all_eq_true, List.mem_filter] at hc
-    exact absurd (hc .ff ⟨by simp [problemWith2, constraintsG2, chainParts, bodyParts, q, constraintsG, I,
-        compile], rfl⟩) (by decide)
-  obtain ⟨F, ops, mx, hr⟩ := Problem.run_of_closed_false (pos := pos) (lastPos := lastPos) (b := 100000) hc
-  change dispatch validateSupplied [suppliedRoute (some 100000) 16] (ask [.ff]) = _
-  simp only [dispatch, hv, tryRoutes, suppliedRoute, ite_true, suppliedExec]
-  rw [show runFamily (ask [.ff]).input (ask [.ff]).family (.polar (ask [.ff]).q) (some 100000) 16 = _ from
-    runFamily_fixed hv 100000 16, h, hr]
-  rfl
+  rw [reply_of_bound (by decide), (semanticAnswerOver_noAdmissible_iff _ _ _).2]
+  · intro A _ W hW
+    have := hW.cons .ff (by simp [I])
+    simp [fsemA] at this
+  · intro vs P F S _ _ hI _
+    have : S = [] := List.eq_nil_iff_forall_not_mem.2 fun s hs => by
+      obtain ⟨w, hw, -⟩ := (hI.2.2 s).1 hs
+      have hm : G.ff ∈ (problem [.ff] vs).cs := by
+        simp [problemWith2, constraintsG2, chainParts, bodyParts, q, constraintsG, I, compile]
+      simpa [G.eval] using hw.2 _ hm (by simp [G.vars])
+    simp [this]
 
-/-- An ordering containing the members of `A` has a prefix that lacks exactly one of them. -/
+theorem reply_pins : Setting.supplied.askWith Setting.supplied.default (ask pins) =
+    .answered (.determined .yes) .evaluator := by
+  rw [reply_of_bound (by decide)]
+  · congr 1
+    rw [semanticAnswerOver, Verdict.ofPoss_determined_iff]
+    have hyes : ∀ A W, AdmissibleA A (I pins) W → answerOfA A (I pins) q W = .yes := by
+      intro A W hW
+      have h0 := hW.cons (.not (.denotes (.d 0))) (by simp [I, pins])
+      simp only [fsemA, Tm.eval] at h0
+      simp only [answerOfA, q, fsemA, Tm.eval, ite_true]
+      rw [if_pos]
+      intro h
+      exact h0 (h 0 (by simp [I]) trivial)
+    intro b
+    rw [possSemOver_has]
+    constructor
+    · rintro ⟨A, -, W, hW, rfl⟩; exact hyes A W hW
+    · rintro rfl
+      have hW : AdmissibleA (⟨0, []⟩ : AtomTable).toAtoms (I pins)
+          ⟨fun _ => none, fun _ => false, fun _ _ => false⟩ := by
+        refine ⟨fun d => ?_, by simp, ?_, by simp [I]⟩
+        · by_cases hd : d < 18
+          · interval_cases d <;> decide
+          · simp [InputA.candOf, I, hd]
+        · simp [I, pins, fsemA]
+      exact ⟨_, rfl, _, hW, hyes _ _ hW⟩
+  · intro vs P F S hvs hP hI hS
+    have hvars : ∀ u ∈ P, u = .ans ∨ u = .ex 0 ∨ ∃ d, u = .ref d := by
+      have : ∀ u ∈ allVars2 (I pins) (AtomTable.decider ⟨0, []⟩) q,
+          (match u with | .ans => true | .ex b => b == 0 | .ref _ => true | _ => false) = true := by
+        simp only [allVars2, constraintsG2, chainParts, bodyParts, q, constraintsG, I, pins, List.range,
+          List.range.loop, List.map_cons, List.map_nil, compile]
+        set_option maxRecDepth 4000 in decide
+      intro u hu
+      have := this u (hvs (hP hu))
+      cases u <;> simp_all
+    let g (x : ℕ × ℕ) : GV → ℕ
+      | .ans => x.1
+      | .ex _ => x.2
+      | _ => 0
+    have hsub : S.toFinset ⊆ (Finset.range 3 ×ˢ Finset.range 2).image fun x => F.map (g x) := by
+      intro s hs
+      obtain ⟨w, hw, rfl⟩ := (hI.2.2 s).1 (List.mem_toFinset.1 hs)
+      refine Finset.mem_image.2
+        ⟨(if .ans ∈ P then w .ans else 0, if .ex 0 ∈ P then w (.ex 0) else 0), ?_, ?_⟩
+      · have h1 := hw.1 .ans
+        have h2 := hw.1 (.ex 0)
+        simp only [problemWith2, gdom] at h1 h2
+        simp only [Finset.mem_product, Finset.mem_range]
+        constructor
+        · split
+          · have := h1 ‹_›; simp at this; omega
+          · omega
+        · split
+          · have := h2 ‹_›; simp at this; omega
+          · omega
+      · refine List.map_congr_left fun u hu => ?_
+        have hu := hI.1 u hu
+        rcases hvars u hu with rfl | rfl | ⟨d, rfl⟩
+        · simp [g, hu]
+        · simp [g, hu]
+        · change 0 = w (.ref d)
+          have hdom : w (.ref d) ∈ (I pins).refDom d := hw.1 _ hu
+          by_cases hd : d < 18
+          · have hc := hw.2 (compile (I pins) (AtomTable.decider ⟨0, []⟩) [] [] (.not (.denotes (.d d)))) (by
+                simp only [problemWith2, constraintsG2, chainParts, bodyParts, q, constraintsG, List.mem_cons,
+                  List.mem_append]
+                exact .inr (.inl (.inr (List.mem_map_of_mem (List.mem_map_of_mem (List.mem_range.2 hd))))))
+              (by
+                intro u hu'
+                rw [compile, compile] at hu'
+                exact vars_mkIn _ _ _ u (vars_mkNot _ _ (vars_mkNot _ _ hu')) ▸ hu)
+            rw [compile, compile, eval_mkNot, eval_mkNot, Bool.not_not] at hc
+            exact (List.mem_singleton.1 ((eval_mkIn w _ _ _ hdom).1 hc)).symm
+          · simpa [InputA.refDom, InputA.candOf, I, hd, codeOpt, eq_comm] using hdom
+    calc S.length = S.toFinset.card := (List.toFinset_card_of_nodup hS).symm
+      _ ≤ _ := Finset.card_le_card hsub
+      _ ≤ _ := Finset.card_image_le
+      _ ≤ 100000 := by simp
+
 theorem exists_last {α : Type} {A : List α} (hA : A ≠ []) : ∀ {l : List α}, A ⊆ l →
     ∃ P v rest, l = P ++ v :: rest ∧ v ∈ A ∧ ∀ u ∈ A, u ∈ P ∨ u = v := by
   intro l
@@ -138,7 +281,6 @@ def w (s : Finset ℕ) : GV → ℕ
   | .ex _ => 1
   | _ => 0
 
-/-- Under any ordering, just before the last reference variable each of the others is still held, free. -/
 theorem wide {vs pos lastPos F S ops mx} (hp : (problem [] vs).PosOK pos lastPos) :
     (problem [] vs).run pos lastPos (some 100000) ≠ .done F S ops mx := by
   intro h
@@ -200,14 +342,17 @@ theorem wide {vs pos lastPos F S ops mx} (hp : (problem [] vs).PosOK pos lastPos
   rw [Finset.card_powerset, Finset.card_erase_of_mem (by simpa using hj)] at this
   simp at this
 
-theorem refused : ∃ k, Setting.supplied.askWith Setting.supplied.default (ask []) =
-    .refused (.allDeclined [(.evaluator, .resource "frontier states" k)]) := by
+/-- The refusal at the default state budget. -/
+def why : Refusal SuppliedRoute := .allDeclined [(.evaluator, .resource "frontier states" 100000)]
+
+theorem refused : Setting.supplied.askWith Setting.supplied.default (ask []) =
+    .refused why := by
   have hv : validateSupplied (ask []) = none := by decide
   refine (supplied_answered_or_budget _ hv (Nat.zero_le _)).resolve_left ?_
   rintro ⟨v, h⟩
   obtain ⟨rt, hm, -, -, he⟩ := Setting.askWith_inherits h
   obtain rfl := List.mem_singleton.1 hm
-  obtain ⟨vs, pos, lastPos, st, hp, hr⟩ := runPolar_run (I []) (AtomTable.decider ⟨0, []⟩) q 100000
+  obtain ⟨vs, pos, lastPos, st, -, hp, hr⟩ := runPolar_run (I []) (AtomTable.decider ⟨0, []⟩) q 100000
   change suppliedExec (some 100000) 16 (ask []) = _ at he
   unfold suppliedExec at he
   rw [show runFamily (ask []).input (ask []).family (.polar (ask []).q) (some 100000) 16 = _ from
@@ -216,21 +361,28 @@ theorem refused : ∃ k, Setting.supplied.askWith Setting.supplied.default (ask 
   | done F S ops mx => exact wide hp hd
   | exhausted i ops => rw [hd] at he; cases he
 
-/-- At the default policy an answered supplied question can have the scope `notAnalysed` and its single
-removal not run, the state budget refusing the comparison run. -/
-theorem answered_notAnalysed : ∃ k, askSuppliedScoped (ask [.ff]) tags =
-    ⟨.answered .noAdmissible .evaluator, .notAnalysed (.allDeclined [(.evaluator, .resource "frontier states" k)]),
-      [(0, .notRun (.allDeclined [(.evaluator, .resource "frontier states" k)]))]⟩ := by
-  obtain ⟨k, hk⟩ := refused
-  refine ⟨k, ?_⟩
-  have h1 : suppliedCatalogue.keep (ask [.ff]) (warrantedSet tags) = ask [] := rfl
+theorem answered_notAnalysed : askSuppliedScoped (ask [.ff]) [.hypothetical] =
+    ⟨.answered .noAdmissible .evaluator, .notAnalysed why, [(0, .notRun why)]⟩ := by
+  have h1 : suppliedCatalogue.keep (ask [.ff]) (warrantedSet [.hypothetical]) = ask [] := rfl
   have h2 : suppliedCatalogue.keep (ask [.ff]) (allBut 0) = ask [] := rfl
   unfold askSuppliedScoped Setting.askScoped
-  rw [reply]
+  rw [reply_ff]
   simp only [ScopeReport.mk.injEq, true_and]
   constructor
-  · unfold Setting.scopeOf; rw [h1, hk]; rfl
+  · unfold Setting.scopeOf; rw [h1, refused]; rfl
   · change [(0, Setting.ablate suppliedCatalogue Setting.supplied.default (ask [.ff]) .noAdmissible 0)] = _
-    unfold Setting.ablate; rw [h2, hk]
+    unfold Setting.ablate; rw [h2, refused]
+
+theorem determined_notAnalysed :
+    (askSuppliedScoped (ask pins) (List.replicate 18 .hypothetical)).reply =
+        .answered (.determined .yes) .evaluator ∧
+      (askSuppliedScoped (ask pins) (List.replicate 18 .hypothetical)).scope = .notAnalysed why := by
+  have h1 : suppliedCatalogue.keep (ask pins) (warrantedSet (List.replicate 18 .hypothetical)) = ask [] := rfl
+  have h : Setting.scopeOf suppliedCatalogue Setting.supplied.default (ask pins)
+      (List.replicate 18 .hypothetical) (.determined .yes) = .notAnalysed why := by
+    unfold Setting.scopeOf; rw [h1, refused]; rfl
+  unfold askSuppliedScoped Setting.askScoped
+  rw [reply_pins]
+  exact ⟨rfl, h⟩
 
 end Cascade.Answer.Scope.Converse.Examples.DefaultBudget

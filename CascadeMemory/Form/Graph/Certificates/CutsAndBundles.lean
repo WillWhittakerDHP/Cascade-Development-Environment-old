@@ -37,7 +37,9 @@ variable {V : Type u} {Sel : Type v}
 membership of `σ` is carried along the edges of installation `σ`. Read `I v` as the installations in
 which `v` may be reached. With the guard `L x y = {σ | E σ x y}` on each edge the last clause says
 `L x y ∩ I x ⊆ I y`, so a presentation by guarded edges checks only that. The family is given directly as
-`E`: constraints on which edges can be installed together are not represented. -/
+`E`: constraints on which edges can be installed together are not represented. The least certificate
+`v ↦ {σ | ReflTransGen (E σ) s v}` (`reach_le_of_cert`) is what family-based model checking computes as the
+lifted reachability fixpoint of a featured transition system (Classen et al. 2013, cited for comparison). -/
 def Cert (E : Sel → V → V → Prop) (s t : V) (I : V → Set Sel) : Prop :=
   (∀ σ, σ ∈ I s) ∧ (∀ σ, σ ∉ I t) ∧ (∀ σ x y, E σ x y → σ ∈ I x → σ ∈ I y)
 
@@ -59,7 +61,10 @@ def FibreMeasurable {B : Type w} (π : Sel → B) (I : V → Set Sel) : Prop :=
 
 /-- The pooled graph of block `b`: an edge of some installation in the fibre over `b`. In the product
 system on pairs `(x, σ)`, whose steps follow the edges of `σ`, this is the existential abstraction along
-`(x, σ) ↦ (x, π σ)`: an edge is present in a block when some installation of the block has it. -/
+`(x, σ) ↦ (x, π σ)`: an edge is present in a block when some installation of the block has it. A measurable
+certificate is an inductive invariant of this abstraction, and one exists iff the abstraction leaves `t`
+unreachable (`exists_measurable_cert_iff`). Partitions correspond to the variability abstractions of
+Dimovski, Brabrand and Wąsowski (2015, cited for comparison), whose results state soundness only. -/
 def blockGraph {B : Type w} (E : Sel → V → V → Prop) (π : Sel → B) (b : B) (x y : V) : Prop :=
   ∃ σ, π σ = b ∧ E σ x y
 
@@ -516,7 +521,15 @@ def active (P : Set (Set (V × V) × Set Src)) (A : Set Src) : Set (Set (V × V)
   {B | ∃ S, (B, S) ∈ P ∧ (S ∩ A).Nonempty}
 
 /-- Installations of presentation `P` with available sources `A`. Withdrawal shrinks `A`; an accepted
-report has no source here, so its withdrawal is not modelled. What stays exact depends on the observations
+report has no source here, so its withdrawal is not modelled. Accepting a claim filters the family, so after
+any interleaving of acceptances, negations and changes of `A` the family is `acceptAll l (Models U P A)`
+for the current `A` and the claims `l` accepted so far. The map `A ↦ Profile (Models U P A)` is therefore
+enough to answer every endpoint question throughout, and nothing coarser is
+(`verdicts_exact_iff_profile_models`): having equal maps is the Nerode right congruence for these questions
+and operations (Nerode 1958, cited for comparison). The constraints with their sources are a finer record
+(`models_insert_of_subset`): reading a source set as the disjunction of its members, they are ATMS labels, that
+is, PosBool provenance (de Kleer; Green, Karvounarakis and Tannen 2007, cited for comparison). If nothing has been accepted, the record for named witnesses is which walks have
+their edges in some member of `Models U P A`, as a function of `A`. What stays exact depends on the observations
 promised and the operations allowed: in the example below equal profiles at the full `A` do not survive a
 withdrawal (`C3_models_eq_univ`, `C3_profile_separates`), nor does a named witness (`C3_withdraw`), while
 the verdicts on pairs agree at every `A` (the direct edge `0 → 2` makes them independent of `A`) but not

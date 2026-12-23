@@ -5,9 +5,16 @@ import Mathlib.Data.List.ReduceOption
 # When fixed lists replace strategies at every position
 
 Finitely many tests that alter no reading exclude forks at every position. If only the effects are known, and
-the readings may be anything, the effects exclude forks exactly when one list of tests links, for each test and
-each two states, whatever the test could meet after any other course (`fixed_of_adaptive_iff_linked`; the
-states there carry an inert mode, which one more test may read).
+the readings may be anything, it is enough that one list of tests links, for each test and each two states,
+whatever the test could meet after any other course (`fixed_of_linked`). This is also necessary once the states
+may carry an inert mode that one more harmless test reads (`fixed_of_adaptive_iff_linked`). Without such a mode it
+is not: two constant effects on two states exclude forks under all readings, and no list links
+(`linked_not_necessary`).
+
+On the states themselves the exact condition is `fixed_of_adaptive_iff_forced`. Give each list a pair of states it
+is to leave together, and let each test join only what these failures force it to join. Forks are excluded iff,
+for every such choice and every first test, some reading of that test leaves no list that separates all the pairs
+still open.
 
 A fork that can be reached need not make a strategy necessary at the start, even if the test that selects at the
 fork would, performed first, spend every way of settling the question (`Display`).
@@ -36,8 +43,8 @@ theorem run_preset_eq_iff (w : List E) (x x' : X) :
       cases p with
       | nil => simp_all [final]
       | cons b p =>
-        obtain ⟨rfl, hp⟩ := List.cons_prefix_cons.1 hp
-        exact h p e hp
+        obtain rfl := (List.cons_prefix_cons.1 hp).1
+        exact h p e (List.cons_prefix_cons.1 hp).2
     · intro h
       exact ⟨h [] a (by simp), fun p e hp => h (a :: p) e (List.cons_prefix_cons.2 ⟨rfl, hp⟩)⟩
 
@@ -78,11 +85,13 @@ joined to one another. Readings of `e` that do not tell `x` from `x'` during `w`
 def Linked (eff : E → X → X) (w : List E) (e : E) (x x' : X) : X ⊕ X → X ⊕ X → Prop :=
   EqvGen fun a b => ∃ p, p ++ [e] <+: w ∧ a = .inl (after eff p x) ∧ b = .inr (after eff p x')
 
-theorem final_withModes {I : Type} (eff : E → X → X) (mode : I → Y) (read : E → I × X → Y) (p : List (Option E))
+private theorem final_withModes {I : Type} (eff : E → X → X) (mode : I → Y) (read : E → I × X → Y) (p : List (Option E))
     (z : I × X) : (withModes eff mode read).final p z = (z.1, after eff p.reduceOption z.2) := by
   induction p generalizing z with
   | nil => rfl
-  | cons a p ih => cases a <;> simp [Model.final, ih, withModes, List.reduceOption_cons_of_some, List.reduceOption_cons_of_none]
+  | cons a p ih => cases a <;> exact ih _
+
+private theorem reduceOption_map_some (p : List E) : (p.map some).reduceOption = p := by simp [List.reduceOption]
 
 theorem fixed_of_adaptive_iff_linked (eff : E → X → X) :
     (∀ (I Y : Type) (mode : I → Y) (read : E → I × X → Y) (D : Pairs (I × X)),
@@ -100,7 +109,7 @@ theorem fixed_of_adaptive_iff_linked (eff : E → X → X) :
       ⟨.ask none (Sum.elim (fun w => preset ((p w ++ [e w]).map some)) fun _ => .stop), by
         rintro _ _ ⟨w, rfl, rfl⟩ heq
         have := ((Model.run_preset_eq_iff _ _ _ _).1 (List.cons.inj heq).2) ((p w).map some) (some (e w)) (by simp)
-        simp only [final_withModes, withModes, List.reduceOption_map_some] at this
+        rw [final_withModes, final_withModes, reduceOption_map_some] at this
         have hg := (Sum.inr.inj this).mp ⟨rfl, EqvGen.refl _⟩
         exact h w hg.2⟩
     refine hv _ _ ⟨v.reduceOption, rfl, rfl⟩ ((Model.run_preset_eq_iff _ _ _ _).2 fun q a hq => ?_)
@@ -109,10 +118,11 @@ theorem fixed_of_adaptive_iff_linked (eff : E → X → X) :
     | none => rfl
     | some a =>
       refine congrArg Sum.inr (propext (and_congr_right fun ha => ?_))
-      obtain ⟨s, rfl⟩ := hq
-      have hl : Linked eff (q ++ [some a] ++ s).reduceOption a (x _) (x' _) _ _ :=
-        .rel _ _ ⟨q.reduceOption, ⟨s.reduceOption, by simp [List.reduceOption_append]⟩, rfl, rfl⟩
-      rw [ha] at hl
+      have hp : q.reduceOption ++ [e v.reduceOption] <+: v.reduceOption := by
+        obtain ⟨s, rfl⟩ := hq
+        exact ⟨s.reduceOption, by rw [← show a = e _ from ha]; simp [List.reduceOption_append]⟩
+      have hl : Linked eff v.reduceOption (e v.reduceOption) (x v.reduceOption) (x' v.reduceOption) _ _ :=
+        .rel _ _ ⟨q.reduceOption, hp, rfl, rfl⟩
       exact ⟨fun g => g.trans _ _ _ hl, fun g => g.trans _ _ _ (hl.symm _ _)⟩
   · rintro ⟨w, hw⟩ I Y mode read D ⟨t, ht⟩
     refine ⟨none :: w.map some, fun a b hd heq => ht a b hd (Model.run_eq_of_read_final _ t fun p e => ?_)⟩
@@ -130,17 +140,134 @@ theorem fixed_of_adaptive_iff_linked (eff : E → X → X) :
           obtain ⟨q, ⟨s, rfl⟩, rfl, rfl⟩ := h
           have := heq (none :: q.map some) (some e) ⟨s.map some, by simp⟩
           rw [final_withModes, final_withModes] at this
-          rwa [List.reduceOption_cons_of_none, List.reduceOption_map_some] at this
+          rwa [List.reduceOption_cons_of_none, reduceOption_map_some] at this
         | refl => rfl
         | symm _ _ _ ih => exact ih.symm
         | trans _ _ _ _ _ h1 h2 => exact h1.trans h2
       exact key _ _ (hw e p.reduceOption a.2 b.2)
 
+private theorem final_mk (read : E → X → Y) (eff : E → X → X) (p : List E) (z : X) :
+    (Model.mk read eff).final p z = after eff p z := by
+  induction p generalizing z with
+  | nil => rfl
+  | cons a p ih => exact ih _
+
+private theorem run_mk_eq_iff (read : E → X → Y) (eff : E → X → X) (w : List E) (x x' : X) :
+    (Model.mk read eff).run (preset w) x = (Model.mk read eff).run (preset w) x' ↔
+      ∀ p e, p ++ [e] <+: w → read e (after eff p x) = read e (after eff p x') := by
+  simp only [Model.run_preset_eq_iff, final_mk]
+
+/-- What test `e` must fail to tell apart if every list `w` is to leave `x w` and `x' w` together. -/
+def Forced (eff : E → X → X) (x x' : List E → X) (e : E) : X → X → Prop :=
+  EqvGen fun a b => ∃ w p, p ++ [e] <+: w ∧ a = after eff p (x w) ∧ b = after eff p (x' w)
+
+theorem fixed_of_adaptive_iff_forced (eff : E → X → X) :
+    (∀ (Y : Type) (read : E → X → Y) (D : Pairs X),
+        (Model.mk read eff).adaptive D → (Model.mk read eff).fixed D) ↔
+      ∀ (x x' : List E → X) (a : E), ∃ u, ∀ v : List E, ∃ w,
+        Forced eff x x' a u (x w) ∧ Forced eff x x' a u (x' w) ∧
+          ∀ p e, p ++ [e] <+: v → Forced eff x x' e (after eff (a :: p) (x w)) (after eff (a :: p) (x' w)) := by
+  constructor
+  · intro H x x' a
+    by_contra hn
+    push Not at hn
+    choose v hv using hn
+    have hr : ∀ {e b c}, Forced eff x x' e b = Forced eff x x' e c ↔ Forced eff x x' e b c := fun {e b c} =>
+      ⟨fun h => h ▸ EqvGen.refl _, fun h => funext fun _ => propext ⟨(h.symm _ _).trans _ _ _, h.trans _ _ _⟩⟩
+    obtain ⟨w, hw⟩ := H (X → Prop) (Forced eff x x') (fun b c => ∃ w, b = x w ∧ c = x' w) (by
+      classical
+      refine ⟨.ask a fun y => if h : ∃ u, Forced eff x x' a u = y then preset (v h.choose) else .stop, ?_⟩
+      refine (Model.ask_iff _ _ _ _).2 ?_
+      rintro y _ _ ⟨_, _, ⟨w, rfl, rfl⟩, h1, h2, rfl, rfl⟩ heq
+      have h : ∃ u, Forced eff x x' a u = y := ⟨_, h1⟩
+      rw [dif_pos h, run_mk_eq_iff] at heq
+      obtain ⟨p, e, hp, hne⟩ := hv h.choose w (hr.1 (h.choose_spec.trans h1.symm)) (hr.1 (h.choose_spec.trans h2.symm))
+      exact hne (hr.1 (heq p e hp)))
+    exact hw _ _ ⟨w, rfl, rfl⟩ ((run_mk_eq_iff _ _ _ _ _).2 fun p e hp =>
+      hr.2 (.rel _ _ ⟨w, p, hp, rfl, rfl⟩))
+  · intro H Y read D hD
+    by_contra hf
+    obtain ⟨C, -, hC, a, ha⟩ := (Model.mk read eff).last_choice hD hf
+    have hn : ∀ w, ∃ b c, C b c ∧ (Model.mk read eff).run (preset w) b = (Model.mk read eff).run (preset w) c := by
+      intro w
+      by_contra h
+      push Not at h
+      exact hC ⟨w, h⟩
+    choose x x' hx heq using hn
+    have hr : ∀ {e b c}, Forced eff x x' e b c → read e b = read e c := by
+      intro e b c h
+      induction h with
+      | rel _ _ h =>
+        obtain ⟨w, p, hp, rfl, rfl⟩ := h
+        exact (run_mk_eq_iff _ _ _ _ _).1 (heq w) p e hp
+      | refl => rfl
+      | symm _ _ _ ih => exact ih.symm
+      | trans _ _ _ _ _ h1 h2 => exact h1.trans h2
+    obtain ⟨u, hu⟩ := H x x' a
+    obtain ⟨v, hv⟩ := ha (read a u)
+    obtain ⟨w, h1, h2, h3⟩ := hu v
+    exact hv _ _ ⟨_, _, hx w, (hr h1).symm, (hr h2).symm, rfl, rfl⟩
+      ((run_mk_eq_iff _ _ _ _ _).2 fun p e hp => hr (h3 p e hp))
+
+theorem fixed_of_linked {eff : E → X → X} {w : List E}
+    (hw : ∀ e p x x', Linked eff w e x x' (.inl (after eff p x)) (.inr (after eff p x')))
+    (read : E → X → Y) {D : Pairs X} (hD : (Model.mk read eff).adaptive D) : (Model.mk read eff).fixed D := by
+  refine (fixed_of_adaptive_iff_forced eff).2 (fun x x' a => ⟨x w, fun v => ⟨w, .refl _, ?_⟩⟩) Y read D hD
+  have key : ∀ e b c, Linked eff w e (x w) (x' w) b c →
+      Forced eff x x' e (Sum.elim id id b) (Sum.elim id id c) := by
+    intro e b c h
+    induction h with
+    | rel _ _ h =>
+      obtain ⟨p, hp, rfl, rfl⟩ := h
+      exact .rel _ _ ⟨w, p, hp, rfl, rfl⟩
+    | refl => exact .refl _
+    | symm _ _ _ ih => exact ih.symm _ _
+    | trans _ _ _ _ _ h1 h2 => exact h1.trans _ _ _ h2
+  exact ⟨key _ _ _ (hw a [] _ _), fun p e _ => key _ _ _ (hw e (a :: p) _ _)⟩
+
+theorem linked_not_necessary :
+    (∀ (Y : Type) (read : Bool → Bool → Y) (D : Pairs Bool),
+        (Model.mk read fun e _ => e).adaptive D → (Model.mk read fun e _ => e).fixed D) ∧
+      ¬ ∃ w : List Bool, ∀ e p x x', Linked (fun e _ => e) w e x x'
+        (.inl (after (fun e _ => e) p x)) (.inr (after (fun e _ => e) p x')) := by
+  constructor
+  · rintro Y read D ⟨t, ht⟩
+    have nd : ∀ x x', D x x' → x ≠ x' := by rintro x _ hd rfl; exact ht x x hd rfl
+    by_cases hs : ∃ e, read e true ≠ read e false
+    · obtain ⟨e, he⟩ := hs
+      refine ⟨[e], fun x x' hd heq => ?_⟩
+      have := nd x x' hd
+      cases x <;> cases x' <;> simp_all [Model.run, preset, eq_comm]
+    · push Not at hs
+      refine ⟨[], fun x x' hd _ => ht x x' hd ?_⟩
+      have hr : ∀ e, read e x = read e x' := by intro e; cases x <;> cases x' <;> simp [hs]
+      cases t with
+      | stop => rfl
+      | ask e k => simp only [Model.run, hr e]
+  · rintro ⟨w, hw⟩
+    obtain ⟨e, he⟩ : ∃ e, w.head? ≠ some e := by
+      cases h : w.head? with
+      | none => exact ⟨true, by simp⟩
+      | some a => exact ⟨!a, by simp⟩
+    have inv : ∀ u v, Linked (fun e _ => e) w e false true u v → Sum.elim id id u = Sum.elim id id v := by
+      intro u v huv
+      induction huv with
+      | rel _ _ h =>
+        obtain ⟨p, ⟨s, hs⟩, rfl, rfl⟩ := h
+        rcases List.eq_nil_or_concat p with rfl | ⟨q, a, rfl⟩
+        · subst hs; simp at he
+        · simp [after]
+      | refl => rfl
+      | symm _ _ _ ih => exact ih.symm
+      | trans _ _ _ _ _ a b => exact a.trans b
+    simpa [after] using inv _ _ (hw e [] false true)
+
 /-! ## A display that goes blank
 
 A state is (display lit, mode, bit). The display shows the bit while lit, and every other test blanks it. `null`
 does nothing else. `mode` reads the mode, and clears the bit if the display was still lit. `bit j` reads the bit
-unless the mode is `j`, and clears it. The question is the bit. -/
+unless the mode is `j`, and clears it. The question is the bit. Performing `mode` first neither restricts the family
+of lit states nor refines what can be told apart in it. -/
 
 namespace Display
 
@@ -163,7 +290,6 @@ def start : Pairs (Bool × Bool × Bool) := disagreements (·.1 = true) (·.2.2)
 theorem fixed_start : model.fixed start :=
   ⟨[.display], by simp [separates, start, disagreements, model, Model.run, preset]⟩
 
-/-- Performing `mode` first neither restricts the family of lit states nor refines what can be told apart in it. -/
 theorem mode_leaves_family_and_loses : (∀ x, x.1 = true → (model.effect .mode x).1 ≠ true) ∧
     ∀ y, ¬ model.adaptive (model.branch start .mode y) := by
   refine ⟨by simp [model], fun y => (model.no_adaptive_iff _).2 ⟨_, model.diagonal_trap, (false, y, false), ?_⟩⟩
@@ -174,7 +300,7 @@ def Hard (D : Pairs (Bool × Bool × Bool)) : Prop := (∀ m, D (false, m, true)
 
 theorem Hard.branch {D : Pairs (Bool × Bool × Bool)} (h : Hard D) :
     ∀ e, e ≠ .mode → ∃ y, Hard (model.branch D e y) := by
-  rintro e he
+  intro e he
   rcases h with h | ⟨x, hx⟩
   · refine ⟨false, ?_⟩
     cases e with

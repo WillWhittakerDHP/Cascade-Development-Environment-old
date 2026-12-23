@@ -27,7 +27,8 @@ theorem exists_pair_pool_iff (A : Set R) (J : R → Set S) (ψ : S → S → Pro
   simpa using not_congr (pairwise_pool_iff A J fun x y => ¬ ψ x y)
 
 /-- Two readings with one case each.  A per-case conclusion holds under one reading and not of the pool; no reading
-has two distinct cases, and the pool has. -/
+has two distinct cases, and the pool has.  If the cases are records to be combined, each holds under some reading and
+no reading makes both hold: pooling each over its readings first hides that they are incompatible. -/
 theorem singleton_slices :
     let J : Bool → Set Bool := fun r => {r}
     ((∀ x ∈ J true, x = true) ∧ ¬ ∀ x ∈ pool Set.univ J, x = true) ∧

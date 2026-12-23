@@ -105,6 +105,8 @@ theorem ground_restores_value :
     ∀ s : St, s ∈ Gab → (record .A s).2.1 = valB s := by
   rintro ⟨a, b⟩ (h : a = b); subst h; rfl
 
+/-- On the states with `a = b` the reading of pump A's flag determines pump B's.  That a reading determines a condition on
+the admitted states does not say that the condition is located where the reading was taken. -/
 theorem ground_restores_value_determined :
     DeterminedOn (· ∈ Gab) (record .A) valB :=
   ⟨fun r => r.2.1, ground_restores_value⟩
@@ -246,7 +248,9 @@ def AuditPrecedence (rec : Order → Option Pump → Option Pump → Option Pump
 
 /-- **Item 3.** For every reconciliation policy giving the audit precedence: in both orders the
 reconciled assignment is B; with the audit first the evidence settles `b`; with the roster first
-the evidence settles `a` and leaves `b` open. -/
+the evidence settles `a` and leaves `b` open. Which flag is read depends on which report came first even though the
+reconciled reports agree, so the record of the actual inquiry can leave open what today's rules, applied to the
+material then available, would have found. -/
 theorem order_changes_evidence_not_reconciliation
     (rec : Order → Option Pump → Option Pump → Option Pump) (hrec : AuditPrecedence rec) :
     rec .rosterFirst (some rosterSays) (some auditSays) = some .B ∧

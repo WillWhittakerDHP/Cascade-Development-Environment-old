@@ -26,14 +26,15 @@ principle itself does not use.  Different clock suppositions are different `G`:
 So "before" needs much less than "how long", and "how long" less than "when".  A record that dates
 occurrences relative to one another can settle every translation-invariant claim and no other.
 
-Two clocks.  When a second clock is known to agree with the first only within `ε`, an order claim
-across the clocks is settled exactly when the readings differ by more than `ε`
-(`cross_clock_before_field`); inside that band both answers survive.  This is the simplest form of
+Two clocks.  A second clock is known to agree with the first only within `ε ≥ 0`; the first occurrence
+is read at `r₁` on the first clock and the second at `r₂` on the second.  Whether the first occurrence
+came before the second is settled exactly when `r₂ - r₁ > ε` or `r₂ - r₁ ≤ -ε`
+(`cross_clock_before_field`); between those both answers survive.  This is the simplest form of
 the missing common-time supply named in PA-B03 and PA-C05.
 
-Not covered: same-stamp occurrences (their order is not a function of any stamps; the preparation's
-`History/Places.lean` and `Records/Stamped.lean` treat it historically), and clocks known only on a
-part of the history.
+Not covered: same-stamp occurrences (their order is not a function of any stamps,
+`PrecedenceRecords.lean`; the preparation's `History/Places.lean` and `Records/Stamped.lean` treat it
+historically), and what the docstring of `cases` names.
 -/
 
 set_option autoImplicit false
@@ -45,7 +46,10 @@ open Cascade.Answer Cascade.Sufficiency
 variable {E T A : Type}
 
 /-- A situation of a clocked inquiry: the true times of the occurrences `E`, and the unknown re-grading
-`g ∈ G` that the clock applies to them. -/
+`g ∈ G` that the clock applies to them.  One regrading is common to all occurrences and to the whole history, it
+is read exactly, and the true times are unconstrained.  So this leaves out clocks calibrated independently for each
+source or component, coarse or window-averaged readings, clocks known on only part of a history, and partial
+calibration; `translations` and `affine` also leave out a rate that varies in time. -/
 def cases (G : Set (T ≃ T)) : Set ((E → T) × (T ≃ T)) := {p | p.2 ∈ G}
 
 /-- What the clock shows. -/
@@ -80,26 +84,31 @@ theorem settled_iff_invariant (G : Set (T ≃ T)) (h1 : Equiv.refl T ∈ G) (Q :
       _ = Q (p.2 ∘ p.1) := congrArg Q he
       _ = Q p.1 := hinv _ _ hp
 
-/-! ## Four clock suppositions on the real line -/
+/-! ## Four clock suppositions
+
+Translations and delays need a commutative group `T`; affine maps and ratios an ordered field `K`; order a linear
+order.  The real line is one case of each. -/
+
+variable {K : Type} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
 
 /-- Unknown origin: translations. -/
-def translations : Set (ℝ ≃ ℝ) := {g | ∃ c, ∀ x, g x = x + c}
+def translations [Add T] : Set (T ≃ T) := {g | ∃ c, ∀ x, g x = x + c}
 
 /-- Unknown origin and rate: increasing affine maps. -/
-def affine : Set (ℝ ≃ ℝ) := {g | ∃ a b, 0 < a ∧ ∀ x, g x = a * x + b}
+def affine : Set (K ≃ K) := {g | ∃ a b, 0 < a ∧ ∀ x, g x = a * x + b}
 
 /-- Only order: strictly increasing bijections. -/
-def orderOnly : Set (ℝ ≃ ℝ) := {g | StrictMono g}
+def orderOnly [Preorder T] : Set (T ≃ T) := {g | StrictMono g}
 
-theorem translations_closed : ∀ g ∈ translations, ∀ g' ∈ translations, g.trans g'.symm ∈ translations := by
+theorem translations_closed [AddCommGroup T] : ∀ g ∈ translations (T := T), ∀ g' ∈ translations, g.trans g'.symm ∈ translations := by
   rintro g ⟨c, hc⟩ g' ⟨c', hc'⟩
   refine ⟨c - c', fun x => ?_⟩
   simp only [Equiv.trans_apply]
   have : g'.symm (g x) = g x - c' := by
-    apply g'.injective; rw [Equiv.apply_symm_apply, hc']; ring
-  rw [this, hc]; ring
+    apply g'.injective; rw [Equiv.apply_symm_apply, hc']; abel
+  rw [this, hc]; abel
 
-theorem affine_closed : ∀ g ∈ affine, ∀ g' ∈ affine, g.trans g'.symm ∈ affine := by
+theorem affine_closed : ∀ g ∈ affine (K := K), ∀ g' ∈ affine, g.trans g'.symm ∈ affine := by
   rintro g ⟨a, b, ha, hg⟩ g' ⟨a', b', ha', hg'⟩
   refine ⟨a / a', (b - b') / a', div_pos ha ha', fun x => ?_⟩
   simp only [Equiv.trans_apply]
@@ -107,7 +116,7 @@ theorem affine_closed : ∀ g ∈ affine, ∀ g' ∈ affine, g.trans g'.symm ∈
     apply g'.injective; rw [Equiv.apply_symm_apply, hg']; field_simp; ring
   rw [this, hg]; field_simp; ring
 
-theorem orderOnly_closed : ∀ g ∈ orderOnly, ∀ g' ∈ orderOnly, g.trans g'.symm ∈ orderOnly := by
+theorem orderOnly_closed [LinearOrder T] : ∀ g ∈ orderOnly (T := T), ∀ g' ∈ orderOnly, g.trans g'.symm ∈ orderOnly := by
   intro g hg g' hg' x y hxy
   simp only [Equiv.trans_apply]
   have h := hg hxy
@@ -117,19 +126,19 @@ theorem orderOnly_closed : ∀ g ∈ orderOnly, ∀ g' ∈ orderOnly, g.trans g'
   simp only [Equiv.apply_symm_apply] at this
   exact absurd h (not_lt.2 this)
 
-theorem refl_mem_translations : Equiv.refl ℝ ∈ translations := ⟨0, fun x => by simp⟩
-theorem refl_mem_affine : Equiv.refl ℝ ∈ affine := ⟨1, 0, one_pos, fun x => by simp⟩
-theorem refl_mem_orderOnly : Equiv.refl ℝ ∈ orderOnly := strictMono_id
+theorem refl_mem_translations [AddCommGroup T] : Equiv.refl T ∈ translations := ⟨0, fun x => by simp⟩
+theorem refl_mem_affine : Equiv.refl K ∈ affine := ⟨1, 0, one_pos, fun x => by simp⟩
+theorem refl_mem_orderOnly [Preorder T] : Equiv.refl T ∈ orderOnly := strictMono_id
 
 /-- Translation by `c`. -/
-def shift (c : ℝ) : ℝ ≃ ℝ := ⟨fun x => x + c, fun x => x - c, fun x => by simp, fun x => by simp⟩
+def shift [AddCommGroup T] (c : T) : T ≃ T := ⟨fun x => x + c, fun x => x - c, fun x => by simp, fun x => by simp⟩
 
 /-- Scaling by `2`. -/
-noncomputable def double : ℝ ≃ ℝ := ⟨fun x => 2 * x, fun x => x / 2, fun x => by simp, fun x => by simp; ring⟩
+noncomputable def double : K ≃ K := ⟨fun x => 2 * x, fun x => x / 2, fun x => by simp, fun x => by field_simp⟩
 
 /-- A kinked re-grading: identity on the negatives, doubling on the positives.  Strictly increasing,
 not affine. -/
-noncomputable def kink : ℝ ≃ ℝ where
+noncomputable def kink : K ≃ K where
   toFun x := if x ≤ 0 then x else 2 * x
   invFun x := if x ≤ 0 then x else x / 2
   left_inv x := by
@@ -144,39 +153,42 @@ noncomputable def kink : ℝ ≃ ℝ where
         push Not at h ⊢; positivity
       simp [h, this]; ring
 
-theorem kink_strictMono : StrictMono kink := by
+theorem kink_strictMono : StrictMono (kink (K := K)) := by
   intro x y hxy
   show (if x ≤ 0 then x else 2 * x) < (if y ≤ 0 then y else 2 * y)
   split_ifs <;> linarith
 
-/-- Two or three occurrences on the real line. -/
+/-- Two or three occurrences to be dated. -/
 abbrev E3 := Fin 3
 
 /-- The delay from occurrence `0` to occurrence `1`. -/
-def delay (t : E3 → ℝ) : ℝ := t 1 - t 0
+def delay [Sub T] (t : E3 → T) : T := t 1 - t 0
 
-/-- The date of occurrence `0`. -/
-def date (t : E3 → ℝ) : ℝ := t 0
+/-- The date of occurrence `0`.  Like `delay`, `ratio` and `before`, it presupposes interpreted times and dates. -/
+def date (t : E3 → T) : T := t 0
 
-/-- The ratio of the second interval to the first. -/
-noncomputable def ratio (t : E3 → ℝ) : ℝ := (t 2 - t 1) / (t 1 - t 0)
+/-- The ratio of the second interval to the first, by Lean's total division: it is `0` when `t 1 = t 0`.  Reading it
+as a physical ratio of durations also presupposes `t 1 ≠ t 0`. -/
+noncomputable def ratio (t : E3 → K) : K := (t 2 - t 1) / (t 1 - t 0)
 
 /-- Did occurrence `0` precede occurrence `1`? -/
-noncomputable def before (t : E3 → ℝ) : Bool := decide (t 0 < t 1)
+noncomputable def before [LinearOrder T] (t : E3 → T) : Bool := decide (t 0 < t 1)
 
 /-- **An unknown origin settles delays** … -/
-theorem delay_invariant : Invariant translations delay := by
+theorem delay_invariant [AddCommGroup T] : Invariant translations (delay (T := T)) := by
   rintro t g ⟨c, hc⟩
-  simp only [delay, Function.comp, hc]; ring
+  simp only [delay, Function.comp, hc]; abel
 
 /-- … **and no dates.** -/
-theorem date_not_invariant : ¬ Invariant translations date := by
+theorem date_not_invariant [AddCommGroup T] [Nontrivial T] : ¬ Invariant translations (date (T := T)) := by
   intro h
-  have := h (fun _ => 0) (shift 1) ⟨1, fun x => rfl⟩
-  simp [date, shift] at this
+  obtain ⟨c, hc⟩ := exists_ne (0 : T)
+  have := h (fun _ => 0) (shift c) ⟨c, fun x => rfl⟩
+  simp [date, shift, hc] at this
 
+omit [IsStrictOrderedRing K] in
 /-- **An unknown origin and rate settle ratios of durations** … -/
-theorem ratio_invariant : Invariant affine ratio := by
+theorem ratio_invariant : Invariant affine (ratio (K := K)) := by
   rintro t g ⟨a, b, ha, hg⟩
   simp only [ratio, Function.comp, hg]
   by_cases h : t 1 - t 0 = 0
@@ -188,75 +200,80 @@ theorem ratio_invariant : Invariant affine ratio := by
     rw [this, show a * t 2 + b - (a * t 1 + b) = a * (t 2 - t 1) by ring, mul_div_mul_left _ _ ha.ne']
 
 /-- … **and no delays.** -/
-theorem delay_not_affine_invariant : ¬ Invariant affine delay := by
+theorem delay_not_affine_invariant : ¬ Invariant affine (delay (T := K)) := by
   intro h
-  have := h (fun i => (i : ℝ)) double ⟨2, 0, two_pos, fun x => by simp [double]⟩
+  have := h (fun i => ((i : ℕ) : K)) double ⟨2, 0, two_pos, fun x => by simp [double]⟩
   simp [delay, double] at this
 
 /-- **Order alone settles before/after** … -/
-theorem before_invariant : Invariant orderOnly before := by
+theorem before_invariant [LinearOrder T] : Invariant orderOnly (before (T := T)) := by
   intro t g hg
   simp only [before, Function.comp_apply, decide_eq_decide]
   exact hg.lt_iff_lt
 
 /-- … **and no ratios** (hence no delays: a delay-invariant re-grading would preserve ratios). -/
-theorem ratio_not_order_invariant : ¬ Invariant orderOnly ratio := by
+theorem ratio_not_order_invariant : ¬ Invariant orderOnly (ratio (K := K)) := by
   intro h
-  have := h (fun i => (i : ℝ) - 1) kink kink_strictMono
+  have := h (fun i => ((i : ℕ) : K) - 1) kink kink_strictMono
   simp only [ratio, Function.comp, kink, Equiv.coe_fn_mk] at this
   norm_num at this
 
 /-- The four instances of the principle, as Book I sufficiency statements. -/
-theorem delay_settled_by_relative_dating :
-    ∃ Q', SuffOn (cases translations) (fun p => delay p.1) reading Q' :=
+theorem delay_settled_by_relative_dating [AddCommGroup T] :
+    ∃ Q', SuffOn (cases translations) (fun p => delay (T := T) p.1) reading Q' :=
   (settled_iff_invariant translations refl_mem_translations delay).2 delay_invariant
 
-theorem date_not_settled_by_relative_dating :
-    ¬ ∃ Q', SuffOn (cases translations) (fun p => date p.1) reading Q' := fun h =>
+theorem date_not_settled_by_relative_dating [AddCommGroup T] [Nontrivial T] :
+    ¬ ∃ Q', SuffOn (cases translations) (fun p => date (T := T) p.1) reading Q' := fun h =>
   date_not_invariant ((settled_iff_invariant translations refl_mem_translations date).1 h)
 
-theorem before_settled_by_order :
-    ∃ Q', SuffOn (cases orderOnly) (fun p => before p.1) reading Q' :=
+theorem before_settled_by_order [LinearOrder T] :
+    ∃ Q', SuffOn (cases orderOnly) (fun p => before (T := T) p.1) reading Q' :=
   (settled_iff_invariant orderOnly refl_mem_orderOnly _).2 before_invariant
 
 theorem ratio_not_settled_by_order :
-    ¬ ∃ Q', SuffOn (cases orderOnly) (fun p => ratio p.1) reading Q' := fun h =>
+    ¬ ∃ Q', SuffOn (cases orderOnly) (fun p => ratio (K := K) p.1) reading Q' := fun h =>
   ratio_not_order_invariant ((settled_iff_invariant orderOnly refl_mem_orderOnly _).1 h)
 
 theorem ratio_settled_by_drifting_clock :
-    ∃ Q', SuffOn (cases affine) (fun p => ratio p.1) reading Q' :=
+    ∃ Q', SuffOn (cases affine) (fun p => ratio (K := K) p.1) reading Q' :=
   (settled_iff_invariant affine refl_mem_affine _).2 ratio_invariant
 
 /-! ## Two clocks agreeing within a tolerance -/
 
+variable [AddCommGroup T] [LinearOrder T]
+
 /-- With readings `r₁` (exact clock) and `r₂` (a clock agreeing within `ε`), the cases are the unknown
 offsets `δ`, `|δ| ≤ ε`; the second occurrence was truly at `r₂ - δ`. -/
-def offsets (ε : ℝ) : Set ℝ := {δ | |δ| ≤ ε}
+def offsets (ε : T) : Set T := {δ | |δ| ≤ ε}
 
 /-- Did the first occurrence precede the second? -/
-noncomputable def crossBefore (r₁ r₂ : ℝ) (δ : ℝ) : Bool := decide (r₁ < r₂ - δ)
+noncomputable def crossBefore (r₁ r₂ : T) (δ : T) : Bool := decide (r₁ < r₂ - δ)
 
-/-- **Across two clocks, order is settled exactly outside the tolerance band.** -/
-theorem cross_clock_before_field (ε r₁ r₂ : ℝ) (hε : 0 ≤ ε) :
+/-- **Across two clocks, order is settled, for `ε ≥ 0`, exactly when `r₂ - r₁ > ε` or
+`r₂ - r₁ ≤ -ε`.**  The boundary is
+asymmetric because precedence is strict.  At `r₂ - r₁ = -ε` no admitted offset puts the first occurrence before the
+second.  At `r₂ - r₁ = ε > 0` the offset `ε` makes them simultaneous and `-ε` puts the first before.  At `ε = 0`
+nothing is open. -/
+theorem cross_clock_before_field [IsOrderedAddMonoid T] (ε r₁ r₂ : T) (hε : 0 ≤ ε) :
     (r₁ + ε < r₂ → Field (offsets ε) (crossBefore r₁ r₂) = {true}) ∧
     (r₂ + ε ≤ r₁ → Field (offsets ε) (crossBefore r₁ r₂) = {false}) ∧
     (r₂ - ε ≤ r₁ → r₁ < r₂ + ε → Field (offsets ε) (crossBefore r₁ r₂) = {true, false}) := by
-  have h0 : (0 : ℝ) ∈ offsets ε := by simp [offsets, hε]
+  have h0 : (0 : T) ∈ offsets ε := by simp [offsets, hε]
   have bound : ∀ δ ∈ offsets ε, -ε ≤ δ ∧ δ ≤ ε := fun δ hδ => abs_le.1 hδ
   refine ⟨fun h => ?_, fun h => ?_, fun h1 h2 => ?_⟩
-  · ext b; simp only [Cascade.Answer.Field, Set.mem_image, Set.mem_singleton_iff]
-    constructor
-    · rintro ⟨δ, hδ, rfl⟩; have := bound δ hδ; simp [crossBefore]; linarith
-    · rintro rfl; exact ⟨0, h0, by simp [crossBefore]; linarith⟩
-  · ext b; simp only [Cascade.Answer.Field, Set.mem_image, Set.mem_singleton_iff]
-    constructor
-    · rintro ⟨δ, hδ, rfl⟩; have := bound δ hδ; simp [crossBefore]; linarith
-    · rintro rfl; exact ⟨0, h0, by simp [crossBefore]; linarith⟩
+  · have key : ∀ δ ∈ offsets ε, crossBefore r₁ r₂ δ = true := fun δ hδ =>
+      decide_eq_true (lt_sub_iff_add_lt.2 ((add_le_add_right (bound δ hδ).2 r₁).trans_lt h))
+    exact Set.Subset.antisymm (Set.image_subset_iff.2 key) (Set.singleton_subset_iff.2 ⟨0, h0, key 0 h0⟩)
+  · have key : ∀ δ ∈ offsets ε, crossBefore r₁ r₂ δ = false := fun δ hδ =>
+      decide_eq_false (not_lt.2 (sub_le_iff_le_add.2 (((le_sub_iff_add_le.2 h).trans_eq (sub_eq_add_neg _ _)).trans
+        (add_le_add_right (bound δ hδ).1 r₁))))
+    exact Set.Subset.antisymm (Set.image_subset_iff.2 key) (Set.singleton_subset_iff.2 ⟨0, h0, key 0 h0⟩)
   · ext b; simp only [Cascade.Answer.Field, Set.mem_image, Set.mem_insert_iff, Set.mem_singleton_iff]
     constructor
     · rintro ⟨δ, -, rfl⟩; cases crossBefore r₁ r₂ δ <;> simp
     · rintro (rfl | rfl)
-      · exact ⟨-ε, by simp [offsets, abs_neg, abs_of_nonneg hε], by simp [crossBefore]; linarith⟩
-      · exact ⟨ε, by simp [offsets, abs_of_nonneg hε], by simp [crossBefore]; linarith⟩
+      · exact ⟨-ε, by simp [offsets, abs_neg, abs_of_nonneg hε], by simpa [crossBefore] using h2⟩
+      · exact ⟨ε, by simp [offsets, abs_of_nonneg hε], by simpa [crossBefore] using h1⟩
 
 end Cascade.Histories.Time.Clocks

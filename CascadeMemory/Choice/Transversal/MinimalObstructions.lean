@@ -4,10 +4,14 @@ import CascadeMemory.Settling.Obstructions.AccessWitnessExactness
 /-!
 # Hitting the minimal obstructions
 
-Over a finite family it is enough to break the minimal obstructions that the held tests leave
-(`sufficient_union_iff_minimal`), so a smallest or cheapest addition from a menu is a minimum or minimum-weight
-hitting set.  With finitely many tests the minimal sufficient choices are the minimal transversals of the minimal sets
-of breaking tests, and disjoint such sets bound the size of a sufficient choice from below.
+For a downward-closed issue over a finite family it is enough to break the minimal obstructions that the held tests
+leave (`sufficient_union_iff_minimal`), so a smallest or cheapest addition from a menu is a minimum or minimum-weight
+hitting set.  With finitely many tests the sufficient choices are the transversals of the minimal sets of breaking tests
+(`setOf_sufficient_eq_blocker`), and so the minimal sufficient choices are the minimal transversals.  Once those sets
+of breaking tests are listed, the minimal transversals can be enumerated in incremental quasi-polynomial time (M. L.
+Fredman and L. Khachiyan, *On the complexity of dualization of monotone disjunctive normal forms*, J. Algorithms 21
+(1996), 618-628; not formalized here).  Disjoint sets of breaking tests bound the size of a sufficient choice from
+below, with finitely many tests or not.
 -/
 
 set_option autoImplicit false
@@ -40,7 +44,7 @@ theorem setOf_sufficient_eq_blocker [Finite ι] (hI : DownClosed I) :
     obtain ⟨i, hi, hb⟩ := h S hS
     exact ⟨i, hb, hi⟩
   · intro h S hS
-    obtain ⟨m, hm, hle⟩ := exists_minimal_le_of_mem (show breakers t S ∈ _ from ⟨S, hS, rfl⟩)
+    obtain ⟨m, hm, hle⟩ := exists_minimal_le_of_mem (U := breakers t '' {S | Obstruction I t ∅ Γ S}) ⟨S, hS, rfl⟩
     obtain ⟨i, hi, hJ⟩ := h m hm
     exact ⟨i, hJ, hle hi⟩
 
@@ -50,7 +54,8 @@ theorem card_le_of_disjoint_breakers {κ : Type} (hI : DownClosed I) {S : κ →
   choose f hf hb using fun k => (sufficient_iff_hits' hI).1 hJ (S k) (hS k)
   refine ENat.card_le_card_of_injective (f := fun k => (⟨f k, hf k⟩ : J)) fun k l hkl => ?_
   by_contra hne
-  exact Set.disjoint_left.1 (hd hne) (hb k) (show Breaks t (f k) (S l) from congrArg Subtype.val hkl ▸ hb l)
+  have hkl : f k = f l := congrArg Subtype.val hkl
+  exact Set.disjoint_left.1 (hd hne) (hb k) (show Breaks t (f k) (S l) from hkl ▸ hb l)
 
 theorem sufficient_insert_iff_cells {j : ι} :
     Sufficient I t (insert j A) Γ ↔ ∀ o, Sufficient I t A (cell t Γ j o) := by

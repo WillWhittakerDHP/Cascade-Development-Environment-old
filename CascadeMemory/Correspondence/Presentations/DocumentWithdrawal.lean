@@ -4,9 +4,9 @@ import CascadeMemory.Correspondence.Presentations.Transfer
 /-!
 # Withdrawing a document as deleting its items
 
-A document constrains the points as all its items together do.  Withdrawing it, translated as deleting its items one after another,
-commutes with passing from documents to items when no two documents share an item.  A shared item is deleted
-although another document still lists it.
+A document constrains the points as all its items together do.  Withdrawing it, translated as deleting its items one
+after another, commutes with passing from documents to items when no two documents share an item.  A shared item is
+deleted although another document still lists it.
 -/
 
 set_option autoImplicit false

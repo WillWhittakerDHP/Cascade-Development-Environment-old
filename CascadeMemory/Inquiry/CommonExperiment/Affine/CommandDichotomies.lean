@@ -7,6 +7,11 @@ Flatness enters `common_plan` only through a dichotomy: after each past an obstr
 of commands or all of them, and so do its iterated predecessors.  The dichotomy at the last round is not
 inherited by the predecessor, but for convex obstructions "bounded or everything", read off the
 compatible records at every round, is.
+
+For convex obstructions this condition is sufficient only.  In one round a convex obstruction can be
+joined to every avoidable convex one exactly when it answers bounded sets.  Which convex or semialgebraic
+families combine, and how that changes with the number of rounds, is open; the check valves combine in
+two rounds (`CheckValve.two_rounds`) and not in one.
 -/
 
 set_option autoImplicit false
@@ -127,5 +132,67 @@ theorem common_plan_of_segClosed {ι : Type} [Finite ι] (P : ι → Hist Y n �
   push Not at h
   refine NormedSpace.unbounded_univ ℝ ℝ (((Bornology.isBounded_iUnion).2 hA).subset fun u _ => ?_)
   simpa using h u trivial
+
+/-- After any past a convex obstruction answers an interval of commands. -/
+theorem SegClosed.ordConnected {P : Hist Y (n + 1) → Prop} (hp : SegClosed P) (h : Hist Y n) :
+    Set.OrdConnected {u | ∃ y, P (h, u, y)} := by
+  refine Convex.ordConnected (convex_iff_forall_pos.2 ?_)
+  rintro u ⟨y, hu⟩ v ⟨z, hv⟩ a b ha hb hab
+  have := hp _ _ hu hv b hb.le (by linarith)
+  change P (blend n b h h, _, _) at this
+  rw [blend_self, ← hab, add_sub_cancel_right] at this
+  exact ⟨_, this⟩
+
+theorem joins_every_segClosed_iff {P : Hist Y 1 → Prop} (hp : SegClosed P) :
+    (∀ Q : Hist Y 1 → Prop, SegClosed Q → Avoids Set.univ Q → Avoids Set.univ fun r => P r ∨ Q r) ↔
+      ∀ r, Bornology.IsBounded (answered P 0 r) := by
+  have open_iff (Q : Hist Y 1 → Prop) :
+      Avoids Set.univ Q ↔ ∀ h : Hist Y 0, ∃ u, ¬ ∃ y, Q (h, u, y) := by
+    rw [avoids_iff ⟨0, trivial⟩]
+    simp [trapped, back, Hist]
+  constructor
+  · rintro H ⟨h, v, z⟩
+    change Bornology.IsBounded (answered P (Fin.last 0) _)
+    rw [answered_last]
+    -- an unbounded side of the answered set is completed by a half-line after the same reading
+    have side (I : Set ℝ) (hI : Convex ℝ I) (c : ℝ) (hc : c ∉ I) :
+        ∃ u, (¬ ∃ y, P (h, u, y)) ∧ u ∉ I := by
+      have := (open_iff _).1 (H (fun r => r.1 = h ∧ r.2.1 ∈ I) ?_ ((open_iff _).2 fun g =>
+        ⟨c, fun ⟨_, _, h'⟩ => hc h'⟩)) h
+      · obtain ⟨u, hu⟩ := this
+        exact ⟨u, fun ⟨y, hy⟩ => hu ⟨y, .inl hy⟩, fun hy => hu ⟨0, .inr ⟨rfl, hy⟩⟩⟩
+      · rintro ⟨g, u, y⟩ ⟨g', u', y'⟩ ⟨rfl, hu⟩ ⟨e, hu'⟩ t h0 h1
+        obtain rfl : g' = g := e
+        exact ⟨blend_self (n := 0) _ t, hI hu hu' (by linarith) h0 (by ring)⟩
+    have ord := hp.ordConnected h
+    rw [isBounded_iff_bddBelow_bddAbove]
+    constructor
+    · by_contra hb
+      obtain ⟨a, ha, -⟩ := not_bddBelow_iff.1 hb 0
+      obtain ⟨u, hu, hua⟩ := side (Set.Ici a) (convex_Ici a) (a - 1) (by simp)
+      obtain ⟨b, hb', hbu⟩ := not_bddBelow_iff.1 hb u
+      exact hu (ord.out hb' ha ⟨hbu.le, (not_le.1 hua).le⟩)
+    · by_contra hb
+      obtain ⟨a, ha, -⟩ := not_bddAbove_iff.1 hb 0
+      obtain ⟨u, hu, hua⟩ := side (Set.Iic a) (convex_Iic a) (a + 1) (by simp)
+      obtain ⟨b, hb', hbu⟩ := not_bddAbove_iff.1 hb u
+      exact hu (ord.out ha hb' ⟨(not_le.1 hua).le, hbu.le⟩)
+  · intro hb Q hQ av
+    rw [open_iff] at av ⊢
+    intro h
+    obtain ⟨c, hc⟩ := av h
+    by_contra all
+    push Not at all
+    have bd := hb (h, 0, 0)
+    change Bornology.IsBounded (answered P (Fin.last 0) _) at bd
+    rw [answered_last, isBounded_iff_bddBelow_bddAbove] at bd
+    obtain ⟨⟨l, hl⟩, ⟨m, hm⟩⟩ := bd
+    have out (u : ℝ) (hu : u < l ∨ m < u) : ∃ y, Q (h, u, y) := by
+      obtain ⟨y, hy | hy⟩ := all u
+      · exact absurd hu (not_or.2 ⟨not_lt.2 (hl ⟨y, hy⟩), not_lt.2 (hm ⟨y, hy⟩)⟩)
+      · exact ⟨y, hy⟩
+    exact hc ((hQ.ordConnected h).out (out (min l c - 1) (.inl (by linarith [min_le_left l c])))
+      (out (max m c + 1) (.inr (by linarith [le_max_left m c])))
+      ⟨by linarith [min_le_right l c], by linarith [le_max_right m c]⟩)
 
 end Cascade.Inquiry.CommonExperiment.Affine

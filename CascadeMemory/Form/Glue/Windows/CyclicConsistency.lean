@@ -6,8 +6,9 @@ import CascadeMemory.Form.Glue.Windows.JoinDependency
 
 On the cycle of `n + 2` Boolean constituents, with the windows `{i, i + 1}`, some family of local sets is
 realized on every proper subfamily of the windows and not on all of them.  So for every `k ≥ 2` consistency
-of each `k` windows together is weaker than consistency of each `k + 1`.  For readings that can be
-eliminated one by one, realization on each pair already gives join-consistency, hence realization.
+of each `k` windows together is weaker than consistency of each `k + 1`.  Realization on each
+pair gives join-consistency, so when the readings can be eliminated one by one an attainable family realized
+on each pair is realized.
 -/
 
 set_option autoImplicit false

@@ -50,9 +50,11 @@ theorem denial_holds_iff {L : Type*} (l : L) (read : X → Option V) (r : V) :
   · refine forall_congr' fun x => ?_
     cases read x <;> simp
 
-/-- **Separation by value reports that can fail** holds exactly when any two distinct points of the base with
-the same observation are both read, and read differently.  If the failure itself is also a content,
-`separating_of_fibres` applies with `read` as its map, and it is enough that they are read differently. -/
+/-- **Separation by value reports that can fail**, the contents being the positive reports and the trivial one,
+holds exactly when any two distinct points of the base with the same observation are both read, and read
+differently.  If the failure itself is also a content, `separating_iff` shows it is enough that they are read
+differently.  Denials can separate more (`separating_literals_iff`).  `Separating` is only a sufficient
+hypothesis in `fut_full_iff`, so its failure here does not refute that conclusion. -/
 theorem separating_values_iff {B : Set X} {π : X → Y} (read : X → Option V) :
     Separating B (insert Set.univ {φ | ∃ r, φ = {x | read x = some r}}) π ↔
       ∀ x ∈ B, ∀ y ∈ B, π x = π y → x ≠ y → read x ≠ none ∧ read x ≠ read y := by
@@ -69,5 +71,22 @@ theorem separating_values_iff {B : Set X} {π : X → Y} (read : X → Option V)
         (H x hx y hy hπ.symm (Ne.symm hne)).1 hr⟩
     | some r => exact ⟨_, .inr ⟨r, rfl⟩, hr, fun y hy hyr hπ => by_contra fun hne =>
         (H x hx y hy hπ.symm (Ne.symm hne)).2 (hr.trans (Eq.symm hyr))⟩
+
+/-- **With the `ifDenotes` denials as contents** in place of the trivial one, it is enough that at each point some value is read there
+and at no other point of the base with its observation, or at all the others and not there.  One of two points
+may then be unread. -/
+theorem separating_literals_iff {B : Set X} {π : X → Y} (read : X → Option V) :
+    Separating B {φ | ∃ r, φ = {x | read x = some r} ∨ φ = {x | read x = some r}ᶜ} π ↔
+      ∀ x ∈ B, ∃ r, ∀ y ∈ B, π y = π x → y ≠ x → ¬(read y = some r ↔ read x = some r) := by
+  rw [separating_iff]
+  refine forall₂_congr fun x _ => ⟨?_, fun ⟨r, h⟩ => ?_⟩
+  · rintro ⟨_, ⟨r, rfl | rfl⟩, hx, hu⟩
+    · exact ⟨r, fun y hy hπ hne e => hne (hu y hy (e.2 hx) hπ)⟩
+    · exact ⟨r, fun y hy hπ hne e => hne (hu y hy (fun h => hx (e.1 h)) hπ)⟩
+  · by_cases hx : read x = some r
+    · exact ⟨_, ⟨r, .inl rfl⟩, hx, fun y hy hyr hπ => by_contra fun hne =>
+        h y hy hπ hne (iff_of_true hyr hx)⟩
+    · exact ⟨_, ⟨r, .inr rfl⟩, hx, fun y hy hyr hπ => by_contra fun hne =>
+        h y hy hπ hne (iff_of_false hyr hx)⟩
 
 end Cascade.Dynamics.FutureEquivalence.LeastTranslation

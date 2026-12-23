@@ -73,8 +73,9 @@ theorem someLeak_possNo : ∃ G, P.Completes G ∧ ¬ Claim.holds P G Env.empty 
   revert this; decide
 
 /-- Rival check: the *naive* holder encoding (two sibling attribute holders under an open run)
-cannot express a portion bearing both attributes — single ownership forces nesting.  This is why
-the exact encoding needs one cell per valuation pattern. -/
+cannot express a portion bearing both attributes — single ownership forces nesting.  So an encoding
+that reads a leaf's value from its owner needs one cell for each valuation pattern.  Attributes read from
+connections need only one declared point each (`AttributeCells.markers_carry`). -/
 def Q : Pres where
   refs := [1, 7, 8]
   parent := [(7, 1), (8, 1)]

@@ -228,7 +228,9 @@ theorem future_equiv_withdraw_iff (S S' : Finset LReport) :
 /-! ## E. Occasion coupling (nk57zfda §6) -/
 
 /-- Two occasions: inlet 60 and outlet 8 on the first, midpoint 20 on the
-second, drops equal on both. -/
+second, drops equal on both.  The lone midpoint bounds no block on its own occasion, so equal drops carry nothing back
+from it.  Equal supply as well carries the inlet and the midpoint together, which bound the block before the valve
+(`PathReadings.drop_determined_iff` is the general criterion for proportional drops). -/
 def twoOcc : Set (Latent × Latent) :=
   {u | u.1 ∈ base ∧ u.2 ∈ base ∧ pressure u.1 0 = 60 ∧ pressure u.1 3 = 8 ∧
     pressure u.2 2 = 20 ∧ u.1.2 = u.2.2}

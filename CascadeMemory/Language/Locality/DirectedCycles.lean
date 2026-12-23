@@ -12,8 +12,10 @@ maps into another iff the second length divides the first (`dicycle_le_iff`).
 
 * The paths, an increasing sequence under homomorphism, have no least upper bound among finite tables (`paths_no_lub`).
 * An interpretation that decides "somewhere" for the positive existential sentences over the paths is homomorphically
-  equivalent to no table (`not_homEquiv_table`).  The ray is one, and its up-set is not open (`upset_ray_not_isOpen`);
-  the disjoint union of the paths is another (`union_decides`).
+  equivalent to no table (`not_homEquiv_table`).  The ray is one, and the disjoint union of the paths is another
+  (`union_decides`).
+* The up-set of the ray is compact, as every principal up-set is (`Definability.isCompact_upset`), but not open
+  (`upset_ray_not_isOpen`).  So it is not a compact open set, and no positive existential sentence defines it.
 * The directed cycles of prime length are infinitely many and pairwise incomparable; no visible supported table decides
   "everywhere" over them, and no positive existential sentence defines their up-set.
 -/

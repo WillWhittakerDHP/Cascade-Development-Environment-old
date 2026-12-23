@@ -11,8 +11,11 @@ deleted beside the licence and the record (`replaceable_of_read`).  If deleting 
 admissible sets and the record each say about the others, only perspectives the record reads can be
 indispensable when every fact may be substituted, also for a joint record or non-rectangular sets
 (`indispensable_subset_read`); so they are at most as many as those read.  If deletion
-drops every condition that mentions the perspective, the bound fails: `three_indispensable` has records
-reading two perspectives and three indispensable ones.
+drops every condition that mentions the perspective, the bound fails for facts about a single other
+perspective: in `three_indispensable` the records read two perspectives, and each of the three is
+indispensable over the view of any one other, for every grammar of facts about it.  For facts about all
+the remaining perspectives together the bound still holds, by `replaceable_of_read` with `f` forgetting a
+perspective the record does not read.
 -/
 
 set_option autoImplicit false

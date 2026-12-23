@@ -385,7 +385,9 @@ theorem fut_withdraw_iff_index (S S' : State P D) :
   · intro h; funext p; ext d; exact h p d
   · intro h p d; exact Set.ext_iff.1 (congrFun h p) d
 
-/-- Recorded-only entries are forgettable under withdrawals. -/
+/-- Recorded-only entries are forgettable under withdrawals when the contents in force are the only output.  An output
+that also names the contents merely recorded, to say what they do not establish, separates `[(p, d, false)]` from `[]`
+at once. -/
 theorem fut_withdraw_forget_recorded (S : State P D) :
     Fut act inForce withdrawals S (S.filter (fun e => e.accepted)) := by
   rw [fut_withdraw_iff]

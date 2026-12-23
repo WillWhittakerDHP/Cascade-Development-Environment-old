@@ -81,7 +81,10 @@ section Withdrawal
 variable {M : Type}
 
 /-- **One withdrawal does not withdraw a premise accepted twice**: the premise record keeps
-multiplicity, the family does not. -/
+multiplicity, the family does not.  So a repeated acceptance counts as independent support.  If withdrawing a report
+should take its copies with it, content does not suffice and the record must say which occurrence rests on which
+(`Inquiry.Revision.Copy.copy_vs_independent`, `Inquiry.Revision.Copy.dependence_is_retained`); whether a premise record
+should treat copies as this one does is left open. -/
 theorem withdraw_duplicate [DecidableEq (M → Prop)] (base : Set M) (p : M → Prop)
     (ps : List (M → Prop)) :
     Cascade.Supply.famOf base ((p :: p :: ps).erase p) = Cascade.Supply.famOf base (p :: p :: ps) := by

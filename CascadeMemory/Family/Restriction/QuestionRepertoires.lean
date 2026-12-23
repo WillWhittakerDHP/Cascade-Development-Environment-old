@@ -39,7 +39,7 @@ theorem repertoire_detects_iff {P ι : Type} {B : ι → Type} (q : ∀ i, P →
     exact ⟨t, ht, hi _ he⟩
 
 theorem coordinates_not_isolating :
-    ¬ ∀ p : Bool × Bool, ∃ i : Bool, ∀ p' : Bool × Bool,
+    ∀ p : Bool × Bool, ¬ ∃ i : Bool, ∀ p' : Bool × Bool,
       (bif i then p'.1 else p'.2) = (bif i then p.1 else p.2) → p' = p := by decide
 
 end Cascade.Family.Restriction

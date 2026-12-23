@@ -7,9 +7,10 @@ import CascadeMemory.Choice.Transversal.Compactness
 
 Obstructions describe a family of sufficient menus only when it contains every sufficient menu.  With a
 response available, `n` readings settle with every sufficient menu once the tests give at most `n + 1`
-joint profiles on `Γ`, so bounded settleability is then describable.  The bound cannot be lowered for
-Boolean tests: with all of them, for naming the situation among at most `2 ^ n`, the menus settling within
-`n` readings are describable exactly when there are at most `n + 1` situations.
+joint profiles on `Γ`, so bounded settleability is then describable.  For `n ≥ 2` the
+limit `n + 1` cannot be raised, even for Boolean tests: with all of them, for naming the situation among at
+most `2 ^ n`, the menus settling within `n` readings are describable exactly when there are at most `n + 1`
+situations.
 -/
 
 set_option autoImplicit false

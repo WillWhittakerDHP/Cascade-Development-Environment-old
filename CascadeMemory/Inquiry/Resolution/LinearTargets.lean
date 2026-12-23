@@ -77,7 +77,9 @@ theorem DatedResolved.mono {A : V →ₗ[K] V} {C : V →ₗ[K] W} {F : V →ₗ
   exact h _ (pow_mem_unseen hu d)
 
 /-- **Item 3b.** Eventual tracking: the target is resolved at every date from some date on iff
-`F ∘ Aᵐ` vanishes on the unseen subspace for some `m`. -/
+`F ∘ Aᵐ` vanishes on the unseen subspace for some `m`. The readings settle such a target because
+the dynamics carry the unseen differences into `ker F`; if `F` itself vanishes there, the readings
+suffice alone. For `F = id` this is reconstructibility: `A` is nilpotent on the unseen subspace. -/
 theorem eventually_datedResolved_iff (A : V →ₗ[K] V) (C : V →ₗ[K] W) (F : V →ₗ[K] Y) :
     (∃ m, ∀ t ≥ m, DatedResolved A C F t) ↔
       ∃ m, ∀ u ∈ unseen A C, F ((A ^ m) u) = 0 := by
@@ -88,7 +90,8 @@ theorem eventually_datedResolved_iff (A : V →ₗ[K] V) (C : V →ₗ[K] W) (F 
     exact ⟨m, fun t ht => ((datedResolved_iff A C F m).2 hm).mono ht⟩
 
 /-- **Item 4.** Observer invariance: on the unseen subspace, the error dynamics `A - L C` of any
-observer gain `L` agrees with the free dynamics `A` at every date. -/
+observer gain `L` agrees with the free dynamics `A` at every date. So the gain, and with it the
+readings, acts only on the error modulo the unseen subspace. -/
 theorem observerError_eq_on_unseen (A : V →ₗ[K] V) (C : V →ₗ[K] W) (L : W →ₗ[K] V)
     {u : V} (hu : u ∈ unseen A C) (t : ℕ) :
     ((A - L ∘ₗ C) ^ t) u = (A ^ t) u := by

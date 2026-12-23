@@ -69,7 +69,10 @@ end D1
 section D2
 variable {Inst L L' O : Type*}
 
-/-- Translated profile of a family. -/
+/-- Translated profile of a family. `X G` is what installation `G` shows of its routes, for instance the labels of the
+first exits of the qualifying routes from a designated start (`firstExits`, and `exitOwners` for a presentation, in
+`Form/Graph/Certificates/FirstExits.lean`); `o G` is what else is observed; `f` records several exits as one outlet. The
+theorems about it hold for any `X` and `o`. -/
 def TP (f : L → L') (X : Inst → Set L) (o : Inst → O) (𝓖 : Set Inst) : Set (Set L' × O) :=
   (fun G => (f '' X G, o G)) '' 𝓖
 
@@ -328,7 +331,10 @@ section D4
 variable {V : Type*}
 
 /-! Port contraction is `Form.Graph.DirectedReach.add E p q`: the edges of `E` plus a free internal
-step `p → q`. -/
+step `p → q`. The step models a merged outlet and discards how many steps the internal connection takes, which
+matters under a length bound (`contract_reachLe_counterexample`; for a family in which that number varies see
+`Form/Graph/Certificates/VaryingConnections.lean`). It also discards an earlier exit made by an internal connection
+that leaves the region (`firstExits_not_kept_by_contraction`). -/
 
 open Form.Graph.DirectedReach (add)
 

@@ -7,8 +7,15 @@ import CascadeMemory.Histories.Edits.EditTargets
 data the history does not carry: base, justifications, policy and response relation.  Changing any one of them
 can change the answer about a fixed past reply (`Q2_depends_on_evaluation_data`).  When these data are
 themselves revised, "warranted then" has at least three readings, and no two of them determine the third
-(`readings_independent`): a record from which each can be recomputed must keep, besides the history before the
-reply, the data then in force, today's data, and the data now held to have governed then.
+(`readings_independent`).  To recompute each of them it is enough to keep, besides the history before the reply,
+the data then in force, today's data, and the data now held to have governed then.  The history has to hold everything
+these data read.  A record of it determines what a new rule says iff histories with the same record get the same
+verdict (`Observation.Resolves`); if the rule reads a report that was dropped, or never sought because the old rule did
+not need it, they need not, and today's reading is then open.
+
+Which of the three is the reading meant by "warranted then", and so which revisions may legitimately change the
+answer, is not settled here.  `Inquiry.Revision.DatedRules.asOf_correct_iff` says when correcting a dated rule
+changes an answer as of a date.
 -/
 
 set_option autoImplicit false

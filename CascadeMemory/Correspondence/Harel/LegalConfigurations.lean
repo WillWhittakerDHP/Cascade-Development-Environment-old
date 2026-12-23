@@ -5,8 +5,10 @@ import Organization.ProductMeaning
 
 A legal configuration (Harel–Naamad) of a finite hierarchy is a set of nodes; a tag meaning is a value of the root when
 each atomic blob means its own name.  `Faithful` says that taking atomic members makes the two correspond one to one;
-the flattened values then correspond as well (`Faithful.injOn_toSVal`).  In a `Regular` presentation this holds exactly
-when no two subnodes of an unpartitioned node below the root have values with the same entries (`Regular.faithful_iff`).
+flattening is then injective on the values (`Faithful.injOn_toSVal`).  In a `Regular` presentation this holds exactly
+when no two subnodes of an unpartitioned node below the root have values with the same entries (`Regular.faithful_iff`),
+and the correspondence with flattened values has the same criterion (`Regular.flattened_iff`), so there neither holds
+without the other.
 Acyclic hierarchies without sharing and with one subnode per orthogonal component satisfy it at any nesting depth
 (`faithful_of_unshared`).  `Limits` shows how the correspondence fails when one condition is dropped; outside `Regular`
 it may still hold, and no exact condition is given there.  Transitions between levels are not treated.
@@ -400,21 +402,25 @@ theorem collision_up {r x : Fin n} (h : H.SubStar r x)
       refine ⟨_, _, R.union_mpr hp hy hS, R.union_mpr hp hy hT, fun h => hne ?_, fun a ha => by simp [e a ha]⟩
       rw [← Finset.erase_insert (R.notMem hy hS), h, Finset.erase_insert (R.notMem hy hT)]
 
+theorem separated_of_unique {r : Fin n} (h : ∀ v, OrdMeans H (fun x => [x]) r v →
+    ∃! S, LegalAt H r S ∧ Matches H S v) : Separated H r := by
+  intro x hx hp y hy z hz hyz v w hv hw e
+  obtain ⟨S, hS, m⟩ := R.exists_config y v hv
+  obtain ⟨T, hT, m'⟩ := R.exists_config z w hw
+  have e' : ∀ a, H.sub a = [] → (a ∈ S ↔ a ∈ T) := fun a ha => by
+    simpa [ha] using (m a).symm.trans ((Set.ext_iff.1 e a).trans (m' a))
+  have hne : insert x S ≠ insert x T := fun h => by
+    rcases Finset.mem_insert.1 (h ▸ Finset.mem_insert_of_mem hS.1 : y ∈ insert x T) with e | hyT
+    · exact R.not_star hy (e ▸ .refl)
+    · exact hyz (R.immediate x z hz y hy (R.below hT y hyT)).symm
+  obtain ⟨S, T, hS, hT, hne, e⟩ := R.collision_up hx
+    ⟨_, _, R.union_mpr hp hy hS, R.union_mpr hp hz hT, hne, fun a ha => by simp [e' a ha]⟩
+  obtain ⟨u, hu, mu⟩ := R.exists_value r S hS
+  exact hne ((h u hu).unique ⟨hS, mu⟩ ⟨hT, fun a => (mu a).trans (and_congr_left (e a))⟩)
+
 theorem faithful_iff (r : Fin n) : Faithful H r ↔ Separated H r := by
   constructor
-  · intro h x hx hp y hy z hz hyz v w hv hw e
-    obtain ⟨S, hS, m⟩ := R.exists_config y v hv
-    obtain ⟨T, hT, m'⟩ := R.exists_config z w hw
-    have e' : ∀ a, H.sub a = [] → (a ∈ S ↔ a ∈ T) := fun a ha => by
-      simpa [ha] using (m a).symm.trans ((Set.ext_iff.1 e a).trans (m' a))
-    have hne : insert x S ≠ insert x T := fun h => by
-      rcases Finset.mem_insert.1 (h ▸ Finset.mem_insert_of_mem hS.1 : y ∈ insert x T) with e | hyT
-      · exact R.not_star hy (e ▸ .refl)
-      · exact hyz (R.immediate x z hz y hy (R.below hT y hyT)).symm
-    obtain ⟨S, T, hS, hT, hne, e⟩ := R.collision_up hx
-      ⟨_, _, R.union_mpr hp hy hS, R.union_mpr hp hz hT, hne, fun a ha => by simp [e' a ha]⟩
-    obtain ⟨u, ⟨hu, mu⟩, -⟩ := h.1 S hS
-    exact hne ((h.2 u hu).unique ⟨hS, mu⟩ ⟨hT, fun a => (mu a).trans (and_congr_left (e a))⟩)
+  · exact fun h => R.separated_of_unique h.2
   · refine fun hs => ⟨fun S hS => ?_, fun v hv => ?_⟩
     · obtain ⟨v, hv, m⟩ := R.exists_value r S hS
       exact ⟨v, ⟨hv, m⟩, fun w ⟨hw, m'⟩ => R.value_ext r hs w v hw hv
@@ -422,6 +428,25 @@ theorem faithful_iff (r : Fin n) : Faithful H r ↔ Separated H r := by
     · obtain ⟨S, hS, m⟩ := R.exists_config r v hv
       refine ⟨S, ⟨hS, m⟩, fun T ⟨hT, m'⟩ => R.config_ext r hs T S hT hS fun a ha => ?_⟩
       simpa [ha] using (m' a).symm.trans (m a)
+
+theorem flattened_iff (r : Fin n) :
+    ((∀ S, LegalAt H r S → ∃! u, u ∈ toSVal '' {v | OrdMeans H (fun x => [x]) r v} ∧
+        ∀ a, a ∈ u.entries ↔ a ∈ S ∧ H.sub a = []) ∧
+      ∀ u ∈ toSVal '' {v | OrdMeans H (fun x => [x]) r v},
+        ∃! S, LegalAt H r S ∧ ∀ a, a ∈ u.entries ↔ a ∈ S ∧ H.sub a = []) ↔ Separated H r := by
+  constructor
+  · refine fun h => R.separated_of_unique fun v hv => ?_
+    simpa only [Matches, sval_entries_toSVal] using h.2 _ ⟨v, hv, rfl⟩
+  · intro hs
+    have h := (R.faithful_iff r).2 hs
+    refine ⟨fun S hS => ?_, ?_⟩
+    · obtain ⟨v, ⟨hv, m⟩, k⟩ := h.1 S hS
+      refine ⟨toSVal v, ⟨⟨v, hv, rfl⟩, by rwa [sval_entries_toSVal]⟩, ?_⟩
+      rintro _ ⟨⟨w, hw, rfl⟩, m'⟩
+      rw [sval_entries_toSVal] at m'
+      rw [k w ⟨hw, m'⟩]
+    · rintro _ ⟨v, hv, rfl⟩
+      simpa only [Matches, sval_entries_toSVal] using h.2 v hv
 
 end Regular
 

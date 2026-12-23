@@ -6,7 +6,7 @@ import CascadeMemory.Inquiry.Acceptance.Tests
 The grant `K` is valid in the cases `V`, so it relieves those in `K ∩ V`.  Leaving the work in place is warranted
 on `J` exactly when it is warranted on the cases of `J` where the grant is valid and no other case of `J` is a
 breach (`no_owed_valid_iff`).  A discovery that the authority was lacking admits only cases outside `V`, where every
-breach is owed.  If one is still possible then, the cases admitted are not among those on which leaving was
+breach is owed.  If one is still possible then, not all the cases admitted are among those on which leaving was
 warranted (`not_subset_of_void`): that warrant assumed validity, and the evidence for it is revised, not narrowed.
 What was warranted on the earlier cases stays so, as it does not mention the later ones.
 -/

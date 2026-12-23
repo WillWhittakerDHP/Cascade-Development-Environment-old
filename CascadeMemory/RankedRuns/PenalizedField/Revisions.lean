@@ -5,9 +5,15 @@ import CascadeMemory.RankedRuns.PenalizedField.FinitePenalty
 
 A revision is a penalty on the further question iff it lowers no cost and raises explanations with the same answer
 to that question equally (`exists_penalty_iff`); withdrawing a ground, re-addressing a report and changing the rule
-that assigned the costs need not do either.  Among penalties, `SameRecord` is already the coarsest record that can be
+that assigned the costs need not do either, and `SameRecord` need not decide the field after a revision that is not such
+a penalty (`answer_revision_not_determined`).  Among penalties, `SameRecord` is already the coarsest record that can be
 updated by them (`sameRecord_iff_stable`).  When the argmin sets are all the same, a penalty either
 keeps the whole common set or empties the field (`field_of_const`).
+
+What must be kept for revisions that are not penalties is open in general.  One such class is settled: when reports are
+only withdrawn, the record is the field as a function of the withdrawn sets
+(`Cascade.Answer.Field.Repricing.Overwrites.withdrawals_iff`), and `card_withdrawal_records_le` there bounds how many
+such records there are.  How the numbers of states needed for penalties and for other revisions compare is open.
 -/
 
 set_option autoImplicit false
@@ -43,6 +49,13 @@ theorem exists_penalty_iff (κ κ' : E → ℕ∞) (r : E → B) :
       generalize κ e = y at *
       enat_to_nat; omega
     rw [key, add_tsub_cancel_of_le (hle e)]
+
+theorem answer_revision_not_determined : SameRecord c₁ c₂ ∧
+    ∃ τ : Bool → ℕ∞, field (fun q b => c₁ q b + τ q) 0 ≠ field (fun q b => c₂ q b + τ q) 0 := by
+  refine ⟨(field_eq_iff_sameRecord _ _).1 const_S_example, fun q => if q then 6 else 0, fun h => ?_⟩
+  have := Set.ext_iff.1 h true
+  simp only [field, c₁, c₂, mem_ofPred_eq, Pi.zero_apply] at this
+  revert this; decide
 
 theorem field_of_const {c : Q → B → ℕ∞} {S₀ : Set Q} (h : ∀ b, Feas c b → S c b = S₀) (ρ : B → ℕ∞) :
     field c ρ = {q ∈ S₀ | ∃ b, Feas c b ∧ ρ b < ⊤} := by

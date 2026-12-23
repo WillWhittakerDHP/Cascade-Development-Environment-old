@@ -5,8 +5,10 @@ import CascadeMemory.Organization.Containment.PairLaw
 
 A point `x` of a set realization `F` gives the set of names `{g | x ∈ F g}`. Faithfulness asks that each of
 these be an up-set and that together they separate the order (`faithful_iff_points`); a union inclusion is a
-condition on each point alone (`unionF_subset_iff_points`). So families of points that meet both
-conditions are closed under nonempty unions (`admissible_sUnion`). The pair law is a condition on pairs of
+condition on each point alone (`unionF_subset_iff_points`). So families of points of one carrier that meet both
+conditions are closed under nonempty unions (`admissible_sUnion`); with `U = Set G` and `F g = {S | g ∈ S}` the
+points are arbitrary sets of names. For a single point, the up-sets that the accepted inclusions allow are closed
+under unions of the up-sets themselves (`allowedUpset_sUnion`). The pair law is a condition on pairs of
 points (`pairLaw_iff_points`), and such a union can break it (`sum_breaks_pairLaw`).
 -/
 
@@ -36,8 +38,6 @@ theorem pairLaw_iff_points {F : G → Set U} :
   ⟨fun h a b hab _ hg _ hk => h _ _ a b hab hg.1 hg.2 hk.1 hk.2,
     fun h _ _ a b hab hag hbg hak hbk => h a b hab ⟨hag, hbg⟩ ⟨hak, hbk⟩⟩
 
-/-- `𝒱` is a set of families of points of one carrier; with `U = Set G` and `F g = {S | g ∈ S}` the points
-are arbitrary sets of names. -/
 theorem admissible_sUnion {F : G → Set U} {Φ : Set (Set G × Set G)} {𝒱 : Set (Set U)} (hne : 𝒱.Nonempty)
     (h : ∀ V ∈ 𝒱, Faithful (fun g => ((↑) ⁻¹' F g : Set V)) ∧
       ∀ φ ∈ Φ, unionF (fun g => ((↑) ⁻¹' F g : Set V)) φ.1 ⊆ unionF (fun g => ((↑) ⁻¹' F g : Set V)) φ.2) :
@@ -50,5 +50,11 @@ theorem admissible_sUnion {F : G → Set U} {Φ : Set (Set G × Set G)} {𝒱 : 
   obtain ⟨V, hV⟩ := hne
   obtain ⟨⟨x, hx⟩, hg, hk⟩ := (h V hV).1.2 g k hgk
   exact ⟨⟨x, V, hV, hx⟩, hg, hk⟩
+
+theorem allowedUpset_sUnion {Φ : Set (Set G × Set G)} {𝒮 : Set (Set G)}
+    (h : ∀ S ∈ 𝒮, IsUpperSet S ∧ ∀ φ ∈ Φ, (S ∩ φ.1).Nonempty → (S ∩ φ.2).Nonempty) :
+    IsUpperSet (⋃₀ 𝒮) ∧ ∀ φ ∈ Φ, (⋃₀ 𝒮 ∩ φ.1).Nonempty → (⋃₀ 𝒮 ∩ φ.2).Nonempty := by
+  refine ⟨isUpperSet_sUnion fun S hS => (h S hS).1, fun φ hφ ⟨g, ⟨S, hS, hg⟩, hg₁⟩ => ?_⟩
+  exact ((h S hS).2 φ hφ ⟨g, hg, hg₁⟩).mono (Set.inter_subset_inter_left _ (Set.subset_sUnion_of_mem hS))
 
 end Cascade.Organization.Containment

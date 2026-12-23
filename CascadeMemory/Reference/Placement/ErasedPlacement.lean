@@ -9,16 +9,15 @@ supplier of that interpretation (`atoms_erase`).  The adopted text makes constit
 whether or not the bearer exists there; the erased reading differs from it as a relation, and by `adm_eff` and `ans_eff`
 in no admissibility and no answer.
 
-A clause that holds after erasing changes no possible answer over a family closed under erasing
-(`possibleAnsWhere_iff_of_effA_closed`), so closure under erasing serves the existence clause for one bearer, `Rule b`,
-as well as `PlacedExists`.  Closure under erasing and closure under unplacing are independent (`closures_independent`).
+Closure of a family under erasing, which suffices for an existence clause to change no possible answer
+(`possibleAnsWhere_iff_of_effA_closed`), and closure under unplacing are independent (`closures_independent`).
 -/
 
 set_option autoImplicit false
 
 namespace Cascade.Reference.Placement.EffectivePlacement
 open Cascade.FinHigraph
-open ExistenceRule (unplace PossibleAnsWhere possibleAnsWhere_sub Wnone)
+open ExistenceRule (unplace Wnone)
 
 theorem ordMeans_filter {n : ℕ} {H : FinHigraph n} {μ : Fin n → List ℕ} (p : ℕ → Bool) {x : Fin n} {b : ℕ} :
     OrdMeans H (fun y => (μ y).filter p) x (.atom b) ↔ OrdMeans H μ x (.atom b) ∧ p b = true := by
@@ -44,13 +43,6 @@ theorem atoms_erase (O : Org) (W : World) :
     (⟨O.n, O.H, fun y => (O.μ y).filter W.ex⟩ : Org).atoms = effA O.atoms W := by
   simp only [Org.atoms, effA, Atoms.mk.injEq]
   refine ⟨?_, ?_, ?_, ?_⟩ <;> funext <;> simp only [eq_iff_iff, ordMeans_filter, ConstituentOf, List.mem_filter] <;> tauto
-
-theorem possibleAnsWhere_iff_of_effA_closed {R : Atoms → World → Prop} (hR : ∀ A W, R (effA A W) W)
-    {𝒜 : Set Atoms} (hc : ∀ A ∈ 𝒜, ∀ W, effA A W ∈ 𝒜) (I : InputA) (q : Question) (a : Ans) :
-    PossibleAnsWhere R 𝒜 I q a ↔ PossibleAnsOver 𝒜 I q a := by
-  refine ⟨possibleAnsWhere_sub, ?_⟩
-  rintro ⟨A, hA, W, hW, he⟩
-  exact ⟨_, hc A hA W, W, adm_eff.2 hW, hR A W, (ans_eff hW q).trans he⟩
 
 theorem closures_independent :
     (∃ 𝒜 : Set Atoms, (∀ A ∈ 𝒜, ∀ W, effA A W ∈ 𝒜) ∧ ∃ A ∈ 𝒜, ∃ b, unplace A b ∉ 𝒜) ∧

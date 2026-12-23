@@ -8,6 +8,9 @@ returning to `G`, where the kernel `V` asks only to stay admitted.  Finite respo
 inner fixed point the union of its finite stages.  If moreover the finite-witness condition
 holds at every admitted state, the outer one is the intersection of its finite iterates exactly when
 each state of that intersection has one bound on the inner stage that serves for every iterate.
+
+As for `V`, an enabled choice with an empty response set counts as success, so the readings here in
+terms of visits and returns to `G` assume that every enabled choice has a response.
 -/
 
 set_option autoImplicit false

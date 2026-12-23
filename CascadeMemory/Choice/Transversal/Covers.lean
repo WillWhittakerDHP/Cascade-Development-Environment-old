@@ -1,0 +1,59 @@
+import CascadeMemory.Choice.Transversal.Basic
+import CascadeMemory.Settling.Remedies.ReportSufficiency
+
+/-!
+# Least sufficient reports and least supplies of tests are covering problems
+
+With no readings left and a response available, the least number of outcomes that a sufficient report takes on `Γ` is
+the least number of responses covering `Γ` (`exists_report_zero_iff_cover`).  Conversely, any set cover instance is a
+choice of tests: with the elements and one extra point as situations, "is it the extra point?" as demand and membership
+in the sets as tests, a choice is sufficient iff its sets cover (`sufficient_isNone_iff_cover`).  Set cover is known to
+be NP-complete, and sufficiency is checked cell by cell; so deciding from explicit tables whether some sufficient
+report has at most `k` outcomes, or some sufficient choice at most `k` tests, is NP-complete, for choices of tests
+already when every situation accepts one response.  Only the two reductions are proved here.
+-/
+
+set_option autoImplicit false
+
+namespace Cascade.Choice.Transversal
+
+open _root_.Inquiry.Resolution Settling Settling.Remedies
+
+theorem exists_report_zero_iff_cover {X Y ι O : Type} [Nonempty Y] (R : X → Y → Prop) (t : ι → X → O)
+    (A : Set ι) (Γ : Set X) (k : ℕ∞) :
+    (∃ (β : Type) (f : X → β), ReportSuffices R t A 0 Γ f ∧ (f '' Γ).encard ≤ k) ↔
+      ∃ S : Set Y, S.encard ≤ k ∧ ∀ x ∈ Γ, ∃ y ∈ S, R x y := by
+  classical
+  constructor
+  · rintro ⟨β, f, hf, hk⟩
+    choose y hy using fun b => (settleable_zero_iff R t A _).1 (hf b)
+    exact ⟨y '' (f '' Γ), (Set.encard_image_le _ _).trans hk,
+      fun x hx => ⟨y (f x), ⟨f x, ⟨x, hx, rfl⟩, rfl⟩, hy (f x) x ⟨hx, rfl⟩⟩⟩
+  · rintro ⟨S, hk, hS⟩
+    choose y hyS hy using hS
+    let f : X → Y := fun x => if hx : x ∈ Γ then y x hx else Classical.arbitrary Y
+    refine ⟨Y, f, fun b => (settleable_zero_iff R t A _).2 ⟨b, ?_⟩, (Set.encard_le_encard ?_).trans hk⟩
+    · rintro x ⟨hx, rfl⟩
+      simpa [f, hx] using hy x hx
+    · rintro _ ⟨x, hx, rfl⟩
+      simpa [f, hx] using hyS x hx
+
+theorem sufficient_isNone_iff_cover {U ι : Type} (S : ι → Set U) (B : Set ι) :
+    Sufficient (partIssue Option.isNone) (fun j (x : Option U) => ∃ u, x = some u ∧ u ∈ S j) B Set.univ ↔
+      ∀ u, ∃ j ∈ B, u ∈ S j := by
+  rw [sufficient_partIssue_iff]
+  constructor
+  · intro h u
+    obtain ⟨j, hj, hne⟩ := h none trivial (some u) trivial (by simp)
+    exact ⟨j, hj, by_contra fun hu => hne (by simp [hu])⟩
+  · intro h x _ x' _ hxx'
+    have key : ∀ u, ∃ j ∈ B,
+        (∃ v, (none : Option U) = some v ∧ v ∈ S j) ≠ ∃ v, some u = some v ∧ v ∈ S j :=
+      fun u => (h u).imp fun j ⟨hj, hu⟩ => ⟨hj, by simp [hu]⟩
+    cases x <;> cases x'
+    · exact absurd rfl hxx'
+    · exact key _
+    · exact (key _).imp fun j ⟨hj, hne⟩ => ⟨hj, Ne.symm hne⟩
+    · exact absurd rfl hxx'
+
+end Cascade.Choice.Transversal

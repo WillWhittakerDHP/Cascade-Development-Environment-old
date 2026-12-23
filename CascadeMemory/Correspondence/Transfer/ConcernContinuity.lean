@@ -7,6 +7,12 @@ import CascadeMemory.Correspondence.Transfer.CarriedAnswers
 A split leaves open which part takes over a concern about the bearer: each choice of part is a different
 correspondence, and settles the concern by that part's answer.  Expiry and re-establishment are visible along a
 chain of dated correspondences and not in the correspondence from first to last.
+
+With `CarriedAnswers` this treats persistence, split, merge, ambiguity, lapse and return, and a concern that becomes
+inapplicable.  Replacement of the bearer is treated only where the concern is read as a question that the new bearer can
+answer.  Supersession of one concern by another, invalidation of a concern as distinct from its having no answer,
+the identity and transport of the consequences of a response, and conflict or incomparability between several
+concerns are not treated.
 -/
 
 set_option autoImplicit false

@@ -1,6 +1,6 @@
 import Mathlib
 
-/-! RR-21: which linear questions about edge drops are determined by potential readings at a set
+/-! Which linear questions about edge drops are determined by potential readings at a set
 of measured nodes.
 
 A finite oriented graph: nodes `V`, edges `E`, `head tail : E → V`. A potential `φ : V → ℝ` gives
@@ -37,7 +37,11 @@ theorem val_sub (head tail : E → V) (c : E → ℝ) (φ ψ : V → ℝ) :
   rw [val_eq_sum_div, val_eq_sum_div, ← Finset.sum_sub_distrib]
   refine Finset.sum_congr rfl (fun v _ => by ring)
 
-/-- **Determination by readings at `S`.** -/
+/-- **Determination by readings at `S`.**  This is about linear questions and unrestricted real potentials.  It says
+nothing about the values that an undetermined question can take, about questions that are not linear, or about laws
+that couple several potentials.  Between two readings with positive difference `T` across a block of two segments, one
+drop can be any real; that it lies in `[0, T]` comes from requiring nonnegative drops
+(`Assembly.Ports.SeriesParallel.share_iff`). -/
 theorem determined_iff_div (head tail : E → V) (c : E → ℝ) (S : Set V) :
     (∀ φ ψ : V → ℝ, (∀ v ∈ S, φ v = ψ v) → val head tail c φ = val head tail c ψ) ↔
       ∀ v ∉ S, div head tail c v = 0 := by

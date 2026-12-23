@@ -6,8 +6,11 @@ import CascadeMemory.Form.Splits.Hull.LocalHull
 
 The canonical candidate of the family induced by `D` on windows `u` is the local hull of `D`.  When the
 whole is among the windows, every compatible family has exactly one realization, whatever cycles the other
-windows form.  When a nonempty family of windows covers the constituents, the family induced by one complete
-assignment is realized by that assignment alone.
+windows form: the whole contains each overlap, so it can serve as the parent of any window in `attach_leaf`.
+A cycle among some of the windows is therefore no proof that a cover fails to glue.  When a nonempty family of
+windows covers the constituents, the family induced by one complete assignment is realized by that assignment
+alone; when every constituent can vary, it is arbitrary sets of assignments that need a whole window
+(`separates_all_iff`).
 -/
 
 set_option autoImplicit false

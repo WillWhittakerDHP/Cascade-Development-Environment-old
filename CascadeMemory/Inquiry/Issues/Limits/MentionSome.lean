@@ -18,8 +18,10 @@ of `Cascade.Inquiry.Issues.MentionSome.not_mem_iff_exists_obstruction` itself, a
 /-- P2. `ncard` artefact: over an infinite type, the right side of `pairwiseWitnessed_iff`
 can hold while `PairwiseWitnessed` fails, because an infinite obstruction has `ncard = 0`.
 `I = {s | s ≠ univ}` on `ℕ` is downward closed, contains `∅`, has `univ` as its only
-obstruction (with `ncard = 0`), and is not pairwise witnessed. So `[Finite W]` is load-bearing,
-and an `encard` formulation would be the honest one beyond finite types. -/
+obstruction (with `ncard = 0`), and is not pairwise witnessed. So `[Finite W]` is load-bearing.
+Replacing `ncard` by `encard` removes this artefact but is not enough beyond finite types: it must also be assumed that
+every unresolved state contains an obstruction (`RestrictionFutures.ObsComplete I Set.univ`). The finite subsets of `ℕ`
+contain `∅` and have no obstruction, yet are not pairwise witnessed (`finIssue_not_pairwiseWitnessed`). -/
 theorem ncard_artefact :
     let I : Issue ℕ := {s | s ≠ Set.univ}
     (∀ s t, t ⊆ s → s ∈ I → t ∈ I) ∧ (∅ : Set ℕ) ∈ I ∧

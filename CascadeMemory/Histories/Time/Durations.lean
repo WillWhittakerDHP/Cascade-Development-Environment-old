@@ -42,7 +42,9 @@ open Cascade.Answer
 
 variable {V : Type} {n : ℕ}
 
-/-- The number of occasions of the window spent in the condition `P`. -/
+/-- The number of occasions of the window spent in the condition `P`.  It stands for elapsed time only where every
+occasion counts for the same time; weighted averages, arbitrary samples and real time are not covered by the results
+on `timeIn` and `profile`. -/
 def timeIn (x : Fin n → V) (P : V → Prop) [DecidablePred P] : ℕ := Fintype.card {i // P (x i)}
 
 /-- **Durations do not see arrangement.** -/
@@ -64,7 +66,8 @@ theorem exists_perm_of_profile_eq [DecidableEq V] {x y : Fin n → V} (h : profi
   refine ⟨Equiv.ofFiberEquiv e, funext fun i => ?_⟩
   exact Equiv.ofFiberEquiv_map e i
 
-/-- **A duration record settles exactly the rearrangement-invariant claims.** -/
+/-- **A duration record settles exactly the rearrangement-invariant claims.**  The claims are about every history on a
+window of fixed length; a law that admits only some of them can make more recoverable. -/
 theorem settled_by_durations_iff [DecidableEq V] {A : Type} [Nonempty A] (Q : (Fin n → V) → A) :
     (∃ Q' : (V → ℕ) → A, ∀ x, Q x = Q' (profile x)) ↔ ∀ x (σ : Equiv.Perm (Fin n)), Q (x ∘ σ) = Q x := by
   classical
@@ -92,7 +95,9 @@ def sw : Equiv.Perm (Fin 4) := Equiv.swap 0 1
 /-- The value at the first occasion. -/
 def atFirst (x : W) : ℕ := x 0
 
-/-- Did the value rise from the first occasion to the last? -/
+/-- Did the value rise from the first occasion to the last?  Read as worsening, this presupposes one subject and
+readings on a comparable scale.  A difference may come from changed framing, from changed equipment or from a
+changed condition, which the comparison does not distinguish. -/
 def worsened (x : W) : Bool := decide (x 0 < x 3)
 
 /-- The number of episodes of a condition: occasions where it holds and did not hold just before. -/
@@ -103,7 +108,8 @@ theorem at_time_not_invariant : atFirst (![5, 1, 1, 1] ∘ sw) ≠ atFirst ![5, 
 
 theorem worsening_not_invariant : worsened (![5, 1, 3, 3] ∘ sw) ≠ worsened ![5, 1, 3, 3] := by decide
 
-/-- On-off-on-off and on-on-off-off: one rearrangement apart, two episodes against one. -/
+/-- On-off-on-off and on-on-off-off: one rearrangement apart, two episodes against one.  A rearrangement is not a
+change of resolution: filling the gap of on-off-on-off gives one episode too, but three occasions on. -/
 theorem episodes_not_invariant :
     episodes ![1, 0, 1, 0] (· = 1) = 2 ∧ episodes (![1, 0, 1, 0] ∘ Equiv.swap 1 2) (· = 1) = 1 := by
   constructor <;> decide
@@ -132,7 +138,10 @@ def inTime (d : ℕ) : Response → Bool
 response. -/
 def silentUpTo (c : ℕ) : Set Response := {r | ∀ t, r = some t → c ≤ t}
 
-/-- **Silence warrants "did not respond in time" exactly when the watch covered the deadline.** -/
+/-- **Silence warrants "did not respond in time" exactly when the watch covered the deadline.**  Detection is exact
+up to `c`, and any response, or none, is admitted; imperfect detection or a law excluding responses changes the
+inference.  The model has no present date, so it does not tell a deadline still ahead from one passed unwatched, and
+it says nothing of a capacity or a duty to respond. -/
 theorem failed_iff_covered (c d : ℕ) : Field (silentUpTo c) (inTime d) = {false} ↔ d ≤ c := by
   constructor
   · intro h
@@ -152,8 +161,9 @@ theorem failed_iff_covered (c d : ℕ) : Field (silentUpTo c) (inTime d) = {fals
       | some t => have := hr t rfl; simp [inTime]; omega
     · rintro rfl; exact ⟨none, ⟨fun t ht => by simp at ht, rfl⟩⟩
 
-/-- **Otherwise both answers survive** — pending if the deadline is still ahead, unobserved if it
-passed unwatched. -/
+/-- **Otherwise both answers survive** — pending if the deadline is still ahead (time must pass), unobserved if it
+passed unwatched (more coverage is needed).  The model does not separate the two: it has no date of its own for "now",
+and no norm or capacity that governs the response. -/
 theorem open_of_uncovered {c d : ℕ} (h : c < d) : Field (silentUpTo c) (inTime d) = {true, false} := by
   ext b
   simp only [Cascade.Answer.Field, Set.mem_image, Set.mem_insert_iff, Set.mem_singleton_iff]

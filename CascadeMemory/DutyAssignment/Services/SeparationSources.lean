@@ -117,7 +117,10 @@ tripped breaker).  Readiness at the storm is `fStorm true`. -/
 def drillThenStorm (o : Bool) : Set (Disp × Disp) := {p | p.1 true = o}
 
 /-- **A passed drill leaves storm readiness open once the disposition may change between occasions.**
-So `drill_settles` rests on the supplied premise that the drill tests the same disposition. -/
+So `drill_settles` rests on the supplied premise that the drill tests the same disposition.  A law of the steps
+admitted after the drill warrants readiness after any number of them iff some set of dispositions, all of them ready,
+contains those that pass the drill and is closed under the steps
+(`Observation.Filtering.fields_subset_iff_invariant`); that a given pump obeys such a law is supplied. -/
 theorem drill_open_two_occasions : Field.Underdetermined (drillThenStorm true) (fun p => p.2 true) :=
   ⟨(id, id), rfl, (id, fun _ => false), rfl, by decide⟩
 

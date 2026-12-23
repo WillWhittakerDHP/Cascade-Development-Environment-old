@@ -101,7 +101,11 @@ retained descriptions agree on every later answer.  This is the release's
 `Cascade.Observation.resolves_iff_factor` with the later-answer profile as readout; the profile itself
 is the coarsest supporting description.  The operations do no work here; the case where an
 identification has already merged states is in `Withdrawal/Records/Correction.lean`, where no
-coarsest description need exist. -/
+coarsest description need exist.  If the identification is itself held as an admitted family,
+learning and correcting both act on one set of pairs of a condition and an identification: learning restricts the first
+coordinate, correcting restricts or re-widens the second.  For a re-widening that restores earlier pairs, the state also
+holds the family before narrowing, and `r` is what is kept of it; the narrowed set alone does not suffice
+(`restore_iff_univ`). -/
 theorem retained_supports_iff {S D O Q A : Type} [Nonempty A] (Γ : Set S) (r : S → D)
     (run : O → S → S) (ans : S → Q → A) :
     (∃ F : D → O → Q → A, ∀ σ ∈ Γ, ∀ o q, ans (run o σ) q = F (r σ) o q) ↔
@@ -117,6 +121,16 @@ theorem retained_supports_iff {S D O Q A : Type} [Nonempty A] (Γ : Set S) (r : 
     obtain ⟨F, hF⟩ := key.1 (fun σ hσ σ' hσ' hr => funext fun o => funext fun q => h σ hσ σ' hσ' hr o q)
     exact ⟨F, fun σ hσ o q => congrFun (congrFun (hF σ hσ) o) q⟩
 
+/-- A family can be recovered from its restriction to `C` only if `C` excludes nothing. -/
+theorem restore_iff_univ {X : Type} (C : Set X) :
+    (∃ F : Set X → Set X, ∀ A, F (A ∩ C) = A) ↔ C = Set.univ := by
+  constructor
+  · rintro ⟨F, hF⟩
+    have h := (hF C).symm.trans ((congrArg F (by simp)).trans (hF Set.univ))
+    exact h
+  · rintro rfl
+    exact ⟨id, fun A => Set.inter_univ A⟩
+
 end Stability
 
 section Recovery
@@ -128,12 +142,16 @@ open _root_.Organization.Incidence (fib)
 /-! The contents of a whole `w` under the incidence `I` are its fibre `fib I w = {m | I m w}`
 (`Organization.Incidence.fib`). -/
 
-/-- Adjoin one fresh whole (`none`) with contents `S`, keeping every old incidence. -/
+/-- Adjoin one fresh whole (`none`) with contents `S`, keeping every old incidence.  With `S = fib I U ∪ fib I V` this is
+one reading of "`U` and `V` as a single whole".  Others are an old whole containing both (`presRetraction_iff`), a merge
+(`JoinTranslation.push`), a relation between `U` and `V`, and a question about the pair, which adds no whole; which is
+meant has to be said, since their answers differ (`AdjoinedWholeQuestions.separating_questions`). -/
 def adjoin (I : M → W → Prop) (S : Set M) : M → Option W → Prop
   | m, none => m ∈ S
   | m, some w => I m w
 
-/-- The pair law: two distinct participants lie together in at most one whole. -/
+/-- The pair law: two distinct participants lie together in at most one whole.  With participants as points and wholes as
+lines this is the axiom of a partial linear space. -/
 def PairLaw (I : M → W → Prop) : Prop :=
   ∀ a b u v, a ≠ b → I a u → I b u → I a v → I b v → u = v
 
@@ -169,7 +187,9 @@ theorem reflRetraction_iff (I : M → W → Prop) (S : Set M) :
     | some v => exact Iff.rfl
 
 /-- No fixed-object retraction distinguishes the adjoined whole from every old one: it sends the
-new whole to an old whole that it also fixes.  Reflecting incidence does not reflect identity. -/
+new whole to an old whole that it also fixes.  Reflecting incidence does not reflect identity.  For a retraction that
+reflects incidence, reading `r x = r y` as identity merges the new whole into the old and also respects incidence; whether
+to do so is a premise, not a consequence of equal contents. -/
 theorem retraction_not_injective (r : Option W → W)
     (hfix : ∀ w, r (some w) = w) : r none = r (some (r none)) ∧ (none : Option W) ≠ some (r none) :=
   ⟨(hfix _).symm, by simp⟩
@@ -200,7 +220,9 @@ variable {M N A : Type}
 /-- The pooled relation: possible under some admitted correspondence. -/
 def pooled (R : Set (M → N → Prop)) : M → N → Prop := fun x y => ∃ ρ ∈ R, ρ x y
 
-/-- A correspondence preserves a unary answer. -/
+/-- A correspondence preserves a unary answer.  Preservation gives neither identity nor equal contents: distinct wholes
+with different contents can agree on every question asked, and a constant answer is preserved by every correspondence,
+whatever it relates. -/
 def Pres1 {M N A : Type*} (ρ : M → N → Prop) (p : M → A) (q : N → A) : Prop :=
   ∀ x y, ρ x y → p x = q y
 
@@ -224,7 +246,9 @@ theorem pres2_pooled_iff (R : Set (M → N → Prop)) (P : M → M → Prop) (Q 
   · rintro h x x' y y' ⟨ρ, hρ, h1⟩ ⟨σ, hσ, h2⟩; exact h ρ hρ σ hσ x x' y y' h1 h2
 
 /-- The swap: two bijections of `Bool`, each preserving equality, whose pooled relation does not.
-Each alternative has a complete matching; no counterpart is fixed across them. -/
+Each alternative has a complete matching; no counterpart is fixed across them.  The pooled relation is total, so any
+`r`, `s` with `Pres1 (pooled _) r s` have `r false = r true`: read as equality of representatives, it would identify the
+two items. -/
 theorem swap_pooled_loses_equality :
     let ρ : Bool → Bool → Prop := fun x y => y = x
     let σ : Bool → Bool → Prop := fun x y => y = !x

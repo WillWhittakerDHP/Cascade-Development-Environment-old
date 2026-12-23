@@ -26,7 +26,8 @@ section Between
 variable {V : Type*}
 
 /-- Installations containing the known edges `K`, inside the pool `U`, avoiding every bundle. This models
-only the edge interval of a presentation, not its leaves, their variation across completions, or ownership. -/
+only the edge interval of a presentation, not its leaves, their variation across completions, or ownership; bundles in a
+presentation are `CompletesAvoiding`, with criteria of their own. -/
 def Between (K U : Set (V × V)) (Bs : Set (Set (V × V))) : Set (Set (V × V)) :=
   {F | K ⊆ F ∧ F ⊆ U ∧ F ∈ AllowedBy Bs}
 

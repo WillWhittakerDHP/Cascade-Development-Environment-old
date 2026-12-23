@@ -6,7 +6,8 @@ import CascadeMemory.Organization.Occupancy.Replacement
 # Translating an operation by a word that depends on the state
 
 Agreement after every translated word is again agreement at one operation.  Two operations need such words: a
-press of the selector, expressed on its switches, and a repair addressed to a role, expressed on constituents.
+press of the selector, expressed on its switches, and a repair addressed to one of several roles, expressed on
+constituents whose places and conditions may vary.
 -/
 
 set_option autoImplicit false

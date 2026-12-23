@@ -187,7 +187,9 @@ def AllInhabited {M W : Type} (I : M → W → Prop) : Prop := ∀ w, ∃ m, I m
 /-- Reading "one whole": one declared whole; supplier 1 reports member `0` in it.
 Reading "two wholes": two declared wholes (the second is supplier 2's), supplier 1 reports
 member `0` in whole `0` and nothing about whole `1`.  Supplier 1's own incidence answers
-"every declared whole is inhabited" differently under the two readings. -/
+"every declared whole is inhabited" differently under the two readings.  The wholes supplier 1 itself reports, with
+their members, are the same in both; the difference is the declared whole it does not report, so it is carried by
+co-reference through the shared declaration. -/
 theorem shared_declaration_separates :
     let I₁one : Fin 2 → Fin 1 → Prop := fun m _ => m = 0
     let I₁two : Fin 2 → Fin 2 → Prop := fun m w => m = 0 ∧ w = 0

@@ -51,7 +51,11 @@ def homEquiv_invariance : Cascade.Wanted := ⟨InvariantDefinable fun _ => True�
 
 /-- **Invariance and definability over finite interpretations.**  Invariance is assumed only between finite
 interpretations and the combination need agree only there, so neither this nor `homEquiv_invariance` evidently gives the
-other; compactness is not available. -/
+other; compactness is not available.  A positive answer is expected from Rossman's proof of homomorphism preservation in
+the finite (2008), recalled as giving for each `k` an `r` such that finite structures agreeing on positive existential
+sentences of quantifier rank `r` have finite homomorphically equivalent companions agreeing on first-order sentences of
+rank `k`; up to equivalence there are finitely many positive existential sentences of rank `r` over a finite signature.
+This is still to be checked against the source, and for sorts and names that may fail to denote. -/
 def finite_homEquiv_invariance : Cascade.Wanted := ⟨InvariantDefinable fun E => Finite E⟩
 
 end Cascade.Language

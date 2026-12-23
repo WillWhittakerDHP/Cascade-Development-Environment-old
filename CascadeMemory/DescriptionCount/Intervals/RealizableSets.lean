@@ -1,0 +1,190 @@
+import CascadeMemory.DescriptionCount.Intervals.ConstraintShapes
+import CascadeMemory.DescriptionCount.Intervals.Counterexamples
+
+/-!
+# Which sets of vectors an input realizes
+
+A unary formula is read coordinatewise from the referents, on any organization, so a free family realizes a set
+closed under mixing (`realizable_mixClosed_of_free`); with a formula relating two descriptions it need not.  On a free family that passes the guard,
+over an acyclic organization and for a unary formula, `countLo` and `countHi` count the coordinates that every
+realized vector, or some realized vector, makes `true`, so `MixClosed.image_wt` gives the interval theorem by way of
+flip-connectivity.  Constraints alone can cut out any set of vectors, and even for a flip-connected set the endpoints
+need not then be coordinatewise (`endpoints_not_coordinatewise`).
+-/
+
+set_option autoImplicit false
+
+namespace Cascade.DescriptionCount.Intervals.Realizable
+
+open _root_.Cascade _root_.Cascade.Answer _root_.Cascade.DescriptionCount
+open _root_.Cascade.DescriptionCount.Examples Examples.ExclusiveOr Counterexamples
+
+/-! ## Free families -/
+
+/-- The hypothesis that fails is unarity: the family is free and the organization acyclic. -/
+theorem coref_not_flipConnected : ∃ (I : Input) (φ : Fml), freeFamily I = true ∧ I.org.H.acyclicCheck = true ∧
+    uf φ = false ∧ ¬ FlipConnected (realizable I φ) := by
+  let I : Input := ⟨3, [[some 0, some 1], [some 0], [some 1]], heaterOrg, [], [], [], []⟩
+  let φ : Fml := .coref (.v 0) (.d 0)
+  have hf : freeFamily I = true := by decide
+  have val : ∀ W, Admissible I W → satVec I φ W = ![true, true, false] ∧ W.ref 0 = some 0 ∨
+      satVec I φ W = ![true, false, true] ∧ W.ref 0 = some 1 := by
+    intro W hW
+    have h0 : W.ref 0 = some 0 ∨ W.ref 0 = some 1 := by simpa [Input.candOf, I] using hW.dom 0
+    have h1 : W.ref 1 = some 0 := by simpa [Input.candOf, I] using hW.dom 1
+    have h2 : W.ref 2 = some 1 := by simpa [Input.candOf, I] using hW.dom 2
+    refine h0.imp (fun h0 => ⟨funext fun x => ?_, h0⟩) (fun h0 => ⟨funext fun x => ?_, h0⟩) <;>
+      fin_cases x <;> simp [satVec, φ, fsem, Tm.eval, h0, h1, h2]
+  have adm : ∀ b < 2, ∃ W, Admissible I W ∧ W.ref 0 = some b := by
+    intro b hb
+    refine ⟨⟨fun d => if d = 0 then some b else if d = 1 then some 0 else if d = 2 then some 1 else none,
+      fun _ => true, fun _ _ => false⟩, (admissible_freeFamily_iff hf _).2 ⟨fun d => ?_, fun _ _ _ _ => rfl⟩, rfl⟩
+    match d with
+    | 0 => interval_cases b <;> decide
+    | 1 | 2 => simp [Input.candOf, I]
+    | d + 3 => simp [Input.candOf, I]
+  refine ⟨I, φ, hf, by decide, by decide, fun h => ?_⟩
+  obtain ⟨V, hV, eV⟩ := adm 0 (by decide)
+  obtain ⟨W, hW, eW⟩ := adm 1 (by decide)
+  have := subsingleton_of_flipConnected_of_wt_const _ 2 (by
+    rintro _ ⟨U, hU, rfl⟩
+    rcases val U hU with ⟨e, -⟩ | ⟨e, -⟩ <;> rw [e] <;> decide) h _ ⟨V, hV, rfl⟩ _ ⟨W, hW, rfl⟩
+  rcases val V hV with ⟨e, -⟩ | ⟨-, e⟩
+  · rcases val W hW with ⟨-, e'⟩ | ⟨e', -⟩
+    · simp [eW] at e'
+    · rw [e, e'] at this; exact absurd this (by decide)
+  · simp [eV] at e
+
+open Classical in
+theorem countLo_countHi_eq_card {I : Input} {φ : Fml} (hf : freeFamily I = true) (hg : globalGuard I = true)
+    (hc : I.org.H.acyclicCheck = true) (hu : uf φ = true) :
+    countLo I φ = (Finset.univ.filter fun x => ∀ v ∈ realizable I φ, v x = true).card ∧
+      countHi I φ = (Finset.univ.filter fun x => ∃ v ∈ realizable I φ, v x = true).card := by
+  have ex : ∀ (x : Fin I.nDesc), ∀ c ∈ I.candOf x, ∃ v ∈ realizable I φ, v x = uev I.org c φ := by
+    intro x c hx
+    have : ∀ d, ∃ r, r ∈ I.candOf d := fun d => by
+      by_cases hd : d < I.nDesc
+      · simpa [Input.candOf, hd] using List.exists_mem_of_ne_nil _ (globalGuard_spec hg d hd)
+      · simp [Input.candOf, hd]
+    choose r hr using this
+    refine ⟨_, ⟨⟨Function.update r x c, fun _ => true, fun _ _ => false⟩, (admissible_freeFamily_iff hf _).2
+      ⟨fun d => ?_, fun _ _ _ _ => rfl⟩, rfl⟩, by simp [satVec_eq_uev hc hu]⟩
+    by_cases hd : d = x
+    · subst hd; simpa using hx
+    · simpa [hd] using hr d
+  have mem : ∀ (x : Fin I.nDesc), ∀ v ∈ realizable I φ, ∃ c ∈ I.candOf x, v x = uev I.org c φ := by
+    rintro x _ ⟨W, hW, rfl⟩
+    exact ⟨_, hW.dom x, satVec_eq_uev hc hu W x⟩
+  have cnt : ∀ p : ℕ → Bool, cntR p I.nDesc = (Finset.univ.filter fun x : Fin I.nDesc => p x = true).card := by
+    intro p
+    rw [cntR_eq_sum, ← Fin.sum_univ_eq_sum_range (fun i => if p i = true then 1 else 0), Finset.card_filter]
+  constructor
+  · rw [countLo, cnt]
+    congr 1; ext x
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, List.all_eq_true]
+    exact ⟨fun h v hv => by obtain ⟨c, hc, e⟩ := mem x v hv; rw [e, h c hc],
+      fun h c hc => by obtain ⟨v, hv, e⟩ := ex x c hc; rw [← e, h v hv]⟩
+  · rw [countHi, cnt]
+    congr 1; ext x
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, List.any_eq_true]
+    exact ⟨fun ⟨c, hc, h⟩ => by obtain ⟨v, hv, e⟩ := ex x c hc; exact ⟨v, hv, e.trans h⟩,
+      fun ⟨v, hv, h⟩ => by obtain ⟨c, hc, e⟩ := mem x v hv; exact ⟨c, hc, e ▸ h⟩⟩
+
+/-! ## Constraints -/
+
+theorem realizable_xor : realizable Ixor inGas = antiDiag := by
+  have h1 : ∀ v : Fin 2 → Bool, wt v = 1 → v = ![false, true] ∨ v = ![true, false] := by decide
+  have h (W : World) (hW : Admissible Ixor W) := h1 _ ((countOf_eq_wt _ _ W).symm.trans (countOf_xor_admissible W hW))
+  have e1 : satVec Ixor inGas W1 = ![true, false] := (h W1 adm_W1).resolve_left fun e => by
+    have := congrFun e ⟨0, by decide⟩; rw [satVec_eq_uev acyclic_xor uf_inGas] at this; revert this; decide
+  have e2 : satVec Ixor inGas W2 = ![false, true] := (h W2 adm_W2).resolve_right fun e => by
+    have := congrFun e ⟨0, by decide⟩; rw [satVec_eq_uev acyclic_xor uf_inGas] at this; revert this; decide
+  ext v
+  constructor
+  · rintro ⟨W, hW, rfl⟩; exact h W hW
+  · rintro (rfl | rfl)
+    exacts [⟨W2, adm_W2, e2⟩, ⟨W1, adm_W1, e1⟩]
+
+theorem possibleCount_imp (k : ℕ) : PossibleCount Iimp inGas k ↔ k ≤ 2 := by
+  rw [possibleCount_iff_mem_image, realizable_imp]
+  constructor
+  · rintro ⟨v, -, rfl⟩; revert v; decide
+  · intro hk; interval_cases k
+    exacts [⟨![false, false], .inl rfl, rfl⟩, ⟨![false, true], .inr (.inl rfl), rfl⟩,
+      ⟨![true, true], .inr (.inr rfl), rfl⟩]
+
+/-- `n` descriptions, each the Gas bearer or nothing, under constraints `cs`. -/
+def gasOrNone (n : ℕ) (cs : List Fml) : Input :=
+  ⟨n, List.replicate n [some 0, none], heaterOrg, [], [], cs, []⟩
+
+theorem exists_constraints_realizable {n : ℕ} (S : Set (Fin n → Bool)) :
+    ∃ cs, realizable (gasOrNone n cs) inGas = S := by
+  classical
+  let lit (u : Fin n → Bool) (x : Fin n) : Fml := if u x then .not (.denotes (.d x)) else .denotes (.d x)
+  let clause (u : Fin n → Bool) : Fml := (List.finRange n).foldr (fun x p => .or (lit u x) p) .ff
+  let cs := (Finset.univ.filter (· ∉ S)).toList.map clause
+  have sem : ∀ (W : World) u, fsem (gasOrNone n cs) W [] [] (clause u) ↔ ∃ x : Fin n, (W.ref x).isSome ≠ u x := by
+    intro W u
+    suffices ∀ l : List (Fin n), fsem (gasOrNone n cs) W [] [] (l.foldr (fun x p => .or (lit u x) p) .ff) ↔
+        ∃ x ∈ l, (W.ref x).isSome ≠ u x by simpa using this (List.finRange n)
+    intro l
+    induction l with
+    | nil => simp [fsem]
+    | cons x l ih =>
+      simp only [List.foldr_cons, fsem, ih, List.exists_mem_cons_iff]
+      refine or_congr ?_ .rfl
+      cases hx : u x <;> cases hW : W.ref x <;> simp [lit, hx, fsem, Tm.eval, hW]
+  have cand : ∀ d, (gasOrNone n cs).candOf d = if d < n then [some 0, none] else [none] := by
+    intro d; by_cases hd : d < n <;> simp [Input.candOf, gasOrNone, hd]
+  have vec : ∀ W, (∀ d, W.ref d ∈ (gasOrNone n cs).candOf d) →
+      satVec (gasOrNone n cs) inGas W = fun x : Fin n => (W.ref x).isSome := by
+    intro W h
+    funext x
+    rw [satVec_eq_uev (I := gasOrNone n cs) (show heaterOrg.H.acyclicCheck = true by decide) uf_inGas]
+    have := h x
+    rw [cand, if_pos (show x.1 < n from x.2)] at this
+    change uev heaterOrg (W.ref x) inGas = _
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at this
+    rcases this with e | e <;> rw [e] <;> decide
+  refine ⟨cs, Set.ext fun v => ⟨?_, fun hv => ?_⟩⟩
+  · rintro ⟨W, hW, rfl⟩
+    rw [vec W hW.dom]
+    by_contra h
+    obtain ⟨x, hx⟩ := (sem W _).1 (hW.cons (clause fun x => (W.ref x).isSome) (List.mem_map_of_mem
+      (Finset.mem_toList.2 (Finset.mem_filter.2 ⟨Finset.mem_univ _, h⟩))))
+    exact hx rfl
+  · let W : World := ⟨fun d => if h : d < n then (if v ⟨d, h⟩ then some 0 else none) else none, fun _ => true,
+      fun _ _ => false⟩
+    have hW : ∀ x : Fin n, (W.ref x).isSome = v x := fun x => by
+      cases h : v x <;> simp only [W, x.2, dite_true] <;> (erw [h]; rfl)
+    have dom : ∀ d, W.ref d ∈ (gasOrNone n cs).candOf d := fun d => by
+      rw [cand]; by_cases hd : d < n
+      · cases h : v ⟨d, hd⟩ <;> simp [W, hd, h]
+      · simp [W, hd]
+    refine ⟨W, ⟨dom, fun _ _ _ _ => rfl, fun c hc => ?_, fun _ h => by simp [gasOrNone] at h⟩, by
+      rw [vec W dom]; exact funext hW⟩
+    obtain ⟨u, hu, rfl⟩ := List.mem_map.1 hc
+    refine (sem W u).2 ?_
+    by_contra h
+    push Not at h
+    exact (by simpa using hu : u ∉ S) ((funext fun x => (h x).symm.trans (hW x) : u = v) ▸ hv)
+
+/-- Each description can be in Gas and can fail to be, as when there are no constraints, but the least count is `1`
+and not `0`. -/
+theorem endpoints_not_coordinatewise : ∃ cs, FlipConnected (realizable (gasOrNone 2 cs) inGas) ∧
+    (∀ (i : Fin 2) (c : Bool), ∃ v ∈ realizable (gasOrNone 2 cs) inGas, v i = c) ∧
+    ∀ k, PossibleCount (gasOrNone 2 cs) inGas k ↔ 1 ≤ k ∧ k ≤ 2 := by
+  obtain ⟨cs, h⟩ := exists_constraints_realizable {v : Fin 2 → Bool | v 0 = true ∨ v 1 = true}
+  have hS : Settable true {v : Fin 2 → Bool | v 0 = true ∨ v 1 = true} := by
+    simp only [Settable, Set.mem_setOf_eq]; decide
+  refine ⟨cs, h ▸ hS.flipConnected, fun i c => ?_, fun k => ?_⟩
+  · have : ∀ (i : Fin 2) (c : Bool), ∃ v : Fin 2 → Bool, (v 0 = true ∨ v 1 = true) ∧ v i = c := by decide
+    rw [h]; exact this i c
+  · rw [possibleCount_iff_mem_image, h]
+    constructor
+    · have : ∀ v : Fin 2 → Bool, (v 0 = true ∨ v 1 = true) → 1 ≤ wt v ∧ wt v ≤ 2 := by decide
+      rintro ⟨v, hv, rfl⟩; exact this v hv
+    · rintro ⟨h1, h2⟩; interval_cases k
+      exacts [⟨![true, false], .inl rfl, rfl⟩, ⟨![true, true], .inl rfl, rfl⟩]
+
+end Cascade.DescriptionCount.Intervals.Realizable

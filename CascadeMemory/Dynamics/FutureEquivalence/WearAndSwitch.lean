@@ -22,7 +22,7 @@ theorem futEq_wear_and_switch (x : ℕ × Bool) :
     simp [Nat.succ_iterate] at this
     omega
   · intro n k
-    simp only [← Function.iterate_add_apply, Prod.map_iterate, Prod.map_snd, ← Nat.add_assoc,
+    simp only [← Function.iterate_add_apply, Prod.map_iterate, Prod.map_snd,
       Function.iterate_succ_apply', Bool.not_not]
 
 end Cascade.Dynamics.FutureEquivalence

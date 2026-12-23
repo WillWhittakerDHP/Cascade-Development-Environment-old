@@ -5,13 +5,25 @@ import CascadeMemory.Histories.Edits.CorrectionReach
 
 * `fam_eq_iff_of_agree_off`: two states of one setup have the same family iff each entry on which they differ
   is, where it stands, already implied by the other state's family.
-* `revision_fam_eq_iff`: for a revision that withdraws entries, corrects one stored content and changes that
-  entry's law, on a well-founded justification graph with local rules, only two kinds of entry have to be
-  checked: those reached through computed entries, and those that lose their standing.
+* `revision_fam_eq_iff`: for a revision that withdraws or admits entries, corrects one stored content and
+  changes that entry's law, on a well-founded justification graph with local rules, only two kinds of entry
+  have to be checked: those reached through computed entries, and those whose standing changes.
+* `warranted_iff_of_agree_off`, `revision_warranted_iff`: the same for one use, which can keep its value while
+  the family changes.  An answer warranted before the revision stays warranted iff it is right at every newly
+  admitted model, one that an entry reached by the revision, or no longer standing, used to exclude.  With the
+  two states exchanged, the same condition says when an answer warranted afterwards was already warranted.
 * `withdraw_fresh_fam_eq_iff`: withdrawing the downstream closure and admitting fresh contents gives the
   re-derived family iff that family implies the old condition of every closure entry that still stands.
 * `step_correct_eq_tcorrect`, `step_correct_consistent`: the one-level `correct` event as a transitive
   correction, and as a change of a stored entry with some direct dependents computed and all else stored.
+* `step_correct_eq_tcorrect_all`: it is the correction that re-derives the whole downstream closure when that
+  closure holds only direct dependents.  On a chain it is not
+  (`Inquiry.Revision.EditHistories.Limits.CorrectionPolicies.reference_not_transitive`).
+
+These conditions are about uses that re-read the present state.  A use that keeps what it read when it was made is
+not reached by later events (`Q2_append_lt`).  A yes/no follow-up `Q a` about a recorded reply `a` is the case
+`R m a := Q a m` for its Yes and `R m a := ¬ Q a m` for its No (`Withdrawal.FollowUps.Referent.verdict`).  A
+follow-up whose referent is itself read again from the revised state is not treated here.
 -/
 
 set_option autoImplicit false
@@ -42,28 +54,56 @@ theorem fam_eq_iff_of_agree_off (S : Setup M E) (s s' : St M E C) (T : Set E)
       · exact h t hT ht m hm
       · rw [← hcond t hT]; exact hm.2 t ((hin t hT).2 ht)
 
+omit [DecidableEq E] in
+theorem warranted_iff_of_agree_off {A : Type} (S : Setup M E) (R : M → A → Prop) (s s' : St M E C) (T : Set E)
+    (a : A) (hin : ∀ t ∉ T, In S (env s) t ↔ In S (env s') t)
+    (hcond : ∀ t ∉ T, Edits.cond s t = Edits.cond s' t) (hw : Warranted S R s a) :
+    Warranted S R s' a ↔ ∀ m ∈ fam S s', (∃ t ∈ T, In S (env s) t ∧ ¬ Edits.cond s t m) → R m a := by
+  refine ⟨fun h m hm _ => h m hm, fun h m hm => ?_⟩
+  by_cases hx : ∃ t ∈ T, In S (env s) t ∧ ¬ Edits.cond s t m
+  · exact h m hm hx
+  · push Not at hx
+    refine hw m ⟨hm.1, fun t ht => ?_⟩
+    by_cases hT : t ∈ T
+    · exact hx t hT ht
+    · rw [hcond t hT]; exact hm.2 t ((hin t hT).1 ht)
+
+theorem revision_cond_eq (S : Setup M E) (kind : E → Bool) (rule : E → (E → Option C) → Option C)
+    (hwf : WellFounded (flip S.Dep)) (hloc : Local S rule) (e : E) {σ σ' : E → Option C}
+    (hσ : ∀ d, d ≠ e → σ' d = σ d) (s s' : St M E C) (h : Consistent kind rule σ s.content)
+    (h' : Consistent kind rule σ' s'.content) (hlaw : ∀ d, d ≠ e → s'.law d = s.law d) (t : E)
+    (ht : ¬ Reach S kind e t) : Edits.cond s t = Edits.cond s' t := by
+  funext m
+  simp only [Edits.cond, consistent_outside_reach S kind rule hwf hloc e hσ h h' t ht,
+    hlaw t fun h => ht (h ▸ .self)]
+
 theorem revision_fam_eq_iff (S : Setup M E) (kind : E → Bool) (rule : E → (E → Option C) → Option C)
     (hwf : WellFounded (flip S.Dep)) (hloc : Local S rule) (e : E) {σ σ' : E → Option C}
     (hσ : ∀ d, d ≠ e → σ' d = σ d) (s s' : St M E C) (h : Consistent kind rule σ s.content)
-    (h' : Consistent kind rule σ' s'.content) (hlaw : ∀ d, d ≠ e → s'.law d = s.law d)
-    (henv : env s' ⊆ env s) :
+    (h' : Consistent kind rule σ' s'.content) (hlaw : ∀ d, d ≠ e → s'.law d = s.law d) :
     fam S s' = fam S s ↔
-      (∀ t, Reach S kind e t → In S (env s') t → ∀ m ∈ fam S s, Edits.cond s' t m) ∧
+      (∀ t, Reach S kind e t ∨ ¬ In S (env s) t → In S (env s') t → ∀ m ∈ fam S s, Edits.cond s' t m) ∧
         ∀ t, Reach S kind e t ∨ ¬ In S (env s') t → In S (env s) t →
           ∀ m ∈ fam S s', Edits.cond s t m := by
-  rw [fam_eq_iff_of_agree_off S s s' {t | Reach S kind e t ∨ In S (env s) t ∧ ¬ In S (env s') t}]
-  · simp only [Set.mem_ofPred_eq]
-    exact ⟨fun ⟨a, b⟩ => ⟨fun t ht => a t (.inl ht), fun t ht hs => b t (ht.imp_right fun h => ⟨hs, h⟩) hs⟩,
-      fun ⟨a, b⟩ => ⟨fun t ht hs => a t (ht.resolve_right fun h => h.2 hs) hs,
-        fun t ht => b t (ht.imp_right And.right)⟩⟩
-  · intro t ht
-    simp only [Set.mem_ofPred_eq, not_or, not_and, not_not] at ht
-    exact ⟨ht.2, in_mono henv⟩
-  · intro t ht
-    have hr : ¬ Reach S kind e t := fun h => ht (.inl h)
-    funext m
-    simp only [Edits.cond, consistent_outside_reach S kind rule hwf hloc e hσ h h' t hr,
-      hlaw t fun h => hr (h ▸ .self)]
+  rw [fam_eq_iff_of_agree_off S s s' {t | Reach S kind e t ∨ ¬ (In S (env s) t ↔ In S (env s') t)}
+    (fun t ht => not_not.1 fun hn => ht (.inr hn))
+    fun t ht => revision_cond_eq S kind rule hwf hloc e hσ s s' h h' hlaw t fun hr => ht (.inl hr)]
+  simp only [Set.mem_ofPred_eq]
+  refine and_congr (forall_congr' fun t => ?_) (forall_congr' fun t => ?_) <;> tauto
+
+theorem revision_warranted_iff {A : Type} (S : Setup M E) (R : M → A → Prop) (kind : E → Bool)
+    (rule : E → (E → Option C) → Option C) (hwf : WellFounded (flip S.Dep)) (hloc : Local S rule) (e : E)
+    {σ σ' : E → Option C} (hσ : ∀ d, d ≠ e → σ' d = σ d) (s s' : St M E C)
+    (h : Consistent kind rule σ s.content) (h' : Consistent kind rule σ' s'.content)
+    (hlaw : ∀ d, d ≠ e → s'.law d = s.law d) (a : A) (hw : Warranted S R s a) :
+    Warranted S R s' a ↔ ∀ m ∈ fam S s',
+      (∃ t, (Reach S kind e t ∨ ¬ In S (env s') t) ∧ In S (env s) t ∧ ¬ Edits.cond s t m) → R m a := by
+  rw [warranted_iff_of_agree_off S R s s' {t | Reach S kind e t ∨ ¬ (In S (env s) t ↔ In S (env s') t)} a
+    (fun t ht => not_not.1 fun hn => ht (.inr hn))
+    (fun t ht => revision_cond_eq S kind rule hwf hloc e hσ s s' h h' hlaw t fun hr => ht (.inl hr)) hw]
+  simp only [Set.mem_ofPred_eq]
+  refine forall₂_congr fun m _ => imp_congr_left (exists_congr fun t => ?_)
+  tauto
 
 theorem withdraw_fresh_fam_eq_iff (S : Setup M E) (e : E) (new : E → Option C) (s : St M E C) :
     famWith S s new {t | In S (env s \ Down S e) t} {d | d ∈ Down S e ∧ In S (env s) d} =
@@ -116,6 +156,18 @@ theorem step_correct_eq_tcorrect {A : Type} (S : Setup M E) (pol : Edits.Policy 
       · exact hde rfl
       · exact hd (hm d h)
     simp [hde, hd, this]
+
+theorem step_correct_eq_tcorrect_all {A : Type} (S : Setup M E) (pol : Edits.Policy E C) (s : St M E C) (e : E)
+    (c : C) (h : ∀ d ∈ Down S e, d = e ∨ S.Dep d e) :
+    step (A := A) S pol s (.correct e c) =
+      tcorrect S (fun _ => true) e (fun d => if d = e then some c else (s.content d).map (pol d c)) s := by
+  classical
+  rw [step_correct_eq_tcorrect S pol s e c (fun d => decide (S.Dep d e)) (by simp) (by simp_all)]
+  refine tcorrect_congr S _ _ e _ s fun d => ⟨fun hr => ?_, fun hr => ?_⟩
+  · exact (reach_rederive_all S e).symm.subset (reach_sub_down S _ e hr)
+  · rcases h d ((reach_rederive_all S e).subset hr) with rfl | h'
+    · exact .self
+    · exact .step .self h' (by simpa using h')
 
 /-- Marked dependents are computed from `e` by the rule `r` that the policy applies to the corrected content;
 everything else is stored. -/

@@ -270,7 +270,8 @@ variable (base prem q X) in
 `C \ Y` iff `Y` misses the intersection of the supports (the essential premises, when the finite `C`
 excludes).  This is the hull's rule: the second two-search, `¬ Q (⋂₀ F)`, for the monotone question
 `Q S := S meets Y`, read through the withdrawal criterion `Cascade.Withdrawal.exclusion_survives_iff_finite`
-("some support fails `Q`"). -/
+("some support fails `Q`").  The rule is one chosen reading of the hull: where it fails, the hull may still
+determine every withdrawal across catalogues (`Cascade.Family.Hull.Limits.ChosenRule.agree_of_hull_eq_two`). -/
 def HullDecides (C : Set P) : Prop :=
   ∀ Y : Set P, Excludes base prem q X (C \ Y) ↔ Disjoint (⋂₀ supportFam base prem q X C) Y
 

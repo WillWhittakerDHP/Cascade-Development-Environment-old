@@ -6,11 +6,16 @@ import CascadeMemory.Observation.Filtering.BayesSupport
 
 The relation between the original condition and the current state becomes a joint weight, and a test becomes a kernel
 from the current state to a reading and a next state.  Weights on the original condition pass through every step, so
-grounds about it commute with steps (`predict_const_mul`), and correcting a reply with the transcript kept replaces
-only that reply's likelihood and the chances of the tests chosen (`recordWeight_eq`).  When an attribute of the
-original is disclosed after the first test, an error bound demanded at each value separately is met after a first
-test iff that test admits continuations at each value (`guaranteed_iff_forall_admits`); a bound on the average error
-is no such intersection (`average_not_intersection`).
+grounds about it commute with steps (`predict_const_mul`).  Let a reply reported as `a` be corrected to `b` with the
+transcript kept, and let the chance of that misreport, given `b`, not depend on the original.  Then the weights are
+those of the likelihood of `b` and the readings, up to a factor that is the same for every original and state
+(`recordWeight_eq`).  If the chance that `a` is reported truly does not depend on the original either, the weights with
+`a` taken at face value have the same form (`b = a`), and the correction only replaces the likelihood of `a` by that of
+`b`, up to such a factor.  The tests were chosen on the reply as reported, so their chances are still those given `a`.
+
+When an attribute of the original is disclosed after the first test, an error bound demanded at each value separately
+is met after a first test iff that test admits continuations at each value (`guaranteed_iff_forall_admits`); a bound
+on the average error is no such intersection (`average_not_intersection`).
 -/
 
 set_option autoImplicit false
@@ -52,20 +57,19 @@ def choiceWeight (σ : List (E × Y) → E → ℝ≥0) : List (E × Y) → ℝ�
   | [] => 1
   | (e, _) :: h => σ h e * choiceWeight σ h
 
-/-- The joint weight of reply `a`, transcript `h`, original `f` and current state `x`.  The reply depends on the
-original alone, each choice on the reply and the record, and the readings do not depend on the reply. -/
-def recordWeight (K : E → X → Y → X → ℝ≥0) (p : F → X → ℝ≥0) (c : A → F → ℝ≥0) (σ : A → List (E × Y) → E → ℝ≥0)
-    (a : A) : List (E × Y) → F → X → ℝ≥0
-  | [], f => fun x => c a f * p f x
-  | (e, y) :: h, f => predict (fun x x' => σ a h e * K e x y x') (recordWeight K p c σ a h f)
+/-- The joint weight of true reply `b`, reported reply `a`, transcript `h`, original `f` and current state `x`.  The
+true reply has likelihood `c b f` and is reported as `a` with chance `r f b a`.  Tests are chosen on the reply as
+reported and the record so far; the readings depend on neither reply. -/
+def recordWeight (K : E → X → Y → X → ℝ≥0) (p : F → X → ℝ≥0) (c : A → F → ℝ≥0) (r : F → A → A → ℝ≥0)
+    (σ : A → List (E × Y) → E → ℝ≥0) (a b : A) : List (E × Y) → F → X → ℝ≥0
+  | [], f => fun x => c b f * r f b a * p f x
+  | (e, y) :: h, f => predict (fun x x' => σ a h e * K e x y x') (recordWeight K p c r σ a b h f)
 
-/-- The reply enters through its likelihood `c a f` and through the choices, whose factor is the same for every
-original and state. -/
-theorem recordWeight_eq (K : E → X → Y → X → ℝ≥0) (p : F → X → ℝ≥0) (c : A → F → ℝ≥0)
-    (σ : A → List (E × Y) → E → ℝ≥0) (a : A) (h : List (E × Y)) (f : F) (x : X) :
-    recordWeight K p c σ a h f x = choiceWeight (σ a) h * (c a f * readingWeight K p h f x) := by
+theorem recordWeight_eq (K : E → X → Y → X → ℝ≥0) (p : F → X → ℝ≥0) (c : A → F → ℝ≥0) (r : F → A → A → ℝ≥0)
+    (σ : A → List (E × Y) → E → ℝ≥0) {a b : A} {ρ : ℝ≥0} (hr : ∀ f, r f b a = ρ) (h : List (E × Y)) (f : F) (x : X) :
+    recordWeight K p c r σ a b h f x = (ρ * choiceWeight (σ a) h) * (c b f * readingWeight K p h f x) := by
   induction h generalizing x with
-  | nil => simp [recordWeight, choiceWeight, readingWeight]
+  | nil => simp only [recordWeight, choiceWeight, readingWeight, hr]; ring
   | cons ey h ih =>
     simp only [recordWeight, choiceWeight, readingWeight, predict, ih, Finset.mul_sum]
     exact Finset.sum_congr rfl fun _ _ => by ring

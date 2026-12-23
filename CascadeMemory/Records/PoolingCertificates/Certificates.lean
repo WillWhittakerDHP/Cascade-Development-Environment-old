@@ -32,6 +32,10 @@ def Covers (d : ℕ) (F G : Family I V) : Prop :=
   ∀ x, F x → ∀ s : Finset I, s.card ≤ d →
     ∃ y, G y ∧ ∀ i ∈ s, x i = y i
 
+/-- `F` and `G` have equal order-`d` records: for each set `s` of at most `d` bays, the patterns on `s` that occur
+together in some member.  Order 1 is the ordinary pool, which keeps the local facts that some reading supplies but not
+which of them belonged to the same reading.  The set `s = ∅` counts, so at every `d` the record shows whether the family
+is nonempty. -/
 def Same (d : ℕ) (F G : Family I V) : Prop :=
   Covers d F G ∧ Covers d G F
 
@@ -40,7 +44,11 @@ def Certain (F : Family I V) (C : Case I V → Prop) : Prop := ∀ x, F x → C 
 def Possible (F : Family I V) (C : Case I V → Prop) : Prop := ∃ x, F x ∧ C x
 
 /-- Every background case where `C` fails is separated from every background case
-where `C` holds by its own pattern on at most `d` bays. -/
+where `C` holds by its own pattern on at most `d` bays.  The least such `d`, if there is one, is the largest over the
+failing cases of the size of the smallest refuting pattern: the number of facts that must be known to come from the same
+reading for the failure to be exhibited, and so the alignment that certainty of `C` demands.  For a plan that names a bay
+it is at most the bays read along one run plus the named one (`succeeds_locallyRefutable`), since a later choice uses
+what earlier replies ruled out about that reading. -/
 def LocallyRefutable (d : ℕ) (B : Family I V) (C : Case I V → Prop) : Prop :=
   ∀ x, B x → ¬ C x → ∃ s : Finset I, s.card ≤ d ∧
     ∀ y, B y → C y → ¬ (∀ i ∈ s, x i = y i)

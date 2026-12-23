@@ -99,7 +99,9 @@ end SlopeAgg
 
 variable {pool tgt : ℝ → ℝ} {m Λ h : ℝ}
 
-/-- The loop balance at drive `u`. -/
+/-- The loop balance at drive `u`: its zeros are the balances.  A lower slope of this residual is a property in `s` at
+one fixed drive.  It is neither passivity, which needs specified ports and a supply pairing, nor stability of a physical
+system, which needs that system's evolution law and evidence that its premises hold. -/
 def loopG (pool tgt : ℝ → ℝ) (h u : ℝ) : ℝ → ℝ := fun s => pool s - tgt (u - h * s)
 
 /-- **The loop keeps the pooled slope** under a monotone, continuous target and positive gain. -/

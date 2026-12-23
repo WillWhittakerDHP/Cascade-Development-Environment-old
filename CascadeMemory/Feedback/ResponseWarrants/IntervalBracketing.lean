@@ -1,5 +1,4 @@
-import CascadeMemory.Feedback.ResponseWarrants.Basic
-import CascadeMemory.Feedback.Balance.LoopWellPosedness
+import CascadeMemory.Feedback.ResponseWarrants.Loops
 
 /-!
 # Bracketing balances on an invariant interval
@@ -11,7 +10,11 @@ For an antitone map the extremes of its square bracket its fixed points.
 
 For the scalar loop `s ↦ p⁻¹ (t (u - h s))`, with `p` an increasing bijection of `ℝ` and `h > 0`, the map is
 monotone exactly when `t` is antitone, and antitone exactly when `t` is monotone.
-Comparing the extremes and the net-slope certificate `c h < m` are different tests: neither implies the other.
+Comparing the extremes and the net-slope certificate `c h < m` are different tests.  For antitone `t` the
+certificate gives one balance (`unified_exists_unique`), so the extremes agree, but their agreement does not
+give the certificate (`bracketed_not_certified`).  For monotone `t` the certificate always holds with `c = 0`,
+yet the extremes of the square can differ (`certified_square_extremes_differ`).  Without the certificate the
+residual signs need not decide a band, even for a monotone loop map (`residual_signs_not_band`).
 -/
 
 set_option autoImplicit false
@@ -126,6 +129,30 @@ theorem bracketed_not_certified :
     have h2 := hc (-1 / 2) (-3 / 4) (by norm_num)
     norm_num at h1 h2
     linarith
+
+/-- The loop with `p = id`, `h = 1`, `u = 0` and `t y = min 1 (max (-1) (-3 y))`: its map is monotone, keeps
+`[-1, 1]` and has the balances `-1`, `0`, `1`.  The residual vanishes at `0`, so both sign conditions hold at
+`a = b = 0`, yet the balances do not all lie in `[0, 0]`. -/
+theorem residual_signs_not_band :
+    let t : ℝ → ℝ := fun y => min 1 (max (-1) (-3 * y))
+    let Φ : ℝ → ℝ := fun s => t (0 - 1 * s)
+    Monotone Φ ∧ MapsTo Φ (Icc (-1) 1) (Icc (-1) 1) ∧ fixedPoints Φ = {-1, 0, 1} ∧
+      loopG id t 1 0 0 = 0 ∧ ¬ Necessarily (Loops.loopR id t 1) id (fun v => 0 ≤ v ∧ v ≤ 0) 0 := by
+  intro t Φ
+  refine ⟨fun x y hxy => ?_, fun s _ => ⟨le_min (by norm_num) (le_max_left _ _), min_le_left _ _⟩, ?_,
+    by norm_num [loopG, t], fun H => ?_⟩
+  · dsimp only [Φ, t]; gcongr min _ (max _ ?_); linarith
+  · ext s
+    simp only [mem_fixedPoints, IsFixedPt, mem_insert_iff, mem_singleton_iff, Φ, t]
+    refine ⟨fun hs => ?_, by rintro (rfl | rfl | rfl) <;> norm_num⟩
+    rcases min_cases (1 : ℝ) (max (-1) (-3 * (0 - 1 * s))) with h | h <;>
+      rcases max_cases (-1 : ℝ) (-3 * (0 - 1 * s)) with h' | h'
+    · exact .inr (.inr (by linarith))
+    · exact .inr (.inr (by linarith))
+    · exact .inl (by linarith)
+    · exact .inr (.inl (by linarith))
+  · have := (H 1 ((Loops.loopR_iff 0 1).2 (by norm_num [loopG, t]))).2
+    norm_num at this
 
 end Loop
 

@@ -141,7 +141,10 @@ theorem eq_mentionSome_mem (I : Issue W) (hdown : ∀ s t, t ⊆ s → s ∈ I �
   · intro hs; exact ⟨⟨s, hs⟩, fun w hw => hw⟩
   · rintro ⟨⟨b, hb⟩, h⟩; exact hdown b s (fun w hw => h w hw) hb
 
-/-- **B.** An issue is a mention-some issue (for some response type) iff it is downward closed. -/
+/-- **B.** An issue is a mention-some issue (for some response type) iff it is downward closed.  The responses supplied
+are the resolving states themselves, so this is a representation, near to a tautology: it does not say that the issue
+arises from responses given independently.  What a given `R` adds to its issue is `up R`, which the issue does not
+determine (`issue_forgets_responses`). -/
 theorem exists_mentionSome_iff_down (I : Issue W) :
     (∃ (B : Type) (R : W → B → Prop), I = mentionSome R) ↔
       ∀ s t, t ⊆ s → s ∈ I → t ∈ I := by
@@ -190,7 +193,9 @@ section Obstruction
 
 variable {W : Type}
 
-/-- `S` is an **obstruction** of `I`: it does not resolve, but every proper subset does. -/
+/-- `S` is an **obstruction** of `I`: it does not resolve, but every proper subset does.  For `mentionSome R`, the
+resolving states are the faces of the nerve (Dowker complex) of `R`, the empty state and infinite states included, and
+the obstructions are its missing faces (minimal non-faces). -/
 def IsObstruction (I : Issue W) (S : Set W) : Prop := S ∉ I ∧ ∀ T, T ⊂ S → T ∈ I
 
 /-- A finite non-resolving state contains an obstruction.  The finiteness is on the state, not on
@@ -212,7 +217,9 @@ theorem exists_obstruction_of_not_mem {I : Issue W} {Γ : Set W} (hfin : Γ.Fini
         exact ⟨S, hSU.trans hUT.subset, hS⟩
   exact key _ Γ subset_rfl rfl hΓ
 
-/-- **C1.** A downward-closed issue fails at a finite state `Γ` iff `Γ` contains an obstruction. -/
+/-- **C1.** A downward-closed issue fails at a finite state `Γ` iff `Γ` contains an obstruction. Downward closure is
+needed from right to left: `{s | 0 ∈ s → 1 ∈ s}` on `Fin 2` (`RestrictionFutures.Limits.Ibad`) contains `univ`, although
+`{0}` is an obstruction of it. -/
 theorem not_mem_iff_exists_obstruction {I : Issue W}
     (hdown : ∀ s t, t ⊆ s → s ∈ I → t ∈ I) {Γ : Set W} (hfin : Γ.Finite) :
     Γ ∉ I ↔ ∃ S ⊆ Γ, IsObstruction I S :=
@@ -347,7 +354,13 @@ section Witness
 
 variable {W : Type}
 
-/-- Every state all of whose pairs resolve, resolves. -/
+/-- Every state all of whose pairs resolve, resolves. For `mentionSome R` with a nonempty response type and a response
+for every situation (`isIssue_mentionSome_iff`) this is the Helly property of the response sets `wholesOf R m`: every
+subfamily whose members meet pairwise has a common member. Without a response for every situation the two differ, since
+the pairs here include `{x, x}`: a single situation accepting nothing is no failure of `PairwiseWitnessed`.
+The triangle `Tri` lacks it. In the language of complexes the nerve of `R` is then a flag (clique) complex; in that of
+hypergraphs the fibres `fib R a` are conformal, which Gilmore's condition on triples of fibres tests when there are
+finitely many situations and some response (`PartitionDecomposition.pairwiseWitnessed_mentionSome_iff_gilmore`). -/
 def PairwiseWitnessed (I : Issue W) : Prop :=
   ∀ Γ : Set W, (∀ x ∈ Γ, ∀ y ∈ Γ, ({x, y} : Set W) ∈ I) → Γ ∈ I
 

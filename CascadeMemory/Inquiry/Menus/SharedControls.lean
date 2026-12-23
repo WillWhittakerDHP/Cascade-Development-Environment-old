@@ -24,7 +24,8 @@ def whole (κ : ∀ i, P i → K) (A : Set (ι → K)) (S : ∀ i, P i → Set Q
 
 /-- `s i` relabels part `i`'s control values; a shared control needs one relabelling for all parts, so that
 `hs` holds.  With independent controls (`A` and `B` all combinations, `K` and `L` one-point) the hypothesis
-is that each part's menus are preserved.  That the local comparison is necessary is not claimed. -/
+is that each part's menus are preserved.  The local comparison is not necessary in one given
+whole; beside all surroundings under the same control it is (`preserves_beside_iff`). -/
 theorem preserves_whole {κ : ∀ i, P i → K} {l : ∀ i, R i → L} {A : Set (ι → K)} {B : Set (ι → L)}
     {SC : ∀ i, P i → Set Q} {SD : ∀ i, R i → Set Q} (s : ι → K → L)
     (hs : ∀ a ∈ A, (fun i => s i (a i)) ∈ B)

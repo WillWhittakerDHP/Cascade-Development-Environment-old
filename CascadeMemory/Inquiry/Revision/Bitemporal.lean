@@ -12,8 +12,8 @@ that `rebase` (replacing all evidence) reopens unrelated settled answers.  Bitem
 correction as a new row about the same valid time, admitted later.  This module models that directly.
 
 A **log** is a list of entries, each saying what held at a valid time, admitted at a stage.  The
-answer as of stage `k` reads, for each valid time, the **latest** entry admitted by `k` (a recency policy:
-a supplied supply, not a theorem).  Two entries about the same valid time with different values form a
+answer as of stage `k` reads, for each valid time, the **last listed** entry admitted by `k`, which is the
+latest admitted when the log is in admission order (a recency policy: a supplied supply, not a theorem).  Two entries about the same valid time with different values form a
 **conflict**.
 
 * **"Wrong" is derived, not written in.**  In the *changed* log no two admitted entries ever concern the
@@ -46,11 +46,13 @@ structure Entry where
 /-- Histories: a value at each valid time. -/
 abbrev H := Fin 2 → Bool
 
-/-- The entries about `vt` admitted by stage `k`, in admission order. -/
+/-- The entries about `vt` admitted by stage `k`, in the order of the log. -/
 def held (k : ℕ) (log : List Entry) (vt : Fin 2) : List Entry :=
   log.filter fun e => decide (e.stage ≤ k) && decide (e.vt = vt)
 
-/-- The value currently recorded for `vt` as of stage `k`, under the recency policy. -/
+/-- The value currently recorded for `vt` as of stage `k`, under the recency policy: the last one listed.  It is
+the latest admitted if the log is in admission order (`stage_le_getLast`).  The policy is supplied and is not itself
+logged.  It selects which of two conflicting entries is accepted, and the newer one may be the mistaken one. -/
 def current (k : ℕ) (log : List Entry) (vt : Fin 2) : Option Bool := ((held k log vt).getLast?).map Entry.val
 
 /-- The histories compatible with the log as of stage `k`. -/

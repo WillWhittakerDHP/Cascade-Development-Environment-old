@@ -12,6 +12,7 @@ agreement at the keys of *every* law (`lawKeys I.laws`).  Here:
 * `Cascade.Organization.CellScope.Listing.ckeys L φ` — the keys `φ` reads when law calls are
   followed exactly as `fsemA` follows them (positional lookup, then the prefix `L.take i`);
 * `Cascade.Organization.CellScope.Listing.fsemA_congrC` / `Cascade.Organization.CellScope.Listing.semanticAnswerA_congrC` — locality with these keys;
+* `Cascade.Organization.CellScope.Listing.ckeys_not_minimal` — the list can hold a key on which the truth value never depends;
 * `Cascade.Organization.CellScope.Listing.ckeys_subset`, `Cascade.Organization.CellScope.Listing.relevantKeysC_subset` — the new key set is contained in the release's;
 * `Cascade.Organization.CellScope.Listing.cellScopeC` — the listing marker computed from the sharpened keys, and its soundness
   `Cascade.Organization.CellScope.Listing.listing_invariantC`, `Cascade.Organization.CellScope.Listing.cellScopeC_listed_sound`;
@@ -125,6 +126,11 @@ decreasing_by
     | (apply Prod.Lex.left; simp only [List.length_take]; omega)
     | (apply Prod.Lex.right; simp only [Fml.allQ.sizeOf_spec, Fml.someQ.sizeOf_spec,
         Fml.not.sizeOf_spec, Fml.and.sizeOf_spec, Fml.or.sizeOf_spec]; omega)
+
+theorem ckeys_not_minimal (L : List Law) (X : Nat) (t : Tm) :
+    .constituent X ∈ ckeys L (.or .tt (.constituent X t)) ∧
+      ∀ A nDesc W env, fsemA A nDesc W L env (.or .tt (.constituent X t)) := by
+  simp [ckeys, fsemA]
 
 /-- **The call-closed keys are among the release's keys** (the formula's own keys and those of all laws). -/
 theorem ckeys_subset : ∀ (L : List Law) (φ : Fml), ∀ k ∈ ckeys L φ, k ∈ φ.keys ++ lawKeys L
