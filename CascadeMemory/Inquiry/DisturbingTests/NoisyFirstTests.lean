@@ -148,7 +148,8 @@ theorem boolean_not_all :
       rw [error_test_placed, Finset.sum_comm]
       exact Finset.sum_le_sum fun y _ => hd y
     have hflag (c : Tree Test (Fin 3) Bool) :
-        (Tree.ask .flag fun y => if y = 0 then c else .done true).errorWeight kernel q (placed .fresh w) = c.errorWeight kernel q (placed .flagged w) := by
+        (Tree.ask .flag fun y => if y = 0 then c else .done true).errorWeight kernel q (placed .fresh w) =
+          c.errorWeight kernel q (placed .flagged w) := by
       simp [error_test_placed, error_decide_placed, Fin.sum_univ_three, effect, law]
     suffices ∃ c : Tree Test (Fin 3) Bool, c.errorWeight kernel q (placed .flagged w) ≤
         ∑ f, ∑ y, if q f = d y then 0 else w f * law .read (.fresh f) y from
