@@ -59,6 +59,10 @@ def logs(folder, clean, apply):
     return n
 
 
+def live(C, ws, m):
+    return not (m.get("retired_at") or m.get("system") or (m.get("kind") or "research") != "research" or m.get("base") == "atlas") and (C.WS_ROOT / ws / "repo").is_dir()
+
+
 def gateway(apply):
     sys.path.insert(0, os.environ.get("CASCADE_GATEWAY_CODE", "/opt/cascade/gateway"))
     from cascade_gateway import core as C, usage as U
@@ -77,11 +81,22 @@ def gateway(apply):
     def purpose(m):
         return not m.get("system") and m.pop("purpose", None) is not None
 
+    def behind(p):
+        m = read(p) or {}
+        if not live(C, p.stem, m) or (m.get("commission") or "").startswith("CE-"):
+            return False
+        try:
+            return not C.served(C.main_base(p.stem, "HEAD"))
+        except C.GatewayError:                                # its store cannot be read: `workspaces` names it
+            return False
+
     def answers(q):
         return any([a.pop(k, None) is not None for a in q.get("answers") or [] for k in ("remedy", "discovery")])
 
     meta = sorted((C.STATE / "workspaces").glob("*.json"))
     done["workspace purposes"] = edit(meta, purpose)
+    if not apply:                                             # `workspaces --apply` renews them
+        done["workspaces on a tree no longer served"] = sum(map(behind, meta))
     sweep = C.STATE / "sweep"
     ledgers = [p for p in (sweep / "ledger.json", *sorted((sweep / "editions").glob("*.json"))) if p.is_file()]
     done["sweep ledgers"] = len(ledgers)                      # what somebody thought of a candidate: nothing reads it
@@ -111,12 +126,12 @@ def workspaces(apply, hold=False):
     its job ends."""
     sys.path.insert(0, os.environ.get("CASCADE_GATEWAY_CODE", "/opt/cascade/gateway"))
     from cascade_gateway import core as C
-    live, held, broken, owed = 0, 0, [], []
+    n, held, broken, owed = 0, 0, [], []
     for ws in sorted(p.stem for p in (C.STATE / "workspaces").glob("*.json")):
         m = read(C.ws_meta_path(ws)) or {}
-        if m.get("retired_at") or m.get("system") or (m.get("kind") or "research") != "research" or m.get("base") == "atlas" or not (C.WS_ROOT / ws / "repo").is_dir():
+        if not live(C, ws, m):
             continue
-        live += 1
+        n += 1
         try:
             C.git(ws, "rev-parse", "--verify", "HEAD^{commit}")
             C.git(ws, "rev-list", "--objects", "--quiet", "--all", "HEAD")          # everything it refers to is there
@@ -130,7 +145,7 @@ def workspaces(apply, hold=False):
             broken.append(f"{ws} ({type(e).__name__})")
             if apply:
                 C._mark(ws, unreadable=type(e).__name__)
-    return {"live research workspaces": live, **({"commits bundled that nothing refers to": held} if hold else {}),
+    return {"live research workspaces": n, **({"commits bundled that nothing refers to": held} if hold else {}),
             "Git stores that cannot be read": broken, "at work": owed}
 
 

@@ -241,6 +241,13 @@ for what, p, doc in (("Library", lib / "records/card/CARD-0002.json", {"id": "CA
     code, did, out = step()
     ok(code == 0 and MARK not in p.read_text() and did[:2] == ["stop cascade-gateway cascade-library", "seal-before-present"] and did[-2].startswith("start"),
        f"after a restore of an older {what} it runs again, however often it has run", out + str(did))
+late = T / "workspaces/late/repo"
+late.parent.mkdir(parents=True)
+subprocess.run(["git", "clone", "-q", f"--separate-git-dir={STATE / 'git/late.git'}", str(src), str(late)], check=True)
+g(late, "checkout", "-qb", "lab/late", first)
+put(STATE / "workspaces/late.json", {"ws": "late", "kind": "research", "branch": "lab/late", "base": "main", "commission": "B9-A01"})
+code, did, out = step()
+ok(code == 0 and "seal-before-present" in did and g(late, "rev-parse", "HEAD") == base, "and for a workspace that stands on an earlier tree, when no record holds anything", out + str(did))
 ok(step()[1] == [""], "and then finds nothing")
 
 print(f"\n{passed} passed, {failed} failed")
