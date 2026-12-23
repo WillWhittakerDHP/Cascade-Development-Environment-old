@@ -12,6 +12,7 @@ import copy
 import importlib.util
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -112,6 +113,16 @@ READS = """lab_status status lab_usage workspace_list ws_list workspace_status f
  inspect_sampling_provenance provenance residual_questions opening_leads library_status library_search library_read library_query library_guide
  atlas_info lesson_feedback lesson_invite""".split()
 OPS = ("ops_", "release_")
+# HTTP addresses that are not tools, by prefix: what each serves
+ROUTES = {"/healthz": "alive or not", "/status/": "alerts; the declarations records cite, by name", "/api/v1/": "the tools again", "/ops": "the ops tools",
+          "/mcp": "the tools", "/atlas": "the public map: the served edition, a draft page of it, 410 for the rest (atlas_test)",
+          "/_lesson/": "a visitor's own lesson", "/.well-known/": "OAuth", "/oauth/": "OAuth", "": "the tools' transport"}
+# Every place under the gateway's state directory, and what it holds
+STORES = {"workspaces": "records without purpose", "git": "private Git stores", "published": "receipts of a commission's publications", "locks": "", "tokens.json": "",
+          "oauth.json": "", "secrets": "", "release-receipts": "engineering", "alerts.json": "", "jobs-active.json": "", "admission-hold.json": "",
+          "atlas": "page files", "editions": "made from the corpus", "orientation": "made from the corpus", "opening-leads": "scope and independence",
+          "point-of-use": "digests", "populations": "made from Lean", "questions": "generated, keys and states", "sweep": "states", "sync": "digests",
+          "handed-on": "slots", "expindex": "removed by step 76"}
 
 # Words that are kept, for the commission that wrote them alone: what an examination asks, claims and answers.
 KEPT_FOR_ITS_OWNER = {("bank_draw", "claim"), ("bank_draw", "questions"), ("bank_seal", "claim"), ("bank_answers", "answers"),
@@ -166,6 +177,15 @@ async def main():
     names = {*tools, *A.REST}
     known = {*OTHERS_STORE, *KEEPS, *IN_A_WORKSPACE, *READS}
     ok(not (new := sorted(n for n in names if n not in known and not n.startswith(OPS))), "every tool is accounted for in this test", new)
+    def paths(routes, at=""):
+        for x in routes:
+            here = at + getattr(x, "path", "")
+            yield from paths(x.routes, here) if getattr(x, "routes", None) else [here]
+    ok(not (new := sorted({p for p in paths(A.inner.routes) if not any(k and p.startswith(k) for k in ROUTES) and p not in ("", "/")})),
+       "every HTTP address is accounted for", new)
+    src = "\n".join(p.read_text() for p in (REPO / "CascadeServer/gateway/cascade_gateway").glob("*.py"))
+    used = {x.split("/")[0] for x in re.findall(r'\bSTATE / "([^"]+)"', src)}
+    ok(len(used) > 15 and not (used - set(STORES)), "and every store under the gateway's state", used - set(STORES))
     for cid in ("B9-A01", "B9-A02"):
         done, r = await call("commission_open", {"commission": cid, "text": "# Synthetic"}, rest=True)
         assert done, r
