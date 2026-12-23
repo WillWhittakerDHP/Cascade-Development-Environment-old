@@ -1,5 +1,17 @@
 # CascadeLab changes
 
+## 1.23.0 — The Lab reads the foundation's Lean, and keeps no remarks (2026-12-23; CE-40.7)
+
+- **The source in a server job** is the build's own Lean, mounted read-only at `$CASCADE_SOURCE` with the manifest that
+  lists it. Nothing is extracted. `verify-n` checks it against the manifest's Lean rows and answers `"part":
+  "NATIVE/LEAN"`; a full copy is checked in full, as before. A Lab carries no archive.
+- **`dir build`** reads the Lean alone, so its indexes hold no book citations. Rebuild an index made by an earlier Lab.
+- **`toy keep`** keeps a run's `.json`, `.py`, `.sql` and `.lean` files, and nothing said about them.
+- **`trial retire --failing FILE`** takes a run or witness of the trial that records the version's failure. `trial branch`
+  copies a version; `trial grounds --accept` replaces the recorded digests.
+- **Removed:** `dir cites`, `dir passage`, `trace`, `toy reinterpret`, and the `historical` freshness state with the pins
+  it served.
+
 ## 1.22.0 — The Lab holds instruments, receipts and fixtures (2026-12-23; CE-40.6)
 
 No instrument changes what it computes, but for one: which families a draw leaves out.

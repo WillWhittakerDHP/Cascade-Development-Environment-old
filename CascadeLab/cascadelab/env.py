@@ -4,6 +4,7 @@ The foundation (original N, adopted N-r2, ...) comes from `foundation.current()`
 `setup` extracts it into a scratch directory bound to its identity
 (`$CASCADELAB_WORK/foundations/<id>-<manifest16>/`), verifies all native files against the exact manifest, and
 (optionally) builds it.  `verify_n` re-checks the scratch copy's native bytes (use before and after runs).
+In a research-server job nothing is extracted: the build's own Lean source is mounted read-only at $CASCADE_SOURCE.
 Historical name: functions keep `n_` in their names; they serve whichever foundation is selected.
 """
 import hashlib
@@ -40,10 +41,13 @@ def work_dir():
 
 
 def n_root():
-    """Scratch copy of the selected foundation (the directory containing NATIVE/ and NATIVE_MANIFEST.sha256).
+    """The selected foundation's source (the directory containing NATIVE/ and NATIVE_MANIFEST.sha256): the scratch copy,
+    or in a server job the mounted read-only source of the build, which holds NATIVE/LEAN alone.
     $CASCADELAB_N overrides the LOCATION only: whatever is there must still verify as the selected foundation."""
     r = os.environ.get("CASCADELAB_N")
-    return Path(r).resolve() if r else foundation.default_root()
+    if r:
+        return Path(r).resolve()
+    return Path(os.environ["CASCADE_SOURCE"]) if server_build() and "CASCADE_SOURCE" in os.environ else foundation.default_root()
 
 
 def server_build():
@@ -169,12 +173,13 @@ def verify_archive(path):
 
 
 def verify_n(root=None):
-    """Check every native file of a scratch copy against the SELECTED foundation's exact manifest (byte identity)."""
+    """Check every native file of a copy against the SELECTED foundation's exact manifest (byte identity).  A copy that
+    holds NATIVE/LEAN alone is checked against the manifest's LEAN/ rows, and the result names that `part`."""
     c = foundation.current()
     root = Path(root) if root else n_root()
     man = root / "NATIVE_MANIFEST.sha256"
-    res = {"foundation": c["id"], "root": str(root), "manifest": str(man), "ok": False, "checked": 0, "bad": [],
-           "missing": []}
+    res = {"foundation": c["id"], "root": str(root), "manifest": str(man), "part": "NATIVE", "ok": False, "checked": 0,
+           "bad": [], "missing": []}
     if not man.exists():
         res["error"] = "manifest missing"
         return res
@@ -183,11 +188,16 @@ def verify_n(root=None):
         res["error"] = (f"manifest digest differs from the exact {c['id']} manifest "
                         f"({c['native_manifest_sha256'][:16]}…): a different source; select its foundation")
         return res
+    listed = {}
     for line in man.read_text().splitlines():
-        if not line.strip():
-            continue
-        digest, rel = line.split(None, 1)
-        rel = rel.lstrip("*").strip()
+        if line.strip():
+            digest, rel = line.split(None, 1)
+            listed[rel.lstrip("*").strip().removeprefix("./")] = digest
+    want = c["native_files"]
+    if (root / "NATIVE").is_dir() and os.listdir(root / "NATIVE") == ["LEAN"]:
+        listed = {rel: d for rel, d in listed.items() if rel.startswith("LEAN/")}
+        res["part"], want = "NATIVE/LEAN", len(listed)
+    for rel, digest in listed.items():
         p = root / "NATIVE" / rel
         if not p.exists():
             res["missing"].append(rel)
@@ -195,9 +205,8 @@ def verify_n(root=None):
         if sha256_file(p) != digest:
             res["bad"].append(rel)
         res["checked"] += 1
-    listed = {ln.split(None, 1)[1].lstrip("*").strip().removeprefix("./") for ln in man.read_text().splitlines() if ln.strip()}
     res["unlisted"] = unlisted_files(root / "NATIVE", listed)
-    res["ok"] = (not res["bad"] and not res["missing"] and not res["unlisted"] and res["checked"] == c["native_files"])
+    res["ok"] = (not res["bad"] and not res["missing"] and not res["unlisted"] and res["checked"] == want)
     return res
 
 
@@ -253,29 +262,6 @@ def setup(archive=None, build=False, log=None):
                 break
         report["verify_after_build"] = verify_n(root)
     return report
-
-
-def in_server_job():
-    """True inside a research-server job (cascade-job sets $CASCADE_BUILD_ID to the workspace's pinned build)."""
-    return bool(os.environ.get("CASCADE_BUILD_ID"))
-
-
-def ensure_scratch():
-    """Extract and verify the selected foundation's scratch copy if it is missing (CascadeLab 1.3.0).
-
-    A fresh research-server workspace has the compiled foundation mounted but no scratch source, and the byte checks,
-    the directory and the worked traces read the scratch source.  This makes the copy from the foundation's exact
-    archive (in the repository checkout) and verifies every native file.  It never overwrites an existing copy, never
-    builds, and reports rather than repairs a copy that does not verify.  Returns None when nothing was needed."""
-    if (n_root() / "NATIVE_MANIFEST.sha256").exists():
-        return None
-    arc = Path(foundation.current()["archive_path"])
-    if not arc.is_file():
-        return {"ok": False, "error": f"scratch source missing and the foundation archive is not here: {arc}"}
-    r = setup(arc, build=False)
-    v = r.get("verify_before_build") or {}
-    return {"ok": bool(v.get("ok")), "extracted": str(n_root()), "checked": v.get("checked"), "error": r.get("error"),
-            "bad": v.get("bad", [])[:20], "missing": v.get("missing", [])[:20], "unlisted": v.get("unlisted", [])[:20]}
 
 
 def status():

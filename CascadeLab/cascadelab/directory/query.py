@@ -1,4 +1,4 @@
-"""Bounded lookups over source-bound directory indexes: find, show, module, uses, used-by, cites, check.
+"""Bounded lookups over source-bound directory indexes: find, show, module, uses, used-by, check.
 
 Every query first checks that each index it reads is bound to the CURRENT source (native manifest digest and its
 bytes for N; the source tree digest for a later assembly), the current compiler commit and package pins, and that
@@ -29,7 +29,7 @@ class Index:
         self.id = self.meta["assembly"]["id"]
         self.status = self.meta["assembly"]["status"]
         self.native = build.is_native(self.meta)
-        self._decls = self._mods = self._cites = None
+        self._decls = self._mods = None
 
     @property
     def decls(self):
@@ -46,13 +46,6 @@ class Index:
         if self._mods is None:
             self._mods = json.loads((self.dir / "modules.json").read_text())
         return self._mods
-
-    @property
-    def cites(self):
-        if self._cites is None:
-            with open(self.dir / "citations.jsonl", encoding="utf-8") as f:
-                self._cites = [json.loads(x) for x in f if x.strip()]
-        return self._cites
 
 
 def check(index, n_root=None, source_root=None, deep=False):
@@ -206,7 +199,7 @@ def find(term, ixs, kind=None, module=None, limit=10, fields=("name", "doc", "ty
                                        if names.count(h[2]) > 1 and _conflicts(ixs, h[2]) else {})
            for h in hits[:limit]]
     return {"term": term, "total": len(hits), "shown": len(out), "hits": out, "note": NOTE_FIND,
-            **({} if include_aux else {"aux_hidden": "generated auxiliaries (N's is_aux rule) hidden; --include-aux shows them"})}
+            **({} if include_aux else {"aux_hidden": "generated auxiliaries hidden; --include-aux shows them"})}
 
 
 def resolve(name, ixs):
@@ -252,12 +245,10 @@ def show(name, ixs, source_lines=30, n_root=None):
         return {"name": name, "status": "not found" if not amb else "ambiguous", "candidates": amb}
     out = []
     for ix, d in hits:
-        cites = [c for c in ix.cites if c["token"] == d["name"]][:15]
         out.append({"assembly": _label(ix), **{k: d[k] for k in ("name", "kind", "module", "prop", "typeHash", "type",
                                                                    "path", "line", "end_line", "doc", "layer")},
                     "module_book_tag": d.get("book"),
                     "module_role": ix.modules.get(d["module"], {}).get("role"),
-                    "book_citations_of_this_name": [f"{c['section']} ({c['file']}:{c['line']})" for c in cites],
                     "source": _source(ix, d, n_root or env.n_root(), source_lines) if source_lines else None})
     c = _conflicts(ixs, hits[0][1]["name"])
     return {"name": hits[0][1]["name"], "records": out, **({"CONFLICT_same_name_different_type": c} if c else {})}
@@ -270,11 +261,11 @@ def module(mod, ixs, limit=40, include_aux=False):
             ds = sorted((d for d in ix.decls.values() if d["module"] == mod and (include_aux or not d.get("aux"))),
                         key=lambda d: d["line"])
             return {"assembly": _label(ix), "module": mod, **{k: m.get(k) for k in ("layer", "role", "book", "path",
-                                                                                     "imports", "cited_in", "declarations")},
+                                                                                     "imports", "declarations")},
                     "imported_by": sorted(k for k, v in ix.modules.items() if mod in (v.get("imports") or []))[:limit],
                     "decls_shown": min(limit, len(ds)),
                     "decls": [f"{d['line']:5d} {d['kind']:<11} {d['name']}" for d in ds[:limit]],
-                    "note": "imports are build dependencies, not mathematical inheritance"}
+                    "note": "imports are build dependencies, not a mathematical relationship"}
     cands = sorted({m for ix in ixs for m in ix.modules if mod.lower() in m.lower()})[:20]
     return {"module": mod, "status": "not found", "candidates": cands}
 
@@ -333,26 +324,9 @@ def used_by(name, ixs, limit=40):
             "coverage": "direct references in compiled types/values of indexed declarations only"}
 
 
-def cites(token, ixs, limit=30):
-    if not any(c["token"] == token or c.get("module") == token for ix in ixs for c in ix.cites):
-        hits, amb = resolve(token, ixs)                     # a short name resolves first, or is reported
-        if amb:
-            return {"token": token, "status": "ambiguous", "candidates": amb}
-        if hits:
-            token = hits[0][1]["name"]
-    out = []
-    for ix in ixs:
-        for c in ix.cites:
-            if c["token"] == token or c.get("module") == token:
-                out.append(c)
-    return {"token": token, "total": len(out), "citations": out[:limit],
-            **({} if out else {"status": "not cited", "why": "the books' text names neither this declaration nor (for a module) it"}),
-            "note": "where the book text names this declaration/module (or a declaration of this module)"}
-
-
 def same_type(name, ixs, limit=20):
     """Declarations whose pretty-printed type is IDENTICAL (typeSha256) — e.g. a later re-proof of an earlier
-    statement.  Equal statements are a lead for a reuse/translation trace, not a proof that one uses the other."""
+    statement.  Equal statements are a lead, not a proof that one uses the other."""
     hits, amb = resolve(name, ixs)
     if amb is not None:
         return {"name": name, "status": "not found" if not amb else "ambiguous", "candidates": amb}
@@ -361,23 +335,4 @@ def same_type(name, ixs, limit=20):
            if d.get("typeSha256") == d0.get("typeSha256") and d["name"] != d0["name"]]
     return {"name": d0["name"], "type": d0["type"], "same_statement": out[:limit], "total": len(out),
             "note": "identical pretty-printed type in the same environment family; check the binders and the "
-                    "surrounding namespace — a lead, not inheritance"}
-
-
-def passage(spec, n_root=None, find_text=None, limit=20):
-    """`FILE:A-B` (relative to N's root) → the lines and the SHA-256 a trace's source_passage pins; or
-    `FILE --find TEXT` → matching line numbers."""
-    import hashlib
-    n_root = Path(n_root or env.n_root())
-    f, _, rng = spec.partition(":")
-    p = (n_root / f).resolve()
-    if Path(f).is_absolute() or ".." in Path(f).parts or not str(p).startswith(str(n_root.resolve()) + "/") or not p.exists():
-        return {"status": "not found", "why": f"{f} is not a file of the N source (relative to {n_root})"}
-    lines = p.read_text(encoding="utf-8").splitlines()
-    if find_text:
-        m = [i for i, x in enumerate(lines, 1) if find_text.lower() in x.lower()]
-        return {"file": f, "find": find_text, "lines": m[:limit], "total": len(m)}
-    a, b = (int(x) for x in rng.split("-"))
-    txt = "\n".join(lines[a - 1:b])
-    return {"file": f, "lines": [a, b], "sha256": hashlib.sha256(txt.encode()).hexdigest(),
-            "text": "\n".join(f"{i:5d}  {lines[i - 1]}" for i in range(a, min(b, len(lines)) + 1))}
+                    "surrounding namespace — a lead"}

@@ -558,9 +558,6 @@ def cmd_dir(a):
             rs = [q.check(d, deep=a.deep) for d in dirs]
             _p({"indexes": rs} if rs else {"indexes": [], "why": "no index for the selected foundation (run `dir build`)"})
             return 0 if rs and all(r["fresh"] for r in rs) else 3
-        if a.action == "passage":
-            r = q.passage(a.term, find_text=a.find)
-            _p(r); return 4 if r.get("status") == "not found" else 0
         if a.action == "assemblies":
             _p(json.loads((build.directory_root() / "ASSEMBLIES.json").read_text())); return 0
         ixs = q.open_indexes(a.index, a.allow_stale)
@@ -601,8 +598,7 @@ def cmd_dir(a):
             r = pos.position(a.term, a.from_module, ixs, a.at)
             _p(r); return 4 if r.get("status") == "not found" else 0
         r = {"show": lambda: q.show(a.term, ixs, a.source_lines), "module": lambda: q.module(a.term, ixs, a.limit, a.include_aux), "same-type": lambda: q.same_type(a.term, ixs, a.limit),
-             "uses": lambda: q.uses(a.term, ixs, a.limit, not a.all_refs), "used-by": lambda: q.used_by(a.term, ixs, a.limit),
-             "cites": lambda: q.cites(a.term, ixs, a.limit)}[a.action]()
+             "uses": lambda: q.uses(a.term, ixs, a.limit, not a.all_refs), "used-by": lambda: q.used_by(a.term, ixs, a.limit)}[a.action]()
         _p(r)
         return 4 if r.get("status") in ("not found", "ambiguous") else 0
     except q.Stale as e:
@@ -611,28 +607,6 @@ def cmd_dir(a):
     except SystemExit as e:
         print(json.dumps({"status": "refused_or_failed", "why": str(e)}), file=sys.stderr)
         return 3
-
-
-def cmd_trace(a):
-    """Exit 0 valid · 1 invalid · 3 stale index · 4 bad input."""
-    from .directory import query as q, traces as t
-    from .lean import client
-    if a.action == "template":
-        _p(t.template()); return 0
-    try:
-        tr = json.loads(Path(a.file).read_text())
-    except (OSError, ValueError) as e:
-        print(json.dumps({"status": "input_error", "why": str(e)}), file=sys.stderr); return 4
-    try:
-        ixs = q.open_indexes(a.index, a.allow_stale)
-    except q.Stale as e:
-        print(json.dumps({"status": "stale_or_missing_index", "why": str(e)[:2000]}), file=sys.stderr); return 3
-    from . import env
-    res = t.validate(tr, ixs, env.n_root(), run=a.run, verifier=lambda f: client.verify_axioms(f, timeout=900))
-    if a.action == "render":
-        print(t.render(tr, res)); return 0 if res["valid"] else 1
-    _p(res)
-    return 0 if res["valid"] else 1
 
 
 def cmd_toy(a):
@@ -651,12 +625,8 @@ def cmd_toy(a):
             r = T.witness(a.args[0], a.compare)
         elif a.action == "keep":
             if not a.args or not a.name:
-                _p({"error": "toy keep FILE... --name N [--claim TEXT] [--interpretation TEXT --by WHO]"}); return 4
-            r = T.keep(a.args, a.name, a.claim, a.interpretation, a.by, a.cmd_line, a.dir)
-        elif a.action == "reinterpret":
-            if not a.args or not a.text or not a.by:
-                _p({"error": "toy reinterpret DIR --by WHO --text TEXT"}); return 4
-            r = T.reinterpret(a.args[0], a.by, a.text, a.claim)
+                _p({"error": "toy keep FILE... --name N "}); return 4
+            r = T.keep(a.args, a.name, a.dir)
         else:
             if not a.args:
                 _p({"error": "toy show DIR"}); return 4
@@ -697,15 +667,15 @@ def cmd_trial(a):
         if act == "replay":
             r, code = T.replay(args[0]); _p(r); return code
         if act == "branch":
-            _p(T.branch(args[0], args[1], a.as_name, a.note, a.demand)); return 0
+            _p(T.branch(args[0], args[1], a.as_name, a.demand)); return 0
         if act == "retire":
-            _p(T.retire(args[0], args[1], a.reason, a.by)); return 0
+            _p(T.retire(args[0], args[1], a.failing)); return 0
         if act == "witness":
             _p(T.witness(args[0], not a.no_minimize, a.out)); return 0
         if act == "regress":
             _p(T.regress(args[0], args[1], a.as_name)); return 0
         if act == "grounds":
-            r = T.grounds(args[0], a.check, a.accept, a.by); _p(r)
+            r = T.grounds(args[0], a.check, a.accept); _p(r)
             return 1 if any(g["state"] != "current" for g in r["grounds"]) else 0
         if act == "find":
             _p(T.search(args[0])); return 0
@@ -839,22 +809,21 @@ def main(argv=None):
     s.add_argument("--allow-uncontrolled", action="store_true"); s.add_argument("--ceiling", type=int)
     s.set_defaults(f=cmd_sql)
     s = sp.add_parser("toy", help="the Toy Box: determine (what evidence determines; witnesses by your check) · "
-                                  "witness (first disagreement of a saved SQL run) · keep/reinterpret/show (retain a run "
-                                  "and its readings); `toy` alone shows the entrance")
-    s.add_argument("action", nargs="?", choices=["determine", "witness", "keep", "reinterpret", "show"])
+                                  "witness (first disagreement of a saved SQL run) · keep/show (a run's inputs and results, "
+                                  "verbatim); `toy` alone shows the entrance")
+    s.add_argument("action", nargs="?", choices=["determine", "witness", "keep", "show"])
     s.add_argument("args", nargs="*"); s.add_argument("--budget", type=int); s.add_argument("--compare")
-    s.add_argument("--name"); s.add_argument("--claim"); s.add_argument("--interpretation"); s.add_argument("--by")
-    s.add_argument("--text"); s.add_argument("--cmd", dest="cmd_line"); s.add_argument("--dir"); s.add_argument("--out")
+    s.add_argument("--name"); s.add_argument("--dir"); s.add_argument("--out")
     s.set_defaults(f=cmd_toy)
     s = sp.add_parser("trial", help="implementation trials: list · show CAP · status CAP · run CAP [--alt A@V] "
-                                    "[--workload W] · replay RUN · branch CAP A@V · retire CAP A[@V] --reason · "
+                                    "[--workload W] · replay RUN · branch CAP A@V · retire CAP A[@V] --failing FILE · "
                                     "witness RUN · regress CAP WITNESS · grounds CAP [--check] · find TERM · new NAME")
     s.add_argument("action", choices=["list", "show", "status", "run", "replay", "branch", "retire", "witness",
                                       "regress", "grounds", "find", "new"])
     s.add_argument("args", nargs="*"); s.add_argument("--alt"); s.add_argument("--workload")
     s.add_argument("--timeout", type=int, default=60); s.add_argument("--limits", help="JSON merged into the workload's limits")
-    s.add_argument("--no-save", action="store_true"); s.add_argument("--as", dest="as_name"); s.add_argument("--note")
-    s.add_argument("--demand"); s.add_argument("--reason"); s.add_argument("--by"); s.add_argument("--no-minimize", action="store_true")
+    s.add_argument("--no-save", action="store_true"); s.add_argument("--as", dest="as_name")
+    s.add_argument("--demand"); s.add_argument("--failing", help="retire: the failing run or witness of this trial"); s.add_argument("--no-minimize", action="store_true")
     s.add_argument("--out"); s.add_argument("--check", action="store_true"); s.add_argument("--accept"); s.add_argument("--dir")
     s.set_defaults(f=cmd_trial)
     s = sp.add_parser("history", help="update systems: word enumeration vs pair exploration vs descent")
@@ -884,16 +853,15 @@ def main(argv=None):
     s.add_argument("--handoff", action="store_true", help="export: MOVE authority (this WD becomes read-only)")
     s.add_argument("--cases", type=int, default=16, help="init-synthetic: number of synthetic cases (2 per family)")
     s.set_defaults(f=cmd_bank)
-    s = sp.add_parser("dir", help="source-bound directory of earlier mathematics: build|check|find|show|module|uses|used-by|cites|assemblies|position|duplicates|compare")
-    s.add_argument("action", choices=["build", "check", "find", "show", "module", "uses", "used-by", "cites", "same-type",
-                                      "passage", "assemblies", "position", "duplicates", "compare"])
+    s = sp.add_parser("dir", help="source-bound directory of earlier mathematics: build|check|find|show|module|uses|used-by|same-type|assemblies|position|duplicates|compare")
+    s.add_argument("action", choices=["build", "check", "find", "show", "module", "uses", "used-by", "same-type",
+                                      "assemblies", "position", "duplicates", "compare"])
     s.add_argument("term", nargs="?"); s.add_argument("--index", action="append", help="index directory (repeatable; default: the selected foundation + registered later assemblies built on it)")
     s.add_argument("--allow-stale", action="store_true", help="label hits STALE instead of refusing")
     s.add_argument("--limit", type=int, default=10); s.add_argument("--kind"); s.add_argument("--module")
     s.add_argument("--fields", default="name,doc,type"); s.add_argument("--source-lines", type=int, default=30)
     s.add_argument("--all-refs", action="store_true", help="uses: include Lean/Mathlib constants")
     s.add_argument("--include-aux", action="store_true", help="find/module: also generated auxiliaries (.eq_1, match_…)")
-    s.add_argument("--find", help="passage: list line numbers containing this text")
     s.add_argument("--from", dest="from_module", help="position (and find): the module a result would be used from")
     s.add_argument("--at", help="position: the declaration of --from at which it would be used (later declarations flagged)")
     s.add_argument("--pair", nargs=2, action="append", default=[], metavar=("A", "B"), help="duplicates: also decide this named pair")
@@ -911,10 +879,6 @@ def main(argv=None):
     s.add_argument("--assembly", help="build: a LATER assembly id (default: the selected foundation's own index)"); s.add_argument("--status", default="provisional", choices=["provisional", "canonical"])
     s.add_argument("--source-root"); s.add_argument("--modules"); s.add_argument("--roots"); s.add_argument("--olean-dir"); s.add_argument("--label")
     s.set_defaults(f=cmd_dir)
-    s = sp.add_parser("trace", help="inheritance traces: validate|render|template (identity, not truth)")
-    s.add_argument("action", choices=["validate", "render", "template"]); s.add_argument("file", nargs="?")
-    s.add_argument("--index", action="append"); s.add_argument("--allow-stale", action="store_true")
-    s.add_argument("--run", action="store_true", help="execute lean_file evidence with the Lab Lean runner"); s.set_defaults(f=cmd_trace)
     s = sp.add_parser("existing", add_help=False, help="what already exists under another name, in adopted or research "
                       "Lean (read-only): name DECL · file PATH.lean · family ID · residuals · coverage; runs "
                       "CascadeMemory/consolidation/existing.py of this checkout (`existing -h` is its own help)")
@@ -925,7 +889,7 @@ def main(argv=None):
     s.add_argument("--receipt", nargs="?", const="default", metavar="PATH",
                    help="write a receipt (needs --lean); default CascadeLab/receipts/<build>/…; '-' prints it")
     s.set_defaults(f=cmd_selftest)
-    s = sp.add_parser("freshness", help="execution compatibility per instrument from receipts (current, unchecked, incompatible, historical)")
+    s = sp.add_parser("freshness", help="execution compatibility per instrument from receipts (current, unchecked, incompatible)")
     s.add_argument("names", nargs="*", metavar="NAME"); s.add_argument("--receipts", action="append", metavar="DIR_OR_FILE")
     s.add_argument("--brief", action="store_true"); s.set_defaults(f=cmd_freshness)
     a = ap.parse_args(argv)
@@ -936,19 +900,8 @@ def main(argv=None):
     except foundation.FoundationUnavailable as e:
         print(json.dumps({"status": "unknown_foundation", "why": str(e)}), file=sys.stderr)
         return 2
-    if a.cmd not in NO_SCRATCH:
-        from . import env
-        if env.in_server_job():                  # 1.3.0: a fresh server workspace gets its scratch source automatically
-            r = env.ensure_scratch()
-            if r is not None:
-                print(json.dumps({"scratch_source": r}), file=sys.stderr)
     rc = a.f(a)
     return rc or 0
-
-
-# Commands that never read the foundation's scratch source (no extraction is done for them).
-NO_SCRATCH = {"bank", "capabilities", "gen", "history", "observability", "legacy-convert", "verify-lab", "setup", "up", "freshness",
-              "existing"}
 
 
 if __name__ == "__main__":

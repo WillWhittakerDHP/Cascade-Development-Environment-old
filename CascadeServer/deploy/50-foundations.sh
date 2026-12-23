@@ -18,6 +18,9 @@ for n in $names; do
     python3 -I -B "$snap/CascadeServer/deploy/foundation_build.py" "$snap" "$n" "$store" ${CASCADE_FORCE:+--force} || rc=$?
   case $rc in 0) log "$n verified";; 2) log "$n published as INCOMPATIBLE (see identity.json)";; *) die "$n build failed ($rc)";; esac
 done
+# A job reads its build's Lean source (the build's own project) with the manifest that lists it: the manifest is laid
+# down beside every build a workspace can be pinned to, from the archive the build names.
+python3 -I "$DEPLOY_DIR/source_manifests.py" "$REPO_DIR" "$store" || die "a build has no source manifest"
 # E2: every verified build carries Lake's standard check in identity.json. A build made before that gets it once,
 # on a scratch overlay of its project (the store is never written except this one field). Recorded, never blocking.
 for n in $names; do

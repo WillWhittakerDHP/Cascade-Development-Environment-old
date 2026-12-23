@@ -40,16 +40,14 @@ CONTRACTS = LAB_ROOT / "contracts"
 JUDGMENTS = ("meaning-unchanged", "contract-updated")
 
 
-def _active_cites(capabilities, fid):
-    """Instruments whose cites apply to foundation `fid` (pinned cites apply only to their own foundation)."""
-    return {c["id"]: c["cites"] for c in capabilities
-            if (c["cites"].get("modules") or c["cites"].get("declarations"))
-            and c["cites"].get("foundation", fid) == fid}
+def _citing(capabilities):
+    """Instruments that cite modules or declarations of the foundation."""
+    return {c["id"]: c["cites"] for c in capabilities if c["cites"].get("modules") or c["cites"].get("declarations")}
 
 
 def snapshot(capabilities, decls, native_manifest, build, fid):
     """decls: name → {typeHash, module, type_refs, value_refs} (a directory index); native_manifest: path → sha256."""
-    cites = _active_cites(capabilities, fid)
+    cites = _citing(capabilities)
     keep = {}
     todo = [d for c in cites.values() for d in c.get("declarations", [])]
     while todo:
@@ -95,7 +93,7 @@ def _module_path(mod):
 def compare(old, new, capabilities):
     """Flag instruments whose cited modules or declarations (or their cone) changed between two snapshots."""
     out = {}
-    cites_new = _active_cites(capabilities, new["foundation"])
+    cites_new = _citing(capabilities)
     for i, c in cites_new.items():
         mods, decs = c.get("modules", []), c.get("declarations", [])
         changed_mods = [m for m in mods if old["modules"].get(m) != new["modules"].get(m)]
