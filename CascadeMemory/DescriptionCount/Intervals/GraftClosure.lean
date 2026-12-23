@@ -1,55 +1,38 @@
 import CascadeMemory.DescriptionCount.Intervals.RealizableVectors
 
 /-!
-# A005 follow-up: graft-closed = mix-closed; the converse fails inside Cascade
+# Graft-closed is mix-closed, and gap-free counts without flip-connectedness
 
-Commission A005, formalizer-1.
-
-(1) Graft-closure in the sense of `Cascade.Support.Relevance.GraftClosed`
-(`exp:c995f8e594f17a6e1adb2eebaec6523fa00cf988`, `Research/B1B90/Relevance.lean`),
+Graft-closure in the sense of `Cascade.Support.Relevance.GraftClosed`,
 
     ∀ x ∈ D, ∀ y ∈ D, ∀ i, Function.update x i (y i) ∈ D
 
-at `β = Bool` coincides with `MixClosed` (`mixClosed_iff_graft`; no finiteness of the index type
-needed, since `MixClosed` mixes along finsets).  `MixClosed` is the one definition here; "graft-closed"
-below is `MixClosed` read through that characterization.
+coincides with `MixClosed` on Boolean vectors (`mixClosed_iff_graft`; no finiteness of the index type is needed,
+since `MixClosed` mixes along finsets).  `MixClosed` is the one definition here; "graft-closed" in names is
+`MixClosed` read through that characterization.
 
-(2) `Realizable.Examples.ExclusiveOr.Ixor`: two descriptions with candidates `[some 0, none]` each
-(as `Icoupled`) and the constraint "exactly one denotes".  For `inGas` the possible counts are
-exactly `{1}` (gap-free) and the realizable satisfaction set is not flip-connected.
+A flip-connected set of vectors of one weight has at most one member (`subsingleton_of_flipConnected_of_wt_const`).
+`Realizable.Examples.ExclusiveOr.Ixor` has two descriptions with candidates `[some 0, none]` each (as `Icoupled`) and
+the constraint "exactly one denotes", which couples them, so the family is not free (`xor_not_free`).  For `inGas`
+the possible counts are exactly `{1}`, gap-free, and the realizable set is not flip-connected (`xor_converse_fails`).
 -/
 
 namespace Cascade.DescriptionCount.Intervals
 
 variable {α : Type*} [DecidableEq α]
 
-theorem mix_singleton (v w : α → Bool) (i : α) : mix v w {i} = Function.update v i (w i) := by
-  funext j
-  by_cases h : j = i
-  · subst h; simp [mix]
-  · simp [mix, h]
-
-theorem mix_insert (v w : α → Bool) (a : α) (s : Finset α) :
-    mix v w (insert a s) = Function.update (mix v w s) a (w a) := by
-  funext j
-  by_cases h : j = a
-  · subst h; simp [mix]
-  · simp [mix, h]
-
-/-- **(1) Mix-closed ⟺ graft-closed**: closed under mixing along finsets iff closed under copying
-one coordinate of a member into another. -/
 theorem mixClosed_iff_graft (D : Set (α → Bool)) :
     MixClosed D ↔ ∀ x ∈ D, ∀ y ∈ D, ∀ i, Function.update x i (y i) ∈ D := by
   constructor
   · intro hD x hx y hy i
-    rw [← mix_singleton]; exact hD x hx y hy {i}
+    rw [← Finset.piecewise_singleton]; exact hD x hx y hy {i}
   · intro hD v hv w hw s
     induction s using Finset.induction_on with
     | empty =>
       have : mix v w ∅ = v := by funext j; simp [mix]
       rw [this]; exact hv
     | @insert a s _ ih =>
-      rw [mix_insert]; exact hD _ ih w hw a
+      rw [show mix v w (insert a s) = _ from Finset.piecewise_insert s w v a]; exact hD _ ih w hw a
 
 variable [Fintype α]
 
@@ -73,8 +56,6 @@ theorem eq_of_agree_off_of_wt_eq {v w : α → Bool} (i : α) (h : ∀ j, j ≠ 
     revert hi; cases v j <;> cases w j <;> simp
   · exact h j hj
 
-/-- **Constant weight blocks flip-connectivity**: a flip-connected set all of whose members have
-the same weight has at most one member. -/
 theorem subsingleton_of_flipConnected_of_wt_const (S : Set (α → Bool)) (k : ℕ)
     (hk : ∀ v ∈ S, wt v = k) (hS : FlipConnected S) : ∀ v ∈ S, ∀ w ∈ S, v = w := by
   intro v hv w hw
@@ -167,7 +148,6 @@ theorem adm_W2 : Admissible Ixor W2 := by
     simp [fsem, Tm.eval, W2]
   · intro r hr; simp [Ixor] at hr
 
-/-- **The possible counts of `Ixor`/`inGas` are exactly `{1}`**, an interval. -/
 theorem possibleCount_xor (k : ℕ) : PossibleCount Ixor inGas k ↔ k = 1 := by
   constructor
   · rintro ⟨W, hW, rfl⟩; exact countOf_xor_admissible W hW
@@ -187,8 +167,7 @@ theorem satVec_W1_ne_W2 : satVec Ixor inGas W1 ≠ satVec Ixor inGas W2 := by
   rw [satVec_eq_uev acyclic_xor uf_inGas, satVec_eq_uev acyclic_xor uf_inGas] at this
   revert this; decide
 
-/-- **(2) The converse of (A) fails inside Cascade**: the realizable satisfaction set of
-`Ixor`/`inGas` is not flip-connected, yet its possible counts `{1}` form an interval. -/
+/-- So the converse of `possibleCount_ordConnected_of_flipConnected` fails. -/
 theorem xor_converse_fails :
     ¬ FlipConnected (realizable Ixor inGas) ∧ {k | PossibleCount Ixor inGas k}.OrdConnected := by
   refine ⟨fun hS => ?_, possibleCount_xor_ordConnected⟩
@@ -197,15 +176,12 @@ theorem xor_converse_fails :
   exact satVec_W1_ne_W2 (subsingleton_of_flipConnected_of_wt_const _ 1 hk hS _
     ⟨W1, adm_W1, rfl⟩ _ ⟨W2, adm_W2, rfl⟩)
 
-/-- The coupled realizable set `{00, 11}` is not graft-closed (the separating family is shared). -/
 theorem coupled_not_graftClosed : ¬ MixClosed (realizable Icoupled inGas) := fun h =>
   CoupledDescriptions.coupled_not_flipConnected (flipConnected_of_mixClosed _ h)
 
-/-- Nor is the `Ixor` realizable set `{01, 10}`. -/
 theorem xor_not_graftClosed : ¬ MixClosed (realizable Ixor inGas) := fun h =>
   xor_converse_fails.1 (flipConnected_of_mixClosed _ h)
 
-/-- Also: `Ixor` is not a free family (its constraint couples the descriptions). -/
 theorem xor_not_free : freeFamily Ixor = «false» := by decide
 
 end Cascade.DescriptionCount.Intervals.Realizable.Examples.ExclusiveOr

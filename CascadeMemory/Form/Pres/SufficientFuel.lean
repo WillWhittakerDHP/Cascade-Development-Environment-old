@@ -5,10 +5,10 @@ import Mathlib.Tactic
 /-!
 # Enough fuel and budget for the alternatives
 
-Resolving an attachment to a closed whole moves it to a declared part, one step further down a containment that ends.  So
-for a well-declared presentation the splitting ends, and `askAlts` refuses no question once its fuel and budget are large
-enough (`exists_fuel_budget`).  It then determines an answer exactly when the presentation has a completion and all its
-completions give that answer, unless it reports the question or one of the alternatives as unsupported
+Resolving an attachment to a closed whole moves it to a declared part, one step further down a containment that ends.
+So for a well-declared presentation the splitting ends, and `askAlts` refuses no question once its fuel and budget are
+large enough (`exists_fuel_budget`).  It then determines an answer exactly when the presentation has a completion and
+all its completions give that answer, unless it reports the question or one of the alternatives as unsupported
 (`exists_determined_iff`).
 -/
 
@@ -41,7 +41,8 @@ theorem length_ups_child (ht : P.term = true) {c w : ℕ} (hc : c ∈ P.children
   rw [P.upsF_stable k w hcc (k + 1) (by omega)]
   simp [upsF, hw]
 
-/-- When the containment ends, an upper bound on the number of steps down it that the known connections can still take. -/
+/-- When the containment ends, an upper bound on the number of steps down it that the known connections can still take.
+-/
 def slack (P : Pres) : ℕ :=
   (P.known.map fun e => (P.refs.length + 1 - (P.ups e.1).length) + (P.refs.length + 1 - (P.ups e.2).length)).sum
 
@@ -104,7 +105,8 @@ theorem exists_budget (S T : List ℕ) (ℓ : ℕ) (P : Pres) (ht : P.term = tru
         exact h'
     obtain _ | k := k
     · exact absurd hk (Nat.not_lt_zero _)
-    · obtain ⟨t, h⟩ := fold k (fun Q hQ => (hlt Q hQ).trans_le (Nat.le_of_lt_succ hk)) L (List.Subset.refl _) Tally.empty
+    · obtain ⟨t, h⟩ := fold k (fun Q hQ => (hlt Q hQ).trans_le (Nat.le_of_lt_succ hk)) L
+        (List.Subset.refl _) Tally.empty
       exact ⟨t, by rw [← add_assoc]; simpa only [walkB, hL] using h⟩
 
 theorem exists_fuel_budget (hw : P.wellDeclared = true) (S T : List ℕ) (ℓ : ℕ) :

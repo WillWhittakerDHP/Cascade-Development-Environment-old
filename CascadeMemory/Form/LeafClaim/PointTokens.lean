@@ -6,12 +6,12 @@ import Mathlib.Data.Nat.Pairing
 # Point tokens for shared portions
 
 Let `P` be well declared, and declare `K` new points of unsettled existence below each open holder.  A shared-portion
-formula over declared names with at most `K` co-witness atoms holds in some completion and leaf valuation exactly when its compilation holds in
-some completion of the extended presentation with a leaf-language valuation, for any injective coding of the features
-and with no further guard (`compile_iff`).  This is a statement for
-each formula separately: encoding renames leaves, decoding adds leaves, and neither says which leaf of one completion
-is which leaf of the other.  Nor are the tokens reusable state: kept as declared parts while their holder is closed,
-they change an answer (`tokens_kept_across_closure`).
+formula over declared names with at most `K` co-witness atoms holds in some completion and leaf valuation exactly when
+its compilation holds in some completion of the extended presentation with a leaf-language valuation, for any
+injective coding of the features and with no further guard (`compile_iff`).  This is a statement for each formula
+separately: encoding renames leaves, decoding adds leaves, and neither says which leaf of one completion is which leaf
+of the other.  Nor are the tokens reusable state: kept as declared parts while their holder is closed, they change an
+answer (`tokens_kept_across_closure`).
 -/
 
 set_option autoImplicit false

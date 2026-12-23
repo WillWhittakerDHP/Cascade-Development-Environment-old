@@ -5,8 +5,8 @@ import CascadeMemory.Inquiry.Revision.Standings
 # Measurements, requirements and specifications in one record
 
 A record can hold what occurred, what must hold and what was specified.  If only the first restricts the histories, a
-measured value that differs from the required and the specified one leaves a family on which both fail: a defect.  If all
-three are entered as occurrences, no history is left (`sorts_separate_defect`).
+measured value that differs from the required and the specified one leaves a family on which both fail: a defect.  If
+all three are entered as occurrences, no history is left (`sorts_separate_defect`).
 -/
 
 set_option autoImplicit false

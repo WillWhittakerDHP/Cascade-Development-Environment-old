@@ -4,11 +4,12 @@ import CascadeMemory.Withdrawal.Core
 /-!
 # Restoring a common realization by deleting descriptions
 
-Fix the local sets `e` and let the family of windows shrink.  What a larger family's realization realizes includes every
-subfamily, so in a finite family the deletions that restore a realization are those that meet every minimal conflict, the
-inclusion-minimal subfamilies without one (`realizable_sdiff_iff`), and the minimal such deletions, the diagnoses, are the
-minimal transversals of the conflicts.  The Boolean triangle has one minimal conflict, all three windows, and three
-diagnoses, the single windows (`Examples.CyclicTriangle.grounds_unrealizable`,
+Fix the local sets `e` and let the family of windows shrink.  What a larger family's realization realizes includes
+every subfamily, so in a finite family the deletions that restore a realization are those that meet every minimal
+conflict, the inclusion-minimal subfamilies without one (`realizable_sdiff_iff`), and the minimal such deletions, the
+diagnoses, are the minimal transversals of the conflicts.  The Boolean triangle has one minimal
+conflict, all three windows, and three diagnoses, the single windows
+(`Examples.CyclicTriangle.grounds_unrealizable`,
 `Examples.CyclicTriangle.minimal_deletion_iff`).
 
 Deletion is all that is modelled: not how reliable a description is, whether two share a source or are independently

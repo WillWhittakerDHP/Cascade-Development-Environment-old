@@ -16,8 +16,9 @@ fields.  Which families that identifies depends on the class.
 When observations are added the gap sets no longer suffice, and the least data are histories.  Say that `V` absorbs `U`
 (`Absorbs`) if it is on whenever `U` is and still separates every two times that `U` separates.  In a finite window, two
 sets of histories leave the same gap sets after every choice of added observations exactly when they have the same
-unabsorbed members (`refined_gaps_iff_unabsorbed`, where `s` lists the earlier observations `t` and the added ones).  An added observation updates them by deletion: those off at the
-observed time go and no others come in (`unabsorbed_observe`).
+unabsorbed members (`refined_gaps_iff_unabsorbed`, where `s` lists the earlier observations `t` and the added ones).  An
+added observation updates them by deletion: those off at the observed time go and no others come in
+(`unabsorbed_observe`).
 -/
 
 set_option autoImplicit false
@@ -68,8 +69,8 @@ end Families
 
 variable {T : Type*} [LinearOrder T]
 
-/-- `V` is on whenever `U` is, and is off somewhere between any two on times of `U` between which `U` is.  So each run of
-`U` lies in a run of `V`, and different runs in different ones. -/
+/-- `V` is on whenever `U` is, and is off somewhere between any two on times of `U` between which `U` is.  So each run
+of `U` lies in a run of `V`, and different runs in different ones. -/
 def Absorbs (V U : Set T) : Prop :=
   U ⊆ V ∧ ∀ a ∈ U, ∀ b ∈ U, (∃ x ∈ Ioo a b, x ∉ U) → ∃ x ∈ Ioo a b, x ∉ V
 
@@ -132,7 +133,8 @@ theorem refined_gaps_iff_unabsorbed [Finite T] {n : ℕ} {t : Fin (n + 1) → T}
     refine ⟨V, ⟨hV, fun i => hA.1 (hsU i)⟩, Subset.antisymm ?_ fun i hi => hA.2 _ (hsU _) _ (hsU _) hi⟩
     rintro i ⟨x, hx, hxV⟩
     exact ⟨x, hx, fun h => hxV (hA.1 h)⟩
-  exact ⟨fun h => ⟨fwd H K hH fun m s hs ht => (h m s hs ht).subset, fwd K H hK fun m s hs ht => (h m s hs ht).superset⟩,
+  exact ⟨fun h => ⟨fwd H K hH fun m s hs ht => (h m s hs ht).subset,
+      fwd K H hK fun m s hs ht => (h m s hs ht).superset⟩,
     fun h m s _ _ => Subset.antisymm (bwd H K h.1 m s) (bwd K H h.2 m s)⟩
 
 end Cascade.Histories.RunGrouping

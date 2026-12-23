@@ -170,23 +170,7 @@ section Catalogue
 variable {α β : Type*}
 
 -- The product hull of a relation (the product of its two catalogues) is `Cascade.Agreement.Rejoining.MarginalHull.hull`.
-open Agreement.Rejoining.MarginalHull (hull subset_hull)
-
-/-- The hull is the least product set containing `R`. -/
-theorem hull_subset_of_subset_prod (R : Set (α × β)) (A : Set α) (B : Set β)
-    (h : R ⊆ A ×ˢ B) : hull R ⊆ A ×ˢ B := by
-  rintro ⟨a, b⟩ ⟨⟨p, hp, rfl⟩, ⟨q, hq, rfl⟩⟩
-  exact ⟨(h hp).1, (h hq).2⟩
-
-theorem fst_image_hull (R : Set (α × β)) : Prod.fst '' hull R = Prod.fst '' R := by
-  apply Subset.antisymm
-  · rintro a ⟨x, hx, rfl⟩; exact hx.1
-  · exact image_mono (subset_hull R)
-
-theorem snd_image_hull (R : Set (α × β)) : Prod.snd '' hull R = Prod.snd '' R := by
-  apply Subset.antisymm
-  · rintro b ⟨x, hx, rfl⟩; exact hx.2
-  · exact image_mono (subset_hull R)
+open Agreement.Rejoining.MarginalHull (hull subset_hull hull_marginals)
 
 /-- A certificate `Φ` that reads only the two catalogues is sound for success set `S` if
 whenever it accepts the catalogues of a relation, that relation lies inside `S`. A catalogue here
@@ -200,7 +184,7 @@ def CatalogueSound (S : Set (α × β)) (Φ : Set α → Set β → Prop) : Prop
 theorem catalogue_guarantee_hull {S : Set (α × β)} {Φ : Set α → Set β → Prop}
     (hΦ : CatalogueSound S Φ) {R : Set (α × β)} (hR : Φ (Prod.fst '' R) (Prod.snd '' R)) :
     hull R ⊆ S :=
-  hΦ (hull R) (by rw [fst_image_hull, snd_image_hull]; exact hR)
+  hΦ (hull R) (by rw [(hull_marginals R).1, (hull_marginals R).2]; exact hR)
 
 /-- Equivalently: a catalogue certificate can certify `R` only if it could certify its hull. -/
 theorem no_catalogue_certificate_of_hull {S : Set (α × β)} {R : Set (α × β)}

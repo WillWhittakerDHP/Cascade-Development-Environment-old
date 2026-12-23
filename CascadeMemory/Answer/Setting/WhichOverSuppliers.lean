@@ -60,7 +60,8 @@ theorem semanticAnswerOver_whichQ (hc : ∀ c ∈ I.constraints, callsBelow I.la
 /-- The evaluator over supplier families, once per description, with state allowance `b` and allowance `k` of open
 entries; no answer if some run returns no verdict. -/
 def whichOver (I : InputA) (F : SupplierFamily) (κ p : Fml) (b : Option ℕ) (k : ℕ) : Option WhichStatus :=
-  (List.range I.nDesc).mapM fun x => match Supplied.runFamily (I.appendLaws [whichLaw κ p]) F (.polar (statusQ I x)) b k with
+  (List.range I.nDesc).mapM fun x =>
+    match Supplied.runFamily (I.appendLaws [whichLaw κ p]) F (.polar (statusQ I x)) b k with
     | some (.verdict v) => some (x, v)
     | _ => none
 

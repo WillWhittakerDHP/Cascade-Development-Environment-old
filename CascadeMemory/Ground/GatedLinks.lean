@@ -30,10 +30,10 @@ blobs, the step bound and the size `g` of the largest gate, whatever the number 
 condition the frontier also depends on how the gates share variables, and no bound on it is asked.
 
 A routine construction should settle this; only the proof is missing.  Take the distinct gates one after another, each
-followed by one bit for every pair of blobs, which says whether an edge of that pair has a true gate among those taken so
-far, and which is defined from the previous such bit and the present gate.  Then take the bits of `linkConstraints` step by
-step, up to the smaller of `ℓ` and `n`, with the last of these bits in place of the gates.  A prefix keeps at most the
-variables of one gate, a few layers of `n ^ 2` bits and the bits `r a z`. -/
+followed by one bit for every pair of blobs, which says whether an edge of that pair has a true gate among those taken
+so far, and which is defined from the previous such bit and the present gate.  Then take the bits of `linkConstraints`
+step by step, up to the smaller of `ℓ` and `n`, with the last of these bits in place of the gates.  A prefix keeps at
+most the variables of one gate, a few layers of `n ^ 2` bits and the bits `r a z`. -/
 def gatedLinks_narrow : Cascade.Wanted := ⟨
   ∃ c : ℕ, ∀ (n ℓ : ℕ) (es : List (Fin n × Fin n × G)), (∀ e ∈ es, ∀ u ∈ e.2.2.vars, ∀ j, u ≠ .aux j) →
     ∃ (vs : List GV) (cs : List G) (r : Fin n → Fin n → ℕ),

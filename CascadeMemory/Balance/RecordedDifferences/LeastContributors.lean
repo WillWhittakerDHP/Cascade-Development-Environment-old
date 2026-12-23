@@ -4,9 +4,9 @@ import CascadeMemory.Balance.RecordedDifferences.ContributorCounts
 # The least number of omitted contributors
 
 A record does not say how many branches passed the omitted outflow.  Those that passed something in at least one
-interval are the omitted contributors.  With `0 ≤ a i ≤ c i`, a contributing branch passing between `a i` and `c i`, their
-least number over all histories with any number of branches is the least `k` for which some numbers `n i ≤ k` meet the
-window inequalities (`isLeast_omitted_contributors`).  Without least shares it is the least `k` for which
+interval are the omitted contributors.  With `0 ≤ a i ≤ c i`, a contributing branch passing between `a i` and `c i`,
+their least number over all histories with any number of branches is the least `k` for which some numbers `n i ≤ k` meet
+the window inequalities (`isLeast_omitted_contributors`).  Without least shares it is the least `k` for which
 `WindowCondition` holds with the caps `k * c i` (`isLeast_omitted_contributors_of_caps`).  Only the upper window
 inequality, that every window has surplus at most `k` times the sum of the caps over it, depends on `k`.  If a band is
 empty or a lower inequality `L b - U a ≤ R r a b` fails, no number of branches gives a history and there is no least

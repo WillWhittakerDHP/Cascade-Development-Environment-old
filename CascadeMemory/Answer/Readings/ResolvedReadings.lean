@@ -4,9 +4,9 @@ import Cascade.Observation
 /-!
 # Uniform readings are the readings an observation resolves
 
-Invariance over the readings uniform through an observation is invariance over the relative readings which that observation
-resolves on all members.  So it weakens as the observation is coarsened, and depends on the observation only through its
-fibres.
+Invariance over the readings uniform through an observation is invariance over the relative readings which that
+observation resolves on all members.  So it weakens as the observation is coarsened, in particular from `π'` to
+`f ∘ π'` (`UniformInvariant.of_resolves`), and depends on the observation only through its fibres.
 -/
 
 set_option autoImplicit false

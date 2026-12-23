@@ -56,7 +56,8 @@ theorem instant_restart : ∃ h h' : Hist (steady Bool) (fun (o : Bool) u w => u
   have hv : ∀ t v, h.Visits t v ↔ (0 ≤ t ∧ t ≤ 2 ∧ v = true) ∨ (t = 1 ∧ v = false) := fun t v => by
     simp only [h, Hist.Visits]
     constructor
-    · rintro (⟨h1, h2, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨h1, h2, rfl⟩ | ⟨rfl, rfl⟩) <;> norm_num <;> constructor <;> linarith
+    · rintro (⟨h1, h2, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨h1, h2, rfl⟩ | ⟨rfl, rfl⟩) <;> norm_num <;>
+        constructor <;> linarith
     · rintro (⟨h1, h2, rfl⟩ | ⟨rfl, rfl⟩)
       · rcases le_total t 1 with h | h <;> simp [*]
       · simp

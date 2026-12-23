@@ -1,9 +1,11 @@
 /-!
-# Recomputing xp9pa67r §5 (a₂ without b): six states, three Boolean tests
+# Six states and three Boolean tests
 
-Exhaustive: fixed-plan partitions over lists of every length (BFS on the finite
-configuration graph: current states and transcript partition); adaptive
-settleability of each Boolean target as a least fixpoint over reachable cells.
+An exhaustive computation, evaluated and not proved. It finds the partitions given by fixed lists of every length
+(breadth-first search on the finite configuration graph: current states and transcript partition), and the adaptive
+settleability of each Boolean target as a least fixpoint over reachable cells. Fixed lists give 12 partitions, and
+none refines that of the adaptive strategy `treePart`. Yet the same 34 of the 64 Boolean targets are settled by
+strategies and by fixed lists.
 -/
 
 namespace Cascade.Inquiry.DisturbingTests.Examples.SixStateRecomputation
@@ -50,7 +52,7 @@ def init : Config := (origs, origs.map fun _ => 0)
 
 def fixedParts : List (List Nat) := ((bfs [init] [init]).map (·.2)).eraseDups
 
-/-- tree partition from the card: T0; on 0 run T2, on 1 run T0 -/
+/-- The partition of the strategy: test `0`; on reading `0` test `2`, on reading `1` test `0` again. -/
 def treePart : List Nat := [0,1,1,2,3,0]   -- {0,5},{1,2},{3},{4}
 
 def refines (p q : List Nat) : Bool :=
@@ -90,12 +92,12 @@ partial def fixpt (f : Nat) (settled : List Cell) : List Cell :=
 
 def adaptiveSettles (f : Nat) : Bool := (fixpt f []).contains cell0
 
-#eval fixedParts.length                               -- card: 12
-#eval fixedParts.any fun p => refines p treePart      -- card: false
-#eval ((List.range 64).filter adaptiveSettles).length -- card: 34
-#eval ((List.range 64).filter fixedSettles).length    -- card: 34
+#eval fixedParts.length                               -- 12
+#eval fixedParts.any fun p => refines p treePart      -- false
+#eval ((List.range 64).filter adaptiveSettles).length -- 34
+#eval ((List.range 64).filter fixedSettles).length    -- 34
 #eval (List.range 64).all fun f => adaptiveSettles f == fixedSettles f
 #eval cells.length
--- the tree itself is a valid adaptive strategy giving treePart: check by hand-free recomputation
+-- the cells after test `0`, from which `treePart` can be read off
 #eval (split 0 cell0).map fun c => c
 end Cascade.Inquiry.DisturbingTests.Examples.SixStateRecomputation

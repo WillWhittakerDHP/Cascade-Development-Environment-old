@@ -8,10 +8,10 @@ import CascadeMemory.Family.Fibres.FibreFamily
 Agreement of two relations on a family of tests is agreement of their fibres (`profileEq_iff_same`), and a set is a
 union of tests exactly when the tests cover it (`mem_unionClosure_iff_covered`), so the criteria for relations are the
 covering criterion.  When the letters are the admissions of the grounds in `𝒜`, the tests pulled back along all words
-are the tests intersected with finitely many of these grounds (`tests_admit`, `mem_tests_admit_iff`).  With the fibres of
-a reading as tests, agreement on them is agreement of the joint-satisfiability records (`same_admit_fibres_iff`).  On the
-lawful pairs of a past in `A₀` and a present, admitting a ground about the past pulls every fibre of the present reading
-back to a union of fibres exactly when the ground is constant on the lawful predecessors in `A₀` of each reading
+are the tests intersected with finitely many of these grounds (`tests_admit`, `mem_tests_admit_iff`).  With the fibres
+of a reading as tests, agreement on them is agreement of the joint-satisfiability records (`same_admit_fibres_iff`).  On
+the lawful pairs of a past in `A₀` and a present, admitting a ground about the past pulls every fibre of the present
+reading back to a union of fibres exactly when the ground is constant on the lawful predecessors in `A₀` of each reading
 (`covered_admit_fibres_iff`).
 -/
 

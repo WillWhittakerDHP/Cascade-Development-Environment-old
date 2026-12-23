@@ -8,7 +8,8 @@ vanishes on the image of the unseen subspace under `A ^ dim V` (`datedResolved_i
 normed field, its values along unseen states tend to `0` iff it vanishes on the generalized eigenspaces with
 `1 ≤ ‖μ‖` of the unseen dynamics; over `ℝ` the same holds after complexifying the dynamics, the subspace and the target
 (`tendsto_iff_maxGenEigenspace_real`; `tendsto_iff_maxGenEigenspace_baseChange` is the form for a target already
-complex-valued).  These are proved for any `A`-invariant subspace `U`; `unseen A C` is one by `map_mem_unseen`.
+complex-valued).  These are proved for any `A`-invariant subspace `U`; `neverSeen A C` is one by
+`neverSeen_invariant`.
 -/
 
 set_option autoImplicit false
@@ -16,18 +17,19 @@ set_option autoImplicit false
 namespace Cascade.Inquiry.Resolution.LinearTargets
 
 open Filter Topology Module
+open Cascade.Observation.Recovery (neverSeen neverSeen_invariant)
 
 theorem exists_datedResolved_iff_finrank {K V W Y : Type*} [Field K] [AddCommGroup V] [Module K V]
     [FiniteDimensional K V] [AddCommGroup W] [Module K W] [AddCommGroup Y] [Module K Y]
     (A : V →ₗ[K] V) (C : V →ₗ[K] W) (F : V →ₗ[K] Y) :
     (∃ m, DatedResolved A C F m) ↔ DatedResolved A C F (finrank K V) := by
   refine ⟨fun ⟨m, h⟩ => ?_, fun h => ⟨_, h⟩⟩
-  let B : End K (unseen A C) := A.restrict fun _ => map_mem_unseen
+  let B : End K (neverSeen A C) := A.restrict (neverSeen_invariant A C)
   have hB : ∀ k u, ((B ^ k) u : V) = (A ^ k) u := fun k u => by
     induction k with
     | zero => rfl
     | succ k ih => rw [pow_succ', pow_succ', End.mul_apply, End.mul_apply, ← ih]; rfl
-  have hle := Submodule.finrank_le (unseen A C)
+  have hle := Submodule.finrank_le (neverSeen A C)
   -- the images of `B ^ k` are constant from `dim V` on
   have hr : LinearMap.range (B ^ (finrank K V + m)) = LinearMap.range (B ^ finrank K V) := by
     refine Submodule.eq_of_le_of_finrank_eq ?_ ?_

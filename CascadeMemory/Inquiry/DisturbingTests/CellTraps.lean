@@ -5,13 +5,14 @@ import Mathlib.Order.Filter.Ultrafilter.Basic
 /-!
 # What certifying every target requires
 
-`FindsCells` makes every locally certified target answerable.  If some law is admitted, it fails exactly when, for some
-choice of finitely many readings at each law, a family of sets of admitted laws keeps every inquiry from finishing
-(`findsCells_iff_no_trap`): a condition on laws and readings that mentions no inquiry.  With countably many readings
-allowed, `FindsCells` is also necessary for every locally certified target to be answerable.  With uncountably many it is not: when the laws are the countable
-subsets of an uncountable set and the readings ask for membership, each locally certified target depends on finitely many
-readings (`CountableSets`).  And a closed record with countably many readings, though it gives an inquiry for each such
-target, bounds no number of readings (`LengthFirst`).
+`FindsCells` makes every locally certified target answerable.  If some law is admitted, it fails exactly when, for
+some choice of finitely many readings at each law, a family of sets of admitted laws keeps every inquiry from
+finishing (`findsCells_iff_no_trap`): a condition on laws and readings that mentions no inquiry.  With countably many
+readings allowed, `FindsCells` is also necessary for every locally certified target to be answerable.  With
+uncountably many it is not: when the laws are the countable subsets of an uncountable set and the readings ask for
+membership, each locally certified target depends on finitely many readings (`CountableSets`).  And a closed record
+with countably many readings, though it gives an inquiry for each such target, bounds no number of readings
+(`LengthFirst`).
 -/
 
 set_option autoImplicit false

@@ -10,8 +10,8 @@ that adds the demand of each window it runs through and pays `u i` for each inte
 numbers over a set of intervals is the greatest weight of a chain, and the real relaxation with rounded demands has
 the same value (`exists_least_counts`).
 
-Over all intervals, if no window demands more than the number `k` of branches, disjoint windows suffice: the least sum is
-the greatest total demand of a family of pairwise disjoint windows (`exists_least_counts_disjoint`). When some window
+Over all intervals, if no window demands more than the number `k` of branches, disjoint windows suffice: the least sum
+is the greatest total demand of a family of pairwise disjoint windows (`exists_least_counts_disjoint`). When some window
 demands more than `k`, such families can fall short of it (`disjoint_windows_insufficient`).
 -/
 

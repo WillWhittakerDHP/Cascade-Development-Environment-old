@@ -5,8 +5,8 @@ import CascadeMemory.Support.Comparisons.Menus
 # The sufficient families of eight questions with one report
 
 The families of premise sets that determine `yes` for the questions `witness s`, `s < 8`, are the members of `R₈`, each
-once (`bijOn_yesFamily`).  The questions have one scope report (`witness_report`), so what is proved about `R₈` as a class
-of rivals holds for questions that this report does not tell apart.
+once (`bijOn_yesFamily`).  The questions have one scope report (`witness_report`), so what is proved about `R₈` as a
+class of rivals holds for questions that this report does not tell apart.
 -/
 
 set_option autoImplicit false

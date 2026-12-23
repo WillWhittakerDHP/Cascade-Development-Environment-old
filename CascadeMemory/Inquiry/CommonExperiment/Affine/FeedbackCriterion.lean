@@ -76,8 +76,6 @@ theorem back_iff_of_two {P : Hist Y (n + 1) → Prop} (hp : Flat P) {h₀ : Hist
   refine two_commands hp h (fun e => hne ?_) ⟨x, hw⟩ ⟨_, this⟩
   linarith
 
-/-- A flat obstruction is avoided by some plan with real commands exactly when no record is compatible,
-or at some round each past leaves at most one command answered. -/
 theorem avoids_iff_answered_subsingleton {P : Hist Y n → Prop} (hp : Flat P) :
     Avoids Set.univ P ↔ (∀ r, ¬ P r) ∨ ∃ k, ∀ r, (answered P k r).Subsingleton := by
   rw [avoids_iff ⟨0, trivial⟩]

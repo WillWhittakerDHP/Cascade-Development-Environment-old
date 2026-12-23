@@ -131,7 +131,8 @@ theorem generated_iff_agree_route (hs : P.struct = true) (hopen : P.openI = []) 
     cases P.point_bottom hs rb hyo pb
     exact ⟨he', ha.trans ha'.symm, hb.trans hb'.symm⟩
   refine ⟨fun e => ⟨fun he => (key hG hH hGo hHo h e he).1, fun he =>
-    (key hH hG hHo hGo ((Agreement.agree_equivalence _).symm h) e he).1⟩, fun e he => (key hG hH hGo hHo h e he).2, fun x => ?_⟩
+    (key hH hG hHo hGo ((Agreement.agree_equivalence _).symm h) e he).1⟩,
+    fun e he => (key hG hH hGo hHo h e he).2, fun x => ?_⟩
   exact ⟨fun ⟨a, ha, hd⟩ => hH.pres x (den_mem_refs hs hG ha hd) (by simp [hset]),
     fun ⟨a, ha, hd⟩ => hG.pres x (den_mem_refs hs hH ha hd) (by simp [hset])⟩
 

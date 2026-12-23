@@ -19,7 +19,7 @@ from one time on are allowed a fixed delay later.  Then, when a value returns af
 has after it the first time, some history with the same past has after the return (`exists_continuation_of_return`).
 A given history need not repeat, even if every step allows the same (`return_without_repeat`).  When each step is a
 function, the return does repeat what followed if the functions at matching times agree
-(`Dynamics.FutureEquivalence.repeat_of_law_match`), and may fail to if they do not
+(`Dynamics.FutureEquivalence.return_repeats_iff`), and may fail to if they do not
 (`Dynamics.FutureEquivalence.return_mismatched_law`).
 -/
 

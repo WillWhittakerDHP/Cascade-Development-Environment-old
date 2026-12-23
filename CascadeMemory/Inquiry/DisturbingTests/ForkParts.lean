@@ -215,13 +215,6 @@ theorem fixed_part_union {e : Test} {P Q : Set (ℕ ⊕ Bool)} (hP : inst.fixed 
     rintro u v ⟨y, hy, hb⟩
     exact ((branch_T_reading hb ▸ hy).elim (key hP) (key hQ)).elim
 
-/-- For every test, adding one solvable reading to a solvable set of readings
-keeps it solvable. -/
-theorem no_two_parts (e : Test) (P : Set (ℕ ⊕ Bool)) (j : ℕ ⊕ Bool)
-    (hP : inst.fixed (inst.part Dm e P)) (hj : inst.fixed (inst.part Dm e {j})) :
-    inst.fixed (inst.part Dm e (P ∪ {j})) :=
-  fixed_part_union hP hj
-
 /-- The conclusion of `fork_two_parts` fails here, though `Dm` is a fork. -/
 theorem fork_two_parts_fails :
     inst.fork Dm ∧
@@ -231,7 +224,7 @@ theorem fork_two_parts_fails :
         ¬ inst.fixed (inst.part Dm e (P ∪ {j})) := by
   refine ⟨fork, ?_⟩
   rintro ⟨e, -, P, j, -, hP, hj, hn⟩
-  exact hn (no_two_parts e P j hP hj)
+  exact hn (fixed_part_union hP hj)
 
 end Thresholds
 end Cascade.Inquiry.DisturbingTests.AdaptivePlans

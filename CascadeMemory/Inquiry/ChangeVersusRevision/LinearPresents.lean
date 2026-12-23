@@ -4,11 +4,12 @@ import Mathlib.LinearAlgebra.Isomorphisms
 /-!
 # Which grounds about the past a linear reading of the present settles
 
-Let the present be `A w` for the past `w`, with the past in a submodule `P`, and let it be read through a linear `C`.  The
-reading determines the effect of every level set of an affine map `g + b` of the past iff `ker (C ∘ A) ⊓ P ≤ ker g`
+Let the present be `A w` for the past `w`, with the past in a submodule `P`, and let it be read through a linear `C`.
+The reading determines the effect of every level set of an affine map `g + b` of the past iff `ker (C ∘ A) ⊓ P ≤ ker g`
 (`linear_reading_sufficient_iff`); the fully read present is `C = id`.  The inclusion says that `g` on `P` is a linear
-function of the reading on the attained values (`ker_inf_le_ker_iff_exists`).  Over a field that function extends to the
-whole space (`Observation.Recovery.exists_linear_recovery_on_iff`); over a ring it need not (`no_linear_extension`).
+function of the reading on the attained values (`ker_inf_le_ker_iff_exists`).  Over a field that function extends to
+the whole space (`Observation.Recovery.exists_linear_recovery_on_iff`); over a ring it need not
+(`no_linear_extension`).
 -/
 
 set_option autoImplicit false

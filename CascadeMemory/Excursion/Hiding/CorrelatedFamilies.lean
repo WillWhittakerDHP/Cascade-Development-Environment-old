@@ -8,9 +8,9 @@ interiors meets the interior or interface of another.  It answers the exact walk
 outside every interior as the context with the parts' port traversals does.  So over a family of configurations
 the possible joint answers are those of the image of the family in the pairs of a context and a tuple of port
 records; no separate family for each part is formed.  A context common to all the configurations may be left out of the
-image; one that varies must be carried with the port records, which alone do not determine the answers.  For bounded routes, when one part of positive
-passages varies behind a fixed interface, a subfamily that dominates every member already gives each possible
-positive answer, and one that every member dominates gives each possible negative answer.
+image; one that varies must be carried with the port records, which alone do not determine the answers.  For bounded
+routes, when one part of positive passages varies behind a fixed interface, a subfamily that dominates every member
+already gives each possible positive answer, and one that every member dominates gives each possible negative answer.
 -/
 
 set_option autoImplicit false
@@ -84,8 +84,8 @@ theorem field_whole_eq {Cfg : Type} {Γ : Set Cfg} {C : Cfg → WRel V} {P : Cfg
 
 end Plug
 
-/-- `RelMinLe C₀ (P i) (P a) Face` says that wherever `C₀` with `P i` joins two ports by a walk of positive length, `C₀` with
-`P a` joins them by one no longer; with `C₀ = none` it compares the parts' own port distances. -/
+/-- `RelMinLe C₀ (P i) (P a) Face` says that wherever `C₀` with `P i` joins two ports by a walk of positive length,
+`C₀` with `P a` joins them by one no longer; with `C₀ = none` it compares the parts' own port distances. -/
 theorem routes_of_dominating {In Face : V → Prop} {C₀ : WRel V} {P : ι → WRel V} {Γ A B : Set ι}
     (hP : ∀ i ∈ Γ, PartOf (P i) In Face) (hpos : ∀ i ∈ Γ, Pos (P i)) (hA : A ⊆ Γ) (hB : B ⊆ Γ)
     (hdomA : ∀ i ∈ Γ, ∃ a ∈ A, RelMinLe C₀ (P i) (P a) Face)

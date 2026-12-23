@@ -4,19 +4,19 @@ import CascadeMemory.Settling.Obstructions.BlockSensitivity
 /-!
 # Comparisons chosen one at a time
 
-Comparing a rival `U` with `K` is a test that reports whether `K ∈ U`, so choosing each comparison after seeing the earlier
-results is a strategy.  A strategy that settles a decision on a class of rivals ends, over the class, with a menu that
-settles it too (`settles_asked`): choosing adaptively does not change what can be settled, only what it costs.  A run
-that identifies `U` within a class has asked comparisons that determine `U` in the class; when the class is all upper
-sets of a finite order, it has asked about every minimal member and every maximal non-member of `U`
+Comparing a rival `U` with `K` is a test that reports whether `K ∈ U`, so choosing each comparison after seeing the
+earlier results is a strategy.  A strategy that settles a decision on a class of rivals ends, over the class, with a
+menu that settles it too (`settles_asked`): choosing adaptively does not change what can be settled, only what it costs.
+ A run that identifies `U` within a class has asked comparisons that determine `U` in the class; when the class is all
+upper sets of a finite order, it has asked about every minimal member and every maximal non-member of `U`
 (`boundary_subset_asked`).
 
 The resulting bound `|Min U| + |Max Uᶜ|` is Theorem 10 of Gunopulos, Khardon, Mannila, Saluja, Toivonen and Sharma, ACM
-Transactions on Database Systems 28(2), 2003, after Mannila and Toivonen 1997.  There the theory is the set of interesting
-sentences, closed downwards, and the queries ask whether a sentence is interesting.  With the non-members of `U` as the
-theory, its negative border is `Min U`, its maximal sentences (the positive border) are `Max Uᶜ`, and the bound is the
-size of the whole border.  In learning form it is their Corollary 39: learning a monotone Boolean function `f` takes at
-least `|DNF(f)| + |CNF(f)|` membership queries, the numbers of terms and clauses of its irredundant forms.
+Transactions on Database Systems 28(2), 2003, after Mannila and Toivonen 1997.  There the theory is the set of
+interesting sentences, closed downwards, and the queries ask whether a sentence is interesting.  With the non-members of
+`U` as the theory, its negative border is `Min U`, its maximal sentences (the positive border) are `Max Uᶜ`, and the
+bound is the size of the whole border.  In learning form it is their Corollary 39: learning a monotone Boolean function
+`f` takes at least `|DNF(f)| + |CNF(f)|` membership queries, the numbers of terms and clauses of its irredundant forms.
 -/
 
 set_option autoImplicit false
@@ -27,9 +27,10 @@ open Boundary Settling Settling.BlockSensitivity Support.Comparisons
 
 variable {X D : Type}
 
-/-- The comparisons asked when the rival is `U`.  On the subsets of an `n`-set an upper set is a monotone Boolean function
-of `n` variables and a comparison is a membership query, so identifying an unknown upper set is learning such a function
-exactly from membership queries, and the length of the longest run is the number of queries in the worst case. -/
+/-- The comparisons asked when the rival is `U`.  On the subsets of an `n`-set an upper set is a monotone Boolean
+function of `n` variables and a comparison is a membership query, so identifying an unknown upper set is learning such a
+function exactly from membership queries, and the length of the longest run is the number of queries in the worst case.
+-/
 def asked (σ : Strat X Prop D) (U : Set X) : Set X := {K | K ∈ branch (fun K U => K ∈ U) σ U}
 
 theorem eq_of_agree_asked {C : Set (Set X)} {d : Set X → D} {σ : Strat X Prop D}
@@ -55,7 +56,8 @@ theorem boundary_subset_asked [PartialOrder X] [Finite X] {σ : Strat X Prop (Se
   have h := (determines_iff hU).1 (determinesIn_asked hσ hU)
   refine ⟨h, ?_⟩
   rw [← Set.ncard_union_eq (Set.disjoint_left.2 fun x (h : Minimal (· ∈ U) x) (h' : Maximal (· ∉ U) x) => h'.1 h.1)]
-  refine (Set.ncard_le_ncard (t := ↑(branch (fun K U => K ∈ U) σ U).toFinset) (fun K hK => List.mem_toFinset.2 (h hK))).trans ?_
+  refine (Set.ncard_le_ncard (t := ↑(branch (fun K U => K ∈ U) σ U).toFinset)
+    (fun K hK => List.mem_toFinset.2 (h hK))).trans ?_
   rw [Set.ncard_coe_finset]
   exact List.toFinset_card_le _
 

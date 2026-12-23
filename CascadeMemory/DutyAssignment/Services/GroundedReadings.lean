@@ -22,9 +22,10 @@ namespace Cascade.DutyAssignment.Services.WarrantedComparison
 open Cascade.Answer
 
 /-- The reading a ground is about.  What an instrument, a set-point display or a fault code shows is about `indication`.
-It is placed at `physical`, as a measurement, only where the passage from the indication to the value is already licensed
-(calibration); a display of set points is placed at `setting` under the same proviso.  So the placement says both which
-quantity is reported and whether the ground is an indication or a measurement of it, with no separate field. -/
+It is placed at `physical`, as a measurement, only where the passage from the indication to the value is already
+licensed (calibration); a display of set points is placed at `setting` under the same proviso.  So the placement says
+both which quantity is reported and whether the ground is an indication or a measurement of it, with no separate
+field. -/
 inductive Which | declared | setting | physical | indication
   deriving DecidableEq
 

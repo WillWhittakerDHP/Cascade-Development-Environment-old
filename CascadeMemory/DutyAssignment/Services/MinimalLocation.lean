@@ -59,7 +59,8 @@ theorem eq_singleton_of_minimal_anchored {k : J} {K : Set J} (h : Minimal (Locat
   (h.2 (fun _ hv => ⟨k, rfl, hv.2⟩) (Set.singleton_subset_iff.2 hk)).antisymm (Set.singleton_subset_iff.2 hk)
 
 theorem locatedTo_coupling_iff (k l : J) (K : Set J) :
-    LocatedTo (E ∩ {v | v ∈ D k ↔ v ∈ D l}) D (insert k K) ↔ LocatedTo (E ∩ {v | v ∈ D k ↔ v ∈ D l}) D (insert l K) := by
+    LocatedTo (E ∩ {v | v ∈ D k ↔ v ∈ D l}) D (insert k K) ↔
+      LocatedTo (E ∩ {v | v ∈ D k ↔ v ∈ D l}) D (insert l K) := by
   refine forall₂_congr fun v hv => ?_
   simp only [Set.mem_insert_iff, exists_eq_or_imp, not_congr hv.2]
 

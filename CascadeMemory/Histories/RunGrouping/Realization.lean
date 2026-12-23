@@ -3,15 +3,15 @@ import CascadeMemory.Histories.RunGrouping.Runs
 /-!
 # Which families of gap sets evidence can leave
 
-A gap can be interrupted only if some time lies strictly inside it; in slots, two observations in adjacent
-slots leave none, and in a dense order every gap has one.  Being on at the observations restricts no further.  Every set of such gaps
-is the gap set of a history (`exists_gaps_eq`), so evidence that is a condition on the gap set admits exactly
-the sets satisfying it, and every family of such sets is left by some evidence (`exists_histories_iff`).
-A total of exactly `N` runs, with times free after the last observation, excludes just the sets with more than
-`N` met runs (`exists_encard_runs_eq_iff`).  Offset evidence restricts no further when the
-pattern may be any: over the integers, every family of such sets is exactly what some one pattern, known except for its
-offset, leaves (`exists_pattern_offsets`).  A given pattern leaves only the gap sets of its own translates, and a
-known number of runs in the pattern does restrict the families (`PatternOffsets`).
+A gap can be interrupted only if some time lies strictly inside it; in slots, two observations in adjacent slots leave
+none, and in a dense order every gap has one.  Being on at the observations restricts no further.  Every set of such
+gaps is the gap set of a history (`exists_gaps_eq`), so evidence that is a condition on the gap set admits exactly the
+sets satisfying it, and every family of such sets is left by some evidence (`exists_histories_iff`). A total of exactly
+`N` runs, with times free after the last observation, excludes just the sets with more than `N` met runs
+(`exists_encard_runs_eq_iff`).  Offset evidence restricts no further when the pattern may be any: over the integers,
+every family of such sets is exactly what some one pattern, known except for its offset, leaves
+(`exists_pattern_offsets`).  A given pattern leaves only the gap sets of its own translates, and a known number of runs
+in the pattern does restrict the families (`PatternOffsets`).
 
 Limits on durations do restrict further.  A maximum duration, or any condition on runs that passes to smaller sets,
 leaves `G` possible exactly when it holds of the span from observation `i` to observation `j` whenever `G` has no gap

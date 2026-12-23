@@ -1,6 +1,7 @@
 import CascadeMemory.Abstraction.Bridges.UnmediatedSteps
 import Cascade.Observation
 import Form.Distance
+import Organization.Redescription.Joint
 import Mathlib.Topology.MetricSpace.Basic
 
 /-!
@@ -79,29 +80,28 @@ end Examples.OpenMiddle
 
 namespace Examples.ThreePoints
 
-/-- Points `1`, `2` and `3`, with nothing else declared. -/
-def P : Pres := ⟨[1, 2, 3], [], [], [], [], [], [], []⟩
+open Organization.Redescription.Joint.Atomic (Pf)
 
-/-- The leaves are the three points. -/
+/-- The leaves are the three points of `Pf`, which declares nothing else. -/
 def G (E : List Edge) : Comp := ⟨[1, 2, 3], fun a => if a ∈ [1, 2, 3] then some a else none, E⟩
 
 theorem direct_not_ans (S T : List ℕ) (l : ℕ) :
-    (¬ ∀ G, P.Completes G → (P.Ans G S T l ↔ Direct P G 1 3)) ∧
-      ¬ ∀ G, P.Completes G → (¬ P.Ans G S T l ↔ Direct P G 1 3) := by
-  have c₀ : P.Completes (G []) := (P.completesB_iff _).1 (by decide)
-  have c₁ : P.Completes (G [(1, 3)]) := (P.completesB_iff _).1 (by decide)
-  have c₂ : P.Completes (G [(1, 3), (1, 2), (2, 3)]) := (P.completesB_iff _).1 (by decide)
-  have mono {E E' : List Edge} (h : E ⊆ E') : P.Ans (G E) S T l → P.Ans (G E') S T l :=
+    (¬ ∀ G, Pf.Completes G → (Pf.Ans G S T l ↔ Direct Pf G 1 3)) ∧
+      ¬ ∀ G, Pf.Completes G → (¬ Pf.Ans G S T l ↔ Direct Pf G 1 3) := by
+  have c₀ : Pf.Completes (G []) := (Pf.completesB_iff _).1 (by decide)
+  have c₁ : Pf.Completes (G [(1, 3)]) := (Pf.completesB_iff _).1 (by decide)
+  have c₂ : Pf.Completes (G [(1, 3), (1, 2), (2, 3)]) := (Pf.completesB_iff _).1 (by decide)
+  have mono {E E' : List Edge} (h : E ⊆ E') : Pf.Ans (G E) S T l → Pf.Ans (G E') S T l :=
     RouteP.map id (fun _ he => h he) (fun _ h => h) (fun _ h => h)
-  have d₀ : ¬ Direct P (G []) 1 3 := fun ⟨⟨_, h, _⟩, _⟩ => List.not_mem_nil h
-  have d₁ : Direct P (G [(1, 3)]) 1 3 := by
+  have d₀ : ¬ Direct Pf (G []) 1 3 := fun ⟨⟨_, h, _⟩, _⟩ => List.not_mem_nil h
+  have d₁ : Direct Pf (G [(1, 3)]) 1 3 := by
     refine ⟨by simp only [← denB_iff]; decide, ?_⟩
     rintro ⟨a, b, c, ha, -, -, hx, hy, h₁, -⟩
     rcases h₁ with rfl | ⟨l, -, h⟩
     · exact hx ha
     · obtain ⟨-, rfl⟩ : l = 1 ∧ b = 3 := by simpa [G] using h
-      exact hy ((denB_iff P).1 (by decide))
-  have d₂ : ¬ Direct P (G [(1, 3), (1, 2), (2, 3)]) 1 3 := by
+      exact hy ((denB_iff Pf).1 (by decide))
+  have d₂ : ¬ Direct Pf (G [(1, 3), (1, 2), (2, 3)]) 1 3 := by
     refine fun h => h.2 ?_
     simp only [← denB_iff]
     exact ⟨1, 2, 3, by decide, by decide, by decide, by decide, by decide,

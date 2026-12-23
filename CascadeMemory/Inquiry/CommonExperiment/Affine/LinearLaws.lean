@@ -6,9 +6,10 @@ import CascadeMemory.Inquiry.CommonExperiment.Affine.FeedbackCriterion
 A law allows the readings `a + D u + V`: a base record, the causal forced response to the commands `u`,
 and the subspace swept by a hidden initial state.  Two such laws have a flat obstruction, and the
 quotient by `V + V'` decides separation: once for a preset course, and for feedback at each round modulo
-what the common readings have not yet fixed.  Being flat (`both_flat`), the pairs of a finite family all have one
-separating preset course as soon as each has one, when every real command is available (`common_course`).  A course drawn
-from a density separates almost surely against each hidden state that the rival does not imitate under every command word.
+what the common readings have not yet fixed.  Being flat (`both_flat`), the pairs of a finite family all have
+one separating preset course as soon as each has one, when every real command is available
+(`common_course`).  A course drawn from a density separates almost surely against each hidden state that the
+rival does not imitate under every command word.
 -/
 
 set_option autoImplicit false

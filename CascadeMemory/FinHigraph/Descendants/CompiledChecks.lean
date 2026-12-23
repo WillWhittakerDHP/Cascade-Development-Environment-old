@@ -47,9 +47,9 @@ theorem ownerOf_eq (O : Org) (h : O.wellFormed = true) {x : Fin O.n} (hx : O.H.s
         · simp [hy, hm]
   exact outer _ _ (.inr (List.mem_finRange x))
 
-/-- **The heights found from the atomic blobs up decrease along every acyclic containment**, so `acyclicFast` never falls
-back on `acyclicCheck` where that check succeeds.  With `ownerOf_eq`, and with one component label on the subblobs of
-each blob (`sameComp`), so that `disjointSourceFast` lists no descendants, the compiled admission of a well-formed
+/-- **The heights found from the atomic blobs up decrease along every acyclic containment**, so `acyclicFast` never
+falls back on `acyclicCheck` where that check succeeds.  With `ownerOf_eq`, and with one component label on the subblobs
+of each blob (`sameComp`), so that `disjointSourceFast` lists no descendants, the compiled admission of a well-formed
 organization would then run no fallback.  Its passes visit each blob, containment pair and bearer at an atomic blob a
 bounded number of times, which suggests a linear count with array and hash-table operations as single steps; that bound
 is not itself stated in Lean.  With several components the descendant lists can be exponentially long (`descLen_eq`). -/

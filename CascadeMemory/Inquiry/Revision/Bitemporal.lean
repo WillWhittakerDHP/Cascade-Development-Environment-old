@@ -2,33 +2,31 @@ import Cascade.Answer.Field
 import Mathlib.Tactic
 
 /-!
-# B3-A10 · Bitemporal records: deriving "we were wrong" from conflict, and token-wise correction
+# Bitemporal records: reading "we were wrong" from conflict, and correction of one entry
 
-Nothing here is adopted.  This module imports locked N-r2 and Mathlib.
+In `Revision.AsOf` "the subject changed" and "we were wrong" are separated because the correcting evidence *asserts* a
+different value for the earlier valid time, and `Revision.AsOf.Act.rebase`, which replaces all evidence, reopens
+unrelated settled answers.  A bitemporal database treats a correction as a new row about the same valid time, admitted
+later.
 
-The critique observed that `Revision.AsOf.changed_vs_wrong` separated "the subject changed" from "we were
-wrong" only because the correcting evidence *asserted* a different value for the earlier valid time, and
-that `rebase` (replacing all evidence) reopens unrelated settled answers.  Bitemporal databases treat a
-correction as a new row about the same valid time, admitted later.  This module models that directly.
+A **log** is a list of entries, each saying what held at a valid time, admitted at a stage.  The answer as of stage `k`
+reads, for each valid time, the **last listed** entry admitted by `k`, which is the latest admitted when the log is in
+admission order.  This recency policy is supplied and is not a theorem.  Two entries about the same valid time with
+different values form a **conflict**.
 
-A **log** is a list of entries, each saying what held at a valid time, admitted at a stage.  The
-answer as of stage `k` reads, for each valid time, the **last listed** entry admitted by `k`, which is the
-latest admitted when the log is in admission order (a recency policy: a supplied supply, not a theorem).  Two entries about the same valid time with different values form a
-**conflict**.
+* **"Wrong" is read from a conflict.**  In the log `changed` no two admitted entries concern the same valid time; in the
+  log `wrong` the entry of stage 3 conflicts with that of stage 1 about valid time `0` (`conflict_only_in_wrong`).  The
+  verdict "we were wrong about time 0" is the conflict resolved by recency; the verdict "it changed" is two values at
+  two valid times with no conflict.  What is derived is the disagreement and the answer the policy selects, not that the
+  earlier entry was false: with the two entries exchanged the conflict is the same and the other value is selected
+  (`fam_swap_iff`).
+* **The same present answer, the same earlier answer, different histories** (`changed_vs_wrong`): both logs answer "not
+  leaking at time 1" as of stage 3 and "leaking at time 0" as of stage 1; as of stage 3 they disagree about time 0, and
+  only `changed` contains a change between the two valid times (`change_recorded`).
+* **Correcting one entry keeps an unrelated answer** (`correction_keeps_unrelated`): the answer about time 1 stays
+  settled through the correction, which a replacement of all evidence need not achieve.
 
-* **"Wrong" is derived, not written in.**  In the *changed* log no two admitted entries ever concern the
-  same valid time; in the *wrong* log the stage-3 entry conflicts with the stage-1 entry about valid time
-  `0` (`conflict_only_in_wrong`).  The verdict "we were wrong about time 0" is the conflict resolved by
-  recency; the verdict "it changed" is two values at two valid times with no conflict.
-  What is derived is the disagreement and the answer the policy selects, not that the earlier entry was false: with the
-  two entries exchanged the conflict is the same and the other value is selected (`fam_swap_iff`).
-* **The same present answer, the same earlier answer, different histories** (`changed_vs_wrong`): both
-  logs now answer "not leaking at time 1" and answered "leaking at time 0" as of stage 1; as of stage 3
-  they disagree about time 0, and only the changed log contains a change between the two valid times.
-* **Token-wise correction keeps unrelated answers** (`correction_keeps_unrelated`): the time-1 answer
-  stays settled through the correction, unlike a rebase of all evidence.
-
-Scope.  Two valid times, Boolean values, a recency policy.  Other resolution policies (source priority,
+There are two valid times, Boolean values and a recency policy.  Other ways to resolve conflicts (source priority,
 voting), conflicts between a record and a law, and corrections of admission time are not modelled.
 -/
 
@@ -65,7 +63,6 @@ def fam (k : ℕ) (log : List Entry) : Set H := {h | ∀ vt b, current k log vt 
 def conflict (k : ℕ) (log : List Entry) (vt : Fin 2) : Bool :=
   (held k log vt).any fun e => (held k log vt).any fun e' => e.val != e'.val
 
-/-- **A recorded value settles its valid time.** -/
 theorem field_of_current {k : ℕ} {log : List Entry} {vt : Fin 2} {b : Bool} (hc : current k log vt = some b) :
     Field (fam k log) (fun h => h vt) = {b} := by
   ext c
@@ -81,7 +78,6 @@ def changed : List Entry := [⟨0, true, 1⟩, ⟨1, false, 2⟩]
 /-- We were wrong: as above, then at stage 3 an entry saying it was not leaking at time 0. -/
 def wrong : List Entry := [⟨0, true, 1⟩, ⟨1, false, 2⟩, ⟨0, false, 3⟩]
 
-/-- **The conflict exists only in the wrong log.** -/
 theorem conflict_only_in_wrong :
     (∀ k vt, conflict k changed vt = false) ∧ conflict 3 wrong 0 = true ∧ conflict 2 wrong 0 = false := by
   refine ⟨fun k vt => ?_, by decide, by decide⟩

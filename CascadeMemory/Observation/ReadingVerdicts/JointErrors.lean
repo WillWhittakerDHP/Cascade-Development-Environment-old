@@ -47,7 +47,7 @@ theorem values_eq_iff_hull {Γ : Set G} {f : G → V} {B B' : Set G} :
     simp only [Set.ext_iff, key]
     exact ⟨by rintro h _ ⟨w, v, rfl⟩; exact h w v, fun h w v => h _ ⟨w, v, rfl⟩⟩
   rw [h]
-  exact ⟨same_hull_eq _ _ _, fun e T hT => (hull_same _ B T hT).trans (e ▸ (hull_same _ B' T hT).symm)⟩
+  exact same_iff_hull_eq
 
 end Hull
 

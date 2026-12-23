@@ -158,7 +158,8 @@ theorem card_withdrawal_records_le {ι E α : Type*} [DecidableEq ι] [Fintype �
       2 ^ Fintype.card ι * (2 * (Fintype.card E ^ 2 * 2 ^ Fintype.card ι) + 1) ^ Fintype.card ι := by
   classical
   let r (T : Finset ι) (e : E) : (ι → ℝ) →ᵃ[ℝ] ℝ :=
-    (∑ i ∈ P.D e \ T, LinearMap.proj (R := ℝ) (φ := fun _ : ι => ℝ) i).toAffineMap + AffineMap.const ℝ _ ((P.c e).toNat : ℝ)
+    (∑ i ∈ P.D e \ T, LinearMap.proj (R := ℝ) (φ := fun _ : ι => ℝ) i).toAffineMap +
+      AffineMap.const ℝ _ ((P.c e).toNat : ℝ)
   let f (k : E × E × Finset ι) := r k.2.2 k.1 - r k.2.2 k.2.1
   let x (w : ι → ℕ∞) : ι → ℝ := fun i => (w i).toNat
   let key (w : ι → ℕ∞) := (({i | w i = ⊤} : Finset ι), signs f univ (x w))
@@ -175,7 +176,8 @@ theorem card_withdrawal_records_le {ι E α : Type*} [DecidableEq ι] [Fintype �
     rw [Ne, top, not_or] at h
     refine ⟨∑ i ∈ P.D e \ T, (w i).toNat + (P.c e).toNat, ?_, by simp [r, x]⟩
     rw [cost, add_comm, Nat.cast_add, Nat.cast_sum, ENat.coe_toNat h.1]
-    exact congrArg (· + _) (Finset.sum_congr rfl fun i hi => (ENat.coe_toNat fun h1 => h.2 ⟨i, hi, by simpa [key] using h1⟩).symm)
+    exact congrArg (· + _) (Finset.sum_congr rfl fun i hi =>
+      (ENat.coe_toNat fun h1 => h.2 ⟨i, hi, by simpa [key] using h1⟩).symm)
   have le (w : ι → ℕ∞) (T : Finset ι) (e g : E) :
       P.K (Field.overwrite T 0 w) e ≤ P.K (Field.overwrite T 0 w) g ↔ P.K (Field.overwrite T 0 w) g = ⊤ ∨
         P.K (Field.overwrite T 0 w) e ≠ ⊤ ∧ (key w).2 (e, g, T) ≠ 1 := by

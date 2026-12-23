@@ -1,15 +1,14 @@
 import CascadeMemory.DutyAssignment.Services.FiniteSeparations
 
 /-!
-# Critique of sqh5mj9m (B055 critic-1): where the separations come from
+# Where the separations come from
 
-Research module, nothing adopted.  Each theorem isolates which modelling choice a separation in
-`Cascade.DutyAssignment.Services` rests on.
+For the pump models of `DutyAssignment/Services/FiniteSeparations.lean`, the modelling choice each separation rests on.
 -/
 
 set_option autoImplicit false
 
-/-! ## 1. Non-locality of "deliver" is a property of the family, not of the duty -/
+/-! ## Non-locality of "deliver" is a property of the family, not of the duty -/
 
 namespace Cascade.DutyAssignment.Services.PumpDuties.Obstructed
 open Cascade.Answer Cascade.Family Cascade.DutyAssignment.Services.PumpDuties
@@ -34,24 +33,9 @@ theorem deliver_local_meter : LocalOn law ({0, 2} : Set (Fin 3)) deliver :=
   fun _ _ _ _ h => h 2 (by simp)
 
 end Cascade.DutyAssignment.Services.PumpDuties.Obstructed
-namespace Cascade.DutyAssignment.Services.PumpDuties.Critique
-open Cascade.Answer Cascade.Family Cascade.DutyAssignment.Services.PumpDuties
 
-/-! ## 2. `flood_coordinate_never_pivotal` does not use the law -/
+/-! ## The requirement/claim gap under tolerance comes from which coordinate each reads -/
 
-namespace UnderCapacity
-open UnderCapacity
-
-/-- The statement holds for the universal family: no law fixing the flood coordinate is involved. -/
-example (dryVal : Bool) (x : Fin 4 → Bool) (i : Fin 4) (hi : i ≠ 3) :
-    ¬ DutyAssignment.Contribution.Pivotal Set.univ {y | y 3 = dryVal} i x :=
-  flood_coordinate_never_pivotal Set.univ dryVal x i hi
-
-end UnderCapacity
-
-/-! ## 4a. The requirement/claim gap under tolerance comes from which coordinate each reads -/
-
-end Cascade.DutyAssignment.Services.PumpDuties.Critique
 namespace Cascade.DutyAssignment.Services.PumpDuties.Readings
 open Cascade.Answer Cascade.Family Cascade.DutyAssignment.Services.PumpDuties
 open PumpDuties.Readings
@@ -73,7 +57,7 @@ theorem claimMeasured_field (Γ : Set Hist) (hne : (evidence Γ).Nonempty) :
     Field (evidence Γ) (fun h => decide (κ ≤ meas h)) = {false} :=
   Field.determined_iff.1 ⟨hne, fun h ⟨_, hm⟩ => by simp [hm, κ]⟩
 
-/-! ## 4b. Acceptance: the amendment/admission contrast varies two things at once -/
+/-! ## Acceptance: the amendment/admission contrast varies two things at once -/
 
 /-- **Admitting the amended duty `D ∪ A` (instead of `D`) keeps the evidence family intact and keeps the
 miss determined.**  The emptying in `acceptance_as_admission` comes from admitting `D` itself, i.e. from
@@ -94,8 +78,8 @@ theorem admit_amended_keeps_miss :
   exact acceptance_records_miss.1
 
 /-- **An acceptance of record need not presuppose a determined miss.**  Under measurement tolerance,
-with the duty read on installed capacity (`asClaim`: "capacity ≥ κ"), the evidence leaves "was `D` met?" open while the amended duty
-`D ∪ A` is determined met: the deviation is accepted on the record without the miss being settled. -/
+with the duty read on installed capacity (`asClaim`: "capacity ≥ κ"), the evidence leaves "was `D` met?" open while
+the amended duty `D ∪ A` is determined met: the deviation is accepted on the record without the miss being settled. -/
 theorem acceptance_without_determined_miss :
     Field.Underdetermined (evidence tolLaw) asClaim ∧
       Field.Determined (evidence tolLaw) (fun h => asClaim h || acceptedDev h) «true» :=
@@ -106,7 +90,7 @@ theorem acceptance_without_determined_miss :
 
 end Cascade.DutyAssignment.Services.PumpDuties.Readings
 
-/-! ## 3. Standby: the drill settles readiness only because the disposition is one fixed function -/
+/-! ## Standby: the drill settles readiness only because the disposition is one fixed function -/
 
 namespace Cascade.DutyAssignment.Services.PumpDuties.Standby
 open Cascade.Answer Cascade.Family Cascade.DutyAssignment.Services.PumpDuties

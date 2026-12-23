@@ -5,12 +5,12 @@ import CascadeMemory.Inquiry.Wanted
 # What an unknown offset leaves when the number of runs is known
 
 Over the integers, a pattern of unrestricted form known except for its offset can leave any family of gap sets whose
-gaps have interior slots (`exists_pattern_offsets`).  A total restricts the families further, though every member may be possible with that total.  In
-a pattern of two runs the same off stretch makes the split at every offset, so if it can split gap `i` and gap
-`k`, it can split any gap between them that is at least as long as the shorter of the two (`pattern_split_between`).
-Observations at 0, 2, 4 and 6 give an example: no pattern of two runs leaves exactly the splits at the first and the
-last gap.  Which families a pattern of `N` runs leaves is open; `pattern_total_bounded` states that for each `N` it is
-settled by a finite search.
+gaps have interior slots (`exists_pattern_offsets`).  A total restricts the families further, though every member may be
+possible with that total.  In a pattern of two runs the same off stretch makes the split at every offset, so if it can
+split gap `i` and gap `k`, it can split any gap between them that is at least as long as the shorter of the two
+(`pattern_split_between`). Observations at 0, 2, 4 and 6 give an example: no pattern of two runs leaves exactly the
+splits at the first and the last gap.  Which families a pattern of `N` runs leaves is open; `pattern_total_bounded`
+states that for each `N` it is settled by a finite search.
 -/
 
 set_option autoImplicit false

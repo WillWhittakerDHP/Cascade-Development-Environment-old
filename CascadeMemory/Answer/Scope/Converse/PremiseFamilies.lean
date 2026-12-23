@@ -2,21 +2,20 @@ import Cascade.Answer.Scope
 import Cascade.Support
 
 /-!
-# Cascade.Answer.Scope.Converse — the scope label is exactly the location of supports
+# The scope label is the location of the supports
 
-Book I §15.5.  A *premise-family catalogue* (`FamCat`) is a catalogue whose kept questions are the same
-underlying question over the family the kept premises admit (`Cascade.Support.fam`), and whose
-correct answer is an injective encoding of that family's answer field.  For such catalogues, whenever the
-reply is answered and the comparison runs are not refused (scope ≠ `notAnalysed`), the scope label is
-determined by where the supports of the reply's exclusion lie (`label_iff`):
+A *premise-family catalogue* (`FamCat`) is a catalogue whose kept questions are the same underlying question over the
+family that the kept premises admit (`Cascade.Support.fam`), and whose correct answer is an injective encoding of that
+family's answer field.  For such a catalogue, when the question is answered and the scope is not `notAnalysed`, the
+scope label says where the supports of the reply's exclusion lie (`label_iff`):
 
 * `onlyWarranted` or `warranted`  ⟺  some support lies inside the warranted premises;
 * `restsOnAdded _`               ⟺  no support lies inside the unadded premises;
 * `dependsOnUnclassified _`      ⟺  none inside the warranted, some inside the unadded premises.
 
-The exclusion is that of the complement of the full family's answer field.  The forward directions are
-RR-13's bridge (there for the relational catalogue); the converse is the partition argument: the three
-support conditions are exclusive and exhaustive because warranted premises are unadded.
+The exclusion is that of the complement of the full family's answer field.  Each label is read off a comparison run
+(`run_eq_iff`); the converse holds because the three conditions on supports are exclusive and exhaustive, as warranted
+premises are unadded.
 -/
 
 set_option linter.unusedSectionVars false
@@ -102,7 +101,7 @@ theorem suppIn_mono {q : S.Q} {tags : List Status} (h : F.SuppIn q (warrantedSet
   obtain ⟨T, hT, hsub⟩ := h
   exact ⟨T, hT, fun i hi => ⟨(hsub hi).1, warranted_le_unadded tags i (hsub hi).2⟩⟩
 
-/-! ## Label ⇒ location (RR-13's direction, here for every premise-family catalogue) -/
+/-! ## Label ⇒ location -/
 
 variable {p : S.Policy} {q : S.Q} {tags : List Status} {a : S.A} {r : S.Id}
 
@@ -132,9 +131,6 @@ theorem dependsOn_suppIn {b : S.A} (h : S.askWith p q = .answered a r)
   exact ⟨fun hsupp => hne ((run_eq_iff F ha hw).2 hsupp), (run_eq_iff F ha hu).1 rfl⟩
 
 /-! ## Location ⇒ label: the converse -/
-
-omit [DecidableEq S.A] in
-theorem dummy_omit : True := trivial
 
 /-- An answered reply whose comparison runs were not refused has one of the four analysed labels. -/
 theorem scope_cases (h : S.askWith p q = .answered a r)

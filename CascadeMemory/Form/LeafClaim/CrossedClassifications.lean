@@ -5,10 +5,10 @@ import CascadeMemory.Form.LeafClaim.FlagExactness
 # Crossed classifications: the flags hold where leaves are missing
 
 Take two finite classifications by distinct feature codes, each exclusive on the leaves of an open holder `x`, and
-prescribe which cross pairs occur on a leaf of `x` (`crossed`).  One valuation, read off the prescription alone, makes the
-compiled test hold on every completion with a leaf of `x` (`crossed_test_holds`), while the formula itself has a leaf
-valuation on `G` exactly when `x` has at least as many leaves as there are prescribed pairs (`crossed_holds_iff`).  So the
-flags do not see how many leaves are missing, and that number is unbounded.  The formula has no same-site atom
+prescribe which cross pairs occur on a leaf of `x` (`crossed`).  One valuation, read off the prescription alone, makes
+the compiled test hold on every completion with a leaf of `x` (`crossed_test_holds`), while the formula itself has a
+leaf valuation on `G` exactly when `x` has at least as many leaves as there are prescribed pairs (`crossed_holds_iff`).
+So the flags do not see how many leaves are missing, and that number is unbounded.  The formula has no same-site atom
 (`sames_crossed`), so the guard of `sat_test_iff` holds of it.
 -/
 
@@ -75,8 +75,8 @@ theorem crossed_holds_iff (hab : Function.Injective (Sum.elim a b)) :
   rw [← realizesPairs_iff]
   have read (w : LVal) : (crossed a b R x).holds P G w ↔ (∀ i j, R i j = true ↔ CoSup P G w (a i) (b j) x) ∧
       (∀ i j, i ≠ j → ¬ CoSup P G w (a i) (a j) x) ∧ ∀ i j, i ≠ j → ¬ CoSup P G w (b i) (b j) x := by
-    simp only [crossed, SF.holds, SF.holds_all, List.forall_mem_map, List.mem_filter, List.mem_product, List.mem_finRange,
-      Prod.forall, true_and, true_implies, decide_eq_true_eq]
+    simp only [crossed, SF.holds, SF.holds_all, List.forall_mem_map, List.mem_filter, List.mem_product,
+      List.mem_finRange, Prod.forall, true_and, true_implies, decide_eq_true_eq]
     refine and_congr_left fun _ => forall₂_congr fun i j => ?_
     cases R i j <;> simp [SF.holds]
   simp only [read]
@@ -156,7 +156,8 @@ theorem crossed_test_holds (hx : x ∈ P.openI) (hh : P.isHolder x = true) (hab 
         · exact ((hv _ _).1 h).2
       · intro h; exact .inr ⟨_, ⟨x, mem_opensBelow.2 ⟨hh, P.self_mem_ups x, hx⟩, rfl⟩, (hv _ _).2 ⟨rfl, h⟩⟩
     refine ⟨(cF0_all _).2 ?_, (cF0_all _).2 ?_, (cF0_all _).2 ?_⟩ <;>
-      simp only [List.mem_map, List.mem_filter, List.mem_product, List.mem_finRange, Prod.exists, true_and, decide_eq_true_eq]
+      simp only [List.mem_map, List.mem_filter, List.mem_product, List.mem_finRange, Prod.exists, true_and,
+        decide_eq_true_eq]
     · rintro _ ⟨i, j, rfl⟩
       have := co _ _ (iab i j) ((cosΦ _).2 (.inl ⟨i, j, rfl⟩))
       split_ifs with hr

@@ -14,8 +14,8 @@ With the exclusion of every answer in place of `X`, `exclusion_survives_iff_labe
 consistent again: when every support of the conflict has lost a node.  In the example three descriptions
 conflict and any two are consistent; a fourth repeats the first.  Withdrawing the first restores consistency if the
 fourth is its copy and not if it was asserted independently; withdrawing their common source does
-(`Justification.Examples.Conflict.restored_iff_copy`).  Re-admission brings the conflict back
-(`Justification.readmit_restores`).
+(`Justification.Examples.Conflict.restored_iff_copy`).  Admitting an entry that was asserted and
+withdrawn restores the environment (`Set.insert_sdiff_self_of_mem`), and the conflict with it.
 -/
 
 set_option autoImplicit false

@@ -3,12 +3,12 @@ import CascadeMemory.Abstraction.Bridges.DetourBlocks
 /-!
 # When every choice of crossings keeps unmediated steps
 
-Fix the blocks and the arcs `I` inside them, and let the arcs between blocks vary. If the coarse relation `Q` is fixed
-too, every unmediated step from block `b` to block `c` stays unmediated in `Q`, for every choice of the vertices at which
-the coarse steps cross, exactly when `Q` has no detour from `b` to `c` or has one all of whose blocks, `b` and `c`
-included, are strong (`forall_crossings_iff`). Not every detour has to lift. If the coarse relation varies as well and
-there are at least three blocks, the condition is that every block is strong (`forall_patterns_iff`).
-
+Fix the blocks, none of them empty, and the arcs `I` inside them, and let the arcs between blocks vary. If the coarse
+relation `Q` is fixed too, every unmediated step from block `b` to block `c` stays unmediated in `Q`, for every choice
+of the vertices at which the coarse steps cross, exactly when `Q` has no detour from `b` to `c` or has one all of
+whose blocks, `b` and `c` included, are strong (`forall_crossings_iff`). Not every detour has to lift. If the coarse
+relation varies as well and there are at least three blocks, the condition is that every block is strong
+(`forall_patterns_iff`).
 For one given relation the condition is weaker and depends on the points of entry and exit
 (`coarse_adjUnmediated_iff_entry_exit`).
 -/

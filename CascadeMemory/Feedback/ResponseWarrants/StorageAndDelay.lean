@@ -6,19 +6,19 @@ import CascadeMemory.Feedback.ResponseWarrants.Loops
 
 The balance laws fix no evolution law.  Where the members meet at a store of capacity `a > 0`, conservation gives
 `a s' = -G s + f`: what the residual `G` leaves is stored, and `f` collects disturbances and the error made by reading
-the store late.  Which member stores, and how late the others read it, are further member laws, to be established for the
-system in question.  Loading enters through `G`: what the readers draw from the store is part of the residual.
+the store late.  Which member stores, and how late the others read it, are further member laws, to be established for
+the system in question.  Loading enters through `G`: what the readers draw from the store is part of the residual.
 
-If `G` has lower slope `μ` and the late reading costs at most `g < μ` per unit of distance, then for delays up to a fixed
-`θ` and disturbances up to `δ` the distance to the balance is at most `δ / (μ - g)` plus an exponentially decaying term
-(`stored_relaxation`, `exists_storage_rate`).  For the loop `p s = t (u - h s)` read without delay,
-`μ = m - c h` and `g = 0`, so the certificate `c h < m` is enough.  Read with delay, a target with Lipschitz constant `Λ`
-gives `μ = m` and `g = Λ h`, so from a continuous history `Λ h < m` is enough (`delayed_loop_tendsto`); `c h < m` is not
-(`certified_delayed_oscillation`).
+If `G` has lower slope `μ` and the late reading costs at most `g < μ` per unit of distance, then for delays up to a
+fixed `θ` and disturbances up to `δ` the distance to the balance is at most `δ / (μ - g)` plus an exponentially decaying
+term (`stored_relaxation`, `exists_storage_rate`).  For the loop `p s = t (u - h s)` read without delay,
+`μ = m - c h` and `g = 0`, so the certificate `c h < m` is enough.  Read with delay, a target with Lipschitz constant
+`Λ` gives `μ = m` and `g = Λ h`, so from a continuous history `Λ h < m` is enough (`delayed_loop_tendsto`); `c h < m` is
+not (`certified_delayed_oscillation`).
 
 The explicit steps `Loops.relax` are a way of computing the balance, and member bounds bound their step size
-(`loopG_upper_slope`).  Their convergence certifies that computation, not a trajectory; they are the evolution law only of
-a system whose members really act in such steps.
+(`loopG_upper_slope`).  Their convergence certifies that computation, not a trajectory; they are the evolution law only
+of a system whose members really act in such steps.
 -/
 
 set_option autoImplicit false
@@ -152,7 +152,8 @@ theorem delayed_loop_tendsto {pool tgt : ℝ → ℝ} {a m Λ h θ u r : ℝ} (h
 theorem certified_delayed_oscillation :
     SlopeAgg id 1 ∧ DownSlope (√2 * ·) 0 ∧ (0 : ℝ) * 1 < 1 ∧
       ∀ τ, HasDerivAt Real.cos (-(id (Real.cos τ) - √2 * (0 - 1 * Real.cos (τ - 3 * Real.pi / 4)))) τ := by
-  refine ⟨⟨one_pos, continuous_id, by simp⟩, downSlope_of_monotone fun _ _ h => mul_le_mul_of_nonneg_left h (by positivity),
+  refine ⟨⟨one_pos, continuous_id, by simp⟩, downSlope_of_monotone fun _ _ h =>
+    mul_le_mul_of_nonneg_left h (by positivity),
     by norm_num, fun τ => ?_⟩
   convert Real.hasDerivAt_cos τ using 1
   have e : 3 * Real.pi / 4 = Real.pi - Real.pi / 4 := by ring

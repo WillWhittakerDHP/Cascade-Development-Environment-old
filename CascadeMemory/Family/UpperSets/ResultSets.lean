@@ -4,8 +4,8 @@ import CascadeMemory.Withdrawal.Infinite
 /-!
 # Which results fix an upper set, without finiteness
 
-Over a preorder, results that some upper set fits are fitted by exactly one when every point lies above a positive or below
-a negative result (`existsUnique_fits_iff`).  In a partial order the results that fix `U` include its boundary
+Over a preorder, results that some upper set fits are fitted by exactly one when every point lies above a positive or
+below a negative result (`existsUnique_fits_iff`).  In a partial order the results that fix `U` include its boundary
 (`boundary_subset_of_determines`), and the boundary is enough when every member lies above a minimal member and every
 non-member below a maximal non-member (`determines_iff_of_boundary`).  Without that there may be no least set of results
 fixing `U`: for the infinite sets of naturals any one result can be dropped, but not all (`no_least_determining`).

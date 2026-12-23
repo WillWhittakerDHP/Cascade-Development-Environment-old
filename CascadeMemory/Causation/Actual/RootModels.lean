@@ -4,11 +4,18 @@ import CascadeMemory.Causation.Actual.MinimalEdits
 # The Halpern–Pearl clauses in a model with roots only
 
 The clauses are stated for a structural model given by its solutions under interventions.  In a model with
-finitely many independent roots and one effect variable, a single root is a cause, minimality among sets of variables included, exactly
-when it is an original, updated or modified cause of the effect at the actual values.  So nothing is lost there by
-leaving out the restoring of actual values, contingencies at actual values, contingencies on the effect variable, and
-minimality.  Minimality is automatic for a single variable in every model where setting variables to their actual values
-changes nothing (`minimal_singleton_iff`).
+finitely many independent roots and one effect variable, a single root is a cause, minimality among sets of variables
+included, exactly when it is an original, updated or modified cause of the effect at the actual values.  So nothing is
+lost there by leaving out the restoring of actual values, contingencies at actual values, contingencies on the effect
+variable, and minimality.  Minimality is automatic for a single variable in every model where setting variables to
+their actual values changes nothing (`minimal_singleton_iff`).
+
+Two questions are open.  For which models whose variables have responding descendants do the correspondences of causes
+with minimal edits and with minimal exclusion certificates survive?  They hold with roots only and fail in the barrier
+model (`BarrierPreemption.cause_iff_arrester`, `BarrierPreemption.updatedCause_roots`); a statement needs a condition
+on such models.  And for each departure from this setting (a correlated family, responding descendants, restricted
+interventions, restricted observations), does it only refine the account or change the claim of contribution?  A
+statement needs a notion of contribution against which the two can be told apart.
 -/
 
 set_option autoImplicit false

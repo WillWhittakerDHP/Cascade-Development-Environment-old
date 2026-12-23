@@ -6,9 +6,9 @@ import CascadeMemory.Histories.Equivalence.RefinementReadings
 A joint failure splits its refused labels between the two parts (`failures_sync_iff`), so in a synchronous composition
 over fixed alphabets a part may be replaced by one with equal failures (`failEq_sync`).  This is about finite visible
 runs: no step here is internal.  If some labels are hidden afterwards, the refusals at presents with no hidden step are
-still equal (`failEq_hide`); whether the hidden steps can go on forever is not settled, because equal failures do not say
-whether an infinite run exists (`failEq_not_infinite_run`).  Nor do they say, even for finitely many presents, whether an
-infinite word has a fair run (`failEq_not_fair_run`).
+still equal (`failEq_hide`); whether the hidden steps can go on forever is not settled, because equal failures do not
+say whether an infinite run exists (`failEq_not_infinite_run`).  Nor do they say, even for finitely many presents,
+whether an infinite word has a fair run (`failEq_not_fair_run`).
 
 The substitution concerns parts that meet only in the labels they share.  If what the parts may be is correlated by a
 witness they share, replacing each by what is adequate for it alone can fail for both together

@@ -1,26 +1,27 @@
 import Mathlib
+import CascadeMemory.Excursion.Pooling.PooledReach
 
 /-!
-# Invariant certificates, fixed cuts, forbidden bundles, profiles (B016)
+# Invariant certificates, fixed cuts, forbidden bundles, profiles
 
-Self-contained (Mathlib only).
-
-* Part A: per-installation reachability `E σ`; invariant certificates `Cert`,
-  partition-measurable certificates, fixed cuts.
-* Part B: edge sets `Set (V × V)`, down-closed allowed families, forbidden bundles,
-  walks (`Walk`, a vertex sequence; its edge set `Walk.edges`).
-* Part C: profiles of installation families, acceptance of endpoint claims,
-  pairwise verdicts, withdrawal of sources.
+* Certificates.  In a family `E σ` of networks on common vertices, an invariant certificate (`Cert`) shows that no
+  installation `σ` leads from `s` to `t`.  One that is measurable for a partition of the installations exists iff the
+  pooled graph of no inhabited block leads from `s` to `t`; one cut for all installations exists iff the pooled graph
+  of the whole family does not.
+* Forbidden bundles.  An installation is an edge set `Set (V × V)`.  Over a down-closed family of allowed ones,
+  possible reach is the existence of a walk (`Walk`, a vertex sequence with edge set `Walk.edges`) whose edge set is
+  allowed.
+* Profiles.  What a family answers to claims about endpoints as claims are accepted and the sources of constraints
+  withdrawn.  Verdicts on each pair do not decide this; the profile does for acceptance, but not for withdrawal.
 -/
 
 namespace Cascade.Form.Graph.Certificates.CutsAndBundles
 
 open Relation
+open Cascade.Excursion.Pooling (PooledStep)
 
 universe u v w
 
-/-- Invariant lemma: a set closed under the steps of `r` and containing `x`
-contains everything `r`-reachable from `x`. -/
 theorem rtg_invariant {V : Type u} {r : V → V → Prop} (S : Set V)
     (hS : ∀ x y, r x y → x ∈ S → y ∈ S) {x y : V} (h : ReflTransGen r x y) (hx : x ∈ S) :
     y ∈ S := by
@@ -28,7 +29,7 @@ theorem rtg_invariant {V : Type u} {r : V → V → Prop} (S : Set V)
   | refl => exact hx
   | tail _ hbc ih => exact hS _ _ hbc ih
 
-/-! ## Part A -/
+/-! ## Certificates and fixed cuts -/
 
 section A
 variable {V : Type u} {Sel : Type v}
@@ -43,7 +44,6 @@ lifted reachability fixpoint of a featured transition system (Classen et al. 201
 def Cert (E : Sel → V → V → Prop) (s t : V) (I : V → Set Sel) : Prop :=
   (∀ σ, σ ∈ I s) ∧ (∀ σ, σ ∉ I t) ∧ (∀ σ x y, E σ x y → σ ∈ I x → σ ∈ I y)
 
-/-- A1. A certificate exists iff every installation disconnects `s` from `t`. -/
 theorem exists_cert_iff (E : Sel → V → V → Prop) (s t : V) :
     (∃ I, Cert E s t I) ↔ ∀ σ, ¬ ReflTransGen (E σ) s t := by
   constructor
@@ -63,13 +63,14 @@ def FibreMeasurable {B : Type w} (π : Sel → B) (I : V → Set Sel) : Prop :=
 system on pairs `(x, σ)`, whose steps follow the edges of `σ`, this is the existential abstraction along
 `(x, σ) ↦ (x, π σ)`: an edge is present in a block when some installation of the block has it. A measurable
 certificate is an inductive invariant of this abstraction, and one exists iff for every installation `σ` the
-abstraction does not reach `(t, π σ)` from `(s, π σ)` (`exists_measurable_cert_iff`). Partitions correspond to the variability abstractions of
-Dimovski, Brabrand and Wąsowski (2015, cited for comparison), whose results state soundness only. -/
+abstraction does not reach `(t, π σ)` from `(s, π σ)` (`exists_measurable_cert_iff`). Partitions correspond to the
+variability abstractions of Dimovski, Brabrand and Wąsowski (2015, cited for comparison), whose results state
+soundness only. The partition with one block gives the pooled graph `PooledStep E` of the whole family
+(`blockGraph_const`) and corresponds to their "join". -/
 def blockGraph {B : Type w} (E : Sel → V → V → Prop) (π : Sel → B) (b : B) (x y : V) : Prop :=
   ∃ σ, π σ = b ∧ E σ x y
 
-/-- A2 (corrected form). A `π`-measurable certificate exists iff the pooled graph of
-every *inhabited* block disconnects `s` from `t`. -/
+/-- Only inhabited blocks `π σ` are asked about; for all blocks see `exists_measurable_cert_iff_blocks`. -/
 theorem exists_measurable_cert_iff {B : Type w} (E : Sel → V → V → Prop) (s t : V)
     (π : Sel → B) :
     (∃ I, Cert E s t I ∧ FibreMeasurable π I) ↔
@@ -88,8 +89,8 @@ theorem exists_measurable_cert_iff {B : Type w} (E : Sel → V → V → Prop) (
     · intro v σ σ' hσ
       simp only [Set.mem_ofPred_eq, hσ]
 
-/-- A2 as stated (quantifying over all blocks `b`), valid when `s ≠ t` or `Sel` is
-inhabited. -/
+/-- An empty block has no edges, so it connects `s` to `t` only when `s = t`. The hypothesis `hst` is needed
+(`blocks_statement_false`). -/
 theorem exists_measurable_cert_iff_blocks {B : Type w} (E : Sel → V → V → Prop) (s t : V)
     (π : Sel → B) (hst : s ≠ t ∨ Nonempty Sel) :
     (∃ I, Cert E s t I ∧ FibreMeasurable π I) ↔
@@ -109,7 +110,7 @@ theorem exists_measurable_cert_iff_blocks {B : Type w} (E : Sel → V → V → 
       subst hseq
       exact h σ ReflTransGen.refl
 
-/-- A2 as literally stated is false: `Sel` empty, `s = t`, one (empty) block. -/
+/-- The counterexample has no installation, `s = t`, and one block, which is empty. -/
 theorem blocks_statement_false :
     ¬ ∀ (V Sel B : Type) (E : Sel → V → V → Prop) (s t : V) (π : Sel → B),
       ((∃ I, Cert E s t I ∧ FibreMeasurable π I) ↔
@@ -119,33 +120,27 @@ theorem blocks_statement_false :
     ⟨fun _ => ∅, ⟨fun σ => σ.elim, fun σ => σ.elim, fun σ => σ.elim⟩, fun _ σ => σ.elim⟩
   exact this () ReflTransGen.refl
 
-/-- The pooled graph: an edge of some installation. It is `blockGraph` for the partition with one block
-(`blockGraph_const`), which corresponds to the "join" among variability abstractions (cited for comparison). -/
-def pooled (E : Sel → V → V → Prop) (x y : V) : Prop := ∃ σ, E σ x y
-
-/-- A3, cut form: a fixed vertex set closed under all installations' edges separating
-`s` from `t` exists iff the pooled graph disconnects `s` from `t`. -/
 theorem fixed_cut_iff (E : Sel → V → V → Prop) (s t : V) :
     (∃ S : Set V, s ∈ S ∧ t ∉ S ∧ ∀ σ x y, E σ x y → x ∈ S → y ∈ S) ↔
-      ¬ ReflTransGen (pooled E) s t := by
+      ¬ ReflTransGen (PooledStep E) s t := by
   constructor
   · rintro ⟨S, hs, ht, hc⟩ h
     exact ht (rtg_invariant S (fun x y ⟨σ, hxy⟩ hx => hc σ x y hxy hx) h hs)
   · intro h
-    refine ⟨{y | ReflTransGen (pooled E) s y}, ReflTransGen.refl, h, ?_⟩
+    refine ⟨{y | ReflTransGen (PooledStep E) s y}, ReflTransGen.refl, h, ?_⟩
     intro σ x y hxy hx
     exact ReflTransGen.tail hx ⟨σ, hxy⟩
 
 theorem blockGraph_const (E : Sel → V → V → Prop) :
-    blockGraph E (fun _ => ()) () = pooled E := by
+    blockGraph E (fun _ => ()) () = PooledStep E := by
   funext x y
-  simp [blockGraph, pooled]
+  simp [blockGraph, PooledStep]
 
-/-- A3, certificate form (corollary of A2 with `π` constant): with `Sel` inhabited, a
-σ-independent certificate exists iff the pooled graph disconnects `s` from `t`. -/
+/-- The certificate does not depend on the installation. For no installation and `s = t` the statement fails
+(`constant_cert_statement_needs_nonempty`); `fixed_cut_iff` needs no such hypothesis. -/
 theorem exists_constant_cert_iff [Nonempty Sel] (E : Sel → V → V → Prop) (s t : V) :
     (∃ I, Cert E s t I ∧ ∀ v σ σ', (σ ∈ I v ↔ σ' ∈ I v)) ↔
-      ¬ ReflTransGen (pooled E) s t := by
+      ¬ ReflTransGen (PooledStep E) s t := by
   have key : ∀ I : V → Set Sel, FibreMeasurable (fun _ : Sel => ()) I ↔
       ∀ v σ σ', (σ ∈ I v ↔ σ' ∈ I v) :=
     fun I => ⟨fun hm v σ σ' => hm v σ σ' rfl, fun hm v σ σ' _ => hm v σ σ'⟩
@@ -159,11 +154,10 @@ theorem exists_constant_cert_iff [Nonempty Sel] (E : Sel → V → V → Prop) (
       (fun _ => h)
     exact ⟨I, hI, (key I).1 hm⟩
 
-/-- A3 certificate form fails without `Nonempty Sel`. -/
 theorem constant_cert_statement_needs_nonempty :
     ¬ ∀ (V Sel : Type) (E : Sel → V → V → Prop) (s t : V),
       ((∃ I, Cert E s t I ∧ ∀ v σ σ', (σ ∈ I v ↔ σ' ∈ I v)) ↔
-        ¬ ReflTransGen (pooled E) s t) := by
+        ¬ ReflTransGen (PooledStep E) s t) := by
   intro h
   have := (h Unit Empty (fun σ => σ.elim) () ()).1
     ⟨fun _ => ∅, ⟨fun σ => σ.elim, fun σ => σ.elim, fun σ => σ.elim⟩, fun _ σ => σ.elim⟩
@@ -172,37 +166,21 @@ theorem constant_cert_statement_needs_nonempty :
 end A
 
 /-- Three-vertex example: `s = 0`, `u = 1`, `t = 2`; installation `true` has only `0 → 1`,
-installation `false` only `1 → 2`. -/
+installation `false` only `1 → 2`. A certificate exists (`E3_cert_explicit`), but none that is the same for both
+installations (`E3_no_constant_cert`), since pooled they lead from `0` to `2`. -/
 def E3 : Bool → Fin 3 → Fin 3 → Prop
   | true, x, y => x = 0 ∧ y = 1
   | false, x, y => x = 1 ∧ y = 2
-
-theorem E3_cert : ∃ I, Cert E3 0 2 I := by
-  rw [exists_cert_iff]
-  intro σ h
-  cases σ with
-  | true =>
-    have := rtg_invariant (r := E3 true) {v | v ≠ 2}
-      (by rintro x y ⟨_, rfl⟩ _; show (1 : Fin 3) ≠ 2; decide) h
-      (show (0 : Fin 3) ≠ 2 by decide)
-    exact (this : (2 : Fin 3) ≠ 2) rfl
-  | false =>
-    have := rtg_invariant (r := E3 false) {v | v = 0}
-      (by
-        rintro x y ⟨rfl, _⟩ hx
-        exact absurd hx (show ¬ ((1 : Fin 3) = 0) by decide)) h
-      (show (0 : Fin 3) = 0 from rfl)
-    exact absurd this (show ¬ ((2 : Fin 3) = 0) by decide)
 
 theorem E3_no_constant_cert :
     ¬ ∃ I, Cert E3 0 2 I ∧ ∀ v σ σ', (σ ∈ I v ↔ σ' ∈ I v) := by
   rw [exists_constant_cert_iff]
   intro h
   exact h (ReflTransGen.tail (b := 1)
-    (ReflTransGen.single (show pooled E3 0 1 from ⟨true, rfl, rfl⟩))
-    (show pooled E3 1 2 from ⟨false, rfl, rfl⟩))
+    (ReflTransGen.single (show PooledStep E3 0 1 from ⟨true, rfl, rfl⟩))
+    (show PooledStep E3 1 2 from ⟨false, rfl, rfl⟩))
 
-/-! ## Part B -/
+/-! ## Walks and forbidden bundles -/
 
 section B
 variable {V : Type u}
@@ -246,8 +224,7 @@ theorem Reach.exists_walk {F : Set (V × V)} {x y : V} (h : Reach F x y) :
 /-- Down-closed family of edge sets. -/
 def DownClosed (A : Set (Set (V × V))) : Prop := ∀ F G, G ⊆ F → F ∈ A → G ∈ A
 
-/-- B1. Over a down-closed family, an allowed edge set reaches `t` from `s` iff some
-walk from `s` to `t` has an allowed edge set. -/
+/-- So the witness on the left may be taken to be the edge set of one walk (`Walk.reach`). -/
 theorem exists_reach_iff_exists_walk {A : Set (Set (V × V))} (hA : DownClosed A) (s t : V) :
     (∃ F ∈ A, Reach F s t) ↔ ∃ p : Walk s t, p.edges ∈ A := by
   constructor
@@ -257,17 +234,6 @@ theorem exists_reach_iff_exists_walk {A : Set (Set (V × V))} (hA : DownClosed A
   · rintro ⟨p, hp⟩
     exact ⟨p.edges, hp, p.reach⟩
 
-/-- B1, in the form "the witness may be taken to be the edge set of one walk". -/
-theorem exists_reach_iff_exists_walk_edgeSet {A : Set (Set (V × V))} (hA : DownClosed A)
-    (s t : V) :
-    (∃ F ∈ A, Reach F s t) ↔ ∃ F ∈ A, Reach F s t ∧ ∃ p : Walk s t, F = p.edges := by
-  rw [exists_reach_iff_exists_walk hA]
-  constructor
-  · rintro ⟨p, hp⟩
-    exact ⟨p.edges, hp, p.reach, p, rfl⟩
-  · rintro ⟨F, hF, _, p, rfl⟩
-    exact ⟨p, hF⟩
-
 /-- Edge sets containing no forbidden bundle. -/
 def AllowedBy (Bs : Set (Set (V × V))) : Set (Set (V × V)) := {F | ∀ B ∈ Bs, ¬ B ⊆ F}
 
@@ -276,8 +242,6 @@ theorem downClosed_allowedBy (U : Set (V × V)) (Bs : Set (Set (V × V))) :
   rintro F G hGF ⟨hFU, hF⟩
   exact ⟨hGF.trans hFU, fun B hB hBG => hF B hB (hBG.trans hGF)⟩
 
-/-- B2. Forbidden bundles: an allowed sub-installation of `U` reaches `t` from `s` iff
-some walk from `s` to `t` with edges in `U` contains no forbidden bundle. -/
 theorem exists_allowedBy_reach_iff_walk (U : Set (V × V)) (Bs : Set (Set (V × V)))
     (s t : V) :
     (∃ F, F ⊆ U ∧ F ∈ AllowedBy Bs ∧ Reach F s t) ↔
@@ -290,13 +254,10 @@ theorem exists_allowedBy_reach_iff_walk (U : Set (V × V)) (Bs : Set (Set (V × 
     obtain ⟨F, ⟨hFU, hF⟩, hr⟩ := h.2 ⟨p, hpU, hp⟩
     exact ⟨F, hFU, hF, hr⟩
 
-/-- A single bundle is avoided iff one of its edges is omitted. -/
 theorem allowedBy_singleton (B F : Set (V × V)) : F ∈ AllowedBy {B} ↔ ∃ e ∈ B, e ∉ F := by
   simp [AllowedBy, Set.not_subset]
 
-/-- B3. Single bundle, monotone property `q`: realizable in an allowed sub-installation
-iff realizable in `U` minus one edge of the bundle. (No hypothesis `B ⊆ U` or
-`B.Nonempty` is needed.) -/
+/-- Neither `B ⊆ U` nor `B.Nonempty` is needed. -/
 theorem single_bundle_monotone (U B : Set (V × V)) (q : Set (V × V) → Prop)
     (hq : ∀ F F', F ⊆ F' → q F → q F') :
     (∃ F ⊆ U, (∃ e ∈ B, e ∉ F) ∧ q F) ↔ ∃ e ∈ B, q (U \ {e}) := by
@@ -310,8 +271,6 @@ theorem single_bundle_monotone (U B : Set (V × V)) (q : Set (V × V) → Prop)
   · rintro ⟨e, heB, hqe⟩
     exact ⟨U \ {e}, Set.sdiff_subset, ⟨e, heB, fun h => h.2 (Set.mem_singleton e)⟩, hqe⟩
 
-/-- B3 for reachability: no allowed sub-installation reaches `t` iff removing any one
-edge of the bundle from `U` disconnects `s` from `t`. -/
 theorem unrealized_iff_bridges (U B : Set (V × V)) (s t : V) :
     (¬ ∃ F ⊆ U, (∃ e ∈ B, e ∉ F) ∧ Reach F s t) ↔ ∀ e ∈ B, ¬ Reach (U \ {e}) s t := by
   have h := single_bundle_monotone U B (fun F => Reach F s t)
@@ -327,8 +286,7 @@ theorem unrealized_iff_bridges (U B : Set (V × V)) (s t : V) :
 def IsBridge (U : Set (V × V)) (s t : V) (e : V × V) : Prop :=
   Reach U s t ∧ ¬ Reach (U \ {e}) s t
 
-/-- B3 corollary: when the pooled installation `U` reaches `t`, that verdict fails to be
-realized by any allowed sub-installation iff every edge of the bundle is a bridge. -/
+/-- `U` need not be allowed itself, so its verdict can be one that no allowed installation in it realizes. -/
 theorem pooled_unrealized_iff_all_bridges (U B : Set (V × V)) (s t : V) (hU : Reach U s t) :
     (¬ ∃ F ⊆ U, (∃ e ∈ B, e ∉ F) ∧ Reach F s t) ↔ ∀ e ∈ B, IsBridge U s t e := by
   rw [unrealized_iff_bridges]
@@ -336,7 +294,10 @@ theorem pooled_unrealized_iff_all_bridges (U B : Set (V × V)) (s t : V) (hU : R
 
 end B
 
-/-! ### B4: the fictitious-route example -/
+/-! ### A fictitious route
+
+The pool `U3` has the edges `0 → 1 → 2` and `0 → 2`, and the first two together (`B3`) are forbidden. Reach from `0` to
+`2` is possible, by the direct edge, but the walk `0 → 1 → 2` of the pool lies in no allowed installation. -/
 
 def U3 : Set (Fin 3 × Fin 3) := {(0, 1), (1, 2), (0, 2)}
 def B3 : Set (Fin 3 × Fin 3) := {(0, 1), (1, 2)}
@@ -358,7 +319,7 @@ theorem B4_no_allowed_contains_walk :
   rw [walk012_edges] at hw
   exact hF B3 (Set.mem_singleton _) hw
 
-/-! ## Part C -/
+/-! ## Profiles -/
 
 section C
 variable {V : Type u}
@@ -379,7 +340,6 @@ def Possible (ψ : (V → V → Prop) → Prop) (Gs : Set (Set (V × V))) : Prop
 def Necessary (ψ : (V → V → Prop) → Prop) (Gs : Set (Set (V × V))) : Prop :=
   ∀ G ∈ Gs, ψ (Reach G)
 
-/-- C1. -/
 theorem profile_accept (φ : (V → V → Prop) → Prop) (Gs : Set (Set (V × V))) :
     Profile (accept φ Gs) = Profile Gs ∩ {ρ | φ ρ} := by
   ext ρ
@@ -412,10 +372,6 @@ theorem verdicts_eq_of_profile_eq {Gs Gs' : Set (Set (V × V))}
     necessary_iff_profile, h]
   exact ⟨Iff.rfl, Iff.rfl⟩
 
-theorem profile_accept_eq {Gs Gs' : Set (Set (V × V))} (h : Profile Gs = Profile Gs')
-    (φ : (V → V → Prop) → Prop) : Profile (accept φ Gs) = Profile (accept φ Gs') := by
-  rw [profile_accept, profile_accept, h]
-
 /-- Accepting a finite sequence of endpoint claims, in order. -/
 def acceptAll : List ((V → V → Prop) → Prop) → Set (Set (V × V)) → Set (Set (V × V))
   | [], Gs => Gs
@@ -432,8 +388,6 @@ theorem profile_acceptAll (l : List ((V → V → Prop) → Prop)) (Gs : Set (Se
     ext ρ
     simp [and_assoc]
 
-/-- C1, iterated: equal profiles give equal possible and necessary verdicts for every
-endpoint claim after any finite sequence of acceptances. -/
 theorem verdicts_after_acceptAll {Gs Gs' : Set (Set (V × V))} (h : Profile Gs = Profile Gs')
     (l : List ((V → V → Prop) → Prop)) (ψ : (V → V → Prop) → Prop) :
     (Possible ψ (acceptAll l Gs) ↔ Possible ψ (acceptAll l Gs')) ∧
@@ -462,7 +416,10 @@ theorem reach_empty (x y : V) : Reach (∅ : Set (V × V)) x y ↔ x = y := by
 
 end C
 
-/-! ### C2: pairwise verdicts are not enough -/
+/-! ### Pairwise verdicts are not enough
+
+`Fam` and `Fam'` agree on what is possible and on what is necessary for each pair, but accepting that `0` reaches `1`
+leaves it possible that `2` reaches `3` only in `Fam'`. -/
 
 def G01 : Set (Fin 4 × Fin 4) := {(0, 1)}
 def G23 : Set (Fin 4 × Fin 4) := {(2, 3)}
@@ -512,7 +469,7 @@ theorem C2_after_accept :
     reach_G01, reach_G23, reach_G0123, reach_empty]
   decide
 
-/-! ### C3: withdrawal separation -/
+/-! ### Withdrawing sources -/
 
 section C3
 variable {V : Type u} {Src : Type v}
@@ -529,10 +486,11 @@ enough to answer every endpoint question throughout, and nothing coarser is
 (`verdicts_exact_iff_profile_models`): having equal maps is the Nerode right congruence for these questions
 and operations (Nerode 1958, cited for comparison). The constraints with their sources are a finer record
 (`models_insert_of_subset`): reading a source set as the disjunction of its members, they are ATMS labels, that
-is, PosBool provenance (de Kleer; Green, Karvounarakis and Tannen 2007, cited for comparison). If nothing has been accepted, the record for named witnesses is which walks have
-their edges in some member of `Models U P A`, as a function of `A`. What stays exact depends on the observations
+is, PosBool provenance (de Kleer; Green, Karvounarakis and Tannen 2007, cited for comparison). If nothing has been
+accepted, the record for named witnesses is which walks have their edges in some member of `Models U P A`, as a
+function of `A`. What stays exact depends on the observations
 promised and the operations allowed: in the example below equal profiles at the full `A` do not survive a
-withdrawal (`C3_models_eq_univ`, `C3_profile_separates`), nor does a named witness (`C3_withdraw`), while
+withdrawal (`C3_models_eq_of_mem`, `C3_profile_separates`), nor does a named witness (`C3_withdraw`), while
 the verdicts on pairs agree at every `A` (the direct edge `0 → 2` makes them independent of `A`) but not
 after a withdrawal followed by an accepted claim (`C3_pairs_defeated_after_withdraw_accept`). -/
 def Models (U : Set (V × V)) (P : Set (Set (V × V) × Set Src)) (A : Set Src) :
@@ -541,6 +499,7 @@ def Models (U : Set (V × V)) (P : Set (Set (V × V) × Set Src)) (A : Set Src) 
 
 end C3
 
+/-- The bundle `B3` rests on source `0` alone in `P1`, and on either of the sources `0` and `1` in `P2`. -/
 def P1 : Set (Set (Fin 3 × Fin 3) × Set (Fin 2)) := {(B3, {0})}
 def P2 : Set (Set (Fin 3 × Fin 3) × Set (Fin 2)) := {(B3, {0, 1})}
 
@@ -615,12 +574,10 @@ theorem models_necessary_iff {Src : Type v} {P : Set (Set (Fin 3 × Fin 3) × Se
   · rintro rfl F _
     exact ReflTransGen.refl
 
-/-- C3: for every set of available sources and every pair, possible verdicts agree. -/
 theorem C3_possible_agree (A : Set (Fin 2)) (x y : Fin 3) :
     (∃ F ∈ Models U3 P1 A, Reach F x y) ↔ (∃ F ∈ Models U3 P2 A, Reach F x y) := by
   rw [models_possible_iff P1_bundles, models_possible_iff P2_bundles]
 
-/-- C3: for every set of available sources and every pair, necessary verdicts agree. -/
 theorem C3_necessary_agree (A : Set (Fin 2)) (x y : Fin 3) :
     (∀ F ∈ Models U3 P1 A, Reach F x y) ↔ (∀ F ∈ Models U3 P2 A, Reach F x y) := by
   rw [models_necessary_iff P1_bundles, models_necessary_iff P2_bundles]
@@ -639,17 +596,13 @@ theorem active_P2_of_mem (A : Set (Fin 2)) (h0 : (0 : Fin 2) ∈ A) : active P2 
   subst hB
   exact ⟨{0, 1}, Set.mem_singleton _, 0, Set.mem_insert _ _, h0⟩
 
-/-- C3: whenever `σ1` (= `0`) is available, the two presentations have exactly the same
-installations; in particular with all sources available. -/
+/-- In particular the two presentations have the same installations with all sources available. -/
 theorem C3_models_eq_of_mem (A : Set (Fin 2)) (h0 : (0 : Fin 2) ∈ A) :
     Models U3 P1 A = Models U3 P2 A := by
   unfold Models
   rw [active_P1_of_mem A h0, active_P2_of_mem A h0]
 
-theorem C3_models_eq_univ : Models U3 P1 Set.univ = Models U3 P2 Set.univ :=
-  C3_models_eq_of_mem _ (Set.mem_univ _)
-
-/-- Sources after withdrawing `σ1` (= `0`). -/
+/-- The sources left after withdrawing `0`. -/
 def withdrawn : Set (Fin 2) := {0}ᶜ
 
 theorem active_P1_withdrawn : active P1 withdrawn = ∅ := by
@@ -666,8 +619,6 @@ theorem B3_active_P2_withdrawn : B3 ∈ active P2 withdrawn :=
   ⟨{0, 1}, Set.mem_singleton _, 1, Set.mem_insert_of_mem _ (Set.mem_singleton _),
     by simp [withdrawn]⟩
 
-/-- C3: after withdrawing `σ1`, the witness walk `0 → 1 → 2` is contained in some
-installation of `P1` but in none of `P2`. -/
 theorem C3_withdraw :
     (∃ F ∈ Models U3 P1 withdrawn, walk012.edges ⊆ F) ∧
       ¬ ∃ F ∈ Models U3 P2 withdrawn, walk012.edges ⊆ F := by
@@ -712,8 +663,6 @@ theorem reach_sub_U3_12 {F : Set (Fin 3 × Fin 3)} (hF : F ⊆ U3) (h : Reach F 
     · exact absurd hab hn
     · exact absurd ha (show ¬ ((0 : Fin 3) = 1) by decide)
 
-/-- C3, beyond pairs: after withdrawing `σ1` the profiles differ: the full reachability
-relation of `U3` is realized in `P1` but not in `P2`. -/
 theorem C3_profile_separates :
     Reach U3 ∈ Profile (Models U3 P1 withdrawn) ∧
       Reach U3 ∉ Profile (Models U3 P2 withdrawn) := by

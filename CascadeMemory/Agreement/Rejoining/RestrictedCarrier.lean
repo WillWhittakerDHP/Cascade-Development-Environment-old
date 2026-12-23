@@ -7,8 +7,8 @@ import CascadeMemory.Form.Glue.Windows.FiniteLocalSets
 The more windows a condition must satisfy, the fewer local readings survive (`Reconstruction.R_mono`), so a reading that
 survives all windows survives every countable family of them, and one that survives every countable family survives
 every finite one.  In a restricted carrier a single window can expose a reading that its own local set admits
-(`Factorization.realized_singletons_iff` at a condition outside the carrier).  Here all finite windows of a countable set
-expose a reading that no finite number of them does.
+(`Factorization.realized_singletons_iff` at a condition outside the carrier).  Here all finite windows of a countable
+set expose a reading that no finite number of them does.
 -/
 
 set_option autoImplicit false

@@ -3,13 +3,14 @@ import CascadeMemory.Balance.RecordedDifferences.UncappedOmission
 /-!
 # Records of disjoint zones and of nested boundaries
 
-If nothing passes unrecorded between two disjoint zones, their records add. When each has a history, the least omission out of both
-together is the sum of the two window bounds (`isLeast_omitted_add`). That premise is about the two boundaries, and a single
-record cannot state it.
+If nothing passes unrecorded between two disjoint zones, their records add. When each has a history, the
+least omission out of both together is the sum of the two window bounds (`isLeast_omitted_add`). That premise is about
+the two boundaries, and a single record cannot state it.
 
 Volumes across nested boundaries do not add: what leaves the inner one may stay in the rest of the outer zone, leave
-the outer one through a recorded outflow, or leave it unrecorded, and in the last case one volume is counted at both. A forced omission at the inner
-boundary alone forces none at the outer one and does not exclude one (`nested_omission_open`).
+the outer one through a recorded outflow, or leave it unrecorded, and in the last case one volume is counted at both. A
+forced omission at the inner boundary alone forces none at the outer one and does not exclude one
+(`nested_omission_open`).
 
 What passes from one boundary to the other is fixed by the record of the rest of the outer zone. Over a window, what
 that zone can take up is its room less its recorded net inflow. The surplus of the inner record beyond that is omitted

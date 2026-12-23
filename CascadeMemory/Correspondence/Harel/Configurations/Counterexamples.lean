@@ -3,49 +3,45 @@ import Cascade.Sufficiency
 import Mathlib.Data.Fintype.Prod
 import CascadeMemory.Correspondence.Harel.Configurations
 
-open Cascade.Correspondence.Harel.Configurations (CSet Cfg Trans Trans.fire Y19 Y19_acyclic afterB cmem enc inB inState move obsC obsG opV stepβ viewA ΓA β ι)
+open Cascade.Correspondence.Harel.Configurations (CSet Cfg Trans Trans.fire Y19 Y19_acyclic afterB cmem enc inState
+  move obsC obsG opV viewA ΓA β ι)
 
 
 /-!
-# B3-A04 critic probes (independent; nothing adopted)
+# Limits of reading Harel configurations as conditions of one bearer
 
-The investigator's `Correspondence/Harel/Configurations.lean` is not in the foundation's lake
-project, so the few definitions needed are copied verbatim (`Y19`, modes, `ι`, `enc`, `Trans`, `β`,
-`stepβ`, the questions).
+* **Occurrences as elements.**  Domain elements are *occurrences* `(situation, aspect)` of one bearer; `μ(x)` is the
+  set of occurrences in which the bearer is in `x`.  This is a Harel model.  Its root meaning is the *free* product
+  of the per-component marginals: it contains a pair whose configuration `(B, G)` no situation realizes
+  (`occ_mixed_value`). The bearer's simultaneous conditions are the *diagonal* (same-situation) values
+  (`occ_diagonal`).  Simultaneity is supplied by identifying the situation, not by Harel's model semantics.
+* **Situations as elements.**  Putting situations themselves into `μ` is not a model at all: disjointness fails
+  (`sit_not_disjoint`).  The obstruction is disjointness, not emptiness of `Y`.
+* **Dependence on the tag model.**  `means_root_iff` uses the tag model's exactly-one-element `μ`: a legal model with
+  `μ(G) = ∅` loses two configurations (`gap_loses_configs`), and one with two elements in `μ(B)` has nine root values
+  for six configurations (`dup_more_values`).
+* **A generic lift.**  A value step defined uniformly from transition data (`liftV`) commutes with the source step
+  for *every* sibling transition with an atomic or absent guard (`liftV_commutes_guarded`, `liftV_commutes_free`),
+  and agrees with `opV` on configurations (`liftV_β_eq_opV`).  It reads a guard only off the entries, so it is wrong
+  at a non-atomic guard (`liftV_nonatomic_guard_wrong`); `opT` reads the guard through constituency and has no such
+  limit (`opT_fire`).
+* **Result and present.**  On the `A`-evidence family the after-`β` question coincides with the present question
+  `in(G)` (`afterB_eq_inG_on_ΓA`); the two families of `same_present_different_results` differ in a present answer
+  (`present_G_fields_differ`).
+* **The step-start choice, with a hypothetical `δ : G → F`.**  With a concurrent `D`-move in the same step, reading
+  the guard at step start and sequential reading give different configurations (`start_vs_sequential`); under the
+  sequential reading `viewA` is sufficient (`viewA_sufficient_sequential`).  The source text states no transition
+  `δ`.
 
-* **P1 (occurrence model).**  Domain elements are *occurrences* `(situation, aspect)` of one
-  bearer; `μ(x)` is the set of occurrences in which the bearer is in `x`.  This is a Harel model.
-  Its root meaning is the *free* product of the per-component marginals: it contains a pair whose
-  configuration `(B, G)` no situation realizes (`occ_mixed_value`).  The bearer's simultaneous
-  conditions are the *diagonal* (same-situation) values (`occ_diagonal`).  Simultaneity is
-  supplied by identifying the situation, not by Harel's model semantics.
-* **P2 (situations as elements).**  Putting situations themselves into `μ` is not a model at all:
-  disjointness fails (`sit_not_disjoint`).  The obstruction is disjointness, not emptiness of `Y`.
-* **P3 (tag-dependence).**  `means_root_iff` uses the tag model's exactly-one-element `μ`: a legal
-  model with `μ(G) = ∅` loses two configurations (`gap_loses_configs`), and one with two elements in
-  `μ(B)` has nine root values for six configurations (`dup_more_values`).
-* **P4 (generic lift).**  A Cascade value step defined uniformly from transition data
-  (`liftV`) commutes with the source step for *every* sibling transition with an atomic or absent
-  guard (`liftV_commutes_guarded`, `liftV_commutes_free`), and agrees with the investigator's `opV` (`liftV_β_eq_opV`).
-* **P5 (result vs present).**  On the `A`-evidence family the after-`β` question coincides with
-  the present question `in(G)` (`afterB_eq_inG_on_ΓA`); the two families of
-  `same_present_different_results` differ in a present answer (`present_G_fields_differ`).
-* **P6 (status).**  If the status includes whether the event `β` occurs (Harel–Naamad), the result
-  is not a function of the configuration (`result_not_function_of_cfg`).
-* **P7 (step-start choice, hypothetical `δ : G → F`).**  With a concurrent `D`-move in the same step,
-  reading the guard at step start and sequential reading give different configurations
-  (`start_vs_sequential`); under the sequential reading `viewA` is sufficient
-  (`viewA_sufficient_sequential`).  `δ` is NOT a text-stated transition of Fig. 19.
+If the status also includes whether the event `β` occurs, the result is not a function of the configuration:
+`result_not_config_question` in `Configurations/Events.lean`.
 -/
 
 namespace Cascade.Correspondence.Harel.Configurations.Counterexamples
 
 open Cascade Cascade.FinHigraph Cascade.Answer Cascade.Family Cascade.Sufficiency
 
-/-! ## Copied definitions (verbatim from `Correspondence/Harel/Configurations.lean`) -/
-
-
-/-! ## P1. Occurrence model: the bearer's situations as tagged occurrences -/
+/-! ## Occurrence model: the bearer's situations as tagged occurrences -/
 
 /-- Two situations of the one bearer. -/
 def cond0 : Fin 2 → Cfg
@@ -88,7 +84,7 @@ theorem occ_diagonal :
       [.tup [.atom (0, false), .atom (0, true)], .tup [.atom (1, false), .atom (1, true)]] := by
   decide
 
-/-! ## P2. Situations themselves as domain elements -/
+/-! ## Situations themselves as domain elements -/
 
 def sit (x : Fin 8) : List (Fin 2) :=
   (List.finRange 2).filter (fun w => (cond0 w).1.blob = x || (cond0 w).2.blob = x)
@@ -97,7 +93,7 @@ def sit (x : Fin 8) : List (Fin 2) :=
 theorem sit_not_disjoint : ∃ x y : Fin 8, Y19.sub x = [] ∧ Y19.sub y = [] ∧ x ≠ y ∧
     ∃ d ∈ sit x, d ∈ sit y := ⟨3, 5, rfl, rfl, by decide, 0, by decide, by decide⟩
 
-/-! ## P3. The root/configuration bijection depends on the tag model -/
+/-! ## The root/configuration bijection depends on the tag model -/
 
 def gap (x : Fin 8) : List (Fin 8) := if x = 7 then [] else [x]
 
@@ -116,7 +112,7 @@ theorem dup_disj : ∀ x y : Fin 8, Y19.sub x = [] → Y19.sub y = [] → x ≠ 
 
 theorem dup_more_values : (ordMeaning Y19 dup 0).length = 9 := by decide
 
-/-! ## P4. A step lifted uniformly from transition data -/
+/-! ## A step lifted uniformly from transition data -/
 
 /-- Replace the source atom by the target atom in a label-ordered pair, if the source is an entry
 and the (atomic) guard is an entry.  Defined from `t` alone. -/
@@ -147,14 +143,11 @@ instance (tr : Trans) (c : Cfg) : Decidable (Commutes tr c) := by
   unfold Commutes; infer_instance
 
 set_option maxRecDepth 100000 in
-/-- **Uniform commutation, guarded**: for every sibling transition with an atomic `in(g)` guard,
-the lifted value step and the source step agree through `ι`/`enc`, labels included. -/
 theorem liftV_commutes_guarded : ∀ (s t g : Fin 8) (c : Cfg),
     Counterexamples.sibling s t = true → atomicGuard (some g) = true → Commutes ⟨s, t, some g⟩ c := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-/-- **Uniform commutation, unguarded.** -/
 theorem liftV_commutes_free : ∀ (s t : Fin 8) (c : Cfg),
     Counterexamples.sibling s t = true → Commutes ⟨s, t, none⟩ c := by
   decide +kernel
@@ -168,7 +161,7 @@ theorem liftV_nonatomic_guard_wrong :
     (Trans.fire ⟨4, 3, some 2⟩ (ι (.C, .E))).2 = true ∧
       (liftV ⟨4, 3, some 2⟩ (enc (.C, .E))).2 = «false» := by decide
 
-/-! ## P5. On the `A`-evidence family the result question is a present question -/
+/-! ## On the `A`-evidence family the result question is a present question -/
 
 theorem afterB_eq_inG_on_ΓA : ∀ c ∈ ΓA, afterB c = inState 7 c := by
   rintro ⟨a, d⟩ ⟨-, h⟩
@@ -186,20 +179,9 @@ theorem present_G_fields_differ :
   rintro ⟨⟨a, d⟩, ⟨-, hd⟩, h⟩
   simp only [obsG] at hd; subst hd; revert h; cases a <;> decide
 
-/-! ## P6. Status: whether the event occurs is not part of the configuration -/
+/-! ## The step-start choice, with a hypothetical concurrent `δ : G → F` -/
 
-/-- A status: a configuration and whether event `β` occurs in this step. -/
-def stepS (s : Cfg × Bool) : Cfg := if s.2 then (stepβ s.1).1 else s.1
-
-theorem result_not_function_of_cfg :
-    ¬ ∃ q' : Cfg → Bool, ∀ s : Cfg × Bool, inB (Counterexamples.stepS s) = q' s.1 := by
-  rintro ⟨q', h⟩
-  have h1 := h ((.C, .G), true); have h2 := h ((.C, .G), false)
-  rw [← h1] at h2; exact absurd h2 (by decide)
-
-/-! ## P7. The step-start choice, with a hypothetical concurrent `δ : G → F` -/
-
-/-- HYPOTHETICAL: not a text-stated transition of Fig. 19. -/
+/-- Hypothetical: the source text states no such transition of Fig. 19. -/
 def δ : Trans := ⟨7, 6, none⟩
 
 /-- Both transitions, enabledness read at step start (Harel–Naamad). -/
@@ -223,13 +205,3 @@ theorem viewA_insufficient_start :
       cmem 3 (stepStart (ι (.C, .G))) ≠ cmem 3 (stepStart (ι (.C, .E))) := by decide
 
 end Cascade.Correspondence.Harel.Configurations.Counterexamples
-
-#print axioms Cascade.Correspondence.Harel.Configurations.Counterexamples.occ_mixed_value
-#print axioms Cascade.Correspondence.Harel.Configurations.Counterexamples.liftV_commutes_guarded
-#print axioms Cascade.Correspondence.Harel.Configurations.Counterexamples.liftV_commutes_free
-#print axioms Cascade.Correspondence.Harel.Configurations.Counterexamples.liftV_β_eq_opV
-#print axioms Cascade.Correspondence.Harel.Configurations.Counterexamples.occ_diagonal
-#print axioms Cascade.Correspondence.Harel.Configurations.Counterexamples.dup_more_values
-#print axioms Cascade.Correspondence.Harel.Configurations.Counterexamples.start_vs_sequential
-#print axioms Cascade.Correspondence.Harel.Configurations.Counterexamples.present_G_fields_differ
-#print axioms Cascade.Correspondence.Harel.Configurations.Counterexamples.viewA_sufficient_sequential

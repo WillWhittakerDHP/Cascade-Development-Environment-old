@@ -16,8 +16,8 @@ Nothing here is adopted.  Provisional Phase A research; imports Mathlib and lock
 (`Cascade.Answer.Field`, Book I's answer field `Field Γ q = q '' Γ`).
 
 A12 treated an organization of a bearer as a *flat subset* `U` of fixed constituents and an
-attribution to it as the restriction of complete conditions to `U`.  Its `separates_all_iff` says
-that, when every constituent can vary, the organization-level attributions determine every
+attribution to it as the restriction of complete conditions to `U`.  Its `separates_iff_effective` says in
+particular that, when every constituent can vary, the organization-level attributions determine every
 bearer-level attribution exactly when some organization is the whole bearer.
 
 Here an organization is generalised to a **view**: any map `v i : W → L i` from conditions of the
@@ -33,7 +33,7 @@ condition intended for it?") are views that are not restrictions.
   condition is *isolated* by some view: some view's fibre through it contains no other admissible
   condition.  No single view needs to be injective — but on a free product every isolating view
   must read every constituent (`Flat.factors_not_isolating`), and separation needs at least `|S|`
-  local values in total (critique `isolating_card`).
+  local values in total (`separates_card`).
 * **A12's whole-organization theorem is the coordinate special case**
   (`Flat.isolates_iff_whole`): a restriction to a proper subset never isolates a condition when the
   omitted constituents can vary, and the whole restriction always does.
@@ -126,8 +126,8 @@ theorem separates_iff_isolating (S : Set W) (v : ∀ i, W → L i) :
     exact Set.Subset.antisymm (key G G' hG hG' hp) (key G' G hG' hG hp.symm)
 
 /-- **Intended-condition readings separate every attribution.**  Whole-level content is not removed: here it lies in the
-meaning of the readings, in `Examples.Coupled.separates` in the class admitted, and in `Examples.Flat.isolates_iff_whole`
-in a coordinate, the view of the whole. -/
+meaning of the readings, in `Examples.Coupled.separates` in the class admitted, and in
+`Examples.Flat.isolates_iff_whole` in a coordinate, the view of the whole. -/
 theorem intended_separate [DecidableEq W] (S : Set W) :
     Separates S (fun (k : W) (w : W) => decide (w = k)) := by
   rw [separates_iff_isolating]
@@ -147,7 +147,7 @@ theorem realized_sub_canon {S : Set W} {v : ∀ i, W → L i} {e : ∀ i, Set (L
   rw [← h.2]; exact ⟨w, hw, rfl⟩
 
 /-- **A family is realisable iff the canonical candidate realises it**: the greatest admissible
-candidate, B026's reconstruction `R S v e`. -/
+candidate, the reconstruction `R S v e`. -/
 theorem realizable_iff_canon {S : Set W} {v : ∀ i, W → L i} {e : ∀ i, Set (L i)} :
     (∃ G, Realized S v e G) ↔ Realized S v e (R S v e) := by
   refine ⟨fun ⟨G, hG⟩ => ⟨fun w hw => hw.1, ?_⟩, fun h => ⟨_, h⟩⟩

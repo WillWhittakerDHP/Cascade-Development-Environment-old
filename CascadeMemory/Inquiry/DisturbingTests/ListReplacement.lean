@@ -1,4 +1,6 @@
-import CascadeMemory.Inquiry.DisturbingTests.DestructiveSettlingLimits
+import CascadeMemory.Inquiry.DisturbingTests.DecisionCounts
+import Mathlib.Order.Minimal
+import Mathlib.Data.Set.Finite.Basic
 import CascadeMemory.Inquiry.DisturbingTests.PerformedTests
 
 /-!
@@ -14,56 +16,32 @@ many states there are then two maximal lists neither of which refines the other 
 
 set_option autoImplicit false
 
-namespace Cascade.Inquiry.DisturbingTests
+namespace Cascade.Inquiry.DisturbingTests.AdaptivePlans.Model
+variable {X E Y : Type*} (M : Model X E Y) (F : X → Prop)
 
-open DestructiveSettling (FinestPlan.Tree FinestPlan.tr FinestPlan.run FinestPlan.run_eq_of_tr_eq)
-
-namespace AdaptivePlans
-
-variable {X E Y : Type}
-
-/-- A strategy of `DestructiveSettling.FinestPlan` as one of those used here. -/
-def ofPlan : FinestPlan.Tree E Y → Tree E Y
-  | .leaf => .stop
-  | .node e k => .ask e fun y => ofPlan (k y)
-
-/-- The inverse of `ofPlan`. -/
-def toPlan : Tree E Y → FinestPlan.Tree E Y
-  | .stop => .leaf
-  | .ask e k => .node e fun y => toPlan (k y)
-
-/-- The two kinds of strategies correspond one to one, with the same transcripts (`Model.run_treeEquiv`). -/
-def treeEquiv : FinestPlan.Tree E Y ≃ Tree E Y where
-  toFun := ofPlan
-  invFun := toPlan
-  left_inv t := by induction t with | leaf => rfl | node e k ih => exact congrArg _ (funext ih)
-  right_inv t := by induction t with | stop => rfl | ask e k ih => exact congrArg _ (funext ih)
-
-namespace Model
-variable (M : Model X E Y) (F : X → Prop)
-
-theorem tr_eq_run (w : List E) (x : X) : FinestPlan.tr M.read M.effect w x = M.run (preset w) x := by
-  induction w generalizing x with
-  | nil => rfl
-  | cons e w ih => exact congrArg _ (ih _)
-
-theorem run_treeEquiv (t : FinestPlan.Tree E Y) (x : X) :
-    M.run (treeEquiv t) x = FinestPlan.run M.read M.effect t x := by
-  induction t generalizing x with
-  | leaf => rfl
-  | node e k ih => exact congrArg _ (ih _ _)
+/-- Two states with the same transcript under every list have the same transcript under every strategy. -/
+theorem run_eq_of_run_preset_eq (t : Tree E Y) {x x' : X} (h : ∀ w, M.run (preset w) x = M.run (preset w) x') :
+    M.run t x = M.run t x' := by
+  induction t generalizing x x' with
+  | stop => rfl
+  | ask e k ih =>
+    have he : M.read e x = M.read e x' := by simpa [run, preset] using h [e]
+    simp only [run, he]
+    exact congrArg _ (ih _ fun w => (List.cons.inj (h (e :: w))).2)
 
 /-- On the family `F`, `t` tells apart whatever `t'` does. -/
 def Refines (t t' : Tree E Y) : Prop := ∀ x x', F x → F x' → M.run t x = M.run t x' → M.run t' x = M.run t' x'
 
 variable {M F}
 
+/-- Tests here are deterministic with known laws and exact readings, and only the tests change the condition: outside
+events are covered only as steps of the list or, dated, as part of the state (`Model.withEvents`). The theorem is about
+what can be settled, not what settling it costs (`Valves.precedence`). -/
 theorem refines_of_greatest {w : List E} (h : ∀ w', M.Refines F (preset w) (preset w')) (t : Tree E Y) :
-    M.Refines F (preset w) t := fun x x' hx hx' he => by
-  rw [← treeEquiv.apply_symm_apply t, run_treeEquiv, run_treeEquiv]
-  exact FinestPlan.run_eq_of_tr_eq _ _ _ _ _ fun w' => by simpa only [tr_eq_run] using h w' x x' hx hx' he
+    M.Refines F (preset w) t :=
+  fun x x' hx hx' he => M.run_eq_of_run_preset_eq t fun w' => h w' x x' hx hx' he
 
-theorem forall_refines_iff : (∀ t, ∃ w, M.Refines F (preset w) t) ↔
+theorem forall_refines_iff {X E Y : Type} {M : Model X E Y} {F : X → Prop} : (∀ t, ∃ w, M.Refines F (preset w) t) ↔
     ∀ (Z : Type) (q : X → Z), M.adaptive (disagreements F q) → M.fixed (disagreements F q) := by
   refine ⟨fun h Z q ⟨t, ht⟩ => ?_, fun h t => ?_⟩
   · obtain ⟨w, hw⟩ := h t
@@ -77,7 +55,8 @@ theorem exists_maximal_pair [Finite X] (h : ¬ ∃ w, ∀ w', M.Refines F (prese
       ¬ M.Refines F (preset w₁) (preset w₂) ∧ ¬ M.Refines F (preset w₂) (preset w₁) := by
   let P (w : List E) : Set (X × X) := {p | F p.1 ∧ F p.2 ∧ M.run (preset w) p.1 = M.run (preset w) p.2}
   have hP (w w') : M.Refines F (preset w) (preset w') ↔ P w ⊆ P w' :=
-    ⟨fun h _ hp => ⟨hp.1, hp.2.1, h _ _ hp.1 hp.2.1 hp.2.2⟩, fun h x x' hx hx' he => (h (a := (x, x')) ⟨hx, hx', he⟩).2.2⟩
+    ⟨fun h _ hp => ⟨hp.1, hp.2.1, h _ _ hp.1 hp.2.1 hp.2.2⟩,
+      fun h x x' hx hx' he => (h (a := (x, x')) ⟨hx, hx', he⟩).2.2⟩
   simp only [hP] at h ⊢
   have key (w) : ∃ w₁, P w₁ ⊆ P w ∧ ∀ w', P w' ⊆ P w₁ → P w₁ ⊆ P w' := by
     obtain ⟨_, hle, ⟨w₁, rfl⟩, hm⟩ := (Set.toFinite (Set.range P)).exists_le_minimal ⟨w, rfl⟩
@@ -89,6 +68,4 @@ theorem exists_maximal_pair [Finite X] (h : ¬ ∃ w, ∀ w', M.Refines F (prese
   have h₁₂ : ¬ P w₁ ⊆ P w₂ := fun hs => hw' (hs.trans hle)
   exact ⟨w₁, w₂, h₁, h₂, h₁₂, fun hs => h₁₂ (h₁ _ hs)⟩
 
-end Model
-end AdaptivePlans
-end Cascade.Inquiry.DisturbingTests
+end Cascade.Inquiry.DisturbingTests.AdaptivePlans.Model

@@ -7,8 +7,8 @@ import CascadeMemory.Causation.DifferenceHypergraph.Basic
 `Certifies Set.univ Cᶜ S x` says that the values of `x` on `S` already exclude `C`.  For nonempty `C`
 under finite exclusion, `C` splits along a partition iff every finite inclusion-minimal such `S` lies in
 one group (`splitsS_iff_certificates`), so co-occurrence in a finite minimal certificate generates the
-finest splitting (`isFinest_certificates`); infinite minimal certificates need not be examined.  With `Cᶜ` in place of `C`, success certificates give the finest
-disjunctive splitting (`relSplits_compl_iff_disj`).
+finest splitting (`isFinest_certificates`); infinite minimal certificates need not be examined.  With `Cᶜ`
+in place of `C`, success certificates give the finest disjunctive splitting (`relSplits_compl_iff_disj`).
 -/
 
 set_option autoImplicit false

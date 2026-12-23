@@ -5,14 +5,13 @@ import Cascade.Answer.RelationalScope
 import Cascade.Answer.SuppliedScope
 
 /-!
-# B1A06.ScopeInstances — the polar, relational and supplied catalogues are premise-family catalogues
+# The polar, relational and supplied catalogues are premise-family catalogues
 
-So `Cascade.Answer.Scope.Converse.label_iff` and the reading of single removals in `SingleRemoval` apply to
-the three Book I settings with a catalogue: for polar questions (constraints then reports as premises;
-background: the candidate lists and existence), for relational questions (constraint sentences as premises,
-the constraint-free model as background) and for reference questions over declared suppliers (as for polar
-questions, with the declared suppliers in the background), the scope label of an answered, fully analysed report is
-exactly the location of the supports of the reply's exclusion.  No "listed" hypothesis is used.
+So `Cascade.Answer.Scope.Converse.label_iff` and the reading of single removals in `SingleRemoval` apply to them.  The
+premises are the constraints and then the reports for polar questions, over the candidate lists and existence as
+background; the constraint sentences for relational questions, over the constraint-free model; and the constraints and
+then the reports for reference questions over declared suppliers, with those suppliers in the background.  Families need
+not be listed.
 -/
 
 set_option linter.unusedSectionVars false
@@ -29,7 +28,8 @@ theorem possOf_has (X : Set Ans) (b : Ans) : (Converse.possOf X).has b = true �
   cases b <;> simp [Converse.possOf, Poss.has]
 
 /-- A verdict determines its set of possible answers. -/
-theorem ofPoss_possOf_inj (X Y : Set Ans) (h : Verdict.ofPoss (Converse.possOf X) = Verdict.ofPoss (Converse.possOf Y)) :
+theorem ofPoss_possOf_inj (X Y : Set Ans)
+    (h : Verdict.ofPoss (Converse.possOf X) = Verdict.ofPoss (Converse.possOf Y)) :
     X = Y := by
   have h' := congrArg Verdict.toPoss h
   rw [Verdict.toPoss_ofPoss, Verdict.toPoss_ofPoss] at h'
@@ -172,14 +172,10 @@ noncomputable def suppliedFamCat : FamCat Setting.supplied suppliedCatalogue whe
         exact ⟨x.1, hA, x.2, hW, hb⟩
     rw [this]
 
-/-! ## The converse, stated for the relational and the supplied setting -/
+/-! ## The location of the supports for supplied questions
 
-/- **Relational questions**: the scope label of an answered report is the location of the supports.
-For relational questions the "not `notAnalysed`" hypothesis always holds, so the statement is the one
-theorem `Cascade.Answer.Scope.Converse.Relational.relational_label_iff`
-(Answer/Scope/Converse/Relational.lean), which carries no such hypothesis. -/
+For relational questions, where the scope is never `notAnalysed`, see `Relational.relational_label_iff`. -/
 
-/-- **Reference questions over declared suppliers**: the same, with constraints and reports as premises. -/
 theorem supplied_label_iff {a : SuppliedAsk} {tags : List Status} {v : Verdict} {r : SuppliedRoute}
     (h : Setting.supplied.askWith Setting.supplied.default a = .answered v r)
     (hna : ∀ w, (askSuppliedScoped a tags).scope ≠ .notAnalysed w) :

@@ -13,7 +13,7 @@ A *partial criterion* on `X1 × X2 × X3` is an admitted set `Γ` and a verdict
 * `Flip1/2/3`: two admitted points differing only in coordinate `i`, with
   different verdicts.
 
-Results (B035, formalizer-1):
+Results:
 1. `structure_and1_or2`, `splits_of_structure12`, `and1_or2_iff_structure`.
 2. `three_values_of_and1_or1`, `bool_not_flip1_and_flip23`.
 3. `Ternary.*` : the separating example on `Fin 3 × Bool × Bool`.
@@ -197,7 +197,7 @@ theorem split_of_flip1 {L P : X1 → Bool} {g q : X2 → X3 → Bool}
   · exact ⟨a, a', e1, e2, e3, e4⟩
   · exact ⟨a', a, e1, e2, e3, e4⟩
 
-/-- General form of target 2: AND and OR splits along the same partition `{1}|{2,3}`
+/-- AND and OR splits along the same partition `{1}|{2,3}`
 together with flips in coordinate 1 and in coordinate 2 or 3 force three distinct
 values of `X1`. -/
 theorem three_values_of_and1_or1 (hA : AndSplit1 Γ Q) (hO : OrSplit1 Γ Q) (h1 : Flip1 Γ Q)
@@ -209,7 +209,7 @@ theorem three_values_of_and1_or1 (hA : AndSplit1 Γ Q) (hO : OrSplit1 Γ Q) (h1 
   obtain ⟨v, w, hv1, hv2, hw1, hw2⟩ := split_of_flip1 hA hO h1
   refine ⟨u, v, w, ?_, ?_, ?_⟩ <;> rintro rfl <;> simp_all
 
-/-- Target 2: with `X1 = Bool`, AND and OR splits along the same partition
+/-- With `X1 = Bool`, AND and OR splits along the same partition
 `{1}|{2,3}` exclude having flip witnesses for coordinate 1 and for coordinate 2 or 3. -/
 theorem bool_not_flip1_and_flip23 {Γ : Set (Bool × X2 × X3)} {Q : Bool × X2 × X3 → Bool}
     (hA : AndSplit1 Γ Q) (hO : OrSplit1 Γ Q) : ¬ (Flip1 Γ Q ∧ (Flip2 Γ Q ∨ Flip3 Γ Q)) := by
@@ -441,7 +441,7 @@ theorem flips_iff_forall : (Flip1 Γ Q ∧ Flip2 Γ Q ∧ Flip3 Γ Q) ↔ ∀ m,
   · intro h
     exact ⟨flipAt0_iff.1 (h 0), flipAt1_iff.1 (h 1), flipAt2_iff.1 (h 2)⟩
 
-/-! ### Exclusion of a common singleton (index-generic form of target 2) -/
+/-! ### Exclusion of a common singleton, for any coordinate -/
 
 theorem excl_at {i m : Fin 3} (hA : AndAt Γ Q i) (hO : OrAt Γ Q i) (fi : FlipAt Γ Q i)
     (fm : FlipAt Γ Q m) (hm : m ≠ i) : False := by
@@ -582,7 +582,8 @@ theorem roleForm_of_splits {i j k : Fin 3} (hij : i ≠ j) (hik : i ≠ k) (hjk 
     have u1 := hU x hx
     have u2 := hU _ hb
     rw [hj', hk'] at u2
-    rcases bool_row_l (ori pl i x) (ori pl i (setc i x b)) (ori ph j x) (ori pz k x) u1.1 u2.1 (by rw [← u1.2, ← u2.2]; exact fun h => hne h.symm) with
+    rcases bool_row_l (ori pl i x) (ori pl i (setc i x b)) (ori ph j x) (ori pz k x) u1.1 u2.1
+      (by rw [← u1.2, ← u2.2]; exact fun h => hne h.symm) with
       ⟨h1, h2, h3⟩ | ⟨h1, h2, h3⟩
     · exact ⟨x, hx, h1, h2, h3⟩
     · exact ⟨_, hb, h1, by rw [hj']; exact h2, by rw [hk']; exact h3⟩
@@ -598,7 +599,8 @@ theorem roleForm_of_splits {i j k : Fin 3} (hij : i ≠ j) (hik : i ≠ k) (hjk 
     have u2 := hU _ hb
     rw [hi', hk'] at u2
     obtain ⟨hl, hz, (⟨h1, h2⟩ | ⟨h1, h2⟩)⟩ :=
-      bool_row_h (ori pl i x) (ori ph j x) (ori ph j (setc j x b)) (ori pz k x) u1.1 u2.1 (by rw [← u1.2, ← u2.2]; exact fun h => hne h.symm)
+      bool_row_h (ori pl i x) (ori ph j x) (ori ph j (setc j x b)) (ori pz k x) u1.1 u2.1
+        (by rw [← u1.2, ← u2.2]; exact fun h => hne h.symm)
     · exact ⟨⟨x, hx, hl, h1, hz⟩, ⟨_, hb, by rw [hi']; exact hl, h2, by rw [hk']; exact hz⟩⟩
     · exact ⟨⟨_, hb, by rw [hi']; exact hl, h2, by rw [hk']; exact hz⟩, ⟨x, hx, hl, h1, hz⟩⟩
   -- row 101 from the flip in coordinate k
@@ -609,7 +611,8 @@ theorem roleForm_of_splits {i j k : Fin 3} (hij : i ≠ j) (hik : i ≠ k) (hjk 
     have u2 := hU _ hb0
     rw [hi', hj'] at u2
     obtain ⟨hl, hh, (⟨h1, h2⟩ | ⟨h1, h2⟩)⟩ :=
-      bool_row_z (ori pl i x0) (ori ph j x0) (ori pz k x0) (ori pz k (setc k x0 b0)) (by rw [← u1.2, ← u2.2]; exact fun h => hne0 h.symm)
+      bool_row_z (ori pl i x0) (ori ph j x0) (ori pz k x0) (ori pz k (setc k x0 b0))
+        (by rw [← u1.2, ← u2.2]; exact fun h => hne0 h.symm)
     · exact ⟨_, hb0, by rw [hi']; exact hl, by rw [hj']; exact hh, h2⟩
     · exact ⟨x0, hx0, hl, hh, h1⟩
   exact ⟨pl, ph, pz, hU, row001, rowsH.1, row101, rowsH.2⟩
@@ -649,7 +652,7 @@ theorem splits_of_roleForm {i j k : Fin 3} (hij : i ≠ j) (hik : i ≠ k) (hjk 
     refine ⟨x2, hx2, crd k x3, by rw [e]; exact hx3, ?_⟩
     rw [e, (hU x3 hx3).2, (hU x2 hx2).2, a2, b2, c2, a3, b3, c3]; decide
 
-/-- Target 4: the Boolean three-bit classification. A partial criterion on
+/-- The Boolean three-bit classification. A partial criterion on
 `Bool × Bool × Bool` has a proper relative AND split, a proper relative OR split and
 flip witnesses in all three coordinates iff there are distinct coordinates `i j k`
 (roles `ℓ, h, z`) and polarities with `H → L` and `Q = L && (H || Z)` on `Γ`, and `Γ`

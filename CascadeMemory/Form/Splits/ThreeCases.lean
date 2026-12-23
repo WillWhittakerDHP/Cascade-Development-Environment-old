@@ -26,8 +26,8 @@ proof; whether a rival without one exists on five bits is open.
 
 On three bits with the second implying the first, `x₁ ∧ (x₂ ∨ x₃)` has an AND root along `1 | 23` and an OR root along
 `2 | 13` (`Examples.Threshold.rival`), with an admitted flip at every coordinate
-(`RelativeSplit.NonVacuity.classification_nonvacuous`).  At both holes every AND completion fails and every OR completion
-passes (`Examples.Threshold.holes_forced`).
+(`RelativeSplit.NonVacuity.classification_nonvacuous`).  At both holes every AND completion fails and every OR
+completion passes (`Examples.Threshold.holes_forced`).
 -/
 
 set_option autoImplicit false
@@ -58,12 +58,13 @@ theorem relSplits_and_compl_iff : RelSplits P Γ C ∧ RelSplits Q Γ Cᶜ ↔
     ∃ F G, Splits P F ∧ Splits Q Gᶜ ∧ Γ ⊆ {x | x ∈ F ↔ x ∈ G} ∧ C ∩ Γ = F ∩ Γ := by
   constructor
   · rintro ⟨⟨p, hp, hF⟩, q, hq, hG⟩
-    refine ⟨{x | ∀ k, p k x}, {x | ∀ k, q k x}ᶜ, ProductHull.splits_of_local hp,
-      by simpa using ProductHull.splits_of_local hq, fun x hx => ?_, Set.ext fun x => and_congr_left (hF x)⟩
+    refine ⟨{x | ∀ k, p k x}, {x | ∀ k, q k x}ᶜ, (splits_iff_conj _ _).2 ⟨p, hp, fun _ => Iff.rfl⟩,
+      (splits_iff_conj _ _).2 ⟨q, hq, fun _ => by simp⟩, fun x hx => ?_, Set.ext fun x => and_congr_left (hF x)⟩
     exact (hF x hx).symm.trans (by simpa using (hG x hx).not)
   · rintro ⟨F, G, hF, hG, hΓ, e⟩
     have e' (x) (hx : x ∈ Γ) : x ∈ C ↔ x ∈ F := by simpa [hx] using Set.ext_iff.1 e x
-    refine ⟨(relSplits_iff_hull ..).2 fun x hx h => (e' x hx).2 (ProductHull.hull_min P hF (e ▸ Set.inter_subset_left) h),
+    refine ⟨(relSplits_iff_hull ..).2 fun x hx h =>
+        (e' x hx).2 (ProductHull.hull_min P hF (e ▸ Set.inter_subset_left) h),
       (relSplits_iff_hull ..).2 fun x hx h hC => ProductHull.hull_min Q hG ?_ h ((hΓ hx).1 ((e' x hx).1 hC))⟩
     exact fun y hy hG => hy.1 ((e' y hy.2).2 ((hΓ hy.2).2 hG))
 

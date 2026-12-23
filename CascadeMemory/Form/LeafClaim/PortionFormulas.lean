@@ -1,9 +1,14 @@
-/- Formulas about one portion and about portions of a presentation, their satisfaction, and the
-one-holder example. The declarations are exact excerpts from the historical Book II returns; the
-imports are adapted to the adopted foundation. -/
-
 import Form.Witness
 import Form.Identity
+
+/-!
+# Formulas about portions
+
+Formulas about one portion (`LF`) and claims that quantify over the portions of a referent (`QF`), read in a completion
+with a feature valuation of its leaves, and the one-holder example. A claim without incidence atoms does not
+distinguish a completion from the one with an extra, unconnected copy of a portion
+(`Counterexamples.dup_invariant_routes`).
+-/
 
 namespace Cascade.Form.LeafClaim.PortionFormulas
 abbrev LVal := Nat → Nat → Bool
@@ -14,8 +19,8 @@ open _root_.Form _root_.Form.Pres Cascade.Form.LeafClaim.PortionFormulas
 
 /-- One-portion formulas.  Portions are the declared referents and the anonymous leaves of an open holder.  A formula
 here is evaluated at one leaf, so it speaks of a declared point or an anonymous leaf; a declared whole enters through
-`under` and `inFrom`.  When `Cascade.Assembly` is read at organizations the portions are the parts, and the compatibility
-relates a portion on one side to a portion or a record on the other. -/
+`under` and `inFrom`.  When `Cascade.Assembly` is read at organizations the portions are the parts, and the
+compatibility relates a portion on one side to a portion or a record on the other. -/
 inductive _root_.Cascade.Form.LeafClaim.PortionFormulas.LF where
   | tt
   | ff
@@ -101,7 +106,7 @@ def edgeFree : QF → Bool
   | or p q => edgeFree p && edgeFree q
   | _ => true
 
-/-- No route atom (routes are read by Book I's edge machinery). -/
+/-- No route atom. -/
 def routeFree : QF → Bool
   | route .. => false
   | not p => routeFree p
@@ -125,7 +130,7 @@ end Cascade.Form.LeafClaim.PortionFormulas.QF
 namespace Cascade.Form.LeafClaim.PortionFormulas.OneHolder
 open _root_.Form _root_.Form.Pres PortionFormulas
 
--- The one-holder presentation (`2` an open, settled run) is the adopted `Form.Pres.OneHolder.P`.
+-- The one-holder presentation (`2` an open, settled run) is `Form.Pres.OneHolder.P`.
 
 def Gr : Comp := ⟨[100], fun a => if a = 100 then some 2 else none, []⟩
 /-- `100` leaks and is a landing. -/
@@ -249,77 +254,28 @@ open Cascade.Form.LeafClaim.PortionFormulas (LVal)
 
 namespace Cascade.Form.LeafClaim.PortionFormulas.Counterexamples
 
-theorem dup_route {P : Pres} {G : Comp} {ℓ ℓ' : Nat}
-    (hE : ∀ e ∈ G.E, e.1 ≠ ℓ' ∧ e.2 ≠ ℓ') (hown : G.owner ℓ' = none) (S T : List Nat) (k : Nat) :
-    P.Ans (dupC G ℓ ℓ') S T k ↔ P.Ans G S T k := by
-  unfold Pres.Ans
-  have hnot : ∀ x a, P.den G x a → a ≠ ℓ' := by
-    rintro x a ⟨o, ho, -⟩ rfl; rw [hown] at ho; cases ho
-  constructor
-  · apply RouteP.map (fun b => if b = ℓ' then ℓ else b)
-    · intro e he
-      have h2 := hE e he
-      have he' : e ∈ G.E := he
-      simpa [h2.1, h2.2] using he'
-    · rintro a ⟨x, hx, hd⟩
-      refine ⟨x, hx, ?_⟩
-      by_cases ha : a = ℓ'
-      · subst ha; simpa using dup_den_new.1 hd
-      · simpa [ha] using (dup_den_old ha).1 hd
-    · rintro a ⟨x, hx, hd⟩
-      refine ⟨x, hx, ?_⟩
-      by_cases ha : a = ℓ'
-      · subst ha; simpa using dup_den_new.1 hd
-      · simpa [ha] using (dup_den_old ha).1 hd
-  · apply RouteP.map id
-    · intro e he; exact he
-    · rintro a ⟨x, hx, hd⟩; exact ⟨x, hx, (dup_den_old (hnot x a hd)).2 hd⟩
-    · rintro a ⟨x, hx, hd⟩; exact ⟨x, hx, (dup_den_old (hnot x a hd)).2 hd⟩
-
 /-- **Duplication invariance for every incidence-free claim, routes included.** -/
 theorem dup_invariant_routes {P : Pres} {G : Comp} {w : LVal} {ℓ ℓ' : Nat}
     (hℓ : ℓ ∈ G.leaves) (hℓ' : ℓ' ∉ G.leaves)
-    (hE : ∀ e ∈ G.E, e.1 ≠ ℓ' ∧ e.2 ≠ ℓ') (hown : G.owner ℓ' = none) :
+    (hE : ∀ e ∈ G.E, e.1 ≠ ℓ' ∧ e.2 ≠ ℓ') :
     ∀ χ : QF, χ.edgeFree = true → (χ.holds P (dupC G ℓ ℓ') (dupW w ℓ ℓ') ↔ χ.holds P G w)
   | .tt, _ => Iff.rfl
   | .ff, _ => Iff.rfl
-  | .route S T k, _ => dup_route hE hown S T k
+  | .route S T k, _ => P.ans_congr (G := dupC G ℓ ℓ') (H := G) rfl (fun e he => by
+      simp [dupC, (hE e he).1, (hE e he).2]) S T k
   | .ex x, he => dup_invariant hℓ hℓ' (.ex x) he rfl
   | .exs x ψ, he => dup_invariant hℓ hℓ' (.exs x ψ) he rfl
   | .alls x ψ, he => dup_invariant hℓ hℓ' (.alls x ψ) he rfl
   | .not p, he => by
     simp only [QF.holds]
-    rw [dup_invariant_routes hℓ hℓ' hE hown p (by simpa [QF.edgeFree] using he)]
+    rw [dup_invariant_routes hℓ hℓ' hE p (by simpa [QF.edgeFree] using he)]
   | .and p q, he => by
     simp only [QF.edgeFree, Bool.and_eq_true] at he
     simp only [QF.holds]
-    rw [dup_invariant_routes hℓ hℓ' hE hown p he.1, dup_invariant_routes hℓ hℓ' hE hown q he.2]
+    rw [dup_invariant_routes hℓ hℓ' hE p he.1, dup_invariant_routes hℓ hℓ' hE q he.2]
   | .or p q, he => by
     simp only [QF.edgeFree, Bool.and_eq_true] at he
     simp only [QF.holds]
-    rw [dup_invariant_routes hℓ hℓ' hE hown p he.1, dup_invariant_routes hℓ hℓ' hE hown q he.2]
-
-/-- **Counting is not expressible even with route atoms.** -/
-theorem atMostOne_not_definable_routes :
-    ¬ ∃ χ : QF, χ.edgeFree = true ∧
-      ∀ G w, OneHolder.P.Completes G → (χ.holds OneHolder.P G w ↔ AtMostOne OneHolder.P G w 2 30) := by
-  rintro ⟨χ, he, H⟩
-  have h1 : AtMostOne OneHolder.P Gr wr2 2 30 := by
-    intro ℓ hℓ ℓ'' hℓ'' _ _ _ _
-    simp only [Gr, List.mem_singleton] at hℓ hℓ''; rw [hℓ, hℓ'']
-  have h2 : ¬ AtMostOne OneHolder.P (dupC Gr 100 101) (dupW wr2 100 101) 2 30 := by
-    intro h
-    have m1 : 101 ∈ (dupC Gr 100 101).leaves := by show 101 ∈ 101 :: Gr.leaves; simp
-    have m2 : 100 ∈ (dupC Gr 100 101).leaves := by show 100 ∈ 101 :: Gr.leaves; simp [Gr]
-    have o1 : (dupC Gr 100 101).owner 101 = some 2 := by
-      show (if 101 = 101 then Gr.owner 100 else Gr.owner 101) = some 2; simp [Gr]
-    have o2 : (dupC Gr 100 101).owner 100 = some 2 := by
-      show (if 100 = 101 then Gr.owner 100 else Gr.owner 100) = some 2; simp [Gr]
-    have := h 101 m1 100 m2 ⟨2, o1, OneHolder.P.self_mem_ups _⟩ ⟨2, o2, OneHolder.P.self_mem_ups _⟩
-      (by decide) (by decide)
-    omega
-  have e := dup_invariant_routes (P := OneHolder.P) (w := wr2) (G := Gr) (ℓ := 100) (ℓ' := 101)
-    (by decide) (by decide) (by simp [Gr]) (by simp [Gr]) χ he
-  exact h2 ((H _ _ Gr2_completes).1 (e.2 ((H _ _ Gr_completes).2 h1)))
+    rw [dup_invariant_routes hℓ hℓ' hE p he.1, dup_invariant_routes hℓ hℓ' hE q he.2]
 
 end Cascade.Form.LeafClaim.PortionFormulas.Counterexamples

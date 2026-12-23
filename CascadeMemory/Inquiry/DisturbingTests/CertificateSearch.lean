@@ -80,7 +80,8 @@ theorem Sound.eventually_eq {q : Θ → Ans} {T : Tree D Ω (Option Ans)} (hA : 
     {θ : F} {a : Ans} (h : run r T θ = some a) :
     ∀ᶠ θ' : F in @nhds F (observational r F A) θ, q θ' = q θ := by
   classical
-  refine eventually_observational_iff.2 ⟨(path r T θ).toFinset, fun d hd => path_subset (r := r) hA θ d (List.mem_toFinset.1 (Finset.mem_coe.1 hd)),
+  refine eventually_observational_iff.2 ⟨(path r T θ).toFinset,
+    fun d hd => path_subset (r := r) hA θ d (List.mem_toFinset.1 (Finset.mem_coe.1 hd)),
     fun θ' h' => ?_⟩
   rw [← hT θ θ.2 a h, ← hT θ' θ'.2 a]
   rw [(run_eq_of_agree r T fun d hd => h' d (by simpa using hd)).1, h]

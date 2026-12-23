@@ -9,8 +9,7 @@ Every guaranteed conclusion has a uniform deadline exactly when the union of the
 under the guaranteed predecessor (`mu_eq_iUnion_stage_iff`).  This holds as soon as every enabled input can be
 replaced by an enabled one with finitely many responses, all among its own
 (`mu_eq_iUnion_stage_of_finite_refinement`).
-If every input has finitely many responses it replaces itself: this is
-`mu_eq_iUnion_stage_of_finite_responses`.
+In particular it holds if every input has finitely many responses: each then replaces itself.
 -/
 
 set_option autoImplicit false

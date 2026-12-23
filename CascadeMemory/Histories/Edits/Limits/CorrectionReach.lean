@@ -1,15 +1,25 @@
 import CascadeMemory.Histories.Edits.CorrectionReach
 
 /-!
-# B007 critic-5: witnesses on the hypotheses of `CorrectionReach` and the scope of `MissingExact`
+# Limits of the statements about the reach of a correction
 
-Not adopted.  Release 1.0.1 (build 1.0.1+lean4.36.0).
+* **Locality** of the rules is needed for contents to be determined, both for uniqueness and for existence
+  (`Examples.NonLocal`), and for the bound on the reach, even where the graph is acyclic and the contents are unique
+  (`Examples.Hidden`).
+* **Well-foundedness** of the justification graph is needed for both as well (`Examples.Cycle`).
+* `CorrectionReach.withdraw_fresh_eq_iff` is an equivalence for the entries left standing.  For the families only one
+  direction holds: they can agree although the criterion fails (`Examples.FamilyConverse`).
+* An entry survives a withdrawal when some derivation avoids the withdrawn entries *as assertions*; every derivation may
+  still pass through a withdrawn entry that is itself derived (`Examples.NodeAvoidance`).
+* `ExactConditions.edit_unchanged_iff` is about an edit of one condition with the others fixed.  Editing one entry's
+  content can change the family while that entry's own condition is unchanged everywhere, because a dependent is
+  rewritten (`Examples.DependencyEdit`).
 -/
 
 set_option autoImplicit false
 set_option linter.unusedSimpArgs false
 
-/-! ## W1. Locality is needed for `determined` -/
+/-! ## Locality is needed for `determined` -/
 
 namespace Cascade.Histories.Edits.Limits.Examples.NonLocal
 open Cascade.Histories.Edits Cascade.Histories.Edits.CorrectionReach Classical
@@ -49,7 +59,7 @@ theorem no_consistent : ¬ ∃ κ, Consistent (fun _ => true) flipRule (fun _ =>
 
 end Cascade.Histories.Edits.Limits.Examples.NonLocal
 
-/-! ## W2. Acyclicity (well-foundedness) is needed, for `determined` and for the reach bound -/
+/-! ## Acyclicity (well-foundedness) is needed, for `determined` and for the reach bound -/
 
 namespace Cascade.Histories.Edits.Limits.Examples.Cycle
 open Cascade.Histories.Edits Cascade.Histories.Edits.CorrectionReach Classical
@@ -64,7 +74,6 @@ theorem dep21 : S.Dep 2 1 := ⟨{1}, by simp [S], rfl⟩
 theorem not_dep_to0 (x : Fin 3) : ¬ S.Dep x 0 := by
   rintro ⟨B, hB, h0⟩
   fin_cases x <;> simp [S] at hB <;> subst hB <;> simp at h0
-
 
 def rule : Fin 3 → (Fin 3 → Option ℕ) → Option ℕ :=
   fun d κ => if d = 1 then κ 2 else if d = 2 then κ 1 else none
@@ -105,7 +114,7 @@ theorem bound_fails :
 
 end Cascade.Histories.Edits.Limits.Examples.Cycle
 
-/-! ## W3. Locality is needed for the reach bound (acyclic, uniqueness holds) -/
+/-! ## Locality is needed for the reach bound (acyclic, uniqueness holds) -/
 
 namespace Cascade.Histories.Edits.Limits.Examples.Hidden
 open Cascade.Histories.Edits Cascade.Histories.Edits.CorrectionReach Classical
@@ -138,7 +147,7 @@ theorem bound_fails :
 
 end Cascade.Histories.Edits.Limits.Examples.Hidden
 
-/-! ## W4. `withdraw_fresh_eq_iff` is an iff on standing sets; at the family level only `if` holds -/
+/-! ## `withdraw_fresh_eq_iff` is an iff on standing sets; at the family level only `if` holds -/
 
 namespace Cascade.Histories.Edits.Limits.Examples.FamilyConverse
 open Cascade.Histories.Edits Cascade.Histories.Edits.CorrectionReach Classical
@@ -149,12 +158,12 @@ open Examples.ThreeAlternatives
 after the closure is withdrawn), yet the withdraw-then-fresh family equals the transitive
 re-derivation family. -/
 theorem criterion_fails_families_agree :
-    (∃ d ∈ Down Examples.ThreeAlternatives.SB 0, In Examples.ThreeAlternatives.SB (env Examples.ThreeAlternatives.s \ Down Examples.ThreeAlternatives.SB 0) d) ∧
-      fam Examples.ThreeAlternatives.SB (tcorrect Examples.ThreeAlternatives.SB (fun _ => true) 0 Examples.ThreeAlternatives.s.content Examples.ThreeAlternatives.s) =
-        famWith Examples.ThreeAlternatives.SB Examples.ThreeAlternatives.s Examples.ThreeAlternatives.s.content {t | In Examples.ThreeAlternatives.SB (env Examples.ThreeAlternatives.s \ Down Examples.ThreeAlternatives.SB 0) t}
-          {d | d ∈ Down Examples.ThreeAlternatives.SB 0 ∧ In Examples.ThreeAlternatives.SB (env Examples.ThreeAlternatives.s) d} := by
-  refine ⟨⟨2, by rw [Examples.ThreeAlternatives.downB]; simp, by rw [Examples.ThreeAlternatives.downB, Examples.ThreeAlternatives.env_s, Examples.ThreeAlternatives.in_twoB]; simp⟩, ?_⟩
-  rw [rederive_all_eq_fresh, Examples.ThreeAlternatives.downB, Examples.ThreeAlternatives.env_s]
+    (∃ d ∈ Down SB 0, In SB (env s \ Down SB 0) d) ∧
+      fam SB (tcorrect SB (fun _ => true) 0 s.content s) =
+        famWith SB s s.content {t | In SB (env s \ Down SB 0) t}
+          {d | d ∈ Down SB 0 ∧ In SB (env s) d} := by
+  refine ⟨⟨2, by rw [downB]; simp, by rw [downB, env_s, in_twoB]; simp⟩, ?_⟩
+  rw [rederive_all_eq_fresh, downB, env_s]
   ext m
   rw [mem_famWith, mem_famWith]
   simp only [Set.mem_insert_iff, Set.mem_singleton_iff, Set.mem_ofPred_eq, not_or]
@@ -163,11 +172,11 @@ theorem criterion_fails_families_agree :
     refine ⟨hb, fun t ht c hc => ?_, h2⟩
     by_cases h2t : t = 2
     · subst h2t
-      exact h2 2 ⟨Or.inr rfl, (Examples.ThreeAlternatives.in_twoB _).2 (by simp)⟩ c hc
+      exact h2 2 ⟨Or.inr rfl, (in_twoB _).2 (by simp)⟩ c hc
     · by_cases h0t : t = 0
       · subst h0t
         exfalso
-        rw [Examples.ThreeAlternatives.in_otherB _ 0 (by decide)] at ht
+        rw [in_otherB _ 0 (by decide)] at ht
         simp at ht
       · exact h1 t ⟨⟨h0t, h2t⟩, in_mono Set.diff_subset ht⟩ c hc
   · rintro ⟨hb, h1, h2⟩
@@ -175,12 +184,12 @@ theorem criterion_fails_families_agree :
     obtain ⟨⟨h0t, h2t⟩, hin⟩ := ht
     have h1t : t = 1 := by fin_cases t <;> simp_all
     subst h1t
-    rw [Examples.ThreeAlternatives.in_otherB _ 1 (by decide)]
+    rw [in_otherB _ 1 (by decide)]
     simp
 
 end Cascade.Histories.Edits.Limits.Examples.FamilyConverse
 
-/-! ## W5. "No derivation avoiding the withdrawn set" must mean avoiding it as assertions -/
+/-! ## "No derivation avoiding the withdrawn set" must mean avoiding it as assertions -/
 
 namespace Cascade.Histories.Edits.Limits.Examples.NodeAvoidance
 open Cascade.Histories.Edits Cascade.Histories.Edits.CorrectionReach Classical
@@ -191,7 +200,8 @@ def S : Setup Unit (Fin 3) := ⟨Set.univ, fun t => if t = 0 then {{1}} else if 
 /-- Withdraw `0` from `{0, 1}`: `2` survives, though its only justification lies inside the
 withdrawn set (every derivation of `2` passes through the node `0`). -/
 theorem survives_through_withdrawn_node :
-    In S ({0, 1} \ {0}) 2 ∧ (∀ B ∈ S.just 2, B ⊆ ({0} : Set (Fin 3))) ∧ (2 : Fin 3) ∉ ({0, 1} \ {0} : Set (Fin 3)) := by
+    In S ({0, 1} \ {0}) 2 ∧ (∀ B ∈ S.just 2, B ⊆ ({0} : Set (Fin 3))) ∧
+      (2 : Fin 3) ∉ ({0, 1} \ {0} : Set (Fin 3)) := by
   refine ⟨?_, ?_, by simp⟩
   · refine In.derived (B := {0}) (by simp [S]) fun u hu => ?_
     rw [Set.mem_singleton_iff] at hu; subst hu
@@ -201,8 +211,7 @@ theorem survives_through_withdrawn_node :
 
 end Cascade.Histories.Edits.Limits.Examples.NodeAvoidance
 
-/-! ## W6. Scope of `MissingExact.edit_unchanged_iff`: an edit of one entry's content can change the
-family while that entry's own condition is unchanged everywhere, because a dependent is rewritten -/
+/-! ## An edit that changes the family through a dependent -/
 
 namespace Cascade.Histories.Edits.Limits.Examples.DependencyEdit
 open Cascade.Histories.Edits Cascade.Histories.Edits.CorrectionReach Classical
@@ -247,5 +256,3 @@ theorem own_cond_unchanged_family_changes :
     simp [s', step, s, hdep, pol]
 
 end Cascade.Histories.Edits.Limits.Examples.DependencyEdit
-
-/-! ## W7. (A) The non-determination needs no withdrawal: a single family suffices -/

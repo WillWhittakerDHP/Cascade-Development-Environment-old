@@ -6,7 +6,7 @@ import CascadeMemory.Support.Relevance.WithoutGraftClosure
 # Contributing progress is weaker than relevance
 
 A coordinate in some minimal determining set settles a block of an unsettled cell once the rest of that set is known,
-and so contributes at every grade of progress there (`Family.Expansion.Limits.g1'_g2`, `g2_g3`).  The converse fails:
+and so contributes at every grade of progress there (`Family.Expansion.Limits.completion_all`).  The converse fails:
 a coordinate can settle the question for one of its values, with nothing else known, and lie in no minimal determining
 set.
 -/

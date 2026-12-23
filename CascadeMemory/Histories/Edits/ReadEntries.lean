@@ -6,11 +6,12 @@ import CascadeMemory.Histories.Edits.Limits.CorrectionReach
 What makes contents determined and bounds the reach of a correction is which entries the rules of computed entries
 actually read, `reads d u`, and not the justification graph.  If no infinite chain of computed entries reads on
 from entry to entry, there is exactly one consistent assignment (`existsUnique_consistent`), and changing what is stored
-at `e` changes only entries that lead back to `e` by such reading (`unchanged_of_not_reads`).  So a rule may read an entry
-it does not rest on, and with finitely many entries a cycle is harmless when it contains a stored entry.
+at `e` changes only entries that lead back to `e` by such reading (`unchanged_of_not_reads`).  So a rule may read an
+entry it does not rest on, and with finitely many entries a cycle is harmless when it contains a stored entry.
 
 The condition cannot be weakened if the rules are not known (`existsUnique_consistent_iff`): without it, if there are
-contents at all, some rules that read only what `reads` allows leave the contents undetermined.  On such a cycle the particular rules decide.
+contents at all, some rules that read only what `reads` allows leave the contents undetermined.  On such a cycle the
+particular rules decide.
 -/
 
 set_option autoImplicit false

@@ -3,20 +3,14 @@ import CascadeMemory.Support.Comparisons.Menus
 import CascadeMemory.Inquiry.Issues.ObstructionBreaking
 
 /-!
-# Cascade.Choice.Transversal.ExactConverses — exact converses, k-witness form, disturbing joint observations, comparison menus
-
-Research Lean (not adopted), commission B011, participant formalizer-4, against Cascade 1.0.1.
-Built on `Research/Choice/Transversal.lean` (namespace `Choice.Transversal`, commit
-531c21fcdd8aa8888cc8c03298d3c6e26c5e95a3), reusing `Sufficient`, `Breaks`, `Inseparable`,
-`jointCell`, `DownClosed`, `sufficient_iff_hits`, `sufficient_iff_separates_pairs`,
-`sufficient_partIssue_iff`.
+# Exact converses, the k-witness form, disturbing joint observations and comparison menus
 
 1. `PairCriterion`; `pairCriterion_sufficient_iff`: with `I` downward closed and `∅ ∈ I`, the pair
-   criterion implies sufficiency for every test family iff `I` is pairwise witnessed (B004).
-   `∅ ∈ I` is needed (`pairCriterion_needs_empty_mem`).
-2. `KWitnessed` (B004's `Cascade.Inquiry.Issues.ObstructionBreaking.KWitnessed`, encard form, imported; an earlier version of
-   this file copied it verbatim, when B004's files were absent here), `KCriterion`; `sufficient_iff_kCriterion`, `kCriterion_sufficient_iff`,
-   `kCriterion_needs_empty_mem`.
+   criterion implies sufficiency for every test family iff `I` is pairwise witnessed.  `∅ ∈ I` is needed: for the
+   empty issue the implication holds too, though it is not pairwise witnessed
+   (`BoundaryWitnesses.pairCriterion_empty_issue`).
+2. `KCriterion`, for `Inquiry.Issues.ObstructionBreaking.KWitnessed` issues; `sufficient_iff_kCriterion`,
+   `kCriterion_sufficient_iff`, `kCriterion_needs_empty_mem`.
 3. Disturbing joint observation `tJ : Set ι → X → P`.  It is a test family indexed by choices, and
    sufficiency of the choice `J` for it is `Sufficient I tJ {J} Γ`: ordinary sufficiency of the one
    compound test `J` (no separate definition).  `MeetAt`, `HitsD`.
@@ -24,11 +18,10 @@ Built on `Research/Choice/Transversal.lean` (namespace `Choice.Transversal`, com
    (b) `sufficient_compound_iff_hits` under `MeetAt`;
    (c) `meetAt_iff_forall_iff`: `MeetAt tJ J Γ` holds iff the hitting characterization holds for
    every downward-closed issue (indeed two specific issues suffice).
-   The original setting is the instance `ofTests` (`sufficient_ofTests_iff`, `meetAt_ofTests`).
-4. B010 comparison menus: for `Cascade.Support.Comparisons.Agree`, `Settles`
-   (Support/Comparisons/Menus.lean, §1), `ComparisonMenus.settles_iff_sufficient`: settling is
-   sufficiency; with `Cascade.Choice.Transversal.sufficient_partIssue_iff` it gives
-   `Cascade.Support.Comparisons.settles_iff_separates`.
+   Tests that do not disturb each other are the instance `ofTests` (`sufficient_ofTests_iff`, `meetAt_ofTests`).
+4. Comparison menus: `ComparisonMenus.settles_iff_sufficient`: a menu settling a decision
+   (`Cascade.Support.Comparisons.Settles`) is sufficiency; with `Cascade.Choice.Transversal.sufficient_partIssue_iff`
+   it gives `Cascade.Support.Comparisons.settles_iff_separates`.
 -/
 
 namespace Cascade.Choice.Transversal.ExactConverses
@@ -95,20 +88,6 @@ theorem pairCriterion_sufficient_iff_fixed {I : Issue X} (hI : DownClosed I)
     exact (sufficient_empty_iff _ hI h0).1 hs
   · intro hP t J Γ hc
     exact (sufficient_iff_separates_pairs hI hP).2 hc
-
-/-- **1, boundary.** `∅ ∈ I` is needed: the empty issue is downward closed, the pair criterion
-implies sufficiency for it (both force `Γ = ∅`, resp. hold vacuously there), yet it is not
-pairwise witnessed. -/
-theorem pairCriterion_needs_empty_mem :
-    DownClosed (∅ : Issue X) ∧
-    (∀ (ι O : Type) (t : ι → X → O) (J : Set ι) (Γ : Set X),
-        PairCriterion (∅ : Issue X) t J Γ → Sufficient (∅ : Issue X) t J Γ) ∧
-    ¬ PairwiseWitnessed (∅ : Issue X) := by
-  refine ⟨fun _ _ _ h => absurd h (Set.notMem_empty _), ?_, fun h =>
-    Set.notMem_empty _ (h ∅ fun x hx => absurd hx (Set.notMem_empty _))⟩
-  intro ι O t J Γ hc x hx
-  obtain ⟨i, -, hne⟩ := hc x hx x hx (Set.notMem_empty _)
-  exact absurd rfl hne
 
 end Pair
 
@@ -334,9 +313,9 @@ theorem tEx_not_meetAt : ¬ MeetAt tEx {false, true} Set.univ := by
   rw [tEx_false, tEx_false] at this
   exact absurd this (by decide)
 
-/-- **3(a), packaged.**  Here `{a}` is minimal sufficient, since the empty choice reports a constant, but `{a, b}` is not
-sufficient.  So under disturbance the minimal sufficient choices do not determine the sufficient ones, and the whole
-family of these has to be reported. -/
+/-- **3(a), packaged.**  Here `{a}` is minimal sufficient, since the empty choice reports a constant, but `{a, b}` is
+not sufficient.  So under disturbance the minimal sufficient choices do not determine the sufficient ones, and the
+whole family of these has to be reported. -/
 theorem disturbing_not_monotone :
     ({false} : Set Bool) ⊆ {false, true} ∧
     Sufficient (partIssue (id : Bool → Bool)) tEx {{false}} Set.univ ∧
@@ -345,7 +324,7 @@ theorem disturbing_not_monotone :
 
 end Example
 
-/-! ## 4. Comparison menus (B010) as an instance -/
+/-! ## 4. Comparison menus as an instance -/
 
 namespace ComparisonMenus
 

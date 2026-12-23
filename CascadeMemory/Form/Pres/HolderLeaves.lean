@@ -12,10 +12,10 @@ whose holders are settled points has exactly those leaves when containment is so
 When the boundary of every referent is closed and no referent contains another, the connections of the greatest
 completion between distinct holders are the possible ones that are not excluded (`mem_topE_iff`).  It has one leaf for
 each holder, at which connections arrive and depart, as in the largest relation with a given image
-(`Cascade.Relational.QuotientRealizations`).  The least completion has separate leaves for each known connection, except
-at points.  Two things differ from relations on a fixed set.  A route has at least one connection, so a referent does not
-reach itself for free.  And that the least completion decides which routes are necessary is proved under `struct` and
-`resolved` (`Form.Pres.possNo_iff`).
+(`CascadeMemory.Relational.QuotientRealizations`).  The least completion has separate leaves for each known connection,
+except at points.  Two things differ from relations on a fixed set.  A route has at least one connection, so a referent
+does not reach itself for free.  And that the least completion decides which routes are necessary is proved under
+`struct` and `resolved` (`Form.Pres.possNo_iff`).
 -/
 
 set_option autoImplicit false

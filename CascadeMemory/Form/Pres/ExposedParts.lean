@@ -93,8 +93,8 @@ theorem fieldA_expose (h : ExposeOK P w parts) {S T : List ℕ} (hS : ∀ x ∈ 
 
 /-- The organization of a presentation. Blob `i` stands for the `i`-th referent and contains, for each holder in that
 referent, an atomic blob carrying the holder. Containment between referents is not drawn separately.
-Connections, open interiors and closed boundaries are not recorded, so this places the holders and does not translate the
-presentation into a higraph. -/
+Connections, open interiors and closed boundaries are not recorded, so this places the holders and does not translate
+the presentation into a higraph. -/
 def organization (P : Pres) : Org where
   n := 2 * P.refs.length
   H :=

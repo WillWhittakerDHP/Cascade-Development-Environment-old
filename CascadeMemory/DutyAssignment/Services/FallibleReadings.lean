@@ -6,8 +6,8 @@ import Mathlib.MeasureTheory.Measure.Basic
 # Comparisons made through readings that sometimes err
 
 A reading may stay within a bound except in some cases, whose measure `μ` says how unreliable it is.  Along a chain of
-readings the bounds add, as for `LicensesWithin`, and so do the measures of the exceptions, whether or not the errors are
-independent (`exceptions_chain_le`).
+readings the bounds add, as for `LicensesWithin`, and so do the measures of the exceptions, whether or not the errors
+are independent (`exceptions_chain_le`).
 
 A reading that every value can give with positive chance excludes no value, so it settles nothing that was open
 (`Observation.Filtering.update_never_settles_iff`).  One can still treat the values within `e` of
@@ -35,6 +35,7 @@ theorem false_violation_le {Ω S I : Type} [MeasurableSpace Ω] (μ : Measure Ω
     (s : Ω → S) (actual reading : Ω → I) (e : ℝ) :
     μ {w | (s w, actual w) ∈ C ∧ WarrantedViolation {p | p.1 = s w ∧ dist p.2 (reading w) ≤ e} C} ≤
       μ {w | e < dist (actual w) (reading w)} :=
-  measure_mono fun w ⟨hC, _, h⟩ => not_le.1 fun hle => Set.eq_empty_iff_forall_notMem.1 h (s w, actual w) ⟨⟨rfl, hle⟩, hC⟩
+  measure_mono fun w ⟨hC, _, h⟩ => not_le.1 fun hle =>
+    Set.eq_empty_iff_forall_notMem.1 h (s w, actual w) ⟨⟨rfl, hle⟩, hC⟩
 
 end Cascade.DutyAssignment.Services.WarrantedComparison

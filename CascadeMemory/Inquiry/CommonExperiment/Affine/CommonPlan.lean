@@ -98,7 +98,6 @@ remains. With m obstructions any m+1 distinct settings suffice. -/
 def Wide (ι : Type) (S : Set ℝ) : Prop :=
   ∀ f : ι → ℝ, ∃ u ∈ S, ∀ i, u ≠ f i
 
-/-- In particular, the menu can consist of any m+1 distinct real numbers. -/
 theorem wide_of_more [Fintype ι] {J : Type} [Fintype J]
     (more : Fintype.card ι < Fintype.card J) (s : J → ℝ)
     (inj : Function.Injective s) : Wide ι (Set.range s) := by
@@ -163,8 +162,6 @@ theorem trapped_union (hs : Wide ι S) (P : ι → Hist Y n → Prop)
     rw [eq]
     exact ih (fun i => back Set.univ (P i)) (fun i => flat_back (hp i))
 
-/-- Avoiding each affine obstruction separately with all real commands is
-equivalent to avoiding all of them in a single feedback experiment using S. -/
 theorem common_experiment (hs : Wide ι S) (P : ι → Hist Y n → Prop)
     (hp : ∀ i, Flat (P i)) :
     (¬ trapped S n (fun r => ∃ i, P i r)) ↔ ∀ i, ¬ trapped Set.univ n (P i) := by

@@ -4,9 +4,9 @@ import Mathlib.Tactic
 /-!
 # When one test must come before another
 
-Every strategy that settles a position performs `s` before `t` whenever it performs `t` with the question still open, iff
-at no open position reached without `s`, by tests that each leave every branch settleable, does `t` leave every branch
-settleable (`precedes_iff`). Which positions are settleable is a condition on readings and effects
+Every strategy that settles a position performs `s` before `t` whenever it performs `t` with the question still open,
+iff at no open position reached without `s`, by tests that each leave every branch settleable, does `t` leave every
+branch settleable (`precedes_iff`). Which positions are settleable is a condition on readings and effects
 (`Model.no_adaptive_iff`), so no strategies need be listed.
 -/
 

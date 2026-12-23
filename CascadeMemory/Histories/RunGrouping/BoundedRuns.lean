@@ -4,11 +4,11 @@ import CascadeMemory.Inquiry.Wanted
 /-!
 # Gap sets left by a maximum duration together with other limits
 
-Time is slots.  In a history whose runs last at least `m ≤ D` slots, each run can be shortened to at most `D` around
-its observations, if those span no more than `D`.  This changes neither the gap set nor the number of runs, and the
-history stays in its window.  So a maximum duration adds to a window, a total and a minimum duration only the
-condition it imposes alone (`exists_bounded_runs_iff`), and with `exists_separating_iff` for the rest the gap sets left
-are determined.  Shortening lengthens the off stretches, so a maximum off-time is a further restriction: with observations
+Time is slots.  In a history whose runs last at least `m ≤ D` slots, each run can be shortened to at most `D` around its
+observations, if those span no more than `D`.  This changes neither the gap set nor the number of runs, and the history
+stays in its window.  So a maximum duration adds to a window, a total and a minimum duration only the condition it
+imposes alone (`exists_bounded_runs_iff`), and with `exists_separating_iff` for the rest the gap sets left are
+determined.  Shortening lengthens the off stretches, so a maximum off-time is a further restriction: with observations
 at 0 and 3, single-slot runs and single off slots, the gap cannot be filled.  What is left then is open;
 `totals_interval` states that the totals possible for one gap set have no holes.
 -/

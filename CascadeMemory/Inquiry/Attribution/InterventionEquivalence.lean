@@ -26,8 +26,9 @@ def stops : Order → Settings → Bool
   | .secondThenFirst, s => s 1 || s 0
 
 /-- Which barrier arrests the cart: the first closed barrier in route order.  This stopping law is a premise beside the
-order: the law "stops at the last closed barrier" has the same stop profile, and in one order it names the arrester that this
-law names in the other.  So with the order known, stop observations still leave the arrest open when both are closed. -/
+order: the law "stops at the last closed barrier" has the same stop profile, and in one order it names the arrester
+that this law names in the other.  So with the order known, stop observations still leave the arrest open when both are
+closed. -/
 def arrester : Order → Settings → Option (Fin 2)
   | .firstThenSecond, s => if s 0 then some 0 else if s 1 then some 1 else none
   | .secondThenFirst, s => if s 1 then some 1 else if s 0 then some 0 else none

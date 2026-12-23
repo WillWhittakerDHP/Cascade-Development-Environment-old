@@ -36,7 +36,8 @@ theorem kind_repackage_iff {cs : List JF} (h : J.ConsEquiv cs) (hs : J.NeededSup
     (({ J with constraints := cs } : JInput).slotAdequacy q).kind = (J.slotAdequacy q).kind ↔
       ({ J with constraints := cs } : JInput).wf = true ∧
         ({ J with constraints := cs } : JInput).nonSlotNeeds q = [] := by
-  refine ⟨fun hk => ?_, fun ⟨hw, hn⟩ => (J.slotAdequacy_repackage h q (hw.trans hs.wf.symm) (by simp [hn, hs.nonSlot])).kind⟩
+  refine ⟨fun hk => ?_, fun ⟨hw, hn⟩ =>
+    (J.slotAdequacy_repackage h q (hw.trans hs.wf.symm) (by simp [hn, hs.nonSlot])).kind⟩
   have := (neededSupplied_iff { J with constraints := cs } q).2 (hk ▸ (neededSupplied_iff J q).1 hs)
   exact ⟨this.wf, this.nonSlot⟩
 

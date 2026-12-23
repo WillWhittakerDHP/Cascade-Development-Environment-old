@@ -5,12 +5,13 @@ import Mathlib.Data.Set.Card
 /-!
 # Polarity certificates: extreme values, and minimal fixings
 
-A fixing certified by `Inquiry.monoOK` moves Boolean variables to values, `0` or `1`, that falsify no certified constraint.
-So among the assignments that differ from a given one only in the fixed bits, the one with all of them moved is a top in
-the sense of `Cascade.Bracket`: some of them satisfies the constraints iff it does (`exists_iff_over`).
+A fixing certified by `Inquiry.monoOK` moves Boolean variables to values, `0` or `1`, that falsify no certified
+constraint. So among the assignments that differ from a given one only in the fixed bits, the one with all of them
+moved is a top in the sense of `Cascade.Bracket`: some of them satisfies the constraints iff it does
+(`exists_iff_over`).
 
-Every part of a certified fixing is certified (`monoOK_part`), and fixing more keeps a separation (`separated_part`).  So a
-certified fixing that separates `P` has no smaller one that does as soon as no single variable of it can be freed
+Every part of a certified fixing is certified (`monoOK_part`), and fixing more keeps a separation (`separated_part`).
+So a certified fixing that separates `P` has no smaller one that does as soon as no single variable of it can be freed
 (`minimal_iff`), and a finite one contains such a minimal one (`exists_minimal`).
 -/
 

@@ -143,9 +143,9 @@ theorem exists_int_history_omitted [FloorRing F] {L U r cap : ℕ → ℤ} (hfea
   exact_mod_cast Int.lt_add_one_iff.1 (by exact_mod_cast lt)
 
 /-- A finite nonempty family of admissible records, such as the alignments or calibrations of one account, with `K j`
-the caps allowed to the `j`-th (`{cap}` for given caps, `Set.univ` for unrestricted outflow). If each has a history, the
-least total omission over the family is the least of the window bounds, and a total of 0 is excluded iff every record has
-a window of positive surplus, which may differ from record to record. -/
+the caps allowed to the `j`-th (`{cap}` for given caps, `Set.univ` for unrestricted outflow). If each has a history,
+the least total omission over the family is the least of the window bounds, and a total of 0 is excluded iff every
+record has a window of positive surplus, which may differ from record to record. -/
 theorem isLeast_omitted_family {ι : Type*} {J : Finset ι} (hJ : J.Nonempty) {m : ι → ℕ} {L U r : ι → ℕ → F}
     {K : ι → Set (ℕ → F)} (H : ∀ j ∈ J, ∃ cap ∈ K j, ∃ s h, IsHistory (m j) (L j) (U j) (r j) cap s h) :
     let S := {x | ∃ j ∈ J, ∃ cap ∈ K j, ∃ s h, IsHistory (m j) (L j) (U j) (r j) cap s h ∧ x = R h 0 (m j)}

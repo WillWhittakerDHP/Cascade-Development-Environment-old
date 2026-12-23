@@ -1,12 +1,12 @@
 import Mathlib
 
 /-!
-# Minimal defeating edits and singleton actual causes over multivalued root coordinates (B036)
+# Minimal defeating edits and singleton actual causes over multivalued root coordinates
 
 Setting: a finite index type `ι`, coordinate value types `α i` with decidable equality, an effect
 `f : (∀ i, α i) → Prop`, an actual configuration `a`.  Every configuration is admitted, every
 coordinate is independently settable, and unchanged coordinates keep their actual values (a flat,
-root-only model).  Nothing here is adopted; nothing in Cascade is used or changed.
+root-only model).
 
 * `diff a b`  : the coordinates where `b` departs from `a`.
 * `patch a b S` : `b` on `S`, `a` elsewhere (a sub-edit of `b` when `S ⊆ diff a b`).

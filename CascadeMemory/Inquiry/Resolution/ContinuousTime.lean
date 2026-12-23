@@ -4,8 +4,8 @@ import CascadeMemory.Inquiry.Resolution.LinearTargets
 # In continuous time a full history resolves the target at one date iff at every date
 
 For `x' = A x` on a finite-dimensional real space, read through `C` at every time `s ≥ 0`, the states whose record is
-`0` are those of `unseen A C`, as for the discrete dynamics (`exp_record_eq_zero_iff`), and the flow carries them onto
-themselves.  So no difference is erased: tracking the target from some date on is the same as recovering
+`0` are those of `neverSeen A C`, as for the discrete dynamics (`exp_record_eq_zero_iff`), and the flow carries them
+onto themselves.  So no difference is erased: tracking the target from some date on is the same as recovering
 its original value.
 -/
 
@@ -14,10 +14,11 @@ set_option autoImplicit false
 namespace Cascade.Inquiry.Resolution.ContinuousTime
 
 open NormedSpace Filter Topology LinearTargets
+open Cascade.Observation.Recovery (neverSeen mem_neverSeen)
 
 theorem exp_record_eq_zero_iff {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
     [AddCommGroup W] [Module ℝ W] (A : V →L[ℝ] V) (C : V →ₗ[ℝ] W) (x : V) :
-    (∀ s : ℝ, 0 ≤ s → C (exp (s • A) x) = 0) ↔ x ∈ unseen A.toLinearMap C := by
+    (∀ s : ℝ, 0 ≤ s → C (exp (s • A) x) = 0) ↔ x ∈ neverSeen A.toLinearMap C := by
   have := FiniteDimensional.complete ℝ V
   have := NormedAlgebra.restrictScalars ℚ ℝ (V →L[ℝ] V)
   constructor
@@ -39,18 +40,18 @@ theorem exp_record_eq_zero_iff {V W : Type*} [NormedAddCommGroup V] [NormedSpace
       induction k with
       | zero => exact hH.2 hx
       | succ k ih => rw [pow_succ']; exact hA _ ih
-    exact mem_unseen_iff.2 fun k => by simpa using hH.1 (hk k) 0 le_rfl
+    exact mem_neverSeen.2 fun k => by simpa using hH.1 (hk k) 0 le_rfl
   · intro hx s _
     have hs : HasSum (fun n : ℕ => ((n.factorial : ℝ)⁻¹ • (s • A) ^ n) x) (exp (s • A) x) :=
       (exp_series_hasSum_exp' (𝕂 := ℝ) (s • A)).mapL (ContinuousLinearMap.apply ℝ V x)
-    have hmem : exp (s • A) x ∈ unseen A.toLinearMap C :=
-      (unseen A.toLinearMap C).closed_of_finiteDimensional.mem_of_tendsto hs
+    have hmem : exp (s • A) x ∈ neverSeen A.toLinearMap C :=
+      (neverSeen A.toLinearMap C).closed_of_finiteDimensional.mem_of_tendsto hs
         (Eventually.of_forall fun n => Submodule.sum_mem _ fun k _ => by
           have := pow_mem_unseen hx k
           rw [smul_pow]
           refine Submodule.smul_mem _ _ (Submodule.smul_mem _ _ ?_)
           rwa [← ContinuousLinearMap.coe_pow] at this)
-    exact mem_unseen_iff.1 hmem 0
+    exact mem_neverSeen.1 hmem 0
 
 theorem resolved_iff_resolved_zero {V W Y : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
     [AddCommGroup W] [Module ℝ W] [AddCommGroup Y] [Module ℝ Y] (A : V →L[ℝ] V) (C : V →ₗ[ℝ] W) (F : V →ₗ[ℝ] Y)
@@ -61,7 +62,7 @@ theorem resolved_iff_resolved_zero {V W Y : Type*} [NormedAddCommGroup V] [Norme
   have hadd : ∀ (s r : ℝ) (x : V), exp ((s + r) • A) x = exp (s • A) (exp (r • A) x) := fun s r x => by
     have := NormedAlgebra.restrictScalars ℚ ℝ (V →L[ℝ] V)
     rw [add_smul, exp_add_of_commute (((Commute.refl A).smul_left s).smul_right r)]; rfl
-  let H := unseen A.toLinearMap C
+  let H := neverSeen A.toLinearMap C
   have hH : ∀ {x}, x ∈ H ↔ ∀ s : ℝ, 0 ≤ s → C (exp (s • A) x) = 0 := (exp_record_eq_zero_iff A C _).symm
   have hsub : ∀ {x x'}, (∀ s : ℝ, 0 ≤ s → C (exp (s • A) x) = C (exp (s • A) x')) ↔ x - x' ∈ H := by
     simp [hH, sub_eq_zero]

@@ -7,8 +7,8 @@ The nodes read cut a path into blocks of segments with nonnegative drops.  Exact
 product over blocks of the allocations of the block totals (`path_family_eq_pi`); it is nonempty iff the readings do
 not increase.  On it the drop of one segment in a block of two or more takes every value from `0` to the block's total
 (`segment_drop_values`), though the drops do not vary independently within a block of positive total
-(`allocations_ssubset_box`).  Only addition and order are used.  A segment before the first or after the last node read is not confined at all
-(`linear_constant_path_iff`).
+(`allocations_ssubset_box`).  Only addition and order are used.  A segment before the first or after the last node read
+is not confined at all (`linear_constant_path_iff`).
 
 If the value at each node is known only to lie between `lo` and `hi`, `block_totals_iff` gives the joint set of the
 block totals of drops of either sign, whose neighbours share a reading.  For nonnegative drops the joint set is given by

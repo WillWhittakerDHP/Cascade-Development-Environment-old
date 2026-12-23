@@ -11,10 +11,10 @@ that need not commute with them.
 
 Two pairs of a base and a word give the same answers after every continuation by steps, admissions and withdrawals
 exactly when, whatever names are withdrawn, the families then current pass the same tests pulled back along the words of
-steps and admissions (`sameAnswers_iff`).  Equivalently (`sameAnswers_iff_inert`) this holds once the admissions named in
-only one of the words are withdrawn, and each of those is inert: whatever else is withdrawn, withdrawing it too changes
-no such test.  So inertness is asked of all later steps, not of the present reading, and the steps already taken count
-only through the families they lead to.
+steps and admissions (`sameAnswers_iff`).  Equivalently (`sameAnswers_iff_inert`) this holds once the admissions named
+in only one of the words are withdrawn, and each of those is inert: whatever else is withdrawn, withdrawing it too
+changes no such test.  So inertness is asked of all later steps, not of the present reading, and the steps already taken
+count only through the families they lead to.
 -/
 
 set_option autoImplicit false

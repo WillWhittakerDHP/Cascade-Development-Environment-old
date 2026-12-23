@@ -61,8 +61,8 @@ theorem firstExits_not_kept_by_contraction :
 variable (P : Form.Pres)
 
 /-- What a completion `G` shows of the first exits from the leaves of `x`, on routes from some leaf of `z`: the owner
-of each exit leaf, `none` for an unowned one. `exitOwners P x z` can serve as the route observation `X` of `TP`, with any
-merging `f` of owners, so the theorems on translated profiles hold for it. -/
+of each exit leaf, `none` for an unowned one. `exitOwners P x z` can serve as the route observation `X` of `TP`, with
+any merging `f` of owners, so the theorems on translated profiles hold for it. -/
 def exitOwners (x z : ℕ) (G : Form.Comp) : Set (Option ℕ) :=
   {o | ∃ s b, P.den G z s ∧ P.den G x s ∧
     b ∈ firstExits (fun a b => (a, b) ∈ G.E) {a | P.den G x a} s ∧ G.owner b = o}

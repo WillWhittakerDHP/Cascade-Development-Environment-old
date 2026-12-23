@@ -12,8 +12,8 @@ wins somewhere and whose least costs do not differ by an amount common to the an
 never win (`Field.F_keep`) and cancelling what all answers share (`Field.F_eq_of_common_shift`) does not bring accounts
 with equal fields to one form.
 
-A normal form for accounts with equal fields, which must do more than these two reductions, is not known here.  It has to
-state whether prices are finite or may be infinite, since `HiddenCost` shows that the two domains give different
+A normal form for accounts with equal fields, which must do more than these two reductions, is not known here.  It has
+to state whether prices are finite or may be infinite, since `HiddenCost` shows that the two domains give different
 equivalences.
 -/
 
@@ -22,8 +22,8 @@ set_option autoImplicit false
 namespace Cascade.Answer.Field.Repricing
 open Finset
 
-/-- The answer `true` costs `3 + k`, or `3` and the price of report `1`; the answer `false` costs the price of report `0`
-and either `k` or the price of report `1`. -/
+/-- The answer `true` costs `3 + k`, or `3` and the price of report `1`; the answer `false` costs the price of report
+`0` and either `k` or the price of report `1`. -/
 def HiddenCost.account (k : ℕ∞) : Repricing.Field (Fin 2) (Fin 4) Bool :=
   ⟨![3 + k, k, 3, 0], ![∅, {0}, {1}, {0, 1}], ![true, false, true, false]⟩
 

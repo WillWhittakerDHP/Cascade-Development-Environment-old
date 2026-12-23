@@ -6,9 +6,10 @@ import Mathlib.Order.FixedPoints
 
 `stable U e` is what is left of a family of local sets when readings without an extension to some
 larger window, or with a restriction to a smaller one that is not a reading, are removed until nothing
-changes.  It has the same wholes as `e`, and on a directed family of windows it is compatible.  On a nonempty directed cover it leaves, for every family, only readings of
-wholes exactly when the cover is countably cofinal; otherwise what remains to be excluded is what
-fails for the compatible family `stable U e`.
+changes.  It has the same wholes as `e`, and on a directed family of windows it is compatible.  On a
+nonempty directed cover it leaves, for every family, only readings of wholes exactly when the cover is
+countably cofinal; otherwise what remains to be excluded is what fails for the compatible family
+`stable U e`.
 -/
 
 set_option autoImplicit false

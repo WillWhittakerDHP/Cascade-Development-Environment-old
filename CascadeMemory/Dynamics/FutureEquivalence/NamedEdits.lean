@@ -93,7 +93,8 @@ theorem fut_edit_finite_iff [Finite ι] {obs : Set ι → O} (h0 : ∀ S, obs S 
     · rintro S T ⟨b, j⟩ - h i hi
       rw [mem_edit, mem_edit, h i hi]
 
-/-- If a deletion can be made only of a present item, and a refusal is reported, the futures tell any two states apart. -/
+/-- If a deletion can be made only of a present item, and a refusal is reported, the futures tell any two states
+apart. -/
 theorem fut_delete_present_iff (obs : Set ι → O) {S T : Set ι} :
     Fut (fun x i => x.bind fun S => open Classical in if i ∈ S then some (S \ {i}) else none) (Option.map obs)
       Set.univ (some S) (some T) ↔ S = T := by

@@ -10,10 +10,10 @@ bounded by the relabellings that leave all its answers alone: all permutations o
 fixing the named cells if it names some.  `invariant_resolves_contact_iff` says for which pairs of regions some
 observation invariant under a group of permutations resolves contact.
 
-* Naming no cell, with three cells or more, contact is resolved only where every configuration agrees on it: one region is
-  empty or the two overlap (`permInvariant_resolves_contact_iff`).  This holds of the full first-order theory of the
-  adjacency as of parthood alone.  The isomorphism type does more only with at most two cells
-  (`orbit_resolves_contact_iff`).
+* Naming no cell, with three cells or more, contact is resolved only where every configuration agrees on
+  it: one region is empty or the two overlap (`permInvariant_resolves_contact_iff`).  This holds of the full
+  first-order theory of the adjacency as of parthood alone.  The isomorphism type does more only with at
+  most two cells (`orbit_resolves_contact_iff`).
 * Naming some cells, contact of two distinct cells is resolvable just when both are named or no third cell is unnamed
   (`named_resolves_touch_iff`).  An observation that resolves it determines it, so a fragment can leave out the question
   itself only if its other answers together settle it (`Observation.resolves_iff_factor`).

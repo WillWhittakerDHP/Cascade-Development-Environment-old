@@ -18,8 +18,10 @@ open Withdrawal.Ledgers.EntryLedger (Fut runOps runOps_cons le_fut)
 theorem fut_of_short_words {S Op O : Type*} [Finite S] {act : S → Op → S} {obs : S → O} {Ω : Set Op} {x y : S}
     (h : ∀ w : List Op, w.length < Nat.card S → (∀ o ∈ w, o ∈ Ω) → obs (runOps act x w) = obs (runOps act y w)) :
     Fut act obs Ω x y := by
-  let E (n : ℕ) : Setoid S := Setoid.ker fun s (w : {w : List Op // w.length ≤ n ∧ ∀ o ∈ w, o ∈ Ω}) => obs (runOps act s w)
-  have hE {n s t} : E n s t ↔ ∀ w : List Op, w.length ≤ n → (∀ o ∈ w, o ∈ Ω) → obs (runOps act s w) = obs (runOps act t w) :=
+  let E (n : ℕ) : Setoid S := Setoid.ker fun s (w : {w : List Op // w.length ≤ n ∧ ∀ o ∈ w, o ∈ Ω}) =>
+    obs (runOps act s w)
+  have hE {n s t} : E n s t ↔ ∀ w : List Op, w.length ≤ n → (∀ o ∈ w, o ∈ Ω) →
+      obs (runOps act s w) = obs (runOps act t w) :=
     ⟨fun h w hw hΩ => congrFun h ⟨w, hw, hΩ⟩, fun h => funext fun w => h w w.2.1 w.2.2⟩
   have : Nonempty S := ⟨x⟩
   have key (n : ℕ) : (∀ s t, E n s t → Fut act obs Ω s t) ∨ n < Nat.card (Quotient (E n)) := by

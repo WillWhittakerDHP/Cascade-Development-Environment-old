@@ -28,7 +28,8 @@ theorem sufficient_union_iff_minimal (hI : DownClosed I) (hΓ : Γ.Finite) :
     Sufficient I t (A ∪ B) Γ ↔ ∀ S, Minimal (Obstruction I t A Γ) S → ∃ i ∈ B, Breaks t i S := by
   rw [sufficient_union_iff hI]
   refine ⟨fun h S hS => h S hS.1, fun h S hS => ?_⟩
-  obtain ⟨S₀, hle, hS₀⟩ := (hΓ.finite_subsets.subset fun _ h => h.1 : {S | Obstruction I t A Γ S}.Finite).exists_le_minimal hS
+  obtain ⟨S₀, hle, hS₀⟩ :=
+    (hΓ.finite_subsets.subset fun _ h => h.1 : {S | Obstruction I t A Γ S}.Finite).exists_le_minimal hS
   obtain ⟨i, hi, hb⟩ := h S₀ hS₀
   exact ⟨i, hi, hb.mono hle⟩
 

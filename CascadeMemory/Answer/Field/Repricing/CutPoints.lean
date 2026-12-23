@@ -193,7 +193,8 @@ theorem cuts_infinite_iff [Finite E] [Finite ι] (i : ι) :
   · rintro ⟨w, v, e, f, h, ho, hv, hlt⟩
     refine Set.infinite_of_forall_exists_gt fun N => ?_
     let n := P.rest i w e + N + 1
-    have mul {a b : E} (h : P.load i v a ≤ P.load i v b) : n * P.load i v a ≤ n * P.load i v b := Nat.mul_le_mul_left n h
+    have mul {a b : E} (h : P.load i v a ≤ P.load i v b) : n * P.load i v a ≤ n * P.load i v b :=
+      Nat.mul_le_mul_left n h
     have far : n * P.load i v e + n ≤ n * P.load i v f := Nat.mul_le_mul_left n hlt
     have hc : P.Cheapest i (P.rest i (w + n • v)) e f := by
       simp only [Cheapest, rest_add] at *

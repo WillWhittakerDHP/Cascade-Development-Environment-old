@@ -1,5 +1,5 @@
 import CascadeMemory.Inquiry.EvidenceRestriction.StableDescent
-import CascadeMemory.Assembly.FieldLocality.Dependencies
+import CascadeMemory.Assembly.FieldLocality.LocalAmalgamation
 
 /-!
 # Field stability and field locality
@@ -59,7 +59,7 @@ theorem fieldStable_not_fieldEqQ : ∃ S : PreSurgery (Set.univ : Set (Fin 2)) (
       ¬ ∀ i o, LocalAmalgamation.FieldEqQ S (fun _ => ()) i o := by
   refine ⟨⟨id, id, fun _ => (), fun _ => (), fun _ _ => rfl⟩,
     (fieldStable_iff (incidence_pres1 _) _).2 fun _ _ _ _ _ _ _ h => absurd rfl h, fun h => ?_⟩
-  obtain ⟨m, -, h₀, h₁⟩ := FieldLocality.Dependencies.const_forces _ h 0 trivial 1 trivial rfl
+  obtain ⟨m, -, h₀, h₁⟩ := (LocalAmalgamation.fieldEqQ_iff_amalg _ _).1 h 0 trivial 1 trivial rfl
   exact absurd (h₀.symm.trans h₁) (by decide)
 
 end Cascade.Inquiry.EvidenceRestriction.StableDescent.Bridge

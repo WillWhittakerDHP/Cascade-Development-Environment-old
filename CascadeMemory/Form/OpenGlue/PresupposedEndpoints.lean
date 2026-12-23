@@ -32,8 +32,8 @@ theorem askLocal_declines_iff (S T : List ℕ) (ℓ : ℕ) : (∃ m, σ.askLocal
     (R.presOK && R.knownOK) = f, σ.yesWith R _ S T ℓ = g, R.resolved = i, σ.botWith R _ S T ℓ = j
   cases a <;> cases b <;> cases c <;> cases d <;> cases e <;> cases f <;> cases g <;> cases i <;> cases j <;> simp
 
-/-- Some completion has no leaf of `y`: every settled referent, and each end of every known connection, has a holder that
-is not below `y`, the two ends by a licensed pair. -/
+/-- Some completion has no leaf of `y`: every settled referent, and each end of every known connection, has a holder
+that is not below `y`, the two ends by a licensed pair. -/
 def absentOK (y : ℕ) : Bool :=
   let H := R.holders.filter fun h => !decide (y ∈ R.ups h)
   R.refs.all (fun x => decide (x ∈ R.unsettled) || H.any fun h => decide (x ∈ R.ups h)) &&

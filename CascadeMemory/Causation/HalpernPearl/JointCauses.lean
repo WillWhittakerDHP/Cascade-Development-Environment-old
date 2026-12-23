@@ -16,7 +16,7 @@ set_option autoImplicit false
 namespace Cascade.Causation.HalpernPearl
 
 open Actual.StructuralModel
-open DutyAssignment.Contribution (JointButFor)
+open DutyAssignment.Contribution (JointButFor MinimalCause)
 
 variable {ι : Type} [DecidableEq ι] {α : ι → Type}
 
@@ -49,8 +49,8 @@ theorem modified_flat_iff_jointButFor (f : (∀ i, α i) → Prop) (a : ∀ i, �
 
 theorem minimal_modified_flat_iff_minimalCause (f : (∀ i, α i) → Prop) (a : ∀ i, α i) (S : Finset ι) :
     Minimal (Modified (flat f a) Holds) (S.map .some) ↔
-      DifferenceHypergraph.MinimalCause Set.univ {x | f x} S a := by
-  simp only [minimal_iff_forall_lt, modified_flat_iff_jointButFor, DifferenceHypergraph.MinimalCause]
+      MinimalCause Set.univ {x | f x} S a := by
+  simp only [minimal_iff_forall_lt, modified_flat_iff_jointButFor, MinimalCause]
   refine and_congr_right fun _ => ⟨fun h S' hS => ?_, fun h T hT => ?_⟩
   · lift S' to Finset ι using S.finite_toSet.subset hS.subset
     rw [← modified_flat_iff_jointButFor]

@@ -10,15 +10,16 @@ leave open.  One that passes is a minimal member; one that fails is grown, one e
 non-member.  The one more cannot be dropped in general: on the subsets of one point every strategy exceeds
 `|Min U| + n * |Max Uᶜ|` on some upper set (`exists_boundary_lt_cost`).
 
-This is a form of the algorithm Dualize and Advance of the paper named in `AdaptiveComparisons`.  Its Corollary 40 bounds the
-membership queries by `|DNF(f)| + n|CNF(f)|`, and Theorem 29 states the bound for a general language, with its width for
-`n`.  Read literally, for all monotone functions with the constant ones included, the bound of Corollary 40 is one short when
-`n = 1` (`exists_boundary_lt_cost`), so the form to use is the one proved here, with one more comparison when `∅ ∉ U`.
-The procedure is also attributed to Gainanov (1984); that attribution was not checked against the source.
+This is a form of the algorithm Dualize and Advance of the paper named in `AdaptiveComparisons`.  Its Corollary 40
+bounds the membership queries by `|DNF(f)| + n|CNF(f)|`, and Theorem 29 states the bound for a general language, with
+its width for `n`.  Read literally, for all monotone functions with the constant ones included, the bound of Corollary
+40 is one short when `n = 1` (`exists_boundary_lt_cost`), so the form to use is the one proved here, with one more
+comparison when `∅ ∉ U`.  The procedure is also attributed to Gainanov (1984); that attribution was not checked against
+the source.
 
-Only comparisons are counted here, not the work of finding an open set.  A set is open when it lies neither above a passed
-set nor below a failed one, so asking whether one is left asks whether the two closures cover everything.  This is
-dualization of a monotone function, a step of enumerating minimal transversals
+Only comparisons are counted here, not the work of finding an open set.  A set is open when it lies neither above a
+passed set nor below a failed one, so asking whether one is left asks whether the two closures cover everything.  This
+is dualization of a monotone function, a step of enumerating minimal transversals
 (`Cascade.Support.Transversals.next_support_quasipolynomial`); with the method of Fredman and Khachiyan the paper bounds
 the whole time by `m ^ O(log m)`, where `m` is the size of the border (Theorem 30).  So the comparisons are
 polynomial in the output and the time quasi-polynomial.  Identification in total time polynomial in `n` and the size of
@@ -116,7 +117,8 @@ private theorem exists_from [Fintype α] (m : ℕ) : ∀ P N : Set (Set α),
         exact hT (hU (Set.insert_subset ha hle) (hl a (by simpa using fun h => haL (hKL h)) haL))⟩
       obtain ⟨h1, h2⟩ := hτ ⟨L, hKL⟩ U hU hP (Set.insert_subset hL' hN)
       rw [dif_pos hKL] at e e'
-      rw [Set.ncard_insert_of_notMem fun h => hKN ⟨L, h, hKL⟩, mul_add, if_neg fun h => (Set.insert_nonempty _ _).ne_empty h.2] at h2
+      rw [Set.ncard_insert_of_notMem fun h => hKN ⟨L, h, hKL⟩, mul_add,
+        if_neg fun h => (Set.insert_nonempty _ _).ne_empty h.2] at h2
       refine ⟨by simpa [leaf, hKU] using e.trans h1, ?_⟩
       simp only [branch, hKU, if_false, List.length_cons, e']
       have hc : (Kᶜ).toFinset.toList.length + K.toFinset.card = Fintype.card α := by

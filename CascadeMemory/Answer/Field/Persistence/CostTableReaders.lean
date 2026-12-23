@@ -5,14 +5,15 @@ import CascadeMemory.Answer.Field.Persistence.Levels
 
 A rule gives each log `xs` the costs `f xs`.  A reader keeps a cost table `g xs` and nothing else, and computes the next
 one from it and the new report.  A constant added at every history changes no best set and no answer, now or under any
-added penalty (`Cascade.Answer.Field.Persistence.best_eq_of_shift`), so the reader is asked only for `ShiftEq (g xs) (f xs)`.
+added penalty (`Cascade.Answer.Field.Persistence.best_eq_of_shift`), so the reader is asked only for
+`ShiftEq (g xs) (f xs)`.
 
-With countably many possible reports there is always such a reader (`exists_costTable_reader`): it codes the whole log in
-the constant.  Hence the answers alone never show that a rule keeps more than costs.  They can show it if the reader's
-update must respect shifts, so that the constant cannot be used: such a reader exists exactly when logs with costs equal
-up to a shift still have such costs after any one further report (`exists_shift_reader_iff`).  Costs that do not differ
-by a shift are told apart by the best sets under some added penalty (`best_persist_iff`), and by the answers to a
-question if every history has one with another answer (`Sep`, `ans_persist_iff`).
+With countably many possible reports there is always such a reader (`exists_costTable_reader`): it codes the whole log
+in the constant.  Hence the answers alone never show that a rule keeps more than costs.  They can show it if the
+reader's update must respect shifts, so that the constant cannot be used: such a reader exists exactly when logs with
+costs equal up to a shift still have such costs after any one further report (`exists_shift_reader_iff`).  Costs that
+do not differ by a shift are told apart by the best sets under some added penalty (`best_persist_iff`), and by the
+answers to a question if every history has one with another answer (`Sep`, `ans_persist_iff`).
 -/
 
 set_option autoImplicit false

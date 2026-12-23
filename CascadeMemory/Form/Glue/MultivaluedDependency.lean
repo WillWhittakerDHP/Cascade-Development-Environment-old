@@ -1,13 +1,12 @@
 import CascadeMemory.Form.Glue.JoinInterface
 
 /-!
-# MVD over a declared interface versus permutability (B030 critic-1)
+# Multivalued dependency over a declared interface, and permutability
 
 Let `ω` be any setoid coarser than both kernels (a declared interface that each reading
 determines, e.g. the kernel of the coordinate overlap of two windows). The multivalued
-dependency "`ω`-related cases can be recombined" holds iff the two kernels permute AND the
-declared interface is exactly their join. So MVD over a declared overlap = permutability plus
-exactness of the declaration; the two notions agree on a carrier unless the kernels permute
+dependency "`ω`-related cases can be recombined" holds iff the two kernels permute and the
+declared interface is exactly their join. The dependency and permutability agree on a carrier unless the kernels permute
 while `ω` is strictly coarser than the join.
 -/
 

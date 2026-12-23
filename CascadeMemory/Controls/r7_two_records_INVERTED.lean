@@ -1,20 +1,21 @@
 /-
-Probe r7_two_records — B3-A01 repair, commissioner's review of N-r1, C1.
+# Negative control: two records that the split condition does not tell apart
 
-Detached regression, not native.  It shows what the general split guarantees and what it does not:
-  (1) Two records over one perspective {A, B} for one bearer — A decided no / B open, and A open / B decided no — both
-      satisfy the split condition, encode to the SAME specification, and so get the same marker
-      (`unclassifiedAlong`) on a question reading A.  The general split protects a `listed` answer; it does not
-      preserve which entry the record left open.
-  (2) The signed per-class encoding (one perspective per class, with a "not" class) distinguishes them: reading A gives
-      a `listed` no for the first record and `unclassifiedAlong` for the second.
-  (3) An exhaustive recount over all 729 three-valued records on two bearers and three classes, with perspectives {A, B}
-      and {C}: 441 satisfy the split condition; in every one, a perspective covering both candidates has no open
-      candidate membership; some record without the split violates this; and under the signed per-class encoding each
-      class's perspective covers both candidates exactly when the record decides that class for both.  (An independent
-      recomputation of the commissioner's finite check, here from N's own `Spec.inPersp`.)
+This file must fail to compile.  One guard of (2) is inverted: it asserts that under the signed per-class
+encoding the first record, in which A is decided no, is marked `unclassifiedAlong` as the second is.  That the
+guard fails shows that the encoding does distinguish the two records.  The other guards pass.
 
-Run: lake env lean <absolute path to this file>   (in the built project)
+What the split condition guarantees and what it does not:
+  (1) Two records over one perspective {A, B} for one bearer, one with A decided no and B open, the other with A
+      open and B decided no, both satisfy the split condition, encode to the SAME specification, and so get the
+      same marker (`unclassifiedAlong`) on a question reading A.  The split condition protects a `listed` answer;
+      it does not preserve which entry the record left open.
+  (2) The signed per-class encoding (one perspective per class, with a "not" class) distinguishes them: reading
+      A gives a `listed` no for the first record and `unclassifiedAlong` for the second.
+  (3) Of all 729 three-valued records on two bearers and three classes, with perspectives {A, B} and {C}, 441
+      satisfy the split condition; in every one, a perspective covering both candidates has no open candidate
+      membership; some record without the split violates this; and under the signed per-class encoding each
+      class's perspective covers both candidates exactly when the record decides that class for both.
 -/
 import Cascade.AskScoped
 
@@ -24,7 +25,7 @@ namespace R7TwoRecords
 
 abbrev Record := Nat → Nat → Option Bool
 
-/-- the encoding of N's guidance: a class contains a bearer exactly when the record decides that it is in -/
+/-- the encoding: a class contains a bearer exactly when the record decides that it is in -/
 def encode (np : Nat) (ks bs : List Nat) (r : Record) : Spec := ⟨np, ks, bs, fun k b => r k b == some true⟩
 
 /-- the split condition, decidable over the listed bearers -/
@@ -68,10 +69,11 @@ def S2 : Spec := encode 1 [0, 0] [7] second
 
 def T1 : Spec := signed 2 [7] first
 def T2 : Spec := signed 2 [7] second
-#guard vs (askCellScoped T1 (Iw 7 T1) (inBlob 3)) == some (no, .unclassifiedAlong [(0, [7])])  -- INVERTED CONTROL: must fail
+#guard vs (askCellScoped T1 (Iw 7 T1) (inBlob 3)) == some (no, .unclassifiedAlong [(0, [7])])
+  -- INVERTED CONTROL: must fail
 #guard vs (askCellScoped T2 (Iw 7 T2) (inBlob 3)) == some (no, .unclassifiedAlong [(0, [7])])
 
-/-! ## (3) exhaustive recount: bearers 20, 21; classes A 0, B 1 in perspective 0, C 2 in perspective 1 -/
+/-! ## (3) all records: bearers 20, 21; classes A 0, B 1 in perspective 0, C 2 in perspective 1 -/
 
 def vals : List (Option Bool) := [none, some false, some true]
 
@@ -94,7 +96,7 @@ def splitting : List Record := records.filter fun r => splitOK (encode 2 [0, 0, 
     !(bs.all fun b => S.inPersp p b) ||
       (bs.all fun b => (List.range 3).all fun k => S.ks.getD k 0 != p || r k b != none)
 
--- without the split the guarantee fails for some record (the r5 defect, in this small space)
+-- without the split the guarantee fails for some record (the defect of `r5_move_open_classes_INVERTED_b.lean`)
 #guard records.any fun r =>
   let S := encode 2 [0, 0, 1] bs r
   (bs.all fun b => S.inPersp 0 b) && bs.any fun b => r 0 b == none || r 1 b == none

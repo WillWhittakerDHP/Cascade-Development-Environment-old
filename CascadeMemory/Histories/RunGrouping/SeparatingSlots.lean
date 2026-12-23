@@ -6,11 +6,10 @@ import CascadeMemory.Histories.RunGrouping.Runs
 Time is slots, and histories are on only within an interval `I` of them.  Suppose every run lasts at least `m` slots,
 every off stretch within `I` at most `M` (`M ≥ 1`, or `⊤` for no limit), and the runs number `N`.  Then `G` is a
 possible gap set exactly when `N - 1` separating slots can be chosen, more than `m` apart, with `m` slots of `I` on each
-side of each, none at an observation, and lying in just the gaps of `G` (`exists_separating_iff`).  Runs can be lengthened
-until only single off slots separate them, so a maximum off-time never excludes a gap set, alone or with the rest.
-That lengthening needs runs of unlimited length: a maximum duration is treated alone in `exists_short_runs_iff`, and
-together with the limits here in `BoundedRuns`.
-Evidence that is a condition on the gap set is then imposed on `G`.
+side of each, none at an observation, and lying in just the gaps of `G` (`exists_separating_iff`).  Runs can be
+lengthened until only single off slots separate them, so a maximum off-time never excludes a gap set, alone or with the
+rest. That lengthening needs runs of unlimited length: a maximum duration is treated alone in `exists_short_runs_iff`,
+and together with the limits here in `BoundedRuns`. Evidence that is a condition on the gap set is then imposed on `G`.
 
 Two cases have closed forms.  In a window `A..B` without a minimum duration, the possible totals for `G` run from
 `1 + |G|` up to that plus the most unmet runs that the interrupted gaps and the two ends can hold
@@ -267,7 +266,8 @@ theorem exists_long_runs_iff (ht : StrictMono t) {m : ℕ} (hm : 1 ≤ m) (G : F
     (∃ U : Set ℤ, (∀ i, t i ∈ U) ∧ gaps U t = G ∧ (runs U).encard = N ∧ ∀ r ∈ runs U, (m : ℕ∞) ≤ r.encard) ↔
       1 + G.card ≤ N ∧ ∀ g ∈ G, ∀ g' ∈ G, g ≤ g' →
         t g.castSucc + 1 + (G.filter fun h => g ≤ h ∧ h < g').card * (m + 1) < t g'.succ := by
-  have key := exists_separating_iff (t := t) (I := univ) ordConnected_univ (fun _ => mem_univ _) hm le_top (G : Set (Fin n)) N
+  have key := exists_separating_iff (t := t) (I := univ) ordConnected_univ (fun _ => mem_univ _) hm le_top
+    (G : Set (Fin n)) N
   have hlt : ∀ g g' : Fin n, g < g' → t g.succ ≤ t g'.castSucc := fun g g' h =>
     ht.monotone (Fin.succ_le_castSucc_iff.2 h)
   constructor
@@ -297,7 +297,8 @@ theorem exists_long_runs_iff (ht : StrictMono t) {m : ℕ} (hm : 1 ≤ m) (G : F
         linarith
       · intro x hx y hy e
         rcases lt_trichotomy x y with h | h | h
-        exacts [absurd e (hmono x (hF x hx).1 y (hF y hy).1 h).ne, h, absurd e (hmono y (hF y hy).1 x (hF x hx).1 h).ne']
+        exacts [absurd e (hmono x (hF x hx).1 y (hF y hy).1 h).ne, h,
+          absurd e (hmono y (hF y hy).1 x (hF x hx).1 h).ne']
     · intro x hx y hy
       obtain ⟨a, ha, rfl⟩ := Finset.mem_image.1 hx
       obtain ⟨b, hb, rfl⟩ := Finset.mem_image.1 hy
@@ -310,7 +311,8 @@ theorem exists_long_runs_iff (ht : StrictMono t) {m : ℕ} (hm : 1 ≤ m) (G : F
     -- Each separating slot is the earliest that leaves room for the runs before it.
     let c : Fin n → Fin n → ℤ := fun g g' => ((G.filter fun h => g ≤ h ∧ h < g').card : ℤ) * (m + 1)
     let f : Fin n → Finset ℤ := fun g' => (G.filter (· ≤ g')).image fun g => t g.castSucc + 1 + c g g'
-    have hf : ∀ g' ∈ G, (f g').Nonempty := fun g' hg' => ⟨_, Finset.mem_image_of_mem _ (Finset.mem_filter.2 ⟨hg', le_rfl⟩)⟩
+    have hf : ∀ g' ∈ G, (f g').Nonempty := fun g' hg' =>
+      ⟨_, Finset.mem_image_of_mem _ (Finset.mem_filter.2 ⟨hg', le_rfl⟩)⟩
     have hq : ∀ g' ∈ G, ∃ q, t g'.castSucc < q ∧ q < t g'.succ ∧ q ∈ f g' ∧ ∀ y ∈ f g', y ≤ q := fun g' hg' => by
       refine ⟨(f g').max' (hf g' hg'), ?_, ?_, Finset.max'_mem _ _, fun y hy => Finset.le_max' _ _ hy⟩
       · have : t g'.castSucc + 1 + c g' g' ≤ _ :=
@@ -405,7 +407,8 @@ theorem exists_runs_window_iff (ht : StrictMono t) {A B : ℤ} (hA : A ≤ t 0) 
   have hz : ∀ i, t i ≤ t (Fin.last n) := fun i => ht.monotone (Fin.le_last i)
   have hlt : ∀ g g' : Fin n, g < g' → t g.succ ≤ t g'.castSucc := fun g g' h =>
     ht.monotone (Fin.succ_le_castSucc_iff.2 h)
-  have key := exists_separating_iff (t := t) (I := Icc A B) ordConnected_Icc (fun i => ⟨hA.trans (h0 i), (hz i).trans hB⟩)
+  have key := exists_separating_iff (t := t) (I := Icc A B) ordConnected_Icc
+    (fun i => ⟨hA.trans (h0 i), (hz i).trans hB⟩)
     le_rfl le_top (G : Set (Fin n)) N
   constructor
   · rintro ⟨U, hUI, hU, hg, hN⟩

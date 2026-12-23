@@ -6,12 +6,12 @@ import CascadeMemory.Withdrawal.Resolution
 # Relational questions with one report whose families are not an interval class
 
 The families of premise sets warranting an answer, over the relational questions with `n` premises and one scope report,
-lie in one interval class (`Cascade.Support.Comparisons.exists_warranting_mem_reported`).  They need not fill an interval
-class (`not_forall_exists_interval`).  Under the default policy a report names the enumeration route only when at most
-sixteen tuples are open, so the question has at most `2 ^ 16` situations (`encard_denote_le`), and a family of sets
-warranting `yes` has at most that many maximal non-members.  With twenty premises, all recorded, and the reply `yes` by
-this route, the families `{K | i ∈ K}` all occur, and an interval class that holds them holds the family of all sets of
-at least eleven premises.  That family has `184756` maximal non-members, so it does not occur.
+lie in one interval class (`Cascade.Support.Comparisons.exists_warranting_mem_reported`).  They need not fill an
+interval class (`not_forall_exists_interval`).  Under the default policy a report names the enumeration route only when
+at most sixteen tuples are open, so the question has at most `2 ^ 16` situations (`encard_denote_le`), and a family of
+sets warranting `yes` has at most that many maximal non-members.  With twenty premises, all recorded, and the reply
+`yes` by this route, the families `{K | i ∈ K}` all occur, and an interval class that holds them holds the family of all
+sets of at least eleven premises.  That family has `184756` maximal non-members, so it does not occur.
 
 The obstacle is the allowance on open tuples, not what the report says of the premises.  Listed families have no
 allowance, and their questions fill an interval class (`Cascade.AskScoped.ScopeReport.ListedFamilies.exists_interval`).
@@ -25,14 +25,11 @@ open Family.UpperSets.Boundary (Interval)
 open Withdrawal (Warranting)
 
 /-- The families of sets warranting `x`, for the relational questions with `n` premises and the report `r`. -/
-def families (n : ℕ) (tags : List Status) (r : ScopeReport RelationalRoute Verdict) (x : Ans) : Set (Set (Set (Fin n))) :=
+def families (n : ℕ) (tags : List Status) (r : ScopeReport RelationalRoute Verdict) (x : Ans) :
+    Set (Set (Set (Fin n))) :=
   {V | ∃ a : RelationalAsk, a.family.constraints.length = n ∧ askRelationalScoped a tags = r ∧
     Warranting (fun J y => a.q.answer J = y) (a.family.keepConstraints fun _ => false).denote
       (fun (i : Fin n) J => ∀ h : i < a.family.constraints.length, sat J Assign.empty a.family.constraints[i]) x = V}
-
-theorem length_subsets {α : Type} : ∀ l : List α, (subsets l).length = 2 ^ l.length
-  | [] => rfl
-  | a :: l => by simp [subsets, length_subsets l, pow_succ]; omega
 
 theorem encard_denote_le {a : RelationalAsk} {v : Verdict}
     (h : Setting.relational.askWith .default a = .answered v .enumerated) (K : ℕ → Bool) :
@@ -93,7 +90,8 @@ theorem mem_families (i : Fin 20) : {K | i ∈ K} ∈ families 20 (List.replicat
     rw [single_constraint, if_pos rfl] at this
     exact (if_pos trivial).trans (if_pos this)
 
-theorem not_forall_exists_interval : ¬ ∀ (n : ℕ) (tags : List Status) (r : ScopeReport RelationalRoute Verdict) (x : Ans),
+theorem not_forall_exists_interval : ¬ ∀ (n : ℕ) (tags : List Status)
+    (r : ScopeReport RelationalRoute Verdict) (x : Ans),
     ∃ L H, families n tags r x = Interval L H := by
   intro h
   obtain ⟨L, H, h⟩ := h 20 (List.replicate 20 .recorded)
@@ -124,7 +122,8 @@ theorem not_forall_exists_interval : ¬ ∀ (n : ℕ) (tags : List Status) (r : 
       exact (Finset.eq_of_subset_of_card_le (h ▸ Finset.subset_union_right) (K.2.trans K'.2.symm).le).symm
     · rintro p (hp | hp)
       exacts [(hJ K).2 p hp, e ▸ (hJ K').2 p hp]
-  have hle := (Set.encard_le_encard (Set.range_subset_iff.2 fun K => (hJ K).1)).trans (encard_denote_le hrep fun _ => false)
+  have hle := (Set.encard_le_encard (Set.range_subset_iff.2 fun K => (hJ K).1)).trans
+    (encard_denote_le hrep fun _ => false)
   rw [← Set.image_univ, hinj.encard_image, Set.encard_univ, ENat.card_eq_coe_fintype_card, Fintype.card_finset_len,
     Fintype.card_fin] at hle
   exact absurd (by exact_mod_cast hle : Nat.choose 20 10 ≤ 2 ^ 16) (by decide)

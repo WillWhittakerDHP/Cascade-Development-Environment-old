@@ -1,17 +1,16 @@
 import CascadeMemory.Choice.Transversal.Basic
 
 /-!
-# Choice.TransversalCritiqueDepth — bounded allowance and adaptive witnesses for a83cgxg4 §4
+# Bounded allowance and adaptive witnesses
 
-Research Lean (not adopted), commission B011, participant critic-1.
-
-* `gap_depth1_breaker`: A009's Gap at allowance 1 IS the transversal family of a breaker set
-  (`br({0}) = ∅`), so Gap does not witness "blocker edges are not breaker sets" under §1's reading
-  (edges = breaker sets of parts of Γ).
+* `gap_depth1_breaker`: the menus that settle `Examples.PointVersusUniform` in one reading (there are none) are the
+  transversal family of a breaker set, `br({0}) = ∅`.  So that example does not show that a family settled within an
+  allowance can fail to be one of breaker sets of parts of `Γ`.
 * `four_depth2_not_breaker_transversal`: a four-point identity demand whose depth-2 settleable
-  menus are the transversal family of no family of breaker sets of parts of Γ.
-* `fin3bool_*`: the adaptive example of §4 (static needs all g_i; adaptive settles in 2). For any set of first
-  coordinates in place of `Fin 3` see `Examples.NamedBit` in `Choice/Transversal/SufficientChoiceSize.lean`.
+  menus are the transversal family of no family of breaker sets of parts of `Γ`.
+* `fin3bool_*`: naming the second coordinate of `Fin 3 × Bool`.  A static choice needs all three `g_i`; adaptively two
+  readings settle.  For any set of first coordinates in place of `Fin 3` see `Examples.NamedBit` in
+  `Choice/Transversal/SufficientChoiceSize.lean`.
 -/
 
 namespace Cascade.Choice.Transversal.BoundaryWitnesses
@@ -24,20 +23,23 @@ theorem not_mem_mentionSome_eq {X : Type} {Δ : Set X} {x y : X} (hxy : x ≠ y)
 
 section Gap1
 
-theorem gap_two_pts : ∀ i : Fin 3, ∃ x y : Fin 3, x ≠ y ∧ Examples.PointVersusUniform.t i x = false ∧ Examples.PointVersusUniform.t i y = «false» := by
+theorem gap_two_pts : ∀ i : Fin 3, ∃ x y : Fin 3, x ≠ y ∧
+    Examples.PointVersusUniform.t i x = false ∧ Examples.PointVersusUniform.t i y = «false» := by
   decide
 
-theorem gap_not_depth1 (M : Set (Fin 3)) : ¬ Settleable Examples.PointVersusUniform.R Examples.PointVersusUniform.t M 1 Set.univ := by
+theorem gap_not_depth1 (M : Set (Fin 3)) :
+    ¬ Settleable Examples.PointVersusUniform.R Examples.PointVersusUniform.t M 1 Set.univ := by
   intro h
-  rcases (settleable_succ_iff Examples.PointVersusUniform.R Examples.PointVersusUniform.t M 0 Set.univ).1 h with h0 | ⟨i, -, hc⟩
+  rcases (settleable_succ_iff Examples.PointVersusUniform.R Examples.PointVersusUniform.t M 0 Set.univ).1 h
+    with h0 | ⟨i, -, hc⟩
   · exact not_mem_mentionSome_eq (show (0 : Fin 3) ≠ 1 by decide) trivial trivial h0
   · obtain ⟨x, y, hxy, hx, hy⟩ := gap_two_pts i
     exact not_mem_mentionSome_eq hxy (⟨trivial, hx⟩ : x ∈ cell Examples.PointVersusUniform.t Set.univ i false)
       (⟨trivial, hy⟩ : y ∈ cell Examples.PointVersusUniform.t Set.univ i false)
       ((settleable_zero_iff Examples.PointVersusUniform.R Examples.PointVersusUniform.t M _).1 (hc false))
 
-/-- A009's Gap at allowance 1 *is* a transversal family of breaker sets: of the single edge
-`br({0}) = ∅` (no menu suffices). The edge comes from a part of Γ that is not an obstruction. -/
+/-- No menu suffices, and the single edge is `br({0}) = ∅`. The edge comes from a part of Γ that is not an
+obstruction. -/
 theorem gap_depth1_breaker (M : Set (Fin 3)) :
     Settleable Examples.PointVersusUniform.R Examples.PointVersusUniform.t M 1 Set.univ ↔
       ∀ S ∈ ({{0}} : Set (Set (Fin 3))), ∃ i ∈ M, Breaks Examples.PointVersusUniform.t i S := by
@@ -122,7 +124,7 @@ theorem four_depth2_not_breaker_transversal :
 
 end Four
 
-/-! ## The adaptive example of §4: Fin 3 × Bool, "name the Bool" -/
+/-! ## An adaptive example: on `Fin 3 × Bool`, name the `Bool` -/
 
 section Adaptive
 

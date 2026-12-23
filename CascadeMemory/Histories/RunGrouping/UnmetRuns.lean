@@ -3,13 +3,13 @@ import CascadeMemory.Histories.RunGrouping.Runs
 /-!
 # Runs that no observation met
 
-What evidence of other kinds says about them.  If every off stretch is at most `M` long, a run lies between
-any two off times further apart than `M` (`exists_run_between`).  Length here is the difference of the end times, so in
-slots a stretch of `k` slots has length `k - 1`: "at most `K` slots off" is the hypothesis with `M = K - 1`, and then more
-than `K` slots between two runs force a run between them.  Observations further apart than `M` need not
-have an unmet run between them, even when the gap is interrupted (`long_interrupted_gap_all_met`).  In slots, a
-gap with `L ≥ 1` interior slots contains at most `⌈(L - 2) / 2⌉ = (L - 1) / 2` runs (`encard_runs_between_le`),
-and this many is possible (`exists_encard_runs_between_eq`).
+What evidence of other kinds says about them.  If every off stretch is at most `M` long, a run lies between any two off
+times further apart than `M` (`exists_run_between`).  Length here is the difference of the end times, so in slots a
+stretch of `k` slots has length `k - 1`: "at most `K` slots off" is the hypothesis with `M = K - 1`, and then more than
+`K` slots between two runs force a run between them.  Observations further apart than `M` need not have an unmet run
+between them, even when the gap is interrupted (`long_interrupted_gap_all_met`).  In slots, a gap with `L ≥ 1` interior
+slots contains at most `⌈(L - 2) / 2⌉ = (L - 1) / 2` runs (`encard_runs_between_le`), and this many is possible
+(`exists_encard_runs_between_eq`).
 -/
 
 set_option autoImplicit false

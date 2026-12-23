@@ -12,8 +12,15 @@ sufficient and not necessary, since a summary also lists longer passages (`summa
 
 For an open split the checked agreement of the outsides, the condition of `Form.Pres.Open.Split.askWith_reuse_top`, is
 likewise not necessary: an outside point with no connection allowed breaks the agreement and leaves the stored summary
-correct (`agreement_may_fail`).  Nor is recomputing a bottom summary whenever the glued base or offset changes necessary:
-`Cascade.Form.Glue.CheckLocality.bottom_summary_unchanged` is an instance where both change and the summary does not.
+correct (`agreement_may_fail`).  Nor is recomputing a bottom summary whenever the glued base or offset changes
+necessary: `Cascade.Form.Glue.CheckLocality.bottom_summary_unchanged` is an instance where both change and the summary
+does not.
+
+Which claims about a whole with an open remainder reach some part, every part, a designated part or a boundary quantity,
+and when claims about parts reach the whole, is open beyond such cases and `Form.LeafClaim.possYes_all`,
+`Cascade.Form.LeafClaim.SupportReading.named_part_settles_iff` and `Cascade.Form.Graph.RouteIsolation.not_partwise`.  To
+state it one would have to fix the class of criteria for a whole, the operations admitted besides replacing a part by
+one with the same port behaviour, and a model of the remainder and of boundary quantities.
 -/
 
 set_option autoImplicit false
@@ -23,8 +30,9 @@ namespace Cascade.Form.Glue.ReplacedPieces
 open _root_.Form
 
 private theorem walk_replace {E E' F : List Edge} {I : List ℕ} {ℓ : ℕ} (hs : Separated E' F I)
-    (h : ∀ p ∈ I, ∀ q ∈ I, ∀ k ≤ ℓ, RouteP E' (· ∈ [p]) (· ∈ [q]) k → RouteP E (· ∈ [p]) (· ∈ [q]) k) {t : ℕ} (ht : t ∈ I)
-    (k : ℕ) : ∀ a ∈ I, k ≤ ℓ → 1 ≤ k → Walk (E' ++ F) k a t → ∃ j, 1 ≤ j ∧ j ≤ k ∧ Walk (E ++ F) j a t := by
+    (h : ∀ p ∈ I, ∀ q ∈ I, ∀ k ≤ ℓ, RouteP E' (· ∈ [p]) (· ∈ [q]) k → RouteP E (· ∈ [p]) (· ∈ [q]) k)
+    {t : ℕ} (ht : t ∈ I) (k : ℕ) : ∀ a ∈ I, k ≤ ℓ → 1 ≤ k → Walk (E' ++ F) k a t →
+      ∃ j, 1 ≤ j ∧ j ≤ k ∧ Walk (E ++ F) j a t := by
   induction k using Nat.strong_induction_on with
   | _ k ih =>
     intro a ha hk h1 w

@@ -3,14 +3,17 @@ import CascadeMemory.Histories.JointReturns.BlockReturns
 /-!
 # A possible joint return is decided by comparing states within each part
 
-Once two words that agree on their shared letters are fixed, a possible joint return depends on the local state sequences only through which
-positions of one part have equal states.  For words of lengths `m` and `n` these are `m (m + 1) / 2 + n (n + 1) / 2`
-comparisons, chosen in advance; no state of one part is compared with one of the other.
+Once two words that agree on their shared letters are fixed, a possible joint return depends on the local state
+sequences only through which positions of one part have equal states.  For words of lengths `m` and `n` these are
+`m (m + 1) / 2 + n (n + 1) / 2` comparisons, chosen in advance; no state of one part is compared with one of the
+other.
 -/
 
 set_option autoImplicit false
 
 namespace Cascade.Histories.JointReturns.BlockReturns
+
+open UnavoidableCuts (PossibleReturn)
 
 /-- The pairs `(j, i)` of positions with `i < j ≤ n`. -/
 def comparisons (n : ℕ) : Finset (Σ _ : ℕ, ℕ) := (Finset.range (n + 1)).sigma Finset.range
@@ -24,7 +27,7 @@ theorem exists_rule_of_comparisons {L : Type} (A B : L → Prop) [DecidablePred 
     (hu : ∀ a ∈ u, A a) (hv : ∀ b ∈ v, B b)
     (hj : proj (fun a => A a ∧ B a) u = proj (fun a => A a ∧ B a) v) :
     ∃ rule : (comparisons u.length → Prop) → (comparisons v.length → Prop) → Prop,
-      ∀ {X Y : Type} (sA : ℕ → X) (sB : ℕ → Y), PossibleJointReturn A B u v sA sB ↔
+      ∀ {X Y : Type} (sA : ℕ → X) (sB : ℕ → Y), PossibleReturn A B u v sA sB ↔
         rule (fun p => sA p.1.2 = sA p.1.1) (fun p => sB p.1.2 = sB p.1.1) := by
   have mem : ∀ {n i j}, i < j → j ≤ n → (⟨j, i⟩ : Σ _ : ℕ, ℕ) ∈ comparisons n := fun h h' => by
     simp [comparisons, h]; omega

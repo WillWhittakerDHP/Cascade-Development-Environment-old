@@ -1,11 +1,9 @@
 import Mathlib
 
 /-!
-# Response profiles on a tree of cuts (B035)
+# Response profiles on a tree of cuts
 
-Self-contained development (Mathlib only).
-
-Part 1. A whole criterion `Q : A → B → C → O` with the tree `((A,B),C)`. The response profile
+A whole criterion `Q : A → B → C → O` with the tree `((A,B),C)`. The response profile
 of a block state is the function from exterior assignments to outcomes. `O` is arbitrary, so an
 inadmissibility outcome (e.g. `O := Option V`, `none`) is just one more outcome.
 
@@ -18,7 +16,7 @@ inadmissibility outcome (e.g. `O := Option V`, `none`) is just one more outcome.
 * `node_profile_congr`: n-ary node with a finite family of children (`Π j, Y j`) and exterior `E`:
   equal child profiles give equal node profiles; `node_profile_factors` gives the combining map.
 
-Part 2. Real tolerance `|a + b - t| ≤ ε`: the a-side profile is injective on unrestricted partners
+Real tolerance `|a + b - t| ≤ ε`: the a-side profile is injective on unrestricted partners
 (`tolerance_profile_injective`), but restricted to partners in `[0,1]` all states whose window misses
 `[0,1]` share one profile (`restricted_profile_collapse`).
 -/
@@ -55,7 +53,7 @@ theorem factor_iff_refines {X S P : Type*} (s : X → S) (prof : X → P) :
     refine ⟨fun u => prof u.2.choose, fun x => ?_⟩
     exact h _ _ (Exists.choose_spec (⟨x, rfl⟩ : ∃ x', s x' = s x)).symm
 
-/-! ## Part 1: the tree ((A,B),C) -/
+/-! ## The tree ((A,B),C) -/
 
 section Binary
 
@@ -154,7 +152,7 @@ example (a a' : Bool) : profA (fun (_ _ _ : Bool) => (none : Option Bool)) a =
 
 end Examples
 
-/-! ### Optional generalization: an n-ary node with finitely many children -/
+/-! ### An n-ary node with finitely many children -/
 
 section Nary
 
@@ -198,7 +196,7 @@ theorem node_profile_factors :
 
 end Nary
 
-/-! ## Part 2: real tolerance -/
+/-! ## Real tolerance -/
 
 section Real
 

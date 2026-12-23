@@ -8,11 +8,11 @@ A menu identifies every member of an interval class with bounds `L ⊆ H`, both 
 contains `H \ L`, everything the bounds leave open (`forall_determinesIn_interval_iff`).
 
 When every valuation of the atoms is possible and each premise and the question is an atom, a set of
-premises suffices exactly when one of its members is the question (`excludes_atom_iff`).  So the sufficient sets are those that meet a fixed set `A`, and a family that needs two
-premises together is not realized.  With three or more premises this is a restriction under one fixed report:
-among the upward-closed families that give the same replies with no premises, with all of them and with all but
-one, those that meet a fixed set are a proper subclass (`meeting_ssubset`), since "at least two premises" and "at
-least one" give the same replies there.
+premises suffices exactly when one of its members is the question (`excludes_atom_iff`).  So the sufficient sets are
+those that meet a fixed set `A`, and a family that needs two premises together is not realized.  With three or more
+premises this is a restriction under one fixed report: among the upward-closed families that give the same replies with
+no premises, with all of them and with all but one, those that meet a fixed set are a proper subclass
+(`meeting_ssubset`), since "at least two premises" and "at least one" give the same replies there.
 
 `determinesIn_meeting_iff` gives the certificates among all families that meet a fixed set `A`, whatever they reply
 to the report's sets; the least size is the number of points of `A`, plus one if `A` is not everything

@@ -11,14 +11,14 @@ open Cascade.Observation (Resolves)
 /-!
 # Quantifier forms under pooling, and when a coarsest retained description exists
 
-Review witnesses for yhe47h94 / dck7fe3z / p627qttr (B022, critic-2).  Definitions `pool` and
-supporting a correction (the pair `(ι, r)` resolves `L`) are those of Research/B022/{Readings,Correction}.lean;
-stability of a readout is the release's `Cascade.Observation.Resolves`.
+A description `r` kept together with `ι` supports a correction `L` when the pair `(ι, r)` resolves `L`
+(`Cascade.Observation.Resolves`).
 
 1. *Pooled versus robust.*  For a conclusion `Φ` about evidence, "robust" is `∀ r ∈ A, Φ (J r)` and
-   "pooled" is `Φ (pool A J)`.  Per-case (∀) forms: equal.  Existential forms: pooled is weaker.
-   Pairwise forms: pooled is stronger.  Common-witness forms `∃ v, ∀ x, φ v x` (location by a single
-   valve): pooled is stronger, and under unique location the form *is* pairwise.
+   "pooled" is `Φ (pool A J)`.  Per-case (∀) forms: equal.  Existential forms: pooled is weaker, if some reading is
+   admitted (`exists_pool_iff`, in `PoolingExistential`).  Pairwise forms: pooled is stronger.  Common-witness forms
+   `∃ v, ∀ x, φ v x` (location by a single valve): pooled is stronger, and under unique location the form *is*
+   pairwise.
 2. *Coarsest retained description.*  A coarsest description supporting the correction exists iff
    the identification already resolves the corrected answers or is constant on the family.
 3. *Shared numbering.*  When the whole domain is declared once for every supplier, a question
@@ -81,15 +81,6 @@ theorem located_pool_iff_cross (A : Set R) (J : R → Set S) (f : S → V)
   constructor
   · intro h r hr t ht x hx y hy; exact h x ⟨r, hr, hx⟩ y ⟨t, ht, hy⟩
   · rintro h x ⟨r, hr, hx⟩ y ⟨t, ht, hy⟩; exact h r hr t ht x hx y hy
-
-
-/-- Existential forms go the other way: robust nonemptiness gives pooled nonemptiness
-(for nonempty `A`), and the converse fails. -/
-theorem exists_pool_of_robust {A : Set R} {J : R → Set S} (hA : A.Nonempty)
-    (h : ∀ r ∈ A, (J r).Nonempty) : (pool A J).Nonempty := by
-  obtain ⟨r, hr⟩ := hA
-  obtain ⟨x, hx⟩ := h r hr
-  exact ⟨x, r, hr, hx⟩
 
 /-! ## 2. When a coarsest retained description exists -/
 

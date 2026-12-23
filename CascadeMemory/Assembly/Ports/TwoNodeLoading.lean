@@ -4,9 +4,9 @@ import CascadeMemory.Quantities.MeasuredQuantities
 /-!
 # Two conducting nodes as an affine writer and its reader
 
-A node held by a source conductance and a sink, joined by a path to a second node with its own sink, is an affine writer.
-The path and the second sink, in series, are its proportional reader (`balanced_iff_mem_Cons`), and the unloaded value is
-the readout value (`readoutWriter_iff`).
+A node held by a source conductance and a sink, joined by a path to a second node with its own sink, is an affine
+writer.  The path and the second sink, in series, are its proportional reader (`balanced_iff_mem_Cons`), and the
+unloaded value is the readout value (`readoutWriter_iff`).
 -/
 
 set_option autoImplicit false

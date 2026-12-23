@@ -6,9 +6,9 @@ import Mathlib.Data.Set.Basic
 One reading and one report that corrects the law of readings arrive in either order.  The reading is the same in both,
 nothing decides which test is made, and no later report overrides an earlier one: a reading is admitted under the law
 in force when it arrives.  Readings then exchange with each other, and a reading exchanges with the correction exactly
-when the two laws read it alike on the cases still admitted (`arrive_exchange_iff`).  If the readings themselves are kept,
-with the tests that gave them, they can be reread under the corrected law and the effect is gone.  The family admitted so
-far does not allow this (`Cascade.Inquiry.DisturbingTests.Examples.recompute_needs`).
+when the two laws read it alike on the cases still admitted (`arrive_exchange_iff`).  If the readings themselves are
+kept, with the tests that gave them, they can be reread under the corrected law and the effect is gone.  The family
+admitted so far does not allow this (`Cascade.Inquiry.DisturbingTests.Examples.recompute_needs`).
 -/
 
 set_option autoImplicit false

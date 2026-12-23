@@ -15,8 +15,8 @@ Tiles are closed sets; they are in contact when they have a common point, along 
   facet, in every dimension (`IsConvexTiling.sharesFacet`).  Local finiteness is needed: the cones `|x| ≤ y` and
   `|x| ≤ -y` meet only at the origin, and the two wedges between them can be cut into trapezoids
   `2 ^ k ≤ |x| ≤ 2 ^ (k + 1)`, `k ∈ ℤ`, at most three to a point.
-* In the plane that law says no more than what it fixes: tiles that meet share an edge exactly when at most three meet at
-  a point (`IsConvexTiling.atMostThree_iff`).  From dimension three on it is stronger
+* In the plane that law says no more than what it fixes: tiles that meet share an edge exactly when at most
+  three meet at a point (`IsConvexTiling.atMostThree_iff`).  From dimension three on it is stronger
   (`atMostThree_warrantsNontrivially`), since `n + 1` cones round a point of `ℝⁿ` share facets in pairs (`fan`).
 -/
 
@@ -342,8 +342,8 @@ theorem exists_mul_det {A C : Set (Fin 2 → ℝ)} (hA : Convex ℝ A) (hC : Con
     · refine ⟨q / (x - v) 0, fun y => ?_⟩
       field_simp
       linear_combination -(y - v) 0 * h0
-  exact ⟨k, fun y hy => (hk y).trans_lt (sub_neg.mpr (fA y hy)), fun y hy => (sub_pos.mpr (fC y hy)).trans_eq (hk y).symm,
-    fun y hy => (hk y).trans_le (sub_nonpos.mpr (lA y hy))⟩
+  exact ⟨k, fun y hy => (hk y).trans_lt (sub_neg.mpr (fA y hy)),
+    fun y hy => (sub_pos.mpr (fC y hy)).trans_eq (hk y).symm, fun y hy => (hk y).trans_le (sub_nonpos.mpr (lA y hy))⟩
 
 theorem exists_smul_of_det {x y : Fin 2 → ℝ} (hx : x ≠ 0) (h : det x y = 0) : ∃ c : ℝ, y = c • x := by
   simp only [det] at h
@@ -442,7 +442,8 @@ theorem IsConvexTiling.atMostThree_iff {S : Set (Set (Fin 2 → ℝ))} (hS : IsC
   refine ⟨hS.sharesFacet, fun h v => ?_⟩
   by_contra! h3
   obtain ⟨t, ht, h4⟩ := exists_subset_encard_eq (Order.add_one_le_of_lt h3)
-  obtain ⟨A, B, C, D, hAB, hAC, hAD, hBC, hBD, hCD, rfl⟩ := encard_eq_four.mp (h4.trans (by norm_num : (3 : ℕ∞) + 1 = 4))
+  obtain ⟨A, B, C, D, hAB, hAC, hAD, hBC, hBD, hCD, rfl⟩ :=
+    encard_eq_four.mp (h4.trans (by norm_num : (3 : ℕ∞) + 1 = 4))
   have hA := ht (show A ∈ ({A, B, C, D} : Set _) by simp)
   have hT : ∀ i, ![B, C, D] i ∈ S ∧ v ∈ ![B, C, D] i := by
     intro i; fin_cases i <;> [exact ht (a := B) (by simp); exact ht (a := C) (by simp); exact ht (a := D) (by simp)]
@@ -461,8 +462,8 @@ theorem IsConvexTiling.atMostThree_iff {S : Set (Set (Fin 2 → ℝ))} (hS : IsC
 def coord {n : ℕ} (k : Fin (n + 1)) : (Fin n → ℝ) →L[ℝ] ℝ :=
   Fin.cases 0 (fun m => ContinuousLinearMap.proj m) k
 
-/-- The cone on which the `k`-th of the `n + 1` coordinates is least.  These are the cones, from an inner point, over the
-facets of a simplex. -/
+/-- The cone on which the `k`-th of the `n + 1` coordinates is least.  These are the cones, from an inner point,
+over the facets of a simplex. -/
 def fan {n : ℕ} (k : Fin (n + 1)) : Set (Fin n → ℝ) := {x | ∀ j, coord k x ≤ coord j x}
 
 theorem exists_coord {n : ℕ} (z : Fin (n + 1) → ℝ) : ∃ x : Fin n → ℝ, ∀ j, coord j x = z j - z 0 :=

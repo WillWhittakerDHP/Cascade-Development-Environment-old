@@ -3,9 +3,8 @@ import CascadeMemory.Form.Glue.Windows.FiniteLocalSets
 /-!
 # Countable cofinality for coordinate windows
 
-Informal research file, based on Cascade development commit
-94ef71f926aac1a348c7533cc949a4dddd9db985.  Uses the actual restriction,
-compatibility, realization and free realization definitions.
+On a nonempty directed cover, free realization in the full product holds for all
+value types iff countably many windows are cofinal (`universal_free_iff`).
 
 The general inverse-system result is Henkin's.  For the converse here the
 bonding maps must be literal restrictions on the prescribed windows.
@@ -132,13 +131,6 @@ theorem exists_chain (hd : Directed (· ⊆ ·) U) {J : Set ι} (hJ : CountablyC
   exact ⟨F, rfl, monotone_nat_of_le_succ fun n => hb (F n) (c n), fun j hj =>
     (hc j hj).elim fun n h => ⟨n + 1, h.trans (hb' (F n) (c n))⟩⟩
 
-/-- Start with a specified window, then include each term of a cofinal
-sequence in turn. Directedness makes the resulting sequence increasing. -/
-lemma cofinal_chain (hd : Directed (· ⊆ ·) U) (h : CountablyCofinal U) (K : ι) :
-    ∃ F : ℕ → ι, F 0 = K ∧ Monotone (fun n => U (F n)) ∧
-      ∀ i, ∃ n, U i ⊆ U (F n) := by
-  simpa [Function.comp_def] using exists_chain hd (J := Set.univ) (h.imp fun _ h i _ => h i) K
-
 theorem extend_over (hd : Directed (· ⊆ ·) U) (hv : ∀ p, ∃ i, p ∈ U i)
     {J : Set ι} (hJ : CountablyCovered U J) {e : ∀ i, Set (∀ p : U i, V p)}
     (hc : PairwiseCompatible U e) (K : ι) {z : ∀ p : U K, V p} (hz : z ∈ e K) :
@@ -190,8 +182,8 @@ theorem free_of_cofinal (hd : Directed (· ⊆ ·) U) (hv : ∀ p, ∃ i, p ∈ 
     obtain ⟨g, hg, hgz⟩ := extend hd hv h hc i hz
     exact ⟨g, ⟨trivial, hg⟩, hgz⟩
 
-/-- One designated test family has a whole iff every value type admits
-exact realization on this cover. -/
+/-- The labels family, which is nonempty and compatible on every cover (`labels_nonempty`, `labels_compatible`),
+decides countable cofinality: the windows are countably cofinal iff it has a whole. -/
 theorem cofinal_iff_one_test [Nonempty ι] (hd : Directed (· ⊆ ·) U)
     (hv : ∀ p, ∃ i, p ∈ U i) :
     CountablyCofinal U ↔
@@ -213,7 +205,7 @@ theorem universal_free_iff [Nonempty ι] (hd : Directed (· ⊆ ·) U)
   constructor
   · intro h
     obtain ⟨G, _, hG⟩ := h (fun _ => ℕ × ι) _ (labels_attainable U) (labels_compatible U)
-    -- B065 repair: state `hG` in beta-reduced form so that `rw` finds it (Lean 4.36).
+    -- in beta-reduced form, so that `rw` finds it
     have hG : ∀ j, Field G (res (V := fun _ => ℕ × ι) (U j)) = labels U (U j) := hG
     let i := Classical.arbitrary ι
     obtain ⟨x, hx⟩ := labels_nonempty U i

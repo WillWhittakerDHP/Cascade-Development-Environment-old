@@ -1,6 +1,5 @@
 import CascadeMemory.Form.LeafClaim.AttachmentSupport
 import CascadeMemory.Form.LeafClaim.FlagExactness
-import CascadeMemory.Form.LeafClaim.NativeCounting
 
 /-!
 # What a representation of the attributes of unnamed leaves preserves
@@ -100,7 +99,10 @@ theorem answers_do_not_locate : ¬ ∃ pick : (SF → Prop) → ℕ, ∀ w : LVa
   rw [← funext fun χ => propext (key χ)] at h2
   exact absurd ((beq_iff_eq.1 h1).symm.trans (beq_iff_eq.1 h2)) (by decide)
 
-/-- At one completion, one environment and any occupied holder `x`. -/
+/-- At one completion, one environment and any occupied holder `x`: the valuation varies while the completion stays, so
+no claim says it over all completions either.  When cells that vary from one completion to another carry the attribute
+(`ExistentialAttribution.P`), a claim can say it; the two do not conflict, and neither is a representation theorem for
+all claims and attributes. -/
 theorem no_claim_for_free_feature {P : Pres} {G : Comp} {x : ℕ} (hx : P.Exists G x) (a : ℕ)
     (ρ : _root_.Form.LeafClaim.Env) (p : _root_.Form.LeafClaim.Claim) :
     ¬ ∀ w, _root_.Form.LeafClaim.Claim.holds P G ρ p ↔ (QF.exs x (.feat a)).holds P G w := by

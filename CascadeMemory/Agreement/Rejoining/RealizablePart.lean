@@ -29,7 +29,8 @@ open Cardinal in
 theorem R_E_eq_iUnion (A : Set X) : R S r (E r A) = ⋃ T ∈ {T | T ⊆ A ∧ #T ≤ #ι}, R S r (E r T) := by
   refine Set.Subset.antisymm (fun x hx => ?_) (Set.iUnion₂_subset fun T hT => R_mono (E_mono hT.1))
   choose a ha hax using hx.2
-  exact Set.mem_biUnion (x := Set.range a) ⟨Set.range_subset_iff.2 ha, mk_range_le⟩ ⟨hx.1, fun i => ⟨a i, ⟨i, rfl⟩, hax i⟩⟩
+  exact Set.mem_biUnion (x := Set.range a) ⟨Set.range_subset_iff.2 ha, mk_range_le⟩
+    ⟨hx.1, fun i => ⟨a i, ⟨i, rfl⟩, hax i⟩⟩
 
 /-- Enlarging a report by further descriptions has the same effect as restricting its carrier.  So a change of the
 carrier or of the local sets has the effect of an enlargement iff its reconstruction `T` admits no case outside the

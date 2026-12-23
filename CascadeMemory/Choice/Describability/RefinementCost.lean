@@ -4,13 +4,13 @@ import Mathlib.LinearAlgebra.Dimension.Constructions
 /-!
 # How many situations a refinement must add
 
-One added copy of a situation for each unwitnessed maximal non-member makes an upper family over finitely many
-tests describable (`describable_copies`).  In the worst case no refinement of one situation does with fewer: the family containing
-only the full menu has one maximal non-member for each test, and is describable on a nonempty `Γ` only if `Γ` has
-more situations than there are tests.  For other families fewer can do, since the added situations can witness a
-menu between them: from one situation, two more witness three menus.  For a general upper family and a nonempty `Γ`
-the least number of added situations is not determined here, only that it is at most the number of unwitnessed
-maximal non-members.
+One added copy of a situation for each unwitnessed maximal non-member makes an upper family over finitely many tests
+describable (`describable_copies`).  In the worst case no refinement of one situation does with fewer: the family
+containing only the full menu has one maximal non-member for each test, and is describable on a nonempty `Γ` only if
+`Γ` has more situations than there are tests.  For other families fewer can do, since the added situations can witness
+a menu between them: from one situation, two more witness three menus.  For a general upper family and a nonempty `Γ`
+the least number of added situations is not determined here, only that it is at most the number of unwitnessed maximal
+non-members.
 -/
 
 set_option autoImplicit false

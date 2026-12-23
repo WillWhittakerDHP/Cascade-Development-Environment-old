@@ -8,11 +8,11 @@ kept determines what is asked exactly when no contribution `y ∈ Q x` can be hi
 of members that do not contribute `y` (`iUnion_determines_iff`).  If each `S x` is one point, this says that `Q` is
 constant on the fibres of `S` in `D`.  The criterion does not depend on the direction of the law.  Forward, `S x` is the
 view of a state and `Q x` the views of its successors that fit an observation
-(`Observation.Filtering.Counterexamples.view_filter_iff`).  Backward, `x` is a lawful pair of a past and a present, `S x`
-its reading, and `Q x` the reading left once a ground is accepted: `S x` if the past satisfies the ground, empty otherwise
-(`reading_congr_iff`).  For a step, `S x` and `Q x` are the joint records of a history before and after it
-(`det_iff_stepCover`).  `full_reading_congr_iff` is the case of attributions that contain every lawful continuation
-of the pasts they allow; for arbitrary attributions the condition is constancy (`reading_congr_iff`), which implies it.
+(`Observation.Filtering.Counterexamples.view_filter_iff`).  Backward, `x` is a lawful pair of a past and a present,
+`S x` its reading, and `Q x` the reading left once a ground is accepted: `S x` if the past satisfies the ground, empty
+otherwise (`reading_congr_iff`).  For a step, `S x` and `Q x` are the joint records of a history before and after it
+(`det_iff_stepCover`).  `full_reading_congr_iff` is the case of attributions that contain every lawful continuation of
+the pasts they allow; for arbitrary attributions the condition is constancy (`reading_congr_iff`), which implies it.
 -/
 
 set_option autoImplicit false

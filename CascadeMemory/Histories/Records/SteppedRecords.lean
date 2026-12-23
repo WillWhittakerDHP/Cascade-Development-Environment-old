@@ -87,10 +87,14 @@ end Steps
 theorem D_congr_iff (v : P → Y) (Ψ : Set (Set P)) (A : Set P) :
     (∀ H H', H ⊆ A → H' ⊆ A → v '' H = v '' H' → D v Ψ H = D v Ψ H') ↔
       ∀ ψ ∈ Ψ, ∀ p ∈ A, ∀ p' ∈ A, v p = v p' → (p ∈ ψ ↔ p' ∈ ψ) := by
-  refine ⟨fun h => ?_, fun h H H' => D_collapse_congr v Ψ A h H H'⟩
+  refine ⟨fun h => ?_, fun h H H' hH hH' e => ?_⟩
+  swap
+  · funext y
+    rw [D_collapse v Ψ A h H hH, D_collapse v Ψ A h H' hH', e]
   have key : ∀ ψ ∈ Ψ, ∀ p ∈ A, ∀ p' ∈ A, v p = v p' → p ∈ ψ → p' ∈ ψ := fun ψ hψ p hp p' hp' e hpψ => by
     have hm : {ψ} ∈ D v Ψ {p} (v p) := ⟨by simpa using hψ, p, rfl, rfl, by simpa using hpψ⟩
-    rw [h {p} {p'} (singleton_subset_iff.2 hp) (singleton_subset_iff.2 hp') (by rw [image_singleton, image_singleton, e])] at hm
+    rw [h {p} {p'} (singleton_subset_iff.2 hp) (singleton_subset_iff.2 hp')
+      (by rw [image_singleton, image_singleton, e])] at hm
     obtain ⟨-, _, rfl, -, hs⟩ := hm
     exact hs ψ (Finset.mem_singleton_self ψ)
   exact fun ψ hψ p hp p' hp' e => ⟨key ψ hψ p hp p' hp' e, key ψ hψ p' hp' p hp e.symm⟩

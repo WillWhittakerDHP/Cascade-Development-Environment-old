@@ -34,7 +34,8 @@ theorem forall_preserves_finite_iff (k : ℕ∞) :
     exact hk ((Set.encard_le_encard (hmin.2 hn hT)).trans hTk)
   · intro h M hM hT
     by_contra hn
-    obtain ⟨N, hNM, hN⟩ := (hM.finite_subsets.subset (t := {N | N ⊆ M ∧ ¬ Offers SD N}) fun _ h => h.1).exists_le_minimal
+    obtain ⟨N, hNM, hN⟩ :=
+      (hM.finite_subsets.subset (t := {N | N ⊆ M ∧ ¬ Offers SD N}) fun _ h => h.1).exists_le_minimal
       ⟨subset_rfl, hn⟩
     exact hN.prop.2 (hT N hNM (h N (hM.subset hNM) ⟨hN.prop.2, fun K hK hKN => hN.2 ⟨hKN.trans hNM, hK⟩ hKN⟩))
 

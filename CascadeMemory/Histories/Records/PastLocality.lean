@@ -42,9 +42,9 @@ theorem SameBefore.append {τ : T} (p : Timed T Op V) {r : Timed T Op V} (hl : �
 /-- The occurrence called `n` is one of those in `E`. -/
 def occurs (n : N) (E : Set (T × Op)) : Clause (Timed T Op V) N ℕ := fun h w => ∃ e ∈ E, h.log[w n]? = some e
 
-/-- The clauses that speak about times before `τ` in the record `R`: a dated occurrence; one occurrence before
-another; two names of different occurrences; the names `L` cover the occurrences during `S`; a state satisfying `P` at some
-time of `S` (at one time, for `S = {t}`); only such states during `S`. -/
+/-- The clauses that speak about times before `τ` in the record `R`: a dated occurrence; one occurrence before another;
+two names of different occurrences; the names `L` cover the occurrences during `S`; a state satisfying `P` at some time
+of `S` (at one time, for `S = {t}`); only such states during `S`. -/
 inductive Before (R : List (Clause (Timed T Op V) N ℕ)) (τ : T) : Clause (Timed T Op V) N ℕ → Prop
   | occurs (n : N) (E : Set (T × Op)) : (∀ e ∈ E, e.1 < τ) → Before R τ (occurs n E)
   | precedes (n m : N) (E : Set (T × Op)) : Records.occurs m E ∈ R → (∀ e ∈ E, e.1 < τ) →

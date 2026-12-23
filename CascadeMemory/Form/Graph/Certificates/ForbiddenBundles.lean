@@ -6,11 +6,12 @@ import CascadeMemory.Form.Graph.Certificates.CutsAndBundlesLimits
 The maximal installations between known edges and a pool containing them are the pool minus a minimal set
 of optional edges that meets every bundle lying in the pool. A single bundle in the pool with two optional
 edges therefore leaves no greatest installation, and the installations are not an interval.
-The walk criteria hold with simple paths, and with a cap on the number of optional edges. A walk avoiding forbidden pairs of vertices is an
-installation avoiding forbidden pairs of edges in the network with every vertex split, and splitting keeps
-a network acyclic, so possible reach under two-edge bundles is NP-complete given the cited hardness of the
-vertex problem. The profile at every set of available sources is exactly what endpoint answers need through
-acceptances and changes of source. A constraint containing another that rests on at least the same sources is redundant.
+The walk criteria hold with simple paths, and with a cap on the number of optional edges. A walk avoiding forbidden
+pairs of vertices is an installation avoiding forbidden pairs of edges in the network with every vertex split, and
+splitting keeps a network acyclic, so possible reach under two-edge bundles is NP-complete given the cited hardness of
+the vertex problem. The profile at every set of available sources is exactly what endpoint answers need through
+acceptances and changes of source. A constraint containing another that rests on at least the same sources is
+redundant.
 
 Possible reach is polynomial in these cases, also with known edges `K`.
 * No bundles, with a cap on the optional edges: a shortest path in the pool with weight 0 on `K` and 1 elsewhere.
@@ -21,12 +22,12 @@ Possible reach is polynomial in these cases, also with known edges `K`.
   (`SafeRoute`).
 
 Without a cap, a fixed number of bundles and a chain have a deletion test as exact as that of one bundle, with
-polynomially many deletions. With a cap of `k` the maximal installations are too many to list when `k` grows, though the shortest
-path still decides reach. Pairs that do not cross have no short test for all monotone questions: `n` disjoint pairs of optional edges have `2 ^ n`
-minimal hitting sets, and the test must list them all (`monotone_test_exact_iff`). For endpoint questions a short exact list
-always exists, one route for each pair of ends that can be joined, so what separates the classes is finding it.
-Which further classes of bundles make possible reach polynomial is open here, as is which of them have a
-polynomial deletion test for all monotone questions.
+polynomially many deletions. With a cap of `k` the maximal installations are too many to list when `k` grows, though
+the shortest path still decides reach. Pairs that do not cross have no short test for all monotone questions: `n`
+disjoint pairs of optional edges have `2 ^ n` minimal hitting sets, and the test must list them all
+(`monotone_test_exact_iff`). For endpoint questions a short exact list always exists, one route for each pair of ends
+that can be joined, so what separates the classes is finding it. Which further classes of bundles make possible reach
+polynomial is open here, as is which of them have a polynomial deletion test for all monotone questions.
 -/
 
 set_option autoImplicit false
@@ -274,10 +275,11 @@ take the greatest, `x`: a safe route is a step over `x` between two safe routes 
 If it has none, `safeRoute_iff_of_no_partner` takes the first step.
 
 For forbidden pairs of edges of an acyclic pool, take the edges as the vertices, the consecutive edges as `R`, and
-a linear order of the edges in which each comes before those that can follow it on a route. Known edges `K` reduce to this first: a pair inside `K` leaves no
-installation, a pair with one edge in `K` deletes the other edge from the pool, and only pairs of optional edges
-remain. Crossing cannot be allowed in general: the problem stays NP-complete when no two pairs are nested
-(Kováč 2013, *Complexity of the path avoiding forbidden pairs problem revisited*; cited, not proved here). -/
+a linear order of the edges in which each comes before those that can follow it on a route. Known edges `K` reduce to
+this first: a pair inside `K` leaves no installation, a pair with one edge in `K` deletes the other edge from the
+pool, and only pairs of optional edges remain. Crossing cannot be allowed in general: the problem stays NP-complete
+when no two pairs are nested (Kováč 2013, *Complexity of the path avoiding forbidden pairs problem revisited*; cited,
+not proved here). -/
 def SafeRoute (R Q : Set (V × V)) (s t : V) : Prop :=
   ∃ p : Walk s t, p.edges ⊆ R ∧ ∀ q ∈ Q, ¬ (q.1 ∈ p.support ∧ q.2 ∈ p.support)
 

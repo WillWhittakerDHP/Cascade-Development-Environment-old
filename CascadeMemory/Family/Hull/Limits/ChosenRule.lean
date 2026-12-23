@@ -6,9 +6,10 @@ import CascadeMemory.Family.Hull.ResponseSets
 `HullDecides` asks that one rule decide every withdrawal: the exclusion survives exactly when no premise common to
 all supports is withdrawn.
 Over a nonempty premise type, if it holds of a finite catalogue, every finite catalogue with the same hull of
-supports agrees with that one on every withdrawal (`agree_of_hullDecides`).  The converse fails: on two premises equal hulls always give agreement
-(`agree_of_hull_eq_two`), and the rule fails there for two alternative supports (`alternatives_not_hullDecides`).
-On four premises equal hulls no longer give agreement (`Cascade.Withdrawal.Survival.Realize.hull_forgets`).
+supports agrees with that one on every withdrawal (`agree_of_hullDecides`).  The converse fails: on two premises equal
+hulls always give agreement (`agree_of_hull_eq_two`), and the rule fails there for two alternative supports
+(`alternatives_not_hullDecides`). On four premises equal hulls no longer give agreement
+(`Cascade.Withdrawal.Survival.Realize.hull_forgets`).
 -/
 
 set_option autoImplicit false

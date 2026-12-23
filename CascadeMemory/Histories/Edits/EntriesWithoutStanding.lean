@@ -18,7 +18,8 @@ variable {M E C A : Type} [DecidableEq E]
 
 theorem step_assert_withdraw (S : Setup M E) (pol : Edits.Policy E C) (s : St M E C) (e : E) (c : C)
     (L : C → M → Prop) :
-    step (A := A) S pol (step (A := A) S pol s (.assert e c L)) (.withdraw e) = step (A := A) S pol s (.infer e c L) := by
+    step (A := A) S pol (step (A := A) S pol s (.assert e c L)) (.withdraw e) =
+      step (A := A) S pol s (.infer e c L) := by
   simp [step]
 
 theorem fam_infer (S : Setup M E) (pol : Edits.Policy E C) (s : St M E C) {e : E} (he : ¬ In S (env s) e) (c : C)

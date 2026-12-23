@@ -2,11 +2,7 @@ import CascadeMemory.Choice.Transversal.Basic
 import CascadeMemory.Choice.Transversal.Allowance
 
 /-!
-# Cascade.Choice.Describability — which upper families of menus are hitting families of breaker sets
-
-Research Lean (not adopted), commission B014, participant formalizer-1, against Cascade 1.0.1.
-Built on `Research/Choice/Transversal.lean` (B011, @ 531c21fcdd8aa8888cc8c03298d3c6e26c5e95a3,
-unchanged), whose `Breaks`, `Inseparable`, `jointCell`, `Sufficient` are reused.
+# Which upper families of menus are hitting families of breaker sets
 
 Setting: tests `t : ι → X → O`, live part `Γ : Set X`. The breaker set of `S` is
 `{i | Breaks t i S}`. A family `F` of menus (`Set ι`) is *describable by breaker sets* if some
@@ -17,6 +13,10 @@ maximal non-member `M` of `F` has *some* `S ⊆ Γ` whose breaker set is exactly
 equivalently (`describable_iff_cells`) `M = univ` or some joint cell of `Γ` under `M` is broken by
 every test outside `M`. Only the `←` direction uses finiteness and upper closure
 (`witnessed_of_describable` needs neither); finiteness is necessary (`finite_needed`).
+
+So a maximal non-member `M ≠ univ` with only singleton joint cells rules out a description
+(`not_describable_of_cells_subsingleton`). The converse fails: a family can be undescribable although no maximal
+non-member has only singleton joint cells (`Examples.DoubledFourPoint.conjecture_only_if_fails`).
 -/
 
 namespace Cascade.Choice.Describability
@@ -204,7 +204,7 @@ theorem finite_needed :
     · obtain ⟨i, -, hb⟩ := (hE Set.univ).1 Set.infinite_univ S hS
       exact nb i S hb
 
-/-! ## Critic-1's conjecture (B011), the direction that holds -/
+/-! ## A maximal non-member whose joint cells are singletons rules out a description -/
 
 /-- If some maximal non-member `M ≠ univ` leaves every joint cell unbroken by every test (e.g. all
 its joint cells are singletons), `F` is not describable. Any `ι`. -/
@@ -217,7 +217,6 @@ theorem not_describable_of_cells_unbroken {M : Set ι} (hM : Maximal (· ∉ F) 
   · obtain ⟨i, hi⟩ := (Set.ne_univ_iff_exists_notMem M).1 hU
     exact hC x hx i ((h i).2 hi)
 
-/-- The singleton-cell form of the conjecture's "if" direction. -/
 theorem not_describable_of_cells_subsingleton {M : Set ι} (hM : Maximal (· ∉ F) M)
     (hU : M ≠ Set.univ) (hC : ∀ x ∈ Γ, (jointCell t M Γ x).Subsingleton) :
     ¬ Describable t Γ F :=
@@ -261,19 +260,17 @@ theorem unresolved_cell_breakers {I : Issue X} (hI : DownClosed I) {M : Set ι}
 
 end Sufficient
 
-/-! ## 4. The one-reading witness of `Cascade.Choice.Transversal.Allowance.Examples.SettleabilityBoundary`
+/-! ## 4. One reading on four cases
 
-`Research/Choice/Allowance.lean` (@ 88b2b567, namespace `Choice.Allowance.Example`) proves
-`settleable_one_iff : Settleable R t J 1 univ ↔ 2 ∈ J` for its test function `t`, which this file
-now imports (it first carried a verbatim copy, when `Allowance.lean` could not be imported beside
-B011's depth witness).  The family is taken in the form `settleable_one_iff` gives it,
-`{J | 2 ∈ J}`; combining the two is a rewrite with that theorem, not stated here. -/
+The menus that settle the four cases of `Allowance.Examples.SettleabilityBoundary` in one reading are those containing
+test `2` (`settleable_one_iff` there).  Here the family is taken in that form, `{J | 2 ∈ J}`. -/
 
 namespace Examples.AllowanceMenus
 
-/- The tests are `Cascade.Choice.Transversal.Allowance.Examples.SettleabilityBoundary.t` (`Allowance.lean`). -/
+open Allowance.Examples
 
-theorem sep01 : ∀ a b : Fin 4, Allowance.Examples.SettleabilityBoundary.t 0 a = Allowance.Examples.SettleabilityBoundary.t 0 b → Allowance.Examples.SettleabilityBoundary.t 1 a = Allowance.Examples.SettleabilityBoundary.t 1 b → a = b := by decide
+theorem sep01 : ∀ a b : Fin 4, SettleabilityBoundary.t 0 a = SettleabilityBoundary.t 0 b →
+    SettleabilityBoundary.t 1 a = SettleabilityBoundary.t 1 b → a = b := by decide
 
 /-- `{0,1}` is the unique maximal menu without test `2`. -/
 theorem maximal01 : Maximal (· ∉ {J : Set (Fin 3) | 2 ∈ J}) {0, 1} := by
@@ -284,15 +281,14 @@ theorem maximal01 : Maximal (· ∉ {J : Set (Fin 3) | 2 ∈ J}) {0, 1} := by
   · simp
   · exact absurd rfl hi2
 
-theorem cells01 (x : Fin 4) : (jointCell Allowance.Examples.SettleabilityBoundary.t {0, 1} Set.univ x).Subsingleton := by
+theorem cells01 (x : Fin 4) : (jointCell SettleabilityBoundary.t {0, 1} Set.univ x).Subsingleton := by
   intro y hy z hz
   exact sep01 y z ((hy.2 0 (by simp)).trans (hz.2 0 (by simp)).symm)
     ((hy.2 1 (by simp)).trans (hz.2 1 (by simp)).symm)
 
-/-- **4 (second witness), via the describability theorem.** The one-reading family `{J | 2 ∈ J}`
-is not describable by breaker sets of parts of `univ`: its maximal non-member `{0,1}` has singleton
-joint cells. (With `settleable_one_iff`, this is `Cascade.Choice.Transversal.Allowance.Examples.SettleabilityBoundary.no_obstruction_family`.) -/
-theorem not_describable : ¬ Describable Allowance.Examples.SettleabilityBoundary.t Set.univ {J : Set (Fin 3) | 2 ∈ J} :=
+/-- The maximal non-member `{0,1}` has singleton joint cells.  `SettleabilityBoundary.no_obstruction_family` rules out
+a description directly. -/
+theorem not_describable : ¬ Describable SettleabilityBoundary.t Set.univ {J : Set (Fin 3) | 2 ∈ J} :=
   not_describable_of_cells_subsingleton maximal01
     (fun h => by
       have : (2 : Fin 3) ∈ ({0, 1} : Set (Fin 3)) := by rw [h]; exact Set.mem_univ 2

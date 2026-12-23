@@ -203,7 +203,8 @@ theorem least_shares_not_covering :
 
 theorem constant_rates_not_covering :
     IsLeast {t | ∃ (s h : ℕ → ℚ) (x : ℕ → Fin 2 → ℚ),
-      BranchHistory 2 2 (fun _ => 0) (fun _ => 0) (fun _ => 1) (fun _ => 0) (fun _ => 1) s h x ∧ #{j | ∀ i ∈ ({1, 2} : Finset ℕ), 0 < x i j} = t} 0 ∧
+      BranchHistory 2 2 (fun _ => 0) (fun _ => 0) (fun _ => 1) (fun _ => 0) (fun _ => 1) s h x ∧
+        #{j | ∀ i ∈ ({1, 2} : Finset ℕ), 0 < x i j} = t} 0 ∧
     IsLeast {t | ∃ (s h : ℕ → ℚ) (x : ℕ → Fin 2 → ℚ),
       BranchHistory 2 2 (fun _ => 0) (fun _ => 0) (fun _ => 1) (fun _ => 0) (fun _ => 1) s h x ∧
         x 1 = x 2 ∧ #{j | ∀ i ∈ ({1, 2} : Finset ℕ), 0 < x i j} = t} 1 := by

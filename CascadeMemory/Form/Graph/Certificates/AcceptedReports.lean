@@ -57,7 +57,8 @@ theorem fixed_cut_iff_profile (Gs : Set (Set (V × V))) (s t : V) :
     exact ReflTransGen.mono (fun _ _ e => ⟨⟨F, hF⟩, e⟩) _ _ e
 
 /-- `Q` are the pairs asked about. With all pairs, and `V` nonempty, the condition is
-`Profile Gs = Profile Gs'`; with the pairs of distinct ends it leaves open whether some installation joins no two vertices. -/
+`Profile Gs = Profile Gs'`; with the pairs of distinct ends it leaves open whether some installation joins no two
+vertices. -/
 theorem cert_exact_iff_profile (Q : Set (V × V)) (Gs Gs' : Set (Set (V × V))) :
     (∀ l, ∀ q ∈ Q, (∃ I, Cert (fun (F : acceptAll l Gs) x y => (x, y) ∈ F.1) q.1 q.2 I) ↔
       ∃ I, Cert (fun (F : acceptAll l Gs') x y => (x, y) ∈ F.1) q.1 q.2 I) ↔

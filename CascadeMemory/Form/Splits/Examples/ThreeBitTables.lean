@@ -66,7 +66,8 @@ theorem bothGates_iff (t : B3 → Option Bool) : BothGates t ↔ ∃ a ∈ roles
     clear * - hx h0 h1 ia ib ic id
     rcases l with _ | _ <;> rcases m with _ | _ <;> rcases z with _ | _ <;> rcases o with _ | _ | _ <;> simp_all
   · rintro ⟨i, j, k, pl, ph, pz, lo, hi, ⟨hij, hik, hjk⟩, rfl⟩
-    refine ⟨i, j, k, hij, hik, hjk, pl, ph, pz, ?_, ?_, ?_, ?_, ?_⟩ <;> simp only [Set.mem_setOf_eq] <;> revert i j k pl ph pz lo hi <;> decide +kernel
+    refine ⟨i, j, k, hij, hik, hjk, pl, ph, pz, ?_, ?_, ?_, ?_, ?_⟩ <;> simp only [Set.mem_setOf_eq] <;>
+      revert i j k pl ph pz lo hi <;> decide +kernel
 
 theorem coreTable_injOn : Set.InjOn (fun a : (Fin 3 × Fin 3 × Fin 3) × B3 × Bool × Bool =>
     coreTable a.1 a.2.1 a.2.2) roles := by

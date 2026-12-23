@@ -11,10 +11,10 @@ set_option autoImplicit false
 
 namespace Cascade.Inquiry
 
-/-- The end of a line of inquiry whose question has answers in `A`; `N` holds notes.  Only `resolved` says something about
-the subject.  A `bounded` inquiry records what blocks it, why, which expectations run into the block and what would
-resolve them.  A `stopped` one records none of that: its question is open, even when its report reads the same as the
-report of a bounded inquiry, so the ending has to be recorded and is not read off the report. -/
+/-- The end of a line of inquiry whose question has answers in `A`; `N` holds notes.  Only `resolved` says something
+about the subject.  A `bounded` inquiry records what blocks it, why, which expectations run into the block and what
+would resolve them.  A `stopped` one records none of that: its question is open, even when its report reads the same as
+the report of a bounded inquiry, so the ending has to be recorded and is not read off the report. -/
 inductive Ending (A N : Type*)
   | resolved (answer : A)
   | handedOn (successor : N)

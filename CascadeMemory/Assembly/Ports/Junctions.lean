@@ -25,14 +25,15 @@ open Cascade.Assembly
 section General
 variable {V I κ T : Type*} [Fintype κ] [AddCommMonoid I]
 
-/-- States `(v, j)` of members `S k` sharing the value `v`, with flows `j k` adding to a total that the supply `W` admits
-at `v`.  The supply `{p | p.2 = 0}` closes the junction (the flows sum to zero), and `Set.univ` leaves it open.  The
-values and flows may themselves be functions of time, or of the junction when members meet at several: the family of
+/-- States `(v, j)` of members `S k` sharing the value `v`, with flows `j k` adding to a total that the supply `W`
+admits at `v`.  The supply `{p | p.2 = 0}` closes the junction (the flows sum to zero), and `Set.univ` leaves it open.
+The values and flows may themselves be functions of time, or of the junction when members meet at several: the family of
 joint histories, or of the states of several wholes with a member in common, is then derived from the members' laws and
 the balance.  What a member's own law says across times or junctions must still be supplied.
 
-Membership says that the laws permit a state, not that it occurred.  That `m` is the state realized on an occasion needs a
-reading of the occasion, or that some state of the junction is realized and `m` is the only one; the laws supply neither. -/
+Membership says that the laws permit a state, not that it occurred.  That `m` is the state realized on an occasion
+needs a reading of the occasion, or that some state of the junction is realized and `m` is the only one; the laws
+supply neither. -/
 def Junction (W : Set (V × I)) (S : κ → Set (V × I)) : Set (V × (κ → I)) :=
   {m | (m.1, ∑ k, m.2 k) ∈ W ∧ ∀ k, (m.1, m.2 k) ∈ S k}
 

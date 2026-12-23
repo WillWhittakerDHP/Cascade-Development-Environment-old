@@ -55,7 +55,8 @@ theorem holes_of_disjoint (hr : (r, true) ∈ spectrum Γ C) (hs : (s, false) �
   obtain ⟨P, hP, -, hP1, hP2⟩ := local_and hr ⟨hx, hxC⟩ ⟨hx', hxC'⟩ e
   obtain ⟨Q, hQ, -, hQ1, hQ2⟩ := local_or hs ⟨hy, hyC⟩ ⟨hy', hyC'⟩ e'
   refine ⟨fun m => if Quotient.mk r m = Quotient.mk r i then x' m else y m, fun z hz hΓ =>
-    hP2 z (fun hz' => hP1 ((hP _ _ fun m hm => ?_).1 hz')) hΓ (hQ2 z (fun hz' => hQ1 ((hQ _ _ fun m hm => ?_).1 hz')) hΓ)⟩
+    hP2 z (fun hz' => hP1 ((hP _ _ fun m hm => ?_).1 hz')) hΓ
+      (hQ2 z (fun hz' => hQ1 ((hQ _ _ fun m hm => ?_).1 hz')) hΓ)⟩
   · simpa [hm] using hz m (.inl hm)
   · simpa [show Quotient.mk r m ≠ Quotient.mk r i from fun h' => h m h' hm] using hz m (.inr hm)
 
@@ -243,9 +244,9 @@ theorem flipPatterns [Finite ι] [∀ i, Finite (X i)] [∀ i, Nontrivial (X i)]
       exact ⟨m, h1, h2, (he m).ne hl.symm⟩
 
 /-- Two holes that differ in every cell, when the two cuts cross in four occupied cells and every coordinate has an
-admitted verdict-changing flip.  A finite search outside Lean confirms it for all value types: the flips use at most five
-states of each cell.  On four bits with one bit in each cell the two holes can be the only ones, as in the pump example,
-and by enumeration every such pair of opposite configurations occurs.
+admitted verdict-changing flip.  A finite search outside Lean confirms it for all value types: the flips use at most
+five states of each cell.  On four bits with one bit in each cell the two holes can be the only ones, as in the pump
+example, and by enumeration every such pair of opposite configurations occurs.
 
 Which sets of configurations can be exactly the unadmitted ones is a further open question.  Removing more keeps both
 roots but can lose flips, so it asks for the least such sets and for what may be removed besides.  One route is slice by

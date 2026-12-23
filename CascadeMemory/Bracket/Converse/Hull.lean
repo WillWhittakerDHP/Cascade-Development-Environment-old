@@ -3,10 +3,10 @@ import CascadeMemory.Bracket.Converse.ClassRelative
 /-!
 # The hull of a family in a class of questions
 
-For a class `Q` of questions monotone along a reflexive `le`, the hull of a family `Γ` is the intersection of the members
-of `Q` true throughout `Γ`.  If `Q` defines the up-set of `b`, then `b` decides "everywhere" for `Q` iff the hull is the
-up-set of `b` (`bottom_exact_iff_hull_eq`).  The hull depends on `Q`: it is the up-set of `Γ` when that up-set is in `Q`
-(`hull_iff_upOf`), as it is, for a transitive `le`, when `Q` holds all monotone questions.
+For a class `Q` of questions monotone along a reflexive `le`, the hull of a family `Γ` is the intersection of the
+members of `Q` true throughout `Γ`.  If `Q` defines the up-set of `b`, then `b` decides "everywhere" for `Q` iff the
+hull is the up-set of `b` (`bottom_exact_iff_hull_eq`).  The hull depends on `Q`: it is the up-set of `Γ` when that
+up-set is in `Q` (`hull_iff_upOf`), as it is, for a transitive `le`, when `Q` holds all monotone questions.
 -/
 
 set_option autoImplicit false

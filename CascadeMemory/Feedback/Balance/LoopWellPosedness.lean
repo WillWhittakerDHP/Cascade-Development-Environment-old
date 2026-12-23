@@ -1,50 +1,32 @@
 import Cascade.Assembly
-import Mathlib.Topology.MetricSpace.Contracting
 import Mathlib.Topology.Order.IntermediateValue
 import Mathlib.Analysis.Normed.Order.Lattice
 
 /-!
-# Feedback: which hypotheses earn a well-posed loop, and what fails without them (B3-A08, on N-r2)
+# Feedback: which hypotheses make a loop well posed, and what fails without them
 
-Nothing here is adopted.  Books I–II are imported, not changed.
+For a pooled member response `pool` with slope at least `m > 0` (`SlopeAgg`), a target `tgt`, a gain `h ≥ 0` and a drive
+`u`, the loop equation is
 
-## Transfer and extension of the historical `ASIMath.Feedback` core
+    pool s = tgt (u − h s).
 
-The replay's `Feedback.lean` (Second Assembly basis) proves, for a pooled member response `pool` with
-slope at least `m > 0`, a monotone `Λ`-Lipschitz target `tgt`, gain `h > 0` and a drive `u`, that the
-loop equation
-
-    pool s = tgt (u − h s)
-
-has a solution under bracket hypotheses, that it is unique, and that `m |s − s'| ≤ Λ |u − u'|`.  Those
-proofs use only Mathlib real analysis.  This file **re-proves the core directly on N-r2's Mathlib pin**
-(`SlopeAgg`, `loop_slope`, `loop_unique`, `loop_rate`), so the transfer is by fresh elaboration rather
-than by citation; the organized-whole wrappers (`ConnFits`, `connDyn`) are not transferred.
-
-It then develops what the historical file left as scope notes:
-
-* `loop_exists_global`: on the whole line the bracket hypotheses are unnecessary — the slope bound
-  alone forces a solution for every drive.  The replay's brackets come from its domain restrictions
-  (`s ≥ s₀`, nonnegative reference), not from the loop.
-* **Two routes, then one theorem.**
-  - *Monotone route* (the historical class): monotone target, any gain (`loop_exists_unique`).
-  - *Small-gain route* (Banach): any `Λ`-Lipschitz target, linear pool `k s`, `Λ h < k`
-    (`small_gain_exists_unique`).  The target may be antitone: this is *positive* feedback.
-  - Neither contains the other (`Regimes.high_gain_monotone`, `Regimes.small_gain_positive`) — but the
-    independent critic showed both are corollaries of one incremental-slope condition: downward target
-    slope at most `c` and `c h < m` (`unified_exists_unique`, re-proved here).  The monotone part of a
-    target is free; only its antitone part is charged against the pooled slope.  This is the
-    one-dimensional strong-monotonicity (Zarantonello/Minty–Browder) theorem, the honest content of
-    "incremental passivity" for this loop.  The sign of the loop matters only through `c`.
-  - New here: `unified_rate` and `unified_tolerance` extend sensitivity and tolerance transfer to the
-    whole unified class, positive feedback included.
-* **Failures sit on the boundary `c h = m`.**  `Regimes.continuum`: at unit positive loop gain every
-  value solves the loop; `Regimes.none`: with an offset there is no solution.  Non-unique and
-  unavailable responses are exactly what a static "balance" vocabulary cannot see.
-* **From sensitivity to tolerance.**  `tolerance_margin` (monotone class): if the whole criterion is `s ∈ [a, b]` and the
-  current loop solution sits at distance at least `Λ δ / m` inside the band, every drive within `δ`
-  keeps the criterion.  A tolerance on the environment becomes a tolerance on the whole condition
-  through a *derived* sensitivity, not by stipulation.
+* **Well-posedness.**  If the target is continuous, its *downward* slope is at most `c` (`DownSlope`) and `c h < m`,
+  there is exactly one solution for every drive (`unified_exists_unique`).  This is the one-dimensional
+  strong-monotonicity (Zarantonello/Minty–Browder) theorem.  Only the antitone part of a target is charged against the
+  pooled slope, so the sign of the loop matters only through `c`.
+* **Two routes to its hypothesis.**  A monotone target has `c = 0` (`downSlope_of_monotone`) and allows any gain.  A
+  `Λ`-Lipschitz target has `c = Λ` (`downSlope_of_lipschitz`) and needs the small-gain condition `Λ h < m`
+  (`small_gain_nonlinear_pool`); it may be antitone, which is *positive* feedback.  Neither route contains the other
+  (`Regimes.high_gain_monotone`, `Regimes.small_gain_positive`).
+* **No bracket is needed on the whole line**: the slope bound alone gives a solution for every drive
+  (`SlopeAgg.surjective`).  The balance found is a real number.  It need not lie in the domain where the member laws are
+  justified, such as nonnegative values: a loop restricted to a domain needs premises of its own, as in
+  `existsUnique_contactBalance`.
+* **Sensitivity and tolerance.**  `unified_rate` bounds the change of the balance by the change of the drive, and
+  `unified_tolerance` turns a tolerance on the drive into one on the criterion `s ∈ [a, b]`.
+* **At `c h = m` both can fail.**  `Regimes.continuum`: at unit positive loop gain every value solves the loop;
+  `Regimes.none`: with an offset there is no solution.  The condition is not necessary: `Scalar.Examples` has unique
+  balances on and beyond the boundary.
 
 Static balance, dynamic feedback and technical passivity remain distinct: nothing here concerns time,
 stability of a trajectory, or energy.  The loop equation is an instantaneous joint constraint whose
@@ -57,7 +39,7 @@ namespace Cascade.Feedback.Balance
 
 noncomputable section
 
-/-- A pooled response with slope at least `m > 0` (the replay's `SlopeAgg`, re-stated). -/
+/-- A pooled response with slope at least `m > 0`. -/
 structure SlopeAgg (F : ℝ → ℝ) (m : ℝ) : Prop where
   pos : 0 < m
   cont : Continuous F
@@ -104,78 +86,7 @@ one fixed drive.  It is neither passivity, which needs specified ports and a sup
 system, which needs that system's evolution law and evidence that its premises hold. -/
 def loopG (pool tgt : ℝ → ℝ) (h u : ℝ) : ℝ → ℝ := fun s => pool s - tgt (u - h * s)
 
-/-- **The loop keeps the pooled slope** under a monotone, continuous target and positive gain. -/
-theorem loop_slope (hS : SlopeAgg pool m) (hm : Monotone tgt) (hc : Continuous tgt) (hh : 0 < h) (u : ℝ) :
-    SlopeAgg (loopG pool tgt h u) m where
-  pos := hS.pos
-  cont := hS.cont.sub (hc.comp (continuous_const.sub (continuous_const.mul continuous_id)))
-  slope := fun s t hst => by
-    have h1 := hS.slope s t hst
-    have h3 : h * s ≤ h * t := mul_le_mul_of_nonneg_left hst hh.le
-    have h2 : tgt (u - h * t) ≤ tgt (u - h * s) := hm (by linarith)
-    simp only [loopG]
-    linarith
-
-/-- **Existence and uniqueness on the whole line** (monotone route): no bracket is needed. -/
-theorem loop_exists_unique (hS : SlopeAgg pool m) (hm : Monotone tgt) (hc : Continuous tgt) (hh : 0 < h)
-    (u : ℝ) : ∃! s, pool s = tgt (u - h * s) := by
-  have hG := loop_slope hS hm hc hh u
-  obtain ⟨s, hs⟩ := hG.surjective 0
-  refine ⟨s, by simp only [loopG] at hs; linarith, fun t ht => hG.injective ?_⟩
-  have ht' : pool t = tgt (u - h * t) := ht
-  simp only [loopG] at hs ⊢
-  linarith
-
-/-- The balance found is a real number.  It need not lie in the domain where the member laws are justified, such as
-nonnegative values: a loop restricted to a domain needs premises of its own, as in `existsUnique_contactBalance`. -/
-theorem loop_exists_global (hS : SlopeAgg pool m) (hm : Monotone tgt) (hc : Continuous tgt) (hh : 0 < h)
-    (u : ℝ) : ∃ s, pool s = tgt (u - h * s) :=
-  (loop_exists_unique hS hm hc hh u).exists
-
-/-- **Sensitivity** (the replay's `feed_rate`, re-proved): `m |s − s'| ≤ Λ |u − u'|`. -/
-theorem loop_rate (hS : SlopeAgg pool m) (hm : Monotone tgt)
-    (hL : ∀ x y, |tgt x - tgt y| ≤ Λ * |x - y|) (hh : 0 < h) {u u' s s' : ℝ}
-    (hs : pool s = tgt (u - h * s)) (hs' : pool s' = tgt (u' - h * s')) :
-    m * |s - s'| ≤ Λ * |u - u'| := by
-  rcases le_total s s' with hle | hle
-  · have h1 := hS.slope s s' hle
-    have h3 : h * s ≤ h * s' := mul_le_mul_of_nonneg_left hle hh.le
-    have h2 : tgt (u' - h * s') ≤ tgt (u' - h * s) := hm (by linarith)
-    have h5 := hL (u' - h * s) (u - h * s)
-    have h4 : (u' - h * s) - (u - h * s) = u' - u := by ring
-    rw [h4, abs_sub_comm u' u] at h5
-    have h6 := le_abs_self (tgt (u' - h * s) - tgt (u - h * s))
-    rw [abs_of_nonpos (by linarith : s - s' ≤ 0)]
-    nlinarith
-  · have h1 := hS.slope s' s hle
-    have h3 : h * s' ≤ h * s := mul_le_mul_of_nonneg_left hle hh.le
-    have h2 : tgt (u - h * s) ≤ tgt (u - h * s') := hm (by linarith)
-    have h5 := hL (u - h * s') (u' - h * s')
-    have h4 : (u - h * s') - (u' - h * s') = u - u' := by ring
-    rw [h4] at h5
-    have h6 := le_abs_self (tgt (u - h * s') - tgt (u' - h * s'))
-    rw [abs_of_nonneg (by linarith : 0 ≤ s - s')]
-    nlinarith
-
-/-- **From an environmental tolerance to a whole-condition tolerance.** -/
-theorem tolerance_margin (hS : SlopeAgg pool m) (hm : Monotone tgt)
-    (hL : ∀ x y, |tgt x - tgt y| ≤ Λ * |x - y|) (hh : 0 < h) {a b u δ s : ℝ}
-    (hs : pool s = tgt (u - h * s)) (hlo : a + Λ * δ / m ≤ s) (hhi : s + Λ * δ / m ≤ b)
-    {u' s' : ℝ} (hu : |u - u'| ≤ δ) (hΛ : 0 ≤ Λ) (hs' : pool s' = tgt (u' - h * s')) :
-    a ≤ s' ∧ s' ≤ b := by
-  have hr := loop_rate hS hm hL hh hs hs'
-  have hmpos := hS.pos
-  have h1 : m * |s - s'| ≤ Λ * δ := hr.trans (mul_le_mul_of_nonneg_left hu hΛ)
-  have h2 : |s - s'| ≤ Λ * δ / m := by rw [le_div_iff₀ hmpos]; linarith
-  have h3 := abs_sub_le_iff.1 h2
-  constructor <;> linarith [h3.1, h3.2]
-
-/-! ## One theorem behind both routes (after the critic's `unified_exists_unique`)
-
-The independent critic (`CRITIC.md`, finding 5; `CriticProbe.unified_exists_unique`) showed that the
-monotone and small-gain routes are corollaries of a single incremental-slope condition: if the target's
-*downward* slope is at most `c` and `c h < m`, the residual keeps slope `m − c h > 0`.  This section
-re-proves that theorem here and adds the sensitivity and tolerance results it supports. -/
+/-! ## Well-posedness, sensitivity and tolerance -/
 
 /-- The target falls at most at rate `c`. -/
 def DownSlope (tgt : ℝ → ℝ) (c : ℝ) : Prop := ∀ y y', y' ≤ y → -(c * (y - y')) ≤ tgt y - tgt y'
@@ -190,7 +101,7 @@ theorem residual_slope {c : ℝ} (hS : SlopeAgg pool m) (hd : DownSlope tgt c) (
   simp only [loopG]
   nlinarith
 
-/-- **Unified well-posedness** (critic's theorem, re-proved): `c h < m` suffices for every drive. -/
+/-- **Unified well-posedness**: `c h < m` suffices for every drive. -/
 theorem unified_exists_unique {c : ℝ} (hS : SlopeAgg pool m) (hc : Continuous tgt) (hd : DownSlope tgt c)
     (hh : 0 ≤ h) (hgain : c * h < m) (u : ℝ) : ∃! s, pool s = tgt (u - h * s) := by
   have hG : SlopeAgg (loopG pool tgt h u) (m - c * h) :=
@@ -214,8 +125,8 @@ theorem downSlope_of_lipschitz (hL : ∀ x y, |tgt x - tgt y| ≤ Λ * |x - y|) 
     have := neg_abs_le (tgt y - tgt y')
     linarith
 
-/-- **Unified sensitivity** (new): `(m − c h) |s − s'| ≤ Λ |u − u'|`, for any `Λ`-Lipschitz target with
-downward slope at most `c` — the monotone `loop_rate` is the case `c = 0`.  No margin is assumed: when `m ≤ c h`
+/-- **Unified sensitivity**: `(m − c h) |s − s'| ≤ Λ |u − u'|`, for any `Λ`-Lipschitz target with
+downward slope at most `c`; for a monotone target `c = 0`.  No margin is assumed: when `m ≤ c h`
 the left side is at most `0` and the inequality says nothing.  Both balances satisfy the same three laws; the bound
 covers neither uncertainty in `pool`, `tgt` or `h` nor a gap between the model and an actual operating point. -/
 theorem unified_rate {c : ℝ} (hS : SlopeAgg pool m) (hd : DownSlope tgt c)
@@ -257,41 +168,27 @@ theorem unified_tolerance {c a b u δ s : ℝ} (hS : SlopeAgg pool m) (hd : Down
 
 /-! ## The small-gain route -/
 
-/-- **Small gain (Banach)**: with a linear pool `k s`, any `Λ`-Lipschitz target and `Λ h < k`, the loop
-has exactly one solution for every drive.  The target need not be monotone. -/
-theorem small_gain_exists_unique {k : ℝ} {Λ' : NNReal} (hk : 0 < k) (hh : 0 ≤ h)
-    (hL : LipschitzWith Λ' tgt) (hgain : (Λ' : ℝ) * h < k) (u : ℝ) :
-    ∃! s, k * s = tgt (u - h * s) := by
-  set c : NNReal := ⟨(Λ' : ℝ) * h / k, div_nonneg (mul_nonneg Λ'.2 hh) hk.le⟩
-  have hc : c < 1 := by
-    show (Λ' : ℝ) * h / k < 1
-    rw [div_lt_one hk]; exact hgain
-  let φ : ℝ → ℝ := fun s => tgt (u - h * s) / k
-  have hφ : ContractingWith c φ := by
-    refine ⟨hc, LipschitzWith.of_dist_le_mul fun x y => ?_⟩
-    simp only [φ, Real.dist_eq]
-    have := hL.dist_le_mul (u - h * x) (u - h * y)
-    rw [Real.dist_eq, Real.dist_eq] at this
-    have e : u - h * x - (u - h * y) = h * (y - x) := by ring
-    rw [e, abs_mul, abs_of_nonneg hh, abs_sub_comm y x] at this
-    rw [← sub_div, abs_div, abs_of_pos hk, div_le_iff₀ hk]
-    show |tgt (u - h * x) - tgt (u - h * y)| ≤ (Λ' : ℝ) * h / k * |x - y| * k
-    have ek : (Λ' : ℝ) * h / k * |x - y| * k = (Λ' : ℝ) * (h * |x - y|) := by
-      field_simp
-    rw [ek]; exact this
-  have fix_iff : ∀ s, φ s = s ↔ k * s = tgt (u - h * s) := fun s => by
-    simp only [φ]
-    constructor
-    · intro e
-      have e' := e
-      field_simp at e'
-      linarith
-    · intro e; rw [← e]; field_simp
-  refine ⟨ContractingWith.fixedPoint φ hφ, (fix_iff _).1 (ContractingWith.fixedPoint_isFixedPt hφ), ?_⟩
-  intro s hs
-  exact ContractingWith.fixedPoint_unique hφ ((fix_iff s).2 hs)
+/-- **Small gain**: any pooled slope `m`, any `Λ`-Lipschitz target, monotone or not, and `Λ h < m`. -/
+theorem small_gain_nonlinear_pool (hS : SlopeAgg pool m)
+    (hL : ∀ x y, |tgt x - tgt y| ≤ Λ * |x - y|) (hh : 0 ≤ h) (hgain : Λ * h < m) (u : ℝ) :
+    ∃! s, pool s = tgt (u - h * s) := by
+  have hc : Continuous tgt := by
+    rcases le_or_gt Λ 0 with hΛ | hΛ
+    · have : ∀ x y, tgt x = tgt y := fun x y => by
+        have := hL x y
+        have := abs_nonneg (tgt x - tgt y)
+        have := mul_nonpos_of_nonpos_of_nonneg hΛ (abs_nonneg (x - y))
+        exact sub_eq_zero.1 (abs_nonpos_iff.1 (by linarith))
+      have e : tgt = fun _ => tgt 0 := funext fun x => this x 0
+      rw [e]; exact continuous_const
+    · refine Metric.continuous_iff.2 fun b ε hε => ⟨ε / Λ, div_pos hε hΛ, fun a ha => ?_⟩
+      rw [Real.dist_eq] at ha ⊢
+      calc |tgt a - tgt b| ≤ Λ * |a - b| := hL a b
+        _ < Λ * (ε / Λ) := mul_lt_mul_of_pos_left ha hΛ
+        _ = ε := by field_simp
+  exact unified_exists_unique hS hc (downSlope_of_lipschitz hL) hh hgain u
 
-/-! ## Regimes: neither route contains the other; failures without either -/
+/-! ## Regimes: neither route contains the other; failures at the boundary -/
 
 namespace Regimes
 

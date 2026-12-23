@@ -5,11 +5,11 @@ import CascadeMemory.Form.LeafClaim.FlagGuards
 
 `Exact P Φ` says that every compiled witness has a situation with the same answers to all formulas within `Φ`.
 `Guarded` suffices for it and is not necessary (`exact_not_guarded`).  A condition on one same-site atom and one open
-holder at a time is both (`exact_iff_realizable`).  Whenever a completion has a direct connection from the source of
-the atom `t` to an open holder `h` below its target, some completion with the same routes and the same existing
-referents has one, between holders `o` and `o'`, from below the source of `t` to `h` or a whole of `h` below the
-target, at which every atom of `Φ` that a leaf with just the features of `t` would make true is one the flag of `t` at
-`h` implies.
+holder at a time is both, when the declared containment is coherent (`exact_iff_realizable`).  Whenever a completion
+has a direct connection from the source of the atom `t` to an open holder `h` below its target, some completion with
+the same routes and the same existing referents has one, between holders `o` and `o'`, from below the source of `t` to
+`h` or a whole of `h` below the target, at which every atom of `Φ` that a leaf with just the features of `t` would
+make true is one the flag of `t` at `h` implies.
 
 Necessity sets one flag.  For sufficiency, the completions found for the flags that are set are joined along their
 points (`glue`): a route can change from one to another only at a point, and all have the same routes, so no answer
@@ -211,7 +211,8 @@ theorem glue (hs : P.struct = true) (hG : P.Completes G) (w : LVal) (hH : P.Comp
         · obtain ⟨hp, e⟩ := low g.2 (hM _ hl2)
           have hb := (ptG g.2 (hH.edges g hg).2 hp)
           obtain ⟨g', hg', h4, h5⟩ := Cascade.Form.Pres.ans_one_iff.1 ((hR [s] [g.2] 1).2
-            (Cascade.Form.Pres.ans_one_iff.2 ⟨_, hf, h1, g.2, by simpa only [e, hb.2] using oG _ hl2, P.self_mem_ups _⟩))
+            (Cascade.Form.Pres.ans_one_iff.2 ⟨_, hf, h1, g.2, by simpa only [e, hb.2] using oG _ hl2,
+              P.self_mem_ups _⟩))
           obtain ⟨e', -⟩ := (den_point hs hG hp.1 (hG.edges g' hg').2).1 h5
           refine ⟨g', hg', h4, ?_, fun a ha => ?_⟩
           · rw [e', ← e]; exact (dG _ _ hl2).1 h2

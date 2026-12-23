@@ -5,8 +5,9 @@ import CascadeMemory.Bracket.Converse.ClassRelative
 
 A visible supported table that bottoms a family decides "in every member" for every positive existential sentence.  The
 converse holds for all such tables when a positive existential sentence defines the up-set of the family
-(`Cascade.Language.bottoms_iff_posEx_of_upset`).  Definability is not necessary: the converse also holds, vacuously, when
-no such table decides "everywhere", as for the directed cycles of prime length (`Cascade.Language.Ray.primeCycles_no_decider`).
+(`Cascade.Language.bottoms_iff_posEx_of_upset`).  Definability is not necessary: the converse also holds, vacuously,
+when no such table decides "everywhere", as for the directed cycles of prime length
+(`Cascade.Language.Ray.primeCycles_no_decider`).
 There is no third case (`decides_iff_bottoms_iff`).
 -/
 

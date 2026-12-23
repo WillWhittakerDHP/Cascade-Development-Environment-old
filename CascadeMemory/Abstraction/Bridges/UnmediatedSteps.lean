@@ -1,13 +1,19 @@
 import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 
 /-!
-# A006: unmediated steps, bridges, and quotients
+# Unmediated steps, bridges, and quotients
 
-* (A)/(E1) `AdjUnmediated` (endpoint-avoiding reading) and its characterisation as
-  "the arc is the only way": directed (`adjUnmediated_iff_not_rtg_delArc`) and for simple
-  graphs (`adjUnmediated_iff_isBridge`).
-* (E2) Quotient criterion for an arbitrary relation, each direction with its own hypotheses.
-* (B) The simple-graph quotient criterion, derived from (E2).
+* A step `x → y` is unmediated (`AdjUnmediated`) when no third vertex lies on a route from `x` to `y` whose
+  intermediate vertices avoid `x` and `y`.  Equivalently the arc is the only way from `x` to `y`: for a relation, `y` is
+  unreachable once the arc is removed (`adjUnmediated_iff_not_rtg_delArc`); for a simple graph, the edge is a bridge
+  (`adjUnmediated_iff_isBridge`).
+* Quotients of an arbitrary relation along `f`.  If the coarse step is unmediated and the crossing is unique, the fine
+  step is unmediated, whatever the blocks (`adjUnmediated_of_coarse`).  Conversely an unmediated step between different
+  blocks is the unique crossing if the two endpoint blocks are strongly connected (`uniqueCrossing_of_adjUnmediated`),
+  and stays unmediated in the quotient if every block that the remaining coarse steps reach from `f u` is
+  (`coarse_adjUnmediated_of_adjUnmediated'`).  With all blocks strongly connected the two together are a criterion
+  (`adjUnmediated_iff_coarse`).
+* The same for bridges of a simple graph and its simple quotient (`isBridge_iff_coarse`).
 -/
 
 namespace Cascade.Abstraction.Bridges
@@ -39,7 +45,7 @@ whose intermediate vertices avoid `x` and `y`. -/
 def Mediated (R : V → V → Prop) (x y : V) : Prop :=
   ∃ m, m ≠ x ∧ m ≠ y ∧ RouteVia R (avoid x y) x m ∧ RouteVia R (avoid x y) m y
 
-/-- Gen 9 reading: a step `x → y` with no endpoint-avoiding intermediary. -/
+/-- A step `x → y` between different vertices with no endpoint-avoiding intermediary. -/
 def AdjUnmediated (R : V → V → Prop) (x y : V) : Prop :=
   x ≠ y ∧ R x y ∧ ¬ Mediated R x y
 
@@ -48,7 +54,8 @@ def AdjUnmediatedLit (R : V → V → Prop) (x y : V) : Prop :=
   x ≠ y ∧ R x y ∧ ¬ ∃ m, m ≠ x ∧ m ≠ y ∧
     RouteViaLit R (avoid x y) x m ∧ RouteViaLit R (avoid x y) m y
 
-/-- The old (non-avoiding) reading. -/
+/-- The non-avoiding reading: a route through `m` may pass through `x` and `y` themselves.  It is too strict: on the
+path 0—1—2 it calls the step 0—1 mediated by 2 (`path_not_adjUnmediatedOld`). -/
 def AdjUnmediatedOld (R : V → V → Prop) (x y : V) : Prop :=
   x ≠ y ∧ R x y ∧ ¬ ∃ m, m ≠ x ∧ m ≠ y ∧ ReflTransGen R x m ∧ ReflTransGen R m y
 
@@ -143,10 +150,8 @@ theorem mediated_iff_rtg {R r : V → V → Prop} {x y : V} (hxy : x ≠ y)
     · exact hxy h.symm
     · exact h rfl
 
-/-! ## (E1) Directed characterisation -/
+/-! ## Directed characterisation -/
 
-/-- (E1) `x → y` is unmediated iff `y` is unreachable from `x` once the single arc `x → y` is
-removed. -/
 theorem adjUnmediated_iff_not_rtg_delArc {R : V → V → Prop} {x y : V} :
     AdjUnmediated R x y ↔ x ≠ y ∧ R x y ∧ ¬ ReflTransGen (DelArc R x y) x y := by
   have key : x ≠ y → (Mediated R x y ↔ ReflTransGen (DelArc R x y) x y) := fun hxy =>
@@ -159,11 +164,10 @@ theorem adjUnmediated_iff_not_rtg_delArc {R : V → V → Prop} {x y : V} :
   · rintro ⟨hxy, hR, hm⟩
     exact ⟨hxy, hR, fun h => hm ((key hxy).1 h)⟩
 
-/-! ## (A) Simple graphs: unmediated = bridge -/
+/-! ## Simple graphs: unmediated = bridge -/
 
-/-- (A) For a simple graph, an unmediated adjacency is exactly an adjacent bridge.
-(In this Mathlib `IsBridge` does not itself include adjacency, so `G.Adj x y` is stated.)
-Looplessness is used only in `←`, to get `x ≠ y` from `G.Adj x y`. -/
+/-- Mathlib's `IsBridge` does not itself include adjacency, so `G.Adj x y` is stated.  Looplessness is used only in `←`,
+to get `x ≠ y` from `G.Adj x y`. -/
 theorem adjUnmediated_iff_isBridge (G : SimpleGraph V) (x y : V) :
     AdjUnmediated G.Adj x y ↔ G.Adj x y ∧ G.IsBridge s(x, y) := by
   have key : x ≠ y →
@@ -183,7 +187,7 @@ theorem adjUnmediated_iff_isBridge (G : SimpleGraph V) (x y : V) :
   · rintro ⟨hA, hb⟩
     exact ⟨hA.ne, hA, fun h => hb ((key hA.ne).1 h)⟩
 
-/-! ## (E2) Quotients of an arbitrary relation -/
+/-! ## Quotients of an arbitrary relation -/
 
 /-- Coarse relation on blocks: some arc crosses from `b` to `c`.  It forgets how many do, so with strong blocks it
 settles which crossings are unmediated only together with `UniqueCrossing`, whether the arc is single. -/
@@ -211,8 +215,7 @@ theorem rtg_inBlock_delArc {R : V → V → Prop} {f : V → β} {u v : V} {b : 
   ReflTransGen.mono (fun a c hac => ⟨hac.1, fun ⟨ha, hc⟩ => hne (by
     subst ha; subst hc; rw [hac.2.1, hac.2.2])⟩) _ _ h
 
-/-- (E2, reflection) No hypothesis on blocks.  `R u v` is not assumed: it is implied by coarse
-adjacency plus `UniqueCrossing` (critic-1). -/
+/-- No hypothesis on the blocks.  `R u v` is not assumed: coarse adjacency and `UniqueCrossing` imply it. -/
 theorem adjUnmediated_of_coarse {R : V → V → Prop} {f : V → β} {u v : V}
     (hQ : AdjUnmediated (Coarse R f) (f u) (f v)) (huniq : UniqueCrossing R f u v) :
     AdjUnmediated R u v := by
@@ -236,7 +239,7 @@ theorem adjUnmediated_of_coarse {R : V → V → Prop} {f : V → β} {u v : V}
           fun ⟨h1, h2⟩ => hac.2 (huniq a c hac.1 h1 h2)⟩
   exact key v h
 
-/-- (E2, uniqueness) Needs strong connectivity of the two endpoint blocks only. -/
+/-- Only the two endpoint blocks have to be strongly connected. -/
 theorem uniqueCrossing_of_adjUnmediated {R : V → V → Prop} {f : V → β} {u v : V}
     (hne : f u ≠ f v) (hu : BlockStrong R f (f u)) (hv : BlockStrong R f (f v))
     (h : AdjUnmediated R u v) : UniqueCrossing R f u v := by
@@ -249,7 +252,7 @@ theorem uniqueCrossing_of_adjUnmediated {R : V → V → Prop} {f : V → β} {u
   have h3 := rtg_inBlock_delArc (R := R) (u := u) hne (hv v' v hv' rfl)
   exact (h1.tail ⟨hR, hc⟩).trans h3
 
-/-- (E2, preservation) Assumes strong connectivity of every block reachable from `f u` in the
+/-- Assumes strong connectivity of every block reachable from `f u` in the
 coarse relation with the arc `f u → f v` removed (this includes `f u`, and `f v` whenever it
 matters).  This is sufficient and not necessary: a block from which every coarse route
 to `f v` uses that arc may be disconnected. -/
@@ -278,13 +281,11 @@ theorem coarse_adjUnmediated_of_adjUnmediated' {R : V → V → Prop} {f : V →
       exact (h1.tail h2).trans h3
   exact key _ hq v rfl
 
-/-- (E2, preservation) with all blocks strongly connected. -/
 theorem coarse_adjUnmediated_of_adjUnmediated {R : V → V → Prop} {f : V → β} {u v : V}
     (hne : f u ≠ f v) (hall : ∀ b, BlockStrong R f b)
     (h : AdjUnmediated R u v) : AdjUnmediated (Coarse R f) (f u) (f v) :=
   coarse_adjUnmediated_of_adjUnmediated' hne (fun b _ => hall b) h
 
-/-- (E2) Combined criterion for an arbitrary relation. -/
 theorem adjUnmediated_iff_coarse {R : V → V → Prop} {f : V → β} {u v : V}
     (hR : R u v) (hne : f u ≠ f v) (hall : ∀ b, BlockStrong R f b) :
     AdjUnmediated R u v ↔
@@ -293,7 +294,7 @@ theorem adjUnmediated_iff_coarse {R : V → V → Prop} {f : V → β} {u v : V}
       uniqueCrossing_of_adjUnmediated hne (hall _) (hall _) h⟩,
     fun ⟨h1, h2⟩ => adjUnmediated_of_coarse h1 h2⟩
 
-/-! ## (B) Simple-graph quotient, as the symmetric instance of (E2) -/
+/-! ## Simple-graph quotient, as the symmetric instance -/
 
 /-- The simple coarse graph `H`: `H.Adj b c ↔ b ≠ c ∧ ∃ u v, f u = b ∧ f v = c ∧ G.Adj u v`. -/
 def coarseGraph (G : SimpleGraph V) (f : V → β) : SimpleGraph β where
@@ -304,9 +305,8 @@ def coarseGraph (G : SimpleGraph V) (f : V → β) : SimpleGraph β where
 theorem coarseGraph_adj (G : SimpleGraph V) (f : V → β) (b c : β) :
     (coarseGraph G f).Adj b c ↔ b ≠ c ∧ ∃ u v, f u = b ∧ f v = c ∧ G.Adj u v := Iff.rfl
 
-/-- (B1, reflection) No block connectivity, no `f u ≠ f v` (it follows from the coarse bridge),
-and no adjacency `G.Adj u v`: Mathlib's `IsBridge` here does not include adjacency, and the
-non-adjacent case holds too (critic-1). -/
+/-- No block connectivity is assumed, nor `f u ≠ f v`, which follows from the coarse bridge, nor `G.Adj u v`: Mathlib's
+`IsBridge` does not include adjacency, and the statement holds for non-adjacent `u`, `v` too. -/
 theorem isBridge_of_coarse_isBridge {G : SimpleGraph V} {f : V → β} {u v : V}
     (hH : (coarseGraph G f).IsBridge s(f u, f v))
     (huniq : UniqueCrossing G.Adj f u v) : G.IsBridge s(u, v) := by
@@ -341,14 +341,14 @@ theorem isBridge_of_coarse_isBridge {G : SimpleGraph V} {f : V → β} {u v : V}
             exact hA (e1 ▸ e2 ▸ hac.symm)
     exact key v hr'
 
-/-- (B2a) Needs connectivity (within the block) of the two endpoint blocks only. -/
+/-- Only the two endpoint blocks have to be connected (within the block). -/
 theorem uniqueCrossing_of_isBridge {G : SimpleGraph V} {f : V → β} {u v : V}
     (hA : G.Adj u v) (hne : f u ≠ f v)
     (hu : BlockStrong G.Adj f (f u)) (hv : BlockStrong G.Adj f (f v))
     (hb : G.IsBridge s(u, v)) : UniqueCrossing G.Adj f u v :=
   uniqueCrossing_of_adjUnmediated hne hu hv ((adjUnmediated_iff_isBridge G u v).2 ⟨hA, hb⟩)
 
-/-- (B2b, refined) Needs connectivity of every block reachable from `f u` by coarse steps
+/-- Needs connectivity of every block reachable from `f u` by coarse steps
 other than the arc `f u → f v`. -/
 theorem coarse_isBridge_of_isBridge' {G : SimpleGraph V} {f : V → β} {u v : V}
     (hA : G.Adj u v) (hne : f u ≠ f v)
@@ -358,13 +358,11 @@ theorem coarse_isBridge_of_isBridge' {G : SimpleGraph V} {f : V → β} {u v : V
   ((adjUnmediated_iff_isBridge _ _ _).1 (coarse_adjUnmediated_of_adjUnmediated' hne hconn
     ((adjUnmediated_iff_isBridge G u v).2 ⟨hA, hb⟩))).2
 
-/-- (B2b) with all blocks connected. -/
 theorem coarse_isBridge_of_isBridge {G : SimpleGraph V} {f : V → β} {u v : V}
     (hA : G.Adj u v) (hne : f u ≠ f v) (hall : ∀ b, BlockStrong G.Adj f b)
     (hb : G.IsBridge s(u, v)) : (coarseGraph G f).IsBridge s(f u, f v) :=
   coarse_isBridge_of_isBridge' hA hne (fun b _ => hall b) hb
 
-/-- (B) Combined criterion. -/
 theorem isBridge_iff_coarse {G : SimpleGraph V} {f : V → β} {u v : V}
     (hA : G.Adj u v) (hne : f u ≠ f v) (hall : ∀ b, BlockStrong G.Adj f b) :
     G.IsBridge s(u, v) ↔

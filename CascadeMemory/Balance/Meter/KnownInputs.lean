@@ -4,12 +4,12 @@ import CascadeMemory.Balance.Meter.Basic
 # What a known input shows of the rate and the constant
 
 If a known pulse is the only input, four readings fix the rate, when it is not `1`, and the constant
-(`eq_of_pulse`). If unknown inputs of total at most `4` are added, then for every known input and every horizon some record
-leaves both open (`known_input_leaves_open`).
+(`eq_of_pulse`). If unknown inputs of total at most `4` are added, then for every known input and every horizon some
+record leaves both open (`known_input_leaves_open`).
 
-Neither statement holds without its limits.  At rate `1` a shift from the branch to the constant changes no reading, so a
-record with `s 0 > 0` leaves the constant open whatever the known input.  And with unknown inputs some records still fix
-both: with no known input, `0, 4, 4 * a` forces the constant `0`, the inputs `4, 0` and the rate `a`.
+Neither statement holds without its limits.  At rate `1` a shift from the branch to the constant changes no reading, so
+a record with `s 0 > 0` leaves the constant open whatever the known input.  And with unknown inputs some records still
+fix both: with no known input, `0, 4, 4 * a` forces the constant `0`, the inputs `4, 0` and the rate `a`.
 -/
 
 set_option autoImplicit false
@@ -42,8 +42,8 @@ theorem eq_of_pulse {a a' q q' : ℝ} {s b b' v : ℕ → ℝ} (ha : a ≠ 1) (h
     obtain rfl := sub_eq_zero.1 ((mul_eq_zero.1 hm).resolve_right (sub_ne_zero.2 hs))
     exact ⟨rfl, mul_left_cancel₀ (sub_ne_zero.2 ha.symm) (by linarith)⟩
 
-/-- The readings `s 0, …, s t` are produced by the constant `q ≥ 0` at rate `a` from the known inputs `v` and some unknown
-inputs `u k ≥ 0` of total at most `4`. With `v = 0` this is `Consistent`. -/
+/-- The readings `s 0, …, s t` are produced by the constant `q ≥ 0` at rate `a` from the known inputs `v` and some
+unknown inputs `u k ≥ 0` of total at most `4`. With `v = 0` this is `Consistent`. -/
 def ConsistentWith (v : ℕ → ℝ) (a : ℝ) (s : ℕ → ℝ) (t : ℕ) (q : ℝ) : Prop :=
   0 ≤ q ∧ ∃ b u : ℕ → ℝ, 0 ≤ b 0 ∧ (∀ k < t, 0 ≤ u k) ∧ (∑ k ∈ range t, u k ≤ 4) ∧
     Produces a q s b (fun k => v k + u k) t

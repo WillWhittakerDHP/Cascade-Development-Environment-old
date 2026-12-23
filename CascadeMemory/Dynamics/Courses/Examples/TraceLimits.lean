@@ -156,7 +156,8 @@ open Courses
 
 theorem NoSimulation.plain_sim :
     ∃ r, IsSim S (fun _ => True) r ∧ (r ≤ fun x z => Permits S C x ≤ Permits S C z) ∧ r 0 4 := by
-  refine ⟨fun x z => (x, z) ∈ [((0 : Fin 6), (4 : Fin 6)), (1, 5), (2, 2), (3, 2)], ⟨fun _ _ _ => Iff.rfl, ?_⟩, ?_, by simp⟩
+  refine ⟨fun x z => (x, z) ∈ [((0 : Fin 6), (4 : Fin 6)), (1, 5), (2, 2), (3, 2)],
+    ⟨fun _ _ _ => Iff.rfl, ?_⟩, ?_, by simp⟩
   · intro x z a x' h hs
     simp only [List.mem_cons, Prod.mk.injEq, List.not_mem_nil, or_false] at h
     rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩

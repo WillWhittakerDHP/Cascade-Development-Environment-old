@@ -216,8 +216,6 @@ theorem readings_blend (t : ℝ) (h k : Hist Y n) :
     obtain ⟨k, v, z⟩ := k
     refine funext (Fin.lastCases ?_ fun j => ?_) <;> simp [blend, ih]
 
-/-- One preset course on a menu `S` wide for the family avoids every flat obstruction exactly when each
-is avoided by some preset course of real commands. -/
 theorem common_course {ι : Type} (hs : Wide ι S) (P : ι → Hist Y n → Prop) (hp : ∀ i, Flat (P i)) :
     AvoidsPreset S (fun r => ∃ i, P i r) ↔ ∀ i, AvoidsPreset Set.univ (P i) := by
   -- forget the readings: a preset course is a plan for histories with trivial readings

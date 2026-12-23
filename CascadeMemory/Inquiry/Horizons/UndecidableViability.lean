@@ -42,7 +42,8 @@ theorem start_mem_V_running (Q : ℕ → Prop) : .inl 0 ∈ V (extend (running Q
       | succ i ih => obtain ⟨-, _, ⟨rfl, -⟩, hr⟩ := (P _).map_gfp.ge ih; exact hr rfl
     obtain ⟨-, _, ⟨rfl, h⟩, -⟩ := (P _).map_gfp.ge (hV i)
     exact h
-  · exact fun h => (P (running Q)).le_gfp (a := Set.univ) (fun i _ => ⟨trivial, i, ⟨rfl, h i⟩, Set.subset_univ _⟩) trivial
+  · exact fun h => (P (running Q)).le_gfp (a := Set.univ)
+      (fun i _ => ⟨trivial, i, ⟨rfl, h i⟩, Set.subset_univ _⟩) trivial
 
 theorem start_mem_V_holding (Q : ℕ → Prop) : .inl 0 ∈ V (extend (holding Q)) ↔ ∃ i, Q i := by
   rw [kernel, Sum.inl_injective.mem_set_image]

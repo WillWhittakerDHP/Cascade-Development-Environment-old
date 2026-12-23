@@ -6,11 +6,12 @@ import CascadeMemory.Inquiry.DisturbingTests.BoundedDisturbance
 `R θ d o` says that the law `θ` admits the reading `o` at the disturbance `d`: a reading known to within an error, or
 an operating point where a load meets a relational law. Readings at every allowed disturbance recover a target exactly
 when any two admitted laws with a common reading at each of them agree on it (`recoverable_iff`), and no inquiry using
-them tells two such laws apart (`exists_common_returns`). In the gentle family, however small the positive error, an inquiry
-with currents in `[0,2]` answers only constant targets (`const_of_imprecise`), while the unloaded value is still
-bracketed (`bracket_of_imprecise`). That value is approximable by exact gentle readings in the usual metric
-(`Gentle.approx`), and not in one that separates distinct answers uniformly (`not_approx_of_separated`): approximability depends on the metric, while exact answerability is unchanged when
-the answers are relabelled injectively (`Tree.exists_answers_comp_iff`).
+them tells two such laws apart (`exists_common_returns`). In the gentle family, however small the positive error, an
+inquiry with currents in `[0,2]` answers only constant targets (`const_of_imprecise`), while the unloaded value is
+still bracketed (`bracket_of_imprecise`). That value is approximable by exact gentle readings in the usual metric
+(`Gentle.approx`), and not in one that separates distinct answers uniformly (`not_approx_of_separated`):
+approximability depends on the metric, while exact answerability is unchanged when the answers are relabelled
+injectively (`Tree.exists_answers_comp_iff`).
 -/
 
 set_option autoImplicit false

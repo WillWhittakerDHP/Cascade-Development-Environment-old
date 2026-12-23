@@ -7,19 +7,16 @@ open Cascade.Form.Splits.RelativeSplit.Bool3 (fin3_cases)
 
 
 /-!
-# Cascade.Choice.Describability — describability by *obstructions* vs by arbitrary parts of Γ
+# Describability by obstructions and by arbitrary parts of `Γ`
 
-Research Lean (not adopted), commission B014, participant critic-1, against Cascade 1.0.1.
-Built on `Research/Choice/Describable.lean` @ 1f0959fa (px8rm2vw), unchanged.
-
-`Describable t Γ F` (px8rm2vw) lets the edge family `E` contain *any* parts of `Γ`, resolving ones
+`Describable t Γ F` lets the edge family `E` contain *any* parts of `Γ`, resolving ones
 included. The stricter reading of "sufficiency is a hitting family of obstructions" asks the edges
 to be breaker sets of nonempty non-resolving parts. This file:
 
 * `obsDescribable_iff`: for finitely many tests, an upper family `F` and a downward-closed demand,
   `F` is the hitting family of breaker sets of nonempty non-resolving parts of `Γ` iff every maximal
   `M ∉ F` has an *unresolved* joint cell broken by exactly the tests outside `M`.
-* `Dup`: a one-reading example (identify `x` up to merging `2` and `3`; tests "is it 0?",
+* `Examples.DuplicatedCase`: a one-reading example (identify `x` up to merging `2` and `3`; tests "is it 0?",
   "is it 1?", "report x") whose settleable menus `{J | 2 ∈ J}` are describable by breaker sets of
   parts of Γ (the edge `{2,3}`, which resolves) but not by breaker sets of obstructions.
 * `PointVersusUniform`: no menu settles three cases in one reading. This empty family is described by the
@@ -148,7 +145,7 @@ theorem breaks_23 (i : Fin 3) : Breaks t i ({2, 3} : Set (Fin 4)) ↔ i = 2 := b
   · rintro rfl
     exact ⟨2, by simp, 3, by simp, by decide⟩
 
-/-- Describable in px8rm2vw's sense, by the single (resolving) edge `{2,3}`. -/
+/-- The single edge is `{2,3}`, which resolves. -/
 theorem describable : Describable t Set.univ {J : Set (Fin 3) | Settleable R t J 1 Set.univ} := by
   refine ⟨{{2, 3}}, fun _ _ => Set.subset_univ _, fun J => ?_⟩
   simp only [Set.mem_setOf_eq, settleable_one_iff, Set.mem_singleton_iff, forall_eq, breaks_23]
@@ -189,7 +186,8 @@ open Settling.Examples.PointVersusUniform (R t)
 theorem not_obsDescribable :
     ¬ ObsDescribable (mentionSome R) t Set.univ {J : Set (Fin 3) | Settling.Settleable R t J 1 Set.univ} := by
   intro h
-  obtain ⟨x, -, hx, -⟩ := obsWitnessed_of_obsDescribable (Cascade.Inquiry.Issues.MentionSome.mentionSome_down R) h (M := Set.univ)
+  obtain ⟨x, -, hx, -⟩ := obsWitnessed_of_obsDescribable
+    (Cascade.Inquiry.Issues.MentionSome.mentionSome_down R) h (M := Set.univ)
     ⟨BoundaryWitnesses.gap_not_depth1 _, fun _ _ _ => Set.subset_univ _⟩
   exact hx ⟨x, fun y hy => by simpa [t, R] using hy.2 x trivial⟩
 

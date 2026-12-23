@@ -4,16 +4,16 @@ import Cascade.Assembly.JoinTree
 # Running intersection and connected sets of nodes
 
 The check of running intersection at each node for its subtrees agrees with the usual definition of a join tree: for
-every coordinate, the nodes whose schemas contain it are connected (`RelTree.runningIntersection_iff_connected`).  Hence coordinates that occur together pairwise all occur
-together at one node (`RelTree.exists_node_of_pairwise`).
+every coordinate, the nodes whose schemas contain it are connected (`RelTree.runningIntersection_iff_connected`).
+Hence coordinates that occur together pairwise all occur together at one node (`RelTree.exists_node_of_pairwise`).
 -/
 
 set_option autoImplicit false
 
 namespace Cascade.JoinTree
 
-/-- The node at `r` lies on the path in the tree between those at `p` and `q`: `r` begins `p` or `q`, and whatever begins
-both begins `r`. -/
+/-- The node at `r` lies on the path in the tree between those at `p` and `q`: `r` begins `p` or `q`, and whatever
+begins both begins `r`. -/
 def OnPath (p q r : List ℕ) : Prop := (r <+: p ∨ r <+: q) ∧ ∀ c, c <+: p → c <+: q → c <+: r
 
 variable {K V : Type}

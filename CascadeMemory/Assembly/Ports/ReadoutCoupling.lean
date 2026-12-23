@@ -3,9 +3,9 @@ import CascadeMemory.Assembly.Ports.Junctions
 /-!
 # Readout couplings among junctions
 
-A readout coupling is the junction of a supply whose law leaves the total flow free.  With at least one reader, these are
-exactly the supplies whose interface values stay the same under every change of load, when each reader admits every value
-(`values_frozen_iff`).
+A readout coupling is the junction of a supply whose law leaves the total flow free.  With at least one reader, these
+are exactly the supplies whose interface values stay the same under every change of load, when each reader admits every
+value (`values_frozen_iff`).
 -/
 
 set_option autoImplicit false

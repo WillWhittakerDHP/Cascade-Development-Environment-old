@@ -26,7 +26,8 @@ variable {K V W U : Type} [Field K] [AddCommGroup V] [Module K V] [AddCommGroup 
   [AddCommGroup U] [Module K U] (A : Module.End K V) (B : U →ₗ[K] V) (C : V →ₗ[K] W)
 
 /-- `u x` is the input sequence applied when the initial condition is `x`. Each input depends on `x` only through the
-readings up to its date: any rule that responds to the readings gives such a `u`, and a preset input is a constant `u`. -/
+readings up to its date: any rule that responds to the readings gives such a `u`, and a preset input is a constant
+`u`. -/
 def ChosenFromReadings (u : V → ℕ → U) : Prop :=
   ∀ x x' k, (∀ j ≤ k, C (traj A B (u x) x j) = C (traj A B (u x') x' j)) → u x k = u x' k
 
@@ -55,7 +56,7 @@ theorem feedback_resolves_iff {Z : Type} (hu : ChosenFromReadings A B C u) (v : 
 
 theorem feedback_dated_iff {Y : Type} [AddCommGroup Y] [Module K Y] (hu : ChosenFromReadings A B C u) (F : V →ₗ[K] Y)
     (t : ℕ) : Resolves Set.univ (fun x k => C (traj A B (u x) x k)) (fun x => F (traj A B (u x) x t)) ↔
-      ∀ d ∈ unseen A C, F ((A ^ t) d) = 0 := by
+      ∀ d ∈ Recovery.neverSeen A C, F ((A ^ t) d) = 0 := by
   rw [← datedResolved_iff]
   simp only [Resolves, DatedResolved, Set.mem_univ, true_imp_iff, funext_iff]
   refine forall₂_congr fun x x' => ?_

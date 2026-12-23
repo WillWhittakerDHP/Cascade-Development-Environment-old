@@ -14,6 +14,13 @@ starting condition, the law of the set of performable sequences gives every rout
 Assemblies of parts that share vertices are treated in `Cascade.Assembly.Ports.wsteps_iff_through`, which applies to
 places paired with conditions.  Transport of moving segments, shared witnesses and coupled formation are not connected
 to passage here.
+
+Open: several travellers or parts that respond at once, organizations that change while they do, compound and
+concurrent steps with a general presentation in higraphs, attribution to the whole, and a law in time for a feedback
+balance that carries organized channels and histories.  A statement needs the operation, the order in which its
+simultaneous changes are read, and what is to be preserved.  The parts already stated are `route_iff_performs`,
+`Feedback.ResponseWarrants.exists_stableUnder_iff` for stability under a supplied law of evolution, and
+`Correspondence.Harel.Configurations.opT_fire` for sibling transitions.
 -/
 
 set_option autoImplicit false

@@ -75,8 +75,8 @@ theorem owner_ne [Nonempty A] (h : ExposeOK P r (names name)) (hG : (cells P r n
   simp [isHolder, hasChild, cells, hr] at this
   exact this.2.2 _ (name_mem (Classical.arbitrary A))
 
-/-- When `A` is nonempty and no part of `r` was declared before the cells, the leaves of `r` in any completion are exactly those owned by
-the cells, so each has a value. -/
+/-- When `A` is nonempty and no part of `r` was declared before the cells, the leaves of `r` in any completion are
+exactly those owned by the cells, so each has a value. -/
 theorem den_iff_owner [Nonempty A] (h : ExposeOK P r (names name)) (hr : ∀ o ∈ P.refs, r ∈ P.ups o → o = r)
     (hG : (cells P r name).Completes G) {a : Nat} (ha : a ∈ G.leaves) :
     (cells P r name).den G r a ↔ ∃ p, G.owner a = some (name p) := by

@@ -6,8 +6,8 @@ import Form.Generated
 # Isomorphic completions of a presentation whose containment does not end
 
 Isomorphic completions of a well-declared presentation are identified by renaming and isolated leaves
-(`generated_of_iso`).  When two open referents each contain the other, a leaf of one is a leaf of both, so an isomorphism
-does not see which of them owns it, and the identification does.
+(`generated_of_iso`).  When two open referents each contain the other, a leaf of one is a leaf of both, so an
+isomorphism does not see which of them owns it, and the identification does.
 -/
 
 set_option autoImplicit false

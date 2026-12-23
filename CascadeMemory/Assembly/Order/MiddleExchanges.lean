@@ -10,14 +10,14 @@ That concerns fixed families of parts and says nothing about evolution.  For his
 step relation, with retained data at each stage, and there are two comparisons.
 
 *Assembling at each stage, against evolving the parts and then assembling.*  Each joint run gives a pair of part runs
-whose records are coarsely compatible at each stage (`JointEndsAt.partsFit`).  Every such pair of records, of any length,
-comes from a joint run iff the static orders agree at the first stage and a back condition holds at every cut
+whose records are coarsely compatible at each stage (`JointEndsAt.partsFit`).  Every such pair of records, of any
+length, comes from a joint run iff the static orders agree at the first stage and a back condition holds at every cut
 (`partHistories_exact_iff`); the first clause is that of
 `Cascade.Assembly.order_exact_iff`, for full families.  The orders can agree for the parts
 at every stage and not for histories (`static_exact_histories_not`).
 
-*Joint records step by step, against whole joint runs.*  Here the steps are already joint; `h` is what is retained of the
-joint state.  Recording a joint history gives a record each of whose steps some joint step fits (`recorded_steps`).
+*Joint records step by step, against whole joint runs.*  Here the steps are already joint; `h` is what is retained of
+the joint state.  Recording a joint history gives a record each of whose steps some joint step fits (`recorded_steps`).
 Every such record, of any positive number of steps, comes from one joint history iff at every cut the states in
 which a joint history with the record so far can end have middle exchange with the next step
 (`histories_exact_iff`).  It is enough that the retained data determine what the past says about the state at the cut
@@ -143,8 +143,8 @@ theorem JointEndsAt.partsFit (hK : ∀ i x y, K i x y → K' i (f x) (g y)) {n :
   · exact hK _ _ _ hn
 
 /-- **The two orders agree for histories of every length iff they agree at the first stage and a back condition holds at
-every cut**: where the parts have pasts with a record that is jointly realized, and can each step so that the results are
-coarsely compatible, some joint past with that record has a joint step to finely compatible states with the same
+every cut**: where the parts have pasts with a record that is jointly realized, and can each step so that the results
+are coarsely compatible, some joint past with that record has a joint step to finely compatible states with the same
 retained values. -/
 theorem partHistories_exact_iff (hK : ∀ i x y, K i x y → K' i (f x) (g y)) :
     (∀ n c, PartsFit S₁ S₂ f g K' n c → ∃ m, JointEndsAt S₁ S₂ K f g n c m) ↔
@@ -164,7 +164,8 @@ theorem partHistories_exact_iff (hK : ∀ i x y, K i x y → K' i (f x) (g y)) :
     · set c' := Function.update c (n + 1) (f x', g y') with hc'
       have e : ∀ i ≤ n, c i = c' i := fun i hi => by simp [hc', show i ≠ n + 1 by omega]
       have e' : c' (n + 1) = (f x', g y') := by simp [hc']
-      obtain ⟨m', hm', hk'⟩ := H (n + 1) c' ⟨⟨⟨x', (hx.congr fun i hi => congrArg Prod.fst (e i hi)).succ hs₁ (by simp [e'])⟩,
+      obtain ⟨m', hm', hk'⟩ := H (n + 1) c'
+        ⟨⟨⟨x', (hx.congr fun i hi => congrArg Prod.fst (e i hi)).succ hs₁ (by simp [e'])⟩,
         ⟨y', (hy.congr fun i hi => congrArg Prod.snd (e i hi)).succ hs₂ (by simp [e'])⟩⟩, fun i hi => by
           rcases Nat.le_succ_iff.1 hi with hi | rfl
           · exact e i hi ▸ (hm.partsFit hK).2 i hi
@@ -176,7 +177,8 @@ theorem partHistories_exact_iff (hK : ∀ i x y, K i x y → K' i (f x) (g y)) :
     induction n with
     | zero =>
       rintro c ⟨⟨⟨_, r, -, hr, rfl⟩, ⟨_, r', -, hr', rfl⟩⟩, hk⟩
-      obtain ⟨m, ⟨-, -, hm⟩, e⟩ := H₀ (a := c 0) ⟨⟨r 0, trivial, hr 0 le_rfl⟩, ⟨r' 0, trivial, hr' 0 le_rfl⟩, hk 0 le_rfl⟩
+      obtain ⟨m, ⟨-, -, hm⟩, e⟩ :=
+        H₀ (a := c 0) ⟨⟨r 0, trivial, hr 0 le_rfl⟩, ⟨r' 0, trivial, hr' 0 le_rfl⟩, hk 0 le_rfl⟩
       exact ⟨m, ⟨fun _ => m, by simp, fun i hi => by obtain rfl : i = 0 := by omega
                                                      exact e, rfl⟩, hm⟩
     | succ n ih =>

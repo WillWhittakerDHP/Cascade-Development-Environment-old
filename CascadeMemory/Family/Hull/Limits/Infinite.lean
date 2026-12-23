@@ -1,9 +1,7 @@
 import CascadeMemory.Family.Hull.ResponseSets
 
 /-!
-# B005 critic-3: finiteness is needed in `hullDecides_iff_unique`; every upper set is an `Excludes`
-
-Research Lean (not adopted), commission B005, participant critic-3.
+# Finiteness is needed in `hullDecides_iff_unique`; every upper set is an exclusion family
 
 * `excludes_realize_iff`: every upward-closed family `U` of premise sets is exactly the family of
   excluding catalogues of one exclusion model (situations = premise sets, `prem p m := p ∈ m`,

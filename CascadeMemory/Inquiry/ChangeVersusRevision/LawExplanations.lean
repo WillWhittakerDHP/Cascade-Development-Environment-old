@@ -46,10 +46,11 @@ theorem Examples.BookTable.dated_earlier_eq :
   cases b <;> cases m <;> simp [update, Observation.Filtering.post, onlyBook]
 
 /-- A case is the list of members of one whole.  At first the list is `{a, b}` or `{b}`, with `a` as `true`; later it
-is `{b}`.  This is so if nothing changed and it was learned that `a` is not a member, and if `a` may have left; then the
-earlier list is `{b}` in the first case and open in the second.  So the later list shows neither which change was made
-nor whether `a` was ever a member: an account must represent the relation that changed.  That the two lists are of one
-whole is also supplied, by the pairing of earlier and later cases; a whole identified by its members would be another. -/
+is `{b}`.  This is so if nothing changed and it was learned that `a` is not a member, and if `a` may have left; then
+the earlier list is `{b}` in the first case and open in the second.  So the later list shows neither which change was
+made nor whether `a` was ever a member: an account must represent the relation that changed.  That the two lists are of
+one whole is also supplied, by the pairing of earlier and later cases; a whole identified by its members would be
+another. -/
 theorem same_list_different_changes :
     let A : Set (Set Bool) := {Set.univ, {false}}
     let learned := lawful (fun w w' => w = w') ∩ before A ∩ after {{false}}

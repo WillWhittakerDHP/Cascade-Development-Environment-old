@@ -7,9 +7,9 @@ import Mathlib.Order.Interval.Finset.Nat
 
 `Cascade.FinHigraph.descF` lists a blob once for each containment path to it.  On the ladder of depth `d`, which passes
 the acyclicity check and the check of the strict disjointness clause, blob `0` has `2 * d` strict descendants
-(`card_desc_ladder`) and a list of length `2 ^ (d + 1) - 2` (`descLen_eq`).  The unrolled recursion visits one blob more,
-blob `0` itself.  `disjointSourceFast` compares the descendants of blob `0` with those of the other subblob of the top, whose
-labels differ, so the compiled admission builds this list for an organization it admits.
+(`card_desc_ladder`) and a list of length `2 ^ (d + 1) - 2` (`descLen_eq`).  The unrolled recursion visits one blob
+more, blob `0` itself.  `disjointSourceFast` compares the descendants of blob `0` with those of the other subblob of the
+top, whose labels differ, so the compiled admission builds this list for an organization it admits.
 -/
 
 set_option autoImplicit false

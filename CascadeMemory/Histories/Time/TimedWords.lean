@@ -76,7 +76,8 @@ theorem exists_hist_of_keySim {T V O K : Type} [Preorder T] {D : Dyn T V} {Ev : 
   obtain ⟨h', e'⟩ := exists_hist_iff_run.2 ⟨hy', w ++ [none], rfl, hr₁.append (.single hs')⟩
   exact ⟨c', y', h', by simpa [List.reduceOption_append, hw] using e', hk'⟩
 
-theorem hist_transport_iff_keySim {T V O K : Type} [PartialOrder T] {D : Dyn T V} {Ev : O → V → V → Prop} {κ : T × V → K}
+theorem hist_transport_iff_keySim {T V O K : Type} [PartialOrder T] {D : Dyn T V} {Ev : O → V → V → Prop}
+    {κ : T × V → K}
     (hd : ∀ s s', κ s = κ s' → s.1 = s'.1) (hE : ∀ o x y, Ev o x y → D.Φ y) :
     (∀ a a' c x x' y, κ (a, x) = κ (a', x') → ∀ h : Hist D Ev a c x y,
       ∃ c' y', ∃ h' : Hist D Ev a' c' x' y', h'.ops = h.ops ∧ κ (c, y) = κ (c', y')) ↔ KeySim (timed D Ev) κ := by

@@ -82,8 +82,8 @@ theorem contract_possible_not_necessary {p q : V} (hpq : p ≠ q) :
 /-! ## Keeping the least and the greatest internal distance -/
 
 /-- The distance from `s` to `t` when the network outside an internal connection `p → q` has distance `e` from
-`s` to `t`, `α` from `s` to `p` and `β` from `q` to `t`, and the connection takes `D ≥ 1` steps. No route is `⊤`. The case
-`D = 1` is `reachLe_add_iff`. -/
+`s` to `t`, `α` from `s` to `p` and `β` from `q` to `t`, and the connection takes `D ≥ 1` steps. No route is `⊤`. The
+case `D = 1` is `reachLe_add_iff`. -/
 noncomputable def distVia (e α β D : ℕ∞) : ℕ∞ := min e (α + D + β)
 
 theorem distVia_within_iff {S : Set ℕ∞} {l g : ℕ∞} (hl : IsLeast S l) (hg : IsGreatest S g) (e α β n : ℕ∞) :

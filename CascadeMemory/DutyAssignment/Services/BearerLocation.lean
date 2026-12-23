@@ -1,21 +1,19 @@
 import CascadeMemory.DutyAssignment.Services.Division
 
 /-!
-# Who owes delivery is visible to location (B056, critic-1, on axp6q42f §5)
+# Who owes delivery is visible to location
 
-axp6q42f §5 argues that moving "deliver at the furnace" from the thermostat to the connection
-changes nothing that any result of §§1–5 or of je8trn4m can see beyond the window, and that "who
-is in breach" is not represented.  Against the real `Cascade.DutyAssignment.Services.Division` (card
-je8trn4m):
+Moving the duty to pass the call on, `s → r`, from the channel to the thermostat changes nothing that depends only on
+the conjunction of the duties, such as soundness; it shows in the location of evidence.
 
 * `thermoOwes` : the thermostat (controller) bears `m → s` and `s → r`; the pump bears `r → d`.
-* `same_conjunction` : its conjunction is exactly that of je8trn4m's channel assignment `chain`:
-  the set of histories excluded by the organization is unchanged.
-* Evidence `E = {1100, 1000}` (high water, no delivery; the call was sent and lost, or never sent).
-  - `thermo_located` : under `thermoOwes`, `LocatedTo E` the controller alone.
-  - `chain_not_located_single` : under `chain`, `E` is located to no single bearer.
-So `LocatedTo` (je8trn4m) separates the two assignments, and not by a renaming of indices: one
-locates the evidence to a single bearer, the other to none.
+* `same_conjunction` : the histories that meet every duty are those of the channel assignment `chain`.
+* For the evidence `E = {1100, 1000}` (high water, no delivery; the call was sent and lost, or never sent):
+  `thermo_located` locates it to the controller alone, and `chain_not_located_single` says that under `chain` it is
+  located to no single bearer.
+
+So `LocatedTo` separates the two assignments, and not by a renaming of indices: one locates the evidence to a single
+bearer, the other does not.
 -/
 
 set_option autoImplicit false

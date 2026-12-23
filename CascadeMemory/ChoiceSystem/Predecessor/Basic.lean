@@ -19,8 +19,7 @@ is available at state `s`, and a response set `resp s c`.  Its one-step predeces
   stationary (`V_eq_iter_of_stable`), and equals `adm` exactly when `adm` is itself post-fixed
   (`adm_sub_P_iff`).
 
-This module holds the construction and its order-theoretic facts only, and imports no commission's
-file.  The systems studied in the tree are instances of it:
+This module holds the construction and its order-theoretic facts only.  Instances of it are:
 
 * `Cascade.ChoiceSystem.Viability.FormedPresents.viabChoice T` (a choice is an input together with
   an admitted successor; the response set is that successor alone): `P` is "admitted, with some
@@ -31,8 +30,7 @@ file.  The systems studied in the tree are instances of it:
 * the systems of `ChoiceSystem/Simulation/Basic.lean` and `Inquiry/Horizons/FiniteSurvival.lean`.
 
 When `V = L` (the finite-witness condition, finite bases of choices) is the subject of
-`ChoiceSystem/Predecessor/FiniteWitness.lean`, where the construction was first written
-(commission B040; hence the namespace).
+`ChoiceSystem/Predecessor/FiniteWitness.lean`.
 -/
 
 set_option autoImplicit false

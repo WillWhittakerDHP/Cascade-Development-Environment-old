@@ -16,7 +16,7 @@ set_option autoImplicit false
 namespace Cascade.Causation.HalpernPearl.Examples.IdleRoots
 
 open DifferenceHypergraph Actual.MinimalEdits
-open DutyAssignment.Contribution (JointButFor)
+open DutyAssignment.Contribution (JointButFor MinimalCause)
 
 theorem rejected : (toSet C)ᶜ = {![false, false, false], ![true, false, false], ![false, false, true]} := by
   ext y

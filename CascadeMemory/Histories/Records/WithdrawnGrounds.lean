@@ -120,7 +120,8 @@ theorem stepDet_iff_runs (𝒞 : Set (Set Hist)) :
       ∀ A : Finset (Set Hist), ↑A ⊆ Ψ → ∀ ops : List (Op (Set Hist)), (∀ o ∈ ops, o.ground ∈ Ψ) →
         v' '' {z' | ∃ h ∈ H, (∀ ψ ∈ run ops A, h ∈ ψ) ∧ σ (fin h) z'} =
           v' '' {z' | ∃ h ∈ H', (∀ ψ ∈ run ops A, h ∈ ψ) ∧ σ (fin h) z'} := by
-  refine forall₂_congr fun H _ => forall₂_congr fun H' _ => imp_congr_right fun _ => ⟨fun h A hA ops ho => ?_, fun h => ?_⟩
+  refine forall₂_congr fun H _ => forall₂_congr fun H' _ => imp_congr_right fun _ =>
+    ⟨fun h A hA ops ho => ?_, fun h => ?_⟩
   · ext y'
     rw [mem_step_iff (run_subset Ψ ops A hA ho), h, mem_step_iff (run_subset Ψ ops A hA ho)]
   · funext y'

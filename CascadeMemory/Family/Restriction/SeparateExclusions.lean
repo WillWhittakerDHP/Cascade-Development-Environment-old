@@ -3,15 +3,16 @@ import Cascade.Family
 /-!
 # Reporting what a law excludes and what evidence excludes
 
-An answer that lists separately the values excluded by a law, those excluded by the evidence and those that remain leaves
-none out exactly when every value compatible with each is compatible with both (`separate_exclusions_iff`).  Otherwise it
-needs a fourth entry, for the values that only law and evidence together exclude (`excluded_only_together`).
+An answer that lists separately the values excluded by a law, those excluded by the evidence and those that remain
+leaves none out exactly when every value compatible with each is compatible with both (`separate_exclusions_iff`).
+Otherwise it needs a fourth entry, for the values that only law and evidence together exclude
+(`excluded_only_together`).
 
-What one exclusion is owed to can be sorted by where its supports lie.  Split a finite catalogue of premises into laws and
-records.  The laws alone exclude exactly when some support lies inside the laws, and likewise for the records
-(`Cascade.Support.recorded_iff_support`).  So an exclusion is owed to the laws only, to the records only, to either, when
-both parts contain a support (different ones, unless the empty set is the support), or to both jointly, when neither does:
-then every support contains a law and a record.
+What one exclusion is owed to can be sorted by where its supports lie.  Split a finite catalogue of premises into laws
+and records.  The laws alone exclude exactly when some support lies inside the laws, and likewise for the records
+(`Cascade.Support.recorded_iff_support`).  So an exclusion is owed to the laws only, to the records only, to either,
+when both parts contain a support (different ones, unless the empty set is the support), or to both jointly, when
+neither does: then every support contains a law and a record.
 -/
 
 set_option autoImplicit false

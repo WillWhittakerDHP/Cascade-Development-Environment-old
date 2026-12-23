@@ -95,8 +95,8 @@ private theorem edge_refs (g : GlueOK P Q I) (hR : (R = P ∧ R' = Q) ∨ (R = Q
     e.1 ∈ R.refs ∧ e.2 ∈ R.refs :=
   mentions_edge (wellDeclared_mentions _ (by rcases hR with ⟨rfl, -⟩ | ⟨rfl, -⟩; exacts [g.wdP, g.wdQ])) (.inl he)
 
-private theorem lic_glue_some (g : GlueOK P Q I) (hR : (R = P ∧ R' = Q) ∨ (R = Q ∧ R' = P)) {a b : Nat} (ha : a ∈ R.refs)
-    (hb : b ∈ R.refs) : (P.glue Q).lic (some a) (some b) = R.lic (some a) (some b) :=
+private theorem lic_glue_some (g : GlueOK P Q I) (hR : (R = P ∧ R' = Q) ∨ (R = Q ∧ R' = P)) {a b : Nat}
+    (ha : a ∈ R.refs) (hb : b ∈ R.refs) : (P.glue Q).lic (some a) (some b) = R.lic (some a) (some b) :=
   lic_glue g hR (by rintro _ ⟨⟩; exact ha) (by rintro _ ⟨⟩; exact hb)
 
 theorem knownOK_glue (g : GlueOK P Q I) : (P.glue Q).knownOK = (P.knownOK && Q.knownOK) := by

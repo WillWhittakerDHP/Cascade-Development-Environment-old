@@ -7,8 +7,8 @@ import CascadeMemory.Withdrawal.BlockingSets
 The families a state of labelled literals leaves after each withdrawal and the set of labels blocking each point are one
 record in two forms (`fam_remove_eq`).  So under a separating observation future equivalence is equality of the blocking
 labels at every point of the base (`fut_full_iff_blockingLabels`), and the families left by withdrawals of at most `h`
-labels are compared by the horizon of `Withdrawal.SurvivalDepth.sameAtDepth_iff` (`fam_remove_upTo_iff`).  Polarity enters
-only through where a literal holds.
+labels are compared by the horizon of `Withdrawal.SurvivalDepth.sameAtDepth_iff` (`fam_remove_upTo_iff`).  Polarity
+enters only through where a literal holds.
 -/
 
 set_option autoImplicit false

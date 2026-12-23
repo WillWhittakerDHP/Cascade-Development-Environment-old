@@ -3,7 +3,8 @@ import CascadeMemory.ChoiceSystem.Viability.FiniteSuccessors
 import CascadeMemory.ChoiceSystem.Viability.FormedPresents
 import CascadeMemory.Inquiry.Horizons.IntersectionImages
 
-open Cascade.ChoiceSystem.Viability.FormedPresents (Sys viabChoice mem_iter_viabChoice_succ_iff subset_P_viabChoice_iff exists_step_of_mem_V)
+open Cascade.ChoiceSystem.Viability.FormedPresents (Sys viabChoice mem_iter_viabChoice_succ_iff
+  subset_P_viabChoice_iff exists_step_of_mem_V)
 open Cascade.ChoiceSystem.Predecessor (iter L V V_sub_L iter_antitone)
 open Cascade.ChoiceSystem.Viability (succSet viab_eq_iInter_of_finiteSucc)
 
@@ -19,7 +20,7 @@ viability kernel `V (viabChoice T)` are the general construction of
 omitted) in the summaries below; `succSet` and `viab_eq_iInter_of_finiteSucc` are those of
 `Cascade.ChoiceSystem.Viability` (ChoiceSystem/Viability/FiniteSuccessors.lean).
 
-## Part A: answer fields
+## Answer fields
 For `q : S → A`:
 * `image_viab_sub_image_L`, `image_L_sub_iInter_image`: `q '' V ⊆ q '' L ⊆ ⋂ n, q '' iter n`.
 * `mem_image_L_of_finite_fiber`: a finite admitted fiber over `a` lets `a` pass from every horizon to `L`.
@@ -30,13 +31,13 @@ For `q : S → A`:
 * `Chains`: a rootless variant (disjoint finite chains, at most one successor per state) where
   `V = L` holds but `counting` is lost at no finite horizon.
 
-## Part B: completion promises
+## Completion promises
 `preCtl W`: some input has a response, and every response lies in `W`.  `stage G n`: `W₀ = G`,
 `Wₙ₊₁ = G ∪ preCtl Wₙ`.  `mu G`: intersection of the pre-fixed sets of `W ↦ G ∪ preCtl W`.
 * `iUnion_stage_sub_mu`: uniform deadline implies guaranteed conclusion.
 * `Fan.root_mem_mu`, `Fan.root_not_mem_iUnion_stage`, `Fan.ctr_mem_stage`: environment-chosen countdown.
-* `mu_eq_iUnion_stage_of_finite_responses`: finitely many responses per input gives equality; for one
-  finite response set inside each, see `mu_eq_iUnion_stage_of_finite_refinement` (`FiniteResponseDeadline`).
+* `mu_eq_iUnion_stage_of_finite_refinement` (Horizons/FiniteResponseDeadline.lean): equality when every enabled input
+  has one with finitely many responses, all among its own; in particular when each input has finitely many.
 Note: `preCtl` and `mu` do not consult `adm`.
 -/
 
@@ -50,17 +51,17 @@ namespace Cascade.Inquiry.Horizons.AnswerFields
 variable {S X : Type}
 
 
-/-! ## Part A: answer fields along horizons -/
+/-! ## Answer fields along horizons -/
 
 section PartA
 
 variable (T : Sys S X) {A : Type}
 
-/-- A1, first inclusion: an answer carried by a viable condition is carried by one meeting every horizon. -/
+/-- An answer carried by a viable condition is carried by one meeting every horizon. -/
 theorem image_viab_sub_image_L (q : S → A) : q '' V (viabChoice T) ⊆ q '' L (viabChoice T) :=
   Set.image_mono (V_sub_L _)
 
-/-- A1, second inclusion: an answer carried at the limit is carried at every horizon.  These are images of
+/-- An answer carried at the limit is carried at every horizon.  These are images of
 sets of conditions, and at each horizon a different condition may carry the answer.  They bear on one
 designated condition only given that it lies in the set imaged, which has to be established separately. -/
 theorem image_L_sub_iInter_image (q : S → A) : q '' L (viabChoice T) ⊆ ⋂ n, q '' iter (viabChoice T) n :=
@@ -69,7 +70,7 @@ theorem image_L_sub_iInter_image (q : S → A) : q '' L (viabChoice T) ⊆ ⋂ n
 /-- The admitted fiber of `q` over `a`. -/
 def fiber (q : S → A) (a : A) : Set S := {s | s ∈ T.adm ∧ q s = a}
 
-/-- A2: if the admitted fiber over `a` is finite, an answer available at every horizon is available at
+/-- If the admitted fiber over `a` is finite, an answer available at every horizon is available at
 the limit `L` (decreasing nonempty finite sets have nonempty intersection). -/
 theorem mem_image_L_of_finite_fiber (q : S → A) (a : A) (hfin : (fiber T q a).Finite)
     (ha : a ∈ ⋂ n, q '' iter (viabChoice T) n) : a ∈ q '' L (viabChoice T) := by
@@ -93,24 +94,22 @@ theorem mem_image_L_of_finite_fiber (q : S → A) (a : A) (hfin : (fiber T q a).
       exact ht'
   exact ⟨t.1, Set.mem_iInter.2 hall, t.2.2⟩
 
-/-- A2 corollary: finite admitted fibers everywhere give `q '' L = ⋂ n, q '' iter n`. -/
 theorem image_L_eq_iInter_image_of_finite_fibers (q : S → A)
     (hfin : ∀ a, (fiber T q a).Finite) : q '' L (viabChoice T) = ⋂ n, q '' iter (viabChoice T) n :=
   IntersectionImages.image_iInter_eq_of_finite_fibres (iter_antitone (viabChoice T)).directed_ge q
     fun n a => (hfin a).subset fun _ h => ⟨iter_antitone _ (Nat.zero_le n) h.1, h.2⟩
 
-/-- A3: with a finite fiber over `a` and `V = L` (supplied), an answer that no viable condition
+/-- With a finite fiber over `a` and `V = L` (supplied), an answer that no viable condition
 carries is already lost at some finite horizon. -/
 theorem finite_witness_of_loss (q : S → A) (a : A) (hfin : (fiber T q a).Finite)
-    (hVL : V (viabChoice T) = L (viabChoice T)) (ha : a ∉ q '' V (viabChoice T)) : ∃ N, a ∉ q '' iter (viabChoice T) N := by
+    (hVL : V (viabChoice T) = L (viabChoice T)) (ha : a ∉ q '' V (viabChoice T)) :
+    ∃ N, a ∉ q '' iter (viabChoice T) N := by
   by_contra h
   push Not at h
   have := mem_image_L_of_finite_fiber T q a hfin (Set.mem_iInter.2 h)
   rw [← hVL] at this
   exact ha this
 
-/-- A3, all answers at once: finite fibers everywhere + `V = L` give
-`q '' V = ⋂ n, q '' iter n`. -/
 theorem image_viab_eq_iInter_image (q : S → A) (hfin : ∀ a, (fiber T q a).Finite)
     (hVL : V (viabChoice T) = L (viabChoice T)) : q '' V (viabChoice T) = ⋂ n, q '' iter (viabChoice T) n := by
   rw [hVL]; exact image_L_eq_iInter_image_of_finite_fibers T q hfin
@@ -121,7 +120,7 @@ end PartA
 inductive Ans | waiting | counting | holding
   deriving DecidableEq
 
-/-! ### A4: a root fanning out to countdowns, plus a holding loop -/
+/-! ### A root fanning out to countdowns, plus a holding loop -/
 
 namespace Fan
 
@@ -193,7 +192,7 @@ theorem counting_mem_horizons_not_L :
   | ctr n => exact ctr_not_mem_L n hs
   | hold => cases hq
 
-/-- A4: both inclusions of A1 are strict in `Fan`. -/
+/-- The inclusions `image_viab_sub_image_L` and `image_L_sub_iInter_image` are both strict in `Fan`. -/
 theorem both_strict :
     q '' V (viabChoice sys) ⊂ q '' L (viabChoice sys) ∧ q '' L (viabChoice sys) ⊂ ⋂ n, q '' iter (viabChoice sys) n :=
   ⟨Set.ssubset_iff_subset_ne.2 ⟨image_viab_sub_image_L sys q, fun h =>
@@ -203,7 +202,7 @@ theorem both_strict :
 
 end Fan
 
-/-! ### A4, rootless variant: disjoint finite chains `(c, k)`, `k ≤ c`, plus a hold loop -/
+/-! ### A variant without a root: disjoint finite chains `(c, k)`, `k ≤ c`, plus a hold loop -/
 
 namespace Chains
 
@@ -269,7 +268,8 @@ theorem counting_mem_horizons_not_L :
 /-- In `Chains`, `V = L` holds and `counting` is carried by no viable condition, yet it is lost at
 no finite horizon: the finite-fiber hypothesis of `finite_witness_of_loss` cannot be dropped. -/
 theorem loss_without_finite_witness :
-    V (viabChoice sys) = L (viabChoice sys) ∧ Ans.counting ∉ q '' V (viabChoice sys) ∧ ∀ N, Ans.counting ∈ q '' iter (viabChoice sys) N := by
+    V (viabChoice sys) = L (viabChoice sys) ∧ Ans.counting ∉ q '' V (viabChoice sys) ∧
+      ∀ N, Ans.counting ∈ q '' iter (viabChoice sys) N := by
   refine ⟨viab_eq_L, ?_, fun N => Set.mem_iInter.1 counting_mem_horizons_not_L.1 N⟩
   rw [viab_eq_L]; exact counting_mem_horizons_not_L.2
 
@@ -280,7 +280,7 @@ theorem fiber_counting_infinite : ¬ (fiber sys q Ans.counting).Finite := fun hf
 
 end Chains
 
-/-! ## Part B: completion promises (least fixed point) -/
+/-! ## Completion promises (least fixed point) -/
 
 section PartB
 
@@ -332,7 +332,7 @@ theorem stage_sub_of_prefixed (G : Set S) {W : Set S} (hW : G ∪ preCtl T W ⊆
   | 0 => fun _ hs => hW (Or.inl hs)
   | n + 1 => fun _ hs => hW (Set.union_subset_union_right _ (preCtl_mono T (stage_sub_of_prefixed G hW n)) hs)
 
-/-- B1: a uniform deadline implies a guaranteed conclusion. -/
+/-- A uniform deadline implies a guaranteed conclusion. -/
 theorem iUnion_stage_sub_mu (G : Set S) : (⋃ n, stage T G n) ⊆ mu T G :=
   Set.iUnion_subset fun n => stage_sub_of_prefixed T G (mu_prefixed T G) n
 
@@ -343,28 +343,9 @@ theorem stage_succ_mono (G : Set S) : ∀ n, stage T G n ⊆ stage T G (n + 1)
 theorem stage_mono (G : Set S) : Monotone (stage T G) :=
   monotone_nat_of_le_succ (stage_succ_mono T G)
 
-theorem finite_sub_iUnion_of_monotone {W : ℕ → Set S} (hW : Monotone W) {R : Set S}
-    (hR : R.Finite) (h : R ⊆ ⋃ n, W n) : ∃ N, R ⊆ W N := by
-  induction R, hR using Set.Finite.induction_on with
-  | empty => exact ⟨0, Set.empty_subset _⟩
-  | @insert a s _ _ ih =>
-    obtain ⟨N, hN⟩ := ih (fun x hx => h (Set.mem_insert_of_mem _ hx))
-    obtain ⟨m, hm⟩ := Set.mem_iUnion.1 (h (Set.mem_insert a s))
-    exact ⟨max N m, Set.insert_subset (hW (le_max_right _ _) hm) (hN.trans (hW (le_max_left _ _)))⟩
-
-/-- B3: if each input has finitely many responses, the guaranteed conclusion has a uniform deadline. -/
-theorem mu_eq_iUnion_stage_of_finite_responses (G : Set S)
-    (hfin : ∀ s x, {s' | T.step s x s'}.Finite) : mu T G = ⋃ n, stage T G n := by
-  apply Set.Subset.antisymm _ (iUnion_stage_sub_mu T G)
-  apply mu_least
-  rintro s (hs | ⟨x, hx, hall⟩)
-  · exact Set.mem_iUnion.2 ⟨0, hs⟩
-  · obtain ⟨N, hN⟩ := finite_sub_iUnion_of_monotone (stage_mono T G) (hfin s x) (fun s' hs' => hall s' hs')
-    exact Set.mem_iUnion.2 ⟨N + 1, Or.inr ⟨x, hx, fun s' hs' => hN hs'⟩⟩
-
 end PartB
 
-/-! ### B2: environment-chosen countdown, on the `Fan` system with `G = {ctr 0}` -/
+/-! ### Environment-chosen countdown, on the `Fan` system with `G = {ctr 0}` -/
 
 namespace Fan
 
@@ -393,7 +374,7 @@ theorem le_of_ctr_mem_stage : ∀ n m, St.ctr m ∈ stage sys Fan.G n → m ≤ 
 theorem ctr_mem_mu (n : ℕ) : St.ctr n ∈ mu sys Fan.G :=
   iUnion_stage_sub_mu sys Fan.G (Set.mem_iUnion.2 ⟨n, ctr_mem_stage n⟩)
 
-/-- B2: every course from `root` concludes (guaranteed conclusion). -/
+/-- Every course from `root` concludes (guaranteed conclusion). -/
 theorem root_mem_mu : St.root ∈ mu sys Fan.G :=
   mu_prefixed sys Fan.G (Or.inr ⟨(), ⟨.ctr 0, Step.fan 0⟩, fun s' hs' => by
     cases hs' with
@@ -410,11 +391,11 @@ theorem root_not_mem_stage : ∀ n, St.root ∉ stage sys Fan.G n
     · have := le_of_ctr_mem_stage n (n + 1) (hall _ (Step.fan (n + 1)))
       omega
 
-/-- B2: no uniform deadline from `root`. -/
+/-- No uniform deadline from `root`. -/
 theorem root_not_mem_iUnion_stage : St.root ∉ ⋃ n, stage sys Fan.G n := by
   rw [Set.mem_iUnion]; rintro ⟨n, hn⟩; exact root_not_mem_stage n hn
 
-/-- B2: the inclusion of B1 is strict in `Fan`. -/
+/-- The inclusion `iUnion_stage_sub_mu` is strict in `Fan`. -/
 theorem iUnion_stage_ssub_mu : (⋃ n, stage sys Fan.G n) ⊂ mu sys Fan.G :=
   Set.ssubset_iff_subset_ne.2 ⟨iUnion_stage_sub_mu sys Fan.G, fun h =>
     root_not_mem_iUnion_stage (h ▸ root_mem_mu)⟩

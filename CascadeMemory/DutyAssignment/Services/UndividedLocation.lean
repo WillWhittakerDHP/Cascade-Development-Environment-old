@@ -8,8 +8,9 @@ divisions may locate one failure in different parts. Something does not depend o
 history be admitted, let the parts have separate windows that together cover all that `W` depends on, and consider
 the divisions into duties, one for each part on its own window, that can be met together and that suffice for `W`.
 Under all of them some part in `K` is in breach iff no history that meets `W` looks to the parts in `K` as the failed
-one does. The parts may be occasions, so this is one sense in which the failure of a requirement over time, or of a sum, is
-located in occasion. `division` says which divisions there are; which of them is in force `W` does not determine.
+one does. The parts may be occasions, so this is one sense in which the failure of a requirement over time, or of a
+sum, is located in occasion. `division` says which divisions there are; which of them is in force `W` does not
+determine.
 -/
 
 set_option autoImplicit false

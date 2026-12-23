@@ -20,7 +20,8 @@ set_option autoImplicit false
 namespace Cascade.Form.Joint.Examples
 open _root_.Form.Joint _root_.Form.Joint.JInput _root_.Form.JointSlotsDemo Cascade
 
-/-- Attribute 0 holds of referent 1 and fails of referent 0; it is sufficient for `T` at role 1 and necessary at role 2. -/
+/-- Attribute 0 holds of referent 1 and fails of referent 0; it is sufficient for `T` at role 1 and necessary at role
+2. -/
 def twoRoles : JInput :=
   { pres := Prv, nDesc := 2, cands := [[some 0], [some 1]],
     interp := ⟨[{ name := "T", slots := [1, 2], criteria := [], reqs := [] }], [], []⟩,

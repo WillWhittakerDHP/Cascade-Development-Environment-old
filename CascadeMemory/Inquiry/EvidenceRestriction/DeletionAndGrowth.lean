@@ -31,7 +31,8 @@ theorem descent_unrestricted_iff_retainsComp [Nontrivial B] (R : X → Y → Pro
     have := h (fun z => if StableDescent.Comp R (Sum.inl x) (Sum.inl z) then b₀ else b₁)
       (fun a a' z ha ha' => by
         have hc := comp_of_common_reading ha ha'
-        simp only [show StableDescent.Comp R (Sum.inl x) (Sum.inl a) ↔ StableDescent.Comp R (Sum.inl x) (Sum.inl a') from
+        simp only [show StableDescent.Comp R (Sum.inl x) (Sum.inl a) ↔
+            StableDescent.Comp R (Sum.inl x) (Sum.inl a') from
           ⟨(·.trans hc), (·.trans hc.symm)⟩]) x x' y y' hxy hx'y' hI
     by_contra hn
     exact hb (by simpa [hn, show StableDescent.Comp R (Sum.inl x) (Sum.inl x) from .refl _] using this)

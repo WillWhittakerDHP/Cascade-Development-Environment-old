@@ -3,57 +3,27 @@ import CascadeMemory.Settling.Obstructions.Characterization
 import CascadeMemory.Choice.Transversal.ExactConverses
 
 open Cascade.Choice.Transversal.ExactConverses (PairCriterion)
-open Cascade.Support.Comparisons (Settles)
-
 
 /-!
-# Cascade.Choice.Transversal.BoundaryWitnesses — instance bridges and boundary witnesses for a83cgxg4
+# Sufficiency and settling with finite access, and boundary examples
 
-Research Lean (not adopted), commission B011, participant critic-1.
-
-* `settles_iff_sufficient`: B010's `Settles` (definitions restated verbatim below) is
-  `Sufficient (partIssue d)` with comparisons as tests and rivals as situations.
-* `exists_settleable_iff_sufficient`, `exists_settleable_union_iff`: the access instance,
-  `Cascade.Settling.settleable_iff_no_obstruction` composed with `sufficient_iff_no_obstruction` /
-  `sufficient_union_iff`; needs `[Nonempty Y]` (`nonempty_response_needed`).
+* `exists_settleable_iff_sufficient`: with finite access, some allowance settles iff the access is sufficient
+  (`Cascade.Settling.settleable_iff_no_obstruction` composed with `sufficient_iff_no_obstruction`); needs
+  `[Nonempty Y]` (`nonempty_response_needed`).  For tests added to an access already held see
+  `Allowance.settleable_union_iff_hits`.
 * `pairCriterion_empty_issue`, `pairwiseWitnessed_of_pairCriterion`: the converse of the pair
   criterion fails for the empty issue and holds once `∅ ∈ I`.
-* `cantor_*`: finite outcomes and a closed profile image do NOT make a sufficient access have a
-  finite sufficient sub-choice.
-* `nat_*`: the ℕ infinite-access example.
-Bounded allowance and adaptive witnesses: Choice/Transversal/BoundedAllowance.lean.
+* `cantor_sufficient`, `cantor_no_finite`: finite outcomes and a closed profile image
+  (`Compactness.cantor_profile_image_closed`) do *not* make a sufficient access have a finite sufficient sub-choice.
+* `nT`: the tests "is it `i`?" on `ℕ`.  All of them together are sufficient for naming the number
+  (`Compactness.nat_locallyCertified`), yet no allowance settles it (`Settling.Limits.InfiniteFamily.never`).
 -/
 
 namespace Cascade.Choice.Transversal.BoundaryWitnesses
 
 open _root_.Inquiry.Resolution Inquiry.Issues.MentionSome Transversal Settling
 
-/-! ## Comparison menus (B010) -/
-
-section Comparisons
-
-variable {C D : Type}
-
-
-/-- B010's settling of a decision is `Sufficient` for the partition issue of `d`, with rivals as
-situations and the comparison `K` as the test `U ↦ (K ∈ U)`. No hypothesis. -/
-theorem settles_iff_sufficient (R : Set (Set C)) (M : Set C) (d : Set C → D) :
-    Settles R M d ↔ Sufficient (partIssue d) (fun (K : C) (U : Set C) => (K ∈ U : Prop)) M R := by
-  haveI : Nonempty D := ⟨d ∅⟩
-  rw [sufficient_partIssue_iff]
-  constructor
-  · intro h U hU V hV hne
-    by_contra hc
-    push_neg at hc
-    exact hne (h U hU V hV fun K hK => Iff.of_eq (hc K hK))
-  · intro h U hU V hV hag
-    by_contra hne
-    obtain ⟨K, hK, hKne⟩ := h U hU V hV hne
-    exact hKne (propext (hag K hK))
-
-end Comparisons
-
-/-! ## Access (A009) -/
+/-! ## Access -/
 
 section Access
 
@@ -71,14 +41,6 @@ theorem exists_settleable_iff_sufficient [Nonempty Y] (R : X → Y → Prop) (t 
   · intro h Δ hΔ hne hins
     by_contra hc
     exact h Δ ⟨hΔ, hne, hc, hins⟩
-
-/-- The access instance (h6rx46t7 §4): supplying finite `B` to finite `A` makes the inquiry
-settleable at some allowance iff `B` breaks every obstruction `A` leaves. -/
-theorem exists_settleable_union_iff [DecidableEq ι] [Nonempty Y] (R : X → Y → Prop)
-    (t : ι → X → O) (A B : Finset ι) (Γ : Set X) :
-    (∃ n, Settleable R t (↑(A ∪ B) : Set ι) n Γ) ↔
-      ∀ S, Obstruction (mentionSome R) t (↑A : Set ι) Γ S → ∃ i ∈ (↑B : Set ι), Breaks t i S := by
-  rw [exists_settleable_iff_sufficient, Finset.coe_union, sufficient_union_iff (mentionSome_down R)]
 
 theorem strat_empty : Strat Unit Unit Empty → False
   | .stop e => e.elim
@@ -139,13 +101,6 @@ def cT (i : ℕ) (x : ℕ → Bool) : Bool := x i
 /-- Two responses: `true` exactly at the all-`false` sequence. -/
 def cR (x : ℕ → Bool) (b : Bool) : Prop := (b = true ↔ ∀ n, x n = false)
 
-/-- The profile map is the identity, so its image is all of `Bool^ℕ`, closed. -/
-theorem cantor_profile_closed : IsClosed (Set.range fun (x : ℕ → Bool) (i : ℕ) => cT i x) := by
-  have : (Set.range fun (x : ℕ → Bool) (i : ℕ) => cT i x) = Set.univ :=
-    Set.eq_univ_of_forall fun x => ⟨x, rfl⟩
-  rw [this]
-  exact isClosed_univ
-
 /-- The whole access is sufficient. -/
 theorem cantor_sufficient : Sufficient (mentionSome cR) cT Set.univ Set.univ := by
   intro x _
@@ -179,37 +134,6 @@ end Cantor
 section NatAccess
 
 def nT (i x : ℕ) : Bool := decide (x = i)
-
-theorem nat_sufficient : Sufficient (mentionSome (fun x y : ℕ => x = y)) nT Set.univ Set.univ := by
-  intro x _
-  refine ⟨x, fun x' hx' => ?_⟩
-  have := hx'.2 x trivial
-  simpa [nT] using this
-
-theorem nat_not_settles_aux :
-    ∀ (σ : Strat ℕ Bool ℕ) (F : Finset ℕ) (Γ : Set ℕ), (∀ x, x ∉ F → x ∈ Γ) →
-      ¬ settles (fun x y : ℕ => x = y) nT σ Γ := by
-  intro σ
-  induction σ with
-  | stop y =>
-    intro F Γ hF hs
-    obtain ⟨m, hm⟩ := Infinite.exists_notMem_finset F
-    obtain ⟨m', hm'⟩ := Infinite.exists_notMem_finset (insert m F)
-    have a := hs m (hF m hm)
-    have b := hs m' (hF m' fun h => hm' (Finset.mem_insert_of_mem h))
-    exact hm' (Finset.mem_insert.2 (Or.inl (b.trans a.symm)))
-  | ask i k ih =>
-    intro F Γ hF hs
-    refine ih false (insert i F) (cell nT Γ i false) (fun x hx => ⟨hF x fun h =>
-      hx (Finset.mem_insert_of_mem h), ?_⟩) (hs false)
-    have : x ≠ i := fun e => hx (Finset.mem_insert.2 (Or.inl e))
-    simp [nT, this]
-
-/-- With every "is it i?" test available, no strategy of any allowance settles `ℕ`. -/
-theorem nat_not_settleable (n : ℕ) :
-    ¬ Settleable (fun x y : ℕ => x = y) nT Set.univ n Set.univ := by
-  rintro ⟨σ, -, hs⟩
-  exact nat_not_settles_aux σ ∅ Set.univ (fun _ _ => trivial) hs
 
 end NatAccess
 

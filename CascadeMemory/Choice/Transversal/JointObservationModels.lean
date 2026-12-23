@@ -51,7 +51,8 @@ theorem refines_of_tests {E : Type} {tJ : Set ι → X → P} {Γ : Set X} {t : 
     refine (h K {S | ¬ (x ∈ S ∧ y ∈ S)} fun _ _ hu hs h => hs ⟨hu h.1, hu h.2⟩).2 ?_ x hx
       ⟨⟨hx, fun _ _ => rfl⟩, hy, by rintro _ rfl; exact hxy.symm⟩
     rintro s hs ⟨⟨a, ha, rfl⟩, b, hb, rfl⟩
-    exact hne (hc J s hs _ ⟨a, ⟨ha.1, fun i hi => ha.2 i (hJK hi)⟩, rfl⟩ _ ⟨b, ⟨hb.1, fun i hi => hb.2 i (hJK hi)⟩, rfl⟩)
+    exact hne (hc J s hs _ ⟨a, ⟨ha.1, fun i hi => ha.2 i (hJK hi)⟩, rfl⟩ _
+      ⟨b, ⟨hb.1, fun i hi => hb.2 i (hJK hi)⟩, rfl⟩)
 
 /-- The state of the instrument is the set of tests on which it is set to act jointly: a test in that set reports the
 set and its joint observation, and any other test reports the situation. -/
@@ -123,7 +124,8 @@ theorem exists_readSeq_iff {κ : Type} (o : κ → X → P) (σ : κ → List ι
   constructor
   · rintro ⟨S, O, f, r, e, h⟩
     refine ⟨fun k hk x y => (h k x y).1 (by simp [hk, readSeq]), fun j k hjk x y hxy => (h j x y).1 ?_⟩
-    exact (readSeq_eq_iff r e _ _ _).2 fun p hp => (readSeq_eq_iff r e _ _ _).1 ((h k x y).2 hxy) p (prefSet_mono hjk hp)
+    exact (readSeq_eq_iff r e _ _ _).2 fun p hp =>
+      (readSeq_eq_iff r e _ _ _).1 ((h k x y).2 hxy) p (prefSet_mono hjk hp)
   · rintro ⟨h0, h⟩
     let r (i : ι) (s : X × List ι) : Option P := if hk : ∃ k, σ k = s.2 ++ [i] then some (o hk.choose s.1) else none
     let e (i : ι) (s : X × List ι) : X × List ι := (s.1, s.2 ++ [i])
@@ -151,7 +153,8 @@ theorem forall_seqSufficient_imp_iff (r : ι → X → O) (e : ι → X → X) (
       ∀ x ∈ Γ, ∀ y ∈ Γ, readSeq r e σ' x = readSeq r e σ' y → readSeq r e σ x = readSeq r e σ y := by
   constructor
   · intro h x hx y hy hxy
-    exact h {S | ∀ a ∈ S, ∀ b ∈ S, readSeq r e σ a = readSeq r e σ b} (fun _ _ hu hs a ha b hb => hs a (hu ha) b (hu hb))
+    exact h {S | ∀ a ∈ S, ∀ b ∈ S, readSeq r e σ a = readSeq r e σ b}
+      (fun _ _ hu hs a ha b hb => hs a (hu ha) b (hu hb))
       (fun z _ a ha b hb => ha.2.trans hb.2.symm) x hx x ⟨hx, rfl⟩ y ⟨hy, hxy.symm⟩
   · exact fun h I hI hs x hx => hI (seqCell r e σ Γ x) _ (fun y hy => ⟨hy.1, h y hy.1 x hx hy.2⟩) (hs x hx)
 

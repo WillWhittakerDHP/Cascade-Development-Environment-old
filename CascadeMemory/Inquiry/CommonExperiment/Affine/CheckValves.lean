@@ -40,7 +40,6 @@ theorem replies_differ (p : Pair) :
   · exact ⟨0, by norm_num [Pair.laws, Law.reply]⟩
   · exact ⟨0, by norm_num [Pair.laws, Law.reply]⟩
 
-/-- The preset course `1, -1` separates all three pairs in one run of two rounds. -/
 theorem two_rounds : AvoidsPreset {1, -1} fun r : Hist ℝ 2 => ∃ p : Pair, ∀ k : Fin 2,
     readings r k.succ = p.laws.1.reply (commands r k) ∧
       readings r k.succ = p.laws.2.reply (commands r k) := by

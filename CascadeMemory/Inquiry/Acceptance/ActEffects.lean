@@ -27,10 +27,10 @@ theorem relief_alternative_amendment :
     ∀ t, width t ≤ 4 := by
   simp [owed, comp]
 
-/-- **Withdrawing an approval that made work comply is no restriction on what is known of the work.**  Under "the rule or
-approved", the pairs of a case and its compliance after withdrawal, over open cases `J'`, are among those before, over
-`J`, exactly when `J'` narrows `J` and holds no approved breach.  Under relief, compliance is `c ∉ D` before and after,
-and only the correction owed changes (`owed_somewhere_without_grant_iff`). -/
+/-- **Withdrawing an approval that made work comply is no restriction on what is known of the work.**  Under "the rule
+or approved", the pairs of a case and its compliance after withdrawal, over open cases `J'`, are among those before,
+over `J`, exactly when `J'` narrows `J` and holds no approved breach.  Under relief, compliance is `c ∉ D` before and
+after, and only the correction owed changes (`owed_somewhere_without_grant_iff`). -/
 theorem compliance_restricts_iff {α : Type*} (J J' D K : Set α) :
     pairs id J' (fun c => comp (c ∉ D) (c ∈ (∅ : Set α))) ⊆ pairs id J (fun c => comp (c ∉ D) (c ∈ K)) ↔
       J' ⊆ J ∧ J' ∩ (D ∩ K) = ∅ := by

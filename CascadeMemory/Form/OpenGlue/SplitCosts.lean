@@ -6,10 +6,10 @@ import CascadeMemory.Form.OpenGlue.SearchCosts
 
 `Split.askLocal` answers a route question from two pieces of the top completion, two of the bottom, and the checks
 `knownOK` and `resolved`.  Everything in it that evaluates a licence can be done once, before any question is asked:
-`prepare` does so and counts (`prepare_snd_le`).  The two outside pieces are then summarized once for each bound on length
-(`Prepared.summaries`), and each question is one or two searches (`Prepared.ask`), both counted in comparisons.  Doing all
-three for one question gives the outcome of `askLocal` (`run_fst`), and with `N` holders and known connections plus one,
-and bound `ℓ`, it takes at most `81(ℓ+1)³N⁵` licences and comparisons (`run_snd_le`).
+`prepare` does so and counts (`prepare_snd_le`).  The two outside pieces are then summarized once for each bound on
+length (`Prepared.summaries`), and each question is one or two searches (`Prepared.ask`), both counted in comparisons.
+Doing all three for one question gives the outcome of `askLocal` (`run_fst`), and with `N` holders and known connections
+plus one, and bound `ℓ`, it takes at most `81(ℓ+1)³N⁵` licences and comparisons (`run_snd_le`).
 
 The inside piece costs one licence for every ordered pair of inner holders with a sealed-inside end, kept or not
 (`topInOf_snd`).  If no pair is licensed the piece is empty and yet costs the square of the number of inner holders less
@@ -22,9 +22,9 @@ For `m` questions, separate runs repeat the preparation and the summaries `m` ti
 (`rebuild_le_recheck`).  So such reuse saves the comparisons of one summary, at most `SearchCosts.summC_snd_le`, however
 many questions follow.
 
-Not counted here are the tests that read the declarations.  `CheckCosts` counts `lic`, `wellDeclared`, `presOK`, `knownOK`
-and `resolved` in primitive operations.  The sets of leaves below the endpoints, the class test on the endpoints and the
-sides of the bottom's leaves are left out of both counts.
+Not counted here are the tests that read the declarations.  `CheckCosts` counts `lic`, `wellDeclared`, `presOK`,
+`knownOK` and `resolved` in primitive operations.  The sets of leaves below the endpoints, the class test on the
+endpoints and the sides of the bottom's leaves are left out of both counts.
 -/
 
 set_option autoImplicit false
@@ -74,8 +74,8 @@ theorem topIn_eq_nil (h : ∀ a ∈ σ.innerH R, ∀ b ∈ σ.innerH R, R.lic (s
 
 /-! ## The whole procedure -/
 
-/-- `knownOK`, with the licences it evaluates: for each known connection, a search through the pairs of holders below its
-ends that stops at the first licensed pair. -/
+/-- `knownOK`, with the licences it evaluates: for each known connection, a search through the pairs of holders below
+its ends that stops at the first licensed pair. -/
 def knownC : Bool × ℕ :=
   let r := mapCount (fun e => anyCount (fun q : ℕ × ℕ => R.lic (some q.1) (some q.2))
     (R.holdersBelow e.1 ×ˢ R.holdersBelow e.2)) R.known
@@ -343,8 +343,8 @@ theorem run_snd_le (S T : List ℕ) (ℓ : ℕ) :
 
 /-! ## Reuse for another presentation -/
 
-/-- The licences of `outsideAgreeB`, counted: a search for a pair of outer owners of `R` on which `R'` licenses otherwise
-than `R`, whose own licences are taken as stored. -/
+/-- The licences of `outsideAgreeB`, counted: a search for a pair of outer owners of `R` on which `R'` licenses
+otherwise than `R`, whose own licences are taken as stored. -/
 def recheck (R' : Pres) : Bool × ℕ :=
   anyCount (fun q : Option ℕ × Option ℕ => R'.lic q.1 q.2 != R.lic q.1 q.2) (σ.outerOwners R ×ˢ σ.outerOwners R)
 

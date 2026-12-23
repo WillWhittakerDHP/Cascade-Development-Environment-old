@@ -96,7 +96,7 @@ theorem repl_settles_iff {α : Type*} (g : State → α) :
     refine ⟨if q = .A then .B else .A, q, ?_, h⟩
     cases q <;> simp [replS]
 
-/-- (a) Every target whose restriction to the faults takes at most two values is settled by
+/-- Every target whose restriction to the faults takes at most two values is settled by
 both readers. -/
 theorem both_settle {α : Type*} (g : State → α) (hg : AtMostTwoOnFaults g) :
     Settles (origS ()) g ∧ ∃ r, Settles (replS r) g :=
@@ -106,7 +106,7 @@ theorem bool_atMostTwo (f : State → Bool) : AtMostTwoOnFaults f := by
   unfold AtMostTwoOnFaults
   cases f (some .A) <;> cases f (some .B) <;> cases f (some .C) <;> simp
 
-/-- (a) Every Boolean target is settled by both readers. -/
+/-- Every Boolean target is settled by both readers. -/
 theorem both_settle_bool (f : State → Bool) :
     Settles (origS ()) f ∧ ∃ r, Settles (replS r) f :=
   both_settle f (bool_atMostTwo f)
@@ -117,7 +117,7 @@ theorem card_bool_targets : Fintype.card (State → Bool) = 16 := by
   rw [Fintype.card_fun, Fintype.card_bool, Fintype.card_option, card_fault]
   rfl
 
-/-! ### (b) Menus -/
+/-! ### Menus -/
 
 /-- The replacement offers every menu of at most two questions. -/
 theorem repl_offers_two (M : Finset Fault) (hM : M.card ≤ 2) : Offers replS (M : Set Fault) := by

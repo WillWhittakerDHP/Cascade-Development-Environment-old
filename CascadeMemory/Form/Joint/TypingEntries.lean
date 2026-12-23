@@ -140,8 +140,10 @@ theorem mem_memAtoms_of_matters {b : ℕ} {t : String} (h : MembershipMatters J 
   have hty : J.typingOK ⟨ρ, G, v⟩ ↔ J.typingOK ⟨ρ, G, v'⟩ := by
     rw [J.typingOK_iff, J.typingOK_iff]; exact agree (cons (ψ := K.typingLf) (by simp))
   constructor
-  · exact fun ⟨a, b, c, d, e, f⟩ => ⟨a, b, c, fun r hr => (hrep r hr).1 (d r hr), fun r hr => (hcon r hr).1 (e r hr), hty.1 f⟩
-  · exact fun ⟨a, b, c, d, e, f⟩ => ⟨a, b, c, fun r hr => (hrep r hr).2 (d r hr), fun r hr => (hcon r hr).2 (e r hr), hty.2 f⟩
+  · exact fun ⟨a, b, c, d, e, f⟩ => ⟨a, b, c, fun r hr => (hrep r hr).1 (d r hr),
+      fun r hr => (hcon r hr).1 (e r hr), hty.1 f⟩
+  · exact fun ⟨a, b, c, d, e, f⟩ => ⟨a, b, c, fun r hr => (hrep r hr).2 (d r hr),
+      fun r hr => (hcon r hr).2 (e r hr), hty.2 f⟩
 
 theorem inst_mono {τ : Type} {f g : τ → Option ℕ} (h : ∀ u x, f u = some x → g u = some x) :
     ∀ {φ : SF τ} {ψ : Lf}, φ.inst f = some ψ → φ.inst g = some ψ := by
@@ -226,8 +228,10 @@ theorem read_of_bindingsMatter {b : ℕ} {t : String} (h : BindingsMatter J q b 
   exact and_congr (iff_of_true hf hf') (forall₂_congr fun c hc => key' c (by simp [hc]))
 
 theorem SupplyNeeded.mem {n : JNeed} (h : SupplyNeeded J q n) : n ∈ J.nonSlotNeeds q := by
-  have hmiss (b t) : (J.missingEntry b t).isSlotMeaning = false := by unfold missingEntry; split <;> rfl
-  have lift {m} (hs : m.isSlotMeaning = false) (hm : m ∈ ({ J with meanings := [], contracts := [] } : JInput).needsBase q) :
+  have hmiss (b t) : (J.missingEntry b t).isSlotMeaning = false := by
+    unfold missingEntry; split <;> rfl
+  have lift {m} (hs : m.isSlotMeaning = false)
+      (hm : m ∈ ({ J with meanings := [], contracts := [] } : JInput).needsBase q) :
       m ∈ J.nonSlotNeeds q :=
     List.mem_filter.2 ⟨List.mem_dedup.2 (List.mem_append_left _ hm), by simp [hs]⟩
   obtain ⟨b, t, ⟨he, hm, rfl⟩ | ⟨he, hm, rfl⟩⟩ := h
@@ -239,7 +243,8 @@ theorem SupplyNeeded.mem {n : JNeed} (h : SupplyNeeded J q n) : n ∈ J.nonSlotN
         rw [if_neg]; · rfl
         exact ne_true_of_eq_false he⟩))))
     · obtain ⟨φ, hφ, d, ψ, hr, hc, -⟩ := read_of_bindingsMatter hm
-      refine .inl (.inl (.inl (.inl (.inl (.inr (List.mem_flatMap.2 ⟨(d, t), List.mem_flatMap.2 ⟨φ, hφ, roles_members φ hr⟩,
+      refine .inl (.inl (.inl (.inl (.inl (.inr (List.mem_flatMap.2
+        ⟨(d, t), List.mem_flatMap.2 ⟨φ, hφ, roles_members φ hr⟩,
         List.mem_filterMap.2 ⟨some b, hc, ?_⟩⟩))))))
       dsimp only
       rw [if_neg]; · rfl

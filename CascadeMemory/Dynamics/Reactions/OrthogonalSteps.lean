@@ -3,9 +3,7 @@ import Mathlib.Order.FixedPoints
 import Mathlib.Data.Set.Lattice
 
 /-!
-# What is in a step?  Communication among orthogonal components as a fixed-point problem (B3-A08, on N-r2)
-
-Nothing here is adopted.  Books I–II are imported, not changed.
+# What is in a step?  Communication among orthogonal components as a fixed-point problem
 
 Harel (1987, §7) left open what happens when orthogonal components broadcast events that trigger one
 another within one reaction, including generated events and negated triggers.  Two answers became
@@ -25,8 +23,7 @@ This file studies a deliberately simpler abstraction — **event-emission fixed 
 enabled transition fires and a step is a set of emitted signals.  Consistency and leastness of such sets are
 order-theoretic; neither is the constructive justification of signal statuses that Esterel requires (Berry;
 Shiple–Berry–Touati), and Pnueli–Shalev transition-set steps are *not* modelled here (both are compared in
-`Dynamics/Reactions/JustifiedSteps.lean`).  (The first draft attributed the abstraction to Pnueli–Shalev;
-the independent critic corrected this — `CRITIC.md`, finding 9.)
+`Dynamics/Reactions/JustifiedSteps.lean`).
 
 * `stepMap`, `Consistent E G := G = F (E ∪ G)` (global consistency of emitted signals).
 * `lfp_consistent`, `lfp_least` (**Knaster–Tarski**): a *monotone* reaction (no negated triggers) has a
@@ -38,12 +35,10 @@ the independent critic corrected this — `CRITIC.md`, finding 9.)
 * `Compose.parts_total_whole_not`: two components, `¬a / b` and `b / a`, each have exactly one
   consistent step for every external stimulus, while their composition has none at the empty stimulus.
   This is a **causality-cycle** failure (an instantaneous cyclic dependency through a negation).  It is
-  *not* the replay's `RMoore.not_total_couple` deadlock: `RMoore.couple` is Moore-style (each member
-  reads the partner's *previous* readout — already a delayed convention) and deadlocks because its joint
-  admissibility excludes every successor, a *constraint* failure with a different repair.  Nor is it the
-  Huizing–Gerth phenomenon, which concerns compositionality, not existence.  The replay therefore
-  contains both conventions: delayed coupling (`RMoore`) and an instantaneous algebraic loop
-  (`Feedback`).
+  *not* the deadlock of a delayed coupling, such as `Histories.Equivalence.couple`, where each member
+  reads the partner's readout *before* the step: that one arises when the joint admissibility excludes
+  every successor, a *constraint* failure with a different repair.  Nor is it the
+  Huizing–Gerth phenomenon, which concerns compositionality, not existence.
 * `Chain.differ`: with `A: e/f` and `B: f/·`, the configuration after one *step* is `(A₁, B₁)` under
   synchrony and `(A₁, B₀)` under the next-step convention; STATEMATE's asynchronous *superstep* reaches
   `(A₁, B₁)` too.  "The state after the event" depends on the convention and on step versus superstep

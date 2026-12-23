@@ -1,24 +1,26 @@
 import Mathlib
+import CascadeMemory.Family.UpperSets.Boundary
 
 /-!
 # Certificates for upper sets of finite sets
 
 `U` is an upper set of finite subsets of a finite type `α` (ordered by inclusion).
 
-* `witness_bound`: every member contains a minimal member, so if every minimal member has at most
-  `k` elements, every member contains a member with at most `k` elements (a certificate of
-  membership of size at most `k`).
-* `eq_of_agree_on_boundary`: `U` is the only upper set agreeing with it on its *boundary*, its
-  minimal members together with its maximal non-members.
-* `isUpperSet_diff_minimal`, `isUpperSet_insert_maximal`: no boundary point can be dropped:
-  removing a minimal member, or adding a maximal non-member, gives another upper set that differs
-  from `U` at that point only.
-* `teaches_iff`: a set `T` of labelled points singles `U` out among all upper sets exactly when
-  `T` contains the boundary. So the boundary is the unique minimum identity certificate
-  (teaching set) of `U` within the class of all upper sets.
-* `meets_all_iff_compl_not_mem`, `minimalTransversal_iff`: blocker duality. A set meets every
-  member of `U` iff its complement is a non-member, so the minimal transversals of `U` are exactly
-  the complements of the maximal non-members.
+* `eq_of_agree_on_boundary`: an upper set that agrees with `U` on its *boundary* (`Boundary.boundary`), its minimal
+  members together with its maximal non-members, is `U`.  `U` itself is not assumed upper; for upper `U`,
+  `Boundary.determines_iff` says moreover that no boundary point can be dropped, so the boundary is the least identity
+  certificate (teaching set) of `U` among all upper sets.
+* `meets_all_iff_compl_not_mem`, `minimalTransversal_iff`: blocker duality on `Finset α`.  A set meets every member of
+  an upper `U` iff its complement is a non-member, so the minimal transversals of `U` are exactly the complements of the
+  maximal non-members.  `Boundary.mem_blocker_iff` and `Boundary.maximal_compl_iff_minimal_blocker` are the forms on
+  `Set β`.
+
+A certificate of membership is smaller: if every minimal member has at most `k` elements, every member contains a member
+with at most `k` elements (`Scope.witness_bound'`, on any carrier).
+
+Every member contains a minimal member and every non-member lies below a maximal non-member by Mathlib's
+`exists_minimal_le_of_wellFoundedLT` and `exists_maximal_ge_of_wellFoundedGT`: finsets are well-founded under `⊂`, and
+over a finite type also under `⊃`.
 -/
 
 namespace Cascade.Family.UpperSets.Certificates
@@ -26,23 +28,6 @@ namespace Cascade.Family.UpperSets.Certificates
 set_option linter.unusedSectionVars false
 
 variable {α : Type*} [Fintype α] [DecidableEq α]
-
-/-- The boundary of a family: its minimal members together with its maximal non-members. -/
-def boundary (U : Set (Finset α)) : Set (Finset α) :=
-  {K | Minimal (· ∈ U) K} ∪ {K | Maximal (· ∉ U) K}
-
-/- Every member contains a minimal member and every non-member lies below a maximal non-member:
-these are Mathlib's `exists_minimal_le_of_wellFoundedLT` and `exists_maximal_ge_of_wellFoundedGT`
-(finsets are well-founded under `⊂`; over a finite type also under `⊃`). -/
-
-/-- Witness bound: if every minimal member has at most `k` elements, every member contains a
-member of size at most `k`.  `U` need not be upper here, so the small member `t` is found from `s ∈ U`; it shows that `s`
-is a member only when `U` is upper.  On one point, `∅ ∈ {∅}` lies below the whole set, which is not in `{∅}`. -/
-theorem witness_bound (U : Set (Finset α)) (k : ℕ)
-    (hk : ∀ m, Minimal (· ∈ U) m → m.card ≤ k) {s : Finset α} (hs : s ∈ U) :
-    ∃ t, t ⊆ s ∧ t ∈ U ∧ t.card ≤ k := by
-  obtain ⟨m, hms, hm⟩ := exists_minimal_le_of_wellFoundedLT (· ∈ U) _ hs
-  exact ⟨m, hms, hm.prop, hk m hm⟩
 
 /-- Determining set: an upper set agreeing with `U` on `U`'s minimal members and maximal
 non-members equals `U`. (`U` itself need not be an upper set.) -/
@@ -58,53 +43,6 @@ theorem eq_of_agree_on_boundary {U V : Set (Finset α)} (hV : IsUpperSet V)
     by_contra hns
     obtain ⟨M, hsM, hM⟩ := exists_maximal_ge_of_wellFoundedGT (· ∉ U) _ hns
     exact hmax M hM (hV hsM hs)
-
-/-- Removing a minimal member from an upper set leaves an upper set. -/
-theorem isUpperSet_diff_minimal {U : Set (Finset α)} (hU : IsUpperSet U) {m : Finset α}
-    (hm : Minimal (· ∈ U) m) : IsUpperSet (U \ {m}) := by
-  intro a b hab ha
-  refine ⟨hU hab ha.1, ?_⟩
-  rintro rfl
-  exact ha.2 (le_antisymm hab (hm.2 ha.1 hab))
-
-/-- Adding a maximal non-member to an upper set gives an upper set. -/
-theorem isUpperSet_insert_maximal {U : Set (Finset α)} (hU : IsUpperSet U) {M : Finset α}
-    (hM : Maximal (· ∉ U) M) : IsUpperSet (insert M U) := by
-  intro a b hab ha
-  rcases ha with rfl | ha
-  · by_cases hb : b ∈ U
-    · exact Or.inr hb
-    · exact Or.inl (le_antisymm (hM.2 hb hab) hab)
-  · exact Or.inr (hU hab ha)
-
-/-- Minimum identity certificate: labelled points `T` single out the upper set `U` among all
-upper sets exactly when `T` contains the boundary of `U`. -/
-theorem teaches_iff {U : Set (Finset α)} (hU : IsUpperSet U) (T : Set (Finset α)) :
-    (∀ V, IsUpperSet V → (∀ K ∈ T, K ∈ U ↔ K ∈ V) → V = U) ↔ boundary U ⊆ T := by
-  constructor
-  · intro h K hK
-    by_contra hKT
-    rcases hK with hm | hM
-    · have hV := h (U \ {K}) (isUpperSet_diff_minimal hU hm) (fun L hL => by
-        constructor
-        · intro hLU
-          exact ⟨hLU, fun hLK => hKT (by rw [Set.mem_singleton_iff.mp hLK] at hL; exact hL)⟩
-        · intro hLV; exact hLV.1)
-      have : K ∈ U \ {K} := by rw [hV]; exact hm.prop
-      exact this.2 rfl
-    · have hV := h (insert K U) (isUpperSet_insert_maximal hU hM) (fun L hL => by
-        constructor
-        · intro hLU; exact Or.inr hLU
-        · rintro (rfl | hLU)
-          · exact absurd hL hKT
-          · exact hLU)
-      have : K ∈ U := by rw [← hV]; exact Or.inl rfl
-      exact (show Maximal (· ∉ U) K from hM).prop this
-  · intro hT V hV hagree
-    symm
-    refine eq_of_agree_on_boundary hV (fun m hm => ?_) (fun M hM hMV => ?_)
-    · exact (hagree m (hT (Or.inl hm))).1 hm.prop
-    · exact hM.prop ((hagree M (hT (Or.inr hM))).2 hMV)
 
 /-- Blocker duality, pointwise: `T` meets every member of an upper set `U` iff the complement of
 `T` is not a member. -/

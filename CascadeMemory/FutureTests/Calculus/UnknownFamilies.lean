@@ -16,9 +16,6 @@ namespace Cascade.FutureTests.Calculus
 
 open Observation
 
-theorem same_iff_hull_eq {X : Type*} {S : Set (Set X)} {D E : Set X} : Same S D E ↔ hull S D = hull S E :=
-  ⟨same_hull_eq S D E, fun h T hT => (hull_same S D T hT).trans (h ▸ (hull_same S E T hT).symm)⟩
-
 theorem resolves_family_iff {X : Type} {S K : Set (Set X)} :
     Resolves K (fun C => {T ∈ S | Hit C T}) id ↔ Set.InjOn (hull S) K := by
   have key (C D : Set X) : {T ∈ S | Hit C T} = {T ∈ S | Hit D T} ↔ hull S C = hull S D := by

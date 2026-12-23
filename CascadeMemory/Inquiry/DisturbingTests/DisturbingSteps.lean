@@ -2,31 +2,26 @@ import Mathlib
 import CascadeMemory.Inquiry.DisturbingTests.ExperimentPlans
 import CascadeMemory.Inquiry.DisturbingTests.ClearingReads
 
-open Cascade.Inquiry.DisturbingTests (GroundStep.step)
-open Cascade.Inquiry.DisturbingTests.GroundStep (step)
 
 
 open Cascade.Inquiry.DisturbingTests (flow VExp vObs)
 
 
 /-!
-# Disturbing steps: three targets of a disturbed subject (B044)
+# Disturbing steps: three targets of a disturbed subject
 
-The step frame of card tcfe7q6n, restated: deterministic tests `e : E` with reading `r e : X → Y`
-and effect `T e : X → X`; a knowledge state is a set `H ⊆ X × X` of compatible
-(original, current) pairs, starting from the diagonal; performing `e` and observing `y` gives
-`step r T e y H = {(x₀, T e x) | (x₀, x) ∈ H, r e x = y}`. This is `GroundStep.step (r e) (T e) y`
-of exp:75654b7b (`Research/DestructiveSettlingCritique.lean`), with `F = X`
-(`step_eq_groundStep`, by `rfl` against a verbatim local copy).
+Deterministic tests `e : E` have a reading `r e : X → Y` and an effect `T e : X → X`. A knowledge state is a set
+`H ⊆ X × X` of compatible (original, current) pairs, starting from the diagonal. Performing `e` and observing `y`
+gives `GroundStep.step (r e) (T e) y H = {(x₀, T e x) | (x₀, x) ∈ H, r e x = y}`.
 
 1. Three targets of one observable `g` (`before`, `now`, `undisturbed U n`), with undisturbed
    dynamics `U`. The counterfactual "undisturbed now" target is determined by `H` iff `g ∘ U^[n]`
    is constant on the original projection of `H`; it depends only on that projection, not on the
-   current one. Witnesses on a panel model.
-2. The valve model of wxw37zrd §4 made sequential: forcing sets the positions and keeps the
-   organization; passive has no effect. Passive-then-force(open,shut) leaves original cells
-   = (organization, passive flow) = the joint-record cells; force(open,shut)-then-passive leaves
-   cells = organization only. Any plan that starts with a force leaves positions unresolved.
+   current one. The witnesses are on a panel model.
+2. The valve model of `ExperimentPlans` made sequential: forcing sets the positions and keeps the
+   organization; the passive reading has no effect. Passive, then force (open, shut), leaves the original cells
+   (organization, passive flow), which are those of the joint record; force (open, shut), then passive, leaves
+   cells of the organization only. Any plan that starts with a force leaves the positions unresolved.
 3. A destructive departure: a strong test reads `θ` and resets it to `0`.
 -/
 
@@ -37,30 +32,19 @@ section Frame
 
 variable {E X Y Z : Type*} (r : E → X → Y) (T : E → X → X)
 
-/-- Perform test `e`, observe `y`. -/
-def step (e : E) (y : Y) (H : Set (X × X)) : Set (X × X) :=
-  {p | ∃ q ∈ H, r e q.2 = y ∧ p = (q.1, T e q.2)}
-
-theorem step_eq_groundStep (e : E) (y : Y) (H : Set (X × X)) :
-    DisturbingSteps.step r T e y H = GroundStep.step (r e) (T e) y H := rfl
-
 /-- Perform a sequence of tests with their observed readings. -/
 def run : List (E × Y) → Set (X × X) → Set (X × X)
   | [], H => H
-  | (e, y) :: es, H => run es (DisturbingSteps.step r T e y H)
+  | (e, y) :: es, H => run es (GroundStep.step (r e) (T e) y H)
 
 /-- The initial knowledge state: original = current. -/
 def diag : Set (X × X) := {p | p.2 = p.1}
 
 /-- Composite effect of a plan. -/
-def eff : List E → X → X
-  | [], x => x
-  | e :: es, x => eff es (T e x)
+abbrev eff (es : List E) (x : X) : X := es.foldl (fun x e => T e x) x
 
 /-- The readings a plan produces on a unit in state `x`. -/
-def reads : List E → X → List Y
-  | [], _ => []
-  | e :: es, x => r e x :: reads es (T e x)
+abbrev reads (es : List E) (x : X) : List Y := (AdaptivePlans.Model.mk r T).run (AdaptivePlans.preset es) x
 
 theorem reads_length (plan : List E) (x : X) : (reads r T plan x).length = plan.length := by
   induction plan generalizing x with
@@ -131,8 +115,9 @@ theorem cell_eq (plan : List E) (x₀ : X) :
 
 /-- `H` determines the target `f` of (original, current) pairs. For the relation left by `run` this is about one fixed
 sequence of deterministic, exact tests with the readings obtained; choosing later tests by earlier readings is
-`AdaptivePlans.Model.adaptive`. Steps take no time: their effects do not include the undisturbed law `U`, and the horizon
-`n` of `undisturbed` is free. The models `Examples.Panel` and `Damage` illustrate the notions and are not physical laws. -/
+`AdaptivePlans.Model.adaptive`. Steps take no time: their effects do not include the undisturbed law `U`, and the
+horizon `n` of `undisturbed` is free. The models `Examples.Panel` and `Damage` illustrate the notions and are not
+physical laws. -/
 def Determined (H : Set (X × X)) (f : X × X → Z) : Prop := ∀ p ∈ H, ∀ q ∈ H, f p = f q
 
 variable (g : X → Z)
@@ -157,12 +142,6 @@ theorem undisturbed_determined_iff (U : X → X) (n : ℕ) (H : Set (X × X)) :
   · rintro h _ ⟨p, hp, rfl⟩ _ ⟨q, hq, rfl⟩; exact h p hp q hq
   · intro h p hp q hq; exact h _ ⟨p, hp, rfl⟩ _ ⟨q, hq, rfl⟩
 
-/-- The task's form (`g = id`): settled iff `U^[n]` is constant on the original projection. -/
-theorem undisturbed_id_determined_iff (U : X → X) (n : ℕ) (H : Set (X × X)) :
-    Determined H (undisturbed id U n) ↔
-      ∀ a ∈ Prod.fst '' H, ∀ b ∈ Prod.fst '' H, U^[n] a = U^[n] b :=
-  undisturbed_determined_iff id U n H
-
 /-- After any sequence of steps from the diagonal: the counterfactual is settled iff it agrees on
 all originals giving the observed readings. -/
 theorem undisturbed_determined_after_run_iff (U : X → X) (n : ℕ) (es : List (E × Y)) :
@@ -178,12 +157,9 @@ theorem undisturbed_determined_congr_fst (U : X → X) (n : ℕ) {H H' : Set (X 
     Determined H (undisturbed g U n) ↔ Determined H' (undisturbed g U n) := by
   rw [undisturbed_determined_iff, undisturbed_determined_iff, h]
 
-/-- Settling the original (up to `U^[n]`) settles the counterfactual. -/
-theorem undisturbed_of_original (U : X → X) (n : ℕ) {H : Set (X × X)}
-    (h : Determined H (before (fun x => g (U^[n] x)))) : Determined H (undisturbed g U n) := h
-
 /-- From the diagonal, settling the original exactly settles the current state (effects are
-deterministic); the converse is what fails (`Panel.feel_*`). -/
+deterministic); the converse fails (`Examples.Panel.feel_now_determined`,
+`Examples.Panel.feel_undisturbed_open`). -/
 theorem now_of_original_after_run (es : List (E × Y))
     (h : Determined (run r T es diag) (before id)) : Determined (run r T es diag) (now g) := by
   rintro ⟨a, x⟩ hp ⟨b, x'⟩ hq
@@ -302,7 +278,8 @@ theorem cool_iterate_fst (n : ℕ) (x : PX) : (cool^[n + 1] x).1 = «false» := 
 
 /-- **Determined up to `U^n`, not exactly.** With cooling dynamics, after `feel` the earlier
 temperature is open, yet the undisturbed-now temperature (one or more periods on) is determined:
-the counterfactual needs the original only modulo `U^[n]`. -/
+the counterfactual needs the original only modulo `U^[n]`. Under `cool` this target is constant, so it is determined
+before any test; `CoolingCounterfactual.feel_equil` has a target that `feel` settles. -/
 theorem feel_cooling :
     ¬ Determined (run pr pT [(.feel, true)] diag) (before Prod.fst) ∧
       ∀ n, Determined (run pr pT [(.feel, true)] diag) (undisturbed Prod.fst cool (n + 1)) := by
@@ -313,20 +290,14 @@ end Examples.Panel
 
 /-! ## 2. The valve model made sequential
 
-Carrier `Bool × (Bool × Bool)`: organization (`true` = series) and two valve positions, as in
-`Cascade.Inquiry.DisturbingTests` (`Inquiry/DisturbingTests/ExperimentPlans.lean` §4), whose `flow`,
-`VExp` and `vObs` are imported.
-New: effects. Forcing `(a, b)` sets the positions to `(a, b)` and keeps the organization; passive
-has no effect. -/
+Carrier `Bool × (Bool × Bool)`: organization (`true` = series) and two valve positions, with the experiments `VExp`
+(passive reading, or forcing both valves), their readings `vObs` and the `flow` of `ExperimentPlans`. Forcing `(a, b)`
+sets the positions to `(a, b)` and keeps the organization; passive has no effect. -/
 
 namespace Examples.Valves
 
 abbrev VX := Bool × (Bool × Bool)
 
-/-! The experiments `VExp` (passive reading, or forcing both valves) and their readings `vObs` are
-`Cascade.Inquiry.DisturbingTests.VExp` and `Cascade.Inquiry.DisturbingTests.vObs`, used under those names. -/
-
-/-- New: effects. -/
 def vEff : VExp → VX → VX
   | .passive, x => x
   | .force a b, (org, _) => (org, (a, b))
@@ -427,11 +398,8 @@ theorem strong_settles_original (y : Bool) :
   rw [strong_state] at h h'
   simp [before, h.1, h'.1]
 
-/-- After `strong`, the current `θ` is `0` whatever the original was. -/
-theorem strong_damages (y θ₀ θ : Bool) (h : (θ₀, θ) ∈ run dr dT [(.strong, y)] diag) :
-    θ = «false» := ((strong_state y θ₀ θ).1 h).2
-
-/-- …so after reading `1` the current is no longer the original. -/
+/-- After reading `1` the current is no longer the original: `strong` leaves `0` whatever the original was
+(`strong_state`). -/
 theorem strong_current_ne_original : (true, false) ∈ run dr dT [(.strong, true)] diag ∧
     ∀ p ∈ run dr dT [(.strong, true)] diag, p.2 ≠ p.1 := by
   refine ⟨(strong_state _ _ _).2 ⟨rfl, rfl⟩, ?_⟩

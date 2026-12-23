@@ -87,7 +87,8 @@ theorem exists_symmetricChains (S : Finset α) : ∃ b : Finset α → Finset α
       exact ⟨_, insert_subset_insert x hL, by rw [c2 hL (by rw [e]; omega), e], by rw [hc hL]; omega⟩
     all_goals
       obtain ⟨L, hL, ⟨rfl, cl⟩ | ⟨tl, rfl, cl, nl⟩ | ⟨tl, rfl, cl, nl⟩⟩ := split hL' <;>
-        obtain ⟨M, hM, ⟨rfl, cm⟩ | ⟨tm, rfl, cm, nm⟩ | ⟨tm, rfl, cm, nm⟩⟩ := split hM' <;> rw [cl, cm] <;> intro e e' i j <;>
+        obtain ⟨M, hM, ⟨rfl, cm⟩ | ⟨tm, rfl, cm, nm⟩ | ⟨tm, rfl, cm, nm⟩⟩ := split hM' <;>
+        rw [cl, cm] <;> intro e e' i j <;>
         try first
         | exact absurd e (hne hL)
         | exact absurd e' (hne hM)
@@ -98,7 +99,8 @@ theorem exists_symmetricChains (S : Finset α) : ∃ b : Finset α → Finset α
       rw [c0 hN]; exact (h _ hK).2.2.2 L hL M hM e e' i j
     · have := congrArg card e; have := congrArg card e'
       have hLM := sub hL hM (e'.trans e.symm) (by omega)
-      rw [eq_of_subset_of_card_le hLM (by omega), insert_sdiff_of_notMem _ (hn hM), _root_.sdiff_self, bot_eq_empty, insert_empty_eq,
+      rw [eq_of_subset_of_card_le hLM (by omega), insert_sdiff_of_notMem _ (hn hM), _root_.sdiff_self,
+        bot_eq_empty, insert_empty_eq,
         union_comm, ← insert_eq, c2 hK (by omega), hcb hK]
     · have e := hi hL hK e; have e' := hi hM hK e'
       have := congrArg card e'; have := hle hM

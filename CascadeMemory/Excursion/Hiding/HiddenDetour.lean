@@ -22,7 +22,8 @@ theorem detour : let es := [ge 0 1, ge 1 2]; let es' := es ++ [ge 0 3, ge 3 2]
       (portBound (unit (ER 4 es)) (· ≠ 3) s t L ↔ portBound (unit (ER 4 es')) (· ≠ 3) s t L)) ∧
       ∀ L ≥ 2, (0, 2, 2) ∈ summary 4 es' (· == 3) L ∧ ∀ w, (0, 2, w) ∉ summary 4 es (· == 3) L := by
   intro es es'
-  refine ⟨fun s t L hs ht => exists_congr fun k => and_congr_right fun h1 => and_congr_right fun _ => ?_, fun L hL => ?_⟩
+  refine ⟨fun s t L hs ht => exists_congr fun k => and_congr_right fun h1 => and_congr_right fun _ => ?_,
+    fun L hL => ?_⟩
   · have map {R R' : ℕ → ℕ → Prop} (f : ℕ → ℕ) (h : ∀ a b, R a b → R' (f a) (f b)) {k a b}
         (w : WSteps (unit R) k a b) : WSteps (unit R') k (f a) (f b) := by
       induction w with

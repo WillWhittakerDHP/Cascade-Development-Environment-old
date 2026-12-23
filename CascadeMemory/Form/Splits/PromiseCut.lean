@@ -1,7 +1,7 @@
 import Mathlib
 
 /-!
-# B035: admitted-only messages need not compose
+# Admitted-only messages need not compose
 
 Two Boolean parts, admitted family `Γ = {(0,0),(1,1)}`, verdict `Q (a,b) = a`.
 Each part alone may send a constant message: against every admitted partner, its two

@@ -6,8 +6,8 @@ import CascadeMemory.Inquiry.Menus.Examples.FaultLog
 
 A part that makes an internal choice at a step has exactly the failures of the parts that made the choice before it, if
 the options enable the same labels at that step (`failures_eq_iUnion`).  So no observer of records and refusals tells an
-early from a late choice.  Neither does a test asking that every completed run succeed: where runs are bounded, a run that
-stops short of success ends in a failure.
+early from a late choice.  Neither does a test asking that every completed run succeed: where runs are bounded, a run
+that stops short of success ends in a failure.
 
 What the choice can guarantee does differ, with the order of the quantifiers (`Examples.ArmedPair.early_late`), but only
 an agent who controls the choice can use the late one.  If a further port reads the choice before the step, the late

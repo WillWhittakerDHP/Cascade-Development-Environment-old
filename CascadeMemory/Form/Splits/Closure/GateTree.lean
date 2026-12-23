@@ -217,10 +217,12 @@ theorem unique {t t' : GateTree ι X} (hC : ∀ i, Equipped Set.univ t.eval i) (
   | leaf C => cases t' with
     | leaf C' => exact congrArg leaf (by simpa only [eval] using h)
     | node g r ch =>
-      exact absurd (ht g r (show SplitsS r (side g (leaf C).eval) from h ▸ splitsS_of_blocks fun x => mem_side_eval)) ht'.1
+      exact absurd (ht g r (show SplitsS r (side g (leaf C).eval) from
+        h ▸ splitsS_of_blocks fun x => mem_side_eval)) ht'.1
   | @node ι X g r ch ih => cases t' with
     | leaf C' =>
-      exact absurd (ht' g r (show SplitsS r (side g (leaf C').eval) from h ▸ splitsS_of_blocks fun x => mem_side_eval)) ht.1
+      exact absurd (ht' g r (show SplitsS r (side g (leaf C').eval) from
+        h ▸ splitsS_of_blocks fun x => mem_side_eval)) ht.1
     | node g' r' ch' =>
       obtain rfl : g' = g := gate_eq hC (splitsS_of_blocks fun x => mem_side_eval)
         (h ▸ splitsS_of_blocks fun x => mem_side_eval) ht.1 ht'.1

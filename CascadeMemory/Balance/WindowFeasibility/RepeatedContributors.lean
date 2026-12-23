@@ -4,8 +4,8 @@ import Mathlib
 # When some branch must have contributed in both of two intervals
 
 Each of `k` branches passes between `0` and `c` in an interval, `c > 0`.  Nonnegative totals `h₂` and `h₃` can be
-passed with no branch contributing in both intervals iff `⌈h₂ / c⌉ + ⌈h₃ / c⌉ ≤ k` (`exists_none_twice_iff`).  So whether a
-known storage trajectory forces a repeated contributor depends on its two totals: with three branches and
+passed with no branch contributing in both intervals iff `⌈h₂ / c⌉ + ⌈h₃ / c⌉ ≤ k` (`exists_none_twice_iff`).  So
+whether a known storage trajectory forces a repeated contributor depends on its two totals: with three branches and
 `c = 1/3`, totals `1/2, 1/2` force one and `1/3, 2/3` leave it open (`repeat_open`).
 -/
 

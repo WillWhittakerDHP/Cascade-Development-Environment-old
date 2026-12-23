@@ -104,7 +104,8 @@ theorem mvd_iff_permute_without_join_eq :
     simp only [ker_def, v] at this
     revert this
     decide
-  refine ⟨fun h => hP ((MultivaluedDependency.mvd_iff_permute_and_join_eq _ _ ⊤ le_top le_top).1 h).1, hP, fun s t => ?_⟩
+  refine ⟨fun h => hP ((MultivaluedDependency.mvd_iff_permute_and_join_eq _ _ ⊤ le_top le_top).1 h).1, hP,
+    fun s t => ?_⟩
   rw [← @decide_eq_decide (s = 3)]
   exact joinSetoid_iff_of_class (v := v) (i := 0) (j := 1) (fun s => decide (s = 3)) (by decide) (by decide) (by decide)
 

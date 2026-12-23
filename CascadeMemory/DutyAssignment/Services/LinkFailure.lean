@@ -10,6 +10,11 @@ channel's duty `s → r`, which clears the intended nights and faults a success;
 installed, whose missing duty is on the configuration and not on the channel.  The pump's duty can be
 undetermined in each of the three ways of `undetermined_iff_field`, according to whether the evidence leaves open
 receipt, delivery or both.
+
+Two questions stay open.  What warrants assigning the duty to the connection rather than to an endpoint?  And what
+identifies a connection as the same through subdivision, break, repair or rerouting, where its endpoints do not?  To
+state them, a warrant for a bearer and a criterion of persistence for a connection have to be supplied; the assignments
+here, and the identity of the channel, are given.
 -/
 
 set_option autoImplicit false

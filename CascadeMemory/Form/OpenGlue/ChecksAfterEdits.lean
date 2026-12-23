@@ -11,14 +11,14 @@ connection is attached reads only its two ends.  So when two presentations
 agree on some holders (`AgreeOn`), a demand all of whose holders are among these has the same outcome in both
 (`realizable_congr`, `settledBelow_congr`), and so does an attachment both of whose ends are (`attached_congr`).
 
-After an edit it is therefore enough to check again the new demands and those with an edited holder below a referent they
-name, reading only the holders below these referents.  When sides are constant along containment above each holder, the
-holders below an interface or outside referent are never inside ones, so an edit of the inside leaves the demands on such
-referents standing, and one that names an inside referent reads the other sides only through another referent it names
-(`within_of_constant`).  A whole with holders on both sides is where an edit of one side changes an answer read
-on the other: a known connection at it may no longer be realizable (`Straddling.rerun`), and it may no longer have a settled
-holder (`Straddling.rerun_settled`).  Whether a known connection is attached changes only with its ends, not with
-other holders below them.  The third check, `presOK`, holds of every well-declared presentation
+After an edit it is therefore enough to check again the new demands and those with an edited holder below a referent
+they name, reading only the holders below these referents.  When sides are constant along containment above each holder,
+the holders below an interface or outside referent are never inside ones, so an edit of the inside leaves the demands on
+such referents standing, and one that names an inside referent reads the other sides only through another referent it
+names (`within_of_constant`).  A whole with holders on both sides is where an edit of one side changes an answer read
+on the other: a known connection at it may no longer be realizable (`Straddling.rerun`), and it may no longer have a
+settled holder (`Straddling.rerun_settled`).  Whether a known connection is attached changes only with its ends, not
+with other holders below them.  The third check, `presOK`, holds of every well-declared presentation
 (`Cascade.Form.Glue.CheckLocality.presOK_of_wellDeclared`).
 -/
 
@@ -133,7 +133,8 @@ def S : Pres := ⟨[1, 2, 3], [(2, 1), (3, 1)], [], [], [3], [], [], []⟩
 /-- After an edit of the inside `2`: its existence is unsettled too. -/
 def Unsettled : Pres := { S with unsettled := [2, 3] }
 
-theorem rerun_settled : AgreeOn S Unsettled (· ≠ 2) ∧ (S.presOK && S.knownOK) = (Unsettled.presOK && Unsettled.knownOK) ∧
+theorem rerun_settled : AgreeOn S Unsettled (· ≠ 2) ∧
+    (S.presOK && S.knownOK) = (Unsettled.presOK && Unsettled.knownOK) ∧
     S.resolved = true ∧ Unsettled.resolved = false := by
   decide
 

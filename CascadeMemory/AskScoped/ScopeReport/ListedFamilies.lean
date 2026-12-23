@@ -14,21 +14,23 @@ same report (`report_eq`), since every run on listed tables is answered.  And th
 through the premises that hold and the answer, so finitely many tables copy them (`question`).
 
 The enumeration route fails the second step, because its allowance bounds the number of situations
-(`Cascade.AskScoped.ScopeReport.EnumeratedFamilies.not_forall_exists_interval`).  Supplied questions are not treated here.
+(`Cascade.AskScoped.ScopeReport.EnumeratedFamilies.not_forall_exists_interval`).  Supplied questions are not treated
+here.
 -/
 
 set_option autoImplicit false
 
 namespace Cascade.AskScoped.ScopeReport.ListedFamilies
 open Cascade.Answer Cascade.Language
-open Cascade.Answer.Scope.Converse (possOf ofPoss_possOf_inj)
+open Cascade.Answer.Scope.Converse (possOf ofPoss_possOf_inj warranted_le_unadded)
 open Support.Comparisons
 open EnumeratedFamilies (families)
 open Family.UpperSets.Boundary (Interval)
 open Withdrawal (Warranting)
 
 /-- The possible answers of `a` when the premises in `K` are kept. -/
-noncomputable def answersAt (a : RelationalAsk) (K : ℕ → Bool) : Set Ans := a.q.field (a.family.keepConstraints K).denote
+noncomputable def answersAt (a : RelationalAsk) (K : ℕ → Bool) : Set Ans :=
+  a.q.field (a.family.keepConstraints K).denote
 
 /-- The possible answers of `a` when the premises in `R` are kept, for a question with `n` premises. -/
 noncomputable def possible (n : ℕ) (a : RelationalAsk) (R : Set (Fin n)) : Set Ans :=
@@ -101,9 +103,6 @@ theorem report_eq {n : ℕ} {a b : RelationalAsk} (ha : a.family.constraints.len
     intro hs
     obtain ⟨r, hr⟩ := Setting.scope_noAnswer_iff.1 hs
     exact absurd (a1.symm.trans hr) (by simp)⟩)
-  have hWU : ∀ i, warrantedSet tags i = true → unaddedSet tags i = true := fun i hi => by
-    simp only [warrantedSet, unaddedSet] at *
-    cases hs : statusAt tags i <;> simp_all [Status.warranted, Status.added]
   rw [hrep] at h
   rw [hrep, hrepb, top]
   congr 1
@@ -112,7 +111,8 @@ theorem report_eq {n : ℕ} {a b : RelationalAsk} (ha : a.family.constraints.len
     have hW1 := hsc (warrantedSet tags)
     have hU1 := hsc (unaddedSet tags)
     clear hsc h
-    have m1 : answersAt b (unaddedSet tags) ⊆ answersAt b (warrantedSet tags) := answersAt_anti b hWU
+    have m1 : answersAt b (unaddedSet tags) ⊆ answersAt b (warrantedSet tags) :=
+      answersAt_anti b (warranted_le_unadded tags)
     have m2 : answersAt b (fun _ => true) ⊆ answersAt b (unaddedSet tags) := answersAt_anti b fun _ _ => rfl
     have key : answersAt b (warrantedSet tags) = answersAt a (fun _ => true) →
         answersAt b (unaddedSet tags) = answersAt a fun _ => true := fun e =>
@@ -169,7 +169,8 @@ open Classical in
 /-- The listed question with `n` premises whose situations are the pairs in `Z` of a set of premises and an answer. -/
 noncomputable def question (n : ℕ) (Z : Set (Finset ℕ × Ans)) : RelationalAsk :=
   ⟨fun _ => [], fun _ => none,
-    .listed ⟨(((Finset.range n).powerset ×ˢ {.yes, .no, .inapplicable}).filter (· ∈ Z)).toList.map fun m => table n m.1 m.2,
+    .listed ⟨(((Finset.range n).powerset ×ˢ {.yes, .no, .inapplicable}).filter (· ∈ Z)).toList.map
+        fun m => table n m.1 m.2,
       (List.range n).map fun i : ℕ => .rel i []⟩, ⟨.rel n [], .rel (n + 1) []⟩⟩
 
 theorem sat_table {n : ℕ} {S : Finset ℕ} {x : Ans} (r : ℕ) : sat (table n S x).toInterp Assign.empty (.rel r []) ↔
@@ -262,7 +263,8 @@ theorem listed_of_reply {b : RelationalAsk} {tags : List Status} {v : Verdict}
 theorem families_eq_reported {n : ℕ} {a : RelationalAsk} {tags : List Status} {v : Verdict}
     (hn : a.family.constraints.length = n) (hr : (askRelationalScoped a tags).reply = .answered v .listed) (x : Ans) :
     families n tags (askRelationalScoped a tags) x =
-      ReportedFamilies ((fun K : ℕ → Bool => {i : Fin n | K i = true}) '' answeredRuns tags (askRelationalScoped a tags))
+      ReportedFamilies ((fun K : ℕ → Bool => {i : Fin n | K i = true}) ''
+          answeredRuns tags (askRelationalScoped a tags))
         (possible n a) x := by
   classical
   obtain ⟨la, oa⟩ := listed_of_reply hr
@@ -291,7 +293,8 @@ theorem families_eq_reported {n : ℕ} {a : RelationalAsk} {tags : List Status} 
         simpa using this
       · rintro ⟨m, ⟨hm, hp⟩, rfl⟩
         refine ⟨(table n ((Finset.range n).filter (fun i => ∃ h : i < n, prem ⟨i, h⟩ m)) (q m)).toInterp,
-          ⟨(denote_question _).2 ⟨_, _, Finset.filter_subset _ _, ⟨m, hm, rfl, rfl⟩, rfl⟩, fun i hi => (prem_question i).2 ?_⟩, ans_table⟩
+          ⟨(denote_question _).2 ⟨_, _, Finset.filter_subset _ _, ⟨m, hm, rfl, rfl⟩, rfl⟩,
+            fun i hi => (prem_question i).2 ?_⟩, ans_table⟩
         simpa using hp i hi
     refine ⟨question n Z, len_question, report_eq hn len_question la rfl oa ok_question tags fun K hK => ?_, ?_⟩
     · rw [answersAt_eq _ len_question, answersAt_eq a hn, hf]

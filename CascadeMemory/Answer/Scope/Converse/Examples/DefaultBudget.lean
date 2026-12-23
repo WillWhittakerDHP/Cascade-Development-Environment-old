@@ -203,7 +203,8 @@ theorem states_of_fixed {cs : List Fml} (hvars : ∀ u ∈ allVars2 (I cs) (Atom
         · rename_i hd
           obtain ⟨φ, hφ, hv, h⟩ := hfix d hd
           refine (h w hdom (hw.2 _ ?_ fun u hu' => hv u hu' ▸ hu)).symm
-          simp only [problemWith2, constraintsG2, chainParts, bodyParts, q, constraintsG, List.mem_cons, List.mem_append]
+          simp only [problemWith2, constraintsG2, chainParts, bodyParts, q, constraintsG, List.mem_cons,
+            List.mem_append]
           exact .inr (.inl (.inr (List.mem_map_of_mem hφ)))
         · split
           · rename_i h; subst h; simp [c, hu]

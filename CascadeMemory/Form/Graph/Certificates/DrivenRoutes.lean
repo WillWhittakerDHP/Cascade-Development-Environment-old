@@ -14,8 +14,8 @@ gradients it exists only for a cut in the network. Possible reach asks for one r
 all of it, and necessary reach for a route in every state. Adding a free step from port `p`
 to port `q` is exact for bounded reach in a state iff `p = q` or that state drives the connection from `p` to `q`
 (`contract_reachLe_exact_iff`). Treating two ports as one adds the step both ways, so it is exact iff the state
-drives both directions (`merge_ports_reachLe_exact_iff`), which no potential does for distinct ports. A forced exit stays forced, since a gradient only removes steps, but whether anything gets out now
-depends on the state.
+drives both directions (`merge_ports_reachLe_exact_iff`), which no potential does for distinct ports. A forced exit
+stays forced, since a gradient only removes steps, but whether anything gets out now depends on the state.
 -/
 
 set_option autoImplicit false

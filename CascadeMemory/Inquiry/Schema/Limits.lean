@@ -1,16 +1,17 @@
 import CascadeMemory.Inquiry.Schema.Examples.SeparatingWitnesses
 
 /-!
-# A005 critic-2 checks
+# Limits of the computed schema flags
 
-1. Non-vacuity of the flag corollaries' hypotheses: for every `Ready` input, the release's
-   `polarSolver` without budget and the base `(semanticAnswer I q).poss` meet all hypotheses of
-   `analysis_sound`; and `Ready` holds on the witness input (Ifree, qE, obsEF).
-2. Probe of Book II §9.2's prose "resolves it when every outcome leaves at most one answer":
-   a schema on Ifree whose *computed* flags allResolve and covers are both `true`, yet admissible
-   worlds of both answers predict no outcome, so no observation that lumps the non-predicting
-   worlds together resolves qE on the admissible family.
-3. The computed flags of the three separating witnesses (`witness_flags`).
+1. The hypotheses of the theorems about flags can be met: for every `Ready` input, `polarSolver` without a budget and
+   the base `(semanticAnswer I q).poss` satisfy those of `Inquiry.analysis_sound` (`flag_hyps_of_ready`), and `Ready`
+   holds of `Ifree`, `qE` and `obsEF` (`ready_EF`).
+2. That every outcome leaves at most one answer, and every possible answer occurs under some outcome, does not mean that
+   the observation resolves the question.  For `obsFree` the computed flags `allResolve` and `covers` are both `true`, yet
+   admissible worlds of both answers predict no outcome, so no observation that is constant on the worlds that predict
+   nothing resolves `qE` on the admissible family (`resolves_covers_not_answered`).
+3. The computed flags of the three schemas of `Examples.SeparatingWitnesses` are listed in `witness_flags`.
+4. `AllResolve` is `Resolves` on the graph of the relation, with no selection function (`allResolve_iff_graph`).
 -/
 
 namespace Cascade.Inquiry.Schema.Bridge.Limits
@@ -76,7 +77,7 @@ theorem witness_flags :
       iff_of_false (by simp) fun h => let ⟨a, ha, hn⟩ := h 1 ⟨W, hW, p1⟩; hn (all a ha),
       iff_of_false (by simp) witness_c.2.1, iff_of_true rfl fun a ha => ⟨1, all a ha⟩⟩
 
-/-! ## The prose probe -/
+/-! ## `allResolve` and `covers` without resolution -/
 
 /-- Two outcomes, "energized and free" and "unenergized and free"; jammed shafts predict nothing. -/
 abbrev obsFree : Obs := ⟨"free shaft, by voltage", [.and (E true) (F true), .and (E false) (F true)]⟩
@@ -108,8 +109,6 @@ theorem jammed_silent (e : Bool) (o : Nat) : ¬ obsFree.Predicts Ifree (w1 e fal
 
 theorem ready_free : Ready Ifree qE obsFree := ⟨by decide, by decide, by decide⟩
 
-/-- **Semantic and computed**: allResolve and covers both hold, yet worlds of both answers
-predict nothing and no lumping observation resolves qE on the admissible family. -/
 theorem resolves_covers_not_answered :
     (∀ o a a', Inquiry.Field Ifree qE obsFree a o → Inquiry.Field Ifree qE obsFree a' o → a = a') ∧
     (∀ a, PossibleAns Ifree qE a → ∃ o, Inquiry.Field Ifree qE obsFree a o) ∧
@@ -150,10 +149,9 @@ theorem resolves_covers_not_answered :
   rw [answer_qE rfl, answer_qE rfl] at this
   simp [w1] at this
 
-/-! ## Rival: one observation on the graph of the relation, no selections, no choice -/
+/-! ## One observation on the graph of the relation -/
 
-/-- `AllResolve` is literally Book I's `Resolves` on the graph `{(w, o) | Adm w ∧ P w o}`,
-observing the outcome coordinate and asking the answer of the world coordinate. -/
+/-- The observation reads the outcome coordinate of the graph, and the question asks the answer of its world coordinate. -/
 theorem allResolve_iff_graph {W O A : Type} (Adm : W → Prop) (P : W → O → Prop) (ans : W → A) :
     Rel.AllResolve Adm P ans ↔
       Resolves {p : W × O | Adm p.1 ∧ P p.1 p.2} Prod.snd (fun p => ans p.1) := by

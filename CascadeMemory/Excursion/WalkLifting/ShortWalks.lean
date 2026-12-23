@@ -1,9 +1,13 @@
 import Cascade.Excursion
 import Mathlib.Tactic
 
-/-! A retrospective graph comparison prompted by First Draft D3 and D5.
-    The projection has two disjoint sheets. Short walks each have a single lift,
-    but lifts for overlapping windows can live on different sheets. -/
+/-!
+# Short walks that lift, and lifts that do not fit together
+
+The projection of two disjoint sheets onto a line of `n + 2` places.  Every walk of at most `n` steps lifts
+(`every_short_walk_lifts`), but lifts for overlapping windows can live on different sheets: the walk of `n + 1` steps
+between the two ends has no lift, nor has any other length between them (`next_budget_separates`).
+-/
 namespace Cascade.Excursion.WalkLifting.ShortWalks
 open Cascade.Excursion
 
@@ -83,7 +87,6 @@ theorem liftable_iff {n k : Nat} {x y : Fin (n+2)} :
       · change y.val - 1 = x.val - 1 + k
         omega
 
-/-- All pairs lift at every tested exact length through n. -/
 theorem every_short_walk_lifts {n k : Nat} (short : k ≤ n) (x y : Fin (n+2)) :
     Steps line k x y ↔ liftable k x y := by
   rw [line_steps, liftable_iff]
@@ -91,7 +94,6 @@ theorem every_short_walk_lifts {n k : Nat} (short : k ≤ n) (x y : Fin (n+2)) :
   · intro e; exact ⟨e, by omega⟩
   · exact And.left
 
-/-- For n ≥ 1 the directed coarse edges really are exactly the images of fine edges. -/
 theorem edges_are_image {n : Nat} (hn : 1 ≤ n) (x y : Fin (n+2)) :
     line x y ↔ ∃ a b : Fine n, project a = x ∧ project b = y ∧ fineEdge a b := by
   have h := every_short_walk_lifts hn x y
@@ -104,8 +106,6 @@ theorem edges_are_image {n : Nat} (hn : 1 ≤ n) (x y : Fin (n+2)) :
   · rintro ⟨a,b,hx,hy,e⟩
     exact ⟨a,b,hx,hy,fine_steps.mpr e⟩
 
-/-- The next coarse positive-length route exists, while no length whatsoever
-has a fine witness for these endpoints, even allowing a longer budget. -/
 theorem next_budget_separates (n : Nat) :
     ∃ x y : Fin (n+2), Steps line (n+1) x y ∧ ∀ k, ¬ liftable k x y := by
   refine ⟨⟨0,by omega⟩,⟨n+1,by omega⟩, line_steps.mpr (by simp),?_⟩

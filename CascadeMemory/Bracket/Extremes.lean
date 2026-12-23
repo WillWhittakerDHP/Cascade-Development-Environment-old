@@ -5,14 +5,14 @@ import Mathlib.Order.Monotone.Basic
 /-!
 # What the extremes of a family decide
 
-* A band `[a, b]` contains a monotone value throughout a family iff it does so at the family's bottom and top, and the
-  comparisons may be made after any `ρ` that preserves and reflects the order (`forall_band_iff`).  With `ρ = id` and the
-  least and greatest fixed points this is `Feedback.ResponseWarrants.band_iff`.  With the family of the one balance and
-  `ρ` the strictly increasing residual, which is `0` there, it is
+* A band `[a, b]` contains a monotone value throughout a family iff it does so at the family's bottom and top, and
+  the comparisons may be made after any `ρ` that preserves and reflects the order (`forall_band_iff`).  With `ρ = id`
+  and the least and greatest fixed points this is `Feedback.ResponseWarrants.band_iff`.  With the family of the one
+  balance and `ρ` the strictly increasing residual, which is `0` there, it is
   `Feedback.ResponseWarrants.Loops.band_iff_residual_signs`, and the balance need not be solved for.
-* Monotonicity belongs to a question relative to a relation.  A question monotone along a relation is monotone along
-  every finer one (`Mono.of_le`), and a family with a top along the finer has it along the coarser (`Tops.of_le`).  Along
-  equality every question is monotone, and only singletons have a top (`Observation.FibreConstancy.tops_eq_iff`).
+* Monotonicity belongs to a question relative to a relation.  A question monotone along a relation is monotone
+  along every finer one (`Mono.of_le`), and a family with a top along the finer has it along the coarser (`Tops.of_le`).
+  Along equality every question is monotone, and only singletons have a top (`Observation.FibreConstancy.tops_eq_iff`).
 * A bottom and a top may both lie outside the family, though they decide every monotone question
   (`extremes_not_mem`).  Hence they need not form a list of members with every answer, as `Cascade.AnswerExact` asks.
   Along an antisymmetric transitive relation they are members (`tops_iff_equiv`, `bottoms_iff_equiv`).

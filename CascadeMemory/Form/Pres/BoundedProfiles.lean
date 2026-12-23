@@ -10,8 +10,8 @@ import Organization.Redescription
 
 The distances between finitely many referents in a completion are the same in a part of it with boundedly many leaves
 (`exists_small_profile`): one shortest walk for each pair joined by a route, a leaf for each settled referent and a
-connection for each known one.  Closed boundaries and exclusions force nothing more, since each connection is licensed by
-its two owners alone.  After renaming its leaves such a part is one of finitely many structures
+connection for each known one.  Closed boundaries and exclusions force nothing more, since each connection is licensed
+by its two owners alone.  After renaming its leaves such a part is one of finitely many structures
 (`realizes_iff`).
 -/
 
@@ -24,16 +24,6 @@ open LeafClaim.SmallCompletions (restrict mem_restrict_E)
 
 variable {P : Pres} {G : Comp}
 
-private theorem walk_part {E : List Edge} {L : List ℕ} (hE : ∀ e ∈ E, e.1 ∈ L ∧ e.2 ∈ L) {k a b : ℕ}
-    (w : Walk E k a b) (ha : a ∈ L) : ∃ S ⊆ L, S.length ≤ k + 1 ∧ a ∈ S ∧
-      ∀ E' : List Edge, (∀ e ∈ E, e.1 ∈ S → e.2 ∈ S → e ∈ E') → Walk E' k a b := by
-  induction w with
-  | nil a => exact ⟨[a], by simpa, by simp, by simp, fun _ _ => .nil a⟩
-  | @cons k a m b he _ ih =>
-    obtain ⟨S, hS, hl, hm, h⟩ := ih (hE _ he).2
-    exact ⟨a :: S, List.cons_subset.2 ⟨ha, hS⟩, by simpa using hl, by simp, fun E' hE' =>
-      .cons (hE' _ he (by simp) (by simp [hm])) (h E' fun e he h1 h2 => hE' e he (by simp [h1]) (by simp [h2]))⟩
-
 theorem exists_small_profile (hG : P.Completes G) (A : List ℕ) (M : ℕ)
     (hM : ∀ x ∈ A, ∀ y ∈ A, ∀ d, P.dist G x y = some d → d ≤ M) :
     ∃ G', P.Completes G' ∧ G'.leaves.length ≤ A.length ^ 2 * (M + 1) + P.refs.length + 2 * P.known.length ∧
@@ -45,7 +35,7 @@ theorem exists_small_profile (hG : P.Completes G) (A : List ℕ) (M : ℕ)
     | some d =>
       obtain ⟨h1, ⟨a, c, ha, hc, w⟩, -⟩ := dist_spec hd
       obtain ⟨⟨m, hm⟩, -⟩ := walk_ends w h1
-      obtain ⟨S, hS, hl, -, h⟩ := walk_part hG.edges w (hG.edges _ hm).1
+      obtain ⟨S, hS, hl, -, h⟩ := LeafClaim.SmallCompletions.walk_leaves hG.edges w (hG.edges _ hm).1
       refine ⟨S, hS, fun hp => hl.trans ?_, fun T hT d' e => ?_⟩
       · have := List.pair_mem_product.1 hp
         exact Nat.succ_le_succ (hM _ this.1 _ this.2 d hd)
@@ -130,7 +120,8 @@ theorem exists_finComp (hG : P.Completes G) {N : ℕ} (hN : P.refs.sum + 1 + G.l
   have he (f : Edge) : f ∈ (finComp N o e).E ↔ V f.1 ∧ V f.2 ∧ (inv f.1, inv f.2) ∈ G.E := by
     simp only [finComp, List.mem_map, List.mem_filter, Prod.exists, e, decide_eq_true_eq]
     exact ⟨by rintro ⟨b, c, ⟨-, h⟩, rfl⟩; exact h,
-      fun h => ⟨⟨_, hlt h.1⟩, ⟨_, hlt h.2.1⟩, ⟨List.pair_mem_product.2 ⟨List.mem_finRange _, List.mem_finRange _⟩, h⟩, rfl⟩⟩
+      fun h => ⟨⟨_, hlt h.1⟩, ⟨_, hlt h.2.1⟩,
+        ⟨List.pair_mem_product.2 ⟨List.mem_finRange _, List.mem_finRange _⟩, h⟩, rfl⟩⟩
   have hd {b : ℕ} (h : V b) (x : ℕ) : P.den (finComp N o e) x b ↔ P.den G x (inv b) := by simp [den, ho, h]
   have hv {x b : ℕ} (h : P.den (finComp N o e) x b) : V b := by
     by_contra hb

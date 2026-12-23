@@ -53,7 +53,7 @@ theorem isGreatest_V_formedTo : IsGreatest {D | D ⊆ ⋃ x, formedTo T D x} (V 
 open Comparison.Examples.AdmittedSuccessor in
 theorem enabled_nonempty_formed_empty :
     (⋃ x, formedTo T' Set.univ x).Nonempty ∧ iter (viabChoice T') 1 = ∅ := by
-  refine ⟨⟨false, Set.mem_iUnion.2 ⟨(), a08_ne_a10.2⟩⟩, ?_⟩
-  simp [iter_viabChoice_one, formedTo, T']
+  refine ⟨⟨false, Set.mem_iUnion.2 ⟨(), a08_ne_a10.2⟩⟩, (iter_succ_eq_iUnion_formedTo T' 0).trans ?_⟩
+  simp [iter, viabChoice, formedTo, T']
 
 end Cascade.ChoiceSystem.Viability.FormedPresents

@@ -16,6 +16,7 @@ set_option autoImplicit false
 namespace Cascade.Inquiry.RestrictionFutures.ObstructionFree
 
 open _root_.Inquiry.Resolution Issues.MentionSome RestrictionFutures
+open Issues.ObstructionBreaking (KWitnessed)
 open Cascade.Withdrawal (SameFuture)
 
 variable {W : Type} {I : Issue W} {Γ Γ' : Set W}
@@ -59,8 +60,9 @@ theorem rfut_iff_Obs_eq_and_freeParts (hdown : ∀ s t, t ⊆ s → s ∈ I → 
   · exact (rfut_iff_freeParts_survive hdown h.1).2 ⟨(key _ _).2 h.2.ge, (key _ _).2 h.2.le⟩
 
 theorem kWitnessed_iff_obsComplete {k : ℕ} :
-    KWitnessed I k ↔ ObsComplete I Set.univ ∧ ∀ S, IsObstruction I S → S.encard ≤ k := by
-  refine ⟨fun h => ⟨obsComplete_of_finitary h.finitary _, fun S => h.obstruction_encard_le⟩, fun h Γ hΓ => ?_⟩
+    KWitnessed k I ↔ ObsComplete I Set.univ ∧ ∀ S, IsObstruction I S → S.encard ≤ k := by
+  refine ⟨fun h => ⟨obsComplete_of_finitary (KWitnessed.finitary h) _,
+    fun _ => KWitnessed.obstruction_encard_le h⟩, fun h Γ hΓ => ?_⟩
   by_contra hn
   obtain ⟨S, hS, hO⟩ := h.1 Γ (Set.subset_univ _) hn
   exact hO.1 (hΓ S hS (h.2 S hO))
@@ -72,7 +74,8 @@ theorem paired_univ :
     IsIssue paired ∧ (∀ Γ, SameFuture paired Set.univ Γ ↔ Obs paired Set.univ = Obs paired Γ) ∧
       ¬ ObsComplete paired Set.univ := by
   refine ⟨⟨⟨Set.finite_empty, by simp⟩, fun s t h hs => ⟨hs.1.subset h, fun n hn => hs.2 n ⟨h hn.1, h hn.2⟩⟩,
-    fun w => ⟨Set.finite_singleton w, fun n hn => by cases hn.1.trans hn.2.symm⟩⟩, fun Γ => ⟨Obs_eq_of_rfut, fun h => ?_⟩,
+    fun w => ⟨Set.finite_singleton w, fun n hn => by cases hn.1.trans hn.2.symm⟩⟩,
+    fun Γ => ⟨Obs_eq_of_rfut, fun h => ?_⟩,
     fun h => ?_⟩
   · have hO (n : ℕ) : IsObstruction paired {(n, false), (n, true)} := by
       refine ⟨fun h => h.2 n (by simp), fun T hT => ⟨(Set.toFinite _).subset hT.1, fun m hm => hT.2 ?_⟩⟩

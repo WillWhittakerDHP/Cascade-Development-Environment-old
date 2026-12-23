@@ -51,7 +51,8 @@ theorem exists_amalg_iff_difunctional (ins : M → X) (out : M → Y) :
       fun _ _ _ _ he => (e _ _).2 he⟩
 
 theorem val_eq_iff_component {I : Type} (S : PreSurgery Γ X Y I) (hA : Amalg S) (m m' : Γ) :
-    val S m = val S m' ↔ K (fun c : Γ => S.ins c) (fun c : Γ => S.out c) m = K (fun c : Γ => S.ins c) (fun c : Γ => S.out c) m' :=
+    val S m = val S m' ↔
+      K (fun c : Γ => S.ins c) (fun c : Γ => S.out c) m = K (fun c : Γ => S.ins c) (fun c : Γ => S.out c) m' :=
   ⟨Observation.Views.CommonInformation.zigzag_iff_determines_K S |>.1
       (Observation.Filtering.Counterexamples.amalg_zigzag S hA) m m',
     Observation.Views.CommonInformation.common_determined _ _ S.ι S.κ (fun c : Γ => S.compat c c.2) m m'⟩

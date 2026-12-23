@@ -7,10 +7,10 @@ import CascadeMemory.Inquiry.DisturbingTests.FirstTests
 targets do not suffice for this comparison: a first test can leave open every two-valued target and yet not every target
 that another leaves open (`DestructiveSettling.FirstTestOrder.every_boolean_target_after_E`, `not_discrete_after_E`).
 
-They decide the comparison of `e` with every rival, on any instrument, iff `e` leaves open each target of which it leaves
-open every two-valued coarsening (`boolean_decides_iff`). This holds if one strategy beginning with `e` tells apart
-whatever any of them does (`settledAfter_of_finest`, `dominates_of_finest`). Two-valued targets also decide if each
-strategy beginning with the rival tells apart only two parts (`dominates_of_boolean`).
+They decide the comparison of `e` with every rival, on any instrument, iff `e` leaves open each target of which it
+leaves open every two-valued coarsening (`boolean_decides_iff`). This holds if one strategy beginning with `e` tells
+apart whatever any of them does (`settledAfter_of_finest`, `dominates_of_finest`). Two-valued targets also decide if
+each strategy beginning with the rival tells apart only two parts (`dominates_of_boolean`).
 
 For rivals in the same instrument the condition of `boolean_decides_iff` suffices but is not necessary. A harmless first
 test dominates every test of its instrument, so there the two comparisons coincide, though it may leave open every

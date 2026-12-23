@@ -4,11 +4,12 @@ import CascadeMemory.Contact.Tilings.Contact
 /-!
 # Contact in a tiling is definable from the tile order, but not existentially
 
-In a tiling two tiles meet exactly when they are equal or consecutive (`IsTiling.meets_iff_adj`).  One universal formula in
-the strict order says so for every number of tiles (`contact_definable`).  No existential formula does, even with negated
-atoms (`contact_not_existential`), hence no positive existential one (`contact_not_posEx`): a tile inserted between two
-consecutive ones keeps their order and ends their contact.  Existential formulas are carried forward by every homomorphism
-that is injective and reflects names and relations (`Hom.sat_of_existential`).
+In a tiling two tiles meet exactly when they are equal or consecutive (`IsTiling.meets_iff_adj`).  One
+universal formula in the strict order says so for every number of tiles (`contact_definable`).  No existential
+formula does, even with negated atoms (`contact_not_existential`), hence no positive existential one
+(`contact_not_posEx`): a tile inserted between two consecutive ones keeps their order and ends their contact.
+Existential formulas are carried forward by every homomorphism that is injective and reflects names and
+relations (`Hom.sat_of_existential`).
 -/
 
 set_option autoImplicit false

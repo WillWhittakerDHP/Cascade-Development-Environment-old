@@ -64,7 +64,7 @@ theorem readmitLast_withdrawNoting (S : Setup M E) (pol : Edits.Policy E C) (e :
     (p : St M E C × (E → List Bool)) : readmitLast S pol e (withdrawNoting S pol e p) = p := by
   obtain ⟨s, l⟩ := p
   by_cases h : 0 < s.cnt e
-  · simp [readmitLast, withdrawNoting, h, step_withdraw_readmit]
+  · simp [readmitLast, withdrawNoting, h, step_withdraw_readmit_iff]
   · obtain ⟨cnt, content, law⟩ := s
     obtain h : cnt e = 0 := by simpa using h
     have : Function.update cnt e 0 = cnt := h ▸ Function.update_eq_self e cnt

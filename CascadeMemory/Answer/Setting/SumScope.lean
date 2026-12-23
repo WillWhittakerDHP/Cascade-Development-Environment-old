@@ -1,13 +1,12 @@
 import CascadeMemory.Answer.Setting.Sum
 
 /-!
-# CascadeMemory.Answer.Setting.SumScope — catalogues and the scope report through a sum of settings
-(B1-A06, formalizer-2)
+# Catalogues and the scope report through a sum of settings
 
-`sumCatalogue` numbers the premises of a question of summand `i` as summand `i`'s catalogue does.
-`askScoped` at the door agrees with `askScoped` in the summand: the reply is the summand's reply
-through `upOut`; the scope and the single removals say the same, answers tagged by the index and
-refusals related up to their trial logs (`RefLift`).  Ends with a two-summand example.
+`sumCatalogue` numbers the premises of a question of summand `i` as the catalogue of summand `i` does.  `askScoped` in
+the sum agrees with `askScoped` in the summand: the reply is the summand's reply through `upOut`; the scope and the
+single removals say the same, answers tagged by the index and refusals related up to their trial logs (`RefLift`).
+`Examples.ParityAndSuccessor` is a sum of two settings.
 -/
 
 set_option linter.unusedSectionVars false
@@ -89,7 +88,7 @@ theorem sum_scopeOf (C : ∀ i, Catalogue (S i)) (P : ∀ i, (S i).Policy) (i : 
       · rename_i hne; exact absurd rfl hne
     simp only [hba, ↓reduceIte]
     split
-    · rename_i he; exact absurd (sigma_mk_inj he) hba
+    · rename_i he; exact absurd (sigma_mk_injective he) hba
     by_cases hany : (List.range ((C i).size q)).any (fun k => statusAt tags k == .unknown) = true
     · simp only [hany, ↓reduceIte]
       cases hu : (S i).askWith (P i) ((C i).keep q (unaddedSet tags)) with
@@ -107,7 +106,7 @@ theorem sum_scopeOf (C : ∀ i, Catalogue (S i)) (P : ∀ i, (S i).Policy) (i : 
           · rename_i hne; exact absurd rfl hne
         · simp only [hca, ↓reduceIte]
           split
-          · rename_i he; exact absurd (sigma_mk_inj he) hca
+          · rename_i he; exact absurd (sigma_mk_injective he) hca
           · exact .restsOnAdded c
     · simp only [hany, Bool.false_eq_true, ↓reduceIte]; exact .restsOnAdded b
 
@@ -133,13 +132,8 @@ theorem sum_ablate (C : ∀ i, Catalogue (S i)) (P : ∀ i, (S i).Policy) (i : �
       · rename_i hne; exact absurd rfl hne
     · simp only [hba, ↓reduceIte]
       split
-      · rename_i he; exact absurd (sigma_mk_inj he) hba
+      · rename_i he; exact absurd (sigma_mk_injective he) hba
       · exact .needed b
-
-theorem forall₂_map_same {α β γ : Type} {R : β → γ → Prop} {f : α → β} {g : α → γ} (h : ∀ x, R (f x) (g x)) :
-    ∀ l : List α, List.Forall₂ R (l.map f) (l.map g)
-  | [] => .nil
-  | x :: l => .cons (h x) (forall₂_map_same h l)
 
 /-- **The reply of `askScoped` at the door is the summand's reply, through `upOut`.** -/
 theorem sum_askScoped_reply (C : ∀ i, Catalogue (S i)) (P : ∀ i, (S i).Policy) (i : ι) (q : (S i).Q)
@@ -184,7 +178,8 @@ theorem sum_askScoped_ablations (C : ∀ i, Catalogue (S i)) (P : ∀ i, (S i).P
       Setting.askScoped_ablations_of_answered ((sum_askWith_answered_iff (name := name) (complete := complete)
         (nodup := nodup)).2 h)]
     unfold Setting.ablations
-    exact forall₂_map_same (fun k => ⟨rfl, sum_ablate C P i q a k⟩) _
+    exact List.forall₂_map_left_iff.2 (List.forall₂_map_right_iff.2
+      (List.forall₂_same.2 fun k _ => ⟨rfl, sum_ablate C P i q a k⟩))
   | refused rf =>
     have hs : (Setting.askScoped (C i) (P i) q tags).ablations = [] := by
       unfold Setting.askScoped; rw [h]

@@ -24,7 +24,8 @@ theorem finite_projections_eq {I : Inspection} {A : Set (ℕ × ℕ)} (hA : A.Fi
   -- keep the first columns, where all of `A` lies, and light the missing full rows beyond them
   let K : Inspection := ⟨∅, fun _ => n + 1⟩
   obtain ⟨h', hK⟩ := allowed_extend (I := K) ⟨(hall K).1, (hall K).2, by simp [K]⟩ I
-  exact ⟨_, h', fun x hx => ((hK x (Or.inr (Nat.lt_succ_of_le (hn ⟨x, hx, rfl⟩)))).trans (hw x (hAI hx))).trans (h x hx)⟩
+  exact ⟨_, h', fun x hx => ((hK x (Or.inr (Nat.lt_succ_of_le (hn ⟨x, hx, rfl⟩)))).trans (hw x (hAI hx))).trans
+    (h x hx)⟩
 
 theorem exists_oneLight_extension {I : Inspection} {z : ℕ × ℕ → Bool}
     (hb : ∀ r c c', Visible I (r, c) → Visible I (r, c') → z (r, c) = true → z (r, c') = true → c = c')

@@ -5,11 +5,11 @@ import CascadeMemory.Assembly.Ports.Junctions
 # What an affine writer's loads settle
 
 Proportional readers in parallel load an affine writer as one reader of their total conductance (`mem_junction_Rd_iff`).
-What a reader draws belongs to the arrangement (`draw_eq_zero_iff`), and the assembled family shows whether the writer is
-at its unloaded port state but not whether it kept its unloaded value (`wport_eq_unloaded_iff`, `value_not_of_family`).
-The two port laws and the balance together fix the value when `1 + R g ≠ 0`; for `R ≠ 0` no two of them bound it
-(`value_open_without_each`, `value_eq_of_storage`).  Dividing by it is needed: over the integers a source with two loads
-can have no operating point (`no_integer_operating_point`).
+What a reader draws belongs to the arrangement (`draw_eq_zero_iff`), and the assembled family shows whether the writer
+is at its unloaded port state but not whether it kept its unloaded value (`wport_eq_unloaded_iff`,
+`value_not_of_family`).  The two port laws and the balance together fix the value when `1 + R g ≠ 0`; for `R ≠ 0` no
+two of them bound it (`value_open_without_each`, `value_eq_of_storage`).  Dividing by it is needed: over the integers a
+source with two loads can have no operating point (`no_integer_operating_point`).
 -/
 
 set_option autoImplicit false

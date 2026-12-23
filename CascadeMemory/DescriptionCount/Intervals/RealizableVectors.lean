@@ -3,23 +3,18 @@ import Cascade.DescriptionCount
 import Cascade.DescriptionCount.Examples
 
 /-!
-# A005: count sets through realizable satisfaction vectors (Cascade part)
+# Count sets through realizable satisfaction vectors
 
-Commission A005, formalizer-1.
-
-* `satVec I φ W`: description `x < nDesc` ↦ whether `φ` holds of `x` in `W` (the same Boolean
-  `countOf` counts).
+* `satVec I φ W`: description `x < nDesc` ↦ whether `φ` holds of `x` in `W` (the same Boolean `countOf` counts).
 * `realizable I φ`: the satisfaction vectors of admissible worlds.
-* `possibleCount_iff_mem_image`: for every input and formula, the possible counts are the count
-  image of the realizable set (no hypotheses).
-* `possibleCount_ordConnected_of_flipConnected`: flip-connected realizable set ⇒ gap-free count set.
-* `realizable_mixClosed_of_free`: on a free family, for a unary formula and any organization, the
-  realizable set is mix-closed, hence flip-connected; `possibleCount_ordConnected_of_free` recovers
-  the gap-free part of `possibleCount_interval` without `choice_count_interval`, the
-  global guard or acyclicity.
-* `Realizable.Examples.CoupledDescriptions.realizable_coupled`: for `Icoupled`/`inGas` the
-  realizable set is exactly `{00, 11}`;
-  `Realizable.Examples.CoupledDescriptions.coupled_not_flipConnected`: it is not flip-connected.
+* `possibleCount_iff_mem_image`: for every input and formula, the possible counts are the count image of the
+  realizable set.
+* `possibleCount_ordConnected_of_flipConnected`: a flip-connected realizable set gives a gap-free count set.
+* `realizable_mixClosed_of_free`: on a free family, for a unary formula and any organization, the realizable set is
+  closed under mixing, hence flip-connected; `possibleCount_ordConnected_of_free` is the gap-free part of
+  `possibleCount_interval`, without the global guard or acyclicity.
+* `Examples.CoupledDescriptions.realizable_coupled`: for `Icoupled` and `inGas` the realizable set is exactly
+  `{00, 11}`; `Examples.CoupledDescriptions.coupled_not_flipConnected`: it is not flip-connected.
 -/
 
 namespace Cascade.DescriptionCount.Intervals.Realizable
@@ -54,7 +49,6 @@ theorem countOf_eq_wt (I : Input) (φ : Fml) (W : World) :
       (Classical.propDecidable _) = true then 1 else 0)]
   rfl
 
-/-- **Bridge (all inputs).** The possible counts are the count image of the realizable set. -/
 theorem possibleCount_iff_mem_image (I : Input) (φ : Fml) (k : ℕ) :
     PossibleCount I φ k ↔ k ∈ wt '' realizable I φ := by
   constructor
@@ -67,14 +61,11 @@ theorem possibleCount_set_eq (I : Input) (φ : Fml) :
     {k | PossibleCount I φ k} = wt '' realizable I φ := by
   ext k; exact possibleCount_iff_mem_image I φ k
 
-/-- **(A) in Cascade.** If the realizable satisfaction vectors are flip-connected, the possible
-counts have no gaps. -/
 theorem possibleCount_ordConnected_of_flipConnected (I : Input) (φ : Fml)
     (h : FlipConnected (realizable I φ)) : {k | PossibleCount I φ k}.OrdConnected := by
   rw [possibleCount_set_eq]; exact count_image_ordConnected_of_flipConnected _ h
 
-/-- **Exact criterion in Cascade (a restatement).** The possible counts are gap-free iff the
-realizable vectors are connected under moves changing the count by at most one. -/
+/-- The exact criterion, a restatement of `image_ordConnected_iff`. -/
 theorem possibleCount_ordConnected_iff (I : Input) (φ : Fml) :
     {k | PossibleCount I φ k}.OrdConnected ↔
       ∀ a ∈ realizable I φ, ∀ b ∈ realizable I φ,
@@ -99,7 +90,6 @@ theorem satVec_congr {I : Input} {φ : Fml} (hu : uf φ = true) {W W' : World} {
   congr 1
   rw [fsem_usem I W _ _ _ φ hu, fsem_usem I W' _ _ _ φ hu, h]
 
-/-- **(C) Free families are an instance.** The realizable set is closed under mixing. -/
 theorem realizable_mixClosed_of_free {I : Input} {φ : Fml} (hf : freeFamily I = true)
     (hu : uf φ = true) : MixClosed (realizable I φ) := by
   classical
@@ -121,8 +111,7 @@ theorem realizable_flipConnected_of_free {I : Input} {φ : Fml} (hf : freeFamily
     (hu : uf φ = true) : FlipConnected (realizable I φ) :=
   flipConnected_of_mixClosed _ (realizable_mixClosed_of_free hf hu)
 
-/-- **Gap-free part of `possibleCount_interval`, recovered from (A).** Neither the global guard nor
-acyclicity is needed, and `choice_count_interval` is not used. -/
+/-- The gap-free part of `possibleCount_interval`, for which neither the global guard nor acyclicity is needed. -/
 theorem possibleCount_ordConnected_of_free {I : Input} {φ : Fml} (hf : freeFamily I = true)
     (hu : uf φ = true) :
     {k | PossibleCount I φ k}.OrdConnected :=
@@ -169,14 +158,12 @@ theorem possible2 : PossibleCount Icoupled inGas 2 := by
 theorem not_possible1 : ¬ PossibleCount Icoupled inGas 1 :=
   interval_wrong_when_coupled.2.1
 
-/-- The coupled count set is not gap-free. -/
 theorem coupled_not_ordConnected : ¬ {k | PossibleCount Icoupled inGas k}.OrdConnected := by
   intro h
   obtain h1 := h.out (show PossibleCount Icoupled inGas 0 from possible0)
     (show PossibleCount Icoupled inGas 2 from possible2) (show (1:ℕ) ∈ Set.Icc 0 2 by simp)
   exact not_possible1 h1
 
-/-- **(C), coupled case.** The realizable set is not flip-connected (by (A), contrapositively). -/
 theorem coupled_not_flipConnected : ¬ FlipConnected (realizable Icoupled inGas) :=
   fun h => coupled_not_ordConnected (possibleCount_ordConnected_of_flipConnected _ _ h)
 
@@ -204,9 +191,9 @@ theorem interval_overstates_one_description :
       simp [fsem, Tm.eval]
   exact ⟨_, hW, hc _ hW⟩
 
-/-- **(C), coupled case, exactly.** The realizable satisfaction vectors are `{00, 11}`.  Each description alone can be true
-or false, so the product of the marginals is all four vectors, and `intervalCounts` publishes the counts of that product:
-the recombined marginals overstate the joint family by `01` and `10`.  (`intervalCounts` reads the candidate lists, which
+/-- Each description alone can be true or false, so the product of the marginals is all four vectors, and
+`intervalCounts` publishes the counts of that product: the recombined marginals overstate the joint family by `01` and
+`10`.  (`intervalCounts` reads the candidate lists, which
 here give the marginals of the admissible family; under a constraint they can be larger, and then the interval is wrong
 for a single description: `interval_overstates_one_description`.) -/
 theorem realizable_coupled :

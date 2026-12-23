@@ -6,8 +6,8 @@ import CascadeMemory.Answer.Field.Repricing.Overwrites
 # How many classes of prices a report has
 
 With finitely many explanations two finite prices of a report are interchangeable exactly when no cut point separates
-them, so the report has infinitely many classes of prices exactly when it has infinitely many cut points.  An explanation
-that rejects nothing, of finite cost `C`, leaves at most `C + 2` classes for each report, and the example of
+them, so the report has infinitely many classes of prices exactly when it has infinitely many cut points.  An
+explanation that rejects nothing, of finite cost `C`, leaves at most `C + 2` classes for each report, and the example of
 `DoubleWithdrawal` attains this at every one of its four reports.
 -/
 
@@ -28,7 +28,8 @@ theorem equiv_iff_no_cut [Finite E] (i : ι) {a b : ℕ} (hab : a ≤ b) :
   constructor
   · rintro h t ht ⟨h1, h2⟩
     have le {m n : ℕ} (h : m ≤ n) : (m : ℕ∞) ≤ n := by exact_mod_cast h
-    exact ht (((Overwrites.equiv_ordConnected P i (le (by omega : a ≤ t - 1)) (le (by omega : t - 1 ≤ b)) h).symm).trans P
+    exact ht (((Overwrites.equiv_ordConnected P i (le (by omega : a ≤ t - 1)) (le (by omega : t - 1 ≤ b))
+      h).symm).trans P
       (Overwrites.equiv_ordConnected P i (le h1.le) (le h2) h))
   · induction b, hab using Nat.le_induction with
     | base => exact fun _ => P.equiv_refl i _
@@ -65,13 +66,13 @@ theorem equiv_cap (i : ι) (p : ℕ∞) : P.Equiv i p (min p (C + 1)) := by
   rcases le_total p (C + 1) with h | h
   · rw [min_eq_left h]; exact P.equiv_refl i p
   · have : P.c f < C + 1 := by rw [hC]; exact_mod_cast Nat.lt_succ_self C
-    rw [min_eq_right h]; exact Overwrites.equiv_of_threshold P i hD (this.trans_le h) this
+    rw [min_eq_right h]; exact fun w => P.F_update_threshold w i hD (this.trans_le h) this
 
 theorem cuts_subset (i : ι) : P.cuts i ⊆ Set.Icc 1 (C + 1) := by
   intro t ht
   refine ⟨Nat.pos_of_ne_zero ?_, not_lt.1 fun h => ht ?_⟩
   · rintro rfl; exact ht (P.equiv_refl i _)
-  · exact Overwrites.equiv_of_threshold P i hD (hC ▸ by exact_mod_cast (by omega : C < t - 1))
+  · exact fun w => P.F_update_threshold w i hD (hC ▸ by exact_mod_cast (by omega : C < t - 1))
       (hC ▸ by exact_mod_cast (by omega : C < t))
 
 theorem card_classes_le (i : ι) : Finite (Quotient (P.classes i)) ∧ Nat.card (Quotient (P.classes i)) ≤ C + 2 := by

@@ -15,7 +15,7 @@ bottom completion when the presentation is resolved.
 set_option autoImplicit false
 
 namespace Cascade.Form.Graph.Certificates.CutsAndBundles
-export Cascade.Form.Pres (ans_one_iff)
+open Cascade.Form.Pres (ans_one_iff)
 
 /-- `b` need list only bundles of which every bundle in the pool contains one: a least bundle alone if there is one,
 as in a finite chain. For `n` listed bundles the test asks `q` at most `|U| ^ n` times. This is polynomial for
@@ -32,7 +32,8 @@ theorem exists_between_iff_deletions {V ι : Type*} {K U : Set (V × V)} (hKU : 
     have hle : F ⊆ U \ Set.range c := fun e he => ⟨hU he, by rintro ⟨i, rfl⟩; exact hcF i he⟩
     exact ⟨c, fun i => ⟨hc i, fun h => hcF i (hK h)⟩, hq hle h⟩
   · rintro ⟨c, hc, h⟩
-    refine ⟨U \ Set.range c, ⟨fun e he => ⟨hKU he, by rintro ⟨i, rfl⟩; exact (hc i).2 he⟩, Set.sdiff_subset, fun B hB hBc => ?_⟩, h⟩
+    refine ⟨U \ Set.range c, ⟨fun e he => ⟨hKU he, by rintro ⟨i, rfl⟩; exact (hc i).2 he⟩, Set.sdiff_subset,
+      fun B hB hBc => ?_⟩, h⟩
     obtain ⟨i, hi⟩ := hBs B hB (hBc.trans Set.sdiff_subset)
     exact (hBc (hi (hc i).1)).2 ⟨i, rfl⟩
 

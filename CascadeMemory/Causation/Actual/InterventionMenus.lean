@@ -3,10 +3,11 @@ import CascadeMemory.Causation.Actual.CorrelatedFamily
 /-!
 # Restricted menus of interventions and of observations
 
-When only the configurations in `M`, the actual one among them, can be reached, read each clause over `M`: this is updated
-causation for the effect `fun y => y ∈ M → f y`, so its correspondences with minimal defeating edits and minimal exclusion
-certificates hold on every such menu, without closure.  Closure under sub-edits is exactly what makes this agree, for every
-effect, with asking for a minimal defeating edit all of whose sub-edits are available (`closed_iff_updatedCause_strict`).
+When only the configurations in `M`, the actual one among them, can be reached, read each clause over `M`: this is
+updated causation for the effect `fun y => y ∈ M → f y`, so its correspondences with minimal defeating edits and minimal
+exclusion certificates hold on every such menu, without closure.  Closure under sub-edits is exactly what makes this
+agree, for every effect, with asking for a minimal defeating edit all of whose sub-edits are available
+(`closed_iff_updatedCause_strict`).
 The menu `{00, 11}` of two coordinates that change together is not closed
 (`updatedCause_not_fixed_by_correlated_family`).  `M` is taken as given: which interventions such a family admits is not
 decided here.

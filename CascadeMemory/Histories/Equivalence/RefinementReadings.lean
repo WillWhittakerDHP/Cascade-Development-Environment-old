@@ -13,8 +13,8 @@ partitions of such keys gives such a key (`isBisim_sSup`).  Keeping two of them 
 
 Equality of failures is future equivalence on the sets of possible presents, for the report that says which sets of
 labels some possible present refuses (`failEq_iff_fut`).  So what holds of future equivalence for total deterministic
-operations, such as the least record (`Observation.Retention.relational_record`) and the criterion for mixed repertoires (`Observation.Retention.fut_union_iff`),
-holds of failures.
+operations, such as the least record (`Observation.Retention.relational_record`) and the criterion for mixed repertoires
+(`Observation.Retention.fut_union_iff`), holds of failures.
 -/
 
 set_option autoImplicit false

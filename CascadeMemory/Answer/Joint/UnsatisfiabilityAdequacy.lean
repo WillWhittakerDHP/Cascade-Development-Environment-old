@@ -7,8 +7,9 @@ A conjunctive normal form becomes a well-formed joint question with one descript
 constraint that reads the variables as instances of one slot whose contract leaves it open.  The verdict that no
 situation is admissible is adequate exactly when the form is unsatisfiable (`adequate_iff_unsat`).  The question's size
 is polynomial in the form's, with the variables numbered from zero in unary, so deciding whether a verdict is adequate
-is coNP-hard already for one reference assignment.  An exact procedure whose work is polynomial in the input would decide
-unsatisfiability in polynomial time; a search that branches over fewer readings than the full expansion is not excluded.
+is coNP-hard already for one reference assignment.  An exact procedure whose work is polynomial in the input would
+decide unsatisfiability in polynomial time; a search that branches over fewer readings than the full expansion is not
+excluded.
 -/
 
 set_option autoImplicit false
@@ -54,7 +55,8 @@ theorem ask_valid (f : List (List (ℕ × Bool))) : validateJoint (ask f) = none
       tauto
     have hv (l : ℕ × Bool) : (ask f).J.fmlOK (if l.2 then var l.1 else .not (var l.1)) = true := by
       rcases l with ⟨k, _ | _⟩ <;>
-        simp [fmlOK, fmlChecks, JF.descs, JF.refsNamed, JF.typesOf, JF.members, JF.roles, JF.disputesOf, var, ask, Jpack]
+        simp [fmlOK, fmlChecks, JF.descs, JF.refsNamed, JF.typesOf, JF.members, JF.roles, JF.disputesOf,
+          var, ask, Jpack]
     suffices H : ∀ g : List (List (ℕ × Bool)), (ask f).J.fmlOK (formula g) = true from H f
     intro g
     induction g with

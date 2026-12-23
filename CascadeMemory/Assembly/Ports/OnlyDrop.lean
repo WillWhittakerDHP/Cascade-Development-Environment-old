@@ -7,20 +7,20 @@ import CascadeMemory.Withdrawal.Partners.Equivalence
 The questions whether a law and its partner in parallel meet a total `t` at some drop, or at exactly one, quantify over
 the drop that they share.
 
-For "some drop", equivalently "none", and any class of partners, the least summary of the law is its hitting profile on the
-partners taken whole, as sets of pairs of a drop and a flow (`some_drop_agree_iff_profileEq`).
+For "some drop", equivalently "none", and any class of partners, the least summary of the law is its hitting profile on
+the partners taken whole, as sets of pairs of a drop and a flow (`some_drop_agree_iff_profileEq`).
 
 If each partner can also be had restricted to any single drop, both verdicts carry as much about the law as the verdicts
-at every drop (`some_or_only_drop_agree_iff`), so by `parallel_agree_iff_profileEq` the least summary that keeps either is
-the profile on the partners' test sets.  That theorem covers only classes closed under this restriction.  Without it neither
-verdict carries the other: against one partner, "some drop" does not tell one drop from two, and "exactly one" does not
-tell two from none (`some_only_drop_independent`).
+at every drop (`some_or_only_drop_agree_iff`), so by `parallel_agree_iff_profileEq` the least summary that keeps either
+is the profile on the partners' test sets.  That theorem covers only classes closed under this restriction.  Without it
+neither verdict carries the other: against one partner, "some drop" does not tell one drop from two, and "exactly one"
+does not tell two from none (`some_only_drop_independent`).
 
-For "exactly one" and an arbitrary class the least summary is the list of verdicts itself, and two results limit what can
-replace it.  It is not a hitting profile, on any tests, already for one partner (`only_drop_not_profile`).  And
-no simple criterion in place of the union closure says when the verdicts for some partners decide the verdict for another:
-every family `ℋ` of nonempty sets of vertices gives a class of partners, of size linear in that of `ℋ`, whose verdicts
-decide that for one further partner exactly when `ℋ` has no two-colouring without a set of one colour
+For "exactly one" and an arbitrary class the least summary is the list of verdicts itself, and two results limit what
+can replace it.  It is not a hitting profile, on any tests, already for one partner (`only_drop_not_profile`).  And
+no simple criterion in place of the union closure says when the verdicts for some partners decide the verdict for
+another: every family `ℋ` of nonempty sets of vertices gives a class of partners, of size linear in that of `ℋ`, whose
+verdicts decide that for one further partner exactly when `ℋ` has no two-colouring without a set of one colour
 (`only_drop_forced_iff`).  For finite `ℋ` the existence of such a colouring is NP-complete.
 -/
 
@@ -32,7 +32,8 @@ open Answer.Coarse Withdrawal.Partners
 
 theorem some_drop_agree_iff_profileEq {K : Type} [CommRing K] (P : Set (K → K → Prop)) (t : K) (L L' : K → K → Prop) :
     (∀ S ∈ P, (∃ v, parallel L S v t) ↔ ∃ v, parallel L' S v t) ↔
-      ProfileEq ((fun S => {p : K × K | S p.1 (t - p.2)}) '' P) (fun (_ : Unit) p => L p.1 p.2) (fun _ p => L' p.1 p.2) := by
+      ProfileEq ((fun S => {p : K × K | S p.1 (t - p.2)}) '' P) (fun (_ : Unit) p => L p.1 p.2)
+        (fun _ p => L' p.1 p.2) := by
   have e (M S : K → K → Prop) : (∃ v, parallel M S v t) ↔
       Hits (fun (_ : Unit) (p : K × K) => M p.1 p.2) () {p | S p.1 (t - p.2)} := by
     constructor
@@ -113,7 +114,8 @@ theorem only_drop_forced_iff (ℋ : Set (Set ℕ)) (hne : ∀ e ∈ ℋ, e.Nonem
   have all (F : Set ℤ → Prop) : (∀ A ∈ 𝒜, F A) ↔ (F {-2} ∧ F {-3} ∧ F {-1, -2, -3}) ∧
       (∀ n ∈ ⋃₀ ℋ, F {-1, (n : ℤ)}) ∧ ∀ e ∈ ℋ, F (insert (-2) ((fun n : ℕ => (n : ℤ)) '' e)) := by
     constructor
-    · exact fun h => ⟨⟨h _ (.inl (.inl (.inl rfl))), h _ (.inl (.inl (.inr (.inl rfl)))), h _ (.inl (.inl (.inr (.inr rfl))))⟩,
+    · exact fun h => ⟨⟨h _ (.inl (.inl (.inl rfl))), h _ (.inl (.inl (.inr (.inl rfl)))),
+        h _ (.inl (.inl (.inr (.inr rfl))))⟩,
         fun n hn => h _ (.inl (.inr ⟨n, hn, rfl⟩)), fun e he => h _ (.inr ⟨e, he, rfl⟩)⟩
     · rintro ⟨⟨h2, h3, h1⟩, hv, he⟩ _ (((rfl | rfl | rfl) | ⟨n, hn, rfl⟩) | ⟨e, hE, rfl⟩)
       exacts [h2, h3, h1, hv n hn, he e hE]

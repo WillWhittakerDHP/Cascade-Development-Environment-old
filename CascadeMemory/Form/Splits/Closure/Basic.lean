@@ -3,20 +3,13 @@ import Mathlib
 /-!
 # Finest splittings: the admission-respecting join, and infinite products with finite exclusion
 
-Cards gbj7be7j and p7287gk3 (B3-A08).  The definitions `glue`, `Splits`, `Agree`, `Local`, `SplitsS`,
-`RelSplits` and the lemmas `glue_agree`, `splits_iff_conj`, `splits_meet`, `splits_of_ker`, `splitsS_inf`,
-`splitsS_top`, `relSplits_iff_of_splits` were first given in `B3A08.Grouping`
-(lab/rr15-a08 6507490, `COMMISSIONS/B3-A08/organized/Grouping.lean`); they are declared here, once, and
-`Form/Splits/Closure/Groupings.lean` imports this file.
-
 * `splitsS_iff_le_finest`: for nonempty `A` with finest splitting `r`, `A` splits along `s` iff `r ≤ s`.
-* `respecting_iff` (gbj7be7j): for nonempty `D = C ∩ Γ`, with `rΓ`, `rD` finest for `Γ` and `D`, a partition
-  `b` respects `Γ` and implements `C` on `Γ` iff `rΓ ≤ b` and `rD ≤ b`; `finest_respecting`: the finest such
-  partition is `rΓ ⊔ rD`.
-* `splitsS_sInf_of_finiteExclusion` (p7287gk3): if `C` is nonempty and every configuration outside `C` is
-  excluded by its restriction to a finite set of coordinates, the meet of any family of splitting
-  partitions splits; hence `exists_finest_of_finiteExclusion` (no finiteness of coordinates or values).
-* `FiniteSupport.*`: the set of finitely supported `ℕ → Bool` tuples fails the exclusion premise at the
+* `respecting_iff`: for nonempty `D = C ∩ Γ`, with `rΓ`, `rD` finest for `Γ` and `D`, a partition `b` respects `Γ`
+  and implements `C` on `Γ` iff `rΓ ≤ b` and `rD ≤ b`; `finest_respecting`: the finest such partition is `rΓ ⊔ rD`.
+* `splitsS_sInf_of_finiteExclusion`: if `C` is nonempty and every configuration outside `C` is excluded by its
+  restriction to a finite set of coordinates, the meet of any family of splitting partitions splits; hence
+  `exists_finest_of_finiteExclusion` (no finiteness of coordinates or values).
+* `Examples.FiniteSupport.*`: the set of finitely supported `ℕ → Bool` tuples fails the exclusion premise at the
   all-true tuple.
 -/
 

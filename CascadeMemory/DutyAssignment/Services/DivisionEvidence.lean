@@ -1,4 +1,4 @@
-import CascadeMemory.DutyAssignment.Services.Selection
+import CascadeMemory.DutyAssignment.Services.SelectionRealization
 
 /-!
 # What compliant histories show about which division was assigned
@@ -33,7 +33,7 @@ theorem exactly_full_compliant {D : Pump → Set Hist} (hD : Adequate full Γ Ex
       Γ ∩ ⋂ j, D j = {mk true false true false, mk false true false true, mk true true false true} := by
   have hs := solo_compliant (adequate_mono full (fun _ => subset_rfl) exactly_subset_atLeast hD)
   have hAB : ¬ (mk true true true false ∈ Γ ∩ ⋂ j, D j ∧ mk true true false true ∈ Γ ∩ ⋂ j, D j) := fun h =>
-    exactly_full_not_both ⟨D, hD, ⟨_, h.1, rfl, rfl, rfl⟩, _, h.2, rfl, rfl, rfl⟩
+    Pumps.exactly_full_not_both_sound ⟨D, hD.1, hD.2.1, ⟨_, h.1, rfl, rfl, rfl⟩, _, h.2, rfl, rfl, rfl⟩
   have hsub : ∀ x ∈ Γ ∩ ⋂ j, D j, x = mk true false true false ∨ x = mk false true false true ∨
       x = mk true true true false ∨ x = mk true true false true := fun x hx => by
     have hW := hD.2.1 hx

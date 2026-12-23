@@ -8,57 +8,43 @@ import CascadeMemory.Correspondence.Presentations.Transfer
 A total deterministic update `δ : S → X → S` (states `S`, reports `X`), extended to lists by
 `foldl` (`Cascade.Withdrawal.Ledgers.EntryLedger.runOps`), and a diagnosis `D : S → α`.  Future equivalence
 `EntryLedger.Fut δ D Set.univ s t` says that `s` and `t` give the same diagnosis after every list
-of further reports: the future equivalence of research card pg9r8kkf (§1) for the repertoire of all
-reports.  (This file first restated it as its own `FutEq δ D`.)
+of further reports; it is an equivalence and a congruence (`Inquiry.Revision.fut_equivalence`,
+`fut_univ_runOps`).
 
-Main results
-* `fut_univ_equivalence`, `fut_univ_step`, `fut_univ_runOps`: an equivalence and a congruence.
 * `perm_futEq_of_exchangeOn`: local exchange (up to future equivalence) of `Y`-reports at every state of a
   `δ`-closed set `R` gives future equivalence for every permutation of a list of `Y`-reports, from any
-  state of `R`.
-* `block_perm_futEq`: the same for a block of `Y`-reports placed between an arbitrary prefix and
-  an arbitrary suffix.
-* `perm_futEq`, `perm_continuation`, `reachable_perm_futEq`: the case `Y = univ`, and the
-  reachable-set instance.
-* `exchangeOn_iff_perm`: on a closed set, local exchange is equivalent to block permutation
-  invariance.
-* `AppendLog.diag_exchange_not_enough`, `AppendLog.initial_exchange_not_enough`: the two
-  separating examples.
+  state of `R`.  The states reachable from a given one are such a set (`reachable_closed`).  For a block of `Y`-reports
+  between an arbitrary prefix and an arbitrary suffix see `block_perm_futEq_of_closedOn`, in
+  `Dynamics/FutureEquivalence/MixedRepertoires.lean`.
+* `exchangeOn_iff_perm`: on a closed set, local exchange is equivalent to permutation invariance.
+* `AppendLog.diag_exchange_not_enough`, `AppendLog.initial_exchange_not_enough`: exchange judged by the present
+  diagnosis, or at the initial state alone, is not enough.
 -/
 
 namespace Cascade.Dynamics.FutureEquivalence.Exchange
 
 variable {S X α : Type*}
 
-
-open Withdrawal.Ledgers.EntryLedger (Fut fut_univ_equivalence fut_univ_step fut_univ_runOps)
-
-section Basic
-
-variable {δ : S → X → S} {D : S → α}
-
-/-- Future-equivalent states have the same present diagnosis (the empty continuation). -/
-theorem futEq_diag {s t : S} (h : Fut δ D Set.univ s t) : D s = D t := h [] (by simp)
-
-end Basic
+open Withdrawal.Ledgers.EntryLedger (Fut runOps runOps_append runOps_cons fut_univ_runOps)
+open Inquiry.Revision (fut_equivalence)
 
 /-- A set of states closed under every report. -/
 def ClosedUnder (δ : S → X → S) (R : Set S) : Prop := ∀ s ∈ R, ∀ x, δ s x ∈ R
 
 theorem ClosedUnder.runMem {δ : S → X → S} {R : Set S} (hR : ClosedUnder δ R) {s : S}
-    (hs : s ∈ R) (xs : List X) : Withdrawal.Ledgers.EntryLedger.runOps δ s xs ∈ R := by
+    (hs : s ∈ R) (xs : List X) : runOps δ s xs ∈ R := by
   induction xs generalizing s with
   | nil => exact hs
   | cons x xs ih => exact ih (hR s hs x)
 
 /-- The states reachable from `s₀`. -/
-def Reachable (δ : S → X → S) (s₀ : S) : Set S := {s | ∃ xs, Withdrawal.Ledgers.EntryLedger.runOps δ s₀ xs = s}
+def Reachable (δ : S → X → S) (s₀ : S) : Set S := {s | ∃ xs, runOps δ s₀ xs = s}
 
 theorem start_mem_reachable (δ : S → X → S) (s₀ : S) : s₀ ∈ Reachable δ s₀ := ⟨[], rfl⟩
 
 theorem reachable_closed (δ : S → X → S) (s₀ : S) : ClosedUnder δ (Reachable δ s₀) := by
   rintro _ ⟨xs, rfl⟩ x
-  exact ⟨xs ++ [x], by rw [Withdrawal.Ledgers.EntryLedger.runOps_append]; rfl⟩
+  exact ⟨xs ++ [x], by rw [runOps_append]; rfl⟩
 
 /-- Local exchange of `Y`-reports, up to future equivalence, at every state of `R`. -/
 def ExchangeOn (δ : S → X → S) (D : S → α) (R : Set S) (Y : Set X) : Prop :=
@@ -73,37 +59,28 @@ variable {δ : S → X → S} {D : S → α} {R : Set S} {Y : Set X}
 every permutation of a list of `Y`-reports leads to a future-equivalent state. -/
 theorem perm_futEq_of_exchangeOn (hR : ClosedUnder δ R) (hex : ExchangeOn δ D R Y)
     {xs xs' : List X} (hp : xs.Perm xs') (hY : ∀ x ∈ xs, x ∈ Y) :
-    ∀ s ∈ R, Fut δ D Set.univ (Withdrawal.Ledgers.EntryLedger.runOps δ s xs) (Withdrawal.Ledgers.EntryLedger.runOps δ s xs') := by
+    ∀ s ∈ R, Fut δ D Set.univ (runOps δ s xs) (runOps δ s xs') := by
   revert hY
   induction hp with
-  | nil => intro _ s _; exact fut_univ_equivalence.refl _
+  | nil => intro _ s _; exact (fut_equivalence _).refl _
   | cons x _ ih =>
     intro hY s hs
-    simp only [Withdrawal.Ledgers.EntryLedger.runOps_cons]
+    simp only [runOps_cons]
     exact ih (fun a ha => hY a (List.mem_cons_of_mem _ ha)) _ (hR s hs x)
   | swap x y l =>
     intro hY s hs
-    simp only [Withdrawal.Ledgers.EntryLedger.runOps_cons]
+    simp only [runOps_cons]
     exact fut_univ_runOps (hex s hs y (hY y (by simp)) x (hY x (by simp))) l
   | trans h₁ _ ih₁ ih₂ =>
     intro hY s hs
-    exact fut_univ_equivalence.trans (ih₁ hY s hs)
+    exact (fut_equivalence _).trans (ih₁ hY s hs)
       (ih₂ (fun a ha => hY a (h₁.mem_iff.mpr ha)) s hs)
-
-/-- **Block permutation inside a longer history.**  With exchange for `Y`-reports on a closed
-`R`, permuting a block of `Y`-reports between an arbitrary prefix and an arbitrary suffix gives
-future-equivalent states. -/
-theorem block_perm_futEq (hR : ClosedUnder δ R) (hex : ExchangeOn δ D R Y) {s : S}
-    (hs : s ∈ R) (pre suf : List X) {b b' : List X} (hp : b.Perm b') (hY : ∀ x ∈ b, x ∈ Y) :
-    Fut δ D Set.univ (Withdrawal.Ledgers.EntryLedger.runOps δ s (pre ++ b ++ suf)) (Withdrawal.Ledgers.EntryLedger.runOps δ s (pre ++ b' ++ suf)) := by
-  simp only [Withdrawal.Ledgers.EntryLedger.runOps_append]
-  exact fut_univ_runOps (perm_futEq_of_exchangeOn hR hex hp hY _ (hR.runMem hs pre)) suf
 
 /-- On a closed set, local exchange is equivalent to permutation invariance of `Y`-lists. -/
 theorem exchangeOn_iff_perm (hR : ClosedUnder δ R) :
     ExchangeOn δ D R Y ↔
       ∀ s ∈ R, ∀ xs xs' : List X, xs.Perm xs' → (∀ x ∈ xs, x ∈ Y) →
-        Fut δ D Set.univ (Withdrawal.Ledgers.EntryLedger.runOps δ s xs) (Withdrawal.Ledgers.EntryLedger.runOps δ s xs') := by
+        Fut δ D Set.univ (runOps δ s xs) (runOps δ s xs') := by
   constructor
   · intro hex s hs xs xs' hp hY
     exact perm_futEq_of_exchangeOn hR hex hp hY s hs
@@ -111,32 +88,10 @@ theorem exchangeOn_iff_perm (hR : ClosedUnder δ R) :
     have := h s hs [x, y] [y, x] (List.Perm.swap y x []) (by simp [hx, hy])
     simpa using this
 
-/-- The case `Y = univ`: all reports exchange at every state of a closed `R`. -/
-theorem perm_futEq (hR : ClosedUnder δ R)
-    (hex : ∀ s ∈ R, ∀ x y : X, Fut δ D Set.univ (δ (δ s x) y) (δ (δ s y) x))
-    {s : S} (hs : s ∈ R) {xs xs' : List X} (hp : xs.Perm xs') :
-    Fut δ D Set.univ (Withdrawal.Ledgers.EntryLedger.runOps δ s xs) (Withdrawal.Ledgers.EntryLedger.runOps δ s xs') :=
-  perm_futEq_of_exchangeOn (Y := Set.univ) hR (fun s hs x _ y _ => hex s hs x y) hp
-    (fun _ _ => trivial) s hs
-
-/-- After any common continuation, permuted histories give the same diagnosis. -/
-theorem perm_continuation (hR : ClosedUnder δ R)
-    (hex : ∀ s ∈ R, ∀ x y : X, Fut δ D Set.univ (δ (δ s x) y) (δ (δ s y) x))
-    {s : S} (hs : s ∈ R) {xs xs' : List X} (hp : xs.Perm xs') (zs : List X) :
-    D (Withdrawal.Ledgers.EntryLedger.runOps δ s (xs ++ zs)) = D (Withdrawal.Ledgers.EntryLedger.runOps δ s (xs' ++ zs)) := by
-  rw [Withdrawal.Ledgers.EntryLedger.runOps_append, Withdrawal.Ledgers.EntryLedger.runOps_append]; exact perm_futEq hR hex hs hp zs (by simp)
-
-/-- The reachable-set instance: exchange at every state reachable from `s₀`. -/
-theorem reachable_perm_futEq {s₀ : S}
-    (hex : ∀ s ∈ Reachable δ s₀, ∀ x y : X, Fut δ D Set.univ (δ (δ s x) y) (δ (δ s y) x))
-    {s : S} (hs : s ∈ Reachable δ s₀) {xs xs' : List X} (hp : xs.Perm xs') :
-    Fut δ D Set.univ (Withdrawal.Ledgers.EntryLedger.runOps δ s xs) (Withdrawal.Ledgers.EntryLedger.runOps δ s xs') :=
-  perm_futEq (reachable_closed δ s₀) hex hs hp
-
 end Exchange
 
 theorem runOps_append_log (s w : List X) :
-    Withdrawal.Ledgers.EntryLedger.runOps (fun s x => s ++ [x]) s w = s ++ w := by
+    runOps (fun s x => s ++ [x]) s w = s ++ w := by
   induction w generalizing s with
   | nil => simp
   | cons x w ih => exact (ih _).trans (by simp)
@@ -148,7 +103,7 @@ namespace AppendLog
 /-- Append the report to the log. -/
 def δ : List Bool → Bool → List Bool := fun s x => s ++ [x]
 
-theorem run_eq (s ys : List Bool) : Withdrawal.Ledgers.EntryLedger.runOps δ s ys = s ++ ys :=
+theorem run_eq (s ys : List Bool) : runOps δ s ys = s ++ ys :=
   runOps_append_log s ys
 
 /-- (a) Diagnosis: the first report, once at least three reports are in. -/
@@ -161,8 +116,8 @@ continuation `[true]` their diagnoses differ. -/
 theorem diag_exchange_not_enough :
     (∀ s : List Bool, ∀ x y : Bool, Dfirst (δ (δ s x) y) = Dfirst (δ (δ s y) x)) ∧
     [true, false].Perm [false, true] ∧
-    ¬ Fut δ Dfirst Set.univ (Withdrawal.Ledgers.EntryLedger.runOps δ [] [true, false]) (Withdrawal.Ledgers.EntryLedger.runOps δ [] [false, true]) ∧
-    Dfirst (Withdrawal.Ledgers.EntryLedger.runOps δ [] ([true, false] ++ [true])) ≠ Dfirst (Withdrawal.Ledgers.EntryLedger.runOps δ [] ([false, true] ++ [true])) := by
+    ¬ Fut δ Dfirst Set.univ (runOps δ [] [true, false]) (runOps δ [] [false, true]) ∧
+    Dfirst (runOps δ [] ([true, false] ++ [true])) ≠ Dfirst (runOps δ [] ([false, true] ++ [true])) := by
   refine ⟨?_, List.Perm.swap false true [], ?_, ?_⟩
   · intro s x y
     cases s <;> simp [Dfirst, δ]
@@ -183,7 +138,7 @@ theorem initial_exchange_not_enough :
     [true] ∈ Reachable δ [] ∧
     ¬ Fut δ Dthird Set.univ (δ (δ [true] true) false) (δ (δ [true] false) true) ∧
     [true, true, false].Perm [true, false, true] ∧
-    ¬ Fut δ Dthird Set.univ (Withdrawal.Ledgers.EntryLedger.runOps δ [] [true, true, false]) (Withdrawal.Ledgers.EntryLedger.runOps δ [] [true, false, true]) := by
+    ¬ Fut δ Dthird Set.univ (runOps δ [] [true, true, false]) (runOps δ [] [true, false, true]) := by
   refine ⟨?_, ⟨[true], rfl⟩, ?_, by decide, ?_⟩
   · intro x y ys _
     simp [run_eq, δ, Dthird]

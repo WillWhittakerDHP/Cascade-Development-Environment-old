@@ -45,8 +45,7 @@ theorem datedResolved_iff_finrank [FiniteDimensional K V] (A : Module.End K V) (
       Resolves Set.univ (histMap A C (Module.finrank K V)) (F ∘ₗ A ^ t) := by
   rw [Inquiry.Resolution.LinearTargets.datedResolved_iff, LinearCriterion.resolves_univ_iff_ker_le, ker_histMap,
     ← neverSeen_eq_unobSub_finrank]
-  simp only [Inquiry.Resolution.LinearTargets.mem_unseen_iff, SetLike.le_def, mem_neverSeen, LinearMap.mem_ker,
-    LinearMap.comp_apply]
+  simp only [SetLike.le_def, LinearMap.mem_ker, LinearMap.comp_apply]
 
 theorem shift_neverSeen_eq_bot_not_resolved (K : Type) [Field K] :
     neverSeen (LinearMap.funLeft K K Nat.succ) (LinearMap.proj 0) = ⊥ ∧

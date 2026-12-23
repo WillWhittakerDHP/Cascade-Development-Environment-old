@@ -3,11 +3,11 @@ import Mathlib
 /-!
 # Coarsest sufficient partition
 
-`X`: selectors (finite where needed); `Mv`: moves; `H m`: the selectors move `m` handles.
+`X`: selectors; `Mv`: moves; `H m`: the selectors move `m` handles.
 A partition of `X` (a `Setoid X`) is *sufficient* iff every block lies inside some `H m`.
-Under the hypothesis that every selector is handled by some move, a coarsest sufficient
-partition exists iff any two moves with overlapping handled sets are jointly dominated by a
-third move.
+If every selector is handled by some move and `X` is finite, a coarsest sufficient partition
+exists iff any two moves with overlapping handled sets are jointly dominated by a third move
+(`exists_coarsest_iff`).  From left to right finiteness is not needed.
 -/
 
 namespace Cascade.Inquiry.Menus.SufficientPartitions

@@ -5,9 +5,9 @@ import Form.Witness
 
 The bottom is made from the known connections and the settled holders.  It completes the presentation exactly when the
 known connections join holders under licence and every settled referent contains a settled holder or an end of a known
-connection (`bot_completes_iff`).  `Form.Pres.resolved` also asks the ends of known connections to be settled, and is not needed
-(`bot_completes_not_resolved`).  Whenever the bottom is a completion and containment is sound, it decides whether no is
-possible, by `Cascade.Language.Completions.ans_of_ans_bot_struct`.
+connection (`bot_completes_iff`).  `Form.Pres.resolved` also asks the ends of known connections to be settled, and is
+not needed (`bot_completes_not_resolved`).  Whenever the bottom is a completion and containment is sound, it decides
+whether no is possible, by `Cascade.Language.Completions.ans_of_ans_bot_struct`.
 -/
 
 set_option autoImplicit false

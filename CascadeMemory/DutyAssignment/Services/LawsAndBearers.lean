@@ -56,8 +56,8 @@ theorem Examples.SharedChoice.adequate_leader_at (k : Bool) :
   · exact ⟨hc, by simp +contextual, by simp +contextual⟩
   · rintro (_ | _) <;> simp [leader]
 
-/-- **A proxy for the partner's output.**  B reads `none` in place of A's delivery.  The fallback then fails when the two
-come apart, and is sound under a law that they agree. -/
+/-- **A proxy for the partner's output.**  B reads `none` in place of A's delivery.  The fallback then fails when the
+two come apart, and is sound under a law that they agree. -/
 theorem Examples.Pumps.fallback_proxy :
     let D : TwoPumps.Pump → Set (Option TwoPumps.Coord → Bool)
       | .A => {x | (fun i => x (some i)) ∈ fallback .A}

@@ -117,7 +117,8 @@ theorem inst_rename {P : Pres} (hs : P.struct = true) {G : Comp} (hG : P.Complet
   | not p ih =>
     have := ih h
     simp only [SF.inst]
-    revert this; cases p.inst f <;> cases p.inst g <;> rintro (h | _) <;> first | exact .none | exact .some (not_congr h)
+    revert this; cases p.inst f <;> cases p.inst g <;> rintro (h | _) <;>
+      first | exact .none | exact .some (not_congr h)
   | and p q ihp ihq =>
     have hp := ihp fun t ht => h t (by simp [SF.terms, ht])
     have hq := ihq fun t ht => h t (by simp [SF.terms, ht])
@@ -160,7 +161,8 @@ theorem globallyFaithfulB_iff (hs : J.pres.struct = true) : globallyFaithfulB J 
         have : σ x = x := hσ x (lt_name (by
           simp only [List.mem_append, List.mem_filterMap]; exact .inl (.inr ⟨_, ht, rfl⟩)))
         simp [argF, this]
-    have inst {φ : SF Arg} (hφ : ∀ t ∈ φ.terms, t ∈ slotTerms J) := inst_rename hs hG hrefs v φ fun t ht => term (hφ t ht)
+    have inst {φ : SF Arg} (hφ : ∀ t ∈ φ.terms, t ∈ slotTerms J) :=
+      inst_rename hs hG hrefs v φ fun t ht => term (hφ t ht)
     have hargs : args' ∈ auditArgs J := mem_auditArgs.2 ⟨by simp [args'], fun b hb => by
       obtain ⟨x, hx, rfl⟩ := List.mem_map.1 hb
       exact (hσl x hx).trans_le (by simp)⟩

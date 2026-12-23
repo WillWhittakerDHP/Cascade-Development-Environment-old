@@ -13,8 +13,8 @@ With at least three constituents the local sets are always pairwise compatible, 
 and the turn has no fixed point they are a compatible family of nonempty local sets without a whole.  The Boolean
 triangle `JoinDependency.Examples.NoRunningIntersection.differ` is the case of three constituents where every
 bijection is `not`.  The PR box, read as which pairs of outcomes are possible, is the case of four constituents with
-three identities and one `not`: its turn is `not`, so it has no whole (`Examples.pr_box_no_whole`).  Between no whole and
-exact realization, two identities and one transposition on three values leave exactly one whole
+three identities and one `not`: its turn is `not`, so it has no whole (`Examples.pr_box_no_whole`).  Between no whole
+and exact realization, two identities and one transposition on three values leave exactly one whole
 (`Examples.one_whole`).  With two constituents both windows are the whole cycle, and the two graphs need not agree.
 -/
 

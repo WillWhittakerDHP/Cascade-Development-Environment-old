@@ -23,10 +23,10 @@ Finitely many tests that alter no reading are a special case (`fixed_of_pointwis
 tests alone are not enough: with three states and tests that reset the state, each state has its strategy and no
 single strategy settles (`Reset`).
 
-These conditions concern all questions, all demands, or all sets of pairs, at once.  For one given question it is open whether
-there is an exact condition on the readings and effects that avoids a search over lists; `no_fixed_iff` only restates
-the failure as a family of positions that no test leaves.  When a single strategy can be replaced by a fixed list is
-`indispensable_iff`.
+These conditions concern all questions, all demands, or all sets of pairs, at once.  For one given question it is open
+whether there is an exact condition on the readings and effects that avoids a search over lists; `no_fixed_iff` only
+restates the failure as a family of positions that no test leaves.  When a single strategy can be replaced by a fixed
+list is `indispensable_iff`.
 -/
 
 set_option autoImplicit false

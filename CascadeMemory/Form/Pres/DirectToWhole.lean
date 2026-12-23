@@ -3,9 +3,10 @@ import CascadeMemory.Organization.Redescription.Mediation
 /-!
 # Direct to a whole and not to its part
 
-In one completion and one register a referent can be directly connected to a whole and not to a part of it.  This compares
-two pairs of referents.  Whether a fixed pair stays direct when the register changes is another question
-(`Cascade.Organization.Redescription.Mediation.direct_coarsen`, `Cascade.Organization.Redescription.Mediation.not_direct_iff`).
+In one completion and one register a referent can be directly connected to a whole and not to a part of it.  This
+compares two pairs of referents.  Whether a fixed pair stays direct when the register changes is another question
+(`Cascade.Organization.Redescription.Mediation.direct_coarsen`,
+`Cascade.Organization.Redescription.Mediation.not_direct_iff`).
 -/
 
 set_option autoImplicit false

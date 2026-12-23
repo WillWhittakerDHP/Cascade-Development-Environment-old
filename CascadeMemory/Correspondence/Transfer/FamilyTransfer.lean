@@ -6,49 +6,50 @@ import Mathlib.Tactic.FinCases
 import CascadeMemory.Correspondence.Transfer.PresentationTransport
 import Organization.Lift
 
-open Cascade.Relational.Separations (f)
-
-
 /-!
-# G9R-C scratch — two recovery checks over Version N's own definitions
+# Fields along a relation of families, and coarse routes lifted from entry to exit
 
-Part A (Gen 9 records C-22, C-23, C-30): the Gen 9 relational correspondence between two families of
-accounts (`Covers`, `CoveredBy`, `Agree` ⇒ four-status transfer) stated over N's answer field for an
-ARBITRARY answer type, and derived from N's `Cascade.Family.field_view` applied to the two legs of the
-span.  With the answer type `Cascade.Ans` it is the Gen 9 partial-question report theorem.
+**Families.**  Two families of accounts related so that each member of either has a partner in the other, with
+related members answering alike, have the same field, for an arbitrary answer type (`field_eq_of_related`).  It is
+`Cascade.Family.field_view` applied to the two legs of the span of related admissible pairs.  With the answer type
+`Cascade.Ans` it covers questions that apply only to some accounts (`polar`, `polar_agree`).  A question on one
+family can be read on the other along the relation if and only if members sharing a partner answer alike
+(`readable_iff_cofiber_constant`).
 
-Part B (Gen 9 record C-14): a per-fibre *entry-to-exit* premise — the premise Gen 9 named and never
-formulated — is sufficient for lifting a coarse route (existential endpoints, N's `push f (TransGen R)`),
-holds for a directed relation where N's fibre condition of `Cascade.Abstraction.zoom_exact` fails.
+**Routes.**  If in every fibre each point entered from another fibre reaches each point from which a step leaves to
+another fibre (`EntryExit`), every coarse route through distinct fibres has a fine route between some members of its
+end fibres (`lift_of_entryExit`).  The premise is weaker than connectedness of the fibres, the hypothesis of
+`Cascade.Abstraction.zoom_exact`: it holds for a directed chain in which one point of a fibre does not reach another
+(`Chain.entryExit_not_fibreReach`).
 -/
 
 namespace Cascade.Correspondence.Transfer.FamilyTransfer
-open Cascade.Answer
+open Cascade.Answer PresentationTransport
+open Organization.Lift (Cov CovR)
+open Cascade.Relational.Separations (f)
 
-/-! ## Part A — correspondence between families -/
+/-! ## Correspondence between families -/
 section Transfer
 variable {M N A : Type}
-
 
 /-- The span of related admissible pairs. -/
 def span (Rel : M → N → Prop) (Γ : Set M) (Δ : Set N) : Set (M × N) :=
   {p | p.1 ∈ Γ ∧ p.2 ∈ Δ ∧ Rel p.1 p.2}
 
-theorem fst_span {Rel : M → N → Prop} {Γ : Set M} {Δ : Set N} (hc : Organization.Lift.Cov Rel Γ Δ) :
+theorem fst_span {Rel : M → N → Prop} {Γ : Set M} {Δ : Set N} (hc : Cov Rel Γ Δ) :
     Prod.fst '' span Rel Γ Δ = Γ := by
   ext m; constructor
   · rintro ⟨p, hp, rfl⟩; exact hp.1
   · intro hm; obtain ⟨n, hn, hr⟩ := hc m hm; exact ⟨(m, n), ⟨hm, hn, hr⟩, rfl⟩
 
-theorem snd_span {Rel : M → N → Prop} {Γ : Set M} {Δ : Set N} (hb : Organization.Lift.CovR Rel Γ Δ) :
+theorem snd_span {Rel : M → N → Prop} {Γ : Set M} {Δ : Set N} (hb : CovR Rel Γ Δ) :
     Prod.snd '' span Rel Γ Δ = Δ := by
   ext n; constructor
   · rintro ⟨p, hp, rfl⟩; exact hp.2.1
   · intro hn; obtain ⟨m, hm, hr⟩ := hb n hn; exact ⟨(m, n), ⟨hm, hn, hr⟩, rfl⟩
 
-/-- **Field transfer along a relation of accounts**, from N's view theorem on the two legs of the span. -/
 theorem field_eq_of_related {Rel : M → N → Prop} {Γ : Set M} {Δ : Set N} {q : M → A} {q' : N → A}
-    (hc : Organization.Lift.Cov Rel Γ Δ) (hb : Organization.Lift.CovR Rel Γ Δ) (ha : Transfer.PresentationTransport.Respects Rel Γ Δ q q') :
+    (hc : Cov Rel Γ Δ) (hb : CovR Rel Γ Δ) (ha : Respects Rel Γ Δ q q') :
     Field Γ q = Field Δ q' := by
   have h1 : Field (span Rel Γ Δ) (fun p => q p.1) = Field (Prod.fst '' span Rel Γ Δ) q :=
     Cascade.Family.field_view (α := Prod.fst) (q' := q) (fun _ _ => rfl)
@@ -58,16 +59,16 @@ theorem field_eq_of_related {Rel : M → N → Prop} {Γ : Set M} {Δ : Set N} {
   rw [snd_span hb] at h2
   exact h1.symm.trans h2
 
-/-- One-way form: forward coverage alone gives inclusion of fields (possibility transfers forward). -/
+/-- Forward coverage alone transfers possibility forward. -/
 theorem field_sub_of_covers {Rel : M → N → Prop} {Γ : Set M} {Δ : Set N} {q : M → A} {q' : N → A}
-    (hc : Organization.Lift.Cov Rel Γ Δ) (ha : Transfer.PresentationTransport.Respects Rel Γ Δ q q') : Field Γ q ⊆ Field Δ q' := by
+    (hc : Cov Rel Γ Δ) (ha : Respects Rel Γ Δ q q') : Field Γ q ⊆ Field Δ q' := by
   rintro a ⟨m, hm, rfl⟩
   obtain ⟨n, hn, hr⟩ := hc m hm
   exact ⟨n, hn, (ha m hm n hn hr).symm⟩
 
-/-- Determination transfers both ways (N's `Field.Determined` includes non-emptiness). -/
+/-- `Field.Determined` includes that the family is not empty. -/
 theorem determined_iff_of_related {Rel : M → N → Prop} {Γ : Set M} {Δ : Set N} {q : M → A} {q' : N → A}
-    (hc : Organization.Lift.Cov Rel Γ Δ) (hb : Organization.Lift.CovR Rel Γ Δ) (ha : Transfer.PresentationTransport.Respects Rel Γ Δ q q') (a : A) :
+    (hc : Cov Rel Γ Δ) (hb : CovR Rel Γ Δ) (ha : Respects Rel Γ Δ q q') (a : A) :
     Field.Determined Γ q a ↔ Field.Determined Δ q' a := by
   constructor
   · rintro ⟨⟨m, hm⟩, h⟩
@@ -81,11 +82,9 @@ theorem determined_iff_of_related {Rel : M → N → Prop} {Γ : Set M} {Δ : Se
     obtain ⟨n', hn', hr'⟩ := hc m' hm'
     rw [ha m' hm' n' hn' hr']; exact h n' hn'
 
-/-- **Readability is cofibre constancy**, for any answer type: a question on `Γ` has a reading on `Δ`
-agreeing along the relation iff members of `Γ` sharing a partner in `Δ` answer alike. -/
 theorem readable_iff_cofiber_constant [Nonempty A] {Rel : M → N → Prop} {Γ : Set M} {Δ : Set N}
     {q : M → A} :
-    (∃ q' : N → A, Transfer.PresentationTransport.Respects Rel Γ Δ q q') ↔
+    (∃ q' : N → A, Respects Rel Γ Δ q q') ↔
       ∀ m ∈ Γ, ∀ m' ∈ Γ, ∀ n ∈ Δ, Rel m n → Rel m' n → q m = q m' := by
   classical
   constructor
@@ -98,18 +97,18 @@ theorem readable_iff_cofiber_constant [Nonempty A] {Rel : M → N → Prop} {Γ 
     simp only [dif_pos hx]
     exact h m hm _ hx.choose_spec.1 n hn hr hx.choose_spec.2
 
-/-- The Gen 9 partial-question report: a pair (applicability, body) read as N's three-valued answer. -/
+/-- A partial question, given by its applicability and its body, read as a three-valued answer. -/
 def polar (app body : M → Prop) [DecidablePred app] [DecidablePred body] (m : M) : Cascade.Ans :=
   if app m then (if body m then .yes else .no) else .inapplicable
 
-/-- Gen 9's two premises (applicability agrees; the body agrees where applicable) are exactly agreement of
-the three-valued answers; so `report_of_related` is `field_eq_of_related` at the answer type `Cascade.Ans`. -/
+/-- Agreement of the applicabilities, and of the bodies where they apply, is agreement of the three-valued answers;
+under coverage both ways `field_eq_of_related` then gives equal fields of `polar app body` and `polar app' body'`. -/
 theorem polar_agree {Rel : M → N → Prop} {Γ : Set M} {Δ : Set N}
     {app body : M → Prop} {app' body' : N → Prop}
     [DecidablePred app] [DecidablePred body] [DecidablePred app'] [DecidablePred body']
     (happ : ∀ m ∈ Γ, ∀ n ∈ Δ, Rel m n → (app m ↔ app' n))
     (hbody : ∀ m ∈ Γ, ∀ n ∈ Δ, Rel m n → app m → (body m ↔ body' n)) :
-    Transfer.PresentationTransport.Respects Rel Γ Δ (polar app body) (polar app' body') := by
+    Respects Rel Γ Δ (polar app body) (polar app' body') := by
   intro m hm n hn hr
   unfold polar
   by_cases h : app m
@@ -122,18 +121,9 @@ theorem polar_agree {Rel : M → N → Prop} {Γ : Set M} {Δ : Set N}
   · have h' : ¬ app' n := fun x => h ((happ m hm n hn hr).2 x)
     simp [h, h']
 
-theorem report_of_related {Rel : M → N → Prop} {Γ : Set M} {Δ : Set N}
-    {app body : M → Prop} {app' body' : N → Prop}
-    [DecidablePred app] [DecidablePred body] [DecidablePred app'] [DecidablePred body']
-    (hc : Organization.Lift.Cov Rel Γ Δ) (hb : Organization.Lift.CovR Rel Γ Δ)
-    (happ : ∀ m ∈ Γ, ∀ n ∈ Δ, Rel m n → (app m ↔ app' n))
-    (hbody : ∀ m ∈ Γ, ∀ n ∈ Δ, Rel m n → app m → (body m ↔ body' n)) :
-    Field Γ (polar app body) = Field Δ (polar app' body') :=
-  field_eq_of_related hc hb (polar_agree happ hbody)
-
 end Transfer
 
-/-! ## Part B — entry-to-exit lifting -/
+/-! ## Entry-to-exit lifting -/
 section Lift
 open Cascade.Relational
 variable {α β : Type}
@@ -147,8 +137,7 @@ def EntryExit (f : α → β) (R : α → α → Prop) : Prop :=
 /-- The pushed relation off the diagonal (steps between different fibres). -/
 def pushOff (f : α → β) (R : α → α → Prop) (x y : β) : Prop := x ≠ y ∧ push f R x y
 
-/-- **Entry-to-exit reachability lifts every coarse route between distinct fibres** to a fine route between
-some members of the end fibres. -/
+/-- The lifted route joins some members of the end fibres, not every pair of members. -/
 theorem lift_of_entryExit {f : α → β} {R : α → α → Prop} (h : EntryExit f R) {x y : β}
     (hxy : Relation.TransGen (pushOff f R) x y) : push f (Relation.TransGen R) x y := by
   have key : ∃ a c, f a = x ∧ f c = y ∧ Relation.TransGen R a c ∧ ∃ p, R p c ∧ f p ≠ f c := by
@@ -168,10 +157,9 @@ theorem lift_of_entryExit {f : α → β} {R : α → α → Prop} (h : EntryExi
   obtain ⟨a, c, ha, hc, hac, _⟩ := key
   exact ⟨a, c, ha, hc, hac⟩
 
-/-- N's fibre condition (the hypothesis of `Cascade.Abstraction.zoom_exact`, Gen 9's `FiberConnected`). -/
+/-- Within every fibre each point reaches each: the hypothesis of `Cascade.Abstraction.zoom_exact`. -/
 def FibreReach (f : α → β) (R : α → α → Prop) : Prop := ∀ u v, f u = f v → Relation.ReflTransGen R u v
 
-/-- N's fibre condition implies entry-to-exit reachability. -/
 theorem entryExit_of_fibreReach {f : α → β} {R : α → α → Prop} (h : FibreReach f R) : EntryExit f R :=
   fun m m' hf _ _ => h m m' hf
 
@@ -184,7 +172,6 @@ theorem reach_mono {a b : Fin 4} (h : Relation.ReflTransGen R a b) : a.val ≤ b
   | refl => exact le_rfl
   | tail _ hs ih => have : _ + 1 = _ := hs; omega
 
-/-- **A directed relation satisfying entry-to-exit reachability and not N's fibre condition.** -/
 theorem entryExit_not_fibreReach : EntryExit f R ∧ ¬ FibreReach f R := by
   constructor
   · intro m m' hf ⟨a, ha, hna⟩ ⟨c, hc, hnc⟩

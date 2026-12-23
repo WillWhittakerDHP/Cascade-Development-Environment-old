@@ -13,8 +13,8 @@ then every drive has exactly one balance (`existsUnique_balance_of_excess`).  Th
 Bijectivity of the drive map is exact, but it is a restatement and not a test: for `h ≠ 0` every real function is the
 drive map of some target (`U_surjective`).  Nor does it bound how the balance moves.  With a discontinuous target
 the balance can be unique at every drive and jump (`exists_bijective_U_not_continuousAt`), and at the jump no tolerance
-on the drive keeps it in a band.  For continuous `p` and `t` a bijective drive map is a homeomorphism of the line, so the
-balance `p⁻¹ (t (U⁻¹ u))` is continuous and each drive has some tolerance; what can still be missing is a rate
+on the drive keeps it in a band.  For continuous `p` and `t` a bijective drive map is a homeomorphism of the line, so
+the balance `p⁻¹ (t (U⁻¹ u))` is continuous and each drive has some tolerance; what can still be missing is a rate
 (`ZeroMargin.not_lipschitz_at_zero`).
 -/
 

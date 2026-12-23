@@ -4,24 +4,21 @@ import Cascade.Answer.Field
 /-!
 # Gluing on overlapping coordinate windows: join dependency and running intersection
 
-Nothing here is adopted.  A011 research, generalizing B3-A13's two-coordinate
-`coordGlue_iff_rectangle` to finitely many overlapping coordinate windows.
-
 Setting: constituents `P`, value types `V p`, complete conditions `∀ p, V p`, an admissible
 class `S`, windows `U i ⊆ P`.  The view of window `i` is restriction `res (U i)`; the attribution
-of `G` at window `i` is Cascade's answer field `Field G (res (U i)) = res (U i) '' G` (exactly
-B3-A13's `profile` with `v i = res (U i)`).
+of `G` at window `i` is the answer field `Field G (res (U i)) = res (U i) '' G`.
 
-* `jd_of_glue` (B): gluing implies the join dependency, for any nonempty index of windows.
+* `jd_of_glue`: gluing implies the join dependency, for any nonempty index of windows.
   `glue_not_jd_empty`: with no windows the implication fails (so the hypothesis is needed).
-* `glue_of_jd` (A): on windows `Fin n` with a running-intersection ordering, the join dependency
-  implies gluing; the realizing attribution is the canonical one.  `glue_iff_jd` combines (A),(B).
-  `realized_canon_univ`: the free-product case (B3-A12 `running_glue`) as a corollary.
-* `glue_iff_jd_two`, `jd_iff_rectangle`, `coord_glue_iff_rectangle` (A'): two windows always have
+* `glue_of_jd`: on windows `Fin n` with a running-intersection ordering, the join dependency
+  implies gluing; the realizing attribution is the canonical one.  `glue_iff_jd` combines the two.
+  `realized_canon_univ`: the free-product case.  `Attachment.running_glue` is its form for covers given as sets of
+  windows, with inhabited value types in place of local attainability.
+* `glue_iff_jd_two`, `jd_iff_rectangle`, `coord_glue_iff_rectangle`: two windows always have
   running intersection; for a cover the join dependency is the rectangle condition; for the two
   singleton windows of `Fin 2 → Bool` this is the right-hand side of
   `Cascade.Organization.Views.coordGlue_iff_rectangle`.
-* `Triangle` (C): windows `U i = {p | p ≠ i}` on `Fin 3 → Bool` have no running-intersection
+* The triangle windows `U i = {p | p ≠ i}` on `Fin 3 → Bool` have no running-intersection
   ordering (`Examples.NoRunningIntersection.not_running`); the full product satisfies the join
   dependency but does not glue (`Examples.NoRunningIntersection.full_jd_not_glue`); the diagonal
   glues (`Examples.NoRunningIntersection.diag_glue`), via the general `glue_of_overlapRigid`.
@@ -57,11 +54,10 @@ def PairwiseCompatible (U : ι → Set P) (e : ∀ i, Set (∀ p : U i, V p)) : 
   ∀ i j, Field (e i) (resSub (Set.inter_subset_left : U i ∩ U j ⊆ U i)) =
     Field (e j) (resSub (Set.inter_subset_right : U i ∩ U j ⊆ U j))
 
-/-- `G` is admissible and its field at every window is the given local attribution
-(B3-A13's `Realized` with `v i = res (U i)`).  Every supplied local condition then occurs in some member of `G`.
-This does not say that what is described exists.  The empty `G` realizes exactly the family whose local
-sets are all empty, and a family with a nonempty local set needs a nonempty `G`: gluing gives no nonemptiness
-beyond that of the supplied local sets. -/
+/-- `G` is admissible and its field at every window is the given local attribution.  Every supplied local condition
+then occurs in some member of `G`.  This does not say that what is described exists.  The empty `G` realizes exactly
+the family whose local sets are all empty, and a family with a nonempty local set needs a nonempty `G`: gluing gives
+no nonemptiness beyond that of the supplied local sets. -/
 def Realized (S : Set (∀ p, V p)) (U : ι → Set P) (e : ∀ i, Set (∀ p : U i, V p))
     (G : Set (∀ p, V p)) : Prop :=
   G ⊆ S ∧ ∀ i, Field G (res (U i)) = e i
@@ -82,9 +78,8 @@ def JD (S : Set (∀ p, V p)) (U : ι → Set P) : Prop :=
   ∀ g : ∀ p, V p, (∀ i, res (U i) g ∈ Field S (res (U i))) →
     ∃ s ∈ S, ∀ p, (∃ i, p ∈ U i) → s p = g p
 
-/-! ## (B) Necessity -/
+/-! ## Necessity -/
 
-/-- **(B) Gluing implies the join dependency**, for any nonempty family of windows. -/
 theorem jd_of_glue [Nonempty ι] {S : Set (∀ p, V p)} {U : ι → Set P} (h : Glue S U) :
     JD S U := by
   intro g hg
@@ -109,7 +104,7 @@ theorem glue_not_jd_empty :
   obtain ⟨s, hs, -⟩ := h (fun _ => true) (fun i => i.elim)
   exact hs
 
-/-! ## (A) Sufficiency on running-intersection orderings -/
+/-! ## Sufficiency on running-intersection orderings -/
 
 /-- Running intersection along the order of `Fin n`: each later window meets the union of the
 earlier ones inside a single earlier window. -/
@@ -202,7 +197,7 @@ def canon (S : Set (∀ p, V p)) (U : ι → Set P) (e : ∀ i, Set (∀ p : U i
     Set (∀ p, V p) :=
   {s | s ∈ S ∧ ∀ i, res (U i) s ∈ e i}
 
-/-- **(A) Sufficiency**: on a running-intersection ordering, the join dependency implies gluing;
+/-- On a running-intersection ordering, the join dependency implies gluing;
 the canonical candidate realizes every locally attainable, pairwise compatible family. -/
 theorem realized_canon_of_jd {n : ℕ} {S : Set (∀ p, V p)} {U : Fin n → Set P}
     (hRI : RunningIntersection U) (hJD : JD S U) (e : ∀ i, Set (∀ p : U i, V p))
@@ -225,7 +220,7 @@ theorem glue_iff_jd {n : ℕ} [NeZero n] {S : Set (∀ p, V p)} {U : Fin n → S
     (hRI : RunningIntersection U) : Glue S U ↔ JD S U :=
   ⟨jd_of_glue, glue_of_jd hRI⟩
 
-/-- **The free-product case** (cf. B3-A12 `running_glue`, card yy466845): the full product satisfies
+/-- **The free-product case**: the full product satisfies
 every join dependency, so on a running-intersection ordering every locally attainable, pairwise
 compatible family is realized by the canonical candidate.  No nonemptiness of value types is
 needed here, because local attainability supplies witnesses. -/
@@ -234,7 +229,7 @@ theorem realized_canon_univ {n : ℕ} {U : Fin n → Set P} (hRI : RunningInters
     (hc : PairwiseCompatible U e) : Realized Set.univ U e (canon Set.univ U e) :=
   realized_canon_of_jd hRI (fun g _ => ⟨g, trivial, fun _ _ => rfl⟩) e hA hc
 
-/-! ## (A') Two windows and the rectangle -/
+/-! ## Two windows and the rectangle -/
 
 /-- Two windows always have running intersection. -/
 theorem running_two (U : Fin 2 → Set P) : RunningIntersection U := by
@@ -257,7 +252,7 @@ theorem jd_iff_rectangle {S : Set (∀ p, V p)} {U : ι → Set P} (hcov : ∀ p
   · intro h g hg
     exact ⟨g, h g hg, fun _ _ => rfl⟩
 
-/-- **(A') The two-coordinate rectangle theorem recovered**: for the singleton windows `{0}`,`{1}`
+/-- For the singleton windows `{0}`,`{1}`
 on `Fin 2 → Bool`, gluing holds iff `S` is the product of its coordinate projections (the
 right-hand side of `Cascade.Organization.Views.coordGlue_iff_rectangle`). -/
 theorem coord_glue_iff_rectangle (S : Set (Fin 2 → Bool)) :
@@ -319,7 +314,7 @@ theorem glue_of_univ {S : Set (∀ p, V p)} {U : ι → Set P} {i : ι} (h : U i
     obtain ⟨s, hs, rfl⟩ := hA i hy
     exact ⟨s, ⟨hs, hy⟩, funext fun p => congrFun hys ⟨p, hp p, p.2⟩⟩
 
-/-! ## (C) The triangle: three Boolean constituents, windows omitting one each -/
+/-! ## The triangle: three Boolean constituents, windows omitting one each -/
 
 namespace Examples.NoRunningIntersection
 
@@ -400,9 +395,8 @@ lemma differ_compatible : PairwiseCompatible (V := B) U differ := by
       differ_overlap_univ j i (Ne.symm hij) (U i ∩ U j) Set.inter_subset_right
         (fun p => ⟨fun h => ⟨h.2, h.1⟩, fun h => ⟨h.2, h.1⟩⟩)]
 
-/-- **(C1) The full product satisfies the join dependency but does not glue** on the triangle:
-the locally attainable, pairwise compatible family "the two values differ" on every edge has no
-realization, since no Boolean triple has three pairwise distinct values. -/
+/-- The locally attainable, pairwise compatible family "the two values differ" on every edge has no
+realization in the full product, since no Boolean triple has three pairwise distinct values. -/
 theorem full_jd_not_glue :
     JD (V := B) Set.univ U ∧ ¬ Glue (V := B) Set.univ U := by
   refine ⟨fun g _ => ⟨g, trivial, fun _ _ => rfl⟩, fun h => ?_⟩
@@ -432,8 +426,6 @@ theorem full_jd_not_glue :
 /-- The diagonal `{000, 111}`: the constant conditions. -/
 def diag : Set (Fin 3 → Bool) := Set.range fun b : Bool => fun _ => b
 
-/-- **(C2) The diagonal glues on the triangle** (and so satisfies the join dependency), although no
-ordering of the triangle has running intersection. -/
 theorem diag_glue :
     Glue (V := B) diag U ∧ JD (V := B) diag U ∧
       ∀ σ : Fin 3 ≃ Fin 3, ¬ RunningIntersection (fun k => U (σ k)) := by

@@ -3,22 +3,16 @@ import Mathlib.Data.Fin.Tuple.Sort
 import Mathlib.Tactic
 
 /-!
-# B3-A10 · Temporal claims: what durations settle, and when "did not respond" is warranted
+# What durations settle, and when "did not respond" is warranted
 
-Nothing here is adopted.  This module imports locked N-r2 and Mathlib.
-
-PA-C07 lists condition words whose time-like meanings differ: passage at an instant, an achieved
-episode, worsening between comparable dates, and "was called for and did not respond".  The
-preparation's `Time/Menus.lean` proved, for real time, that durations are invariant under translation,
-reflection and exchange of pieces of a window, so a record of durations cannot settle a question such a
-rearrangement changes.  Here the principle is made exact for discrete windows:
+Durations do not change when a window is translated or reflected or its pieces are exchanged, so a record of durations
+cannot settle a question that such a rearrangement changes.  On a window of finitely many occasions:
 
 * **A duration record settles exactly the rearrangement-invariant claims.**  The *occupation profile*
-  of a history over a window counts the occasions spent at each value; every time-in-condition is read
+  of a history counts the occasions spent at each value; every time spent in a condition is read
   from it.  A claim is a function of the occupation profile exactly when it is invariant under every
-  permutation of the occasions (`settled_by_durations_iff`).  The converse direction uses Mathlib's
-  gluing of fibre equivalences (`Equiv.ofFiberEquiv`): equal profiles are related by a rearrangement
-  (`exists_perm_of_profile_eq`).
+  permutation of the occasions (`settled_by_durations_iff`), because equal profiles are related by a
+  rearrangement (`exists_perm_of_profile_eq`).
 * **Claims that need arrangement**: the value at an occasion, worsening from first to last and the
   number of episodes are not rearrangement-invariant (`at_time_not_invariant`,
   `worsening_not_invariant`, `episodes_not_invariant`).
@@ -33,9 +27,8 @@ rearrangement changes.  Here the principle is made exact for discrete windows:
   deadline has not yet passed (pending: time must pass) or because the deadline passed unwatched
   (unobserved: more coverage is needed).
 
-Together with `Clocks.lean` this gives one organizing idea for PA-C05/C07/C09: a temporal claim is
-settled by a supplied record exactly when it is invariant under the transformations the record cannot
-see — re-gradings of the clock in one case, rearrangements of the window in the other.
+As for clocks (`Clocks.lean`), a claim is settled by a record exactly when it is invariant under the transformations
+that the record cannot see: re-gradings of the clock there, rearrangements of the window here.
 -/
 
 set_option autoImplicit false

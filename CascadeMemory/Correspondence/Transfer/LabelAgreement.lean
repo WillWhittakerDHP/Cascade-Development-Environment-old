@@ -26,7 +26,8 @@ theorem exists_transport_iff (Γ : Set M) (Δ : Set N) (p : M → A) (q : N → 
   constructor
   · rintro ⟨ρ, ⟨hc, hr⟩, hc', -⟩
     exact field_eq_of_related hc hc' hr
-  · refine fun h => ⟨fun x y => p x = q y, ⟨fun x hx => ?_, fun _ _ _ _ e => e⟩, fun y hy => ?_, fun _ _ _ _ e => e.symm⟩
+  · refine fun h => ⟨fun x y => p x = q y, ⟨fun x hx => ?_, fun _ _ _ _ e => e⟩, fun y hy => ?_,
+      fun _ _ _ _ e => e.symm⟩
     · obtain ⟨y, hy, e⟩ := h.subset ⟨x, hx, rfl⟩
       exact ⟨y, hy, e.symm⟩
     · obtain ⟨x, hx, e⟩ := h.superset ⟨y, hy, rfl⟩

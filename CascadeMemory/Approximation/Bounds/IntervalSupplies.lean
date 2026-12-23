@@ -55,7 +55,8 @@ def answers (v : Cascade.Verdict) : List Ans := [.yes, .no, .inapplicable].filte
 
 /-- **Bounds from two interval supplies**: the extremal verdict of each, compared as the listed evaluator compares its
 two lists, or `inconsistent` when the first family is not inside the second.  It declines outside the extremal class. -/
-def evalIntervals (V W : IntervalSpec σ) [Decidable (V.family ⊆ W.family)] (q : Language.Question σ) : Option (Bounded Ans) :=
+def evalIntervals (V W : IntervalSpec σ) [Decidable (V.family ⊆ W.family)] (q : Language.Question σ) :
+    Option (Bounded Ans) :=
   match V.extremalVerdict q, W.extremalVerdict q with
   | some v, some w => some (if V.family ⊆ W.family then evalBounds (answers v) (answers w) id else .inconsistent)
   | _, _ => none
@@ -66,10 +67,6 @@ theorem setOf_answers (q : Language.Question σ) (Γ : Set (Interp σ ℕ)) : se
   rw [Language.Question.verdict, setOf, Set.mem_ofPred_eq, answers, Cascade.Verdict.toPoss_ofPoss, List.mem_filter,
     q.poss_has_iff]
   exact and_iff_right (by cases a <;> decide)
-
-omit [DecidableEq σ.rel] in
-theorem verdict_eq_iff {q : Language.Question σ} {Γ Δ : Set (Interp σ ℕ)} : q.verdict Γ = q.verdict Δ ↔ q.field Γ = q.field Δ :=
-  ⟨fun h => by rw [← setOf_answers, h, setOf_answers], q.verdict_eq_of_field_eq⟩
 
 theorem sound_field {M A : Type} {Γ : Set M} {q : M → A} : ∀ {b : Bounded A}, b.Sound (Field Γ q) id → b.Sound Γ q := by
   have e : Field (Field Γ q) id = Field Γ q := Set.image_id _
@@ -111,7 +108,8 @@ theorem evalIntervals_contract {b : Bounded Ans} (h : evalIntervals V W q = some
     refine ⟨?_, fun Γ h => sound_field (evalBounds_sound (hb h) id), fun _ => ?_⟩
     · rw [evalBounds_inconsistent_iff]
       exact not_congr (iff_of_true (fun _ h => hs h) hVW)
-    · rw [evalBounds_exact_iff (fun _ h => hs h), setOf_answers, setOf_answers, Field, Field, Set.image_id, Set.image_id]
+    · rw [evalBounds_exact_iff (fun _ h => hs h), setOf_answers, setOf_answers, Field, Field, Set.image_id,
+        Set.image_id]
   · rw [if_neg hVW]
     exact ⟨by simp [hVW], fun Γ h => absurd (h.1.trans h.2) hVW, fun h => absurd h hVW⟩
 

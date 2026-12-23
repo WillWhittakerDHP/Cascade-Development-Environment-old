@@ -9,6 +9,13 @@ possible answer.  Its objective is the greatest number of answers an outcome lea
 first schema ranked attains the least value among the ranked ones (`ranking_optimal`).  The other schemas are not
 compared, and a schema whose outcomes restate the question can come first
 (`Cascade.Observation.Example.same_score`).
+
+Open: which observation of a presentation should be made next, when no catalogue is supplied?  To state it one has to
+supply the observations a presentation allows and an objective; the ranking over a supplied catalogue is the only choice
+here with an objective.
+
+Open: under what assumption is a schema safe to use?  `Inquiry.Obs` has only a name and outcomes, and nothing represents
+the performing of an observation, so both an account of performance and what counts as harm have to be supplied.
 -/
 
 set_option autoImplicit false

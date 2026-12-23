@@ -95,6 +95,7 @@ theorem decider_decides : O.decider.Decides O.atoms := by
 theorem runPolar_sound {I : Input} {q : Question} {budget : Option ℕ} {v : Verdict}
     (h : (Reference.runPolar I q budget).1 = .verdict v) : v = semanticAnswer I q := by
   rw [Organization.Supplier.runPolar_eq] at h
-  exact (Supplied.runPolar_sound _ _ (decider_decides I.org) q budget v h).trans (Organization.Atoms.semanticAnswer_eq I q).symm
+  exact (Supplied.runPolar_sound _ _ (decider_decides I.org) q budget v h).trans
+    (Organization.Atoms.semanticAnswer_eq I q).symm
 
 end Cascade.FinHigraph.Descendants

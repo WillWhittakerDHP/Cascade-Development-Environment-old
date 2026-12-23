@@ -17,7 +17,9 @@ they resolve.  Nothing here supplies probabilities or costs.
 A question is a condition together with a family, and time acts on it through either.  It changes
 the answer by moving the date judged or by shrinking the family compatible with the record; it
 changes what the answer rests on through the family left when a report is withdrawn, which learning
-prunes independently of the retained one; and it changes what is worth observing through the
+prunes independently of the retained one.  Learning retires grounds of verdicts already reached and
+does not conscript them (`Limits.needed_after_shrink`), while a verdict first reached by learning can
+rest on a report not needed before (`Examples.MoistureIndex.conscription_d_ge_1`).  And it changes what is worth observing through the
 observation cells of the current family and through the question asked.
 -/
 
@@ -27,7 +29,12 @@ variable {Η T : Type*}
 
 /-- Dates on which every history in `H` satisfies `C`.  The reading presupposes a consistent record:
 if the reports and laws leave no history, every date is warranted vacuously.  How unreliable
-instruments or contested models enter the laws that determine `H` is not modelled. -/
+instruments or contested models enter the laws that determine `H` is not modelled.
+
+If the family does not change, waiting changes nothing: the verdict about "now" at date `t` is
+membership of `t` in one fixed set.  It can still improve from `t` to a later date, but only by a
+history's own course: a law may carry the states the family has at `t` to the condition at the later
+date. -/
 def warranted (H : Set Η) (C : Η → T → Prop) : Set T := {t | ∀ h ∈ H, C h t}
 
 theorem warranted_eq_biInter (H : Set Η) (C : Η → T → Prop) :
@@ -47,13 +54,6 @@ theorem warranted_persists {ι : Type*} [Preorder ι] (H : ι → Set Η) (hH : 
     (C : Η → T → Prop) {s s' : ι} (hs : s ≤ s') {t : T} (ht : t ∈ warranted (H s) C) :
     t ∈ warranted (H s') C :=
   warranted_anti (hH hs) C ht
-
-/-- **Diagonal, fixed family.** If the family does not change, waiting changes nothing:
-the verdict about "now" at date `t` is just membership of `t` in one fixed set.  It can still
-improve from `t` to a later date, but only by a history's own course: a law may carry the states
-the family has at `t` to the condition at the later date. -/
-theorem diagonal_fixed (H : Set Η) (C : Η → T → Prop) (t : T) :
-    (t ∈ warranted H C) ↔ ∀ h ∈ H, C h t := Iff.rfl
 
 /-- If every history's acceptable dates are order-convex, so are the warranted dates. -/
 theorem ordConnected_of_each [Preorder T] (H : Set Η) (C : Η → T → Prop)
@@ -100,8 +100,8 @@ theorem block_strictly_weaker :
 vacuously, so expiry is to be read on `horizons W t₀ ∩ Set.Ici t₀` with `t₀ ∈ W`. -/
 def horizons [Preorder T] (W : Set T) (t₀ : T) : Set T := {u | Set.Icc t₀ u ⊆ W}
 
-/-- Horizons form a lower set: an initial segment (possibly empty, possibly without a
-greatest member). -/
+/-- Horizons form a lower set.  It can lack a greatest member, and it is empty only if `t₀ ∉ W` and nothing
+lies strictly below `t₀` (in a linear order; `Limits.horizons_of_not_mem`). -/
 theorem horizons_lower [Preorder T] (W : Set T) (t₀ : T) {u u' : T}
     (hu : u ∈ horizons W t₀) (h : u' ≤ u) : u' ∈ horizons W t₀ :=
   fun _ hx => hu ⟨hx.1, hx.2.trans h⟩
@@ -169,14 +169,6 @@ withdrawing one report `r`.  The dates on which `r` is indispensable are
 
 /-- Dates on which the withdrawn report is indispensable for yes. -/
 def needed (HK HKr : Set Η) (C : Η → T → Prop) : Set T := warranted HK C \ warranted HKr C
-
-/-- **Learning retires grounds of verdicts already reached; it never conscripts them.**
-Learning a fact `L` (intersecting both families with it): if a date was already warranted
-before learning, and `r` is needed for it afterwards, then `r` was needed before. -/
-theorem needed_after_learning (HK HKr L : Set Η) (C : Η → T → Prop) {t : T}
-    (hbefore : t ∈ warranted HK C) (hafter : t ∈ needed (HK ∩ L) (HKr ∩ L) C) :
-    t ∈ needed HK HKr C :=
-  ⟨hbefore, fun h => hafter.2 (warranted_anti Set.inter_subset_left C h)⟩
 
 /-- Dispensability at a warranted date survives learning. -/
 theorem dispensable_persists (HK HKr L : Set Η) (C : Η → T → Prop) {t : T}

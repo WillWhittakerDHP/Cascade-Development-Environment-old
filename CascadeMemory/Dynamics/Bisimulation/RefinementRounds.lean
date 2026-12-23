@@ -7,7 +7,8 @@ import CascadeMemory.Withdrawal.Ledgers.EntryLedgers
 On a finite state space the coarsest stable refinement is reached after as many rounds as there are states
 (`approx_card_eq_csr`), and with finitely many labels, decidable steps and a decidable initial partition each round can
 be computed.  On an infinite state space no finite number of rounds need be enough, even when no state has
-more than one successor (`countdown_no_round_enough`), although the rounds then converge in the limit (`omegaApprox_eq_csr`).
+more than one successor (`countdown_no_round_enough`), although the rounds then converge in the limit
+(`omegaApprox_eq_csr`).
 
 Future equivalence of total deterministic operations, for the words over an allowed alphabet, is such a coarsest stable
 refinement (`fut_iff_csr`).  So on a finite state space splitting the partition by present reports computes it.
@@ -66,7 +67,10 @@ theorem countdown_no_round_enough (n : ℕ) :
   have apart (x : ℕ) : ¬ coarsestStableRefinement T ⊤ x (x + 1) := by
     induction x with
     | zero => exact fun h => by obtain ⟨x', hx, -⟩ := (csr_isBisim T ⊤ _ _ h ()).2 0 rfl; cases hx
-    | succ x ih => exact fun h => by obtain ⟨x', hx, h'⟩ := (csr_isBisim T ⊤ _ _ h ()).2 (x + 1) rfl; cases hx; exact ih h'
+    | succ x ih =>
+      exact fun h => by
+        obtain ⟨x', hx, h'⟩ := (csr_isBisim T ⊤ _ _ h ()).2 (x + 1) rfl
+        cases hx; exact ih h'
   exact apart n (h ▸ together n n (n + 1) le_rfl (by omega))
 
 open Withdrawal.Ledgers.EntryLedger (Fut runOps) in

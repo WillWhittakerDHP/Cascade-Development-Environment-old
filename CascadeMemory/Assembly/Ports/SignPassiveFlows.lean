@@ -12,8 +12,8 @@ refutes balance at some node.  The product need not be a power.
 
 In a conserving step a difference `d` between two stores falls by the amount transferred times `x + y`, their level
 changes per unit.  Under a sign-passive law, a step that takes no more than the stored difference does not reverse it,
-and lowers it whenever something flows (`step_iff`).  The premises are of four kinds: the sign of the flow; a content law
-with conservation, which gives the form of the new difference; no retained flow, so that the law reads the present
+and lowers it whenever something flows (`step_iff`).  The premises are of four kinds: the sign of the flow; a content
+law with conservation, which gives the form of the new difference; no retained flow, so that the law reads the present
 difference; and the bound on the step.
 -/
 

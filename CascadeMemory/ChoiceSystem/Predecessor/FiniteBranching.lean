@@ -66,11 +66,11 @@ theorem ComputableBasis.mem_iter_succ (B : ComputableBasis M) (e s n : ℕ) :
   obtain ⟨b, hb, h⟩ := B.basis _ _ _ hc
   exact ⟨b, hb, fun t ht => hr (h ((B.mem_res _ _ _ hb t).1 ht))⟩
 
-private theorem comp {α β : Type} [Primcodable α] [Primcodable β] {q : β → Prop}
+theorem _root_.ComputablePred.comp {α β : Type} [Primcodable α] [Primcodable β] {q : β → Prop}
     (hq : ComputablePred q) {f : α → β} (hf : Computable f) : ComputablePred fun a => q (f a) := by
   classical exact Computable.computablePred (hq.decide.comp hf)
 
-private theorem and {α : Type} [Primcodable α] {p q : α → Prop} (hp : ComputablePred p)
+theorem _root_.ComputablePred.and {α : Type} [Primcodable α] {p q : α → Prop} (hp : ComputablePred p)
     (hq : ComputablePred q) : ComputablePred fun a => p a ∧ q a := by
   classical
   refine Computable.computablePred ?_
@@ -95,14 +95,14 @@ theorem ComputableBasis.computablePred_mem_iter (B : ComputableBasis M) :
       (Primrec.eq.comp .id (.const true)).computablePred
     have iff' : ∀ {α : Type} [Primcodable α] {p q : α → Prop}, ComputablePred p → ComputablePred q →
         ComputablePred fun a => p a ↔ q a := fun hp hq =>
-      (and (and hp hq.not).not (and hq hp.not).not).of_eq fun _ => by tauto
-    refine and (comp hm (Computable.pair (.comp .snd .fst) (.comp hD.to_comp .snd))) ?_
+      ((hp.and hq.not).not.and (hq.and hp.not).not).of_eq fun _ => by tauto
+    refine (hm.comp (Computable.pair (.comp .snd .fst) (.comp hD.to_comp .snd))).and ?_
     refine computablePred_forall_mem (hD.to_comp.comp .snd)
       (q := fun x : ((ℕ × (ℕ × ℕ) × Bool) × ℕ) × (ℕ × ℕ) × Bool => Ok x.1.1.1 (D x.1.2) x.2) ?_
     have hs : Primrec fun x : ((ℕ × (ℕ × ℕ) × Bool) × ℕ) × (ℕ × ℕ) × Bool => (x.1.1.1, x.2.1.1) :=
       (Primrec.fst.comp (Primrec.fst.comp .fst)).pair (Primrec.fst.comp (Primrec.fst.comp .snd))
-    refine iff' (comp hb (.comp .snd .snd)) (and (comp B.adm hs.to_comp) (and
-      (Primrec.eq.comp (Primrec.snd.comp (Primrec.fst.comp .snd)) (.const 0)).computablePred.not ?_).not)
+    refine iff' (hb.comp (.comp .snd .snd)) ((B.adm.comp hs.to_comp).and (.not (.and
+      (Primrec.eq.comp (Primrec.snd.comp (Primrec.fst.comp .snd)) (.const 0)).computablePred.not ?_)))
     refine computablePred_forall_mem (B.computable_menu.comp hs.to_comp)
       (q := fun x : (((ℕ × (ℕ × ℕ) × Bool) × ℕ) × (ℕ × ℕ) × Bool) × ℕ =>
         ¬ ∀ u ∈ B.res ((x.1.1.1.1, x.1.2.1.1), x.2),
@@ -114,9 +114,9 @@ theorem ComputableBasis.computablePred_mem_iter (B : ComputableBasis M) :
     have h2 : Primrec fun x : ((((ℕ × (ℕ × ℕ) × Bool) × ℕ) × (ℕ × ℕ) × Bool) × ℕ) × ℕ => x.1.1 :=
       Primrec.fst.comp .fst
     have hv := Primrec.snd.comp (Primrec.snd.comp h2)
-    exact iff' (comp hm (((Primrec.snd.pair (Primrec.pred.comp (Primrec.snd.comp (Primrec.fst.comp
+    exact iff' (hm.comp (((Primrec.snd.pair (Primrec.pred.comp (Primrec.snd.comp (Primrec.fst.comp
       (Primrec.snd.comp h2))))).pair hv).pair (hD.comp (Primrec.snd.comp (Primrec.fst.comp h2)))).to_comp)
-      (comp hb hv.to_comp)
+      (hb.comp hv.to_comp)
   have hOk : ∀ e W s k b, Ok e W ((s, k + 1), b) ↔ (b = true ↔ s ∈ (M e).adm ∧
       ∃ c ∈ B.menu (e, s), ∀ u ∈ B.res ((e, s), c), (((u, k), b) ∈ W ↔ b = true)) := fun e W s k b => by
     simp only [Ok, ne_eq, Nat.add_one_ne_zero, not_false_eq_true, true_and, Nat.add_sub_cancel]
@@ -191,7 +191,7 @@ theorem ComputableBasis.computablePred_mem_iter (B : ComputableBasis M) :
       exact this _ x hx rfl
   rw [ComputablePred.computable_iff_re_compl_re']
   have hQ' : ∀ b, ComputablePred fun a : ((ℕ × ℕ) × ℕ) × ℕ => Q (a.1.1.1, (a.1.1.2, a.1.2), b) a.2 :=
-    fun b => comp (q := fun a : (ℕ × (ℕ × ℕ) × Bool) × ℕ => Q a.1 a.2) hQ
+    fun b => ComputablePred.comp (q := fun a : (ℕ × (ℕ × ℕ) × Bool) × ℕ => Q a.1 a.2) hQ
       (((Primrec.fst.comp (Primrec.fst.comp .fst)).pair (((Primrec.snd.comp
         (Primrec.fst.comp .fst)).pair (Primrec.snd.comp .fst)).pair (.const b))).pair .snd).to_comp
   exact ⟨rePred_iff_exists_computablePred.2 ⟨fun a => Q (a.1.1, (a.1.2, a.2), true),

@@ -5,11 +5,12 @@ import CascadeMemory.Inquiry.Issues.MentionSome
 
 A schema predicts outcome `c` in the situations `P c`, and completes an issue on `Γ` when every `Γ ∩ P c` resolves.
 Accepting an outcome then leaves out the situations that predict nothing: silence is a failed presupposition of the
-schema, and an obstruction that contains a silent situation lies in no `P c`, so it counts as broken although no outcome
-addresses that situation.  If the silent situations stay possible, they have to resolve as well.  That adds them as one
-more cell (`cells_and_silent_resolve_iff`), a stronger demand which still counts as broken an obstruction with silent and
-predicting members (`silent_limits`).  For the partition issue of an answer this is
-`Inquiry.Schema.Bridge.Rel.allResolve_withSilence_iff`.  Predicting sets may overlap, so one obstruction can lie in several.
+schema, and an obstruction that contains a silent situation lies in no `P c`, so it counts as broken although no
+outcome addresses that situation.  If the silent situations stay possible, they have to resolve as well.  That adds
+them as one more cell (`cells_and_silent_resolve_iff`), a stronger demand which still counts as broken an obstruction
+with silent and predicting members (`silent_limits`).  For the partition issue of an answer this is
+`Inquiry.Schema.Bridge.Rel.allResolve_withSilence_iff`.  Predicting sets may overlap, so one obstruction can lie in
+several.
 -/
 
 set_option autoImplicit false

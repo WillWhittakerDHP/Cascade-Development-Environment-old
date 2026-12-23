@@ -164,7 +164,7 @@ end Agree
 /-! ## Directedness cannot be dropped: an antichain example
 
 `SD k = ℕ \ {k}`: the family is an antichain (so every directed subfamily is a singleton and
-trivially bounded), finite menus are preserved from `Example.SC`, all menus are not. -/
+trivially bounded), finite menus are preserved from `Examples.OfferedMenus.SC`, all menus are not. -/
 
 namespace Antichain
 

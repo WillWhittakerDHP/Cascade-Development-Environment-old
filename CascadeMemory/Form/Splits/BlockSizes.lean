@@ -8,8 +8,8 @@ successes along the AND cut and in that of the admitted failures along the OR cu
 only if each of the four blocks takes at least three values (`three_values`), and when every coordinate has at least
 two values this suffices for some rival (`exists_typeI_iff`).  So small blocks exclude type I, not empty cells of the
 crossing.  If a block of one cut is disjoint from a block of the other, each lies in the complement of the other, and
-the condition on these two gives it for all four.  For bits every block then has at least two coordinates, so there are at least four coordinates, and with
-four both cuts are two against two (`typeI_bits`).
+the condition on these two gives it for all four.  For bits every block then has at least two coordinates, so there are
+at least four coordinates, and with four both cuts are two against two (`typeI_bits`).
 -/
 
 set_option autoImplicit false
@@ -262,7 +262,8 @@ theorem exists_typeI_iff [∀ i, Nontrivial (X i)] (P Q : ι → Bool) :
       ((h t ht).2.imp_right (⟨·, hd⟩))
   · push Not at hd
     obtain ⟨hg, h⟩ := good_two p q
-    exact pull_back P Q hγ (fun i => by simp only [Bool.and_eq_true, bne_iff_ne]; exact ⟨h0 i, hd i⟩) hg fun t ht => real t (h t ht).1 (.inl (h t ht).2)
+    exact pull_back P Q hγ (fun i => by simp only [Bool.and_eq_true, bne_iff_ne]; exact ⟨h0 i, hd i⟩) hg
+      fun t ht => real t (h t ht).1 (.inl (h t ht).2)
 
 theorem typeI_bits [Finite ι] {P Q : ι → Bool} {Γ C : Set (ι → Bool)} {x : ι → Bool} (h : Rival P Q Γ C)
     (hx : TypeI P Q Γ C x) : (∀ b, 2 ≤ Nat.card {i // P i = b} ∧ 2 ≤ Nat.card {i // Q i = b}) ∧ 4 ≤ Nat.card ι ∧

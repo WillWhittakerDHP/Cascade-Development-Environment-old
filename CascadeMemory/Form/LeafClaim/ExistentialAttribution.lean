@@ -1,9 +1,11 @@
 import Form.LeafClaim
 
 /-!
-Critic probe: existential attribution over an OPEN interior in Book I (1.0.0), with no new
-declarations.  Encoding: the attribute valuation of anonymous leaves is carried by declared,
-open, existence-unsettled *cell* referents (one per Boolean valuation pattern) under the pipe run.
+# Attributing features to unnamed portions of a run
+
+Leaf claims can say that some unnamed portion of a run has given attributes, without atoms for attributes.  The
+attributes of unnamed leaves are carried by declared, open *cells* of unsettled existence under the pipe run, one for
+each Boolean valuation pattern.
 
 Pipe run `1` is a closed whole whose parts are four open cells (2^k cells for k = 2 attributes):
   2 = leaks ∧ corroded, 3 = leaks ∧ ¬corroded, 4 = ¬leaks ∧ corroded, 5 = neither.
@@ -72,8 +74,8 @@ theorem someLeak_possNo : ∃ G, P.Completes G ∧ ¬ Claim.holds P G Env.empty 
   have := (Claim.eval_iff P Gdry (by intro e he; simp [Gdry] at he) someLeak Env.empty).2 h
   revert this; decide
 
-/-- Rival check: the *naive* holder encoding (two sibling attribute holders under an open run)
-cannot express a portion bearing both attributes — single ownership forces nesting.  So an encoding
+/-- One holder for each attribute, the two side by side under an open run.  This encoding cannot express a portion
+bearing both attributes, since a leaf has one owner and the two holders are not nested.  So an encoding
 that reads a leaf's value from its owner needs one cell for each valuation pattern.  Attributes read from
 connections need only one declared point each (`AttributeCells.markers_carry`). -/
 def Q : Pres where

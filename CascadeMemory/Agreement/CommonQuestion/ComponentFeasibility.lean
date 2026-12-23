@@ -4,7 +4,7 @@ import CascadeMemory.Language.Identifications.GeneratedEquivalence
 /-!
 # One question under several descriptions
 
-Standalone model. The comparisons (links), operations and the common answer
+The comparisons (links), operations and the common answer
 language are *inputs*; nothing here derives them.
 
 * `exists_compatible_iff`: a single answer assignment that respects every link

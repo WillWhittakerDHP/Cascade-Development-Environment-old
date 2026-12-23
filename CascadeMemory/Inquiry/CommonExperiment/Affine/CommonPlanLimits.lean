@@ -8,6 +8,7 @@ import Mathlib
    predicates is handled by indexing the flat pieces (a larger menu).
 2. Convexity does not suffice: three check-valve laws, one round, no hidden
    state; each pair is convex and separately avoidable, but the union is not.
+   Two of the pairs are not flat (`CheckValve.flat_obs_iff`).
 3. Information pattern: two flat obstructions whose complete-record sets
    correspond under a coordinate reordering (the protocols differ in when the
    setting `b` is delivered) get opposite `Avoids univ` verdicts.
@@ -17,12 +18,10 @@ namespace Cascade.Inquiry.CommonExperiment.Affine
 
 /-! ## Generic helpers -/
 
-/-- Unfolding `Avoids` for one round. -/
 theorem avoids_one_iff {Y : Type} {S : Set ℝ} (hne : S.Nonempty) (P : Hist Y 1 → Prop) :
     Avoids S P ↔ ¬ ∃ z : Y, ∀ u ∈ S, ∃ y : Y, P (z, u, y) :=
   avoids_iff hne P
 
-/-- One-round blend, coordinatewise. -/
 theorem blend_one {Y : Type} [AddCommGroup Y] [Module ℝ Y] (t : ℝ) (z y z' y' : Y)
     (u u' : ℝ) :
     blend (Y := Y) 1 t (z, u, y) (z', u', y') =
@@ -68,7 +67,8 @@ theorem common_plan_countable {κ : Type} [Countable κ] (Q : κ → Hist Y n �
 
 /-- (b) Obstructions `i`, each a finite union of flat pieces `Q i k`: one plan
 on a menu `S` wide for all pieces together avoids the whole union iff each
-obstruction is separately avoidable with all real commands. Such unions come from a hidden discrete mode:
+obstruction is separately avoidable with all real commands. More distinct settings than pieces make `S` wide
+(`wide_of_more`). Such unions come from a hidden discrete mode:
 if law `a` allows the flat records `A a k` in mode `k`, the pair `(a, b)` has the pieces `A a k ∧ A b l`, one
 for each pair of modes (`common_plan_hidden_modes`); a mode that may change every
 round is a sequence of modes. A regime selected by an inequality need not be of this kind:
@@ -86,15 +86,6 @@ theorem common_plan_finite_unions {ι : Type} {κ : ι → Type} [∀ i, Finite 
     exact (common_plan_countable (Q i) (hq i)).2 fun k => h ⟨i, k⟩
   · intro h j
     exact (common_plan_countable (Q j.1) (hq j.1)).1 (h j.1) j.2
-
-/-- (b) with the menu: any `card (Σ i, κ i) + 1` distinct reals. -/
-theorem common_plan_finite_unions_distinct {ι : Type} [Fintype ι] {κ : ι → Type}
-    [∀ i, Fintype (κ i)] (s : Fin (Fintype.card (Σ i, κ i) + 1) → ℝ)
-    (inj : Function.Injective s) (Q : ∀ i, κ i → Hist Y n → Prop)
-    (hq : ∀ i k, Flat (Q i k)) :
-    Avoids (Set.range s) (fun r => ∃ i k, Q i k r) ↔
-      ∀ i, Avoids Set.univ (fun r => ∃ k, Q i k r) :=
-  common_plan_finite_unions (wide_of_more (by simp) s inj) Q hq
 
 theorem common_plan_hidden_modes {I T : Type} {K : I → Type} [∀ i, Finite (K i)]
     (A : ∀ i, K i → Hist Y n → Prop) (hA : ∀ i k, Flat (A i k)) (p : T → I × I) {S : Set ℝ}
@@ -167,7 +158,6 @@ theorem obs_fwdRev (z u y : ℝ) : obs .fwdRev (z, u, y) ↔ z = 0 ∧ u = 0 ∧
     · rintro ⟨hz, h1, h2⟩; exact ⟨hz, by linarith, h2⟩
     · rintro ⟨hz, h1, h2⟩; exact ⟨hz, by linarith, h2⟩
 
-/-- (i) Each pair's predicate is closed under blends with `t ∈ [0,1]`. -/
 theorem obs_segClosed (p : Pair) : SegClosed (obs p) := by
   rintro ⟨z, u, y⟩ ⟨z', u', y'⟩ hh hk t ht0 ht1
   change ℝ at z z'
@@ -198,7 +188,6 @@ theorem obs_segClosed (p : Pair) : SegClosed (obs p) := by
     · rw [hu, hu']; ring
     · rw [hy, hy']; ring
 
-/-- (ii) Each pair is separately avoidable with all real commands. -/
 theorem obs_avoids (p : Pair) : Avoids Set.univ (obs p) := by
   rw [avoids_one_iff ⟨0, Set.mem_univ _⟩]
   rintro ⟨z, hz⟩
@@ -216,8 +205,6 @@ theorem obs_avoids (p : Pair) : Avoids Set.univ (obs p) := by
     rw [obs_fwdRev] at hy
     linarith [hy.2.1]
 
-/-- (iii) No plan, even with every real command, avoids the union of the
-three pairs. -/
 theorem not_avoids_union : ¬ Avoids Set.univ (fun r => ∃ p : Pair, obs p r) := by
   rw [avoids_one_iff ⟨0, Set.mem_univ _⟩, not_not]
   refine ⟨0, fun u _ => ⟨u, ?_⟩⟩
@@ -232,19 +219,6 @@ theorem common_plan_fails_for_segClosed :
       ¬ (Avoids Set.univ (fun r => ∃ p : Pair, obs p r) ↔
           ∀ p, Avoids Set.univ (obs p)) :=
   ⟨obs_segClosed, fun h => not_avoids_union (h.2 obs_avoids)⟩
-
-/-- And so not every pair is flat (by `common_plan` with `Wide Pair univ`). -/
-theorem not_all_flat : ¬ ∀ p, Flat (obs p) := by
-  intro hf
-  have : Finite Pair := by
-    refine Finite.of_surjective
-      (fun i : Fin 3 => [Pair.bothFwd, .bothRev, .fwdRev].get ⟨i.1, by simp⟩) ?_
-    intro p
-    cases p
-    · exact ⟨0, rfl⟩
-    · exact ⟨1, rfl⟩
-    · exact ⟨2, rfl⟩
-  exact not_avoids_union ((common_plan wide_univ_of_countable obs hf).2 obs_avoids)
 
 end CheckValve
 
@@ -341,20 +315,6 @@ theorem same_records_opposite_verdicts :
       Avoids Set.univ E ∧ ¬ Avoids Set.univ L :=
   ⟨E_flat, L_flat, fun _ => rfl, E_avoids, L_not_avoids⟩
 
-/-- One-dimensional fixed point: a function continuous on `[0,1]` mapping it
-into itself fixes some point. -/
-theorem fixed_point_Icc (f : ℝ → ℝ) (hf : ContinuousOn f (Set.Icc 0 1))
-    (hmap : Set.MapsTo f (Set.Icc 0 1) (Set.Icc 0 1)) : ∃ b ∈ Set.Icc (0 : ℝ) 1, f b = b := by
-  have hg : ContinuousOn (fun x => f x - x) (Set.Icc 0 1) := hf.sub continuousOn_id
-  have h0 : 0 ≤ f 0 - 0 := by
-    have := (hmap ⟨le_rfl, zero_le_one⟩).1
-    linarith
-  have h1 : f 1 - 1 ≤ 0 := by
-    have := (hmap ⟨zero_le_one, le_rfl⟩).2
-    linarith
-  obtain ⟨b, hb, hb0⟩ := intermediate_value_Icc' zero_le_one hg ⟨h1, h0⟩
-  exact ⟨b, hb, by simp only at hb0; linarith⟩
-
 /-- The plan whose command is `f` of the initial reading. Its run from the setting `b` can lie in `E` exactly
 when `f b = b` (`feedback_avoids_iff`). So some continuous rule from a set of settings to commands in the same set
 avoids `E` exactly when that set lacks the fixed-point property for continuous self-maps; the same argument holds
@@ -375,7 +335,7 @@ theorem continuous_feedback_fails_Icc (f : ℝ → ℝ) (hf : ContinuousOn f (Se
     (hmap : Set.MapsTo f (Set.Icc 0 1) (Set.Icc 0 1)) :
     ∃ b ∈ Set.Icc (0 : ℝ) 1,
       Follows 1 (feedback f) (b, f b, b) ∧ E (b, f b, b) := by
-  obtain ⟨b, hb, hfb⟩ := fixed_point_Icc f hf hmap
+  obtain ⟨b, hb, hfb⟩ := exists_mem_Icc_isFixedPt_of_mapsTo hf zero_le_one hmap
   exact ⟨b, hb, ⟨trivial, rfl⟩, (E_iff _ _ _).2 ⟨rfl, hfb.symm⟩⟩
 
 /-- On `ℝ`, the continuous rule `u = b + 1` avoids `E`. -/

@@ -13,9 +13,9 @@ variable {Ω τ α : Type*} (T : Ω → τ) (q : Ω → α)
 
 /-- All histories of `F` with record `t` agree on `q`.  In use a history combines a situation with a measurement law
 (how the instrument behaves, whether control and sample share a background, the joint law of the errors across dates).
-`G` holds the combinations not excluded on other grounds and `H ⊆ G` those the law in force admits.  When `T '' H = T '' G`
-and `q` is determined on `H` only, reopening `G \ H` changes the answer without changing a reading: the answer depends on
-the exclusion, which does not show that the exclusion failed. -/
+`G` holds the combinations not excluded on other grounds and `H ⊆ G` those the law in force admits.  When
+`T '' H = T '' G` and `q` is determined on `H` only, reopening `G \ H` changes the answer without changing a reading:
+the answer depends on the exclusion, which does not show that the exclusion failed. -/
 def DeterminedAt (F : Set Ω) (t : τ) : Prop :=
   ∀ ω ∈ F, ∀ ω' ∈ F, T ω = t → T ω' = t → q ω = q ω'
 

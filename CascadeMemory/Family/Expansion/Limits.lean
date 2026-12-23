@@ -2,7 +2,7 @@ import Cascade.Observation
 import Cascade.Answer.Field
 import Cascade.Family
 import Mathlib.Tactic
-import CascadeMemory.Family.Expansion.ConsequentialRefinement
+import CascadeMemory.Family.Expansion.Progress
 import CascadeMemory.Support.Relevance.QuestionRelevance
 
 open Cascade.Family.Expansion.Refinement (Confused)
@@ -11,11 +11,22 @@ open Cascade.Support.Relevance (Determines Flip GraftClosed MinDet)
 
 
 /-!
-# B003 critic-1 probes on "Consequential refinement relative to available distinctions"
+# Grades of progress, and where they come apart
 
-Definitions `Confused`, `Determines`, `MinDet`, `Flip`, `GraftClosed` are verbatim copies of
-`Cascade.Family.Expansion.Refinement.Confused` and `B1B90.Relevance.*` (workspace b003-refinement), restated here
-because that branch is not fetchable from a fresh workspace.
+How much an observation `o` contributes beside `s` to a question `q`, short of completing it, has three grades.
+`G1'`: some block of the cells of `s` that `o` gives reaches a single answer in a cell that had several.  `G2`: some
+nonempty block has fewer answers than its cell.  `G3`: `o` separates some confused pair, which is to say that `o` is
+needed beside some further observation (`contributes_iff_needed_somewhere`).  Each gives the next
+(`Refinement.positive_progress_field_progress`, `Refinement.warrant_progress_separates`), and at completion, where `s`
+alone fails, all three hold (`completion_all`).  The hypotheses matter.  Without a cell that had several answers, `G1`
+gives neither of the others (`Examples.FirstBlock`); without a nonempty block, `G2bare` does not give `G3`
+(`Examples.SecondBareBlock`); and `G2` does not give `G1` (`Examples.SecondBlock`).  A subfamily has no confused pair
+that the family lacks (`Refinement.confused_mono`), so `G3` can be lost under restriction and not gained.
+An `o` that resolves `q` alone completes every `s` (`Cascade.Observation.Resolves.trans`).
+
+A coarsest completion can have a joint kernel strictly finer than that of `(s, q)` (`Examples.FinerJoint`).  On a
+graft-closed family every minimal determining set is the set of flip coordinates (`graft_minDet_eq_flip`), and there
+may be none when no finite set determines the question (`evZero_no_minDet`).
 -/
 
 namespace Cascade.Family.Expansion.Limits
@@ -26,7 +37,7 @@ section General
 variable {M B C A : Type}
 
 
-/-! ## C1: "contributes at all" = separates a residual pair = needed alongside some o'. -/
+/-! ## Contributing at all: separating a confused pair, or being needed beside some `o'` -/
 
 theorem contributes_iff_needed_somewhere {Γ : Set M} {s : M → B} {o : M → C} {q : M → A} :
     (∃ x y, Confused Γ s q x y ∧ o x ≠ o y) ↔
@@ -58,67 +69,38 @@ theorem contributes_iff_needed_somewhere {Γ : Set M} {s : M → B} {o : M → C
     refine ⟨x, y, ⟨hx, hy, he.1, hq⟩, fun ho => hq (h1 x hx y hy ?_)⟩
     simp [he.1, ho, he.2]
 
-/-- Contribution in the C1 sense can only be lost under restriction, never gained. -/
-theorem contributes_of_restrict {Γ Γ' : Set M} (h : Γ' ⊆ Γ) {s : M → B} {o : M → C} {q : M → A}
-    (hc : ∃ x y, Confused Γ' s q x y ∧ o x ≠ o y) : ∃ x y, Confused Γ s q x y ∧ o x ≠ o y := by
-  obtain ⟨x, y, ⟨hx, hy, hs, hq⟩, ho⟩ := hc
-  exact ⟨x, y, ⟨h hx, h hy, hs, hq⟩, ho⟩
-
-/-- C5: bearing (o alone resolves q) is sufficient for completion. -/
-theorem bearing_completes {Γ : Set M} {s : M → B} {o : M → C} {q : M → A}
-    (h : Resolves Γ o q) : Resolves Γ (fun m => (s m, o m)) q :=
-  fun x hx y hy he => h x hx y hy (congrArg Prod.snd he)
-
-/-! ## C4: grades of progress. -/
+/-! ## Grades of progress -/
 
 abbrev Blk (Γ : Set M) (s : M → B) (o : M → C) (b : B) (c : C) : Set M :=
   restrict (restrict Γ fun m => s m = b) fun m => o m = c
 
 abbrev Cell (Γ : Set M) (s : M → B) (b : B) : Set M := restrict Γ fun m => s m = b
 
-/-- G1 as worded: some (s,o)-block reaches a single answer. -/
+/-- Some block reaches a single answer; its cell may have had only that one already. -/
 def G1 (Γ : Set M) (s : M → B) (o : M → C) (q : M → A) : Prop :=
   ∃ b c, (Cascade.Answer.Field (Blk Γ s o b c) q).Nonempty ∧
     (Cascade.Answer.Field (Blk Γ s o b c) q).Subsingleton
 
-/-- G1' : a block of a still-undetermined cell reaches a single answer. -/
+/-- A block of a cell with several answers reaches a single answer. -/
 def G1' (Γ : Set M) (s : M → B) (o : M → C) (q : M → A) : Prop :=
   ∃ b c, (Cascade.Answer.Field (Blk Γ s o b c) q).Nonempty ∧
     (Cascade.Answer.Field (Blk Γ s o b c) q).Subsingleton ∧
     ¬ (Cascade.Answer.Field (Cell Γ s b) q).Subsingleton
 
-/-- G2 with the nonemptiness the Lean uses. -/
+/-- Some nonempty block has strictly fewer answers than its cell. -/
 def G2 (Γ : Set M) (s : M → B) (o : M → C) (q : M → A) : Prop :=
   ∃ b c, (Cascade.Answer.Field (Blk Γ s o b c) q).Nonempty ∧
     Cascade.Answer.Field (Blk Γ s o b c) q ⊂ Cascade.Answer.Field (Cell Γ s b) q
 
-/-- G2 as worded in prose (no nonemptiness). -/
+/-- `G2` without asking that the block be nonempty. -/
 def G2bare (Γ : Set M) (s : M → B) (o : M → C) (q : M → A) : Prop :=
   ∃ b c, Cascade.Answer.Field (Blk Γ s o b c) q ⊂ Cascade.Answer.Field (Cell Γ s b) q
 
+/-- `o` separates some confused pair. -/
 def G3 (Γ : Set M) (s : M → B) (o : M → C) (q : M → A) : Prop :=
   ∃ x y, Confused Γ s q x y ∧ o x ≠ o y
 
-theorem blk_field_sub (Γ : Set M) (s : M → B) (o : M → C) (q : M → A) (b : B) (c : C) :
-    Cascade.Answer.Field (Blk Γ s o b c) q ⊆ Cascade.Answer.Field (Cell Γ s b) q := by
-  rintro _ ⟨x, ⟨hx, -⟩, rfl⟩
-  exact ⟨x, hx, rfl⟩
-
-theorem g1'_g2 {Γ : Set M} {s : M → B} {o : M → C} {q : M → A} (h : G1' Γ s o q) :
-    G2 Γ s o q := by
-  obtain ⟨b, c, hne, hsub, hnot⟩ := h
-  refine ⟨b, c, hne, (blk_field_sub Γ s o q b c).ssubset_of_ne fun he => hnot (he ▸ hsub)⟩
-
-theorem g2_g3 {Γ : Set M} {s : M → B} {o : M → C} {q : M → A} (h : G2 Γ s o q) :
-    G3 Γ s o q := by
-  obtain ⟨b, c, hne, hlt⟩ := h
-  obtain ⟨_, ⟨x, ⟨⟨hx, hxs⟩, hxo⟩, rfl⟩⟩ := hne
-  obtain ⟨a, ⟨y, ⟨hy, hys⟩, rfl⟩, hya⟩ := Set.exists_of_ssubset hlt
-  have hyo : o y ≠ c := fun h => hya ⟨y, ⟨⟨hy, hys⟩, h⟩, rfl⟩
-  refine ⟨x, y, ⟨hx, hy, hxs.trans hys.symm, fun h => hya ?_⟩, fun h => hyo (h ▸ hxo)⟩
-  exact ⟨x, ⟨⟨hx, hxs⟩, hxo⟩, h⟩
-
-/-- At completion (s fails, (s,o) resolves) all three grades hold. -/
+/-- At completion (`s` fails, `(s, o)` resolves) all three grades hold. -/
 theorem completion_all {Γ : Set M} {s : M → B} {o : M → C} {q : M → A}
     (hs : ¬ Resolves Γ s q) (hc : Resolves Γ (fun m => (s m, o m)) q) :
     G1' Γ s o q ∧ G2 Γ s o q ∧ G3 Γ s o q := by
@@ -130,11 +112,13 @@ theorem completion_all {Γ : Set M} {s : M → B} {o : M → C} {q : M → A}
       exact hc m hm m' hm' (Prod.ext (hms.trans hms'.symm) (hmo.trans hmo'.symm))
     · intro hsub
       exact hq (hsub ⟨x, ⟨hx, rfl⟩, rfl⟩ ⟨y, ⟨hy, hsxy.symm⟩, rfl⟩)
-  exact ⟨h1, g1'_g2 h1, g2_g3 (g1'_g2 h1)⟩
+  obtain ⟨b, c, hne, hsub, hnot⟩ := h1
+  have h2 := Refinement.positive_progress_field_progress b c hnot (Set.image_nonempty.1 hne) hsub
+  exact ⟨⟨b, c, hne, hsub, hnot⟩, ⟨b, c, hne, h2⟩, Refinement.warrant_progress_separates b c hne h2⟩
 
 end General
 
-/-! ### G1 (as worded) does not imply G2: s already resolves q. -/
+/-! ### `G1` does not imply `G2`: `s` already resolves `q` -/
 end Cascade.Family.Expansion.Limits
 namespace Cascade.Family.Expansion.Examples.FirstBlock
 open Cascade.Observation Cascade.Family Classical
@@ -152,10 +136,11 @@ theorem not_g3 : ¬ Limits.G3 Set.univ FirstBlock.s o q := by
   rintro ⟨x, y, ⟨-, -, hs, hq⟩, -⟩
   exact hq hs
 
-theorem not_g2 : ¬ Limits.G2 Set.univ FirstBlock.s o q := fun h => not_g3 (Limits.g2_g3 h)
+theorem not_g2 : ¬ Limits.G2 Set.univ FirstBlock.s o q := fun ⟨b, c, hne, hlt⟩ =>
+  not_g3 (Refinement.warrant_progress_separates b c hne hlt)
 end Cascade.Family.Expansion.Examples.FirstBlock
 
-/-! ### G2 as worded (no nonemptiness) does not imply G3: constant o, empty sub-outcome. -/
+/-! ### `G2bare` does not imply `G3`: a constant `o` and a block that is empty -/
 
 namespace Cascade.Family.Expansion.Examples.SecondBareBlock
 open Cascade.Observation Cascade.Family Classical
@@ -175,7 +160,7 @@ theorem not_g3 : ¬ Limits.G3 Set.univ SecondBareBlock.s o q := by
   exact ho rfl
 end Cascade.Family.Expansion.Examples.SecondBareBlock
 
-/-! ### G2 does not imply G1 (even G1 as worded). -/
+/-! ### `G2` does not imply `G1` -/
 
 namespace Cascade.Family.Expansion.Examples.SecondBlock
 open Cascade.Observation Cascade.Family Classical
@@ -184,7 +169,7 @@ def o : Fin 4 → Bool := ![false, false, true, true]
 
 theorem g2 : Limits.G2 Set.univ s o q := by
   refine ⟨(), false, ⟨0, 0, ⟨⟨trivial, rfl⟩, rfl⟩, rfl⟩, ?_⟩
-  refine (Limits.blk_field_sub _ _ _ _ _ _).ssubset_of_ne fun he => ?_
+  refine (Cascade.Family.restrict_field_sub _ _ q).ssubset_of_ne fun he => ?_
   have h2 : (2 : Fin 3) ∈ Cascade.Answer.Field (Limits.Cell Set.univ s ()) q :=
     ⟨3, ⟨trivial, rfl⟩, rfl⟩
   rw [← he] at h2
@@ -200,7 +185,7 @@ theorem not_g1 : ¬ Limits.G1 Set.univ s o q := by
     exact absurd this (by decide)
 end Cascade.Family.Expansion.Examples.SecondBlock
 
-/-! ### C2: a coarsest completing o whose joint kernel is strictly finer than ker (s,q). -/
+/-! ### A coarsest completing `o` whose joint kernel is strictly finer than that of `(s, q)` -/
 
 namespace Cascade.Family.Expansion.Examples.FinerJoint
 open Cascade.Observation Cascade.Family Classical
@@ -229,17 +214,18 @@ theorem coarsest {C : Type} (g : Fin 3 → C) (i j : Fin 3) (hij : i ≠ j) (hg 
   · exact hij rfl
 
 /-- ... yet `ker (s, o)` is strictly finer than `ker (s, q)`: points 0 and 1. -/
-theorem strictly_finer : (FinerJoint.s 0, o 0) ≠ (FinerJoint.s 1, o 1) ∧ (FinerJoint.s 0, q 0) = (FinerJoint.s 1, q 1) := by decide
+theorem strictly_finer : (FinerJoint.s 0, o 0) ≠ (FinerJoint.s 1, o 1) ∧
+    (FinerJoint.s 0, q 0) = (FinerJoint.s 1, q 1) := by decide
 end Cascade.Family.Expansion.Examples.FinerJoint
 namespace Cascade.Family.Expansion.Limits
 open Cascade.Observation Cascade.Family Classical
 
-/-! ## C6: graft-closed families without a finite determining set. -/
+/-! ## Graft-closed families without a finite determining set -/
 section Graft
 variable {ι β γ : Type}
 
 
-/-- On a graft-closed family, EVERY minimal determining set is the flip set (no finiteness). -/
+/-- On a graft-closed family every minimal determining set is the flip set (no finiteness). -/
 theorem graft_minDet_eq_flip [DecidableEq ι] {D : Set (ι → β)} {f : (ι → β) → γ}
     (hD : GraftClosed D) {S : Set ι} (hS : MinDet D f S) : S = {i | Flip D f i} := by
   apply Set.Subset.antisymm

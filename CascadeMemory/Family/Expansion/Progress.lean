@@ -5,9 +5,16 @@ open Cascade.Family.Expansion.Examples.FourPoint (o s)
 
 
 /-!
-# B003 follow-up — positive-region progress, field progress, pair progress; closure obstruction
+# Settling a block, narrowing a cell, separating a pair
 
-Research Lean (not adopted), commission B003, participant formalizer-1.
+`o` splits each cell of `s` into blocks.  A nonempty block that reaches a single answer in a cell with several has a
+strictly smaller field than the cell (`positive_progress_field_progress`), but every block's field may shrink while
+none reaches a single answer (`Examples.FourAnswers.converse_fails`).  That a narrowed cell gives a separated pair
+is `warrant_progress_separates`.  `(s, o)` resolves `q` exactly when every confused pair is separated, and exactly when
+every block has at most one answer (`completion_three_coincide`).
+
+In the model of measurement by difference, the readings `(s, o)` take the same values with a shared background as with
+independent ones, so no test on them alone tells the two families apart (`Examples.Differential.test_meets_shared`).
 -/
 
 namespace Cascade.Family.Expansion.Refinement
@@ -19,8 +26,8 @@ section ProgressGeneral
 variable {M B C A : Type}
 
 
-/-- **Positive-region progress ⇒ field progress.** If the parent `s`-cell has a field with at least
-two answers, any nonempty sub-block with a subsingleton field has a strictly smaller field. -/
+/-- **Settling a block narrows its cell.**  If the `s`-cell has at least two answers, any nonempty
+sub-block with at most one has a strictly smaller field. -/
 theorem positive_progress_field_progress {Γ : Set M} {s : M → B} {o : M → C} {q : M → A}
     (b : B) (c : C)
     (hparent : ¬ (Cascade.Answer.Field (restrict Γ fun m => s m = b) q).Subsingleton)
@@ -32,7 +39,7 @@ theorem positive_progress_field_progress {Γ : Set M} {s : M → B} {o : M → C
   rw [← h]
   exact hsub
 
-/-- **At completion the three notions coincide.** `(s, o)` resolves `q` iff every confused pair is
+/-- **Three forms of completion.** `(s, o)` resolves `q` iff every confused pair is
 separated iff every sub-block `{s = b} ∩ {o = c}` has a subsingleton field. -/
 theorem completion_three_coincide {Γ : Set M} {s : M → B} {o : M → C} {q : M → A} :
     (Resolves Γ (fun m => (s m, o m)) q ↔ ∀ x y, Confused Γ s q x y → o x ≠ o y) ∧
@@ -46,13 +53,6 @@ theorem completion_three_coincide {Γ : Set M} {s : M → B} {o : M → C} {q : 
     have hs : s y = s x := (congrArg Prod.fst he).symm
     have ho : o y = o x := (congrArg Prod.snd he).symm
     exact h (s x) (o x) ⟨x, ⟨⟨hx, rfl⟩, rfl⟩, rfl⟩ ⟨y, ⟨⟨hy, hs⟩, ho⟩, rfl⟩
-
-/-- Completion implies both other notions (the direction asked for). -/
-theorem completion_implies {Γ : Set M} {s : M → B} {o : M → C} {q : M → A}
-    (h : Resolves Γ (fun m => (s m, o m)) q) :
-    (∀ x y, Confused Γ s q x y → o x ≠ o y) ∧
-    ∀ b c, (Cascade.Answer.Field (restrict (restrict Γ fun m => s m = b) fun m => o m = c) q).Subsingleton :=
-  ⟨completion_three_coincide.1.1 h, completion_three_coincide.2.1 h⟩
 
 end ProgressGeneral
 
@@ -101,14 +101,15 @@ theorem converse_fails :
 
 end Cascade.Family.Expansion.Examples.FourAnswers
 
-/-! ## Closure obstruction in the moisture model -/
+/-! ## What the two readings of the difference model cannot test -/
 
 namespace Cascade.Family.Expansion.Examples.Differential
 open Cascade.Observation Cascade.Family
 
 /-- Every value of `(s, o)` taken on `Γindep` is taken on `Γshared`. -/
 theorem values_indep_in_shared :
-    ∀ p ∈ Γindep, ∃ p' ∈ Γshared, (Differential.s p', Differential.o p') = (Differential.s p, Differential.o p) := by
+    ∀ p ∈ Γindep, ∃ p' ∈ Γshared,
+      (Differential.s p', Differential.o p') = (Differential.s p, Differential.o p) := by
   rintro ⟨b₁, b₂, m⟩ -
   refine ⟨(b₁, b₁, b₂ + m - b₁), rfl, ?_⟩
   simp only [Differential.s, Differential.o, Prod.mk.injEq, and_true]
@@ -116,14 +117,15 @@ theorem values_indep_in_shared :
 
 /-- The two families have the same `(s, o)`-image. -/
 theorem image_eq :
-    (fun p => (Differential.s p, Differential.o p)) '' Γshared = (fun p => (Differential.s p, Differential.o p)) '' Γindep := by
+    (fun p => (Differential.s p, Differential.o p)) '' Γshared =
+      (fun p => (Differential.s p, Differential.o p)) '' Γindep := by
   apply Set.Subset.antisymm
   · exact Set.image_mono (Set.subset_univ _)
   · rintro _ ⟨p, hp, rfl⟩
     obtain ⟨p', hp', he⟩ := values_indep_in_shared p hp
     exact ⟨p', hp', he⟩
 
-/-- **Closure obstruction.** Any test that is a preimage of a set `U` of `(s, o)`-outcomes and meets
+/-- Any test that is a preimage of a set `U` of `(s, o)`-outcomes and meets
 `Γindep` also meets `Γshared`: no test built from `(s, o)` alone separates the families. -/
 theorem test_meets_shared (U : Set (ℤ × ℤ))
     (h : ((fun p => (Differential.s p, Differential.o p)) ⁻¹' U ∩ Γindep).Nonempty) :

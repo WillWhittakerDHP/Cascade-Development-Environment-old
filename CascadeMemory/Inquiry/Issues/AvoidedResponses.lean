@@ -17,7 +17,8 @@ set_option autoImplicit false
 
 namespace Cascade.Inquiry.Issues.AvoidedResponses
 
-open _root_.Inquiry.Resolution MentionSome ObstructionBreaking Family.UpperSets.Boundary Settling.Obstructions.AccessWitness
+open _root_.Inquiry.Resolution MentionSome ObstructionBreaking Family.UpperSets.Boundary
+open Settling.Obstructions.AccessWitness
 
 theorem isObstruction_avoid_iff {X Y : Type} (H : Y → Set X) (S : Set X) :
     IsObstruction (mentionSome fun x y => x ∉ H y) S ↔ S ∈ minimals (blocker (Set.range H)) := by
@@ -45,6 +46,7 @@ theorem minimal_isVertexCover_iff (S : Set V) : Minimal G.IsVertexCover S ↔ Ma
   simp only [Minimal, Maximal, SimpleGraph.isIndepSet_compl_iff_isVertexCover]
   refine and_congr_right fun _ => ⟨fun h T hT hS => ?_, fun h T hT hS => ?_⟩
   · exact Set.subset_compl_comm.1 (h (SimpleGraph.isVertexCover_compl.2 hT) (Set.compl_subset_comm.1 hS))
-  · exact Set.compl_subset_compl.1 (h (SimpleGraph.isIndepSet_compl_iff_isVertexCover.2 hT) (Set.compl_subset_compl.2 hS))
+  · exact Set.compl_subset_compl.1 (h (SimpleGraph.isIndepSet_compl_iff_isVertexCover.2 hT)
+      (Set.compl_subset_compl.2 hS))
 
 end Cascade.Inquiry.Issues.AvoidedResponses

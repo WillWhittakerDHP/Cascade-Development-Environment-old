@@ -18,13 +18,13 @@ set_option autoImplicit false
 namespace Cascade.Histories.JointReturns.OrderedCuts
 
 open Dynamics.Runs (LTS)
-open BlockReturns (PossibleJointReturn)
+open UnavoidableCuts (PossibleReturn)
 
 variable {X Y L : Type} (A B : L → Prop) [DecidablePred A] [DecidablePred B]
 
 theorem exists_course_return_iff (S : LTS X L) (T : LTS Y L) (u v : List L) :
     (∃ w p, Realizes A B w u v ∧ Follows (sync S T A B) w p ∧ ∃ k₁ k₂, k₁ < k₂ ∧ k₂ ≤ w.length ∧ p k₁ = p k₂) ↔
-      ∃ sA sB, Follows S u sA ∧ Follows T v sB ∧ PossibleJointReturn A B u v sA sB := by
+      ∃ sA sB, Follows S u sA ∧ Follows T v sB ∧ PossibleReturn A B u v sA sB := by
   constructor
   · rintro ⟨w, p, hw, hp, k₁, k₂, h, hk, e⟩
     obtain ⟨sA, sB, hA, hB, hp⟩ := (follows_sync_iff A B).1 hp

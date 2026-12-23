@@ -1,14 +1,14 @@
 import CascadeMemory.DescriptionCount.Intervals.GraftClosure
 
 /-!
-# A005 critic-1 probe
+# Limits of the interval criteria
 
-(a) Dropping the global guard only adds the vacuous case: if `globalGuard I = false` there is
-    no admissible world at all, so there are no possible counts.
-(b) Flip-connected does not imply graft-closed: `{00, 01, 11}`.
-(c) A Cascade input realizing (b): two descriptions, each the Gas bearer or nothing, with the
-    constraint "if description 0 denotes, description 1 denotes". Its realizable set for `inGas`
-    is exactly `{00, 01, 11}`: flip-connected (so gap-free counts {0,1,2}) but not graft-closed.
+* Dropping the global guard adds only the vacuous case: if `globalGuard I = false` there is no admissible world, so
+  there are no possible counts (`possibleCount_empty_of_not_globalGuard`).
+* Flip-connected does not imply graft-closed: `{00, 01, 11}` (`chain`, `flipConnected_not_imp_graftClosed`).
+* Nor for realizable sets: `Iimp` has two descriptions, each the Gas bearer or nothing, and the constraint "if
+  description 0 denotes, description 1 denotes".  Its realizable set for `inGas` is exactly `{00, 01, 11}`:
+  flip-connected, so with gap-free counts, and not graft-closed (`imp_flipConnected_not_graftClosed`).
 -/
 
 namespace Cascade.DescriptionCount.Intervals.Counterexamples
@@ -17,30 +17,14 @@ open _root_.Cascade _root_.Cascade.Answer _root_.Cascade.DescriptionCount
 open _root_.Cascade.DescriptionCount.Examples
 open Intervals Realizable
 
-/-- (a) Without the global guard there are no admissible worlds. -/
-theorem no_admissible_of_not_globalGuard (I : Input) (hg : globalGuard I = false) (W : World) :
-    ¬ Admissible I W := by
-  intro hW
-  unfold globalGuard at hg
-  rw [List.all_eq_false] at hg
-  obtain ⟨d, hd, hne⟩ := hg
-  rw [List.mem_range] at hd
-  have hdom := hW.dom d
-  unfold Input.candOf at hdom
-  simp only [hd, ↓reduceIte] at hdom
-  simp only [Bool.not_eq_eq_eq_not, Bool.not_true, List.isEmpty_eq_false_iff, ne_eq,
-    Decidable.not_not] at hne
-  rw [hne] at hdom
-  simp at hdom
-
 theorem possibleCount_empty_of_not_globalGuard (I : Input) (φ : Fml) (hg : globalGuard I = false) :
     {k | PossibleCount I φ k} = ∅ := by
   ext k
   simp only [Set.mem_setOf_eq, Set.mem_empty_iff_false, iff_false]
   rintro ⟨W, hW, _⟩
-  exact no_admissible_of_not_globalGuard I hg W hW
+  exact noAdmissible_of_globalGuard_false hg ⟨W, hW⟩
 
-/-- (b) The set `{00, 01, 11}`. -/
+/-- The set `{00, 01, 11}`. -/
 def chain : Set (Fin 2 → Bool) := {![false, false], ![false, true], ![true, true]}
 
 theorem chain_flipConnected : FlipConnected chain := by
@@ -77,7 +61,7 @@ theorem flipConnected_not_imp_graftClosed :
     ∃ S : Set (Fin 2 → Bool), FlipConnected S ∧ ¬ MixClosed S :=
   ⟨chain, chain_flipConnected, chain_not_graftClosed⟩
 
-/-! (c) A Cascade input whose realizable set is `chain`. -/
+/-! ### An input whose realizable set is `chain` -/
 
 /-- Two descriptions, each the Gas bearer or nothing; if description 0 denotes, so does 1. -/
 def Iimp : Input :=
@@ -149,7 +133,6 @@ theorem realizable_imp : realizable Iimp inGas = chain := by
     · exact ⟨mkW false true, adm_mkW _ _ (by simp), satVec_mkW _ _⟩
     · exact ⟨mkW true true, adm_mkW _ _ (by simp), satVec_mkW _ _⟩
 
-/-- (c) In Cascade: flip-connected (hence gap-free counts) but not graft-closed. -/
 theorem imp_flipConnected_not_graftClosed :
     FlipConnected (realizable Iimp inGas) ∧ ¬ MixClosed (realizable Iimp inGas) ∧
       {k | PossibleCount Iimp inGas k}.OrdConnected := by

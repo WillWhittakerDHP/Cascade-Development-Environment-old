@@ -3,22 +3,21 @@ import CascadeMemory.Dynamics.FutureEquivalence.Recurrence
 /-!
 # What a return warrants
 
-* Under a changing law, a return repeats for `m` steps exactly if at each of them the two laws in force agree at the
-  present visited (`return_repeats_iff`).  A protocol, or an organization, that changes by a law of its own forms with the
+* A protocol, or an organization, that changes by a law of its own forms with the
   present one autonomous system (`pair_autonomous`), to whose returns `observed_repeat_of_return` applies.
 * If an observation carries the law to a law on its values, future equivalence is equality of the observation
   (`futEq_iff_of_semiconj`).  So, relative to the lamp, the controller and the counter both reduce to the toggle.
-* Two readings that occur, one of each of two observers, warrant the same observed future exactly if each of them does so
-  by itself and some two states with these readings share it (`related_readings_warrant_iff`).  A relation between readings
-  can warrant this though no relation between readings that contains it both refines the observation and is carried along
-  by the law (`warrant_without_stability`).
+* Two readings that occur, one of each of two observers, warrant the same observed future exactly if each of them does
+  so by itself and some two states with these readings share it (`related_readings_warrant_iff`).  A relation between
+  readings can warrant this though no relation between readings that contains it both refines the observation and is
+  carried along by the law (`warrant_without_stability`).
 * If the law and the start are known only up to a family, repetition is warranted exactly if the family is nonempty and
   `futEq_return_iff` gives it for each pair, by that pair's own law.  A return seen under every law of the family can
   repeat under one and not under another (`return_repeats_under_one_law`).
 * An observation can warrant a later fact that follows neither from future equivalence nor from what it shows one step
   later (`two_step_fact`).
-* A count asked only whether it is a power of two must be kept whole (`futEq_two_pow_iff`).  There is one history of each
-  length, so no memory is needed if the length is supplied.
+* A count asked only whether it is a power of two must be kept whole (`futEq_two_pow_iff`).  There is one history of
+  each length, so no memory is needed if the length is supplied.
 -/
 
 set_option autoImplicit false
@@ -26,17 +25,6 @@ set_option autoImplicit false
 namespace Cascade.Dynamics.FutureEquivalence
 
 variable {X O : Type}
-
-theorem return_repeats_iff {F : ℕ → X → X} {x : ℕ → X} (hx : ∀ n, x (n + 1) = F n (x n)) {i j m : ℕ} (hret : x i = x j) :
-    (∀ k ≤ m, x (i + k) = x (j + k)) ↔ ∀ k < m, F (i + k) (x (i + k)) = F (j + k) (x (i + k)) := by
-  constructor
-  · intro h k hk
-    have := h (k + 1) hk
-    rwa [← Nat.add_assoc, ← Nat.add_assoc, hx, hx, ← h k hk.le] at this
-  · intro h k hk
-    induction k with
-    | zero => exact hret
-    | succ k ih => rw [← Nat.add_assoc, ← Nat.add_assoc, hx, hx, h k hk, ih (by omega)]
 
 theorem pair_autonomous {P : Type} {G : P → X → X} {g : P → P} {x : ℕ → X} {p : ℕ → P}
     (hx : ∀ n, x (n + 1) = G (p n) (x n)) (hp : ∀ n, p (n + 1) = g (p n)) (n : ℕ) :
@@ -52,14 +40,15 @@ theorem futEq_iff_of_semiconj {f : X → X} {g : O → O} {h : X → O} (hs : Fu
 namespace Examples.Lamp
 
 theorem reduce_to_toggle :
-    (cObs.Surjective ∧ Function.Semiconj cObs ctrl toggle) ∧ nObs.Surjective ∧ Function.Semiconj nObs counter toggle := by
+    (cObs.Surjective ∧ Function.Semiconj cObs ctrl toggle) ∧
+      nObs.Surjective ∧ Function.Semiconj nObs counter toggle := by
   refine ⟨by unfold Function.Surjective Function.Semiconj; decide, fun b => ⟨b.toNat, by cases b <;> rfl⟩, fun n => ?_⟩
   simp only [nObs, counter, toggle, Nat.succ_eq_add_one, ← decide_not]
   congr 1; apply propext; omega
 
-/-- With the stages `0, 1, 2, 3` of the controller seen as low, low, high, high, low is always followed two steps later by
-high.  Two low stages need not be future equivalent, nor look alike after one step, and low can be followed by low twice
-over in what is seen from one step to the next. -/
+/-- With the stages `0, 1, 2, 3` of the controller seen as low, low, high, high, low is always followed two steps
+later by high.  Two low stages need not be future equivalent, nor look alike after one step, and low can be followed
+by low twice over in what is seen from one step to the next. -/
 theorem two_step_fact :
     let high : Fin 4 → Bool := fun s => 2 ≤ s.val
     (∀ s, high s = false → high (ctrl^[2] s) = true) ∧

@@ -4,9 +4,10 @@ import CascadeMemory.Answer.RelationalScope.Examples.ReplyScopeSituations
 # An underdetermined reply excludes no answer's alternatives
 
 An underdetermined reply leaves at least two answers, so for no answer `x` do its premises exclude every answer other
-than `x`, and that exclusion has no support (`underdetermined_no_support`).  The scope label can still be `onlyWarranted`
-(`onlyWarranted_underdetermined`): it locates the supports of the reply's own exclusion, of the answers outside its
-field.  The two exclusions agree for a determined reply (`excluded_of_determined`).
+than `x`, and that exclusion has no support (`underdetermined_no_support`).  The scope label can still be
+`onlyWarranted` (`onlyWarranted_underdetermined`): it locates the supports of the reply's own
+exclusion, of the answers outside its field.  The two exclusions agree for a determined reply
+(`excluded_of_determined`).
 -/
 
 set_option autoImplicit false
@@ -28,7 +29,8 @@ theorem underdetermined_no_support {a : RelationalAsk} {p : RelationalPolicy} {P
   · rw [(Question.verdict_determined_iff _ _ _).2 h1] at hv; cases hv
 
 theorem onlyWarranted_underdetermined :
-    Setting.askScoped relationalCatalogue Examples.ReplyScopeSituations.dflt (Examples.ReplyScopeSituations.ask3 []) [] =
+    Setting.askScoped relationalCatalogue Examples.ReplyScopeSituations.dflt
+        (Examples.ReplyScopeSituations.ask3 []) [] =
       ⟨.answered (.underdetermined ⟨true, true, false⟩) .listed, .onlyWarranted, []⟩ := by decide
 
 end Cascade.Answer.RelationalScope.SupportBridge

@@ -6,12 +6,13 @@ import Mathlib.Data.Set.Card
 # Durations from records that leave occurrences at one instant unordered
 
 Occurrences act on a state by `g`, and nothing else moves it.  The stamped occurrences `s`, without the order of those
-that share a stamp, leave open the histories whose log is in `orders s`.  A record `R` of the log settles every duration
-exactly when it settles the state between stamps (`record_settles_durations_iff`).  So `s` alone settles them exactly
-when every order gives the same states there (`R` constant), and a record that does must take at least as many values as
-there are courses of states (`courses_le_of_settles`), a bound met by the record of the course itself.  For
+that share a stamp, leave open the histories whose log is in `orders s`.  A record `R` of the log settles every
+duration exactly when it settles the state between stamps (`record_settles_durations_iff`).  So `s` alone settles them
+exactly when every order gives the same states there (`R` constant), and a record that does must take at least as many
+values as there are courses of states (`courses_le_of_settles`), a bound met by the record of the course itself.  For
 occurrences all at one instant before the end, the courses are as many as the states that the orders can leave
-(`encard_courses_at_instant`): `n` occurrences that each set the state to a different value need `n` values of the record.
+(`encard_courses_at_instant`): `n` occurrences that each set the state to a different value need `n` values of the
+record.
 -/
 
 set_option autoImplicit false

@@ -5,14 +5,14 @@ import CascadeMemory.FutureTests.Calculus.Interface
 
 Each letter acts on both parts, and the act on one part may read the other through its interface map.  Pulled back along
 a word, a rectangle is the union, over the ways of annotating the word with the values read, of the rectangles that the
-parts pull back separately; each part acts under the values it is said to read and checks the values the other is said to
-read from it (`pull_coupled`).  With `same_tests` this gives the exact future record of rectangle answers from data of
-the parts.  A letter of one part that only reads the other (`ILift`) is the case in which the act on the other part is
-equality.
+parts pull back separately; each part acts under the values it is said to read and checks the values the other is said
+to read from it (`pull_coupled`).  With `same_tests` this gives the exact future record of rectangle answers from data
+of the parts.  A letter of one part that only reads the other (`ILift`) is the case in which the act on the other part
+is equality.
 
 The record on the grid of an interface determines the future record (`future_iface`), but the converse fails: the grid
-also tests what a part would do at interface values that never occur (`grid_not_determined`), and it tests which interface
-value occurs even when no letter reads it (`unread_fibre_not_determined`).  That the two parts of some
+also tests what a part would do at interface values that never occur (`grid_not_determined`), and it tests which
+interface value occurs even when no letter reads it (`unread_fibre_not_determined`).  That the two parts of some
 member are equal is never decided by separate reports on the parts once there are two values
 (`diagonal_not_covered`).
 -/

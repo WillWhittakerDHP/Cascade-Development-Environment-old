@@ -55,8 +55,9 @@ def next_supply_quasipolynomial : Wanted := ⟨∃ (f : (Σ T : Tables, List (Fi
 whenever there is a supply.  With one acceptable response per situation the greedy choice, which separates at each step
 the most pairs still to be separated, does this.  With at most `d` responses per situation, `d` fixed, the obstructions
 have at most `d + 1` members (`Settling.Obstructions.AccessWitness.encard_obstruction_le`), so they can be listed in
-polynomial time and the greedy choice over them does it too.  With unboundedly many responses the obstructions to break may be exponentially
-many, and the greedy choice over them guarantees only the logarithm of their number.  No smaller factor than
+polynomial time and the greedy choice over them does it too.  With unboundedly many responses the obstructions to
+break may be exponentially many, and the greedy choice over them guarantees only the logarithm of their number.  No
+smaller factor than
 `(1 - ε) ln` of the number of situations is possible unless P = NP, because covering problems are already of this kind
 with sizes kept (`sufficient_isNone_iff_cover`) and set cover has that bound (I. Dinur and D. Steurer, *Analytical
 approach to parallel repetition*, STOC 2014); this is cited, not proved. -/

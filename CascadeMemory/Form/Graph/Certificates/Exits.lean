@@ -36,8 +36,8 @@ theorem forced_exit_premises_needed :
   · exact rtg_invariant {v | v ≠ 2} (fun _ _ ⟨_, h⟩ _ => h ▸ (by decide : (1 : Fin 3) ≠ 2)) h
       (by decide : (0 : Fin 3) ≠ 2) rfl
 
-theorem sealed_iff_of_eqvGen {V : Type} {R : V → V → Prop} {In : V → Prop} (h : Excursion.Sealed R In fun _ => False) {a b : V}
-    (hab : EqvGen R a b) : In a ↔ In b := by
+theorem sealed_iff_of_eqvGen {V : Type} {R : V → V → Prop} {In : V → Prop}
+    (h : Excursion.Sealed R In fun _ => False) {a b : V} (hab : EqvGen R a b) : In a ↔ In b := by
   induction hab with
   | rel x y e => exact ⟨fun hx => (h.fwd x y e hx).resolve_right id, fun hy => (h.bwd x y e hy).resolve_right id⟩
   | refl => rfl

@@ -3,13 +3,21 @@ import CascadeMemory.Assembly.Ports.SeriesParallel
 
 open Cascade.Assembly.Ports.SeriesParallel (Law passive passive_parallel_hold)
 
-
 /-!
-# B018: ports, latent families, and what an allocation projection can translate
+# Pressure reports on a series path, and what an allocation projection can translate
 
-Mathlib-only, with `Assembly/Ports/SeriesParallel.lean` (first written in workspace
-`port-measurement-fibres`) imported for `Law`, `passive` and `passive_parallel_hold`, which an
-earlier version of this file reproduced verbatim.
+A latent point of a path of three segments (line, filter, valve) is an inlet pressure and three drops.  Reports read
+node pressures, and `alloc` keeps the drops.
+
+* On one occasion three readings leave a segment of allocations (`alloc_occasion`), the two end readings a simplex
+  (`alloc_occasionEnds`).
+* A linear question is constant on a simplex of positive total iff its coefficients are equal (`linear_constant_iff`).
+* Acceptance acts on latent families by intersection (`applySteps_eq_inter`), but is no function of the allocation
+  projection (`no_alloc_level_accept`), and withdrawal of a labelled report is no function of the latent family
+  (`no_family_level_withdraw`).
+* A negated report need not leave a product of block simplices (`alloc_negOccasion_not_blockSet`).
+* Two passive laws can agree against every passive partner that admits `(0, 0)` and differ against an active one
+  (`L1_L2_passive_partners`, `L2_Sneg_iff`).
 -/
 
 namespace Cascade.Assembly.Ports
@@ -42,8 +50,9 @@ def base : Set Latent := {x | ∀ i, 0 ≤ x.2 i}
 /-- The allocation projection. -/
 def alloc (F : Set Latent) : Set (Fin 3 → ℝ) := Prod.snd '' F
 
-/-- Nonnegative allocations of total `T`. -/
-def simplex (T : ℝ) : Set (Fin 3 → ℝ) := {d | (∀ i, 0 ≤ d i) ∧ ∑ i, d i = T}
+/-- Nonnegative allocations of total `T` over a finite index. -/
+def blockSimplex (ι : Type*) [Fintype ι] (T : ℝ) : Set (ι → ℝ) :=
+  {d | (∀ i, 0 ≤ d i) ∧ ∑ i, d i = T}
 
 @[simp] lemma pressure_zero (x : Latent) : pressure x 0 = x.1 := rfl
 @[simp] lemma pressure_one (x : Latent) : pressure x 1 = x.1 - x.2 0 := rfl
@@ -60,7 +69,7 @@ lemma fin3_ext {d e : Fin 3 → ℝ} (h0 : d 0 = e 0) (h1 : d 1 = e 1) (h2 : d 2
     d = e := by
   funext i; fin_cases i <;> assumption
 
-/-! ## 1. Worked occasion -/
+/-! ## A worked occasion -/
 
 /-- The occasion family: node0 = 60, node2 = 20, node3 = 8 accepted from `base`. -/
 def occasion : Set Latent :=
@@ -75,8 +84,6 @@ lemma mem_occasion (x : Latent) :
       x.1 - x.2 0 - x.2 1 - x.2 2 = 8 := by
   simp [occasion, accept, base, and_assoc]
 
-/-- Item 1a: the allocation projection of the occasion is the segment
-`{(40 - x, x, 12) | 0 ≤ x ≤ 40}`. -/
 theorem alloc_occasion :
     alloc occasion = {d | ∃ x : ℝ, 0 ≤ x ∧ x ≤ 40 ∧ d = ![40 - x, x, 12]} := by
   ext d
@@ -96,9 +103,7 @@ theorem alloc_occasion :
     · simp; ring
     · simp; ring
 
-/-- Item 1b: with only node0 = 60 and node3 = 8, the projection is the
-nonnegative simplex of total 52. -/
-theorem alloc_occasionEnds : alloc occasionEnds = simplex 52 := by
+theorem alloc_occasionEnds : alloc occasionEnds = blockSimplex (Fin 3) 52 := by
   ext d
   constructor
   · rintro ⟨⟨p, d'⟩, hx, rfl⟩
@@ -114,7 +119,6 @@ theorem alloc_occasionEnds : alloc occasionEnds = simplex 52 := by
       pressure_three]
     exact ⟨⟨hn, trivial⟩, by linarith⟩
 
-/-- Item 1c (line): the possible line drops in the occasion are exactly `[0, 40]`. -/
 theorem occasion_line_possible (t : ℝ) :
     (∃ d ∈ alloc occasion, d 0 = t) ↔ 0 ≤ t ∧ t ≤ 40 := by
   rw [alloc_occasion]
@@ -124,7 +128,6 @@ theorem occasion_line_possible (t : ℝ) :
   · rintro ⟨h0, h1⟩
     exact ⟨_, ⟨40 - t, by linarith, by linarith, rfl⟩, by simp⟩
 
-/-- Item 1c (filter): the possible filter drops in the occasion are exactly `[0, 40]`. -/
 theorem occasion_filter_possible (t : ℝ) :
     (∃ d ∈ alloc occasion, d 1 = t) ↔ 0 ≤ t ∧ t ≤ 40 := by
   rw [alloc_occasion]
@@ -134,8 +137,7 @@ theorem occasion_filter_possible (t : ℝ) :
   · rintro ⟨h0, h1⟩
     exact ⟨_, ⟨t, h0, h1, rfl⟩, by simp⟩
 
-/-- Item 1c (joint): (line, filter) = (30, 30) is not jointly possible in the
-latent occasion family, although each coordinate value 30 is possible. -/
+/-- Each of the two drops can be 30 on the occasion (`occasion_line_possible`, `occasion_filter_possible`). -/
 theorem occasion_joint_impossible :
     ¬ ∃ x ∈ occasion, x.2 0 = 30 ∧ x.2 1 = 30 := by
   rintro ⟨x, hx, h0, h1⟩
@@ -143,15 +145,9 @@ theorem occasion_joint_impossible :
   obtain ⟨-, hp, h2, -⟩ := hx
   linarith
 
-/-! ## 2. Descent -/
+/-! ## Questions that descend -/
 
-/-- Nonnegative allocations over an arbitrary finite index of total `T`. -/
-def blockSimplex (ι : Type*) [Fintype ι] (T : ℝ) : Set (ι → ℝ) :=
-  {d | (∀ i, 0 ≤ d i) ∧ ∑ i, d i = T}
-
-/-- Item 2: for `T > 0`, a linear question `d ↦ ∑ c i * d i` is constant on the
-block simplex iff all coefficients are equal. (No `n ≥ 2` hypothesis is needed:
-with one coordinate both sides hold, with none both sides hold vacuously.) -/
+/-- No second coordinate is needed: with one coordinate or none both sides hold. -/
 theorem linear_constant_iff {ι : Type*} [Fintype ι] [DecidableEq ι]
     (T : ℝ) (hT : 0 < T) (c : ι → ℝ) :
     (∀ d ∈ blockSimplex ι T, ∀ e ∈ blockSimplex ι T,
@@ -175,21 +171,18 @@ theorem linear_constant_iff {ι : Type*} [Fintype ι] [DecidableEq ι]
     · have hc : ∀ i, c i = c i0 := fun i => h i i0
       simp only [hc, ← Finset.mul_sum, hd.2, he.2]
 
-/-- The occasion's allocation set takes the valve drop constantly (= 12). -/
 theorem occasion_valve_descends :
     ∀ d ∈ alloc occasion, d 2 = 12 := by
   rw [alloc_occasion]
   rintro d ⟨x, -, -, rfl⟩
   simp
 
-/-- The occasion's allocation set takes line + filter constantly (= 40). -/
 theorem occasion_lineFilter_descends :
     ∀ d ∈ alloc occasion, d 0 + d 1 = 40 := by
   rw [alloc_occasion]
   rintro d ⟨x, -, -, rfl⟩
   simp
 
-/-- The line drop alone does not descend: it is not constant on the occasion. -/
 theorem occasion_line_not_descends :
     ¬ ∀ d ∈ alloc occasion, ∀ e ∈ alloc occasion, d 0 = e 0 := by
   intro h
@@ -198,8 +191,7 @@ theorem occasion_line_not_descends :
     ![40 - 40, 40, 12] ⟨40, by norm_num, le_rfl, rfl⟩
   norm_num at this
 
-/-! ## 3. Acceptance: the projection is not an exact translation;
-the latent family is -/
+/-! ## Acceptance: computed on latent families, not on their projections -/
 
 /-- The nonnegative orthant of allocations. -/
 def orthant : Set (Fin 3 → ℝ) := {d | ∀ i, 0 ≤ d i}
@@ -224,16 +216,14 @@ lemma alloc_base_accept_node3 : alloc (accept base ⟨3, 8⟩) = orthant := by
     refine ⟨(8 + d 0 + d 1 + d 2, d), ⟨hd, ?_⟩, rfl⟩
     simp; ring
 
-/-- Item 3a: `F = base ∩ {node0 = 60}` and `F' = base` have the same
-allocation projection. -/
+/-- The inlet report does not show in the allocations as long as no other node is read (`node0_not_inert_later`). -/
 theorem node0_inert_now : alloc (accept base ⟨0, 60⟩) = alloc base := by
   rw [alloc_accept_node0, alloc_base]
 
-/-- Item 3b: after accepting node3 = 8 their allocation projections differ. -/
 theorem node0_not_inert_later :
     alloc (accept (accept base ⟨0, 60⟩) ⟨3, 8⟩) ≠ alloc (accept base ⟨3, 8⟩) := by
   intro h
-  have h1 : alloc (accept (accept base ⟨0, 60⟩) ⟨3, 8⟩) = simplex 52 :=
+  have h1 : alloc (accept (accept base ⟨0, 60⟩) ⟨3, 8⟩) = blockSimplex (Fin 3) 52 :=
     alloc_occasionEnds
   rw [h1, alloc_base_accept_node3] at h
   have hm : (![100, 0, 0] : Fin 3 → ℝ) ∈ orthant := by
@@ -243,7 +233,6 @@ theorem node0_not_inert_later :
   rw [Fin.sum_univ_three] at this
   norm_num at this
 
-/-- Item 3c: no map on allocation projections computes acceptance of node3 = 8. -/
 theorem no_alloc_level_accept :
     ¬ ∃ Φ : Set (Fin 3 → ℝ) → Set (Fin 3 → ℝ),
         ∀ F : Set Latent, alloc (accept F ⟨3, 8⟩) = Φ (alloc F) := by
@@ -261,9 +250,6 @@ def applySteps (F : Set Latent) : List (Ports.Report ⊕ Ports.Report) → Set L
   | [] => F
   | s :: ss => applySteps (step F s) ss
 
-/-- Item 3d (restriction law): a sequence of accepted reports and negations
-acts on a latent family by intersecting it with a set that does not depend
-on the family. -/
 theorem applySteps_eq_inter (F : Set Latent) (ss : List (Ports.Report ⊕ Ports.Report)) :
     applySteps F ss = F ∩ applySteps Set.univ ss := by
   induction ss generalizing F with
@@ -277,15 +263,14 @@ theorem applySteps_eq_inter (F : Set Latent) (ss : List (Ports.Report ⊕ Ports.
     | inr r =>
       ext x; simp [step, acceptNot, and_assoc]
 
-/-- Item 3e: the allocation projection after any finite sequence is a function
-of the latent family (equal latent families give equal answers). -/
+/-- Equal latent families give equal allocations after every sequence of steps. -/
 theorem alloc_after_steps_factors :
     ∃ Ψ : Set Latent → List (Ports.Report ⊕ Ports.Report) → Set (Fin 3 → ℝ),
       ∀ F ss, alloc (applySteps F ss) = Ψ F ss :=
   ⟨fun F ss => alloc (F ∩ applySteps Set.univ ss),
     fun F ss => by rw [applySteps_eq_inter]⟩
 
-/-! ## 4. Negation and block totals -/
+/-! ## Negation and block totals -/
 
 /-- The family after node0 = 60, node3 = 8 and not(node2 = 20). -/
 def negOccasion : Set Latent :=
@@ -322,8 +307,6 @@ lemma blockSet_midpoint {β : Type} [DecidableEq β] (b : Fin 3 → β) (T : β 
   rw [Fin.sum_univ_three] at h1 h2 ⊢
   split_ifs at h1 h2 ⊢ <;> linarith
 
-/-- Item 4: the projection after the negation is not a product of block
-simplices, for any block assignment and any totals. -/
 theorem alloc_negOccasion_not_blockSet {β : Type} [DecidableEq β]
     (b : Fin 3 → β) (T : β → ℝ) : alloc negOccasion ≠ blockSet b T := by
   intro h
@@ -345,7 +328,7 @@ theorem alloc_negOccasion_not_blockSet {β : Type} [DecidableEq β]
   apply hM.2.2
   norm_num
 
-/-! ## 5. Withdrawal -/
+/-! ## Withdrawal -/
 
 inductive Label | a | b | c | e
   deriving DecidableEq
@@ -403,7 +386,7 @@ lemma withdraw_R' : withdraw R' .b = {ra, rc, re} := by
     · exact Or.inr (Or.inr h)
   · rintro (h | h | h) <;> subst h <;> simp [ra, rc, re]
 
-/-- Item 5a: the two states have the same family. -/
+/-- The report `re` of the valve drop follows from `rb` and `rc`. -/
 theorem Fam_R_eq : Fam R = Fam R' := by
   ext x
   simp only [Fam, R, R', Finset.mem_insert, Finset.mem_singleton, forall_eq_or_imp,
@@ -415,7 +398,7 @@ theorem Fam_R_eq : Fam R = Fam R' := by
   · rintro ⟨hb, h0, h2, h3, -⟩
     exact ⟨hb, h0, h2, h3⟩
 
-theorem alloc_Fam_withdraw_R : alloc (Fam (withdraw R .b)) = simplex 52 := by
+theorem alloc_Fam_withdraw_R : alloc (Fam (withdraw R .b)) = blockSimplex (Fin 3) 52 := by
   rw [withdraw_R, ← alloc_occasionEnds]
   congr 1
   ext x
@@ -440,18 +423,16 @@ theorem alloc_Fam_withdraw_R' :
       pressure_three]
     exact ⟨hn, trivial, by linarith, hv⟩
 
-/-- Item 5b: after withdrawing label `b` the families differ (their allocation
-projections are the 52-simplex and the slice with valve drop 12). -/
+/-- The allocation projections are the simplex of total 52 and its slice with valve drop 12. -/
 theorem Fam_withdraw_ne : Fam (withdraw R .b) ≠ Fam (withdraw R' .b) := by
   intro h
   have h1 := alloc_Fam_withdraw_R
   rw [h, alloc_Fam_withdraw_R'] at h1
-  have hm : (![52, 0, 0] : Fin 3 → ℝ) ∈ simplex 52 :=
+  have hm : (![52, 0, 0] : Fin 3 → ℝ) ∈ blockSimplex (Fin 3) 52 :=
     ⟨by rw [forall_fin3]; norm_num, by rw [Fin.sum_univ_three]; norm_num⟩
   rw [← h1] at hm
   norm_num at hm
 
-/-- Item 5c: no function of the current family computes withdrawal. -/
 theorem no_family_level_withdraw :
     ¬ ∃ W : Set Latent → Label → Set Latent,
         ∀ S l, Fam (withdraw S l) = W (Fam S) l := by
@@ -459,7 +440,7 @@ theorem no_family_level_withdraw :
   apply Fam_withdraw_ne
   rw [hW, hW, Fam_R_eq]
 
-/-! ## 6. Parallel laws and partner classes -/
+/-! ## Parallel laws and partner classes -/
 
 def L1 : SeriesParallel.Law := fun v i => i = v
 def L2 : SeriesParallel.Law := fun v i => i = 2 * v
@@ -473,8 +454,6 @@ theorem L2_passive : passive L2 := by
 theorem L1_zero : L1 0 0 := rfl
 theorem L2_zero : L2 0 0 := by simp [L2]
 
-/-- Item 6a: against every passive partner admitting `(0,0)`, L1 and L2 have
-the same zero-total possibilities at every voltage. -/
 theorem L1_L2_passive_partners (S : SeriesParallel.Law) (hS : passive S) (oS : S 0 0) (v : ℝ) :
     (∃ i, L1 v i ∧ S v (-i)) ↔ (∃ i, L2 v i ∧ S v (-i)) := by
   rw [passive_parallel_hold L1 S L1_passive hS L1_zero oS,
@@ -492,11 +471,9 @@ theorem Sneg_not_passive : ¬ passive Sneg := by
   have := h 1 (-1) (by simp [Sneg])
   norm_num at this
 
-/-- Item 6b: with `Sneg`, zero total is possible for L1 at every voltage. -/
 theorem L1_Sneg_always (v : ℝ) : ∃ i, L1 v i ∧ Sneg v (-i) :=
   ⟨v, rfl, rfl⟩
 
-/-- Item 6b: with `Sneg`, zero total is possible for L2 only at `v = 0`. -/
 theorem L2_Sneg_iff (v : ℝ) : (∃ i, L2 v i ∧ Sneg v (-i)) ↔ v = 0 := by
   constructor
   · rintro ⟨i, h1, h2⟩
@@ -505,18 +482,16 @@ theorem L2_Sneg_iff (v : ℝ) : (∃ i, L2 v i ∧ Sneg v (-i)) ↔ v = 0 := by
   · rintro rfl
     exact ⟨0, by simp [L2], by simp [Sneg]⟩
 
-/-- Item 6c: the zero-current sections agree. -/
 theorem L1_L2_section_current : {v | L1 v 0} = {v | L2 v 0} := by
   ext v; simp only [L1, L2, Set.mem_setOf_eq]; constructor <;> intro h <;> linarith
 
-/-- Item 6c: the zero-voltage sections agree. -/
 theorem L1_L2_section_voltage : {i | L1 0 i} = {i | L2 0 i} := by
   ext i; simp [L1, L2]
 
-/-! ## 7. Series at known flow -/
+/-! ## Series at known flow -/
 
 open Pointwise in
-/-- Item 7a: the Minkowski sums agree. -/
+/-- Conditioned on a total, the two first contributions still differ (`firsts_differ`). -/
 theorem minkowski_sums_equal :
     ({0, 1} : Set ℝ) + {0, 2} = {0, 1, 2, 3} ∧
       ({0, 2} : Set ℝ) + {0, 1} = {0, 1, 2, 3} := by
@@ -545,7 +520,6 @@ theorem minkowski_sums_equal :
 /-- Possible first contributions given total `t`. -/
 def firsts (D1 D2 : Set ℝ) (t : ℝ) : Set ℝ := {a | a ∈ D1 ∧ ∃ b ∈ D2, a + b = t}
 
-/-- Item 7b: conditioning on total 1, the possible first contributions differ. -/
 theorem firsts_differ :
     firsts {0, 1} {0, 2} 1 = {1} ∧ firsts {0, 2} {0, 1} 1 = {0} := by
   constructor
@@ -562,20 +536,19 @@ theorem firsts_differ :
       rcases ha with rfl | rfl <;> rcases hb with rfl | rfl <;> norm_num at hs <;> norm_num
     · rintro rfl; exact ⟨Or.inl rfl, 1, Or.inr rfl, by norm_num⟩
 
-/-! ## 8. Possibility polarity -/
+/-! ## Possibility polarity -/
 
-/-- Item 8a: for nonempty `Tot`, excluding 0 implies some nonzero total is possible. -/
 theorem nonzero_of_not_zero (Tot : Set ℝ) (hne : Tot.Nonempty) (h0 : (0 : ℝ) ∉ Tot) :
     ∃ t ∈ Tot, t ≠ 0 := by
   obtain ⟨t, ht⟩ := hne
   exact ⟨t, ht, fun h => h0 (h ▸ ht)⟩
 
-/-- Item 8b: the converse fails at `Tot = {0, 1}`. -/
+/-- The converse of `nonzero_of_not_zero` fails; it holds if `Tot` has at most one element
+(`not_zero_of_nonzero_subsingleton`). -/
 theorem polarity_counterexample :
     ¬ ((0 : ℝ) ∉ ({0, 1} : Set ℝ)) ∧ ∃ t ∈ ({0, 1} : Set ℝ), t ≠ 0 :=
   ⟨fun h => h (Or.inl rfl), ⟨1, Or.inr rfl, one_ne_zero⟩⟩
 
-/-- Item 8c: the converse does hold when `Tot` has at most one element. -/
 theorem not_zero_of_nonzero_subsingleton (Tot : Set ℝ) (hs : Tot.Subsingleton)
     (h : ∃ t ∈ Tot, t ≠ 0) : (0 : ℝ) ∉ Tot := by
   obtain ⟨t, ht, hne⟩ := h

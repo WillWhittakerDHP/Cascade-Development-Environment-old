@@ -54,7 +54,8 @@ theorem settles_available_iff [Nonempty Y] (R : X → Y → Prop) (t : ι → X 
         ⟨hS hy, by_contra fun h => hb ⟨y, hy, x, hx, h⟩⟩
       exact ih (t i x) _ n (hw.2 _) (ha.2 _) (hs _) S hc ⟨x, hx⟩ hn
   · intro h
-    suffices ∀ (A : Finset ι) (Γ : Set X), (∀ S ⊆ Γ, S.Nonempty → S ∉ mentionSome R → ∃ i ∈ A, S ⊆ av i ∧ Breaks t i S) →
+    suffices ∀ (A : Finset ι) (Γ : Set X),
+        (∀ S ⊆ Γ, S.Nonempty → S ∉ mentionSome R → ∃ i ∈ A, S ⊆ av i ∧ Breaks t i S) →
         ∃ σ : Strat ι O Y, σ.Within ↑A A.card ∧ AsksAvailable t av σ Γ ∧ settles R t σ Γ from
       (this A Γ h).imp fun σ hσ => ⟨A.card, hσ⟩
     intro A

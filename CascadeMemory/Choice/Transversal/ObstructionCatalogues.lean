@@ -12,8 +12,8 @@ Over a finite state, tests added to `A` make a sufficient choice exactly when th
 does not separate, for a downward-closed issue that the empty state resolves
 (`sufficient_union_iff_isObstruction`).  These are the minimal obstructions left by `A`
 (`minimal_obstruction_iff`), so this is `sufficient_union_iff_minimal` read with minimality of non-resolution alone.
-With finite access, some allowance then settles with the added tests exactly when they break those obstructions
-(`exists_settleable_union_iff_isObstruction`).
+With finite access and a response available, `BoundaryWitnesses.exists_settleable_iff_sufficient` turns this into a
+criterion for some allowance to settle with the added tests.
 
 Over finitely many situations, "every cell of the joint outcome resolves" is equivalent to "every obstruction is
 broken" exactly when the empty state resolves or some joint outcome exists (`cells_iff_hits_minimal_iff`); each test
@@ -73,13 +73,6 @@ theorem sufficient_union_iff_isObstruction {I : Issue X} {A B : Set ι} (hI : Do
     obtain ⟨i, hi, hb⟩ := h T (hT.trans hS) hob fun i hi x hx y hy => hA i hi x (hT hx) y (hT hy)
     exact ⟨i, hi, hb.mono hT⟩
 
-theorem exists_settleable_union_iff_isObstruction [DecidableEq ι] {Y : Type} [Nonempty Y] (R : X → Y → Prop)
-    (A B : Finset ι) (hΓ : Γ.Finite) :
-    (∃ n, Settling.Settleable R t (↑(A ∪ B) : Set ι) n Γ) ↔
-      ∀ S ⊆ Γ, IsObstruction (mentionSome R) S → Inseparable t (↑A : Set ι) S → ∃ i ∈ (↑B : Set ι), Breaks t i S := by
-  rw [BoundaryWitnesses.exists_settleable_iff_sufficient, Finset.coe_union,
-    sufficient_union_iff_isObstruction (mentionSome_down R) (Settling.Obstructions.AccessWitness.empty_mem_mentionSome R) hΓ]
-
 theorem cells_iff_hits_minimal_iff {O : ι → Type} [Finite X] {I : Issue X} (hI : DownClosed I)
     (o : (i : ι) → X → O i) (Γ : Set X) :
     ((∀ c, Γ ∩ (fun w i => o i w) ⁻¹' {c} ∈ I) ↔
@@ -125,7 +118,8 @@ theorem constantExcludes_of_sufficient {Y : Type} [Nonempty Y] {R : X → Y → 
   rintro rfl
   exact hob.1 (Settling.Obstructions.AccessWitness.empty_mem_mentionSome R)
 
-theorem constantExcludes_iff_sufficient {Y : Type} [Nonempty Y] {R : X → Y → Prop} (hc : ObsComplete (mentionSome R) Γ) :
+theorem constantExcludes_iff_sufficient {Y : Type} [Nonempty Y] {R : X → Y → Prop}
+    (hc : ObsComplete (mentionSome R) Γ) :
     Support.Excludes (obsBase R Γ) (fun i S => ∀ x ∈ S, ∀ y ∈ S, t i x = t i y) (fun _ => ()) Set.univ J ↔
       Sufficient (mentionSome R) t J Γ := by
   refine ⟨fun h => ?_, constantExcludes_of_sufficient⟩

@@ -1,3 +1,4 @@
+import Form.Identity
 import Form.LeafClaimWitness
 import Mathlib.Computability.Partrec
 import CascadeMemory.Inquiry.Wanted
@@ -19,6 +20,7 @@ set_option autoImplicit false
 namespace Cascade.Form.LeafClaim.SmallCompletions
 
 open _root_.Form _root_.Form.LeafClaim
+open _root_.Form.Pres (OneHolder.P)
 
 /-! ## Negating the body -/
 
@@ -85,7 +87,7 @@ variable {P : Pres} {G : Comp}
 theorem mem_restrict_E {S : List ℕ} {e : Edge} : e ∈ (restrict G S).E ↔ e ∈ G.E ∧ e.1 ∈ S ∧ e.2 ∈ S := by
   simp [restrict]
 
-private theorem walk_leaves {E : List Edge} {L : List ℕ} (hE : ∀ e ∈ E, e.1 ∈ L ∧ e.2 ∈ L) {k a b : ℕ}
+theorem walk_leaves {E : List Edge} {L : List ℕ} (hE : ∀ e ∈ E, e.1 ∈ L ∧ e.2 ∈ L) {k a b : ℕ}
     (w : Walk E k a b) (ha : a ∈ L) : ∃ S ⊆ L, S.length ≤ k + 1 ∧ a ∈ S ∧
       ∀ E' : List Edge, (∀ e ∈ E, e.1 ∈ S → e.2 ∈ S → e ∈ E') → Walk E' k a b := by
   induction w with
@@ -324,22 +326,19 @@ the grid of a tiling does. -/
 def unaryNegation_distinct_unbounded : Wanted :=
   ⟨¬ Bounded {P | P.wellDeclared = true} {φ | UnaryNegation (fun ψ => ∃ i j, ψ = .same i j) φ}⟩
 
-/-- One settled open holder, with nothing else declared. -/
-def openHolder : Pres := ⟨[0], [], [0], [], [], [], [], []⟩
-
 theorem openHolder_completes {V : List ℕ} (hV : V ≠ []) {E : List Edge} (hE : ∀ e ∈ E, e.1 ∈ V ∧ e.2 ∈ V) :
-    openHolder.Completes ⟨V, fun _ => some 0, E⟩ := by
+    OneHolder.P.Completes ⟨V, fun _ => some 2, E⟩ := by
   obtain ⟨a, ha⟩ := List.exists_mem_of_ne_nil V hV
-  refine ⟨hE, fun _ _ o ho => ?_, fun x hx _ => ⟨a, ha, 0, rfl, ?_⟩, fun _ _ => rfl, by simp [openHolder]⟩
+  refine ⟨hE, fun _ _ o ho => ?_, fun x hx _ => ⟨a, ha, 2, rfl, ?_⟩, fun _ _ => rfl, by simp [OneHolder.P]⟩
   · cases ho; exact ⟨by decide, fun h => absurd h (by decide)⟩
-  · obtain rfl : x = 0 := by simpa [openHolder] using hx
+  · obtain rfl : x = 2 := by simpa [OneHolder.P] using hx
     decide
 
-/-- **Arbitrary alternation.**  Over one open holder no computable bound serves all claims, so no algorithm returns
-their verdicts, and none returns for each claim a finite list of completions, or another finite summary, from which
-its verdict can be computed.  Expected from Trakhtenbrot's theorem, that satisfiability of first-order sentences in
-finite directed graphs is undecidable: every finite nonempty directed graph is a completion (`openHolder_completes`),
-a walk of length one is a connection, and `same` is equality. -/
-def alternation_unbounded : Wanted := ⟨¬ Bounded {openHolder} Set.univ⟩
+/-- **Arbitrary alternation.**  Over the presentation of one settled open holder and nothing else, no computable bound
+serves all claims, so no algorithm returns their verdicts, and none returns for each claim a finite list of
+completions, or another finite summary, from which its verdict can be computed.  Expected from Trakhtenbrot's theorem,
+that satisfiability of first-order sentences in finite directed graphs is undecidable: every finite nonempty directed
+graph is a completion (`openHolder_completes`), a walk of length one is a connection, and `same` is equality. -/
+def alternation_unbounded : Wanted := ⟨¬ Bounded {OneHolder.P} Set.univ⟩
 
 end Cascade.Form.LeafClaim.SmallCompletions

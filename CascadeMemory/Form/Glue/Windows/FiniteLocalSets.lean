@@ -3,11 +3,7 @@ import CascadeMemory.Form.Glue.Windows.JoinDependency
 import CascadeMemory.Agreement.Rejoining.Factorization
 
 /-!
-# B047 — free realization for compatible families with finite local sets (vfy3sx8t, conj. 1)
-
-Nothing here is adopted.  Uses unchanged
-`Cascade.Form.Glue.Windows.JoinDependency.{res, resSub, PairwiseCompatible, Realized, canon, LocallyAttainable}`
-and `Cascade.Agreement.Rejoining.Factorization.{FreeRealization, W}`.
+# Free realization for compatible families with finite local sets
 
 Setting: constituents `Q` (any type), value types `V p` (any), windows `U : ι → Set Q` forming a
 directed family (`Directed (· ⊆ ·) U`) that covers `Q`.  Windows may be infinite; no countability.
@@ -18,11 +14,9 @@ directed family (`Directed (· ⊆ ·) U`) that covers `Q`.  Windows may be infi
   surjects onto each stage.)
 * `realized_canon_univ_of_finite`: such `e` is realized in the full product by `canon univ U e`.
 * `free_of_finite_windows_values`: finite windows and finite value types make every local set
-  finite, so `FreeRealization S U` holds for every directed cover by finite windows; and
-  `free_finite_W` is the corollary for finite values on all finite windows (first stated by the
-  B026 critic as `Compact.free_finite`, with its own Tychonoff extension step `extend_finite`;
-  both are instances of the theorems here and are stated only here).
-* Contrast (cited, not reproved): `Cascade.Agreement.Rejoining.Examples.Uncountable.univ_jd_not_glue` — with
+  finite, so `FreeRealization S U` holds for every directed cover by finite windows.  The family `W` of all
+  finite windows is such a cover (`W_directed`, `W_cover`).
+* Contrast: `Cascade.Agreement.Rejoining.Examples.Uncountable.univ_jd_not_glue` — with
   infinite local sets (injective `ℕ`-labellings on finite windows of an uncountable type) the
   conclusion fails.
 -/
@@ -45,7 +39,6 @@ lemma exists_agree {U : ι → Set Q} {e : ∀ i, Set (∀ p : U i, V p)} (hc : 
   obtain ⟨w, hw, hwy⟩ := hm
   exact ⟨w, hw, fun p hi hk => congrFun hwy ⟨p, hi, hk⟩⟩
 
-/-- **Finite local sets suffice** (vfy3sx8t, conjecture 1), on any directed cover. -/
 theorem extend_of_finite {U : ι → Set Q} (hdir : Directed (· ⊆ ·) U)
     (hcov : ∀ p, ∃ i, p ∈ U i) {e : ∀ i, Set (∀ p : U i, V p)} (hfin : ∀ i, (e i).Finite)
     (hc : PairwiseCompatible U e) (K : ι) (z : ∀ p : U K, V p) (hz : z ∈ e K) :
@@ -108,38 +101,18 @@ theorem realized_canon_univ_of_finite {U : ι → Set Q} (hdir : Directed (· �
     obtain ⟨g, hg, hgz⟩ := extend_of_finite hdir hcov hfin hc K z hz
     exact ⟨g, ⟨trivial, hg⟩, hgz⟩
 
-/-- `FreeRealization` restricted to families with finite local sets. -/
-theorem free_of_finite_local {U : ι → Set Q} (hdir : Directed (· ⊆ ·) U)
-    (hcov : ∀ p, ∃ i, p ∈ U i) (S : Set (∀ p, V p)) (e : ∀ i, Set (∀ p : U i, V p))
-    (_hA : LocallyAttainable S U e) (hc : PairwiseCompatible U e) (hfin : ∀ i, (e i).Finite) :
-    ∃ G, Realized Set.univ U e G :=
-  ⟨_, realized_canon_univ_of_finite hdir hcov e hfin hc⟩
-
 /-- Finite windows and finite value types make every local set finite: full `FreeRealization`
 on any directed cover by finite windows. -/
 theorem free_of_finite_windows_values [∀ p, Finite (V p)] {U : ι → Set Q} [∀ i, Finite (U i)]
     (hdir : Directed (· ⊆ ·) U) (hcov : ∀ p, ∃ i, p ∈ U i) (S : Set (∀ p, V p)) :
     FreeRealization S U :=
-  fun e hA hc => free_of_finite_local hdir hcov S e hA hc fun _ => Set.toFinite _
+  fun e _ hc => ⟨_, realized_canon_univ_of_finite hdir hcov e (fun _ => Set.toFinite _) hc⟩
 
 lemma W_directed : Directed (· ⊆ ·) (W (Q := Q)) := by
   classical
   intro F G
   exact ⟨F ∪ G, fun p hp => by simp [W] at hp ⊢; exact Or.inl hp,
     fun p hp => by simp [W] at hp ⊢; exact Or.inr hp⟩
-
-/-- Corollary: finite values, all finite windows. -/
-theorem free_finite_W [∀ p, Finite (V p)] (S : Set (∀ p, V p)) :
-    FreeRealization S (W (Q := Q)) := by
-  classical
-  exact free_of_finite_windows_values W_directed W_cover S
-
-/-- All finite windows of any type, any value types: finite local sets suffice. -/
-theorem realized_W_of_finite (e : ∀ F : Finset Q, Set (∀ p : W F, V p))
-    (hfin : ∀ F, (e F).Finite) (hc : PairwiseCompatible W e) :
-    Realized Set.univ W e (canon Set.univ W e) := by
-  classical
-  exact realized_canon_univ_of_finite W_directed W_cover e hfin hc
 
 /-! ## Boundary cases -/
 
@@ -148,9 +121,11 @@ theorem realized_W_of_finite (e : ∀ F : Finset Q, Set (∀ p : W F, V p))
 (`Cascade.Agreement.Rejoining.Examples.Triangle.univ_jd_not_free`); the family is not directed. -/
 theorem triangle_boundary :
     (∀ p, ∃ i, p ∈ JoinDependency.Examples.NoRunningIntersection.U i) ∧
-    (∀ (e : ∀ i, Set (∀ p : JoinDependency.Examples.NoRunningIntersection.U i, Examples.NoRunningIntersection.B p)) i, (e i).Finite) ∧
+    (∀ (e : ∀ i, Set (∀ p : JoinDependency.Examples.NoRunningIntersection.U i,
+      Examples.NoRunningIntersection.B p)) i, (e i).Finite) ∧
     ¬ Directed (· ⊆ ·) JoinDependency.Examples.NoRunningIntersection.U ∧
-    ¬ FreeRealization (V := Examples.NoRunningIntersection.B) Set.univ JoinDependency.Examples.NoRunningIntersection.U := by
+    ¬ FreeRealization (V := Examples.NoRunningIntersection.B) Set.univ
+      JoinDependency.Examples.NoRunningIntersection.U := by
   refine ⟨Agreement.Rejoining.Examples.Triangle.cover, fun e i => Set.toFinite _, ?_,
     Agreement.Rejoining.Examples.Triangle.univ_jd_not_free.2⟩
   intro h
@@ -161,11 +136,11 @@ theorem triangle_boundary :
   fin_cases k <;> simp_all
 
 /-- Infinite value types with finite local sets: on `ℝ` with `ℕ` values, the family "zero on the
-window" is realized (a small instance of `realized_W_of_finite` beyond finite value types). -/
+window" is realized (`realized_canon_univ_of_finite` beyond finite value types). -/
 theorem real_nat_zero_realized :
     Realized (V := fun _ : ℝ => ℕ) Set.univ W
       (fun F => {fun _ => 0}) (canon Set.univ W (fun F => {fun _ => 0})) := by
-  refine realized_W_of_finite _ (fun _ => Set.finite_singleton _) ?_
+  refine realized_canon_univ_of_finite W_directed W_cover _ (fun _ => Set.finite_singleton _) ?_
   intro F G
   simp only [Cascade.Answer.Field, Set.image_singleton]
   rfl

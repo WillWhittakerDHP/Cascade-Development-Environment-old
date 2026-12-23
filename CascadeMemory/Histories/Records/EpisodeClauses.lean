@@ -6,7 +6,7 @@ import CascadeMemory.Histories.RunGrouping.Runs
 
 The name in the record stands for a whole episode, a maximal interval of times at which a condition holds, not for an
 occurrence at an instant.  The clause reads that name only, so it combines with other clauses as they do
-(`sat_append_of_disjoint`, `Consequences.sat_append_iff_agree`).
+(`Consequences.sat_append_iff_agree`).
 -/
 
 set_option autoImplicit false

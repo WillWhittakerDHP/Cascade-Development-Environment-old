@@ -49,9 +49,9 @@ theorem dominates_of_effect_id (h : ∀ x, F x → M.effect e x = x) (f : E) : M
     have := (List.cons.inj he).2
     rwa [h x hx, h x' hx'] at this⟩
 
-/-- A repair that destroys a condition without reading it is such a test for any two values of the condition: neither its
-own record nor any later test tells them apart, so what the condition would be now without the repair stays open too. A
-destructive reading leaves at least its record (`DisturbingSteps.Damage.record_settles_counterfactual`). -/
+/-- A repair that destroys a condition without reading it is such a test for any two values of the condition: neither
+its own record nor any later test tells them apart, so what the condition would be now without the repair stays open
+too. A destructive reading leaves at least its record (`DisturbingSteps.Damage.record_settles_counterfactual`). -/
 theorem run_ask_eq_of_twins {x x' : X} (hr : M.read e x = M.read e x') (he : M.effect e x = M.effect e x')
     (k : Y → Tree E Y) : M.run (.ask e k) x = M.run (.ask e k) x' := by
   simp only [run, hr, he]

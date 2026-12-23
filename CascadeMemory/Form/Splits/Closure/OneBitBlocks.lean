@@ -4,12 +4,12 @@ import CascadeMemory.Form.Splits.ToleranceCuts
 # Blocks that pass one bit
 
 A criterion with no AND, OR or exclusive or can still depend on a block of coordinates only through a short message
-(`Through`), as `if x && y then z else w` depends on `x, y` through one bit.  For one-bit messages these blocks behave like
-the blocks of a tree, whatever the values of the coordinates: the intersection of two of them is one
-(`Through.inter`), and so is the union if they share an essential coordinate (`Through.union`).  Two that overlap, neither
-within the other, and together hold every coordinate force one of the three gates (`exists_gate_of_cover`).  So if
-every coordinate is essential and there is no gate, the maximal proper blocks, single coordinates allowed as blocks whatever
-they pass, form a partition (`isPartition_maximal`).
+(`Through`), as `if x && y then z else w` depends on `x, y` through one bit.  For one-bit messages these blocks behave
+like the blocks of a tree, whatever the values of the coordinates: the intersection of two of them is one
+(`Through.inter`), and so is the union if they share an essential coordinate (`Through.union`).  Two that overlap,
+neither within the other, and together hold every coordinate force one of the three gates (`exists_gate_of_cover`).
+So if every coordinate is essential and there is no gate, the maximal proper blocks, single coordinates allowed as
+blocks whatever they pass, form a partition (`isPartition_maximal`).
 
 For messages with three values this fails (`sum_three_maximal`): whether three summands modulo 3 have sum zero depends
 on any two of them through their sum, and there is no gate, so the maximal proper blocks are the three pairs.

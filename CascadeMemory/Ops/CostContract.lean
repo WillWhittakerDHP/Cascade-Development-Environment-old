@@ -13,6 +13,19 @@ given the two masks, of any length, the extremes plan returns the semantic answe
 words.  That count leaves out the preparation, the building of the masks and the selection of the plan, and comes with
 no certificate or allowance.  A whole run past 62 variables with the conclusions of `Combined.Public.runT_answered`
 remains to be built.
+
+Open: does the work counted on the direct path bound a count derived from executing it, primitive by primitive?  To
+state this one has to supply a language with an execution semantics, embedded in Lean, and the stages of the path
+written in it; over `Ops.Costed` values alone it would say nothing, since any charge can be annotated.  The module
+docstring of `Combined.CostAudit` lists the charges that are not derived, and one of them is below the count of
+primitives (`Combined.CostP.bOrP_work`).
+
+Open: is there an exact plan for gated routes with gates that are not unate whose work is sub-exponential in the number of
+unsettled variables, or a lower bound for a stated class of plans?  Over `Ops.Costed` neither says anything, for the same
+reason; one has to supply a closed syntax of programs with derived counts, or a reduction to a standard machine model with
+an encoding of requests.  For arbitrary gates such a plan would decide satisfiability in sub-exponential time, since one
+edge can be gated by any formula.  The check for unate gates is sufficient and not necessary: it rejects a gate that is
+constant (`Reduce.Settlement.unate_rejects_constant`).
 -/
 
 set_option autoImplicit false

@@ -50,9 +50,9 @@ theorem sat_rename_iff [Nonempty O] (f : N → N') (cs : List (Clause H N O)) (h
     exact ⟨Function.extend f w fun _ => Classical.arbitrary O, by
       rwa [show Function.extend f w _ ∘ f = w from funext fun n => Function.FactorsThrough.extend_apply hf _ n]⟩
 
-/-- Three branches, none on the list, pass at most one unit each in an interval; one unit was passed in the first interval
-and two in the second.  "Something not listed passed some", said of each interval, holds of the history in which no
-branch passed any in both, and fails of it once both entries use one name. -/
+/-- Three branches, none on the list, pass at most one unit each in an interval; one unit was passed in the first
+interval and two in the second.  "Something not listed passed some", said of each interval, holds of the history in
+which no branch passed any in both, and fails of it once both entries use one name. -/
 theorem shared_outsider_separates :
     let R : List (Clause (Fin 2 → Fin 3 → ℕ) (Fin 2) (Fin 3)) := [fun h w => 0 < h 0 (w 0), fun h w => 0 < h 1 (w 1)]
     let h := ![![1, 0, 0], ![0, 1, 1]]

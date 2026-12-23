@@ -58,7 +58,8 @@ theorem exists_sufficient_card_le_of_settleable {R : X → Y → Prop} {t : ι �
     · refine (Finset.card_insert_le _ _).trans ?_
       rw [geom_sum_succ]
       have : hfin.toFinset.card ≤ k := by exact_mod_cast hfin.encard_eq_coe_toFinset_card ▸ hk i hi
-      exact Nat.succ_le_succ ((Finset.card_biUnion_le_card_mul _ _ _ fun o _ => hK o).trans (Nat.mul_le_mul_right _ this))
+      exact Nat.succ_le_succ
+        ((Finset.card_biUnion_le_card_mul _ _ _ fun o _ => hK o).trans (Nat.mul_le_mul_right _ this))
     · refine mentionSome_down R _ _ (fun y hy => ?_) (hs (t i x) x ⟨hx, rfl⟩)
       refine ⟨⟨hy.1, hy.2 i (by simp)⟩, fun j hj => hy.2 j ?_⟩
       exact Finset.mem_insert_of_mem (Finset.mem_biUnion.2 ⟨t i x, by simpa using ⟨x, hx, rfl⟩, hj⟩)
@@ -128,7 +129,8 @@ theorem mem_of_sufficient [Nontrivial O] {n : ℕ} {J : Set (List O)}
     | zero => simp [path]
     | succ j ih =>
       intro hj
-      rw [path, Function.iterate_succ_apply', ← path, ih (by omega), show p.length - j = p.length - (j + 1) + 1 by omega,
+      rw [path, Function.iterate_succ_apply', ← path, ih (by omega),
+        show p.length - j = p.length - (j + 1) + 1 by omega,
         List.drop_eq_getElem_cons (i := p.length - (j + 1)) (by omega)]
       have : p.drop (p.length - (j + 1) + 1) ≠ p := fun e => by have := congrArg List.length e; simp at this; omega
       simp only [x, if_neg this, List.length_drop]
@@ -182,7 +184,8 @@ fewer than two readings on average. -/
 theorem exists_settles_sum_lt [DecidableEq ι] : ∃ σ : Strat ι Bool Bool,
     settles (fun (x : ι → Bool) b => b = true ↔ ∃ i, x i) (fun i x => x i) σ Set.univ ∧
       ∑ x : ι → Bool, (Obstructions.trace (fun i x => x i) σ x).length < 2 * Fintype.card (ι → Bool) := by
-  let σ : List ι → Strat ι Bool Bool := List.foldr (fun i s => .ask i fun b => if b then .stop true else s) (.stop false)
+  let σ : List ι → Strat ι Bool Bool :=
+    List.foldr (fun i s => .ask i fun b => if b then .stop true else s) (.stop false)
   let len (L : List ι) (x : ι → Bool) : ℕ := (Obstructions.trace (fun i (x : ι → Bool) => x i) (σ L) x).length
   have hlen (i : ι) (L : List ι) (x : ι → Bool) : len (i :: L) x = 1 + if x i then 0 else len L x := by
     simp only [len, σ, List.foldr_cons, Obstructions.trace, List.length_cons]

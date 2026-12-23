@@ -3,29 +3,28 @@ import Cascade.Answer.Field
 import Mathlib.Tactic
 
 /-!
-# B007 · Edit targets: occurrence, standing, content and law over event histories
+# Edits of event histories: occurrence, standing, content and law
 
-Nothing here is adopted.  Checked on release 1.0.1 (build 1.0.1+lean4.36.0); imports only
-`Cascade.Support` (`Cascade.Support.fam`) and `Cascade.Answer.Field` from the release, and Mathlib.
+A history is a list of events (`Ev`): `assert e c law` (an occurrence with content `c` read through `law`, adding one
+admitted occurrence of `e`), `infer e c law` (an occurrence with content but no admitted occurrence: its standing comes
+only from justifications), `withdraw e` and `readmit e` (remove or add one admitted occurrence), `correct e c` (new
+content; dependents treated by a `Policy`), `relaw e law` (an objection to the law), and `reply a` (an answer given, as
+an occurrence).  The state (`St`) keeps the counts of admitted occurrences, the contents and the laws; the
+justifications are fixed in a `Setup`.  An entry is in (`In`) when it is asserted or when every antecedent of one of its
+justifications is in, and `fam` is `Cascade.Support.fam` of the entries in.  `Warranted S R s a`: `a` is an acceptable
+reply in every admitted situation (mention-some, with response relation `R`).
 
-**Model.**  A history is a list of events (`Ev`): `assert e c law` (an occurrence with content `c`
-read through `law`, adding one admitted occurrence of `e`), `infer e c law` (an occurrence with
-content but no admitted occurrence: its standing comes only from justifications), `withdraw e` and
-`readmit e` (remove / add one admitted occurrence; RR13 multiplicity semantics), `correct e c`
-(new content; dependents treated by a `Policy`), `relaw e law` (an objection to the law), and
-`reply a` (an answer given, as an occurrence).  The state (`St`) keeps admitted-occurrence counts,
-contents and laws; justifications are fixed in a `Setup` (B3-A10 `JInquiry`, restated).  `In` is
-A10's least fixed point; `fam` is Book I's `Cascade.Support.fam` of the tokens in.  `Warranted R s a`:
-`a` is an acceptable reply in every admitted situation (mention-some, response relation `R`).
-
-* `Q1 h k` reads the occurrence at position `k` (which answer was named).
-* `Q2 h k` (frozen, as-of): that reply was warranted by the state of the prefix before it
-  (A10 `asOf` with `obs` = warrant).  `Q2reread` evaluates it against the present state.
+* `Q1 h k` reads the occurrence at position `k`: which answer was named.
+* `Q2 h k` (frozen, as of then): that reply was warranted by the state of the history before it.  `Q2reread` evaluates
+  it against the present state.
 * `Q3 h`: the replies warranted now.
 
-Sources restated (not imported): B3-A10 at exp:166b6d6fe010d55a2608a99d45c5cd3b2bdd877b,
-`COMMISSIONS/B3-A10/histories/{Justification,Revision,CriticProbe}.lean`; A07 frozen/re-read at
-exp:889866c907bca42fe451dee24dec5665bdd3e8f1; RR13.withdraw_duplicate at exp:5014b89873ac318c8bf742b2ca197a08e144002b.
+Later events change neither `Q1` nor `Q2` at an earlier position (`Q1_append_lt`, `Q2_append_lt`), and can change `Q3`
+and `Q2reread` (`Examples.Valves.frozen_vs_reread_withdraw`).  An objection to a law keeps occurrence, content and
+standing (`step_relaw`).  Withdrawing and readmitting an entry restores the state exactly when the entry was admitted
+(`step_withdraw_readmit_iff`), and only the history then shows it (`Examples.Valves.history_sees_withdrawal`).  A
+correction needs a policy for the dependents (`Correct.correction_needs_policy`); without corrections the policy does
+not matter (`run_policy_irrelevant`).
 -/
 
 set_option autoImplicit false
@@ -152,7 +151,7 @@ theorem run_append (S : Setup M E) (pol : Edits.Policy E C) (h more : History M 
     run S pol (h ++ more) = more.foldl (step S pol) (run S pol h) := by
   simp [run, List.foldl_append]
 
-/-! ## Target 1: invariance -/
+/-! ## What later events leave alone -/
 
 theorem Q1_append_lt (h more : History M E C A) {k : ℕ} (hk : k < h.length) :
     Q1 (h ++ more) k = Q1 h k := by
@@ -199,21 +198,24 @@ theorem Q1_append_reply_new (a : A) : Q1 ([] : History M E C A) 0 = none ∧
     Q1 (([] : History M E C A) ++ [.reply a]) 0 = some a := by
   simp [Q1, replyOf]
 
-/-! ## Target 3 (general): withdraw-then-readmit -/
+/-! ## Withdraw, then readmit -/
 
-theorem step_withdraw_readmit (S : Setup M E) (pol : Edits.Policy E C) (s : St M E C) (e : E)
-    (hpos : 0 < s.cnt e) :
-    step (A := A) S pol (step (A := A) S pol s (.withdraw e)) (.readmit e) = s := by
-  obtain ⟨cnt, content, law⟩ := s
-  simp only [step, Function.update_self, Function.update_idem, St.mk.injEq, and_true]
-  rw [Nat.sub_add_cancel hpos]
-  exact Function.update_eq_self e cnt
+theorem step_withdraw_readmit_iff (S : Setup M E) (pol : Edits.Policy E C) (s : St M E C) (e : E) :
+    step (A := A) S pol (step (A := A) S pol s (.withdraw e)) (.readmit e) = s ↔ 0 < s.cnt e := by
+  refine ⟨fun h => ?_, fun hpos => ?_⟩
+  · have := congrArg (fun s => s.cnt e) h
+    simp only [step, Function.update_self] at this
+    omega
+  · obtain ⟨cnt, content, law⟩ := s
+    simp only [step, Function.update_self, Function.update_idem, St.mk.injEq, and_true]
+    rw [Nat.sub_add_cancel hpos]
+    exact Function.update_eq_self e cnt
 
 theorem run_withdraw_readmit (S : Setup M E) (pol : Edits.Policy E C) (h : History M E C A) (e : E)
     (hpos : 0 < (run S pol h).cnt e) :
     run S pol (h ++ [.withdraw e, .readmit e]) = run S pol h := by
   rw [run_append]
-  exact step_withdraw_readmit S pol _ e hpos
+  exact (step_withdraw_readmit_iff S pol _ e).2 hpos
 
 /-- Everything that reads only the state (family, warranted replies, `Q3`, standing) is unchanged. -/
 theorem withdraw_readmit_invisible (S : Setup M E) (pol : Edits.Policy E C) (R : M → A → Prop)
@@ -230,14 +232,13 @@ theorem withdraw_readmit_history_ne (h : History M E C A) (e : E) :
   have := congrArg List.length heq
   simp at this
 
-/-- Withdrawal removes one occurrence (RR13.withdraw_duplicate, restated): an entry asserted twice
-still stands after one withdrawal. -/
+/-- A withdrawal removes one occurrence, not the entry. -/
 theorem withdraw_one_occurrence (S : Setup M E) (pol : Edits.Policy E C) (h : History M E C A) (e : E) (c : C)
     (L : C → M → Prop) :
     0 < (run S pol (h ++ [.assert e c L, .assert e c L, .withdraw e])).cnt e := by
   simp [run_append, step]
 
-/-! ## Target 2 (general): a law objection touches neither occurrence nor reading -/
+/-! ## An objection to a law touches neither occurrence nor reading -/
 
 theorem step_relaw (S : Setup M E) (pol : Edits.Policy E C) (s : St M E C) (e : E) (L : C → M → Prop) :
     (step (A := A) S pol s (.relaw e L)).cnt = s.cnt ∧
@@ -245,7 +246,7 @@ theorem step_relaw (S : Setup M E) (pol : Edits.Policy E C) (s : St M E C) (e : 
       (step (A := A) S pol s (.relaw e L)).law e = L := by
   simp [step]
 
-/-! ## Target 4 (general): policies matter only through corrections -/
+/-! ## Policies matter only through corrections -/
 
 def isCorrect : Ev M E C A → Bool
   | .correct _ _ => true
@@ -330,7 +331,7 @@ theorem Q3_hW : Q3 S pol R hW = {1} :=
 theorem Q3_hC : Q3 S pol R hC = {1} :=
   Q3_of_fam hC (fun m => m 0 = false) fam_hC rfl
 
-/-- **Target 1, Q3**: the present recommendation is not invariant under appending a withdrawal. -/
+/-- The present recommendation is not invariant under appending a withdrawal. -/
 theorem Q3_not_invariant_withdraw : Q3 S pol R (h0 ++ [.withdraw 0]) ≠ Q3 S pol R h0 := by
   change Q3 S pol R hW ≠ _
   rw [Q3_hW, Q3_h0]
@@ -348,7 +349,7 @@ theorem Q2_h0 : Q2 S pol R h0 2 := by
   have : (0 : Fin 2) ∈ Q3 S pol R h0 := by rw [hq]; trivial
   exact this
 
-/-- **Target 1, frozen against re-read**: after a withdrawal the frozen Q2 still says the reply was
+/-- **Frozen against re-read**: after a withdrawal the frozen Q2 still says the reply was
 warranted when made; the re-read reading says it is not. -/
 theorem frozen_vs_reread_withdraw : Q2 S pol R hW 2 ∧ ¬ Q2reread S pol R hW 2 := by
   refine ⟨(Q2_append_lt S pol R h0 _ (by simp [h0])).2 Q2_h0, ?_⟩
@@ -358,7 +359,7 @@ theorem frozen_vs_reread_withdraw : Q2 S pol R hW 2 ∧ ¬ Q2reread S pol R hW 2
   have : (0 : Fin 2) ∈ Q3 S pol R hW := hw
   rw [Q3_hW] at this; simp at this
 
-/-- **Target 5**: the mention-some demand "name an open valve" is resolved before and after correcting
+/-- The mention-some demand "name an open valve" is resolved before and after correcting
 entry 0 from open to closed; the warranted replies shrink from both valves to valve 1; the given
 reply (valve 0) was warranted when made (frozen) and is not warranted now (re-read). -/
 theorem correction_keeps_resolution :
@@ -374,7 +375,7 @@ theorem correction_keeps_resolution :
   have : (0 : Fin 2) ∈ Q3 S pol R hC := hw
   rw [Q3_hC] at this; simp at this
 
-/-! ### Target 2: law against reading -/
+/-! ### Law against reading -/
 
 def hL : H := [.assert 0 true (ind 0), .reply 0]
 /-- Objection removes the indicator law (the reading no longer constrains anything). -/
@@ -392,7 +393,7 @@ theorem fam_hLswap : fam S (run S pol hLswap) = {m | m 1 = true} := by
   ext m
   simp [mem_famS, hLswap, hL, run, step, St.init, Function.update_apply, Edits.cond, ind, Fin.forall_fin_two]
 
-/-- **Target 2.**  Dropping or replacing entry 0's law keeps its occurrence (the event list is extended,
+/-- Dropping or replacing entry 0's law keeps its occurrence (the event list is extended,
 not edited), its reading (content) and its standing, and the named reply; it changes the admitted
 family. -/
 theorem law_vs_reading :
@@ -419,16 +420,16 @@ theorem law_vs_reading :
     have : (![false, true] : VM) ∈ ({m | m 1 = true} : Set VM) := rfl
     rw [h] at this; simp at this
 
-/-! ### Target 3: the history sees what the state forgets -/
+/-! ### The history sees what the state forgets -/
 
-/-! The history that never withdraws is Target 2's `hL` (one reading, one reply). -/
+/-- Entry 0 is withdrawn before the reply and readmitted after it.  The history `hL` never withdraws. -/
 def hI : H := [.assert 0 true (ind 0), .withdraw 0, .reply 0, .readmit 0]
 
 theorem fam_hI : fam S (run S pol hI) = {m | m 0 = true} := by
   ext m; simp [mem_famS, hI, run, step, St.init, Function.update_apply, Edits.cond, ind, Fin.forall_fin_two]
 
-/-- **Target 3, history side.**  `hI` withdraws entry 0, gives the reply, and readmits entry 0; `hL`
-never withdraws.  Same present family, same present recommendations, same named valve; but the frozen
+/-- **The history sees a withdrawal that was undone.**  `hI` withdraws entry 0, gives the reply, and readmits entry 0;
+`hL` never withdraws.  Same present family, same present recommendations, same named valve; but the frozen
 Q2 reads the withdrawal: the reply in `hI` was not warranted when made. -/
 theorem history_sees_withdrawal :
     fam S (run S pol hI) = fam S (run S pol hL) ∧ Q3 S pol R hI = Q3 S pol R hL ∧
@@ -449,7 +450,7 @@ theorem history_sees_withdrawal :
 
 end Examples.Valves
 
-/-! ## Target 3: copy against independent grounds -/
+/-! ## Copy against independent grounds -/
 
 namespace Examples.Duplicates
 
@@ -494,7 +495,7 @@ theorem fam_hc_w : fam S (run S pol (hc ++ [.withdraw 0])) = Set.univ := by
 theorem fam_hi_w : fam S (run S pol (hi ++ [.withdraw 0])) = {true} := by
   ext m; simp [mem_famC, hi, run, step, St.init, Function.update_apply, Edits.cond, L, Fin.forall_fin_succ]
 
-/-- **Target 3 (A10 `Copy.copy_vs_independent`, `Copy.readmit_restores_copy`, restated).**  Copy and
+/-- **Copy against independent report.**  Copy and
 independent report give the same family; withdrawing the original loses the copy (the family reopens)
 and keeps the independent report; withdraw-then-readmit restores both states exactly. -/
 theorem copy_vs_independent :
@@ -522,7 +523,7 @@ theorem withdraw_readmit_needs_standing :
 
 end Examples.Duplicates
 
-/-! ## Target 4: correction needs a policy (A10 7 → 3) -/
+/-! ## A correction needs a policy: a reading corrected from 7 to 3 -/
 
 namespace Correct
 
@@ -575,7 +576,7 @@ theorem mem_famK (s : St ℕ (Fin 4) P) (m : ℕ) :
 theorem dep_S (d : Fin 4) : S.Dep d 0 ↔ (d = 1 ∨ d = 2) := by
   by_cases hd : d = 1 ∨ d = 2 <;> simp [Setup.Dep, S, hd]
 
-/-- Before correction (A10 critic `rederived_original`): the reading is 7. -/
+/-- Before the correction the reading is 7. -/
 theorem fam_pre (pol : Edits.Policy (Fin 4) P) : fam S (run S pol pre) = {7} := by
   ext m
   simp only [mem_famK, Set.mem_singleton_iff]
@@ -616,9 +617,10 @@ theorem fam_h_rederive : fam S (run S (rederive r71) h) = {3} := by
     have := hm 0 (Or.inl (by simp [h, pre, run, step, St.init]))
     simpa [Edits.cond, h, pre, run, step, St.init, Function.update_apply, idL] using this
   · rintro rfl t -
-    fin_cases t <;> simp [Edits.cond, h, pre, run, step, St.init, Function.update_apply, idL, dep_S, rederive, r71, rule]
+    fin_cases t <;>
+      simp [Edits.cond, h, pre, run, step, St.init, Function.update_apply, idL, dep_S, rederive, r71, rule]
 
-/-- A10 critic `rederive_eq_withdraw_admit`: withdrawing the premise and admitting a fresh entry "3". -/
+/-- Withdrawing the premise and admitting a fresh entry "3". -/
 theorem fam_hwa (pol : Edits.Policy (Fin 4) P) : fam S (run S pol hwa) = {3} := by
   ext m
   simp only [mem_famK, Set.mem_singleton_iff]
@@ -641,7 +643,7 @@ theorem rederive_ne_reference_content :
   have := congrFun (Option.some.inj heq) 4
   simp [rule] at this
 
-/-- **Target 4.**  Stale and snapshot coincide (as policies they are one definition, `stale`);
+/-- **A correction needs a policy.**  Stale and snapshot coincide (as policies they are one definition, `stale`);
 re-derivation and reference coincide on the family (`{3}`) and with withdraw-then-admit, but not on
 contents; the two classes differ.  So a history containing a correction does not determine a family
 without a policy. -/

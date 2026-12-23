@@ -8,23 +8,15 @@ import CascadeMemory.Form.Splits.Hull.LocalHull
 import CascadeMemory.Reference.Kinds.ReadingFrames
 
 /-!
-# Three pumps in one storm: duties, bearers, capacity, readiness and readings (B055)
+# Three pumps in one storm: duties, bearers, capacity, readiness and readings
 
-Nothing here is adopted.  Research module on release 1.0.1.  Small finite models only.
+Small finite models.
 
 * `Obstructed`: a delivery requirement is not a duty tested on the pump's own record.
 * `UnderCapacity`: breach without loss; a dry basement does not fix but-for contribution.
 * `Standby`: vacuous compliance on an uncalled night; readiness is a disposition the record leaves open.
 * `Readings`: one figure read as requirement, claim or recommendation; acceptance as amendment vs as
   admission.
-
-The contribution notions (`OnlyAt`, `Pivotal`, `Equipped`, `CanMatterAt`) are
-`Cascade.DutyAssignment.Contribution`'s (card ntj9an97,
-exp:65074903006883cc580ad3e9325fe4514288df19, COMMISSIONS/B3-A08/organized/Contribution.lean), and
-`criterion_as_admission` is `Cascade.Reference.Kinds.ReadingFrames.criterion_as_admission`
-(exp:15058c290f0bb94524939b78cb622dda0d61288c, COMMISSIONS/B3-A07/attribution/Readings.lean); both
-are imported (an earlier version of this file restated them verbatim, when those modules were not
-importable from it).
 -/
 
 set_option autoImplicit false
@@ -48,7 +40,7 @@ namespace Cascade.DutyAssignment.Services.PumpDuties
 
 open Cascade.Answer Cascade.Family
 
-/-! ## Two facts about `Cascade.DutyAssignment.Contribution`'s but-for contribution -/
+/-! ## But-for contribution depends on the family only near the history -/
 
 namespace Contribution
 
@@ -63,12 +55,6 @@ theorem pivotal_congr {Γ Γ' C : Set (∀ i, X i)} {i : ι} {x : ∀ i, X i}
     exact ⟨(h x (fun _ _ => rfl)).1 hx, hC, x', (h x' ho).1 hx', ho, hn⟩
   · rintro ⟨hx, hC, x', hx', ho, hn⟩
     exact ⟨(h x (fun _ _ => rfl)).2 hx, hC, x', (h x' ho).2 hx', ho, hn⟩
-
-/-- The case `s = {j}` of `DutyAssignment.Contribution.not_pivotal_of_readsOnly`.  If `C` depends only on coordinate
-`j ≠ i` (for instance a law-determined "flooded" coordinate), no admitted change at `i` alone defeats it. -/
-theorem not_pivotal_of_reads_other {Γ C : Set (∀ i, X i)} {i j : ι} (hij : i ≠ j)
-    (hC : ∀ x y : ∀ i, X i, x j = y j → (x ∈ C ↔ y ∈ C)) (x : ∀ i, X i) : ¬ Pivotal Γ C i x :=
-  DutyAssignment.Contribution.not_pivotal_of_readsOnly (s := {j}) (fun x y h => hC x y (h j rfl)) hij x
 
 end Contribution
 
@@ -234,8 +220,8 @@ theorem families_separate_pivotal :
     actual ∈ Γ ∧ actual ∈ ΓFloat ∧ Pivotal Γ dry 2 actual ∧ ¬ Pivotal ΓFloat dry 2 actual :=
   ⟨actual_mem, actual_mem_float, running_pivotal, running_not_pivotal_float⟩
 
-/-- **Fixing demand by a law does not change the but-for verdict** (the lead's suggested example does
-not separate): but-for holds demand at its actual value, so `ΓLow` and `Γ` agree. -/
+/-- **Fixing demand by a law does not change the but-for verdict**: but-for holds demand at its actual value, so
+`ΓLow` and `Γ` agree. -/
 theorem demand_law_irrelevant_to_pivotal : Pivotal ΓLow dry 2 actual ↔ Pivotal Γ dry 2 actual := by
   apply pivotal_congr
   intro x' ho
@@ -302,11 +288,12 @@ requirement is met while `S` is breached. -/
 theorem demand_relative_vs_spec : actual ∈ meetsDemand ∧ actual ∉ specCap :=
   ⟨by show demand actual ≤ (actual 1).val; decide, by show ¬ actual 1 = 2; decide⟩
 
-/-- Boundary (why flooding is computed, not a coordinate): with a separate law-fixed flood coordinate,
-a criterion reading only that coordinate makes no other coordinate but-for. -/
+/-- Why flooding is computed and not a coordinate: a criterion that reads only a separate flood coordinate makes no
+other coordinate but-for.  This holds for every family `Δ`, so no law that fixes the flood coordinate is involved. -/
 theorem flood_coordinate_never_pivotal {Y : Type} (Δ : Set (Fin 4 → Y)) (dryVal : Y) (x : Fin 4 → Y)
     (i : Fin 4) (hi : i ≠ 3) : ¬ Pivotal Δ {y | y 3 = dryVal} i x :=
-  not_pivotal_of_reads_other hi (fun a b h => by show a 3 = dryVal ↔ b 3 = dryVal; rw [h]) x
+  DutyAssignment.Contribution.not_pivotal_of_readsOnly (s := {3})
+    (fun a b h => by show a 3 = dryVal ↔ b 3 = dryVal; rw [h 3 rfl]) hi x
 
 end UnderCapacity
 

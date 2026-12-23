@@ -4,9 +4,9 @@ import Mathlib.Order.Minimal
 # When accounts of one outcome can disagree about production
 
 Let an account name, at each setting, active components that would yield the outcome alone.  Two accounts that share an
-outcome law can then name different producers at a setting exactly when the outcome holds there and already holds at some
-smaller set of active components.  Nothing observed of the outcome under settings of the components
-decides between them; a reading of production at such a setting does.
+outcome law can then name different producers at a setting exactly when the outcome holds there and already holds at
+some smaller set of active components.  Nothing observed of the outcome under settings of the components decides
+between them; a reading of production at such a setting does.
 -/
 
 set_option autoImplicit false

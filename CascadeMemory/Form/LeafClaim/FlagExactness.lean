@@ -78,7 +78,8 @@ theorem siteLfL_iff (hs : P.struct = true) (hG : P.Completes G) {enc : ℕ → �
     subst e
     exact ⟨f, hf, h3, hp, ho, hr, by simpa [Lf.holds_conj, Lf.holds, AHolds] using h2⟩
   · rintro ⟨f, hf, h1, hp, ho, hr, h2⟩
-    exact ⟨_, ⟨f.2, ⟨⟨P.isHolder_of_isPoint hp, hr⟩, hp⟩, rfl⟩, Cascade.Form.Pres.ans_one_iff.2 ⟨f, hf, h1, _, ho, P.self_mem_ups _⟩,
+    exact ⟨_, ⟨f.2, ⟨⟨P.isHolder_of_isPoint hp, hr⟩, hp⟩, rfl⟩,
+      Cascade.Form.Pres.ans_one_iff.2 ⟨f, hf, h1, _, ho, P.self_mem_ups _⟩,
       by simpa [Lf.holds_conj, Lf.holds, AHolds] using h2⟩
 
 theorem coLf_iff (hs : P.struct = true) (hG : P.Completes G) {enc : ℕ → ℕ} {a b x : ℕ} :

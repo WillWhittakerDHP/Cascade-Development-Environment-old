@@ -4,13 +4,21 @@ import CascadeMemory.Histories.Time.Clocks
 import CascadeMemory.Histories.Equivalence.SamePresent
 import CascadeMemory.Inquiry.Revision.Justification
 
-/-! Retrospective consequences in the B3-A10 experimental vocabulary. -/
+/-!
+# Overlapping names, calibrated clocks, transport along runs, and derivation
+
+Consequences that combine the records of this folder with other parts: when two lists of clauses with overlapping names
+are satisfied together, what a clock known up to a set of regradings lets one decode, when equal keys of states carry
+over to the ends of runs, and which rules of derivation leave the family of cases unchanged.
+-/
 
 namespace Cascade.Histories.Records.Consequences
 
-open Cascade.Sufficiency Time.Clocks Histories.Records Dynamics.Runs Histories.Equivalence Equivalence.Examples JointReturns JointReturns.Examples
+open Cascade.Sufficiency Time.Clocks Histories.Records Dynamics.Runs Histories.Equivalence
+  Equivalence.Examples JointReturns JointReturns.Examples
 
-/-- Overlapping name scopes glue exactly when some two witnesses agree on the overlap. -/
+/-- If `U` and `V` are disjoint the last condition is empty, and clauses about disjoint names combine by intersection.
+-/
 theorem sat_append_iff_agree {H N O : Type} {cs ds : List (Clause H N O)}
     {U V : Set N} (hc : ∀ c ∈ cs, ReadsOnly c U) (hd : ∀ d ∈ ds, ReadsOnly d V) (h : H) :
     Sat (cs ++ ds) h ↔ ∃ u v : N → O,
@@ -30,7 +38,8 @@ theorem sat_append_iff_agree {H N O : Type} {cs ds : List (Clause H N O)}
       · simpa [hnU] using huv n hnU hn
       · simp [hnU]
 
-/-- Relative regradings characterize global decodability for an arbitrary calibration family. -/
+/-- `G` need not contain the identity, as `Time.Clocks.settled_iff_invariant` asks: only the regradings of `G` relative
+to one another matter. -/
 theorem clock_decoder_iff_relative {E T A : Type} [Nonempty A] (G : Set (T ≃ T))
     (Q : (E → T) → A) :
     (∃ d : (E → T) → A, SuffOn (cases G) (fun p => Q p.1) reading d) ↔
@@ -50,7 +59,6 @@ theorem local_clock_answers {E T A : Type} (G : Set (T ≃ T)) (D : Set (E → T
   simp only [answersAt, Set.mem_ofPred_eq, Set.exists_mem_image] at this
   exact this.symm
 
-/-- Closed-scope step simulation and word/ending-key transport are equivalent. -/
 theorem scoped_transport_iff {X L K : Type} (S : LTS X L) (κ : X → K) (P : Set X)
     (hc : Closed S P) :
     (∀ x ∈ P, ∀ x' ∈ P, κ x = κ x' → ∀ (w : List L) (z : X), Run S x w z →

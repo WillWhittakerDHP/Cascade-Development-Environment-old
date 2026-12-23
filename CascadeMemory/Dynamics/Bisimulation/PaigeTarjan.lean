@@ -1,15 +1,20 @@
 import CascadeMemory.Dynamics.Bisimulation.CoarsestStableRefinement
 
-/-! Critic-2 fidelity probes for FRM-0001 (not part of the formalization). -/
+/-!
+# Two-block stability, greatest bisimulation and coinduction on languages
+
+* `ptStable_iff`: Paige–Tarjan's two-block stability for one unlabelled relation is stability of the partition
+  (`IsBisim` of a setoid, in its block form `isBisim_iff_blocks`).
+* `bisimilar_top_isBisim`, `le_bisimilar_top`: `Bisimilar T ⊤` is a bisimulation and contains every other.
+* `langDet_beh`: in the automaton of languages each state behaves as it is; so bisimilar languages are equal
+  (`lang_coinduction`).
+-/
 
 namespace Cascade.Dynamics.Bisimulation.PaigeTarjan
 
 open Bisimulation
 
-/-! ### CARD-0015: PT's two-block stability for ONE unlabelled relation E agrees with stability
-(`IsBisim` of a setoid, in its block form `isBisim_iff_blocks`). -/
-
-/-- PT stability as on the card: for all blocks B, C, B ⊆ E⁻¹C or B ∩ E⁻¹C = ∅. -/
+/-- Paige–Tarjan stability: for all blocks `B`, `C`, either `B ⊆ E⁻¹C` or `B ∩ E⁻¹C = ∅`. -/
 def PTStable {S : Type*} (E : S → S → Prop) (r : Setoid S) : Prop :=
   ∀ B ∈ r.classes, ∀ C ∈ r.classes,
     B ⊆ {x | ∃ y ∈ C, E x y} ∨ B ∩ {x | ∃ y ∈ C, E x y} = ∅
@@ -36,8 +41,6 @@ theorem ptStable_iff {S : Type*} (E : S → S → Prop) (r : Setoid S) :
       rintro ⟨hz, hz'⟩
       exact hne ⟨z, hz, hz'⟩
 
-/-! ### CARD-0004: `Bisimilar T ⊤` is the greatest bisimulation (union of all) and is one. -/
-
 theorem bisimilar_top_isBisim {S L : Type*} (T : LTS S L) : IsBisim T (Bisimilar T ⊤) := by
   have := csr_isBisim T (⊤ : Setoid S)
   intro x y hxy a
@@ -50,8 +53,7 @@ theorem le_bisimilar_top {S L : Type*} (T : LTS S L) {R : S → S → Prop} (hR 
     ∀ x y, R x y → Bisimilar T ⊤ x y :=
   fun x y h => ⟨R, ⟨hR, fun _ _ _ => trivial⟩, h⟩
 
-/-! ### CARD-0009: the language automaton as a `Deterministic`; its states "do as they are". -/
-
+/-- The automaton whose states are the languages: the output of `φ` is `φ []`, and `a` takes `φ` to `w ↦ φ (a :: w)`. -/
 def langDet (L O : Type*) : Deterministic (List L → O) L O where
   out φ := φ []
   next a φ := fun w => φ (a :: w)
@@ -62,7 +64,7 @@ theorem langDet_beh {L O : Type*} (φ : List L → O) : (langDet L O).beh φ = �
   | nil => rfl
   | cons a w ih => exact ih (fun v => φ (a :: v))
 
-/-- Coinduction on the language automaton (Rutten 1998 §4), obtained from `csr_iff_beh`. -/
+/-- Coinduction on the language automaton. -/
 theorem lang_coinduction {L O : Type*} (φ ψ : List L → O)
     (h : Bisimilar (langDet L O).toLTS (Setoid.ker (langDet L O).out) φ ψ) : φ = ψ := by
   rw [bisimilar_iff_csr, Deterministic.csr_iff_beh, langDet_beh, langDet_beh] at h

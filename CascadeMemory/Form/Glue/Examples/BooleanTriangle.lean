@@ -62,7 +62,8 @@ theorem glues_iff_eliminable (S : Set (Fin 8)) :
       intro k l hkl s hs
       obtain ⟨t, ht, hlt, m, hm, h1, h2⟩ := hJ k l hkl s s.2 ((he k s).1 hs)
       exact ⟨⟨t, ht⟩, (he l _).2 hlt, (joinSetoid v k l).trans'
-        (h1.elim (fun h => joinSetoid_of_left ((hv k s ⟨m, hm⟩).2 h)) fun h => joinSetoid_of_right ((hv l s ⟨m, hm⟩).2 h))
+        (h1.elim (fun h => joinSetoid_of_left ((hv k s ⟨m, hm⟩).2 h))
+          fun h => joinSetoid_of_right ((hv l s ⟨m, hm⟩).2 h))
         (h2.elim (fun h => joinSetoid_of_left ((hv k ⟨m, hm⟩ ⟨t, ht⟩).2 h))
           fun h => joinSetoid_of_right ((hv l ⟨m, hm⟩ ⟨t, ht⟩).2 h))⟩
     obtain ⟨u, hu', hus⟩ := (h e (fun k _ => Set.image_subset_range _ _) (fun k _ l _ hkl => jimg_eq_iff.2
@@ -82,8 +83,9 @@ theorem ncard_eliminable :
     obtain ⟨S, rfl⟩ := S.toFinite.exists_finset_coe
     rw [Set.mem_setOf_eq, (glues_iff_eliminable (S : Set (Fin 8))).out 2 3 rfl rfl, Finset.coe_injective.mem_set_image]
     simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_setOf_eq]
-    exact exists_congr fun k => ⟨fun h s hs t ht e => congrArg Subtype.val (@h ⟨s, hs⟩ ⟨t, ht⟩ (win_eq_iff.2 e)),
-      fun h s t e => Subtype.ext (h s s.2 t t.2 (win_eq_iff.1 e))⟩
+    exact exists_congr fun k => ⟨fun h s hs t ht e => congrArg Subtype.val
+        (@h ⟨s, hs⟩ ⟨t, ht⟩ ((wr_eq_iff ..).2 e)),
+      fun h s t e => Subtype.ext (h s s.2 t t.2 ((wr_eq_iff ..).1 e))⟩
   rw [h, Set.ncard_image_of_injective _ Finset.coe_injective, Set.ncard_coe_finset]
   decide +kernel
 

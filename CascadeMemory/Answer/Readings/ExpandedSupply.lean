@@ -2,26 +2,24 @@ import Cascade.Supply
 import Cascade.Answer.Readings
 
 /-!
-# RR-91, A2: B3-A07 expanded supply and Book I §8.1
+# Supplying a meaning as a restriction of an expanded family
 
-Retrospective adjudication.  Nothing here is adopted or published.
+Pair each case with every meaning in play (`Ex`) and ask for the answer under the paired meaning (`Q`).  Meanings are
+functions `M → B` here; `Cascade.Reference.Presentations.Counterexamples.supply_as_restriction` is the same statement
+for interpreted questions `μ`, with `μ.eval` in place of `μ`.
 
-B3-A07's `Reference.Presentations.Counterexamples.Ex Γ Ms = expand Γ (fun _ => Ms)` and
-`Reference.Presentations.Counterexamples.Q p = p.2.eval p.1` are stated over the commission's
-`Pres`/`IQ` types (commit `889866c9…`, not importable here).  Only `IQ.eval` enters
-`supply_as_restriction`, so we restate it with meanings as plain functions `M → B`; A07's theorem is
-the same proof with `μ.eval` in place of `μ`.
-
-* `supply_as_restriction'` — A07's theorem in this generality; proved from Book I's `restrict` and
-  `expand` alone.
-* `expanded_field_union` — the field of the whole expansion is the union of the supplied fields:
-  §8.1's "union of its possible meanings" (`Cascade.Supply.missing_not_union`).
-* `old_fibre_not_restriction` — in the expansion, the supplied field is still not a field of any
-  restriction of the old meaning's fibre whenever `meaning_change_not_restriction`'s situation holds;
-  `book_witness_embedded` instantiates it at the adopted witness.
-* Further conjecture: `exp`, `ofExpansion`, `exp_ofExpansion`, `ofExpansion_exp`,
-  `relative_iff_section`, `field_eq_section`, `possible_eq_expanded`, `fixed_eq_global` and
-  `global_restrictions_agree_not_invariant`.
+* `supply_as_restriction'`: the field under a supplied meaning is the field of a restriction of the expansion.
+* `expanded_field_union`: the field of the whole expansion is the union of the supplied fields, so it can be
+  underdetermined although every supplied meaning determines the answer (`Cascade.Supply.missing_not_union`).
+* `old_fibre_not_restriction`: in the expansion, the supplied field is still not a field of any
+  restriction of the old meaning's fibre, whenever it is not contained in the old field
+  (`Cascade.Supply.meaning_change_not_restriction` has such a pair, and `book_witness_embedded` carries it over).
+* A reading space is the same data as an expansion with a premise and a question (`exp_ofExpansion`,
+  `ofExpansion_exp`).  Its relative readings are the sections of the expansion over the stratum
+  (`relative_iff_section`), a relative reading's field is that of the expansion cut to its graph (`field_eq_section`),
+  and the possible answers are the field of the whole expansion (`possible_eq_expanded`).
+* One meaning selected for all members is a family-fixed reading, the case of a constant graph.  That these selections
+  all give one field does not make the space invariant (`global_restrictions_agree_not_invariant`).
 -/
 
 set_option autoImplicit false
@@ -32,12 +30,11 @@ open Cascade.Answer Cascade.Family
 section Supply
 variable {M B : Type}
 
-/-- A07's expanded family, meanings as functions. -/
+/-- Each case paired with each meaning in play. -/
 def Ex (Γ : Set M) (Ms : Set (M → B)) : Set (M × (M → B)) := expand Γ fun _ => Ms
-/-- A07's single question: the answer under the paired meaning. -/
+/-- The single question: the answer under the paired meaning. -/
 def Q (p : M × (M → B)) : B := p.2 p.1
 
-/-- **A07's `supply_as_restriction`, for meanings as functions.** -/
 theorem supply_as_restriction' (Γ : Set M) (Ms : Set (M → B)) {μ : M → B} (hμ : μ ∈ Ms) :
     Field (restrict (Ex Γ Ms) fun p => p.2 = μ) Q = Field Γ μ := by
   ext s
@@ -49,9 +46,9 @@ theorem supply_as_restriction' (Γ : Set M) (Ms : Set (M → B)) {μ : M → B} 
   · rintro ⟨x, hx, rfl⟩
     exact ⟨(x, μ), ⟨⟨hx, hμ⟩, rfl⟩, rfl⟩
 
-/-- **The whole expanded field is the union of the supplied fields.**  It need not be the field of any one of them, since a
-meaning selects which question is asked and is not part of the situation.  Whether a report is true is a function of
-the situation, so there the union over both cases is the field of the family itself, and the right verdict
+/-- **The whole expanded field is the union of the supplied fields.**  It need not be the field of any one of them,
+since a meaning selects which question is asked and is not part of the situation.  Whether a report is true is a
+function of the situation, so there the union over both cases is the field of the family itself, and the right verdict
 (`Cascade.Supply.record_field_cases`). -/
 theorem expanded_field_union (Γ : Set M) (Ms : Set (M → B)) :
     Field (Ex Γ Ms) Q = {b | ∃ μ ∈ Ms, b ∈ Field Γ μ} := by
@@ -62,15 +59,8 @@ theorem expanded_field_union (Γ : Set M) (Ms : Set (M → B)) :
   · rintro ⟨μ, hμ, x, hx, rfl⟩
     exact ⟨(x, μ), ⟨hx, hμ⟩, rfl⟩
 
-/-- Every supplied field is a subfield of the expanded field: the sense in which A07 makes supply a
-restriction (relative to the union, not to the old meaning). -/
-theorem supplied_sub_expanded (Γ : Set M) (Ms : Set (M → B)) {μ : M → B} (hμ : μ ∈ Ms) :
-    Field Γ μ ⊆ Field (Ex Γ Ms) Q := by
-  rw [← supply_as_restriction' Γ Ms hμ]
-  exact restrict_field_sub _ _ _
-
 /-- **In the expansion, meaning change is still not a restriction of the old meaning's fibre.**
-If `Field Γ q₂ ⊄ Field Γ q₁` (the adopted §8.1 situation), no restriction of the `q₁`-fibre of the
+If `Field Γ q₂ ⊄ Field Γ q₁`, no restriction of the `q₁`-fibre of the
 expansion has the supplied field. -/
 theorem old_fibre_not_restriction (Γ : Set M) (Ms : Set (M → B)) {q₁ q₂ : M → B}
     (h₁ : q₁ ∈ Ms) (h₂ : q₂ ∈ Ms) (hn : ¬ Field Γ q₂ ⊆ Field Γ q₁)
@@ -82,8 +72,9 @@ theorem old_fibre_not_restriction (Γ : Set M) (Ms : Set (M → B)) {q₁ q₂ :
   rw [← supply_as_restriction' Γ Ms h₂, ← h, ← supply_as_restriction' Γ Ms h₁]
   exact restrict_field_sub _ _ _
 
-/-- The adopted witness of `Cascade.Supply.meaning_change_not_restriction`, carried into the
-expansion: both meanings are restrictions of one family, and neither restricts the other. -/
+/-- The witness of `Cascade.Supply.meaning_change_not_restriction`, carried into the
+expansion: both supplied fields are fields of restrictions of one family, and no restriction of the fibre of `q₁` has
+the field of `q₂`. -/
 theorem book_witness_embedded :
     let q₁ : Unit → Bool := fun _ => true
     let q₂ : Unit → Bool := fun _ => false
@@ -120,13 +111,13 @@ theorem book_witness_embedded :
 
 end Supply
 
-/-! ## Further conjecture: a reading space as an expansion -/
+/-! ## A reading space as an expansion -/
 
 section Readings
 open Cascade.Answer.Readings
 variable {X Sig A : Type}
 
-/-- A reading space presented in Book I terms: expand the stratum by the contract, then accept the
+/-- A reading space as a family: expand the stratum by the contract, then accept the
 constraints. -/
 def exp (S : Space X Sig A) : Set (X × Sig) :=
   restrict (expand {x | S.base x} fun x => {σ | S.within x σ}) fun p => S.cons p.1 p.2
@@ -134,8 +125,8 @@ def exp (S : Space X Sig A) : Set (X × Sig) :=
 /-- The answer on the expansion. -/
 def ansE (S : Space X Sig A) (p : X × Sig) : A := S.ans p.1 p.2
 
-/-- Conversely, Book I data — a base family, a member-dependent interpretation set, a premise on
-the expansion and a question on it — is a reading space. -/
+/-- Conversely, a base family, a member-dependent interpretation set, a premise on
+the expansion and a question on it are a reading space. -/
 def ofExpansion (Γ : Set X) (I : X → Set Sig) (c : X × Sig → Prop) (q : X × Sig → A) :
     Space X Sig A where
   base := fun x => x ∈ Γ
@@ -143,12 +134,10 @@ def ofExpansion (Γ : Set X) (I : X → Set Sig) (c : X × Sig → Prop) (q : X 
   cons := fun x σ => c (x, σ)
   ans := fun x σ => q (x, σ)
 
-/-- The two presentations are inverse (one direction). -/
 theorem exp_ofExpansion (Γ : Set X) (I : X → Set Sig) (c : X × Sig → Prop) (q : X × Sig → A) :
     exp (ofExpansion Γ I c q) = restrict (expand Γ I) c ∧
       ansE (ofExpansion Γ I c q) = q := ⟨rfl, rfl⟩
 
-/-- The two presentations are inverse (other direction). -/
 theorem ofExpansion_exp (S : Space X Sig A) :
     ofExpansion {x | S.base x} (fun x => {σ | S.within x σ}) (fun p => S.cons p.1 p.2) (ansE S) = S :=
   rfl
@@ -173,8 +162,6 @@ theorem field_eq_section (S : Space X Sig A) {M : X → Sig} (hM : S.Relative M)
     subst h
     exact ⟨x, hb, hc, rfl⟩
 
-/-- **The possible answers are the field of the whole expansion** — the "union of possible
-meanings" of §8.1. -/
 theorem possible_eq_expanded (S : Space X Sig A) :
     {a | S.Possible a} = Field (exp S) (ansE S) := by
   ext a
@@ -184,19 +171,15 @@ theorem possible_eq_expanded (S : Space X Sig A) :
   · rintro ⟨⟨x, σ⟩, ⟨⟨hb, hw⟩, hc⟩, rfl⟩
     exact ⟨x, hb, σ, hw, hc, rfl⟩
 
-/-- **A07-style supply (one meaning selected globally) is a family-fixed reading.** -/
-theorem fixed_eq_global (S : Space X Sig A) {σ : Sig} (hσ : S.Fixed σ) :
-    S.field (fun _ => σ) = Field (restrict (exp S) fun p => p.2 = σ) (ansE S) :=
-  field_eq_section S (M := fun _ => σ) hσ
-
-/-- **Obstruction to the literal conjecture.**  On the adopted `exDiffer`, every A07-style global
-selection gives one field, while completion-relative readings (sections) do not. -/
+/-- **Selecting one meaning for all members does not test invariance.**  On `exDiffer` every such selection gives one
+field, while the relative readings (sections) do not. -/
 theorem global_restrictions_agree_not_invariant :
     (∀ σ σ' : Bool, Field (restrict (exp exDiffer) fun p => p.2 = σ) (ansE exDiffer) =
       Field (restrict (exp exDiffer) fun p => p.2 = σ') (ansE exDiffer)) ∧
     ¬ exDiffer.Invariant := by
   refine ⟨fun σ σ' => ?_, fixedInvariant_not_invariant.2⟩
-  rw [← fixed_eq_global exDiffer (fun _ _ => trivial), ← fixed_eq_global exDiffer (fun _ _ => trivial)]
+  rw [← field_eq_section exDiffer (M := fun _ => σ) fun _ _ => trivial,
+    ← field_eq_section exDiffer (M := fun _ => σ') fun _ _ => trivial]
   exact fixedInvariant_not_invariant.1 σ σ' (fun _ _ => trivial) (fun _ _ => trivial)
 
 end Readings

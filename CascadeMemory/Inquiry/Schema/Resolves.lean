@@ -2,20 +2,21 @@ import Inquiry.Countermodels
 import Cascade.Observation
 
 /-!
-# A005 — Book II observation schemas against Book I's `Resolves`
+# Observation schemas and `Resolves`
 
-A Book II schema (`Inquiry.Obs`) is a *relation* between admissible worlds and outcomes
-(`Inquiry.Obs.Predicts`); Book I's observation (`Cascade.Observation.Resolves`) is a *function*.
+An observation schema (`Inquiry.Obs`) is a *relation* between admissible worlds and outcomes (`Inquiry.Obs.Predicts`):
+a world can predict several outcomes or none.  The observation of `Cascade.Observation.Resolves` is a *function*.
 
-* Abstract layer (`Cascade.Inquiry.Schema.Bridge.Rel`): any admissibility predicate, any
-  world–outcome relation, any answer function.
-* Cascade instance (`SchemaBridge`): `Inquiry.Field I q m a o` is definitionally the abstract
-  field with `Adm := Admissible I`, `P := m.Predicts I`, `ans := answerOf I q`; the abstract
-  theorems specialise, and the executable flag (via `Inquiry.analysis_sound`) is attached.
-* Witnesses (`Cascade.Inquiry.Schema.Bridge.Examples.SeparatingWitnesses`): concrete Cascade inputs
-  from `Inquiry.Examples`.
+`Rel` compares the two for any admissibility predicate, any relation of worlds and outcomes, and any answer function.
+Semantic `allResolve` says that the question resolves on the worlds that predict something, through *every* function
+that selects a predicted outcome (`Rel.allResolve_iff_selections`); one such function is not enough
+(`Examples.SeparatingWitnesses.exists_selection_not_enough`).  It is `Resolves` on the whole admissible family when every
+admissible world predicts exactly one outcome (`Rel.allResolve_iff_resolves_of_exact`), and not in general
+(`Examples.SeparatingWitnesses.witness_a`, `Limits.resolves_covers_not_answered`).
 
-Book I's `Resolves` is used as is (M := Cascade.World, O := ℕ, A := Cascade.Ans).
+For an input `I`, a question `q` and a schema `m`, `Inquiry.Field I q m` is by definition `Rel.Fld (Admissible I)
+(m.Predicts I) (answerOf I q)`, so the theorems of `Rel` apply to the statements of `Inquiry.analysis_sound` as they
+stand, and through it to the computed flags (`allResolve_flag_iff_selections`, `covers_flag_iff_image`).
 -/
 
 namespace Cascade.Inquiry.Schema.Bridge
@@ -42,8 +43,6 @@ def Dom : Set W := {w | Adm w ∧ ∃ o, P w o}
 (unconstrained elsewhere). -/
 def Selection (obs : W → O) : Prop := ∀ w, Adm w → (∃ o, P w o) → P w (obs w)
 
-/-- **(1) Bridge.**  Semantic `allResolve` holds iff the question resolves (Book I) on the
-predicting subfamily through *every* selection function. -/
 theorem allResolve_iff_selections :
     AllResolve Adm P ans ↔
       ∀ obs : W → O, Rel.Selection Adm P obs → Resolves (Dom Adm P) obs ans := by
@@ -75,9 +74,6 @@ theorem resolves_congr {Γ : Set W} {obs obs' : W → O} (h : ∀ w ∈ Γ, obs 
   · intro hr w hw w' hw' he
     exact hr w hw w' hw' (by rw [← h w hw, ← h w' hw', he])
 
-/-- **(2) Exclusive and exhaustive schemas.**  If `obs` gives, at every admissible world, the
-unique outcome it predicts, then `allResolve` is Book I's `Resolves` on the whole admissible
-family through `obs`.  (Corollary of (1).) -/
 theorem allResolve_iff_resolves_of_exact (obs : W → O)
     (hsel : ∀ w, Adm w → P w (obs w)) (huniq : ∀ w, Adm w → ∀ o, P w o → o = obs w) :
     AllResolve Adm P ans ↔ Resolves {w | Adm w} obs ans := by
@@ -90,7 +86,7 @@ theorem allResolve_iff_resolves_of_exact (obs : W → O)
     refine (resolves_congr ans fun w hw => ?_).mpr h
     exact huniq w hw.1 _ (hsel' w hw.1 hw.2)
 
-/-- (2) with the `∃!` hypothesis: the canonical "unique predicted outcome" observation. -/
+/-- The observation is "the predicted outcome". -/
 theorem allResolve_iff_resolves_of_existsUnique [Inhabited O]
     (h : ∀ w, Adm w → ∃! o, P w o) :
     AllResolve Adm P ans ↔
@@ -106,8 +102,8 @@ theorem allResolve_iff_resolves_of_existsUnique [Inhabited O]
     simp only [hex, dite_true]
     exact (h w hw).unique ho hex.choose_spec
 
-/-- **(4) `covers` in Book I terms**: every answer taken on the admissible family is taken on
-the predicting subfamily (the reverse inclusion is trivial, so the images are equal). -/
+/-- Semantic `covers`: every answer taken on the admissible family is taken on the predicting subfamily.  The reverse
+inclusion always holds, so the images are equal. -/
 theorem covers_iff_image :
     Covers Adm P ans ↔ ans '' {w | Adm w} = ans '' Dom Adm P := by
   constructor
@@ -129,7 +125,7 @@ theorem covers_of_total (ht : ∀ w, Adm w → ∃ o, P w o) : Covers Adm P ans 
 
 end Rel
 
-/-! ## Cascade instance -/
+/-! ## Schemas of an input -/
 
 open Cascade _root_.Inquiry
 
@@ -140,34 +136,6 @@ abbrev PredDom (I : Input) (m : Obs) : Set World := Rel.Dom (Admissible I) (m.Pr
 abbrev Selection (I : Input) (m : Obs) (obs : World → Nat) : Prop :=
   Rel.Selection (Admissible I) (m.Predicts I) obs
 
-theorem field_iff_fld (I : Input) (q : Question) (m : Obs) (a : Ans) (o : Nat) :
-    Inquiry.Field I q m a o ↔ Rel.Fld (Admissible I) (m.Predicts I) (answerOf I q) a o := Iff.rfl
-
-/-- **(1), Cascade.**  The semantic `allResolve` statement of `Inquiry.analysis_sound` holds iff
-for every selection function the question resolves (Book I) on the predicting subfamily. -/
-theorem allResolve_iff_selections (I : Input) (q : Question) (m : Obs) :
-    (∀ o a a', Inquiry.Field I q m a o → Inquiry.Field I q m a' o → a = a') ↔
-      ∀ obs : World → Nat, Selection I m obs → Resolves (PredDom I m) obs (answerOf I q) :=
-  Rel.allResolve_iff_selections _ _ _
-
-/-- **(2), Cascade.**  If every admissible world predicts exactly the outcome `obs W`, semantic
-`allResolve` is Book I's `Resolves` on the admissible family through `obs`. -/
-theorem allResolve_iff_resolves_of_exact (I : Input) (q : Question) (m : Obs) (obs : World → Nat)
-    (hsel : ∀ W, Admissible I W → m.Predicts I W (obs W))
-    (huniq : ∀ W, Admissible I W → ∀ o, m.Predicts I W o → o = obs W) :
-    (∀ o a a', Inquiry.Field I q m a o → Inquiry.Field I q m a' o → a = a') ↔
-      Resolves {W | Admissible I W} obs (answerOf I q) :=
-  Rel.allResolve_iff_resolves_of_exact _ _ _ obs hsel huniq
-
-/-- (2), Cascade, `∃!` form. -/
-theorem allResolve_iff_resolves_of_existsUnique (I : Input) (q : Question) (m : Obs)
-    (h : ∀ W, Admissible I W → ∃! o, m.Predicts I W o) :
-    (∀ o a a', Inquiry.Field I q m a o → Inquiry.Field I q m a' o → a = a') ↔
-      Resolves {W | Admissible I W}
-        (fun W => by classical exact if hw : ∃ o, m.Predicts I W o then hw.choose else 0)
-        (answerOf I q) :=
-  Rel.allResolve_iff_resolves_of_existsUnique _ _ _ h
-
 /-- **The executable flag**, through `Inquiry.analysis_sound`: under its hypotheses the computed
 `allResolve` flag is `true` iff every selection resolves on the predicting subfamily. -/
 theorem allResolve_flag_iff_selections {σ : Solver} (hσ : σ.Sound) {I : Input} {q : Question}
@@ -176,14 +144,7 @@ theorem allResolve_flag_iff_selections {σ : Solver} (hσ : σ.Sound) {I : Input
     (hall : (analyzeObs σ I q m b base).allComputed = true) :
     (analyzeObs σ I q m b base).allResolve = true ↔
       ∀ obs : World → Nat, Selection I m obs → Resolves (PredDom I m) obs (answerOf I q) :=
-  (analysis_sound hσ hr hbase hall).2.2.1.trans (allResolve_iff_selections I q m)
-
-/-- **(4), Cascade.**  Semantic `covers` iff the predicting subfamily realises every answer the
-admissible family does. -/
-theorem covers_iff_image (I : Input) (q : Question) (m : Obs) :
-    (∀ a, PossibleAns I q a → ∃ o, Inquiry.Field I q m a o) ↔
-      answerOf I q '' {W | Admissible I W} = answerOf I q '' PredDom I m :=
-  Rel.covers_iff_image _ _ _
+  (analysis_sound hσ hr hbase hall).2.2.1.trans (Rel.allResolve_iff_selections _ _ _)
 
 theorem covers_flag_iff_image {σ : Solver} (hσ : σ.Sound) {I : Input} {q : Question}
     {m : Obs} (hr : Ready I q m) {b : Option Nat} {base : Poss}
@@ -191,6 +152,6 @@ theorem covers_flag_iff_image {σ : Solver} (hσ : σ.Sound) {I : Input} {q : Qu
     (hall : (analyzeObs σ I q m b base).allComputed = true) :
     (analyzeObs σ I q m b base).covers = true ↔
       answerOf I q '' {W | Admissible I W} = answerOf I q '' PredDom I m :=
-  (analysis_sound hσ hr hbase hall).2.2.2.trans (covers_iff_image I q m)
+  (analysis_sound hσ hr hbase hall).2.2.2.trans (Rel.covers_iff_image _ _ _)
 
 end Cascade.Inquiry.Schema.Bridge

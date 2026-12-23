@@ -2,26 +2,19 @@ import CascadeMemory.Inquiry.CommonExperiment.Affine.CommonPlanLimits
 import Mathlib
 
 /-!
-# Probes on `Cascade.Inquiry.CommonExperiment.Affine.common_plan` (B063 critic-1, review of t69z4ww2)
+# Sharpness of the size of the menu, and imitated commands
 
-1. `common_plan` needs no finiteness of the family: with all real commands,
-   any countable family of flat obstructions combines.
-2. Sharpness (card §1, argued there): m "hold a displayed setting" pairs block
-   every menu of at most m settings, while each pair is separately avoidable.
-3. Holds/Follows: every preset course is imitated (card §2 says formal; not in
-   the cited Lean).
-4. Card §4 "any non-constant bit suffices" needs all real commands: on the menu
-   {0,1}, the bit "b ∈ {0,1}" does not.
+1. `common_plan` holds for infinite families too: with all real commands any countable family of flat
+   obstructions combines (`common_plan_countable`).
+2. For `m` obstructions a menu of `m` settings can be too small.  The display shows `m` settings, and pair `k` sets a
+   rule that holds the displayed setting `k` against one that follows the command.  These pairs block every menu of
+   at most `m` settings, while each pair is separately avoidable with all real commands.
+3. No preset course separates Holds from Follows, since every command is itself a possible setting.
 -/
 
 namespace Cascade.Inquiry.CommonExperiment.Affine.Sharpness
 
 open Affine
-
--- A countable family is wide in `univ`, and countably many flat obstructions have a common
--- real-command plan iff each is avoidable: `Cascade.Inquiry.CommonExperiment.Affine.wide_univ_of_countable`,
--- `Cascade.Inquiry.CommonExperiment.Affine.common_plan_countable` (the finite statements of `AffineBoundaries`, now stated
--- at this generality there).
 
 /-! ## Sharpness: display of m settings -/
 
@@ -79,13 +72,9 @@ end Display
 
 /-! ## Holds/Follows: preset courses -/
 
-/-- Every preset command `u` is imitated: the run `b = u`, reply `u` is in `E`. -/
+/-- The command `u` does not separate when the setting is `u` as well. So on the menu `{0, 1}` a rule that sees only
+whether the setting is in `{0, 1}` fails: its command there is one of these settings. With all real commands every
+non-constant signal suffices; on a menu `S` it must be non-constant on `S` (`signalSuffices_iff_nontrivial`). -/
 theorem preset_imitated (u : ℝ) : HoldsFollows.E (u, u, u) := ⟨rfl, rfl⟩
-
-/-- On the menu `{0,1}`, a rule whose command depends only on the bit
-`b ∈ {0,1}` fails: on that fibre its command `c ∈ {0,1}` is itself a reading. -/
-theorem bit_in_menu_fails (c : ℝ) (hc : c ∈ ({0, 1} : Set ℝ)) :
-    ∃ b ∈ ({0, 1} : Set ℝ), HoldsFollows.E (b, c, b) ∧ b = c :=
-  ⟨c, hc, ⟨rfl, rfl⟩, rfl⟩
 
 end Cascade.Inquiry.CommonExperiment.Affine.Sharpness

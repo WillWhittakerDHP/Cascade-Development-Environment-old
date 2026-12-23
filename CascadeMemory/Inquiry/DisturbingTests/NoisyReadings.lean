@@ -1,3 +1,4 @@
+import CascadeMemory.Inquiry.DisturbingTests.BoundedDisturbance
 import CascadeMemory.Inquiry.DisturbingTests.ClearingReads
 import CascadeMemory.Observation.Filtering.BayesSupport
 
@@ -24,6 +25,7 @@ namespace Cascade.Inquiry.DisturbingTests.NoisyReadings
 
 open Cascade.Observation.Filtering (predict)
 open scoped NNReal BigOperators
+open BoundedDisturbance (Tree)
 
 variable {F X Y E A D : Type} [Fintype X]
 
@@ -76,33 +78,29 @@ theorem recordWeight_eq (K : E → X → Y → X → ℝ≥0) (p : F → X → �
 
 /-! ## Disclosure after the first test -/
 
-/-- An adaptive plan that ends in a decision. -/
-inductive Plan (E Y D : Type)
-  | decide (d : D)
-  | test (e : E) (next : Y → Plan E Y D)
-
 variable [Fintype F] [Fintype Y] [DecidableEq D] [DecidableEq A]
 
 /-- The weight on which a plan's decision differs from the answer `q` at the original. -/
-def Plan.error (K : E → X → Y → X → ℝ≥0) (q : F → D) : Plan E Y D → (F → X → ℝ≥0) → ℝ≥0
-  | .decide d, μ => ∑ f, ∑ x, if q f = d then 0 else μ f x
-  | .test e next, μ => ∑ y, (next y).error K q fun f => predict (fun x x' => K e x y x') (μ f)
+def _root_.Cascade.Inquiry.DisturbingTests.BoundedDisturbance.Tree.error (K : E → X → Y → X → ℝ≥0) (q : F → D) :
+    Tree E Y D → (F → X → ℝ≥0) → ℝ≥0
+  | .done d, μ => ∑ f, ∑ x, if q f = d then 0 else μ f x
+  | .ask e next, μ => ∑ y, (next y).error K q fun f => predict (fun x x' => K e x y x') (μ f)
 
 /-- The weights with the original's attribute `α` equal to `a`. -/
 def given (α : F → A) (a : A) (μ : F → X → ℝ≥0) (f : F) (x : X) : ℝ≥0 := if α f = a then μ f x else 0
 
 /-- After the first test `e`, some continuations chosen by its reading err with chance at most `δ` given `α = a`. -/
 def Admits (K : E → X → Y → X → ℝ≥0) (q : F → D) (p : F → X → ℝ≥0) (α : F → A) (δ : ℝ≥0) (a : A) (e : E) : Prop :=
-  ∃ next : Y → Plan E Y D, (Plan.test e next).error K q (given α a p) ≤ δ * ∑ f, ∑ x, given α a p f x
+  ∃ next : Y → Tree E Y D, (Tree.ask e next).error K q (given α a p) ≤ δ * ∑ f, ∑ x, given α a p f x
 
 theorem guaranteed_iff_forall_admits [Nonempty D] (K : E → X → Y → X → ℝ≥0) (q : F → D) (p : F → X → ℝ≥0) (α : F → A)
     (δ : ℝ≥0) (S : Set A) (e : E) :
-    (∃ next : A → Y → Plan E Y D, ∀ a ∈ S,
-      (Plan.test e (next a)).error K q (given α a p) ≤ δ * ∑ f, ∑ x, given α a p f x) ↔
+    (∃ next : A → Y → Tree E Y D, ∀ a ∈ S,
+      (Tree.ask e (next a)).error K q (given α a p) ≤ δ * ∑ f, ∑ x, given α a p f x) ↔
       ∀ a ∈ S, Admits K q p α δ a e := by
   classical
   refine ⟨fun ⟨next, h⟩ a ha => ⟨next a, h a ha⟩, fun h => ?_⟩
-  have : Nonempty (Y → Plan E Y D) := ⟨fun _ => .decide (Classical.arbitrary D)⟩
+  have : Nonempty (Y → Tree E Y D) := ⟨fun _ => .done (Classical.arbitrary D)⟩
   choose! next hnext using h
   exact ⟨next, hnext⟩
 
@@ -113,22 +111,23 @@ theorem average_not_intersection :
     let p : Fin 3 → Unit → ℝ≥0 := fun f _ => if f = 0 then 1 / 2 else 1 / 4
     let q : Fin 3 → Bool := fun f => decide (f = 1)
     let α : Fin 3 → Bool := fun f => decide (f = 0)
-    (∃ next : Bool → Unit → Plan Unit Unit Bool,
-      ∑ a, (Plan.test () (next a)).error K q (given α a p) ≤ 1 / 4) ∧ ¬ Admits K q p α (1 / 4) false () := by
+    (∃ next : Bool → Unit → Tree Unit Unit Bool,
+      ∑ a, (Tree.ask () (next a)).error K q (given α a p) ≤ 1 / 4) ∧ ¬ Admits K q p α (1 / 4) false () := by
   intro K p q α
-  refine ⟨⟨fun _ _ => .decide false, ?_⟩, ?_⟩
+  refine ⟨⟨fun _ _ => .done false, ?_⟩, ?_⟩
   · rw [← NNReal.coe_le_coe]
-    norm_num [Plan.error, predict, given, K, p, q, α, Fin.sum_univ_three]
-  · have key (c : Plan Unit Unit Bool) (μ : Fin 3 → Unit → ℝ≥0) (h1 : 1 / 4 ≤ μ 1 ()) (h2 : 1 / 4 ≤ μ 2 ()) :
+    norm_num [Tree.error, predict, given, K, p, q, α, Fin.sum_univ_three]
+  · have key (c : Tree Unit Unit Bool) (μ : Fin 3 → Unit → ℝ≥0) (h1 : 1 / 4 ≤ μ 1 ()) (h2 : 1 / 4 ≤ μ 2 ()) :
         1 / 4 ≤ c.error K q μ := by
       induction c generalizing μ with
-      | decide d => 
+      | done d => 
         cases d
-        · simpa [Plan.error, Fin.sum_univ_three, q] using h1
-        · simpa [Plan.error, Fin.sum_univ_three, q] using le_add_left h2
-      | test e next ih => simpa [Plan.error] using ih () _ (by simpa [predict, K] using h1) (by simpa [predict, K] using h2)
+        · simpa [Tree.error, Fin.sum_univ_three, q] using h1
+        · simpa [Tree.error, Fin.sum_univ_three, q] using le_add_left h2
+      | ask e next ih => simpa [Tree.error] using
+          ih () _ (by simpa [predict, K] using h1) (by simpa [predict, K] using h2)
     rintro ⟨next, h⟩
-    have := (key (.test () next) (given α false p) (by simp [given, α, p]) (by simp [given, α, p])).trans h
+    have := (key (.ask () next) (given α false p) (by simp [given, α, p]) (by simp [given, α, p])).trans h
     rw [← NNReal.coe_le_coe] at this
     norm_num [given, α, p, Fin.sum_univ_three] at this
 

@@ -44,8 +44,8 @@ def Separated (δ : ℝ) (h : Hist D Ev a c x y) : Prop := h.stamps.Pairwise fun
 theorem Separated.strict {δ : ℝ} (hδ : 0 < δ) {h : Hist D Ev a c x y} (hh : Separated δ h) :
     h.stamps.Pairwise (· < ·) := hh.imp (lt_add_of_pos_right _ hδ).trans_le
 
-/-- With `R s t := s + δ ≤ t`, two separated histories join to a separated one exactly when every occurrence of the first
-is at least `δ` before every occurrence of the second. -/
+/-- With `R s t := s + δ ≤ t`, two separated histories join to a separated one exactly when every occurrence of the
+first is at least `δ` before every occurrence of the second. -/
 theorem pairwise_append_iff (R : ℝ → ℝ → Prop) (h : Hist D Ev a b x y) (r : Hist D Ev b c y z) :
     (h.append r).stamps.Pairwise R ↔
       h.stamps.Pairwise R ∧ r.stamps.Pairwise R ∧ ∀ s ∈ h.stamps, ∀ t ∈ r.stamps, R s t := by
@@ -57,7 +57,8 @@ theorem strict_append_iff (h : Hist D Ev a b x y) (r : Hist D Ev b c y z) :
   have bd {a c : ℝ} {x y : V} (h : Hist D Ev a c x y) {t : ℝ} (ht : t ∈ h.stamps) : a ≤ t ∧ t ≤ c :=
     let ⟨_, hs, e⟩ := (h.mem_stamps_iff t).1 ht; e ▸ h.stepList_time hs
   rw [pairwise_append_iff, ← h.mem_stamps_iff, ← r.mem_stamps_iff]
-  refine and_congr_right fun _ => and_congr_right fun _ => ⟨fun H ⟨h1, h2⟩ => (H b h1 b h2).false, fun H s hs t ht => ?_⟩
+  refine and_congr_right fun _ => and_congr_right fun _ => ⟨fun H ⟨h1, h2⟩ => (H b h1 b h2).false,
+    fun H s hs t ht => ?_⟩
   have h1 := (bd h hs).2
   have h2 := (bd r ht).1
   refine (h1.trans h2).lt_of_ne fun e => H ?_

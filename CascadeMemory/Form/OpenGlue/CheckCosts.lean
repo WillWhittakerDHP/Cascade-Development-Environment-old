@@ -374,7 +374,8 @@ theorem knownP_work_le : (knownP R).work ≤ 50 * N ^ 7 := by
     let z ← opP (x && y)
     let l ← licP R (some h) (some h')
     opP (z && l)) (filterC (holderP R) R.refs).val) (filterC (holderP R) R.refs).val)
-    (N * (N * (12 * N ^ 2 + 40 * N ^ 4 + 2 + 1) + 1)) h₂ fun e _ => any_le _ hH.2 fun h _ => any_le _ hH.2 fun h' _ => by
+    (N * (N * (12 * N ^ 2 + 40 * N ^ 4 + 2 + 1) + 1)) h₂ fun e _ =>
+      any_le _ hH.2 fun h _ => any_le _ hH.2 fun h' _ => by
       have := in_le R hN e.1 h; have := in_le R hN e.2 h'; have := licP_work_le R hN (some h) (some h')
       simp only [work_bind, opP_work]; omega
   simp only [knownP, work_bind] at this ⊢

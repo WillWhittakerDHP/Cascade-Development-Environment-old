@@ -1,24 +1,23 @@
 import Mathlib.Tactic
 
 /-!
-# A010 · Recurrence: which notion of state a return is a return of
-
-Nothing here is adopted.  Imports only Mathlib.
+# Recurrence: which notion of state a return is a return of
 
 1. **Observational state.**  For an autonomous deterministic law `f` with an observable `h`, the
    future-equivalence `FutEq f h` (same observation now and after every number of steps) is the
    coarsest equivalence that refines `h` and is carried along by `f`.  A return in *any* such
    congruence forces the observed future to repeat (`observed_repeat_of_return`); a return in
    `FutEq` is *equivalent* to the observed future repeating (`futEq_return_iff`); a return of the
-   bare observation forces nothing (`Lamp.obs_return_no_repeat`).
+   bare observation forces nothing (`Examples.Lamp.obs_return_no_repeat`).
 2. **The lamp.**  A toggle, a four-stage controller showing parity and a counter showing parity give
-   the same lamp history (`Lamp.same_history`); full states return after 2, after 4 (not 2), never;
-   all three return after 2 in `FutEq` (`Lamp.futEq_returns_two`).
+   the same lamp history (`Examples.Lamp.same_history`); full states return after 2, after 4 (not 2), never;
+   all three return after 2 in `FutEq` (`Examples.Lamp.futEq_returns_two`).
 3. **Inputs, protocol phase, changing organization.**  `x (n+1) = F n (x n)`: a return repeats for as
-   many steps as the laws in force agree at the corresponding occasions (`repeat_of_law_match`,
-   `repeat_of_law_match_upto`).  A protocol generated autonomously makes the pair autonomous; a
+   many steps as the laws in force agree, at the corresponding occasions, at the present visited
+   (`return_repeats_iff`).  A protocol generated autonomously makes the pair autonomous (`pair_autonomous`, in
+   `Dynamics/FutureEquivalence/ReturnWarrants.lean`); a
    hidden phase of known period `q` is matched when `q ∣ j - i` (`repeat_of_hidden_phase`).
-   A full return under mismatched law does not repeat (`return_mismatched_law`).
+   A full return under a mismatched law need not repeat (`return_mismatched_law`).
 -/
 
 set_option autoImplicit false
@@ -183,20 +182,17 @@ end Examples.Lamp
 section NonAutonomous
 variable {X : Type}
 
-/-- **A return repeats for as many steps as the laws in force agree at the matching occasions.** -/
-theorem repeat_of_law_match_upto (F : ℕ → X → X) (x : ℕ → X) (hx : ∀ n, x (n + 1) = F n (x n))
-    {i j m : ℕ} (hret : x i = x j) (hF : ∀ k < m, F (i + k) = F (j + k)) :
-    ∀ k ≤ m, x (i + k) = x (j + k) := by
-  intro k hk
-  induction k with
-  | zero => simpa using hret
-  | succ k ih =>
-    rw [← Nat.add_assoc, ← Nat.add_assoc, hx, hx, ih (by omega), hF k (by omega)]
-
-theorem repeat_of_law_match (F : ℕ → X → X) (x : ℕ → X) (hx : ∀ n, x (n + 1) = F n (x n))
-    {i j : ℕ} (hret : x i = x j) (hF : ∀ k, F (i + k) = F (j + k)) :
-    ∀ k, x (i + k) = x (j + k) :=
-  fun k => repeat_of_law_match_upto F x hx (m := k) hret (fun k' _ => hF k') k le_rfl
+theorem return_repeats_iff {F : ℕ → X → X} {x : ℕ → X} (hx : ∀ n, x (n + 1) = F n (x n)) {i j m : ℕ}
+    (hret : x i = x j) :
+    (∀ k ≤ m, x (i + k) = x (j + k)) ↔ ∀ k < m, F (i + k) (x (i + k)) = F (j + k) (x (i + k)) := by
+  constructor
+  · intro h k hk
+    have := h (k + 1) hk
+    rwa [← Nat.add_assoc, ← Nat.add_assoc, hx, hx, ← h k hk.le] at this
+  · intro h k hk
+    induction k with
+    | zero => exact hret
+    | succ k ih => rw [← Nat.add_assoc, ← Nat.add_assoc, hx, hx, h k hk, ih (by omega)]
 
 /-- **A full return under a mismatched law need not repeat.**  The present is `false` at occasions 0
 and 2, the law at 0 holds still and the law at 2 toggles. -/
@@ -221,7 +217,7 @@ theorem repeat_of_hidden_phase {P : Type} (G : P → X → X) (p : ℕ → P) (q
     | zero => simp
     | succ m ih => rw [Nat.succ_mul, ← Nat.add_assoc, hp, ih]
   obtain ⟨m, hm⟩ := hq
-  refine repeat_of_law_match (fun n => G (p n)) x hx hret (fun k => ?_)
+  refine fun k => (return_repeats_iff (F := fun n => G (p n)) hx hret).2 (fun k _ => ?_) k le_rfl
   have : j + k = (i + k) + m * q := by
     have := Nat.sub_add_cancel hij; rw [Nat.mul_comm] at hm; omega
   simp only [this, hpm]

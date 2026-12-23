@@ -1,26 +1,25 @@
 import Mathlib
 
 /-!
-# B048 · Which observations belong to one run?
+# Which observations belong to one run?
 
-Runs are maximal blocks of consecutive `on` slots in a finite on/off history over slots
-`1 … 13`. Ordered observations `t₁ < … < tₖ`, all `on`. A history determines its *gap set*:
-the indices `i` (`1 ≤ i < k`) such that some slot strictly between `tᵢ` and `tᵢ₊₁` is off.
-Two observations lie in one run iff no gap between them is in the gap set, and the number of
-runs met by at least one observation is `1 + |gap set|`.
+A history says at which slots a condition is on, and its runs are the maximal blocks of consecutive on slots.  For
+observations `t₀ < … < tₖ`, all on, the history determines its *gap set*: the indices `i < k` such that some slot
+strictly between `tᵢ` and `tᵢ₊₁` is off.  Two observations lie in one run iff no gap between them is in the gap set
+(`mem_run_iff`), and the number of runs met by at least one observation is `1 + |gap set|` (`encard_met`, both in
+`RunGrouping/Runs.lean`).
 
-Checked here by `decide`:
-* the controller scenario (two 5-slot runs separated by one off slot, unknown whole offset,
-  observations 4, 7, 10) admits exactly the gap sets `{1}` and `{2}`;
-* withdrawing the controller and keeping only "first and last in different runs" admits
-  `{1}`, `{2}` and `{1,2}`;
+An example, with observations at 4, 7 and 10:
+* a controller known to give two 5-slot runs separated by one off slot, within slots 1 to 13 and with unknown offset,
+  leaves exactly the gap sets `{0}` and `{1}`;
+* without the controller, "first and last in different runs" leaves `{0}`, `{1}` and `{0, 1}`;
 * both families give the same table of possible and of necessary co-membership,
-  but different sets of possible counts (`{2}` versus `{2,3}`).
+  but different sets of possible counts (`{2}` versus `{2, 3}`).
 -/
 
 namespace Cascade.Histories.RunGrouping
 
-/-- A history: which of the slots `0 … 13` are on (slot 0 and slots past 13 are off). -/
+/-- A history: which slots are on. -/
 abbrev History := ℕ → Bool
 
 /-- Gap `i` (between observation `i` and `i+1`, 0-indexed) is interrupted in `h`. -/

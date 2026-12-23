@@ -49,7 +49,8 @@ theorem reachable_hit_iff (R : O → X → X → Prop) (S : Set (Set X)) (L : ι
     simp [Hit]
   have hU (u : List O) (D : Set X) : {u} ×ˢ D ⊆ {p : List O × X | p.2 ∉ pull R B p.1} ↔ ¬ Hit (run R D u) B := by
     rw [hit_run]
-    simp only [Hit, Set.subset_def, Set.mem_prod, Set.mem_singleton_iff, Set.mem_ofPred_eq, Prod.forall, not_exists, not_and]
+    simp only [Hit, Set.subset_def, Set.mem_prod, Set.mem_singleton_iff, Set.mem_ofPred_eq, Prod.forall, not_exists,
+      not_and]
     exact ⟨fun h x hx => h u x ⟨rfl, hx⟩, by rintro h _ x ⟨rfl, hx⟩; exact h x hx⟩
   have hB (j : ι) (w : List O) :
       ({w} ×ˢ L j) ∩ {p : List O × X | p.2 ∉ pull R B p.1} = {w} ×ˢ (L j \ pull R B w) := by

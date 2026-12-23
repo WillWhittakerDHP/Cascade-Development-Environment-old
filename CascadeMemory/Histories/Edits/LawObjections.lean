@@ -11,8 +11,8 @@ So evidence that narrows the candidates restores the original answer exactly whe
 surviving law is not needed, and is not enough if it gives another answer.  Withdrawing and readmitting the entry
 does not remove the objection (`foldl_withdraw_readmit_content_law`).
 
-Correcting the law of a measurement thus leaves the mark as it was (`step_relaw`) and the original claim as a claim under
-the old law (`Q2_append_lt`), while the answer now warranted is read from the family under the new law.
+Correcting the law of a measurement thus leaves the mark as it was (`step_relaw`) and the original claim as a claim
+under the old law (`Q2_append_lt`), while the answer now warranted is read from the family under the new law.
 -/
 
 set_option autoImplicit false

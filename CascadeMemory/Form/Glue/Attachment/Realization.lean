@@ -8,7 +8,8 @@ open Windows.JoinDependency (res resSub)
 variable {P : Type} {V : P → Type}
 variable (C : Set (Set P)) (e : ∀ U : Set P, Set (Local V U))
 
-/-- Local data attainable by some single global assignment satisfying the supplied data. -/
+/-- Among the bearer-level attributions whose local attributions stay inside the supplied ones, the canonical
+candidate has the largest local attributions. -/
 theorem attainable_greatest :
     (∀ U ∈ C, familyOf (canon C e) U ⊆ e U) ∧
     (∀ (G : Set (∀ p, V p)), (∀ U ∈ C, familyOf G U ⊆ e U) →
@@ -21,8 +22,8 @@ theorem attainable_greatest :
     obtain ⟨g, hg, rfl⟩ := hs
     exact ⟨g, fun W hW => hG W hW ⟨g, hg, rfl⟩, rfl⟩
 
-/-- Uniqueness of a specified attribution combines no extraneous complete assignments with
-a private local value for each retained assignment. -/
+/-- `G` is the only attribution with its local attributions iff no complete assignment outside `G` fits them all and
+each member of `G` has a local value, on some organization, that no other member has. -/
 theorem unique_realization_iff (G : Set (∀ p, V p)) :
     (∀ G', Realized C (familyOf G) G' → G' = G) ↔
     (canon C (familyOf G) = G ∧
@@ -112,7 +113,6 @@ inductive Running {P : Type} : Set (Set P) → Prop where
   | attach {C : Set (Set P)} (old : Running C) (X A : Set P) (parent : A ∈ C)
       (overlaps : ∀ U ∈ C, U ∩ X ⊆ A) : Running (insert X C)
 
-/-- Pairwise-compatible local families on a running-intersection cover are realized. -/
 theorem running_glue [∀ p, Nonempty (V p)] (tree : Running C) (hc : Compatible C e) :
     Realized C e (canon C e) := by
   induction tree with

@@ -4,7 +4,7 @@ import CascadeMemory.Organization.Occurrence.PairwiseShadow
 import CascadeMemory.Contact.Tilings.Circle
 
 /-!
-# B023 critic-2: boundaries of the contact-symmetry, pairwise-shadow and circle results
+# Limits of the contact-symmetry, pairwise-shadow and circle results
 
 1. `InfiniteContact`: on an infinite cell set there is a permutation-invariant contact
    relation satisfying the basic contact-algebra laws which is neither overlap nor

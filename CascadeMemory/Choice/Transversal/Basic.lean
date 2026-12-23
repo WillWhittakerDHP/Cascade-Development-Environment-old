@@ -2,23 +2,16 @@ import CascadeMemory.Inquiry.Issues.MentionSome
 import CascadeMemory.Settling.Obstructions.Inseparability
 
 /-!
-# Cascade.Choice.Transversal — a choice of tests is sufficient exactly when it breaks every obstruction
-
-Research Lean (not adopted), commission B011, participant formalizer-1, against Cascade 1.0.1.
-Built on `Research/B004/OverlapResolution.lean` (verbatim, from commit
-6058772269cd821f88d021e4d4301c5e238dc9ac), whose `IsObstruction`, `not_mem_iff_exists_obstruction`,
-`PairwiseWitnessed`, `pairwiseWitnessed_iff`, `Tri` are reused here, not re-proved.
+# A choice of tests is sufficient exactly when it breaks every obstruction
 
 Setting: situations `X`, a state `Γ : Set X`, a downward-closed issue `I : Issue X`
-(`= Set (Set X)`, the adopted `Inquiry.Resolution.Issue`), tests `t : ι → X → O`, and a choice
+(`= Set (Set X)`), tests `t : ι → X → O`, and a choice
 `J : Set ι` of tests.  A choice is *sufficient* if each joint cell (the situations of `Γ` that
 agree with `x` on every chosen test) resolves `I`.
 
-`Inseparable` (no chosen test separates two points of `Δ`) is A009's
-(`Settling/Obstructions/Inseparability.lean`).  New notions (the release lacks them): `jointCell`,
-`Sufficient`, `Breaks`, `Obstruction` (relative: a nonempty non-resolving subset of `Γ` that `J`
-cannot split), and the abbreviation `DownClosed`.  `Obstruction` is *not* B004's `IsObstruction`
-(which is minimality, independent of tests); the minimal form below uses B004's.
+`Inseparable t J Δ` says that no chosen test separates two points of `Δ`.  An `Obstruction` is relative to a choice: a
+nonempty non-resolving subset of `Γ` that `J` cannot split.  It is *not* `IsObstruction`, which is minimality of
+non-resolution, independent of tests; the forms with minimal obstructions below use the latter.
 -/
 
 namespace Cascade.Choice.Transversal
@@ -30,7 +23,7 @@ section General
 
 variable {X ι O : Type}
 
-/-- Downward closure of an issue (the hypothesis form used in B004). -/
+/-- Downward closure of an issue. -/
 abbrev DownClosed (I : Issue X) : Prop := ∀ s u : Set X, u ⊆ s → s ∈ I → u ∈ I
 
 /-- The joint cell of `x` in `Γ`: the situations of `Γ` agreeing with `x` on every chosen test. -/
@@ -77,7 +70,7 @@ theorem subset_jointCell_of_inseparable {S : Set X} {x : X} (hS : S ⊆ Γ) (hx 
   fun y hy => ⟨hS hy, fun i hi => h i hi y hy x hx⟩
 
 /-- The joint cell is the fibre of the joint outcome map `y ↦ (i ↦ t i y)` (on `J`) through `x`,
-cut down to `Γ`: the bridge to B004's outcome-cell form. -/
+cut down to `Γ`. -/
 theorem jointCell_eq_preimage (t : ι → X → O) (J : Set ι) (Γ : Set X) (x : X) :
     jointCell t J Γ x = Γ ∩ (fun y (i : J) => t i y) ⁻¹' {fun i : J => t i x} := by
   ext y
@@ -140,8 +133,8 @@ theorem sufficient_iff_hits' (hI : DownClosed I) :
     Sufficient I t J Γ ↔ ∀ S, Obstruction I t ∅ Γ S → ∃ i ∈ J, Breaks t i S := by
   rw [← sufficient_union_iff hI, Set.empty_union]
 
-/-- Bridge to the outcome-cell form (no downward closure needed): given `∅ ∈ I`, sufficiency is "every fibre of the joint
-outcome map, cut to `Γ`, resolves". -/
+/-- The outcome-cell form: "every fibre of the joint outcome map, cut to `Γ`, resolves".  No downward closure is
+needed. -/
 theorem sufficient_iff_cells (h0 : (∅ : Set X) ∈ I) :
     Sufficient I t J Γ ↔ ∀ c : J → O, Γ ∩ (fun y (i : J) => t i y) ⁻¹' {c} ∈ I := by
   constructor
@@ -155,9 +148,6 @@ theorem sufficient_iff_cells (h0 : (∅ : Set X) ∈ I) :
     rw [jointCell_eq_preimage]
     exact h _
 
-/-- **2, via B004's outcome-cell theorem** (`outcome_cells_resolve_iff`): over finitely many
-situations, with `∅ ∈ I`, sufficient iff no minimal obstruction inside `Γ` lies in one joint
-outcome fibre. -/
 theorem sufficient_iff_no_minimal_obstruction_in_cell [Finite X] (hI : DownClosed I)
     (h0 : (∅ : Set X) ∈ I) :
     Sufficient I t J Γ ↔
@@ -165,9 +155,8 @@ theorem sufficient_iff_no_minimal_obstruction_in_cell [Finite X] (hI : DownClose
   rw [sufficient_iff_cells h0]
   exact outcome_cells_resolve_iff hI (fun y (i : J) => t i y) Γ
 
-/-- **2.** Minimal obstructions (B004's `IsObstruction`: non-resolving, every proper subset
-resolves) suffice, over finitely many situations and with `∅ ∈ I`. Derived from B004's
-`not_mem_iff_exists_obstruction`. -/
+/-- Breaking the minimal obstructions is enough.  Both finiteness and `∅ ∈ I` are needed (`hits_minimal_needs_finite`,
+`hits_minimal_needs_empty_mem`). -/
 theorem sufficient_iff_hits_minimal [Finite X] (hI : DownClosed I) (h0 : (∅ : Set X) ∈ I) :
     Sufficient I t J Γ ↔ ∀ S ⊆ Γ, IsObstruction I S → ∃ i ∈ J, Breaks t i S := by
   rw [sufficient_iff_hits hI]
@@ -182,9 +171,8 @@ theorem sufficient_iff_hits_minimal [Finite X] (hI : DownClosed I) (h0 : (∅ : 
     obtain ⟨i, hi, hb⟩ := h S₀ (hS₀S.trans hSΓ) hob
     exact ⟨i, hi, hb.mono hS₀S⟩
 
-/-- **2, the pair form in general.** If `I` is pairwise witnessed (B004: a state all of whose
-pairs resolve, resolves), a choice is sufficient iff it separates every pair of `Γ` that does not
-resolve.  No finiteness. -/
+/-- The pair form.  `I` is pairwise witnessed when a state all of whose pairs resolve, resolves.  No finiteness is
+needed. -/
 theorem sufficient_iff_separates_pairs (hI : DownClosed I) (hP : PairwiseWitnessed I) :
     Sufficient I t J Γ ↔
       ∀ x ∈ Γ, ∀ y ∈ Γ, ({x, y} : Set X) ∉ I → ∃ i ∈ J, t i x ≠ t i y := by
@@ -208,8 +196,6 @@ theorem sufficient_iff_separates_pairs (hI : DownClosed I) (hP : PairwiseWitness
     obtain ⟨i, hi, hne'⟩ := h x (hSΓ hx) y (hSΓ hy) hxy
     exact ⟨i, hi, x, hx, y, hy, hne'⟩
 
-/-- **3, finite form via B004's `pairwiseWitnessed_iff`.** If `∅ ∈ I` and every minimal
-obstruction has at most two elements, the pair form holds. -/
 theorem sufficient_iff_separates_pairs_of_small_obstructions [Finite X] (hI : DownClosed I)
     (h0 : (∅ : Set X) ∈ I) (hS : ∀ S, IsObstruction I S → S.ncard ≤ 2) :
     Sufficient I t J Γ ↔
@@ -236,8 +222,8 @@ end General
 
 section Boundary
 
-/-- Finiteness is needed in **2**: on `ℕ` with `I` = finite sets, there are no minimal obstructions
-at all (B004's `finiteSets_no_obstruction`), so the empty choice hits them all vacuously, yet it is
+/-- Finiteness is needed in `sufficient_iff_hits_minimal`: on `ℕ` with `I` = finite sets, there are no minimal
+obstructions at all (`finiteSets_no_obstruction`), so the empty choice hits them all vacuously, yet it is
 not sufficient on `univ`. -/
 theorem hits_minimal_needs_finite :
     DownClosed ({s : Set ℕ | s.Finite} : Issue ℕ) ∧ (∅ : Set ℕ) ∈ ({s : Set ℕ | s.Finite} : Issue ℕ) ∧
@@ -249,7 +235,7 @@ theorem hits_minimal_needs_finite :
   have h1 : (jointCell (fun (_ : Unit) (_ : ℕ) => ()) ∅ Set.univ 0).Finite := h 0 trivial
   exact h1.subset fun y _ => ⟨trivial, fun i hi => hi.elim⟩
 
-/-- `∅ ∈ I` is needed in **2**: for the empty issue and empty `Γ`, the (vacuously) sufficient
+/-- `∅ ∈ I` is needed in `sufficient_iff_hits_minimal`: for the empty issue and empty `Γ`, the (vacuously) sufficient
 empty choice fails to break the minimal obstruction `∅`. -/
 theorem hits_minimal_needs_empty_mem :
     DownClosed (∅ : Issue Unit) ∧ Sufficient (∅ : Issue Unit) (fun (_ : Unit) (_ : Unit) => ()) ∅ ∅ ∧
@@ -270,13 +256,13 @@ section Triangle
 def split0 : Unit → Fin 3 → Bool := fun _ x => decide (x = 0)
 
 /-- With no tests at all, every pair of situations that fails to resolve `mentionSome Tri` is
-separated (vacuously: every pair resolves, B004's `Tri_pairs`). -/
+separated (vacuously: every pair resolves, `Tri_pairs`). -/
 theorem Tri_empty_separates_unresolved_pairs :
     ∀ x ∈ (Set.univ : Set (Fin 3)), ∀ y ∈ (Set.univ : Set (Fin 3)),
       ({x, y} : Set (Fin 3)) ∉ mentionSome Tri → ∃ i ∈ (∅ : Set Unit), split0 i x ≠ split0 i y :=
   fun x _ y _ h => absurd (Tri_pairs x y) h
 
-/-- ... yet the empty choice is not sufficient (its only cell is `univ`, B004's `Tri_univ_not_mem`). -/
+/-- ... yet the empty choice is not sufficient (its only cell is `univ`, `Tri_univ_not_mem`). -/
 theorem Tri_empty_not_sufficient : ¬ Sufficient (mentionSome Tri) split0 ∅ Set.univ := by
   intro h
   apply Tri_univ_not_mem

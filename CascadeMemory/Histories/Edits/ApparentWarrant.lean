@@ -9,8 +9,8 @@ the actual situation is one where the reply is right, on the asserted entries th
 assertions of some entries `W` are later held to have been invalid from the start.  The reply was only apparently
 warranted if taking `W` out of the asserted entries of its time undoes that claim (`Withdrawal.undone`).  Equivalently,
 it was warranted and every least set of asserted entries that warranted it meets `W` (`onlyApparentlyWarranted_iff`).
-For one entry `e` these are the replies that depended on the assertion of `e`.  They can be found from the history before
-each reply, whatever came later (`onlyApparentlyWarranted_append`).
+For one entry `e` these are the replies that depended on the assertion of `e`.  They can be found from the history
+before each reply, whatever came later (`onlyApparentlyWarranted_append`).
 
 Only assertions are taken out.  An entry of `W` that the remaining assertions still justify stays in, and an entry that
 was only inferred is not among the asserted ones, so putting it in `W` changes nothing.  An invalid inference or law is

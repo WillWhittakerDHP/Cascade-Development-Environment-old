@@ -3,10 +3,10 @@ import CascadeMemory.Dynamics.FutureEquivalence.Exchange
 /-!
 # Every order effect is a failure of exchange over the log
 
-Take as state the whole log of reports and let a report be appended.  Then an answer `F` computed from the log in any way
-is the same for all orders of the reports exactly if any two reports exchange, up to future equivalence, at every log.
-So different sources of order dependence, such as a rule that prefers the latest report and a report that decides which
-act is performed, are failures of one condition for one update, with their answers paired as `F`.
+Take as state the whole log of reports and let a report be appended.  Then an answer `F` computed from the log in any
+way is the same for all orders of the reports exactly if any two reports exchange, up to future equivalence, at every
+log. So different sources of order dependence, such as a rule that prefers the latest report and a report that decides
+which act is performed, are failures of one condition for one update, with their answers paired as `F`.
 -/
 
 set_option autoImplicit false

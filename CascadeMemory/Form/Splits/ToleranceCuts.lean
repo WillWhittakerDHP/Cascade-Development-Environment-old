@@ -7,10 +7,10 @@ With partners in `[0,1]` the states `a` of a tolerance criterion `|a + b - t| �
 partner fits, every partner fits, or the profile determines `a` (`restrictedProf_eq_iff`).  So the
 profile determines every `a` that some partner fits iff `2 * ε ≤ 1` (`restrictedProf_injOn_iff`).
 
-A condition on the sum of finitely many summands from an abelian group, neither always nor never met, is no conjunction or
-disjunction of conditions on two or more groups of summands (`prime_sum`), and an exclusive or only if two changes of the
-sum never interact (`xorSplits_sum`).  So balance and tolerance (`0 ≤ ε`) of real summands have none of the three gates
-(`tolerance_prime`) and are one leaf of the decomposition tree (`existsUnique_xorTree`).
+A condition on the sum of finitely many summands from an abelian group, neither always nor never met, is no
+conjunction or disjunction of conditions on two or more groups of summands (`prime_sum`), and an exclusive or only if
+two changes of the sum never interact (`xorSplits_sum`).  So balance and tolerance (`0 ≤ ε`) of real summands have
+none of the three gates (`tolerance_prime`) and are one leaf of the decomposition tree (`existsUnique_xorTree`).
 Such a leaf can still have blocks that send less than their state: a group of summands sends only its sum.  With
 three or more summands such groups overlap, so the maximal proper ones form no partition (`sum_three_maximal`); for
 one-bit messages the maximal proper blocks do (`isPartition_maximal`).

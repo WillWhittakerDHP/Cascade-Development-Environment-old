@@ -5,11 +5,11 @@ import CascadeMemory.DescriptionCount.Intervals.Counterexamples
 # Which sets of vectors an input realizes
 
 A unary formula is read coordinatewise from the referents, on any organization, so a free family realizes a set
-closed under mixing (`realizable_mixClosed_of_free`); with a formula relating two descriptions it need not.  On a free family that passes the guard,
-over an acyclic organization and for a unary formula, `countLo` and `countHi` count the coordinates that every
-realized vector, or some realized vector, makes `true`, so `MixClosed.image_wt` gives the interval theorem by way of
-flip-connectivity.  Constraints alone can cut out any set of vectors, and even for a flip-connected set the endpoints
-need not then be coordinatewise (`endpoints_not_coordinatewise`).
+closed under mixing (`realizable_mixClosed_of_free`); with a formula relating two descriptions it need not.  On a
+free family that passes the guard, over an acyclic organization and for a unary formula, `countLo` and `countHi`
+count the coordinates that every realized vector, or some realized vector, makes `true`, so `MixClosed.image_wt`
+gives the interval theorem by way of flip-connectivity.  Constraints alone can cut out any set of vectors, and even
+for a flip-connected set the endpoints need not then be coordinatewise (`endpoints_not_coordinatewise`).
 -/
 
 set_option autoImplicit false

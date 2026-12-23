@@ -120,7 +120,8 @@ theorem Stage.next {C : Set (∀ i, X i)} (s : Stage C) : ∃ (s' : Stage C) (g 
   have hE := mem_iff_blocks hs
   refine ⟨⟨{j // Quotient.mk r j = k}, fun j => s.e j.1, side g (onBlock k '' side g s.D),
     fun w => s.ext (patch k w c), fun w j => ?_, fun w w' i hi => ?_, fun w => ?_, hbad⟩, g,
-    Set.range_subset_iff.2 fun j => ⟨j.1, rfl⟩, fun w => ⟨_, rfl⟩, fun z => ?_, ⟨r, hr, hs⟩, by simpa only [side_side] using hp⟩
+    Set.range_subset_iff.2 fun j => ⟨j.1, rfl⟩, fun w => ⟨_, rfl⟩, fun z => ?_, ⟨r, hr, hs⟩,
+    by simpa only [side_side] using hp⟩
   · rw [s.ext_e]; exact congrFun (patch_self k w c) j
   · by_cases h : i ∈ Set.range s.e
     · obtain ⟨j, rfl⟩ := h

@@ -16,6 +16,7 @@ namespace Cascade.Inquiry.DisturbingTests.NoisyReadings
 
 open Cascade.Observation.Filtering (predict)
 open scoped NNReal
+open BoundedDisturbance (Tree)
 
 section KnownEffects
 variable {F X Y E D : Type} [Fintype X] [DecidableEq X] [Fintype F] [Fintype Y] [DecidableEq D]
@@ -27,8 +28,8 @@ def withEffect (ρ : E → X → Y → ℝ≥0) (T : E → X → X) (e : E) (x :
 /-- The original `f` has weight `w f` and is in state `σ f`. -/
 def placed (σ : F → X) (w : F → ℝ≥0) (f : F) (x : X) : ℝ≥0 := if x = σ f then w f else 0
 
-theorem error_test_placed (ρ : E → X → Y → ℝ≥0) (T : E → X → X) (q : F → D) (e : E) (next : Y → Plan E Y D) (σ : F → X)
-    (w : F → ℝ≥0) : (Plan.test e next).error (withEffect ρ T) q (placed σ w) =
+theorem error_test_placed (ρ : E → X → Y → ℝ≥0) (T : E → X → X) (q : F → D) (e : E) (next : Y → Tree E Y D) (σ : F → X)
+    (w : F → ℝ≥0) : (Tree.ask e next).error (withEffect ρ T) q (placed σ w) =
       ∑ y, (next y).error (withEffect ρ T) q (placed (fun f => T e (σ f)) fun f => w f * ρ e (σ f) y) := by
   refine Finset.sum_congr rfl fun y _ => congrArg _ (funext₂ fun f x' => ?_)
   simp only [predict, placed, withEffect]
@@ -36,7 +37,7 @@ theorem error_test_placed (ρ : E → X → Y → ℝ≥0) (T : E → X → X) (
   simp
 
 theorem error_decide_placed (K : E → X → Y → X → ℝ≥0) (q : F → D) (d : D) (σ : F → X) (w : F → ℝ≥0) :
-    (Plan.decide d).error K q (placed σ w) = ∑ f, if q f = d then 0 else w f :=
+    (Tree.done d).error K q (placed σ w) = ∑ f, if q f = d then 0 else w f :=
   Finset.sum_congr rfl fun f _ => by split <;> simp [placed]
 
 end KnownEffects
@@ -66,24 +67,24 @@ noncomputable def law : Test → State → Fin 3 → ℝ≥0
 
 noncomputable abbrev kernel := withEffect law effect
 
-theorem exists_decide_le {D : Type} [DecidableEq D] (q : Fin 3 → D) (c : Plan Test (Fin 3) D) (w : Fin 3 → ℝ≥0) :
+theorem exists_decide_le {D : Type} [DecidableEq D] (q : Fin 3 → D) (c : Tree Test (Fin 3) D) (w : Fin 3 → ℝ≥0) :
     ∃ d, (∑ f, if q f = d then 0 else w f) ≤ c.error kernel q (placed (fun _ => .spent) w) := by
   induction c generalizing w with
-  | decide d => exact ⟨d, (error_decide_placed ..).ge⟩
-  | test e next ih =>
+  | done d => exact ⟨d, (error_decide_placed ..).ge⟩
+  | ask e next ih =>
     obtain ⟨d, hd⟩ := ih 0 w
     refine ⟨d, hd.trans ?_⟩
     rw [error_test_placed]
     refine le_trans (le_of_eq ?_) (Finset.single_le_sum (fun _ _ => zero_le) (Finset.mem_univ (0 : Fin 3)))
     cases e <;> simp [effect, law]
 
-theorem one_le_error_flagged (c : Plan Test (Fin 3) (Fin 3)) :
+theorem one_le_error_flagged (c : Tree Test (Fin 3) (Fin 3)) :
     1 ≤ c.error kernel id (placed .flagged fun _ => 1) := by
   induction c with
-  | decide d =>
+  | done d =>
     rw [error_decide_placed]
     fin_cases d <;> simp [Fin.sum_univ_three]
-  | test e next ih =>
+  | ask e next ih =>
     rw [error_test_placed]
     refine le_trans ?_ (Finset.single_le_sum (fun _ _ => zero_le) (Finset.mem_univ (0 : Fin 3)))
     cases e with
@@ -96,28 +97,28 @@ theorem one_le_error_flagged (c : Plan Test (Fin 3) (Fin 3)) :
       fin_cases m <;> fin_cases d <;> norm_num [Fin.sum_univ_three, law]
 
 theorem boolean_not_all :
-    (∀ (q : Fin 3 → Bool) (w : Fin 3 → ℝ≥0) (next : Fin 3 → Plan Test (Fin 3) Bool), ∃ next',
-      (Plan.test .flag next').error kernel q (placed .fresh w) ≤
-        (Plan.test .read next).error kernel q (placed .fresh w)) ∧
-    ∃ next : Fin 3 → Plan Test (Fin 3) (Fin 3), ∀ next',
-      (Plan.test .read next).error kernel id (placed .fresh fun _ => 1) <
-        (Plan.test .flag next').error kernel id (placed .fresh fun _ => 1) := by
+    (∀ (q : Fin 3 → Bool) (w : Fin 3 → ℝ≥0) (next : Fin 3 → Tree Test (Fin 3) Bool), ∃ next',
+      (Tree.ask .flag next').error kernel q (placed .fresh w) ≤
+        (Tree.ask .read next).error kernel q (placed .fresh w)) ∧
+    ∃ next : Fin 3 → Tree Test (Fin 3) (Fin 3), ∀ next',
+      (Tree.ask .read next).error kernel id (placed .fresh fun _ => 1) <
+        (Tree.ask .flag next').error kernel id (placed .fresh fun _ => 1) := by
   constructor
   · intro q w next
     choose d hd using fun y => exists_decide_le q (next y) fun f => w f * law .read (.fresh f) y
     have hr : ∑ f, ∑ y, (if q f = d y then 0 else w f * law .read (.fresh f) y) ≤
-        (Plan.test .read next).error kernel q (placed .fresh w) := by
+        (Tree.ask .read next).error kernel q (placed .fresh w) := by
       rw [error_test_placed, Finset.sum_comm]
       exact Finset.sum_le_sum fun y _ => hd y
-    have hflag (c : Plan Test (Fin 3) Bool) : (Plan.test .flag fun y => if y = 0 then c else .decide true).error kernel q
+    have hflag (c : Tree Test (Fin 3) Bool) : (Tree.ask .flag fun y => if y = 0 then c else .done true).error kernel q
         (placed .fresh w) = c.error kernel q (placed .flagged w) := by
       simp [error_test_placed, error_decide_placed, Fin.sum_univ_three, effect, law]
-    suffices ∃ c : Plan Test (Fin 3) Bool, c.error kernel q (placed .flagged w) ≤
+    suffices ∃ c : Tree Test (Fin 3) Bool, c.error kernel q (placed .flagged w) ≤
         ∑ f, ∑ y, if q f = d y then 0 else w f * law .read (.fresh f) y from
       this.elim fun c hc => ⟨_, (hflag c).trans_le (hc.trans hr)⟩
     by_cases hd' : ∃ b, ∀ y, d y = b
     · obtain ⟨b, hb⟩ := hd'
-      refine ⟨.decide b, (error_decide_placed ..).trans_le (Finset.sum_le_sum fun f _ => ?_)⟩
+      refine ⟨.done b, (error_decide_placed ..).trans_le (Finset.sum_le_sum fun f _ => ?_)⟩
       by_cases h : q f = b
       · simp [h]
       · simp only [hb, h, if_false, ← Finset.mul_sum]
@@ -126,10 +127,10 @@ theorem boolean_not_all :
         fin_cases f <;> norm_num [Fin.sum_univ_three, law]
     by_cases hq : ∃ b, ∀ f, q f = b
     · obtain ⟨b, hb⟩ := hq
-      exact ⟨.decide b, by simp [error_decide_placed, hb]⟩
+      exact ⟨.done b, by simp [error_decide_placed, hb]⟩
     obtain ⟨m, b, hm⟩ : ∃ m b, ∀ f, q f = if f = m then b else !b := by
       clear * - hq; revert q; decide
-    refine ⟨.test (.is m) fun y => .decide (if y = 1 then b else !b), ?_⟩
+    refine ⟨.ask (.is m) fun y => .done (if y = 1 then b else !b), ?_⟩
     simp only [error_test_placed, error_decide_placed]
     rw [Finset.sum_comm]
     refine Finset.sum_le_sum fun f _ => ?_
@@ -141,7 +142,7 @@ theorem boolean_not_all :
     · by_cases h : f = m <;> cases b <;> simp [hm, h, Fin.sum_univ_three, law]
     · rw [← NNReal.coe_le_coe]
       simp only [law]; split <;> norm_num
-  · refine ⟨.decide, fun next' => lt_of_lt_of_le ?_ ((one_le_error_flagged (next' 0)).trans ?_)⟩
+  · refine ⟨.done, fun next' => lt_of_lt_of_le ?_ ((one_le_error_flagged (next' 0)).trans ?_)⟩
     · simp only [error_test_placed, error_decide_placed]
       rw [← NNReal.coe_lt_coe]
       norm_num [Fin.sum_univ_three, law]

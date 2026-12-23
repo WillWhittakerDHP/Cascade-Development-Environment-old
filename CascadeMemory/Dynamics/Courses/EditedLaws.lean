@@ -6,9 +6,10 @@ import CascadeMemory.Dynamics.Courses.Excursions
 An intervention replaces the law `R` by `R'`, which agrees with it at presents outside the edited region `E`.  A route
 `r` of `n` steps is *available* under a law when each step is lawful (`PathIn R n r`), *permitted* when each step
 satisfies a separately given permission (`PathIn P n r`), and *active* in a history `s` when `s` runs along it from
-some occasion.  A route that avoids `E` is available after the edit iff it was before (`available_off_edit`).  Permission
-mentions no law, so the edit leaves it as it was.  If `R'` is deterministic, a history repeats under it for as long as
-it has avoided `E` (`history_off_edit`); a route that avoids `E` can still cease to be active (`available_permitted_active`).
+some occasion.  A route that avoids `E` is available after the edit iff it was before (`available_off_edit`).
+Permission mentions no law, so the edit leaves it as it was.  If `R'` is deterministic, a history repeats under it for
+as long as it has avoided `E` (`history_off_edit`); a route that avoids `E` can still cease to be active
+(`available_permitted_active`).
 -/
 
 set_option autoImplicit false

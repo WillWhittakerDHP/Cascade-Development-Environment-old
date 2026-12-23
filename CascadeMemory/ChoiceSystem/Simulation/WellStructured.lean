@@ -83,17 +83,7 @@ end
 
 section
 
-variable {α β : Type} [Primcodable α] [Primcodable β] {p q : α → Prop}
-
-private theorem comp {q : β → Prop} (hq : ComputablePred q) {f : α → β} (hf : Computable f) :
-    ComputablePred fun a => q (f a) := by
-  classical exact Computable.computablePred (hq.decide.comp hf)
-
-private theorem and (hp : ComputablePred p) (hq : ComputablePred q) :
-    ComputablePred fun a => p a ∧ q a := by
-  classical
-  refine Computable.computablePred ?_
-  simpa using Primrec.and.to_comp.comp hp.decide hq.decide
+variable {α β : Type} [Primcodable α] [Primcodable β]
 
 private theorem ex {f : α → List β} (hf : Computable f) {q : α × β → Prop} (hq : ComputablePred q) :
     ComputablePred fun a => ∃ b ∈ f a, q (a, b) :=
@@ -120,17 +110,17 @@ theorem computablePred_mem_V {M : ℕ → ChoiceSys ℕ ℕ} (B : ComputableBasi
         (Computable.ofNat _).comp .snd
       have he : Computable fun x : ((ℕ × ℕ) × ℕ) × ℕ => (x.1.1.1, x.2) :=
         (Primrec.fst.comp (Primrec.fst.comp .fst)).to_comp.pair .snd
-      refine and (ex hW (q := fun x => r x.1.1.1 x.2 x.1.1.2) (comp hr (he.pair
+      refine .and (ex hW (q := fun x => r x.1.1.1 x.2 x.1.1.2) (hr.comp (he.pair
         (Primrec.snd.comp (Primrec.fst.comp .fst)).to_comp))) (computablePred_forall_mem hW
         (q := fun x => x.2 ∈ (M x.1.1.1).adm ∧ ∃ c ∈ B.menu (x.1.1.1, x.2), ∀ t ∈ B.res ((x.1.1.1, x.2), c),
-          ∃ b' ∈ Denumerable.ofNat (List ℕ) x.1.2, r x.1.1.1 b' t) (and (comp B.adm he) ?_))
+          ∃ b' ∈ Denumerable.ofNat (List ℕ) x.1.2, r x.1.1.1 b' t) (.and (B.adm.comp he) ?_))
       refine ex (B.computable_menu.comp he) (q := fun x => ∀ t ∈ B.res ((x.1.1.1.1, x.1.2), x.2),
         ∃ b' ∈ Denumerable.ofNat (List ℕ) x.1.1.2, r x.1.1.1.1 b' t) ?_
       refine computablePred_forall_mem (B.computable_res.comp ((he.comp .fst).pair .snd))
         (q := fun x => ∃ b' ∈ Denumerable.ofNat (List ℕ) x.1.1.1.2, r x.1.1.1.1.1 b' x.2) ?_
       have h3 : Primrec fun x : (((((ℕ × ℕ) × ℕ) × ℕ) × ℕ) × ℕ) => x.1.1.1 :=
         Primrec.fst.comp (Primrec.fst.comp .fst)
-      exact ex (hW.comp h3.to_comp) (q := fun x => r x.1.1.1.1.1.1 x.2 x.1.2) (comp hr
+      exact ex (hW.comp h3.to_comp) (q := fun x => r x.1.1.1.1.1.1 x.2 x.1.2) (hr.comp
         (((Primrec.fst.comp (Primrec.fst.comp (h3.comp .fst))).to_comp.pair .snd).pair
           (Computable.snd.comp .fst)))
     · rw [mem_V_iff_exists_finset (hsim a.1) (htrans a.1) (hV a.1)]

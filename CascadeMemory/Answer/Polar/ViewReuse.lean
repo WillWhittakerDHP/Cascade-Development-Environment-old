@@ -7,8 +7,8 @@ import Inquiry.Basic
 Take two inputs with one organization, neither with constraints or binding reports, and let every description of the
 first have a candidate.  The answers to all questions of the mention fragment about the descriptions in `D` agree
 exactly when every description of the second has a candidate and each description in `D` has the same candidates in
-both, order and repetition aside (`reuse_iff`).  So the sufficient conditions of `semanticAnswer_reuse` are sharp for the
-questions about `D` together, up to order and repetition.  They are not necessary for a single question: a tautology
+both, order and repetition aside (`reuse_iff`).  So the sufficient conditions of `semanticAnswer_reuse` are sharp for
+the questions about `D` together, up to order and repetition.  They are not necessary for a single question: a tautology
 about `d` keeps its answer when the candidates of `d` change (`reuse_without_same_candidates`).
 -/
 
@@ -61,7 +61,8 @@ theorem reuse_iff {I J : Input} (D : Set ℕ) (hfI : freeFamily I = true) (hfJ :
         by_cases hx : x = d
         · subst hx; simpa using hr
         · simpa [hx] using pick_mem hg x
-    rw [← key hfJ hgJ, ← key hfI hgI, ← _root_.Inquiry.semanticAnswer_poss_has, ← _root_.Inquiry.semanticAnswer_poss_has,
+    rw [← key hfJ hgJ, ← key hfI hgI, ← _root_.Inquiry.semanticAnswer_poss_has,
+      ← _root_.Inquiry.semanticAnswer_poss_has,
       h ⟨.tt, φ⟩ (by cases r <;> rfl) (by cases r <;> simp [φ, menQ, men, tmDesc, hd])]
   · rintro ⟨hgJ, hc⟩ q hq hD
     have e : possSem J q = possSem I q := by
@@ -79,7 +80,8 @@ theorem reuse_without_same_candidates :
   have key (c) : semanticAnswer (I c) q = .determined .yes := by
     have ans (W : World) : answerOf (I c) q W = .yes := by simp [answerOf, q, fsem]
     have adm : ∃ W, Admissible (I c) W :=
-      ⟨⟨pick (I c), fun _ => true, fun _ _ => true⟩, (admissible_freeFamily_iff rfl _).2 ⟨pick_mem rfl, fun _ _ _ _ => rfl⟩⟩
+      ⟨⟨pick (I c), fun _ => true, fun _ _ => true⟩,
+        (admissible_freeFamily_iff rfl _).2 ⟨pick_mem rfl, fun _ _ _ _ => rfl⟩⟩
     simp [semanticAnswer, possSem, PossibleAns, ans, adm, Verdict.ofPoss]
   exact ⟨by decide, (key _).trans (key _).symm⟩
 

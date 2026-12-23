@@ -3,7 +3,7 @@ import Mathlib.Data.Set.Image
 import Cascade.Assembly
 
 /-!
-# The join interface of reading kernels (B030)
+# The join interface of reading kernels
 
 Setting: a carrier type `S`, readings `v i : S → L i`. The kernel setoid of `v i` is
 `Setoid.ker (v i)` (Mathlib). For a pair `i j` the *join interface* is the setoid
@@ -456,7 +456,8 @@ variable (v) in
 /-- Index sets reachable from a single index by ear steps.  The two conditions of a step are facts about the
 carrier: given what `i` shares with one partner `j`, reading `i` is independent of the joint reading of `R`
 (`ear_conditions_iff_condIndep`).  On a full product they follow from the layout of the windows when these have running
-intersection (`eliminable_of_runningIntersection`); on any other carrier they are claims that need their own evidence. -/
+intersection (`eliminable_of_runningIntersection`); on any other carrier they are claims that need their own
+evidence. -/
 inductive Eliminable : Set ι → Prop
   | single (j : ι) : Eliminable {j}
   | step {R : Set ι} {i j : ι} : i ∉ R → j ∈ R →

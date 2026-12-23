@@ -3,21 +3,22 @@ import CascadeMemory.Inquiry.WarrantedDates.GreatestHorizon
 /-!
 # Forgetting a report, expiry of a verdict, interval verdicts
 
-Builds on `CascadeMemory.Inquiry.WarrantedDates.Warranted` (`warranted`, `horizons`, `needed`).
+Withdrawing the report `r` enlarges the retained family `HK` to `HKr`; `warranted`, `horizons` and `needed` are those of
+`Inquiry/WarrantedDates/Warranted.lean`.
 
-1. **Forgetting criterion.**  `r` (whose withdrawal enlarges `HK` to `HKr`) is never needed
-   at a date `t` after any learning `L` consistent with the retained reports exactly when
-   no retained history satisfying `C` at `t` is paired with a history admitted only by
-   withdrawing `r` that fails `C` at `t`.  If inconsistent learnings are also allowed, the
-   criterion collapses to: every history admitted only by withdrawal satisfies `C` at `t`.
-   Not being needed now is strictly weaker.
-2. **Expiry adequacy.**  In a conditionally complete linear order with the order topology,
-   a closed `W` containing `t₀` and bounded above beyond `t₀` has a greatest horizon; in
-   particular so does `warranted H C` when each history's acceptable set is closed.
-   Closedness cannot be dropped: `W = [0,1)` in `ℝ`.
-3. **Interval verdicts.**  With monotone per-date warrant predicates on finite report sets,
-   the minimal report sets warranting every date of a finite `I` are the minimal elements
-   of the unions of per-date minimal sets.
+1. **When a report can be forgotten.**  `r` is never needed at the dates `T'`, whatever is learned that some retained
+   history satisfies, exactly when at each date of `T'` either every retained history fails `C`, or every history that
+   only the withdrawal of `r` admits satisfies `C` (`never_needed_consistent_iff`; for smaller classes of learnings,
+   `never_needed_iff_pairSafe`).  If learnings that no retained history satisfies are allowed too, the second alternative
+   is required at every date (`never_needed_all_iff`).  Not being needed now is strictly weaker
+   (`not_needed_now_but_needed_later`).
+2. **When a verdict has a last date.**  In a conditionally complete linear order with the order topology, a closed `W`
+   that contains `t₀` and is bounded above beyond `t₀` has a greatest horizon (`horizons_isGreatest_of_isClosed`); so has
+   `warranted H C`, under the same conditions on `t₀` and the bound, when each history's acceptable set is closed
+   (`warranted_horizons_isGreatest`).  Closedness cannot be dropped: `W = [0,1)` in `ℝ` (`no_greatest_horizon_Ico`).
+3. **Verdicts about an interval.**  With monotone per-date warrant predicates on finite report sets, the minimal report
+   sets warranting every date of a finite `I` are the minimal elements of the unions of per-date minimal sets
+   (`minimal_interval_iff`).
 -/
 
 namespace Cascade.Inquiry.WarrantedDates.Forgetting
@@ -42,12 +43,6 @@ theorem not_needed_iff (HK HKr L : Set Η) (C : Η → T → Prop) (t : T) :
   · rintro (⟨h, hh, hC⟩ | H) hw
     · exact absurd (hw h hh) hC
     · exact H
-
-/-- **General criterion, any family of learnings.** -/
-theorem never_needed_iff (HK HKr : Set Η) (C : Η → T → Prop) (T' : Set T) (𝓛 : Set (Set Η)) :
-    (∀ L ∈ 𝓛, ∀ t ∈ T', t ∉ needed (HK ∩ L) (HKr ∩ L) C) ↔
-      ∀ L ∈ 𝓛, ∀ t ∈ T', (∃ h ∈ HK ∩ L, ¬ C h t) ∨ ∀ h ∈ HKr ∩ L, C h t := by
-  simp only [not_needed_iff]
 
 /-- The pair condition: no retained history satisfying `C` at `t` coexists with a history
 admitted only by withdrawing `r` that fails `C` at `t`. -/
@@ -261,7 +256,7 @@ theorem minimal_interval_iff (warr : T → Finset ρ → Prop) (hmono : ∀ t, M
     obtain ⟨V, hV, hVW⟩ := hC W hW
     exact (hS.2 hV (hVW.trans hWS)).trans hVW
 
-/-- Small check: two reports `a = 0`, `b = 1`; date `0` needs `a`, date `1` needs `a` or `b`.
+/-- Two reports `a = 0`, `b = 1`; date `0` needs `a`, date `1` needs `a` or `b`.
 The minimal set warranting both dates is `{0}`, though `{0, 1}` is also a union of
 per-date minimal sets. -/
 example :

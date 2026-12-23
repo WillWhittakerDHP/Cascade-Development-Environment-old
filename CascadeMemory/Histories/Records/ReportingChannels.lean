@@ -3,16 +3,16 @@ import CascadeMemory.Histories.Records.Alignments
 /-!
 # What a report restricts, and through what
 
-An absent report excludes histories only through the condition of the channel it would have come by.  With the
-channel's condition a coordinate of the cases, silence leaves that condition open and settles that nothing occurred in
-`S` exactly when `S` is covered under every condition admitted (`silentThrough_iff`), and admitting a report is a
-restriction like any other.  That coordinate can be dropped, each report being read as a restriction on histories alone,
-if each report comes by a channel of its own and nothing relates the conditions of different channels (`own_channels`,
-where the conditions `c` are otherwise unconstrained).  It cannot in general if reports share a channel
-(`shared_channel`), nor if the conditions of separate channels are tied, as by one power supply.  So conditions that are
-shared or related cannot be kept separately with each report: they belong with the history, as the condition of one more
-thing.  In `own_channels` the set `G i` is whatever report `i` allows jointly of its channel's condition and the history,
-given its date, its grade, the quantity or role it is about and its content; none of these changes the result.
+An absent report excludes histories only through the condition of the channel it would have come by.  With the channel's
+condition a coordinate of the cases, silence leaves that condition open and settles that nothing occurred in `S` exactly
+when `S` is covered under every condition admitted (`silentThrough_iff`), and admitting a report is a restriction like
+any other.  That coordinate can be dropped, each report being read as a restriction on histories alone, if each report
+comes by a channel of its own and nothing relates the conditions of different channels (`own_channels`, where the
+conditions `c` are otherwise unconstrained).  It cannot in general if reports share a channel (`shared_channel`), nor if
+the conditions of separate channels are tied, as by one power supply.  So conditions that are shared or related cannot
+be kept separately with each report: they belong with the history, as the condition of one more thing.  In
+`own_channels` the set `G i` is whatever report `i` allows jointly of its channel's condition and the history, given its
+date, its grade, the quantity or role it is about and its content; none of these changes the result.
 
 `Premises.states_at` keeps four sources of restriction apart by what each settles about one date.  A truthful reply can
 leave any part of the admitted cases in which its content holds, according to the rule by which it was chosen, if every
@@ -25,6 +25,7 @@ set_option autoImplicit false
 namespace Cascade.Histories.Records
 
 open Cascade.Family (restrict)
+open Edits.Examples.MissingA2 (silentExact silence_settles_iff)
 
 variable {T C H M R : Type}
 
@@ -57,7 +58,7 @@ theorem shared_channel :
     let silent := silentThrough Set.univ fun works : Bool => if works then {false} else (∅ : Set Bool)
     let received : Set (Bool × Set Bool) := {p | p.1 = true ∧ true ∈ p.2}
     Set.univ ∈ Prod.snd '' silent ∩ Prod.snd '' received ∧ ∀ p ∈ silent ∩ received, false ∉ p.2 := by
-  refine ⟨⟨⟨(false, Set.univ), ⟨trivial, by simp [silentExact, exactReport]⟩, rfl⟩,
+  refine ⟨⟨⟨(false, Set.univ), ⟨trivial, by simp [silentExact]⟩, rfl⟩,
     ⟨(true, Set.univ), ⟨rfl, trivial⟩, rfl⟩⟩, ?_⟩
   rintro ⟨c, h⟩ ⟨⟨-, hs⟩, rfl, -⟩ hf
   exact Set.eq_empty_iff_forall_notMem.1 hs false ⟨hf, rfl⟩
@@ -122,8 +123,8 @@ theorem states_at (P : Premises T V B) (hP : P.courses.Nonempty) (t : T) :
 
 end Premises
 
-/-- `K r` is the content of the reply `r`, and a rule is truthful if it gives replies whose content holds.  Silence may be
-a reply, with trivial content: what it excludes is then due to the rule alone. -/
+/-- `K r` is the content of the reply `r`, and a rule is truthful if it gives replies whose content holds.  Silence may
+be a reply, with trivial content: what it excludes is then due to the rule alone. -/
 theorem exists_truthful_rule_iff {K : R → M → Prop} {Γ Δ : Set M} {r : R}
     (hr : ∀ m, ∃ r', r' ≠ r ∧ K r' m) :
     (∃ rule : M → R, (∀ m, K (rule m) m) ∧ restrict Γ (fun m => rule m = r) = Δ) ↔ Δ ⊆ restrict Γ (K r) := by

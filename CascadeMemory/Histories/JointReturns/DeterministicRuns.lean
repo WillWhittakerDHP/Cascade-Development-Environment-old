@@ -2,16 +2,18 @@ import CascadeMemory.Histories.JointReturns.BlockReturns
 import CascadeMemory.Inquiry.Revision.Redesignation
 
 /-!
-# B048 · Bridge to deterministic runs (A010 `JointReturns` / `CompReturns`)
+# Joint returns of deterministic runs
 
-Nothing here is adopted.  The definitions of section `Sync` and the witness of
-`Inquiry/Revision/Redesignation.lean` (card nsg626nb; `Cascade.Inquiry.Revision`) are imported (an
-earlier version of this file restated them verbatim, from Dev-Env commit
-`e45ceb1838de90b2936fc513c55d8c8fb82c6112`, so as to be self-contained).  The bridge reads a deterministic run as
-state sequences `sA := present S u`, `sB := present T v` (values in `Option`).
+A run of a deterministic system (`DLTS`, in `Inquiry/Revision/Redesignation.lean`) is read here as a state sequence:
+`present S u` for a part `S` with word `u`, `present T v` for `T` with `v`, with values in `Option`, since a step may
+be undefined.  `JointReturns` and `CompReturns`, which ask that the state that returns be defined, then become returns
+of state sequences (`jointReturns_iff`, `compReturns_iff`), and blocks decide whether some joint word has a joint return
+(`exists_jointReturns_iff_blocks`).
 
-Added hypothesis throughout: each component executes its whole run (`(S.exec S.init u).isSome`).
-Then every prefix present is defined, and A010's `isSome` side conditions become automatic.
+These equivalences assume that each part executes its whole run (`(S.exec S.init u).isSome`), so that the state is
+defined after every prefix.  For one joint word this is needed (`Examples.DeadComponent.jointReturns_iff_needs_full_run`
+in `PartialRuns.lean`).  One shared occurrence gives a joint return without it (`jointReturns_of_one_shared`, there),
+and `PartialRunBlocks.lean` has the block condition for runs that may stop.
 -/
 
 set_option autoImplicit false
@@ -19,6 +21,7 @@ set_option autoImplicit false
 namespace Cascade.Histories.JointReturns.DeterministicRuns
 
 open OrderedCuts BlockReturns
+open UnavoidableCuts (PossibleReturn)
 open Inquiry.Revision.Redesignation (CompReturns DLTS DLTS.exec JointReturns JointWord jointPresent present)
 open JointReturns (proj)
 
@@ -65,7 +68,7 @@ theorem optPair_inj {p q : Option σ × Option τ} (h1 : p.1.isSome) (h2 : p.2.i
     (h3 : q.1.isSome) (h4 : q.2.isSome) (h : optPair p = optPair q) : p = q := by
   obtain ⟨_ | s, _ | t⟩ := p <;> obtain ⟨_ | s', _ | t'⟩ := q <;> simp_all [optPair]
 
-/-- Along a joint word, A010's joint present is the pairing of the `jointState` read through the
+/-- Along a joint word, `jointPresent` is the pairing of the `jointState` read through the
 state sequences `present S u`, `present T v`. -/
 theorem jointPresent_eq (A B : L → Bool) (S : DLTS σ L) (T : DLTS τ L) {u v w : List L}
     (hw : JointWord A B u v w) (k : ℕ) :
@@ -91,8 +94,6 @@ theorem jointState_isSome (A B : L → Bool) (S : DLTS σ L) (T : DLTS τ L) {u 
       (jointState (P A) (P B) (present S u) (present T v) w k).2.isSome :=
    ⟨present_isSome S hS _, present_isSome T hT _⟩
 
-/-- **Bridge.**  Along a joint word, when both runs execute fully, A010's `JointReturns` is exactly
-a joint return of `jointState` with state sequences `present S u`, `present T v`. -/
 theorem jointReturns_iff (A B : L → Bool) (S : DLTS σ L) (T : DLTS τ L) {u v w : List L}
     (hw : JointWord A B u v w) (hS : (S.exec S.init u).isSome) (hT : (T.exec T.init v).isSome) :
     JointReturns A B S T w ↔ ∃ k₁ k₂, k₁ < k₂ ∧ k₂ ≤ w.length ∧
@@ -108,7 +109,6 @@ theorem jointReturns_iff (A B : L → Bool) (S : DLTS σ L) (T : DLTS τ L) {u v
     · rw [jointPresent_eq A B S T hw]; exact optPair_isSome (hs i).1 (hs i).2
     · rw [jointPresent_eq A B S T hw, jointPresent_eq A B S T hw, heq]
 
-/-- With a fully executing run, A010's `CompReturns` is a return of the state sequence. -/
 theorem compReturns_iff (S : DLTS σ L) {u : List L} (hS : (S.exec S.init u).isSome) :
     CompReturns S u ↔ ∃ a₁ a₂, a₁ < a₂ ∧ a₂ ≤ u.length ∧ present S u a₁ = present S u a₂ := by
   constructor
@@ -116,12 +116,10 @@ theorem compReturns_iff (S : DLTS σ L) {u : List L} (hS : (S.exec S.init u).isS
   · rintro ⟨a₁, a₂, h, h2, e⟩
     exact ⟨a₁, a₂, h, h2, present_isSome S hS a₁, e⟩
 
-/-- A010's notions, existentially over joint words, are `PossibleJointReturn` for the state
-sequences `present S u`, `present T v` (runs executing fully). -/
 theorem exists_jointReturns_iff (A B : L → Bool) (S : DLTS σ L) (T : DLTS τ L) {u v : List L}
     (hS : (S.exec S.init u).isSome) (hT : (T.exec T.init v).isSome) :
     (∃ w, JointWord A B u v w ∧ JointReturns A B S T w) ↔
-      PossibleJointReturn (P A) (P B) u v (present S u) (present T v) := by
+      PossibleReturn (P A) (P B) u v (present S u) (present T v) := by
   constructor
   · rintro ⟨w, hw, hr⟩
     exact ⟨w, (realizes_iff A B u v w).2 hw, (jointReturns_iff A B S T hw hS hT).1 hr⟩
@@ -137,7 +135,6 @@ theorem shared_eq_projA (A B : L → Bool) {v : List L} (hv : ∀ l ∈ v, B l =
     proj (fun a => P A a ∧ P B a) v = Inquiry.Revision.Redesignation.proj A v := by
   rw [shared_eq_proj_left (P A) (P B) hv, proj_eq]
 
-/-- **Block characterization for deterministic runs.** -/
 theorem exists_jointReturns_iff_blocks (A B : L → Bool) (S : DLTS σ L) (T : DLTS τ L)
     {u v : List L} (hu : ∀ l ∈ u, A l = true) (hv : ∀ l ∈ v, B l = true)
     (hj : Inquiry.Revision.Redesignation.proj B u = Inquiry.Revision.Redesignation.proj A v)
@@ -150,23 +147,12 @@ theorem exists_jointReturns_iff_blocks (A B : L → Bool) (S : DLTS σ L) (T : D
   exact joint_return_iff_blocks (P A) (P B) hu hv
     (by rw [shared_eq_projB A B hu, shared_eq_projA A B hv, hj]) _ _
 
-/-! **One shared occurrence, deterministic form.**  If `u` (over `A`) and `v` (over `B`) agree on
-shared letters, with exactly one shared occurrence, and each component returns (`CompReturns`),
-then some joint word has a joint return (`JointReturns`): `jointReturns_of_one_shared` in
-`Histories/JointReturns/PartialRuns.lean`, which needs no full-run hypothesis. -/
-
-/-! ## A010's witness, rederived by blocks
-
-`Lab`, `Sc`, `Tc`, `uS`, `vT`, `AS`, `BShared` are A010's (`Inquiry/Revision/Redesignation.lean`).
--/
-
 namespace Examples.DesignatedReturn
 
 open Inquiry.Revision.Redesignation (AS BShared Lab Sc Tc uS vT)
 
-/-- A010's `shared_no_joint_return`, rederived through the block characterization (not through
-A010's cut lemma): two shared occurrences; `S`'s return straddles both, `T`'s only the first; no
-joint word has a joint return, although each component returns. -/
+/-- The return that `shared_no_joint_return` in `Inquiry/Revision/Redesignation.lean` excludes by comparing cuts is
+excluded here by blocks: of the two shared occurrences, `S`'s return straddles both and `T`'s only the first. -/
 theorem shared_no_joint_return_by_blocks :
     (Inquiry.Revision.Redesignation.proj BShared uS).length = 2 ∧ CompReturns Sc uS ∧ CompReturns (Tc .s) (vT .s) ∧
     ¬ ∃ w, JointWord AS BShared uS (vT .s) w ∧ JointReturns AS BShared Sc (Tc .s) w := by

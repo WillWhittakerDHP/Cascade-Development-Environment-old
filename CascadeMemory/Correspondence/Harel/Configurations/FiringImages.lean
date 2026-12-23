@@ -3,9 +3,9 @@ import CascadeMemory.Correspondence.Harel.Configurations.Events
 /-!
 # Projected firing cases against projected successors
 
-On the `A`-image `{C}` the singleton lifts `(C, E)` and `(C, G)` attain the empty and the full bound of `fired_bracketed`.
-On both, the image of the original firing cases differs from the image of the cases advanced by `stepβ`.
-On statuses the projected firing cases also differ from the successors and do not follow the result field.
+On the `A`-image `{C}` the singleton lifts `(C, E)` and `(C, G)` attain the empty and the full bound of
+`fired_bracketed`. On both, the image of the original firing cases differs from the image of the cases advanced by
+`stepβ`. On statuses the projected firing cases also differ from the successors and do not follow the result field.
 -/
 
 set_option autoImplicit false

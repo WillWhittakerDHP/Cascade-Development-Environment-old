@@ -2,28 +2,27 @@ import Cascade.Answer.Field
 import Cascade.Family
 
 /-!
-# Cascade.Family.Restriction — when a change of guidance is silent about the house
+# When a change of guidance is silent about the house
 
-Recovered from the pre-Gen 9 planning discussion (`Post_ASI_Pre_Gen9_Plan.md`, "There are several kinds of change
-here", in the material Will brought in): physical change, evidential change, interpretive change, guidance
-change and requirement change are distinct; *"The roof does not undergo a physical transition merely because
-guidance changes.  Nevertheless, the conclusions we can responsibly draw about it may change."*  And the
-readiness test: *whether a new source can change an applicable requirement, an operating assumption or our
-confidence without forcing us to rebuild the entire physical account — or silently changing what its existing
-statements mean.*
+Physical change, evidential change, interpretive change, a change of guidance and a change of requirement are
+distinct.  A roof undergoes no physical transition merely because guidance changes; nevertheless the conclusions that
+can responsibly be drawn about it may change.  The test is whether a new source can change an applicable requirement,
+an operating assumption or a degree of confidence without forcing the whole physical account to be rebuilt, or
+silently changing what its existing statements mean.
 
 Take a situation to be a pair: a physical account and a body of guidance (requirements, editions, professional
 recommendations).  A family of situations is what the record leaves possible.  A **guidance act** restricts the
-family by a condition on the guidance coordinate alone.  Over Version N:
+family by a condition on the guidance coordinate alone.  It never adds a possible answer to a question
+(`guidanceAct_subset`, `Cascade.Answer.Field.mono`).
 
 * `physical_fields_iff` — a guidance act leaves the answer field of **every** physical question unchanged iff it
-  removes no physical account from the family (`Prod.fst '' Γ' = Prod.fst '' Γ`).
+  removes no physical account from the family (`Prod.fst '' guidanceAct Γ g = Prod.fst '' Γ`).
 * `rectangle_silent` — if physical account and guidance are independent in the family (a rectangle), every
   guidance act that leaves some guidance standing is silent about the house.
-* `Correlated.guidance_act_changes_physics` — if they are correlated (which edition applies is itself evidence
-  about the building), a guidance act can settle a physical question: the readiness test can fail without any
+* `Examples.Correlated.guidance_act_changes_physics` — if they are correlated (which edition applies is itself evidence
+  about the building), a guidance act can settle a physical question: the test can fail without any
   statement changing its meaning.
-* `Compliance.silent_and_conclusion_changes` — a question that reads both coordinates (compliance) can be
+* `Examples.Compliance.silent_and_conclusion_changes` — a question that reads both coordinates (compliance) can be
   settled by a silent guidance act: conclusions change, the house does not.
 * `physical_act_silent_iff` — the mirror statement for evidence about the house and questions about guidance.
 
@@ -34,9 +33,8 @@ one (`physicalAct`).  On a rectangle each, if it leaves some situation standing,
 coordinate (`rectangle_silent` and its mirror `rectangle_physical_silent`).  So the sources are not one ladder on
 which more authority means more physical truth.
 
-This is the family-level content of "conservative" in Version N (`Cascade.Family.expand_all_questions_iff`,
-`Cascade.Supply`), read for two coordinates.  It needs no time: dating the two kinds of change separately is a
-further, Book III, matter.
+This is conservativity (`Cascade.Supply.Conservative`, `Cascade.Family.expand_all_questions_iff`), read for two
+coordinates.  It needs no time; dating the two kinds of change separately is a further matter.
 -/
 
 namespace Cascade.Family.Restriction
@@ -57,10 +55,6 @@ theorem physical_fields_iff (Γ : Set (P × G)) (g : G → Prop) :
     (∀ (B : Type) (q : P → B), Field (guidanceAct Γ g) (q ∘ Prod.fst) = Field Γ (q ∘ Prod.fst)) ↔
       Prod.fst '' guidanceAct Γ g = Prod.fst '' Γ := by
   simp only [Field.comp]; exact Field.eq_iff_forall
-
-/-- It never adds a possible physical answer. -/
-theorem physical_field_sub (Γ : Set (P × G)) (g : G → Prop) (q : P → A) :
-    Field (guidanceAct Γ g) (q ∘ Prod.fst) ⊆ Field Γ (q ∘ Prod.fst) := Field.mono (guidanceAct_subset Γ g) _
 
 /-- **Independence makes every surviving guidance act silent.** -/
 theorem rectangle_silent (S : Set P) (T : Set G) (g : G → Prop) (hg : ∃ t ∈ T, g t) :

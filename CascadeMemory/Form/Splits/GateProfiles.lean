@@ -1,7 +1,7 @@
 import Mathlib
 
 /-!
-# B035: binary gates as relations among the response profiles of one side of a cut
+# Binary gates as relations among the response profiles of one side of a cut
 
 For a total criterion `Q : U → V → Bool`, the response profile of `u` is `Q u : V → Bool`.
 * An AND split `Q u v = f u && g v` exists iff every profile is constantly `false` or one fixed `g`.

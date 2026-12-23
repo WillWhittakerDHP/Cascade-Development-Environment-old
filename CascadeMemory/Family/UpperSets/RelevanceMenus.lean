@@ -4,15 +4,16 @@ import CascadeMemory.Family.UpperSets.Boundary
 # Menus that settle the minimal members, or one premise's part in them
 
 The rivals are the upper families of subsets of `C` that contain `C` itself: the ways a full catalogue can suffice.
-A menu of kept subsets settles the minimal members (the supports) for every rival exactly when it has every proper subset
-of `C` (`settles_minimals_iff`), and the same menu is needed to settle whether one given premise lies in some support
-(`settles_relevant_iff`).  Whether a premise is essential, `{i}ᶜ ∉ U`, is a single comparison, and a menu settles it
-exactly when it has `{i}ᶜ` (`settles_interval_mem_iff`).  So on `n` premises a fixed menu takes `2 ^ n - 1` runs for the
-supports or for one relevance, and one run for each essentiality.
+A menu of kept subsets settles the minimal members (the supports) for every rival exactly when it has every proper
+subset of `C` (`settles_minimals_iff`), and the same menu is needed to settle whether one given premise lies in some
+support (`settles_relevant_iff`).  Whether a premise is essential, `{i}ᶜ ∉ U`, is a single comparison, and a menu
+settles it exactly when it has `{i}ᶜ` (`settles_interval_mem_iff`).  So on `n` premises a fixed menu takes `2 ^ n - 1`
+runs for the supports or for one relevance, and one run for each essentiality.
 
 On a finite catalogue, a report of which unions of classes of premises contain a support, the classes being statuses or
-sources, is the report of the family on those unions, so it adds no information to such runs.  It settles the supports exactly when no two premises
-share a class (`settles_minimals_preimage_iff`).  This is without any further restriction on the rivals.
+sources, is the report of the family on those unions, so it adds no information to such runs.  It settles the supports
+exactly when no two premises share a class (`settles_minimals_preimage_iff`).  This is without any further restriction
+on the rivals.
 -/
 
 set_option autoImplicit false
@@ -43,14 +44,12 @@ theorem settles_interval_mem_iff {X : Type} [PartialOrder X] {L H M : Set X} (hL
 
 variable {C : Type} {M : Set (Set C)}
 
-private theorem eq_of_agree (hM : ∀ K ≠ Set.univ, K ∈ M) {U V : Set (Set C)} (hU : U ∈ Interval {Set.univ} Set.univ)
+private theorem eq_of_agree (hM : ∀ K ≠ Set.univ, K ∈ M) {U V : Set (Set C)}
+    (hU : U ∈ Interval {Set.univ} Set.univ)
     (hV : V ∈ Interval {Set.univ} Set.univ) (h : Agree M U V) : U = V := Set.ext fun K => by
   by_cases hK : K = Set.univ
   · exact iff_of_true (hU.2.1 hK) (hV.2.1 hK)
   · exact h K (hM K hK)
-
-private theorem agree_Ici_Ioi {K : Set C} (hM : K ∉ M) : Agree M (Set.Ici K) (Set.Ioi K) := fun T hT =>
-  ⟨fun h => lt_of_le_of_ne (show K ≤ T from h) fun e => hM (e ▸ hT), fun h => le_of_lt (show K < T from h)⟩
 
 private theorem mem_interval {U : Set (Set C)} (hU : IsUpperSet U) (h : Set.univ ∈ U) :
     U ∈ Interval {Set.univ} Set.univ := ⟨hU, Set.singleton_subset_iff.2 h, Set.subset_univ U⟩
@@ -59,7 +58,8 @@ theorem settles_minimals_iff : Settles (Interval {Set.univ} Set.univ) M minimals
   refine ⟨fun h K hK => ?_, fun h U hU V hV hA => by rw [eq_of_agree h hU hV hA]⟩
   by_contra hM
   have := h _ (mem_interval (isUpperSet_Ici K) (Set.subset_univ K)) _
-    (mem_interval (isUpperSet_Ioi K) (Set.ssubset_univ_iff.2 hK)) (agree_Ici_Ioi hM)
+    (mem_interval (isUpperSet_Ioi K) (Set.ssubset_univ_iff.2 hK)) fun T hT =>
+      witness_agree K T fun e => hM (e ▸ hT)
   exact lt_irrefl K (this.subset ⟨le_refl K, fun T hT _ => hT⟩).1
 
 theorem settles_minimals_preimage_iff {D : Type} (f : C → D) :
@@ -86,13 +86,16 @@ theorem settles_relevant_iff (i : C) :
           · obtain ⟨j, hj, hjS⟩ := Set.not_subset.1 hT
             exact .inr ⟨j, hjS, Set.insert_subset hj (Set.sdiff_subset.trans hle)⟩
         · exact .inr (hV hle hS)
-      have := h (insert K V) (mem_interval hU (.inr hu)) V (mem_interval hV hu) fun T hT => or_iff_right fun e => hM (e ▸ hT)
-      obtain ⟨S, hS, hiS⟩ := this.mp ⟨K, ⟨.inl rfl, fun T hT hle => hT.elim (fun e => e.ge) fun hT => (hKV (hV hle hT)).elim⟩, hi⟩
+      have := h (insert K V) (mem_interval hU (.inr hu)) V (mem_interval hV hu)
+        fun T hT => or_iff_right fun e => hM (e ▸ hT)
+      obtain ⟨S, hS, hiS⟩ := this.mp ⟨K,
+        ⟨.inl rfl, fun T hT hle => hT.elim (fun e => e.ge) fun hT => (hKV (hV hle hT)).elim⟩, hi⟩
       obtain ⟨j, hj, hle⟩ := hS.1
       obtain rfl | hh := hS.2 (y := insert j (K \ {i})) ⟨j, hj, subset_rfl⟩ hle hiS
       exacts [hj hi, hh.2 rfl]
     · have := h _ (mem_interval (isUpperSet_Ici K) (Set.subset_univ K)) _
-        (mem_interval (isUpperSet_Ioi K) (Set.ssubset_univ_iff.2 hK)) (agree_Ici_Ioi hM)
+        (mem_interval (isUpperSet_Ioi K) (Set.ssubset_univ_iff.2 hK)) fun T hT =>
+      witness_agree K T fun e => hM (e ▸ hT)
       have hm : insert i K ∈ minimals (Set.Ioi K) := ⟨Set.ssubset_insert hi, fun T (hT : K ⊂ T) hle =>
         Set.insert_subset (by
           obtain ⟨x, hx, hxK⟩ := Set.exists_of_ssubset hT

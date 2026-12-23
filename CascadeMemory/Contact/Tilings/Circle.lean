@@ -1,7 +1,7 @@
 import Mathlib
 
 /-!
-# B023 Target D: the order of a listing does not determine contact (circle versus line)
+# The order of a listing does not determine contact: circle versus line
 
 Tiles `T i = [i, i+1]` for `i < n` in `ℝ`, and their images in the circle `ℝ / nℤ`
 (`AddCircle (n : ℝ)`). Both tilings come from the *same* list of lifted tiles, listed by
@@ -10,8 +10,8 @@ intersection.
 
 * On the line, tiles `i, j` meet iff `i ≤ j + 1 ∧ j ≤ i + 1`; in particular first and last
   (`0` and `n-1`) do not meet when `n ≥ 3`.
-* On the circle, first and last tiles meet (at the image of `0 = n`).
-* Both families cover their space (`[0, n]`, resp. the whole circle).
+* On the circle, first and last tiles meet (at the image of `0 = n`) when `n ≥ 1`.
+* Both families cover their space (`[0, n]`, resp. the whole circle) when `n ≥ 1`.
 
 A discrete stand-in (path versus cycle adjacency on `Fin n`) is included for comparison.
 -/
@@ -47,13 +47,11 @@ theorem lineTile_meet_iff (i j : ℕ) :
     · exact max_le (by linarith) h2'
     · exact max_le h1' (by linarith)
 
-/-- **D, line half.** For `n ≥ 3` the first and last line tiles do not meet. -/
 theorem line_first_last_disjoint {n : ℕ} (hn : 3 ≤ n) :
     lineTile 0 ∩ lineTile (n - 1) = ∅ := by
   rw [← Set.not_nonempty_iff_eq_empty, lineTile_meet_iff]
   omega
 
-/-- **D, circle half.** For `n ≥ 1` the first and last circle tiles meet (at `0 = n`). -/
 theorem circle_first_last_meet {n : ℕ} (hn : 1 ≤ n) :
     (circleTile n 0 ∩ circleTile n (n - 1)).Nonempty := by
   refine ⟨((0 : ℝ) : AddCircle (n : ℝ)), ⟨0, ⟨by simp, by simp⟩, rfl⟩, ⟨(n : ℝ), ?_, ?_⟩⟩
@@ -64,7 +62,7 @@ theorem circle_first_last_meet {n : ℕ} (hn : 1 ≤ n) :
     rw [AddCircle.coe_period]
     simp
 
-/-- **D.** The combined statement: same listing, different contact of first and last tile. -/
+/-- Same listing, different contact of first and last tile. -/
 theorem order_does_not_determine_contact {n : ℕ} (hn : 3 ≤ n) :
     (lineTile 0 ∩ lineTile (n - 1) = ∅) ∧ (circleTile n 0 ∩ circleTile n (n - 1)).Nonempty :=
   ⟨line_first_last_disjoint hn, circle_first_last_meet (by omega)⟩

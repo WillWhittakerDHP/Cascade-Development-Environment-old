@@ -22,14 +22,14 @@ open scoped SetRel
 variable {E X Y : Type*} (r : E → X → Y) (T : E → X → X)
 
 theorem run_steps (es : List (E × Y)) (H : SetRel X X) :
-    run (es.map fun p => DisturbingSteps.step r T p.1 p.2) H = DisturbingSteps.run r T es H := by
+    run (es.map fun p => GroundStep.step (r p.1) (T p.1) p.2) H = DisturbingSteps.run r T es H := by
   induction es generalizing H with
   | nil => rfl
   | cons p es ih => exact ih _
 
 theorem run_set_step (es : List (E × Y)) {k : ℕ} (hk : k < es.length) (r' : X → Y) (T' : X → X) (y : Y)
     (H : SetRel X X) :
-    run ((es.map fun p => DisturbingSteps.step r T p.1 p.2).set k (GroundStep.step r' T' y)) H =
+    run ((es.map fun p => GroundStep.step (r p.1) (T p.1) p.2).set k (GroundStep.step r' T' y)) H =
       DisturbingSteps.run r T (es.take k) H ○ {p : X × X | r' p.1 = y ∧
         DisturbingSteps.reads r T ((es.drop (k + 1)).map Prod.fst) (T' p.1) = (es.drop (k + 1)).map Prod.snd ∧
         p.2 = DisturbingSteps.eff T ((es.drop (k + 1)).map Prod.fst) (T' p.1)} := by

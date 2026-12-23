@@ -38,6 +38,7 @@ theorem menuEquiv_iff_words (available : AMode → DMode → Prop) (c c' : Cfg) 
         exact ⟨d, d, hd, hd, rfl, fun _ _ _ => rfl⟩
       · exact ⟨c, c', stays s g c (by rintro ⟨rfl, rfl⟩; exact hc hg),
           stays s g c' (by rintro ⟨rfl, rfl⟩; exact hc' (e ▸ hg)), h⟩
-  · exact fun h => ⟨(present c c').1 (h [] (by simp)), fun s g hg => h [_] (List.forall_mem_singleton.2 ⟨s, g, hg, rfl⟩)⟩
+  · exact fun h => ⟨(present c c').1 (h [] (by simp)),
+      fun s g hg => h [_] (List.forall_mem_singleton.2 ⟨s, g, hg, rfl⟩)⟩
 
 end Cascade.Correspondence.Harel.Configurations.GuardedMenus

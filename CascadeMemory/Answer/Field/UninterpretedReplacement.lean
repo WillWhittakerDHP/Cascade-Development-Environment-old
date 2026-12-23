@@ -5,8 +5,9 @@ import CascadeMemory.Answer.Field.CreativeSupplyFields
 
 When the last supplier of a meaning is withdrawn, the field may pass from one answer to *uninterpreted* alone.  Under
 a supply that creates meanings this happens exactly when there is a case, no case has a meaning without the supplier,
-and with it every case has a meaning and gives that answer.  So no case that gave the answer survives.  It rests on the convention that a case with no meaning reads *uninterpreted*: if such a
-case contributes nothing, no value, *uninterpreted* included, appears by withdrawal.
+and with it every case has a meaning and gives that answer.  So no case that gave the answer survives.  It rests on
+the convention that a case with no meaning reads *uninterpreted*: if such a case contributes nothing, no value,
+*uninterpreted* included, appears by withdrawal.
 -/
 
 set_option autoImplicit false

@@ -7,8 +7,8 @@ import Mathlib.Logic.Small.Basic
 
 The questions of all settings together are too many for one setting, so there is no sum of all of them; a sum over an
 index type listed by a finite list is extended by summing again over a larger one.  And `Cascade.ask` is not such a sum
-of its settings, one for each key: no finite list has all the keys, and its policy, shared by the settings, does not give
-every choice of one policy for each setting.
+of its settings, one for each key: no finite list has all the keys, and its policy, shared by the settings, does not
+give every choice of one policy for each setting.
 -/
 
 set_option autoImplicit false

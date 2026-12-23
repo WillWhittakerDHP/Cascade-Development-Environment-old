@@ -3,13 +3,13 @@ import CascadeMemory.Causation.Actual.MinimalEdits
 /-!
 # Which certificates name the updated, original and modified causes
 
-Every updated cause lies in a minimal exact-value certificate exactly when each coordinate changed by a minimal defeating
-edit lies in some minimal difference set (`exactForm_iff`).  That the difference sets of the minimal defeating edits are
-themselves minimal is sufficient, not necessary (`exactForm_with_nonminimal_diff`).  Every updated cause of every effect
-lies in one exactly when at most one coordinate can vary or no coordinate has two non-actual values
-(`exactForm_forall_iff`).  Where the effect holds, original causes are the updated causes at configurations that share the
-candidate's value, and, if the values are finite, modified causes are the coordinates with an excluded value in every
-minimal exclusion certificate.
+Every updated cause lies in a minimal exact-value certificate exactly when each coordinate changed by a minimal
+defeating edit lies in some minimal difference set (`exactForm_iff`).  That the difference sets of the minimal defeating
+edits are themselves minimal is sufficient, not necessary (`exactForm_with_nonminimal_diff`).  Every updated cause of
+every effect lies in one exactly when at most one coordinate can vary or no coordinate has two non-actual values
+(`exactForm_forall_iff`).  Where the effect holds, original causes are the updated causes at configurations that share
+the candidate's value, and, if the values are finite, modified causes are the coordinates with an excluded value in
+every minimal exclusion certificate.
 -/
 
 set_option autoImplicit false

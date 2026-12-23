@@ -2,7 +2,7 @@ import CascadeMemory.Form.Splits.Hull.LocalHull
 import CascadeMemory.DutyAssignment.Services.Location
 
 /-!
-# Dividing a service into window-local duties (B055)
+# Dividing a service into window-local duties
 
 Histories `x : ∀ i, X i`; an admitted family `Γ`; a whole requirement (the service) `W`;
 windows `u : J → Set ι`, one per component.  A duty assignment is `D : J → Set (∀ i, X i)`;
@@ -12,14 +12,12 @@ it is *window-local* when each `D j` reads only `u j` (`Cascade.Form.Splits.Loca
 * `Clears G D`     : `G ⊆ ⋂ j, D j`           (the intended histories meet every duty)
 * `Faithful Γ W D` : `Γ ∩ W ⊆ ⋂ j, D j`       (no duty is breached while the service holds)
 
-Main results: `division` (a sound clearing window-local assignment exists iff
-`Γ ∩ H G ⊆ W`), `exact_division` / `exact_division_iff_relLocal` (sound and faithful iff
-`Γ ∩ W` is hull-closed in `Γ`).  The hull `H` and `relLocal_iff` are those of
-`Cascade.Form.Splits.LocalHull` (card am6vc59s), imported unchanged.
+`division`: a sound clearing window-local assignment exists iff `Γ ∩ H G ⊆ W`.  `exact_division`: a sound and
+faithful one exists iff `Γ ∩ W` is hull-closed in `Γ`, stated as `Γ ∩ H (Γ ∩ W) ⊆ W`; by `hullClosed_iff` this is the
+condition of `Cascade.Form.Splits.LocalHull.relLocal_iff`, whose local tests `P j x` are read here as `x ∈ D j`.
 -/
 
 set_option autoImplicit false
-set_option linter.style.longLine false
 
 namespace Cascade.DutyAssignment.Services.Division
 
@@ -30,10 +28,10 @@ section General
 variable {ι J : Type} {X : ι → Type} (u : J → Set ι)
 
 /-- Each duty `D j` depends only on the coordinates in its window `u j`.  A window is what the duty's test reads, not
-what its bearer controls; that the bearer can fairly be held to it is supplied, as the choice of windows is.  What a part
-can follow is fixed by its decision window, its outputs and what it has read before acting, so it depends on the order of
-action too: when every setting is admitted, `WindowLocal` on these smaller windows, with `Dischargeable`, says that
-duties can be followed. -/
+what its bearer controls; that the bearer can fairly be held to it is supplied, as the choice of windows is.  What a
+part can follow is fixed by its decision window, its outputs and what it has read before acting, so it depends on the
+order of action too: when every setting is admitted, `WindowLocal` on these smaller windows, with `Dischargeable`,
+says that duties can be followed. -/
 def WindowLocal (D : J → Set (∀ i, X i)) : Prop := ∀ j, ReadsOnly (u j) (fun x => x ∈ D j)
 
 /-- Sound on `Γ`: every admitted history in which all components comply has the service. -/
@@ -100,8 +98,7 @@ theorem sound_and_faithful_iff (Γ W : Set (∀ i, X i)) (D : J → Set (∀ i, 
     · rw [h] at hx; exact hx.2
     · rw [← h] at hx; exact hx.2
 
-/-- **Exact division, as a corollary of the division theorem** (`G := Γ ∩ W`; faithful is
-clearing `Γ ∩ W`). -/
+/-- **Exact division**: the case `G := Γ ∩ W` of `division`, since to be faithful is to clear `Γ ∩ W`. -/
 theorem exact_division (Γ W : Set (∀ i, X i)) :
     (∃ D : J → Set (∀ i, X i), WindowLocal u D ∧ Γ ∩ ⋂ j, D j = Γ ∩ W) ↔
       Γ ∩ H u (Γ ∩ W) ⊆ W := by
@@ -123,35 +120,6 @@ theorem hullClosed_iff (Γ W : Set (∀ i, X i)) :
     exact Set.Subset.antisymm (fun x hx => ⟨hx.1, h hx⟩)
       (fun x hx => ⟨hx.1, subset_hull u _ hx⟩)
 
-/-- **Exact division is am6vc59s's `relLocal_iff`**: derived from it by reading `P j x` as
-`x ∈ D j`. -/
-theorem exact_division_iff_relLocal (Γ W : Set (∀ i, X i)) :
-    (∃ D : J → Set (∀ i, X i), WindowLocal u D ∧ Γ ∩ ⋂ j, D j = Γ ∩ W) ↔
-      Γ ∩ H u (W ∩ Γ) = W ∩ Γ := by
-  rw [← relLocal_iff u Γ W]
-  constructor
-  · rintro ⟨D, hD, h⟩
-    refine ⟨fun j x => x ∈ D j, hD, fun x hxΓ => ?_⟩
-    constructor
-    · intro hxW
-      have : x ∈ Γ ∩ ⋂ j, D j := h ▸ ⟨hxΓ, hxW⟩
-      exact Set.mem_iInter.1 this.2
-    · intro hx
-      have : x ∈ Γ ∩ W := h ▸ ⟨hxΓ, Set.mem_iInter.2 hx⟩
-      exact this.2
-  · rintro ⟨P, hP, h⟩
-    refine ⟨fun j => {x | P j x}, hP, ?_⟩
-    ext x
-    simp only [Set.mem_inter_iff, Set.mem_iInter, Set.mem_setOf_eq]
-    constructor
-    · rintro ⟨hxΓ, hx⟩; exact ⟨hxΓ, (h x hxΓ).2 hx⟩
-    · rintro ⟨hxΓ, hx⟩; exact ⟨hxΓ, (h x hxΓ).1 hx⟩
-
-/-- Consistency of the two routes. -/
-example (Γ W : Set (∀ i, X i)) :
-    Γ ∩ H u (W ∩ Γ) = W ∩ Γ ↔ Γ ∩ H u (Γ ∩ W) ⊆ W := by
-  rw [← exact_division_iff_relLocal, exact_division]
-
 /-- If `W` is not hull-closed in `Γ`, every sound window-local assignment breaches some duty in
 an admitted history that has the service. -/
 theorem breach_without_loss {Γ W : Set (∀ i, X i)} {x : ∀ i, X i}
@@ -163,15 +131,14 @@ theorem breach_without_loss {Γ W : Set (∀ i, X i)} {x : ∀ i, X i}
     Classical.byContradiction fun hn => hc ⟨y, hy, j, hn⟩
   exact hxW (hS ⟨hxΓ, hull_subset_of_clears u hD hF hxH⟩)
 
-/-! ### Location (zm8cn8yf), for duties given as sets of histories -/
+/-! ### Location, for duties given as sets of histories -/
 
 /-- Located to `K`: every case of the evidence `J` breaches some duty of a component in `K`.
-This generalizes the coordinatewise `CoordLocatedTo` of `DutyAssignment/Services/Location.lean`
-(B008's critic notion, whose duties are `D i = {v | v i ∈ P i}`); see `locatedTo_coord`. -/
+This generalizes the coordinatewise `CoordLocatedTo`, whose duties are `D i = {v | v i ∈ P i}`; see
+`locatedTo_coord`. -/
 def LocatedTo (E : Set (∀ i, X i)) (D : J → Set (∀ i, X i)) (K : Set J) : Prop :=
   ∀ v ∈ E, ∃ j ∈ K, v ∉ D j
 
-/-- Bridge: the coordinatewise notion is the special case of coordinatewise duties. -/
 theorem locatedTo_coord (E : Set (∀ i, X i)) (P : ∀ i, Set (X i)) (K : Set ι) :
     CoordLocatedTo E P K ↔ LocatedTo E (fun i => {v : ∀ i, X i | v i ∈ P i}) K := Iff.rfl
 
@@ -290,10 +257,6 @@ theorem remedy_law :
     simp only [ΓLaw, Set.mem_setOf_eq] at hΓ
     exact hp (hΓ ▸ hc hm)
 
-theorem remedy_law_exists :
-    ∃ D : Two → Set Hist, WindowLocal win2 D ∧ Clears Division.G D ∧ Sound ΓLaw W D :=
-  ⟨dutyB, remedy_law⟩
-
 /-! ### (c) transmission as an assigned duty: channel window `{s, r}`, full cube -/
 
 inductive Three | controller | channel | pump
@@ -327,10 +290,6 @@ theorem remedy_channel :
     WindowLocal win3 chain ∧ Clears Division.G chain ∧ Sound Set.univ W chain := by
   refine ⟨windowLocal_chain, ?_, sound_chain⟩
   rintro x (rfl | rfl) <;> simp [Set.mem_iInter, chain, imp, h1, h2] <;> intro j <;> cases j <;> simp
-
-/-- The same through the division theorem. -/
-theorem remedy_channel_hull : Set.univ ∩ H win3 Division.G ⊆ W :=
-  (division win3 Set.univ W Division.G).1 ⟨chain, remedy_channel⟩
 
 /-! ### (a) one event for sending and receipt: coordinates `m, s, d`, windows `{m,s}`, `{s,d}` -/
 
@@ -482,8 +441,8 @@ def Breached (E : Set α) (a c : α → Prop) : Prop := ∀ x ∈ E, a x ∧ ¬ 
 where the duty never arose. -/
 def Met (E : Set α) (a c : α → Prop) : Prop := ∀ x ∈ E, a x → c x
 /-- The evidence settles none of the three: it retains a breach together with a case where the duty never arose, a
-case where it was met, or both (`undetermined_iff_field`).  This differs from having no admitted case (empty evidence), from having no criterion
-`c` to read (no verdict is then defined), and from declining to answer. -/
+case where it was met, or both (`undetermined_iff_field`).  This differs from having no admitted case (empty
+evidence), from having no criterion `c` to read (no verdict is then defined), and from declining to answer. -/
 def Undetermined (E : Set α) (a c : α → Prop) : Prop :=
   ¬ NeverArose E a ∧ ¬ Breached E a c ∧ ¬ Met E a c
 
@@ -553,7 +512,6 @@ end Cascade.DutyAssignment.Services.Division
 #print axioms Cascade.DutyAssignment.Services.Division.division
 #print axioms Cascade.DutyAssignment.Services.Division.hull_subset_of_clears
 #print axioms Cascade.DutyAssignment.Services.Division.exact_division
-#print axioms Cascade.DutyAssignment.Services.Division.exact_division_iff_relLocal
 #print axioms Cascade.DutyAssignment.Services.Division.hullClosed_iff
 #print axioms Cascade.DutyAssignment.Services.Division.breach_without_loss
 #print axioms Cascade.DutyAssignment.Services.Division.locatedTo_coord
@@ -562,9 +520,7 @@ end Cascade.DutyAssignment.Services.Division
 #print axioms Cascade.DutyAssignment.Services.Division.lost_call_no_division_Γ3
 #print axioms Cascade.DutyAssignment.Services.Division.lost_call_no_division_univ
 #print axioms Cascade.DutyAssignment.Services.Division.remedy_one_event
-#print axioms Cascade.DutyAssignment.Services.Division.remedy_law_exists
 #print axioms Cascade.DutyAssignment.Services.Division.remedy_channel
-#print axioms Cascade.DutyAssignment.Services.Division.remedy_channel_hull
 #print axioms Cascade.DutyAssignment.Services.Division.no_exact_chain
 #print axioms Cascade.DutyAssignment.Services.Division.chain_breach_without_loss
 #print axioms Cascade.DutyAssignment.Services.Division.spurious_command

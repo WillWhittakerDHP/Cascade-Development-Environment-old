@@ -30,7 +30,8 @@ theorem respects_words_iff (q : S → A) :
   · intro h
     let r : Setoid S := Setoid.ker fun x w => q (D.run w x)
     have hr : D.stableClosure p ≤ r := (D.isLeast_stableClosure p).2
-      ⟨fun x y hxy => funext fun w => h w x y hxy, (D.isBisim_iff _).2 fun x y h a => funext fun w => congrFun h (a :: w)⟩
+      ⟨fun x y hxy => funext fun w => h w x y hxy,
+        (D.isBisim_iff _).2 fun x y h a => funext fun w => congrFun h (a :: w)⟩
     exact fun x y hxy => congrFun (hr hxy) []
   · intro h w x y hxy
     refine h ?_

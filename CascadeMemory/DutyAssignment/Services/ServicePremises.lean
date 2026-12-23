@@ -6,6 +6,11 @@ import CascadeMemory.DutyAssignment.Services.LinkFailure
 
 A law, the duties and the admission of intended histories, entered as premises of one catalogue, so that the supports
 of a verdict show which of them it needs.
+
+A law enters here only as the set of histories it admits.  What a physical law contributes is open: which histories it
+permits for a given participant and quantity, how it confines the quantity in time, space and direction, when a cause
+is relevant to a phenomenon, and what warrants applying the law to that bearer.  To state this, definitions of a law,
+of its application to a bearer, of relevance and of warrant have to be supplied.
 -/
 
 set_option autoImplicit false

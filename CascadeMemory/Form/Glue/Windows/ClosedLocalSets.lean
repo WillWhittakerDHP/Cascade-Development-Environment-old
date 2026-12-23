@@ -5,7 +5,7 @@ import CascadeMemory.Form.Glue.Windows.LampFamilies
 # Closed local sets
 
 Over compact Hausdorff values, the closures of the local sets of a compatible family are again compatible, so on a
-directed cover they are exactly realized (`ExactRealization.exact_of_compact_closed`).  For the lamp inspections the
+directed cover they are exactly realized (`ExactRealization.exact_of_closed`).  For the lamp inspections the
 closure keeps one rule, at most one lit lamp in each row, and the family without a whole becomes an exactly realized
 one.
 -/

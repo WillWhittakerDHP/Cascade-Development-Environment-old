@@ -10,7 +10,7 @@ windows form: the whole contains each overlap, so it can serve as the parent of 
 A cycle among some of the windows is therefore no proof that a cover fails to glue.  When a nonempty family of
 windows covers the constituents, the family induced by one complete assignment is realized by that assignment
 alone; when every constituent can vary, it is arbitrary sets of assignments that need a whole window
-(`separates_all_iff`).
+(`separates_iff_effective`).
 -/
 
 set_option autoImplicit false

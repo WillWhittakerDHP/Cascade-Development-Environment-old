@@ -8,7 +8,8 @@ Split the descriptions of a joint input into a set `D` and the rest.  The condit
 input: no referent is a candidate on both sides; the candidates of `D` exist in every completion; and each report, each
 constraint and the type content of each typing entry lies on one side.  To lie on a side is to name only its
 descriptions and to read attributes and types only of their candidate referents (`JOn`, `LfOn`).  The two sides are not
-alike: the completion is common, and what reads structure (a link, a route, an existence) counts as belonging to the rest.
+alike: the completion is common, and what reads structure (a link, a route, an existence) counts as belonging to the
+rest.
 
 Then any two admissible situations mix into an admissible one, which has the references, attributes and types of the one
 on `D` and is otherwise the other (`jAdm_mix`).  So a report on one side, however treated, if it leaves some situation,
@@ -86,8 +87,12 @@ theorem Agree.lf (h : Agree J I B st t u) {φ : Lf} (hφ : LfOn B st φ) :
     case mem => rw [h.mem _ ha]
     all_goals simp only [h.rest ha]
   | not p ih => exact not_congr (ih hφ)
-  | and p q ih₁ ih₂ => exact and_congr (ih₁ fun a ha => hφ a (by simp [Lf.atoms, ha])) (ih₂ fun a ha => hφ a (by simp [Lf.atoms, ha]))
-  | or p q ih₁ ih₂ => exact or_congr (ih₁ fun a ha => hφ a (by simp [Lf.atoms, ha])) (ih₂ fun a ha => hφ a (by simp [Lf.atoms, ha]))
+  | and p q ih₁ ih₂ =>
+    exact and_congr (ih₁ fun a ha => hφ a (by simp [Lf.atoms, ha]))
+      (ih₂ fun a ha => hφ a (by simp [Lf.atoms, ha]))
+  | or p q ih₁ ih₂ =>
+    exact or_congr (ih₁ fun a ha => hφ a (by simp [Lf.atoms, ha]))
+      (ih₂ fun a ha => hφ a (by simp [Lf.atoms, ha]))
 
 theorem Agree.jholds (h : Agree J I B st t u) {φ : JF} (hφ : JOn J I B st φ) : J.jholds t φ ↔ J.jholds u φ := by
   unfold JInput.jholds
@@ -114,7 +119,8 @@ theorem Agree.jholds (h : Agree J I B st t u) {φ : JF} (hφ : JOn J I B st φ) 
       | cons d Ds ih =>
         obtain ⟨hd, hD⟩ := List.forall_mem_cons.1 hD
         refine ⟨by simp [List.mapM_cons, h.ref d hd, (ih hD).1], fun args ha => ?_⟩
-        simp only [List.mapM_cons, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def, Option.some.injEq] at ha
+        simp only [List.mapM_cons, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def,
+          Option.some.injEq] at ha
         obtain ⟨x, hx, xs, hxs, rfl⟩ := ha
         exact .cons (h.dom d hd x hx).1 ((ih hD).2 xs hxs)
     simp only [jholdsS, (e Ds hφ.1).1]
@@ -288,7 +294,8 @@ theorem verdicts :
     ⟨((lawful _).jointAsk_eq (by decide)).symm, ((lawful _).jointAsk_eq (by decide)).symm⟩⟩
 
 /-- Piece `1` may be missing, and description `0` may refer to nothing. -/
-def unsettled (p : Policy) : JInput := { base p with pres := { P with unsettled := [1] }, cands := [[some 1, none], [some 2]] }
+def unsettled (p : Policy) : JInput :=
+  { base p with pres := { P with unsettled := [1] }, cands := [[some 1, none], [some 2]] }
 
 theorem verdicts_exists :
     (unsettled .record).jVerdict ⟨.tt, .exists_ 1⟩ = .underdetermined ⟨true, true, false⟩ ∧

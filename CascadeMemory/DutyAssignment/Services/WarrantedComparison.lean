@@ -12,21 +12,20 @@ import Cascade.Observation
 # What a comparison of two attributions warrants
 
 `C` is the relation of permitted pairs (specified value, installed/observed value).  With guidance as the specified
-value, `{x | (g, x) ∈ C}` is what the guidance `g` permits.  `J` is the set of pairs compatible with the evidence under grounded readings.
-A *warranted violation* is `J` nonempty and disjoint from `C`; a *warranted conformance* is `J` nonempty and inside `C`.
+value, `{x | (g, x) ∈ C}` is what the guidance `g` permits.  `J` is the set of pairs compatible with the evidence
+under grounded readings. A *warranted violation* is `J` nonempty and disjoint from `C`; a *warranted conformance* is
+`J` nonempty and inside `C`.
 
 When it is uncertain whether a requirement applies, let `D` be the pairs to which it applies and which breach it, and
 `K` those that a grant relieves.  The permitted pairs are `Dᶜ` without a grant and `Dᶜ ∪ K` with one.  Without a grant
-a violation is warranted iff `J` is nonempty and `J ⊆ D`, the test of `Inquiry.Acceptance.owed_everywhere_without_grant_iff`;
-with one, iff `J` is nonempty and `J ⊆ D \ K`.  With a grant conformance is warranted iff `J` is nonempty and
-`J ∩ D ⊆ K`, the test of `Inquiry.Acceptance.no_owed_iff`.
+a violation is warranted iff `J` is nonempty and `J ⊆ D`, the test of
+`Inquiry.Acceptance.owed_everywhere_without_grant_iff`; with one, iff `J` is nonempty and `J ⊆ D \ K`.  With a grant
+conformance is warranted iff `J` is nonempty and `J ∩ D ⊆ K`, the test of `Inquiry.Acceptance.no_owed_iff`.
 
 Results: monotonicity under grounded refinement; conformance-for-admission erases violations;
-the crossed family settles a violation while both coordinates stay open; a correspondence
-chosen post hoc for label agreement always exists when the partitions agree (so it can detect
-nothing); violation without a culprit (two valves); anchoring and coupling; and a pressure-drop
-model in which the shortfall is located while its apportionment stays open until an
-intermediate reading on the same occasion is supplied.
+the crossed family settles a violation while both coordinates stay open; violation without a culprit (two valves);
+anchoring and coupling; and a pressure-drop model in which the shortfall is located while its apportionment stays open
+until an intermediate reading on the same occasion is supplied.
 -/
 
 namespace Cascade.DutyAssignment.Services.WarrantedComparison
@@ -54,19 +53,15 @@ theorem violation_of_refinement {J J' C : Set (S × I)} (h : WarrantedViolation 
   ⟨ne, Set.eq_empty_of_subset_empty (h.2 ▸ Set.inter_subset_inter_left C sub)⟩
 
 /-- Admitting only conforming pairs (`J ∩ C`) makes a warranted violation impossible:
-either the admitted family is empty or it conforms.  A population restricted in this way can describe what accepted
-installations do; it cannot serve an inquiry that is meant to include defects. -/
+either the admitted family is empty or it conforms.  On evidence that warrants a violation it is empty, as with
+contradictory evidence; the family before admission tells the two apart.  A population restricted in this way can
+describe what accepted installations do; it cannot serve an inquiry that is meant to include defects. -/
 theorem conformance_admission_erases (J C : Set (S × I)) :
     ¬ WarrantedViolation (J ∩ C) C := by
   rintro ⟨⟨p, hpJ, hpC⟩, hempty⟩
   have : p ∈ (J ∩ C) ∩ C := ⟨⟨hpJ, hpC⟩, hpC⟩
   rw [hempty] at this
   exact this
-
-/-- In particular, on a family that warrants a violation, conformance-for-admission leaves
-the empty family, as contradictory evidence does.  The family before admission tells the two apart. -/
-theorem conformance_admission_empties {J C : Set (S × I)} (h : WarrantedViolation J C) :
-    J ∩ C = ∅ := h.2
 
 end General
 
@@ -112,30 +107,6 @@ theorem crossed_conforms_reversed : WarrantedConformance crossed reversedOutlet 
   cases a <;> cases b <;> simp_all
 
 end Crossed
-
-section Correspondence
-
-variable {M A B : Type}
-
-/-- **Post-hoc correspondences see only partitions.** If two questions induce the same
-partition of a family, some relabelling `σ` makes them agree everywhere on it. (Exactly: such a
-`σ` exists iff `q` resolves `p`, `Cascade.Observation.resolves_iff_factor`; it is injective on
-the field iff the partitions coincide.) So agreement under a correspondence chosen afterwards
-tests partition refinement and nothing finer: a pointwise discrepancy, or a false one, is
-relative to a correspondence warranted on other grounds. -/
-theorem restates_gives_correspondence [Nonempty A] (Γ : Set M) (p : M → A) (q : M → B)
-    (h : Cascade.Observation.Restates Γ p q) :
-    ∃ σ : B → A, ∀ m ∈ Γ, p m = σ (q m) := by
-  classical
-  have hr := Cascade.Observation.restates_iff.mp h
-  refine ⟨fun b => if hb : ∃ m ∈ Γ, q m = b then p hb.choose else Classical.arbitrary A, ?_⟩
-  intro m hm
-  have hb : ∃ m' ∈ Γ, q m' = q m := ⟨m, hm, rfl⟩
-  simp only [hb, dite_true]
-  obtain ⟨hm', hq⟩ := hb.choose_spec
-  exact ((hr _ hm' m hm).mpr hq).symm
-
-end Correspondence
 
 section TwoValves
 
@@ -193,28 +164,13 @@ section Location
 
 variable {ι : Type} {X : ι → Type}
 
-/-- For a componentwise requirement, a violation says every surviving case breaks *some*
-component (∀∃); location at a component is the stronger ∃∀. -/
-theorem violation_iff_each_case_breaks (J : Set (∀ i, X i)) (P : ∀ i, Set (X i)) :
-    J ∩ {v | ∀ i, v i ∈ P i} = ∅ ↔ ∀ v ∈ J, ∃ i, v i ∉ P i := by
-  constructor
-  · intro h v hv
-    by_contra hc
-    push Not at hc
-    have : v ∈ J ∩ {v | ∀ i, v i ∈ P i} := ⟨hv, hc⟩
-    rw [h] at this; exact this
-  · intro h
-    ext v
-    simp only [Set.mem_inter_iff, Set.mem_setOf_eq, Set.mem_empty_iff_false, iff_false, not_and]
-    intro hv hall
-    obtain ⟨i, hi⟩ := h v hv
-    exact hi (hall i)
-
-/-- When the evidence fixes the case completely, the two coincide: a violation is located. -/
+/-- When the evidence fixes the case completely, a violation is located at one component.  In general it says only that
+every surviving case breaks some component (`Limits.locatedTo_iff`, `Limits.locatedTo_univ_iff`). -/
 theorem singleton_violation_located (v : ∀ i, X i) (P : ∀ i, Set (X i))
     (h : {v} ∩ {w | ∀ i, w i ∈ P i} = ∅) : ∃ i, ∀ w ∈ ({v} : Set (∀ i, X i)), w i ∉ P i := by
-  obtain ⟨i, hi⟩ := (violation_iff_each_case_breaks _ P).mp h v rfl
-  exact ⟨i, fun w hw => by rw [hw]; exact hi⟩
+  by_contra hc
+  push Not at hc
+  exact (h ▸ ⟨rfl, fun i => by obtain ⟨w, rfl, hw⟩ := hc i; exact hw⟩ : v ∈ (∅ : Set (∀ i, X i)))
 
 end Location
 

@@ -1,27 +1,22 @@
 import CascadeMemory.Choice.Transversal.ExactConverses
 
 /-!
-# Cascade.Choice.Transversal.Redescription — disturbing tests redescribed so the hitting theorem applies
-
-Research Lean (not adopted), commission B014, participant formalizer-3, against Cascade 1.0.1.
-Built on `Research/Choice/Beyond.lean` (commit a461e85cba39851ac65028620c58889e8637ddd2) and
-`Choice/Transversal/Basic.lean` (`Sufficient`, `jointCell`, `Breaks`, `sufficient_iff_hits`,
-`sufficient_mono`).
+# Disturbing tests redescribed so the hitting theorem applies
 
 1. **Compound tests.** The joint observation `tJ : Set ι → X → P` is itself a test family indexed
    by choices. Sufficiency of `J` for the joint observation is `Sufficient I tJ {J} Γ` (singleton
-   menu; `Beyond` states it so), so the ordinary hitting theorem applies with one compound test. `MeetAt tJ J Γ` is exactly: the menus `{J}` and
-   `singles J = {{i} | i ∈ J}` have the same joint cells on `Γ`; and
+   menu), so the ordinary hitting theorem applies with one compound test. `MeetAt tJ J Γ` says exactly that the menus
+   `{J}` and `singles J = {{i} | i ∈ J}` have the same joint cells on `Γ`; and
    `ExactConverses.sufficient_compound_iff_hits` is re-derived as an instance of
    `sufficient_iff_hits` for the menu `singles J`. What is lost: menus of compound tests are not
-   choices of original tests (`compoundMenu_*`).
+   choices of original tests (`compoundMenu_not_original`).
 2. **Histories.** States `S`, readings `r i : S → O`, effects `e i : S → S`. A history `(τ, i)`
    is the non-disturbing test `hist r e (τ, i) s = r i (run e τ s)`. Reading a sequence `σ` in order
    (`readSeq`) has the same cells as reading all histories of its nonempty prefixes (`prefSet σ`),
    so sequence sufficiency is an instance of `sufficient_iff_hits` over histories, and is monotone
    under prefix extension. The `ExactConverses.tEx` example is the order `[b, a]`; the order
    `[a, b]` is sufficient. Under non-disturbing effects, history tests depend only on the last test
-   and every ordered joint observation satisfies `MeetAt`.
+   and every joint observation that reads exactly the chosen tests in some order satisfies `MeetAt`.
 
    The cost of this form lies in the tests and not in the obstructions.  With finitely many states and a
    downward-closed issue containing `∅`, it is enough to break the minimal obstructions

@@ -17,6 +17,12 @@ the lengths of the candidate lists.
 These are the formulas of a counted evaluator for such requests, not the evaluator.  `Combined.Public.runT` still
 answers no request of another shape and none whose gate descriptions are not fixed on its reduced view, both being
 outside its shape or class, and a counted evaluator with a certificate for them has not been built.
+
+Open in particular: such an evaluator for requests with several link slots, where `Ops.shapeOf_spec` admits one.
+Several prepared requests, slots included, are read exactly through the patterns they realize jointly
+(`Prep.jointPrepared_correct`), but by `2 ^ k` runs of the reference evaluator (`Prep.length_jointFamily`), and the
+joint family is not the product of its marginals (`Cascade.Decomposition.corr_cross_query`).  That some counted route
+exists would say nothing, since a route reports its own count; what is missing is the evaluator with its charges.
 -/
 
 set_option autoImplicit false

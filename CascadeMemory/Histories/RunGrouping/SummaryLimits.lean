@@ -1,19 +1,15 @@
 import CascadeMemory.Histories.RunGrouping.GapSets
 
 /-!
-# B048 critic-2 · Gap-set families: what a summary must keep, and edge hypotheses
+# What a summary of a family of gap sets must keep, and limits of the encoding
 
-Probes of qhj9hze3 (lab/b048-lead @ 269391a8, `Research/B048/RunGrouping.lean`), reusing its
-definitions `gapSet`, `sameRun`, `possiblySame`, `necessarilySame`, `counts`.
-
-1. Pairwise tables *and* the count image together still do not determine the family 𝒢:
-   with four observations, 𝒢₁ = {{0},{1,2}} and 𝒢₂ = {{0},{1,2},{0,2}} agree on both pairwise
-   tables and on possible counts ({2,3}), yet a joint question ("three runs, with observations 1
-   and 2 in one run?") is possible under 𝒢₂ only. Each gap set is realized by a history.
-2. Discrete slots: observations in adjacent slots can never be separated, so not every
-   interval partition of the observation chain is realizable (the bijection of §1 is with
-   *encodings*, not with *admissible histories*).
-3. With no observations, `1 + |gapSet|` is 1 while no run is met: §1's count needs k ≥ 1.
+* The pairwise tables and the possible counts together do not determine the family.  With four observations,
+  `{{0}, {1, 2}}` and `{{0}, {1, 2}, {0, 2}}` agree on both tables and on the possible counts `{2, 3}`, yet "three runs,
+  with observations 1 and 2 in one run?" is possible under the second only (`joint_question_differs`).  Each of these
+  gap sets is that of a history (`wit_realizes`).
+* In slots, observations in adjacent slots are never separated (`adjacent_never_separated`), so not every partition of
+  the observations into intervals comes from a history, though each has a gap set that encodes it (`exists_gapSet_iff`).
+* With no observations `1 + |gap set|` is 1 while no run is met (`empty_obs_formula`): the count needs an observation.
 -/
 
 namespace Cascade.Histories.RunGrouping.SummaryLimits
@@ -53,7 +49,6 @@ def wit (G : Finset ℕ) : History := fun t =>
 theorem wit_realizes : ∀ G ∈ fam₂,
     obs4.all (wit G) = true ∧ gapSet (wit G) obs4 = G := by decide
 
-/-- Adjacent observation slots: no history interrupts the gap between them. -/
 theorem adjacent_never_separated (h : History) : gapSet h [4, 5] = ∅ := by
   rw [gapSet, Finset.filter_eq_empty_iff]
   intro i hi
@@ -61,7 +56,6 @@ theorem adjacent_never_separated (h : History) : gapSet h [4, 5] = ∅ := by
   subst this
   simp [interrupted]
 
-/-- With no observations the formula `1 + |G|` reports one run met. -/
 theorem empty_obs_formula (h : History) : 1 + (gapSet h []).card = 1 := by
   simp [gapSet]
 

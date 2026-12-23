@@ -68,7 +68,8 @@ private theorem sum_single (s : Multiset ι) (i : ι) (g : G) : (s.map (Pi.singl
     by_cases h : i = j <;> simp [h, eq_comm]
 
 theorem fam_subsingleton_iff [Nontrivial G] (hne : (A.fam e).Nonempty) :
-    (A.fam e).Subsingleton ↔ A.readᶜ.Subsingleton ∧ ∀ i ∉ A.read, Function.Injective fun g : G => A.listed.count i • g := by
+    (A.fam e).Subsingleton ↔
+      A.readᶜ.Subsingleton ∧ ∀ i ∉ A.read, Function.Injective fun g : G => A.listed.count i • g := by
   obtain ⟨x, hx⟩ := hne
   constructor
   · intro h

@@ -54,13 +54,15 @@ theorem samePairs_treeCut_iff {M X Y I : Type} {Γ : Set M} {S : PreSurgery Γ X
       (L.map fun p => .inr (.inr p.2)) .nil .nil
     refine ⟨_, L.map fun p => .inl (S.ι p.1), F, G, fun x => (.inl (S.ι x), .cons (.inr (.inl x)) .nil .nil),
       fun y => (.inl (S.κ y), .cons (.inr (.inr y)) .nil .nil), fun x _ x' _ e => by simpa using congrArg Prod.snd e,
-      fun y _ y' _ e => by simpa using congrArg Prod.snd e, (Set.Subset.antisymm ?_ ?_).trans (Tree.cut_image _ F G).symm⟩
+      fun y _ y' _ e => by simpa using congrArg Prod.snd e,
+      (Set.Subset.antisymm ?_ ?_).trans (Tree.cut_image _ F G).symm⟩
     · rintro _ ⟨m, hm, rfl⟩
       have hp := (hL _ _).2 ⟨m, hm, rfl, rfl⟩
       have hc := S.compat m hm
       have hv : Sum.inl (S.ι (S.ins m)) ∈ L.map fun p => (Sum.inl (S.ι p.1) : I ⊕ X ⊕ Y) := List.mem_map_of_mem hp
       exact ⟨⟨hv, List.mem_map_of_mem hp, by simp, trivial, trivial⟩,
-        ⟨show Sum.inl (S.κ (S.out m)) ∈ _ from hc ▸ hv, List.mem_map_of_mem hp, by simp, trivial, trivial⟩, congrArg Sum.inl hc⟩
+        ⟨show Sum.inl (S.κ (S.out m)) ∈ _ from hc ▸ hv, List.mem_map_of_mem hp, by simp, trivial, trivial⟩,
+        congrArg Sum.inl hc⟩
     · rintro ⟨⟨i, l⟩, ⟨j, l'⟩⟩ ⟨⟨-, h⟩, ⟨-, h'⟩, e⟩
       match l, l', h, h' with
       | .cons u .nil .nil, .cons v .nil .nil, ⟨hu, cu, _, _⟩, ⟨hv, cv, _, _⟩ =>
@@ -256,7 +258,8 @@ theorem face_out_eq {K L : Comp} (h : C.out K = C.out L) : C.faceOf K = C.faceOf
 theorem face_ins_eq {K L : Comp} (h : C.ins K = C.ins L) : C.faceOf K = C.faceOf L := by
   rw [← C.face_ins, ← C.face_ins, h]
 
-theorem faceOf_eq_of_two_fibres {G₁ G₂ H₁ H₂ : Comp} (g₁ : G₁ ∈ C.fam nm) (g₂ : G₂ ∈ C.fam nm) (h₁ : H₁ ∈ C.fam nm) (h₂ : H₂ ∈ C.fam nm)
+theorem faceOf_eq_of_two_fibres {G₁ G₂ H₁ H₂ : Comp} (g₁ : G₁ ∈ C.fam nm) (g₂ : G₂ ∈ C.fam nm)
+    (h₁ : H₁ ∈ C.fam nm) (h₂ : H₂ ∈ C.fam nm)
     (gi : C.ins G₁ = C.ins G₂) (go : C.out G₁ ≠ C.out G₂) (ho : C.out H₁ = C.out H₂) (hi : C.ins H₁ ≠ C.ins H₂)
     (hall : ∀ K ∈ C.fam nm, C.ins K = C.ins G₁ ∨ C.out K = C.out H₁) :
     C.faceOf G₁ = C.faceOf H₁ := by
@@ -514,8 +517,8 @@ theorem no_sealed_cut : ¬ ∃ (R : Pres) (C : Cut R) (nm : ℕ → Side),
     match l, l', h1, h2 with
     | .cons x .nil .nil, .cons y .nil .nil, h1, h2 => exact ⟨p, x, y, h1.2.1, h2.2.1, rfl, rfl⟩
   have same : C.faceOf G₁ = C.faceOf H₁ := by
-    refine faceOf_eq_of_two_fibres g₁ g₂ h₁ h₂ (fi _ g₁ _ g₂ (a1.trans a2.symm)) (fun h => ?_) (gi _ h₁ _ h₂ (d1.trans d2.symm))
-      (fun h => ?_) (fun K hK => ?_)
+    refine faceOf_eq_of_two_fibres g₁ g₂ h₁ h₂ (fi _ g₁ _ g₂ (a1.trans a2.symm)) (fun h => ?_)
+      (gi _ h₁ _ h₂ (d1.trans d2.symm)) (fun h => ?_) (fun K hK => ?_)
     · have := b1.symm.trans ((congrArg g h).trans b2); simp [lf] at this
     · have := c1.symm.trans ((congrArg f h).trans c2); simp [lf] at this
     · obtain ⟨p, x, y, hx, hy, h1, h2⟩ := all K hK

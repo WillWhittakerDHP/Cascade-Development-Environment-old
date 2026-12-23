@@ -181,7 +181,8 @@ end
 
 /-! ## Searches -/
 
-/-- `Form.bwNext`, counted: a comparison of lengths for every entry and layer, and a membership test where they agree. -/
+/-- `Form.bwNext`, counted: a comparison of lengths for every entry and layer, and a membership test where they agree.
+-/
 def layerC (L : List (ℕ × ℕ × ℕ)) (t : List (List ℕ)) (d : ℕ) : List ℕ × ℕ :=
   let r := mapCount (fun j =>
     let f := filterCount (fun x : ℕ × ℕ × ℕ => if x.2.2 + j = d + 1 then

@@ -3,38 +3,40 @@ import Cascade.Sufficiency
 import Mathlib.Tactic
 
 /-!
-# B3-A10 · Clocks: which temporal claims a clock can settle
+# Clocks: which temporal claims a clock can settle
 
-Nothing here is adopted.  This module imports locked N-r2 and Mathlib.
+A clock is known only up to a set `G` of admissible re-gradings of its readings, and **a temporal claim is settled by
+the readings exactly when it is invariant under `G`**, provided that `G` contains the identity
+(`settled_iff_invariant`, a sufficiency statement through `Cascade.Sufficiency.SuffOn`).  The three sets below other
+than the identity alone are also closed under composing one re-grading with the inverse of another
+(`translations_closed`, …), which the principle does not use.  Different suppositions about the clock are different
+`G`:
 
-PA-C05 asks "which results need all times to lie on one known clock, and what replaces that when a
-record dates things relative to other occurrences or to an undated *now*?".  The organizing answer
-here is an invariance principle in the spirit of Klein's Erlangen programme: a clock is known only
-up to a set `G` of admissible re-gradings of its readings, and **a temporal claim is settled by the
-readings exactly when it is invariant under `G`** (`settled_iff_invariant`, a Book I sufficiency
-statement through `Cascade.Sufficiency.SuffOn`; it needs only that `G` contains the identity).  The
-closure lemmas (`translations_closed`, …) record that the four sets are groupoid-like, which the
-principle itself does not use.  Different clock suppositions are different `G`:
+* A calibrated common clock (the identity) settles every claim.
+* An unknown origin, or relative dating (translations), settles delays (`delay_invariant`) and no dates
+  (`date_not_invariant`).
+* An unknown origin and rate, or drift (increasing affine maps), settles ratios of durations (`ratio_invariant`) and no
+  delays (`delay_not_affine_invariant`).
+* The order of readings alone (strictly increasing bijections) settles before and after (`before_invariant`), and on an
+  ordered field no ratios (`ratio_not_order_invariant`), hence no delays.
 
-| what is known of the clock | admissible re-gradings | settled (examples) | not settled |
-|---|---|---|---|
-| a calibrated common clock | identity | every claim | — |
-| an unknown origin ("relative dating") | translations | elapsed time, delay (`delay_invariant`) | dates (`date_not_invariant`) |
-| an unknown origin and rate (drift) | positive affine maps | ratios of durations (`ratio_invariant`) | delays (`delay_not_affine_invariant`) |
-| only the order of readings | strictly increasing bijections | before/after (`before_invariant`) | delays and ratios (`ratio_not_order_invariant`) |
-
-So "before" needs much less than "how long", and "how long" less than "when".  A record that dates
-occurrences relative to one another can settle every translation-invariant claim and no other.
+So "before" needs less than "how long", and "how long" less than "when".  A record that dates occurrences relative to
+one another settles the translation-invariant claims and no others.
 
 Two clocks.  A second clock is known to agree with the first only within `ε ≥ 0`; the first occurrence
 is read at `r₁` on the first clock and the second at `r₂` on the second.  Whether the first occurrence
 came before the second is settled exactly when `r₂ - r₁ > ε` or `r₂ - r₁ ≤ -ε`
-(`cross_clock_before_field`); between those both answers survive.  This is the simplest form of
-the missing common-time supply named in PA-B03 and PA-C05.
+(`cross_clock_before_field`); between those both answers survive.
 
-Not covered: same-stamp occurrences (their order is not a function of any stamps,
-`PrecedenceRecords.lean`; the preparation's `History/Places.lean` and `Records/Stamped.lean` treat it
-historically), and what the docstring of `cases` names.
+Not covered: occurrences with one stamp, whose order is not a function of any stamps (`PrecedenceRecords.lean`), and
+what the docstring of `cases` names.
+
+Open: which results of the corpus use each of seven modelling assumptions, and what the weakest replacement of each is:
+one subject, fixed components, two-valued activation, a designated controlling part, one clock, occurrences stamped with
+points, and an external output that defines the condition.  Limits are known for one clock (`cross_clock_before_field`,
+`correctClocks_changes_lt_iff`) and for full stamps (`precedence_settled_by_stamps_iff`).  To state the question one
+would have to fix the model and its list of results, the family of organizations and referents of which it is to be the
+case of one each, and the order in which a replacement is weakest.
 -/
 
 set_option autoImplicit false
@@ -60,8 +62,8 @@ def Invariant (G : Set (T ≃ T)) (Q : (E → T) → A) : Prop := ∀ t, ∀ g �
 
 /-- **A clock settles exactly the claims invariant under its admissible re-gradings.**  Only the identity
 is needed, and only for "settled ⇒ invariant": invariance alone gives settling, because `g ∘ t = g' ∘ t'`
-forces `Q t = Q (g ∘ t) = Q (g' ∘ t') = Q t'`.  (The critic's `Counterexamples.date_settled_ahead`
-shows the identity cannot be dropped: a clock known to run exactly one unit ahead settles dates.) -/
+forces `Q t = Q (g ∘ t) = Q (g' ∘ t') = Q t'`.  The identity cannot be dropped: a clock known to run exactly one unit
+ahead settles dates (`Counterexamples.date_settled_ahead`), which are not invariant. -/
 theorem settled_iff_invariant (G : Set (T ≃ T)) (h1 : Equiv.refl T ∈ G) (Q : (E → T) → A) [Nonempty A] :
     (∃ Q' : (E → T) → A, SuffOn (cases G) (fun p => Q p.1) reading Q') ↔ Invariant G Q := by
   constructor
@@ -100,7 +102,8 @@ def affine : Set (K ≃ K) := {g | ∃ a b, 0 < a ∧ ∀ x, g x = a * x + b}
 /-- Only order: strictly increasing bijections. -/
 def orderOnly [Preorder T] : Set (T ≃ T) := {g | StrictMono g}
 
-theorem translations_closed [AddCommGroup T] : ∀ g ∈ translations (T := T), ∀ g' ∈ translations, g.trans g'.symm ∈ translations := by
+theorem translations_closed [AddCommGroup T] : ∀ g ∈ translations (T := T), ∀ g' ∈ translations,
+    g.trans g'.symm ∈ translations := by
   rintro g ⟨c, hc⟩ g' ⟨c', hc'⟩
   refine ⟨c - c', fun x => ?_⟩
   simp only [Equiv.trans_apply]
@@ -164,8 +167,8 @@ abbrev E3 := Fin 3
 /-- The delay from occurrence `0` to occurrence `1`. -/
 def delay [Sub T] (t : E3 → T) : T := t 1 - t 0
 
-/-- The date of occurrence `0`.  Like `delay`, `ratio` and `before`, it presupposes interpreted times and dates.  With an
-unknown calibration of an interpreted calendar it has a field of possible dates.  A record with relative clauses only
+/-- The date of occurrence `0`.  Like `delay`, `ratio` and `before`, it presupposes interpreted times and dates.  With
+an unknown calibration of an interpreted calendar it has a field of possible dates.  A record with relative clauses only
 and no calendar interpretation supplies no such question: asking it for a date is declined for want of a meaning, not
 answered by every date (compare `Cascade.Supply.missing_not_union`).  Likewise "at the same time" across two sources
 has no meaning until an alignment of their times is supplied. -/
@@ -222,7 +225,6 @@ theorem ratio_not_order_invariant : ¬ Invariant orderOnly (ratio (K := K)) := b
   simp only [ratio, Function.comp, kink, Equiv.coe_fn_mk] at this
   norm_num at this
 
-/-- The four instances of the principle, as Book I sufficiency statements. -/
 theorem delay_settled_by_relative_dating [AddCommGroup T] :
     ∃ Q', SuffOn (cases translations) (fun p => delay (T := T) p.1) reading Q' :=
   (settled_iff_invariant translations refl_mem_translations delay).2 delay_invariant

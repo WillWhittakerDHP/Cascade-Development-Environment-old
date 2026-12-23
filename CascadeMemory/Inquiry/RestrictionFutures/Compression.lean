@@ -1,11 +1,20 @@
 import CascadeMemory.Inquiry.RestrictionFutures.RestrictionFutures
 
 /-!
-# B005 — compression of restriction futures
+# Compression of restriction futures
 
-Research Lean (not adopted), commission B005, participant formalizer-5, against Cascade 1.0.1
-(build 1.0.1+lean4.36.0).  Builds on `Inquiry/RestrictionFutures/RestrictionFutures.lean`
-(unchanged).
+Which situations of a family matter for its restriction future, and which evidence records do.
+
+* Partition issues: an unresolved family is alone in its class, so nothing can be left out
+  (`rfut_partIssue_iff_eq_or_resolved`).
+* Downward-closed issues: an obstruction-complete family has the future of the union of its obstructions, its *core*
+  (`rfut_core`), which lies inside every family with that future (`core_subset_of_rfut`).  In a mention-some issue a
+  situation that has an acceptable response and accepts every response acceptable somewhere in the family is redundant
+  (`rfut_mentionSome_insert_of_absorbs`).
+* A family of observations, for a question with some possible answer: the finite parts of the valued agreement records
+  of the pairs with different answers are a complete invariant (`rfutRep_famCells_partIssue_iff_DC`).  The records
+  without the values are not sufficient (`librarian_counterexample`); the full valued records are sufficient and not
+  necessary (`VDC_not_necessary`).
 -/
 
 namespace Cascade.Inquiry.RestrictionFutures.Compression
@@ -13,14 +22,12 @@ namespace Cascade.Inquiry.RestrictionFutures.Compression
 open _root_.Inquiry.Resolution Issues.MentionSome RestrictionFutures
 open Cascade.Withdrawal (SameFuture)
 
-/-! ## K1. Partition issues: no compression -/
+/-! ## Partition issues: no compression -/
 
-section K1
+section
 
 variable {W B : Type}
 
-/-- **K1, key step.** An unresolved family is determined by its residual-pair catalogue: any family
-with the same catalogue contains it. -/
 theorem subset_of_Delta_subset (q : W → B) {Γ Γ' : Set W} (hΓ : Γ ∉ partIssue q)
     (hD : Delta q Γ ⊆ Delta q Γ') : Γ ⊆ Γ' := by
   intro z hz
@@ -31,7 +38,6 @@ theorem subset_of_Delta_subset (q : W → B) {Γ Γ' : Set W} (hΓ : Γ ∉ part
   obtain ⟨x, hx, hzx⟩ := this
   exact (hD (show (z, x) ∈ Delta q Γ from ⟨hz, hx, hzx⟩)).1
 
-/-- **K1.** If `Γ` is unresolved and `Δ q Γ = Δ q Γ'`, then `Γ = Γ'`. -/
 theorem eq_of_Delta_eq (q : W → B) {Γ Γ' : Set W} (hΓ : Γ ∉ partIssue q)
     (hD : Delta q Γ = Delta q Γ') : Γ = Γ' := by
   have hΓ' : Γ' ∉ partIssue q := fun h =>
@@ -39,9 +45,9 @@ theorem eq_of_Delta_eq (q : W → B) {Γ Γ' : Set W} (hΓ : Γ ∉ partIssue q)
   exact Set.Subset.antisymm (subset_of_Delta_subset q hΓ hD.subset)
     (subset_of_Delta_subset q hΓ' hD.symm.subset)
 
-/-- **K1, classes.** The future classes of a partition issue under arbitrary evidence: each
-unresolved family alone, and the class of all resolved families.  Exact, with no hypothesis on `W`,
-`B` or the families (the empty family and empty `B` included). -/
+/-- The future classes of a partition issue under arbitrary evidence: each unresolved family alone, and the class of all
+resolved families.  No hypothesis on `W`, `B` or the families is needed.  The empty family is in the resolved class if
+`B` is inhabited (`Issues.MentionSome.empty_mem_mentionSome_iff`). -/
 theorem rfut_partIssue_iff_eq_or_resolved (q : W → B) (Γ Γ' : Set W) :
     SameFuture (partIssue q) Γ Γ' ↔ Γ = Γ' ∨ (Γ ∈ partIssue q ∧ Γ' ∈ partIssue q) := by
   constructor
@@ -59,20 +65,15 @@ empty too, and the only family is `∅`). -/
 theorem partIssue_empty_answers [IsEmpty B] (q : W → B) (Γ : Set W) : Γ ∉ partIssue q :=
   fun ⟨b, _⟩ => isEmptyElim b
 
-/-- Boundary: with some answer, the empty family is resolved, so it lies in the resolved class. -/
-theorem empty_mem_partIssue [Nonempty B] (q : W → B) : (∅ : Set W) ∈ partIssue q :=
-  ⟨Classical.arbitrary B, fun _ h => h.elim⟩
+end
 
-end K1
+/-! ## Redundant situations and the obstruction core -/
 
-/-! ## K2. Compression: redundant situations, the obstruction core -/
-
-section K2
+section
 
 variable {W : Type}
 
-/-- **K2, one situation, exact.** Adding a new situation `m` keeps the future iff it never changes
-the report of a part of `Γ`. -/
+/-- The situation must be new: see `Limits.AddedSituation.insert_criterion_needs_new`. -/
 theorem rfut_insert_iff {I : Issue W} {Γ : Set W} {m : W} (hm : m ∉ Γ) :
     SameFuture I Γ (insert m Γ) ↔ ∀ T ⊆ Γ, (T ∈ I ↔ insert m T ∈ I) := by
   constructor
@@ -94,8 +95,6 @@ theorem rfut_insert_iff {I : Issue W} {Γ : Set W} {m : W} (hm : m ∉ Γ) :
       exact h _ Set.inter_subset_left
     · rw [Set.insert_inter_of_notMem hmE]
 
-/-- **K2, mention-some.** A situation that has some acceptable response and accepts every response
-acceptable somewhere in `Γ` is redundant: adding it to `Γ` does not change the future. -/
 theorem rfut_mentionSome_insert_of_absorbs {A : Type} (R : W → A → Prop) {Γ : Set W} {m : W}
     (hm0 : ∃ a, R m a) (hm : ∀ a, (∃ w ∈ Γ, R w a) → R m a) :
     SameFuture (mentionSome R) Γ (insert m Γ) := by
@@ -120,15 +119,12 @@ theorem obsComplete_mono {I : Issue W} {Γ Γ' : Set W} (hc : ObsComplete I Γ')
     ObsComplete I Γ :=
   fun T hT hTI => hc T (hT.trans h) hTI
 
-/-- **K2, general compression.** For a downward-closed issue and an obstruction-complete `Γ`, any
-`Γ₀ ⊆ Γ` containing every obstruction of `Γ` has the same future as `Γ`. -/
 theorem rfut_of_subset_of_Obs {I : Issue W} (hdown : ∀ s t, t ⊆ s → s ∈ I → t ∈ I)
     {Γ₀ Γ : Set W} (hsub : Γ₀ ⊆ Γ) (hc : ObsComplete I Γ) (hobs : ∀ S ∈ Obs I Γ, S ⊆ Γ₀) :
     SameFuture I Γ₀ Γ := by
   rw [rfut_iff_Obs_eq hdown (obsComplete_mono hc hsub) hc]
   exact Set.Subset.antisymm (Obs_mono hsub) fun S hS => ⟨hobs S hS, hS.2⟩
 
-/-- **K2, one situation.** A situation lying in no obstruction inside `Γ` can be removed. -/
 theorem rfut_diff_singleton {I : Issue W} (hdown : ∀ s t, t ⊆ s → s ∈ I → t ∈ I)
     {Γ : Set W} {m : W} (hc : ObsComplete I Γ) (hm : ∀ S ∈ Obs I Γ, m ∉ S) :
     SameFuture I (Γ \ {m}) Γ :=
@@ -141,7 +137,6 @@ def core (I : Issue W) (Γ : Set W) : Set W := ⋃₀ Obs I Γ
 theorem core_subset (I : Issue W) (Γ : Set W) : core I Γ ⊆ Γ :=
   Set.sUnion_subset fun _ hS => hS.1
 
-/-- **K2.** Every obstruction-complete family has the future of its obstruction core. -/
 theorem rfut_core {I : Issue W} (hdown : ∀ s t, t ⊆ s → s ∈ I → t ∈ I) {Γ : Set W}
     (hc : ObsComplete I Γ) : SameFuture I (core I Γ) Γ :=
   rfut_of_subset_of_Obs hdown (core_subset I Γ) hc fun _ hS => Set.subset_sUnion_of_mem hS
@@ -150,16 +145,14 @@ theorem rfut_core {I : Issue W} (hdown : ∀ s t, t ⊆ s → s ∈ I → t ∈ 
 theorem core_eq_of_rfut {I : Issue W} {Γ Γ' : Set W} (h : SameFuture I Γ Γ') : core I Γ = core I Γ' := by
   unfold core; rw [Obs_eq_of_rfut h]
 
-/-- **K2, least element.** The core is contained in every family of the future class (no
-hypothesis); with downward closure and obstruction-completeness it lies in the class, so it is the
-least element of the class. -/
+/-- With downward closure and obstruction completeness the core also has the future of `Γ` (`rfut_core`), so it is then
+the least element of the future class. -/
 theorem core_subset_of_rfut {I : Issue W} {Γ Γ' : Set W} (h : SameFuture I Γ Γ') : core I Γ ⊆ Γ' := by
   rw [core_eq_of_rfut h]; exact core_subset I Γ'
 
-/-- **K2, singleton classes.** For a downward-closed finitary issue, the future class of `Γ` is
-`{Γ}` iff (a) every situation of `Γ` lies in an obstruction inside `Γ`, and (b) every situation
-outside `Γ` lies in an obstruction inside `insert w Γ` (so adding it changes the future).  Clause
-(a) alone does not suffice: see `triStar_core_not_singleton`. -/
+/-- The second condition says that adding a situation changes the future.  The first alone does not suffice
+(`triStar_core_not_singleton`), and from left to right `Finitary` cannot be dropped
+(`Limits.Finitary.finitary_needed`). -/
 theorem rfut_class_singleton_iff {I : Issue W} (hdown : ∀ s t, t ⊆ s → s ∈ I → t ∈ I)
     (hI : Finitary I) (Γ : Set W) :
     (∀ Γ', SameFuture I Γ Γ' → Γ' = Γ) ↔
@@ -195,9 +188,9 @@ theorem rfut_class_singleton_of {I : Issue W} {Γ : Set W} (hcore : core I Γ = 
   rw [← Obs_eq_of_rfut h] at hS'
   exact hw (hS'.1 hwS)
 
-end K2
+end
 
-/-! ### K2, the example: the triangle plus a universally acceptable situation -/
+/-! ### The triangle plus a universally acceptable situation -/
 
 section K2Example
 
@@ -227,8 +220,6 @@ theorem triΓ_obstruction : IsObstruction (mentionSome TriStar) triΓ := by
 theorem insert_triΓ : insert 3 triΓ = Set.univ := by
   ext w; by_cases h : w = 3 <;> simp [triΓ, h]
 
-/-- **K2, example.** `{0,1,2}` and `{0,1,2,3}` are both unresolved, different, and have the same
-future under arbitrary evidence. -/
 theorem triStar_compresses :
     triΓ ∉ mentionSome TriStar ∧ (Set.univ : Set (Fin 4)) ∉ mentionSome TriStar ∧
       triΓ ≠ Set.univ ∧ SameFuture (mentionSome TriStar) triΓ Set.univ := by
@@ -239,8 +230,7 @@ theorem triStar_compresses :
   have : (3 : Fin 4) ∈ triΓ := h ▸ Set.mem_univ _
   exact this rfl
 
-/-- **K2, the proposed converse fails.** Every situation of `{0,1,2}` lies in an obstruction inside
-it (its core is itself), yet its future class is not a singleton. -/
+/-- Every situation of `{0,1,2}` lies in an obstruction inside it, yet its future class is not a singleton. -/
 theorem triStar_core_not_singleton :
     core (mentionSome TriStar) triΓ = triΓ ∧
       ¬ ∀ Γ', SameFuture (mentionSome TriStar) triΓ Γ' → Γ' = triΓ := by
@@ -250,9 +240,9 @@ theorem triStar_core_not_singleton :
 
 end K2Example
 
-/-! ## K3. A family of observations -/
+/-! ## A family of observations -/
 
-section K3
+section
 
 variable {W ι O B : Type}
 
@@ -262,7 +252,6 @@ def famCells (os : ι → W → O) : Set (Set W) := {E | ∃ i c, E = os i ⁻¹
 /-- A joint cell: the situations where each observation `i ∈ J` shows `c i`. -/
 def jointCell (os : ι → W → O) (J : Finset ι) (c : ι → O) : Set W := {w | ∀ i ∈ J, os i w = c i}
 
-/-- One observation: `famCells` is the original `cells`. -/
 theorem famCells_unit (o : W → O) : famCells (fun _ : Unit => o) = cells o := by
   ext E
   constructor
@@ -287,7 +276,7 @@ theorem inter_jointCell [DecidableEq ι] (os : ι → W → O) (J : Finset ι) (
     · subst hji; rw [hc hj]; exact hw
     · have := h j (Finset.mem_insert_of_mem hj); rwa [Function.update_of_ne hji] at this
 
-/-- **K3, words.** A word of cells intersects to everything, a joint cell, or nothing. -/
+/-- A word of cells intersects to everything, a joint cell, or nothing. -/
 theorem biInter_famCells (os : ι → W → O) (l : List (Set W)) (hl : ∀ E ∈ l, E ∈ famCells os) :
     (⋂ E ∈ l, E) = Set.univ ∨ (∃ J c, (⋂ E ∈ l, E) = jointCell os J c) ∨ (⋂ E ∈ l, E) = ∅ := by
   classical
@@ -306,14 +295,11 @@ theorem biInter_famCells (os : ι → W → O) (l : List (Set W)) (hl : ∀ E �
         exact (hw.2 i hc.1).symm.trans hw.1
     · exact Or.inr (Or.inr (Set.inter_empty _))
 
-/-- **K3, words.** Every joint cell (over a finite set of observations) is the meet of a word. -/
 theorem biInter_word_jointCell (os : ι → W → O) (J : Finset ι) (c : ι → O) :
     (⋂ E ∈ J.toList.map (fun i => os i ⁻¹' {c i}), E) = jointCell os J c := by
   ext w
   simp [jointCell]
 
-/-- **K3, reduction.** Under the repertoire of all cells of a family of observations, futures are
-exactly: the same whole report and the same report on every joint cell over finite `J`. -/
 theorem rfutRep_famCells_iff (I : Issue W) (os : ι → W → O) (Γ Γ' : Set W) :
     RFutRep (famCells os) I Γ Γ' ↔ (Γ ∈ I ↔ Γ' ∈ I) ∧
       ∀ (J : Finset ι) (c : ι → O), (Γ ∩ jointCell os J c ∈ I ↔ Γ' ∩ jointCell os J c ∈ I) := by
@@ -386,9 +372,8 @@ theorem unresolved_jointCell_iff [Nonempty B] (q : W → B) (os : ι → W → O
     obtain ⟨hxJ, hyJ⟩ := (graphOf_subset_agree os J c x y).1 hG
     exact ⟨x, ⟨hx, hxJ⟩, y, ⟨hy, hyJ⟩, hne⟩
 
-/-- **K3, partition issues.** Cell-family futures of `q`-resolution: the same whole report, and for
-every finite `J` and values `c`, the joint cell is unresolved for both or neither, i.e. its graph
-lies under an entry of the valued catalogue for both or neither. -/
+/-- The joint cell is unresolved for both or neither, that is, its graph lies under an entry of the valued catalogue for
+both or neither. -/
 theorem rfutRep_famCells_partIssue_iff [Nonempty B] (q : W → B) (os : ι → W → O) (Γ Γ' : Set W) :
     RFutRep (famCells os) (partIssue q) Γ Γ' ↔
       (Γ ∈ partIssue q ↔ Γ' ∈ partIssue q) ∧
@@ -431,8 +416,6 @@ theorem notMem_partIssue_iff_empty_mem_DC [Nonempty B] (q : W → B) (os : ι �
   · rintro ⟨-, _, ⟨x, hx, y, hy, hne, rfl⟩, -⟩
     exact ⟨x, hx, y, hy, hne⟩
 
-/-- **K3, complete invariant.** Under the repertoire of all cells of a family of observations,
-`q`-resolution futures are equal iff the finite parts of the valued catalogue entries agree. -/
 theorem rfutRep_famCells_partIssue_iff_DC [Nonempty B] (q : W → B) (os : ι → W → O)
     (Γ Γ' : Set W) :
     RFutRep (famCells os) (partIssue q) Γ Γ' ↔ DC q os Γ = DC q os Γ' := by
@@ -450,19 +433,18 @@ theorem rfutRep_famCells_partIssue_iff_DC [Nonempty B] (q : W → B) (os : ι �
         notMem_partIssue_iff_empty_mem_DC q os, hD]
     · rw [← hg, ← hg, hD]
 
-/-- **K3, sufficiency.** Equal valued catalogues give equal futures. -/
 theorem rfutRep_famCells_of_VDC_eq [Nonempty B] (q : W → B) (os : ι → W → O) {Γ Γ' : Set W}
     (h : VDC q os Γ = VDC q os Γ') : RFutRep (famCells os) (partIssue q) Γ Γ' := by
   rw [rfutRep_famCells_partIssue_iff_DC]
   unfold DC; rw [h]
 
-end K3
+end
 
-/-! ### K3 examples -/
+/-! ### Neither catalogue of full records is a complete invariant -/
 
 section K3Examples
 
-/-- Librarian's example: `a,b,c,d = 0,1,2,3`; `o = 0` on `a,b`, `o = 1` on `c,d`. -/
+/-- The situations are `a,b,c,d = 0,1,2,3`; `o = 0` on `a,b`, `o = 1` on `c,d`. -/
 def oL : Unit → Fin 4 → Bool := fun _ w => decide (2 ≤ w.val)
 /-- `q a = q c = 0`, `q b = q d = 1`. -/
 def qL : Fin 4 → Bool := fun w => decide (w.val % 2 = 1)
@@ -480,9 +462,8 @@ theorem UVDC_eq_univ {W ι O B : Type} (q : W → B) (os : ι → W → O) (Γ :
     obtain ⟨x, hx, y, hy, hne⟩ := hex
     exact ⟨x, hx, y, hy, hne, (Set.eq_univ_of_forall fun i => hall x hx y hy i).symm⟩
 
-/-- **K3, librarian's counterexample to the unvalued catalogue.** `{a,b}` and `{c,d}` have the same
-unvalued catalogue (`{univ}`), but the evidence `[o = 0]` separates them; hence their valued
-catalogues differ. -/
+/-- The unvalued catalogue is not sufficient: `{a,b}` and `{c,d}` both have `{univ}`, but the evidence `[o = 0]`
+separates them. -/
 theorem librarian_counterexample :
     UVDC qL oL ΓL = UVDC qL oL ΓL' ∧
       ¬ RFutRep (famCells oL) (partIssue qL) ΓL ΓL' ∧
@@ -515,10 +496,8 @@ def qV : Fin 3 → Bool := fun w => decide (w = 1)
 def oV : Unit → Fin 3 → Bool := fun _ w => decide (w = 2)
 def ΓV' : Set (Fin 3) := {w | w ≠ 2}
 
-/-- **K3, the valued catalogue is not necessary.** `univ` and `{0,1}` have the same futures under
-all cells of `o`, but different valued catalogues: the pair `(1,2)` records the empty agreement,
-which `{0,1}` lacks.  So the valued catalogue is a sufficient, not a complete, invariant; the
-complete one is its finite downward closure `DC`. -/
+/-- The valued catalogue is not necessary: the pair `(1,2)` records the empty agreement, which `{0,1}` lacks.  The
+complete invariant is the finite downward closure `DC`. -/
 theorem VDC_not_necessary :
     RFutRep (famCells oV) (partIssue qV) Set.univ ΓV' ∧
       VDC qV oV Set.univ ≠ VDC qV oV ΓV' := by
@@ -537,7 +516,8 @@ theorem VDC_not_necessary :
   rw [rfutRep_famCells_partIssue_iff_DC]
   apply Set.Subset.antisymm
   · rintro F ⟨hF, _, ⟨x, -, y, -, hq, rfl⟩, hFG⟩
-    refine ⟨hF, agreeGraph oV 0 1, ⟨0, show (0 : Fin 3) ≠ 2 by decide, 1, show (1 : Fin 3) ≠ 2 by decide, by decide, rfl⟩, ?_⟩
+    refine ⟨hF, agreeGraph oV 0 1,
+      ⟨0, show (0 : Fin 3) ≠ 2 by decide, 1, show (1 : Fin 3) ≠ 2 by decide, by decide, rfl⟩, ?_⟩
     have key : ∀ x y : Fin 3, qV x ≠ qV y → agreeGraph oV x y ⊆ agreeGraph oV 0 1 := by
       intro x y hq ⟨i, v⟩ ⟨h1, h2⟩
       simp only [agreeGraph, Set.mem_ofPred_eq] at h1 h2 ⊢
@@ -548,13 +528,12 @@ theorem VDC_not_necessary :
 
 end K3Examples
 
-/-! ## K4. Repertoire monotonicity -/
+/-! ## Repertoire monotonicity -/
 
-section K4
+section
 
 variable {W : Type}
 
-/-- **K4.** A larger repertoire makes finer distinctions. -/
 theorem rfutRep_mono {Rep₁ Rep₂ : Set (Set W)} (h : Rep₁ ⊆ Rep₂) (I : Issue W) :
     RFutRep Rep₂ I ≤ RFutRep Rep₁ I :=
   fun _ _ hr l hl => hr l fun E hE => h (hl E hE)
@@ -563,6 +542,6 @@ theorem rfutRep_mono {Rep₁ Rep₂ : Set (Set W)} (h : Rep₁ ⊆ Rep₂) (I : 
 theorem rfut_le_rfutRep (Rep : Set (Set W)) (I : Issue W) : SameFuture I ≤ RFutRep Rep I :=
   fun Γ Γ' h => rfutRep_mono (Set.subset_univ Rep) I Γ Γ' ((rfutRep_univ I Γ Γ').2 h)
 
-end K4
+end
 
 end Cascade.Inquiry.RestrictionFutures.Compression

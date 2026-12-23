@@ -2,9 +2,17 @@ import Form.Check
 import Form.Witness
 import Form.LeafClaim
 
-/-! Retrospective comparison for Attachment under incomplete organization, November 27.
-New comparisons on the adopted Form carrier. The imported release does not contain
-the historical BookIIAttachment namespace. -/
+/-!
+# Features read from the leaves of a holder
+
+`Support` says that some leaf of a referent has a feature, `Remainder` that some leaf owned directly by a holder has
+it. If a presentation has a completion, the reading given by any flags on its holders is the support reading of the
+greatest completion with some feature valuation (`unrestricted_flag_family`); on a supplied completion the flags are the
+direct reading of some valuation only if each flagged holder owns a leaf (`fixed_graph_flags_iff`). That a holder
+exists does not give it a leaf of its own (`existence_does_not_supply_remainder`), and in the example no formula of
+`Form.Lf` tells the difference, while a claim with a bound leaf does (`legacy_formula_agreement`,
+`native_leaf_separates`).
+-/
 set_option autoImplicit true
 namespace Cascade.Form.LeafClaim.AttachmentSupport
 open _root_.Form

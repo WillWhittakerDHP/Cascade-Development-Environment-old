@@ -1,31 +1,26 @@
 import CascadeMemory.Form.Glue.Windows.Cofinality
 
 /-!
-# B065 — exact realization of compatible window families
-
-Nothing here is adopted.  Plain product setting, reusing
-`Cascade.Form.Glue.Windows.JoinDependency.{res, resSub, PairwiseCompatible}`,
-`Cascade.Form.Glue.Windows.FiniteLocalSets.exists_agree` and
-`Cascade.Form.Glue.Windows.Cofinality.{CountablyCofinal, labels, extend, cofinal_of_labels}`.
+# Exact realization of compatible window families
 
 Constituents `P`, value types `V p`, windows `U : ι → Set P`, local sets
 `e i : Set (∀ p : U i, V p)`.
 
 * Compatibility is `Cascade.Form.Glue.Windows.JoinDependency.PairwiseCompatible U e` (agreement of
-  images on every pairwise overlap).  `pairwise_iff_subCompatible`: on a directed family it is the
-  commission's compatibility along inclusions — whenever `U i ⊆ U j`, restricting `e j` to `U i`
-  gives exactly `e i`; every family here is directed, so there is one notion.
+  images on every pairwise overlap).  `pairwise_iff_subCompatible`: on a directed family it is
+  compatibility along inclusions: whenever `U i ⊆ U j`, restricting `e j` to `U i` gives exactly
+  `e i`.
 * `ExactlyRealized U e`: every `z ∈ e i` is the restriction of a whole `g`
   (`∀ j, res (U j) g ∈ e j`).
 * `exact_iff_cofinal`: for a nonempty directed cover, exact realization of every nonempty
-  compatible family for every choice of value types ⇔ `CountablyCofinal U`.
+  compatible family for every choice of value types ⇔ `CountablyCofinal U`.  One family decides: the labels
+  (`Cofinality.cofinal_iff_one_test`).
 * `exact_of_closed`: closed local sets, on any directed cover, when countably many windows cover
   every constituent whose value space is not compact: every compatible family is exactly
   realized.  Windows may be infinite.  For discrete values the constituents to cover are those
-  with infinitely many values.  The next two are its special cases.
-* `exact_of_compact_closed`: compact value spaces and closed local sets: every compatible
-  family is exactly realized, on any directed cover (no cofinality); finite discrete value
-  types are an instance.
+  with infinitely many values.  When every value space is compact, `J = ∅` serves: closed local
+  sets are then exactly realized on any directed cover, with no cofinality, and finite discrete
+  value types are an instance.
 * `exact_of_countable_infinite`: finite windows, fixed value types, at most countably many
   constituents with infinite value type: every compatible family is exactly realized.
   `not_exact_of_uncountable_infinite`: uncountably many infinite-valued constituents give a
@@ -67,7 +62,7 @@ theorem subCompatible_of_pairwise {e : ∀ i, Set (∀ p : U i, V p)}
     exact ⟨w, hw, funext fun p => hwz p.1 (h p.2) p.2⟩
 
 /-- On a directed family, compatibility (`PairwiseCompatible`: agreement of images on every
-pairwise overlap) is compatibility along inclusions, the commission's form: whenever `U i ⊆ U j`,
+pairwise overlap) is compatibility along inclusions: whenever `U i ⊆ U j`,
 restricting `e j` to `U i` gives exactly `e i`.  Off directed families the inclusion form is
 weaker (two incomparable windows are not constrained by it at all), so it is a criterion for
 `PairwiseCompatible` on directed families and not a second notion. -/
@@ -96,18 +91,6 @@ theorem exact_iff_cofinal [Nonempty ι] (hd : Directed (· ⊆ ·) U) (hv : ∀ 
     exact cofinal_of_labels hd hv hg
   · intro h V e _ hs i z hz
     exact extend hd hv h hs i hz
-
-/-- **The single window-label family decides.** For a nonempty directed cover, the labels
-family (each point a number and the name of a window containing it; boundedly many numbers per
-window; equal numbers name the same window) is nonempty and compatible, and it has a whole iff
-the cover is countably cofinal. -/
-theorem labels_whole_iff_cofinal [Nonempty ι] (hd : Directed (· ⊆ ·) U)
-    (hv : ∀ p, ∃ i, p ∈ U i) :
-    (∀ i, (labels U (U i)).Nonempty) ∧
-      PairwiseCompatible (V := fun _ => ℕ × ι) U (fun i => labels U (U i)) ∧
-      ((∃ g : P → ℕ × ι, ∀ i, res (V := fun _ => ℕ × ι) (U i) g ∈ labels U (U i)) ↔
-        CountablyCofinal U) :=
-  ⟨labels_nonempty U, labels_compatible U, (cofinal_iff_one_test hd hv).symm⟩
 
 /-! ## 2. Closed local sets
 
@@ -157,15 +140,6 @@ theorem exact_of_closed [∀ p, TopologicalSpace (V p)] {e : ∀ i, Set (∀ p :
     have hj : U j ⊆ U (k a) := hk a j (ha.1 (by simp))
     simpa [hj] using (subCompatible_of_pairwise hc j _ hj).subset ⟨_, hy a, rfl⟩
   · simpa [show p.1 ∈ A from ⟨0, p.2⟩, res] using hw p.1 trivial
-
-/-- **Compactness and closedness suffice on any directed cover.** If every value space is
-compact and every local set is closed in the product topology on its window, every
-compatible family is exactly realized.  No cofinality, no size restriction on windows. -/
-theorem exact_of_compact_closed [∀ p, TopologicalSpace (V p)] [∀ p, CompactSpace (V p)]
-    (hd : Directed (· ⊆ ·) U) (hv : ∀ p, ∃ i, p ∈ U i)
-    {e : ∀ i, Set (∀ p : U i, V p)} (hcl : ∀ i, IsClosed (e i)) (hc : PairwiseCompatible U e) :
-    ExactlyRealized U e := fun i =>
-  exact_of_closed hd hv (J := ∅) ⟨fun _ => i, by simp⟩ (fun _ => .inl inferInstance) hcl hc i
 
 /-! ## 3. Finite windows: countably many infinite-valued constituents -/
 
@@ -309,7 +283,7 @@ theorem exact_iff_countable_infinite [∀ p, Nonempty (V p)] (hd : Directed (· 
     exact hno ⟨g, hg⟩
   · exact fun hinf e hc => exact_of_countable_infinite hd hv hfin hinf hc
 
-/-! ## Small and adverse cases -/
+/-! ## All finite windows of `ℕ` and of `ℝ` -/
 
 open FiniteLocalSets (W_directed) in
 /-- Small case: on `ℕ` with all finite windows and `ℕ` values (every constituent
@@ -320,16 +294,16 @@ theorem nat_finite_windows_exact (e : ∀ F : Finset ℕ, Set (∀ p : W F, ℕ)
     (Set.to_countable _) hc
 
 open FiniteLocalSets (W_directed) in
-/-- Adverse case, consistency with B026: all finite windows of `ℝ` are not countably cofinal
+/-- All finite windows of `ℝ` are not countably cofinal
 (otherwise `free_of_cofinal` would contradict `Uncountable.univ_jd_not_glue`). -/
 theorem real_finite_windows_not_cofinal : ¬ CountablyCofinal (W (Q := ℝ)) := fun h =>
   (Agreement.Rejoining.Examples.Uncountable.univ_jd_not_glue (Q := ℝ) not_countable).2.2
     (free_of_cofinal W_directed W_cover h _)
 
 open FiniteLocalSets (W_directed) in
-/-- Adverse case for §2 (compactness cannot be dropped): on `ℝ` with all finite windows and `ℕ`
-values (discrete, not compact; every local set closed), some nonempty compatible family has no
-whole. -/
+/-- Compactness cannot be dropped in `exact_of_closed`, without a countable cover in its place: on `ℝ` with all
+finite windows and `ℕ` values (discrete, not compact; every local set closed), some nonempty compatible
+family has no whole. -/
 theorem real_nat_not_exact :
     ∃ e : ∀ F : Finset ℝ, Set (∀ p : W F, ℕ), (∀ F, (e F).Nonempty) ∧
       PairwiseCompatible (V := fun _ => ℕ) W e ∧

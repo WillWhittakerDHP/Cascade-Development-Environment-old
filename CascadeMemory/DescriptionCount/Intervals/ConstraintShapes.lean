@@ -137,7 +137,8 @@ coordinates can each be `b` but never both. -/
 private theorem exists_exclusive {Γ : Set (Σ m, Set (Fin m → Bool))} (b : Bool)
     (hΓ : ∀ (ι : Type) [Finite ι] (S : Set (ι → Bool)), Imposed Γ S → FlipConnected S) :
     ∀ n, ∀ (ι : Type) [Fintype ι] [DecidableEq ι] (S : Set (ι → Bool)), Fintype.card ι = n → Imposed Γ S →
-      ¬ Settable b S → ∃ T : Set (Bool ⊕ Bool → Bool), Imposed Γ T ∧ (∀ v ∈ T, ¬ (v (.inl false) = b ∧ v (.inl true) = b)) ∧
+      ¬ Settable b S → ∃ T : Set (Bool ⊕ Bool → Bool), Imposed Γ T ∧
+        (∀ v ∈ T, ¬ (v (.inl false) = b ∧ v (.inl true) = b)) ∧
         Sum.elim (fun z => if z then !b else b) id ∈ T ∧ Sum.elim (fun z => if z then b else !b) id ∈ T := by
   intro n
   induction n using Nat.strong_induction_on with

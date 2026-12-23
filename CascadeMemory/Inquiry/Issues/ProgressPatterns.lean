@@ -60,7 +60,8 @@ private theorem occurs_of {a b c : Prop} {X Y : Type} {R : X → Y → Prop} {Γ
   · simp [depth_lt_depth_iff, h₀, ← ha, Acq, and_comm]
   · simp [lt_top_iff_ne_top, depth_eq_top_iff, h₀, ← ha, Acq]
   · rw [depth_lt_depth_iff, ← ha]
-    refine ⟨fun ⟨n, h, h'⟩ => ?_, fun h => ⟨0, (settleable_zero_iff ..).2 h.2, fun h' => h.1 ((settleable_zero_iff ..).1 h')⟩⟩
+    refine ⟨fun ⟨n, h, h'⟩ => ?_, fun h =>
+      ⟨0, (settleable_zero_iff ..).2 h.2, fun h' => h.1 ((settleable_zero_iff ..).1 h')⟩⟩
     cases n with
     | zero => exact ⟨fun k => h' ((settleable_zero_iff ..).2 k), (settleable_zero_iff ..).1 h⟩
     | succ n => exact (h' (h₁ n Γ)).elim
@@ -93,7 +94,8 @@ private theorem occurs_unresolved {Y : Type} (q : Fin 3 → Y) [DecidableEq Y] [
         exacts [hne (x := 1) (y := 2) (by simp [cell]) (by simp [cell]) h₂ this, h1 hi,
           hne (x := 0) (y := 1) (by simp [cell]) (by simp [cell]) h₀ this]
     refine ⟨Fin 3, Y, Fin 3, Bool, fun m y => q m = y, fun i x => decide (x = i), A, Set.univ, {m | m ≠ 2},
-      (isIssue_mentionSome_iff _).2 ⟨⟨q 0⟩, fun w => ⟨_, rfl⟩⟩, ⟨0, by simp⟩, ⟨hs, fun h => h (Set.mem_univ 2) rfl⟩, ?_, ?_, ?_, ?_, ?_⟩
+      (isIssue_mentionSome_iff _).2 ⟨⟨q 0⟩, fun w => ⟨_, rfl⟩⟩, ⟨0, by simp⟩,
+      ⟨hs, fun h => h (Set.mem_univ 2) rfl⟩, ?_, ?_, ?_, ?_, ?_⟩
     · exact iff_false_intro fun h => h₀ ((h.2.choose_spec 0 (by simp)).trans (h.2.choose_spec 1 (by simp)).symm)
     · exact iff_false_intro fun h => h₀ ((h.mem.choose_spec 0 (by simp)).trans (h.mem.choose_spec 1 (by simp)).symm)
     · rw [exShrinks_iff _ hs, ← hc]; simp
@@ -120,9 +122,11 @@ theorem occurs_iff (a b c d e : Prop) :
     rw [← ha, ← hb, ← hd, ← he]
     exact ⟨Acq.upGrows, depth_lt_of_acq, fun h => h.1 ▸ h.2, not_depth_lt_of_upGrows⟩
   · intro h
-    have hi {n k : ℕ} [NeZero n] [NeZero k] {R : Fin n → Fin k → Prop} (h : ∀ w, ∃ a, R w a) : IsIssue (mentionSome R) :=
+    have hi {n k : ℕ} [NeZero n] [NeZero k] {R : Fin n → Fin k → Prop} (h : ∀ w, ∃ a, R w a) :
+        IsIssue (mentionSome R) :=
       (isIssue_mentionSome_iff R).2 ⟨⟨0⟩, h⟩
-    have hp {n : ℕ} {Γ Γ' : Set (Fin n)} (h : Γ' ⊆ Γ) (m) (hm : m ∈ Γ) (hm' : m ∉ Γ') : Γ' ⊂ Γ := ⟨h, fun k => hm' (k hm)⟩
+    have hp {n : ℕ} {Γ Γ' : Set (Fin n)} (h : Γ' ⊆ Γ) (m) (hm : m ∈ Γ) (hm' : m ∉ Γ') : Γ' ⊂ Γ :=
+      ⟨h, fun k => hm' (k hm)⟩
     have h₁ := occurs_of (hi (R := Idg) (by decide)) ⟨0, rfl⟩ (hp pattern_TTT.1 1 (by simp) (by simp))
       (iff_true_intro pattern_TTT.2.1) (iff_true_intro pattern_TTT.2.2.1) (iff_true_intro pattern_TTT.2.2.2)
     have h₂ := occurs_of isIssue_Tri ⟨0, by simp⟩ (hp pattern_TTF.1 2 trivial (by simp))
@@ -142,8 +146,8 @@ theorem occurs_iff (a b c d e : Prop) :
       obtain rfl | rfl := Classical.propComplete e <;>
       first | (simp at h; done) | tauto
 
-/-- A situation is a pair of bits.  Reading the first settles which value it has and rules the other out, but uses up the
-only test of the second, which one reading would have settled and now none does. -/
+/-- A situation is a pair of bits.  Reading the first settles which value it has and rules the other out, but uses up
+the only test of the second, which one reading would have settled and now none does. -/
 theorem acq_and_capacity_lost :
     let t : Bool → Bool × Bool → Bool := fun i x => if i then x.2 else x.1
     let Γ' := cell t Set.univ false true

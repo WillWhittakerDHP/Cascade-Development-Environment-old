@@ -4,13 +4,23 @@ import CascadeMemory.Causation.Actual.MinimalEdits
 /-!
 # What the stopped-at variables add to the barrier model
 
-The model with the variables `S0`, `S1` ("stopped at barrier 0, 1") has the stop profile of the flat accounts, and these
-variables name the arresting barrier (`vals_none`).  With both barriers closed, modified and updated Halpern–Pearl causation
-in the model name that barrier alone (`cause_iff_arrester`), while the minimal defeating edits of the barriers, with the
-other variables recomputed, name both, and neither barrier is a modified cause at the level of the barriers, that is, in
-every minimal exact certificate (`updatedCause_roots`).  So neither correspondence survives the added variables.  What
-separates the updated notions is the restoring of actual values in the updated clause (`updHPRestoring_iff`).  No intervention on the four variables separates the two orders by the stop bit; reading
-a stopped-at variable does (`stopOf_eq`, `stoppedAt_differs`).
+The model with the variables `S0`, `S1` ("stopped at barrier 0, 1") has the stop profile of the flat accounts, and
+these variables name the arresting barrier (`vals_none`).  With both barriers closed, modified and updated
+Halpern–Pearl causation in the model name that barrier alone (`cause_iff_arrester`), while the minimal defeating edits
+of the barriers, with the other variables recomputed, name both, and neither barrier is a modified cause at the level
+of the barriers, that is, in every minimal exact certificate (`updatedCause_roots`).  So neither correspondence
+survives the added variables.  What separates the updated notions is the restoring of actual values in the updated
+clause (`updHPRestoring_iff`).  No intervention on the four variables separates the two orders by the stop bit;
+reading a stopped-at variable does (`stopOf_eq`, `stoppedAt_differs`).
+
+Open: which refinement of a model by process variables and their laws is warranted in general, and what kind of
+evidence licenses it, be it contact, transfer or the order of a process.  To state this one must supply what counts as
+evidence, which refinements are candidates, and when evidence licenses one of them.
+
+Open as well: under which premises a response or stopping law is warranted for a particular connection of bearers.
+Here the stopping law and the order are supplied, and `Assembly.Ports.AffineWriterReader.value_open_without_each` shows
+a connection whose value stays open until its laws are.  To state the question one must supply what it is for a law to
+apply to a bearer, and what warrants it.
 -/
 
 set_option autoImplicit false

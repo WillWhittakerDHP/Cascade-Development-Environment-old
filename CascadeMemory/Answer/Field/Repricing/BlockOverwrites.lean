@@ -3,8 +3,8 @@ import CascadeMemory.Answer.Field.Repricing.Overwrites
 /-!
 # Overwriting whole blocks of reports
 
-Finitely many reports are partitioned into blocks, and an instruction writes the prices of one whole block.  Two price lists
-then show the same field after every sequence of instructions exactly when, for each block, their prices on it are
+Finitely many reports are partitioned into blocks, and an instruction writes the prices of one whole block.  Two price
+lists then show the same field after every sequence of instructions exactly when, for each block, their prices on it are
 interchangeable whatever the prices elsewhere.  With one report to a block this is the condition of `seq_iff`.
 -/
 

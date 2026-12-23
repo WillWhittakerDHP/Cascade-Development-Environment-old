@@ -4,9 +4,9 @@ import CascadeMemory.Excursion.Hiding.PortTesting
 # Two limits of testing a part from its ports
 
 A bounded route question does not notice passages heavier than its bound, so no finite list of such questions, in
-whatever contexts, identifies an unknown cost; the questions at all bounds together do.  And a passage of weight zero from
-a port to itself changes no walk question in any context although it changes the port traversals, so
-parts that may have weight zero can agree on every exact question and differ in their traversals.
+whatever contexts, identifies an unknown cost; the questions at all bounds together do.  And a passage of weight zero
+from a port to itself changes no walk question in any context although it changes the port traversals, so parts that
+may have weight zero can agree on every exact question and differ in their traversals.
 -/
 
 set_option autoImplicit false

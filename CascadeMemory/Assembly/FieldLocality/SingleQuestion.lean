@@ -1,32 +1,19 @@
-import Cascade.Assembly
 import CascadeMemory.Assembly.FieldLocality.LocalAmalgamation
 
 open Cascade.Assembly.LocalAmalgamation (FieldEqQ)
 
-
 /-!
-# RR-14 lead: field locality for ANY single question, over all evidences, forces amalgamation
+# One question under a fixed pair of evidences
 
-Book I §10.3 says the equivalence of field locality with amalgamation "is for that universal
-statement with the identity readout", and that "for one arbitrary question about the inside,
-amalgamation suffices but is not necessary".  Read with the evidences still universally
-quantified, the second sentence is false: for *every* question `q : X → A`, the field equation
-for `q ∘ ins` under every inside and outside evidence already forces amalgamation
-(`fieldEq_q_iff_amalg`), because point evidences pin the inside part and the answer `q (ins m)`
-is then witnessed on the right-hand side.  The identity readout plays no role.  (Non-necessity
-holds only for a fixed pair of evidences: `diag_fixed_evidence`.)  Experimental; not adopted.
-
-`FieldEqQ` and `fieldEq_q_iff_amalg` were first stated here; they are now declared once in
-`Assembly/FieldLocality/LocalAmalgamation.lean` (as `Cascade.Assembly.LocalAmalgamation.FieldEqQ`
-and `Cascade.Assembly.LocalAmalgamation.fieldEqQ_iff_amalg`, a corollary of B001's T4), which this
-file imports.
+For every question `q` about the inside, the field equation under all inside and outside evidences already forces
+amalgamation (`LocalAmalgamation.fieldEqQ_iff_amalg`): point evidences fix the inside part, whatever `q` is.  Under one
+fixed pair of evidences amalgamation is not necessary, even for the identity question (`diag_fixed_evidence`).
 -/
 
 namespace Cascade.Assembly.FieldLocality
 open Cascade.Assembly Cascade.Answer Cascade.Family
 
 variable {M X Y I A : Type} {Γ : Set M}
-
 
 /-- With a fixed pair of evidences, amalgamation is not necessary: on the diagonal of
 `Bool × Bool` (which does not amalgamate over a one-point interface) the field equation holds

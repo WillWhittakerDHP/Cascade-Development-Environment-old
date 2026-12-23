@@ -7,7 +7,8 @@ import CascadeMemory.Family.Expansion.ToleranceCompletion
 What a reading leaves open is read at each situation of the family: the answers of the situations whose readings the
 tolerance does not tell from its own.  For reflexive tolerances, symmetric or not, the grades of progress keep their
 order: `o` settles the answer at some situation, then it narrows it there, then it separates a confused pair; and a
-completion does all three wherever `s` confuses a situation with another.  With equality for the tolerances the first two are the grades `G1'` and `G2`.
+completion does all three wherever `s` confuses a situation with another.  With equality for the tolerances the first
+two are the grades `G1'` and `G2`.
 
 Neighbourhoods taken around readings that no situation of the family has do not serve: there `o` can settle what is
 open around such a reading although no pair is confused (`centre_must_occur`).

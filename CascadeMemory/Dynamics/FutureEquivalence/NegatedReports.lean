@@ -5,8 +5,8 @@ import CascadeMemory.Dynamics.FutureEquivalence.LeastTranslation
 
 To reject a report is to negate its content, a value on its node and occasion.  Given both endpoint reports, "the
 midpoint is not 20" and "the valve does not drop 12" leave the same states, and acceptances and rejections keep them
-alike.  That equivalence rests on the outlet report and not on the inlet report, so a translation that puts the second for
-the first gives wrong answers once the outlet report can be withdrawn.
+alike.  That equivalence rests on the outlet report and not on the inlet report, so a translation that puts the second
+for the first gives wrong answers once the outlet report can be withdrawn.
 -/
 
 set_option autoImplicit false
@@ -45,7 +45,7 @@ theorem fam_remove_inlet : Fam base (remove negMid {.a}) = Fam base (remove negV
 
 theorem not_fut_full : ¬ Fut base Prod.snd (Full nodeReports) negMid negValve := by
   have : Nonempty Label := ⟨.a⟩
-  rw [pressure_fut_full_iff]
+  rw [fut_full_iff pressure_separating]
   intro h
   have hx : ((60, ![40, 0, 0]) : Latent) ∈ Fam base (remove negValve {.c}) := by
     refine ⟨fun i => by fin_cases i <;> simp, ?_⟩

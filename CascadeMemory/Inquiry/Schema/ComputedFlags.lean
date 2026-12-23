@@ -13,6 +13,9 @@ that predict no outcome are not counted.  The ranking of `Cascade.inquire` canno
 
 A schema whose only outcome holds in every admissible situation leaves every possible answer under it, so it never
 splits the question (`taut_no_split`).
+
+`Cascade.inquire` does not call `restatesFlag`.  Reporting it there takes a further field in `Inquiry.SchemaReport`, filled
+by `Inquiry.inspect`; what the field would mean is fixed by `restates_flag_iff`.
 -/
 
 set_option autoImplicit false

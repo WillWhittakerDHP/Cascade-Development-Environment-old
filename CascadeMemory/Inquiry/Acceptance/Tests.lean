@@ -3,23 +3,21 @@ import Mathlib.Data.Set.Image
 import Mathlib.Data.Set.Prod
 
 /-!
-# B058: acceptance tests, grants, revocation and readings
+# Acceptance tests, grants, revocation and readings
 
-Self-contained set-level lemmas over an arbitrary type of cases `α`.
+Over an arbitrary type of cases `α`:
 
 * `J : Set α`  open cases (what the evidence leaves possible);
 * `D : Set α`  cases where the rule applies and is breached;
 * `K : Set α`  cases covered by a grant.
 
-Relation to existing Cascade results (not imported): the monotonicity in §2
-(`pairs_mono`) is `Set.image_mono`, the same lemma behind
-`Cascade.Support.field_anti` (there: more premises, smaller family, smaller field;
-here: more open cases, larger pair set).
+More open cases give a larger set of pairs of reading and duty (`pairs_mono`), as fewer premises give a larger field
+in `Cascade.Support.field_anti`.
 -/
 
 namespace Cascade.Inquiry.Acceptance
 
-/-! ## §1 Separation of tests -/
+/-! ## Separation of tests -/
 
 section Separation
 variable {α : Type*} (J D K : Set α)
@@ -29,20 +27,15 @@ and "the grant covers every open case" are the same test. -/
 theorem inter_subset_iff_of_subset (hJD : J ⊆ D) : J ∩ D ⊆ K ↔ J ⊆ K := by
   rw [Set.inter_eq_left.mpr hJD]
 
-/-- A breach is possible among the open cases iff the empty grant is not enough. -/
-theorem inter_nonempty_iff_not_subset_empty :
-    (J ∩ D).Nonempty ↔ ¬ (J ∩ D ⊆ ∅) := by
-  rw [Set.subset_empty_iff, Set.nonempty_iff_ne_empty]
-
 /-- Correction owed in case `c` under grant `K`.  Leaving the work in place is warranted when no open case is owed
 (`J ∩ D ⊆ K`, `no_owed_iff`).  The entry "accepted deviation" asserts that the actual case is a breach: it is
 warranted only when `J ⊆ D`, and false only when the actual case lies outside `D`, so a warranted decision can carry
 an unwarranted entry that is true.
 
 Work that meets the rule and work the rule does not apply to both lie outside `D`, so neither test tells them apart;
-only a question about applicability does.  `K` is unconditional and undated: a grant valid only in the cases `V` relieves
-those in `K ∩ V`, and one no longer in force relieves none.  That `J`, `D` and `K` are the open cases, the breaches and
-the coverage under an actual rule is a premise, not something derived here. -/
+only a question about applicability does.  `K` is unconditional and undated: a grant valid only in the cases `V`
+relieves those in `K ∩ V`, and one no longer in force relieves none.  That `J`, `D` and `K` are the open cases, the
+breaches and the coverage under an actual rule is a premise, not something derived here. -/
 def owed (D K : Set α) (c : α) : Prop := c ∈ D ∧ c ∉ K
 
 /-- "Correction would be due in every open case absent any grant" iff `J ⊆ D`. -/
@@ -75,7 +68,7 @@ inductive Joint
 
 open Joint
 
-/-- §1(b): the coverage test can pass while the breach is not certain. -/
+/-- The coverage test can pass while the breach is not certain. -/
 theorem example_cover_without_certain_breach :
     (Set.univ : Set Joint).Nonempty ∧
     (Set.univ : Set Joint) ∩ {new} ⊆ Set.univ ∧
@@ -85,8 +78,8 @@ theorem example_cover_without_certain_breach :
   have := h (Set.mem_univ retained)
   simp at this
 
-/-- §1(b'): without `J ⊆ D` the two tests genuinely separate:
-`J ∩ D ⊆ K` holds but `J ⊆ K` fails (K = {new}). -/
+/-- Without `J ⊆ D`, "the grant covers the open breaches" does not give "the grant covers every open case"
+(`inter_subset_iff_of_subset`). -/
 theorem example_tests_separate :
     (Set.univ : Set Joint) ∩ {new} ⊆ {new} ∧
     ¬ ((Set.univ : Set Joint) ⊆ {new}) := by
@@ -95,7 +88,7 @@ theorem example_tests_separate :
   have := h (Set.mem_univ retained)
   simp at this
 
-/-! ## §2 Revocation and readings -/
+/-! ## Revocation and readings -/
 
 section Readings
 variable {α ρ : Type*}
@@ -116,7 +109,6 @@ def P1 (r : α → ρ) (J D K : Set α) : Set (ρ × Prop) := pairs r J (owed D 
 theorem eq_False_iff (p : Prop) : p = False ↔ ¬ p :=
   ⟨fun h hp => h ▸ hp, eq_false⟩
 
-/-- General lemma: `(x, False)` is absent iff duty holds in every open case read as `x`. -/
 theorem false_not_mem_pairs_iff (r : α → ρ) (J : Set α) (duty : α → Prop) (x : ρ) :
     (x, False) ∉ pairs r J duty ↔ ∀ c ∈ J, r c = x → duty c := by
   simp only [pairs, Set.mem_image, Prod.mk.injEq, not_exists, not_and]
@@ -146,12 +138,10 @@ theorem P1_eq (h : J ∩ D ⊆ K) : P1 r J D K = {p | p.1 ∈ r '' J ∧ p.2 = F
   · rintro ⟨hx, rfl⟩
     exact false_mem_pairs_of_none r J _ ((no_owed_iff J D K).mpr h) hx
 
-/-- §2 main theorem, first half: with a sufficient grant, `(x, False) ∈ P1` for every reading. -/
 theorem false_mem_P1 (h : J ∩ D ⊆ K) {x : ρ} (hx : x ∈ r '' J) : (x, False) ∈ P1 r J D K :=
   false_mem_pairs_of_none r J _ ((no_owed_iff J D K).mpr h) hx
 
-/-- §2 main theorem, second half: `(x, False)` is absent from the no-grant pairs iff
-every open case read as `x` is a breach case. -/
+/-- At a reading `x` of no open case the right side holds vacuously (`Revocation.example_unreached_reading`). -/
 theorem false_not_mem_P0_iff (x : ρ) :
     (x, False) ∉ P0 r J D ↔ ∀ c ∈ J, r c = x → c ∈ D :=
   false_not_mem_pairs_iff r J (· ∈ D) x
@@ -209,7 +199,7 @@ theorem no_disappear_of_grow {J J' : Set α} (duty : α → Prop) (hJ : J ⊆ J'
 
 end Readings
 
-/-! ## §3 Two clauses, two authorities -/
+/-! ## Two clauses, two authorities -/
 
 section TwoAuthorities
 variable {α : Type*}
@@ -261,7 +251,7 @@ theorem ex3_gap :
 
 end TwoAuthoritiesExample
 
-/-! ## §4 Self-defeating authority -/
+/-! ## Self-defeating authority -/
 
 section SelfDefeating
 
@@ -302,7 +292,7 @@ theorem issue_time_consistent (base : Prop) :
 
 end SelfDefeating
 
-/-! ## §5 Grant by identification vs grant by limit -/
+/-! ## Grant by identification vs grant by limit -/
 
 section Identification
 
@@ -322,18 +312,9 @@ theorem identification_vs_limit :
     G1 new new ∧ G2 widthReported new ∧ ¬ G2 widthTrue new := by
   refine ⟨rfl, ?_, ?_⟩ <;> simp [G2, widthReported, widthTrue]
 
-/-- Additional checks (axioms of the whole section are reported by `lean_check`). -/
 example : G1 new new ∧ ¬ G1 new retained := ⟨rfl, by simp [G1]⟩
 
 end Identification
 
-#print axioms identification_vs_limit
-#print axioms ex3_gap
-#print axioms disappears_const_iff
-#print axioms other_grant
-#print axioms exists_fixed_point_iff
-#print axioms issue_time_consistent
-#print axioms example_tests_separate
-#print axioms no_disappear_of_grow
 
 end Cascade.Inquiry.Acceptance

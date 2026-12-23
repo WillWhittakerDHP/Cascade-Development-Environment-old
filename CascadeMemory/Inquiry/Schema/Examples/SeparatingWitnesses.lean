@@ -1,7 +1,7 @@
 import CascadeMemory.Inquiry.Schema.Resolves
 
 /-!
-# A005 — separating witnesses (concrete Cascade inputs)
+# Schemas that separate `allResolve`, `covers` and resolution of the question
 
 All on the one-description inputs of `Inquiry.Examples` and the polar question
 `qE` ("is the motor energized?"), whose possible answers are `yes` and `no`.
@@ -122,7 +122,7 @@ theorem witness_c :
   unfold humSel at he
   by_cases h1 : W.val 0 0 = true <;> by_cases h2 : W'.val 0 0 = true <;> simp_all
 
-/-- Hence the `∀ selection` of (1) cannot be weakened to `∃ selection`. -/
+/-- So in `Rel.allResolve_iff_selections` "every selection" cannot be weakened to "some selection". -/
 theorem exists_selection_not_enough :
     ¬ ((∃ obs, Bridge.Selection Ifan obsHum obs ∧
           Resolves (Bridge.PredDom Ifan obsHum) obs (answerOf Ifan qE)) →

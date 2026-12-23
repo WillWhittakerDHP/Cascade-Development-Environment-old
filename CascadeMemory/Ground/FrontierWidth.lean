@@ -79,7 +79,8 @@ theorem costBound_le {pos : GV → ℕ} (hp : pb.PosOK pos (slowLast pb pos)) (h
     simp only [List.map_append, List.sum_append, List.length_append] at e1 e2
     simp only [costBound, List.length_cons]
     have h4 := Nat.mul_le_mul h1 (show 2 + ((dueG P.length pend).map size).sum +
-      (pb.nextF (slowLast pb pos) P.length v F).length ≤ w + 2 + ((dueNow P.length pend).map fun p => p.1.size).sum by omega)
+      (pb.nextF (slowLast pb pos) P.length v F).length ≤
+        w + 2 + ((dueNow P.length pend).map fun p => p.1.size).sum by omega)
     rw [← e1, ← e2]
     nlinarith
 
@@ -88,9 +89,10 @@ theorem run_ops_le_width (hnd : pb.vars.Nodup) (hcov : ∀ c ∈ pb.cs, ∀ u �
     (hdom : ∀ u ∈ pb.vars, (pb.dom u).length ≤ D) (hw : ∀ i, {u | pb.Needed (pb.vars.take i) u}.ncard ≤ w) :
     ∃ F S ops mx, pb.run (slowPos pb.vars) (slowLast pb (slowPos pb.vars)) none = .done F S ops mx ∧
       ops ≤ D ^ (w + 1) * ((w + 2) * pb.vars.length + (pb.cs.map size).sum) + pb.vars.length + pb.cs.length := by
-  have hp : pb.PosOK (slowPos pb.vars) (slowLast pb (slowPos pb.vars)) := posOK_slow pb.vars hnd pb.cs pb.dom pb.out hcov
-  obtain ⟨F, S, ops, mx, h⟩ := pb.loop_done (slowLast pb (slowPos pb.vars)) 0 (pb.sortedAnnot (slowPos pb.vars)) pb.vars []
-    (if pb.closedOK then [[]] else []) 0 1
+  have hp : pb.PosOK (slowPos pb.vars) (slowLast pb (slowPos pb.vars)) :=
+    posOK_slow pb.vars hnd pb.cs pb.dom pb.out hcov
+  obtain ⟨F, S, ops, mx, h⟩ := pb.loop_done (slowLast pb (slowPos pb.vars)) 0
+    (pb.sortedAnnot (slowPos pb.vars)) pb.vars [] (if pb.closedOK then [[]] else []) 0 1
   refine ⟨F, S, ops, mx, h, (pb.run_ops_le hp h).trans ?_⟩
   have := costBound_le hp hD hdom hw pb.vars [] [] (pb.sortedAnnot (slowPos pb.vars)) rfl List.nodup_nil (by simp)
   have perm : (pb.sortedAnnot (slowPos pb.vars)).Perm (pb.annotate (slowPos pb.vars)) := List.mergeSort_perm _ _

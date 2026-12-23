@@ -5,9 +5,9 @@ import CascadeMemory.Family.UpperSets.SymmetricChains
 /-!
 # The worst case of identifying an upper set
 
-On the subsets of an `n`-set, `choose n (n/2) + choose n (n/2+1)` comparisons identify an unknown upper set, and fewer do
-not (`settleable_upperSets_iff`): the worst case costs as much as the largest set of comparisons that a single upper set
-needs (`SpernerBoundary.ncard_boundary_le`, `SpernerBoundary.middle_threshold_teaching`).
+On the subsets of an `n`-set, `choose n (n/2) + choose n (n/2+1)` comparisons identify an unknown upper set, and fewer
+do not (`settleable_upperSets_iff`): the worst case costs as much as the largest set of comparisons that a single upper
+set needs (`SpernerBoundary.ncard_boundary_le`, `SpernerBoundary.middle_threshold_teaching`).
 
 * Fewer do not, with any access: at the middle threshold every member of the boundary can be flipped alone
   (`isUpperSet_diff_minimal`, `isUpperSet_insert_maximal`), so all of it has to be asked.
@@ -17,10 +17,10 @@ needs (`SpernerBoundary.ncard_boundary_le`, `SpernerBoundary.middle_threshold_te
   chain are asked.  This is the procedure reported from G. Hansel's note of 1966.
 
 Counting rivals by the middle layer gives less.  There are at least `2 ^ choose n (n/2)` upper sets, one for each family
-of `n/2`-sets (`two_pow_choose_le_ncard`).  This estimate of their number gives only the bound `choose n (n/2)`, which for
-`n ≥ 1` falls short of the cost by `choose n (n/2+1)`.  The exact number can give the whole cost: there are 3 upper sets
-for `n = 1` and 6 for `n = 2`, which force 2 and 3 comparisons.  An upper bound of `3 ^ choose n (n/2)` on the number of
-upper sets is reported from Hansel's note; it is not proved here.
+of `n/2`-sets (`two_pow_choose_le_ncard`).  This estimate of their number gives only the bound `choose n (n/2)`, which
+for `n ≥ 1` falls short of the cost by `choose n (n/2+1)`.  The exact number can give the whole cost: there are 3 upper
+sets for `n = 1` and 6 for `n = 2`, which force 2 and 3 comparisons.  An upper bound of `3 ^ choose n (n/2)` on the
+number of upper sets is reported from Hansel's note; it is not proved here.
 
 On a single `U` the cost can exceed what `U` needs.  Already on the subsets of one point, every strategy spends at
 least two comparisons on some upper set that one comparison determines (`exists_boundary_lt_cost`).
@@ -32,7 +32,7 @@ namespace Cascade.Family.UpperSets
 
 open Boundary Settling Settling.BlockSensitivity Finset
 
-/-- To settle `Γ` it is enough to ask the comparisons in `D` and to settle each part of `Γ` on which they are constant. -/
+/-- To settle `Γ` it is enough to ask the comparisons in `D` and to settle each part of `Γ` where they are constant. -/
 theorem settleable_add_card {X Y : Type} {R : Set X → Y → Prop} {m : ℕ} (D : Finset X) : ∀ {Γ : Set (Set X)},
     (∀ Γ' ⊆ Γ, (∀ K ∈ D, ∀ U ∈ Γ', K ∈ U → ∀ V ∈ Γ', K ∈ V) → Settleable R (fun K U => K ∈ U) Set.univ m Γ') →
       Settleable R (fun K U => K ∈ U) Set.univ (m + #D) Γ := by
@@ -89,7 +89,8 @@ theorem settleable_upperSets_iff (m : ℕ) :
               · rw [e] at hN; omega
               · have := hmax _ hm; omega
             have h1 : K ⊆ K' ∪ (M' \ L) := ((h K).2.1 K' eK' (by omega)).trans subset_union_left
-            have h2 : K' ∪ (M' \ L) ⊆ M := (union_subset ((h K').2.1 M' (eM'.trans eK'.symm) (by omega)) sdiff_subset).trans
+            have h2 : K' ∪ (M' \ L) ⊆ M :=
+              (union_subset ((h K').2.1 M' (eM'.trans eK'.symm) (by omega)) sdiff_subset).trans
               ((h M').2.1 M (eM.trans eM'.symm) (by omega))
             exact hMV (hΓ V hV h2 (hc _ hN' U hU (hΓ U hU h1 hKU) V hV))
           obtain h0 | h0 := D.eq_empty_or_nonempty

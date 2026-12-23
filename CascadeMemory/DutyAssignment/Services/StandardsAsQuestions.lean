@@ -10,18 +10,17 @@ warranted iff there is a history and all meet it; so also when the pair is two o
 they report the same condition, or a physical account beside the guidance that applies to it (`warranted_image_iff`).
 
 On one coordinate and one figure a requirement and a claim are settled by the same evidence
-(`requirementInstalled_settled_iff`).  Force shows in what else can change the answer: a grant relieves a requirement and
-makes no claim true, and the two answer alike on all evidence iff no breach is excused (`owed_reads_as_breach_iff`).
-One clearance short of the same figure in a code, in a manufacturer's limit and in a physical criterion is then one
-measurement under three questions.  A grant changes the answer to the first.  The limit, with no grant, and the physical
-criterion differ in force but agree at every clearance; they would part only if a grant relieved the limit
-(`one_clearance_three_standards`).  A deviation accepted toward one
-requirement, purpose or consumer is still owed toward every other that it breaches without a grant
-(`Inquiry.Acceptance.owedAny`).
+(`requirementInstalled_settled_iff`).  Force shows in what else can change the answer: a grant relieves a requirement
+and makes no claim true, and the two answer alike on all evidence iff no breach is excused
+(`owed_reads_as_breach_iff`). One clearance short of the same figure in a code, in a manufacturer's limit and in a
+physical criterion is then one measurement under three questions.  A grant changes the answer to the first.  The
+limit, with no grant, and the physical criterion differ in force but agree at every clearance; they would part only if
+a grant relieved the limit (`one_clearance_three_standards`).  A deviation accepted toward one requirement, purpose or
+consumer is still owed toward every other that it breaches without a grant (`Inquiry.Acceptance.owedAny`).
 
-Standards are supplied beside the evidence and can conflict.  No pair meets them all iff every nonempty evidence warrants
-a breach of their conjunction (`conflicting_standards_iff`): such a verdict shows the conflict and no defect in the work.
-Which standard gives way is supplied too.
+Standards are supplied beside the evidence and can conflict.  No pair meets them all iff every nonempty evidence
+warrants a breach of their conjunction (`conflicting_standards_iff`): such a verdict shows the conflict and no defect
+in the work. Which standard gives way is supplied too.
 -/
 
 set_option autoImplicit false

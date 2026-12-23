@@ -3,25 +3,17 @@ import CascadeMemory.Dynamics.Runs.Returns
 import CascadeMemory.Histories.JointReturns.SharedOccurrences
 
 open Cascade.Dynamics.Runs (LTS Run Run.nil Run.cons Run.nil_iff Run.cons_iff Run.single Run.append run_append_iff)
-open Cascade.Histories.JointReturns (sync run_sync_iff joinable_iff exists_merge_iff proj proj_append proj_cons_neg proj_cons_pos proj_nil proj_of_all proj_proj)
-
+open Cascade.Histories.JointReturns (sync run_sync_iff joinable_iff exists_merge_iff proj proj_append proj_cons_neg
+  proj_cons_pos proj_nil proj_of_all proj_proj)
 
 /-!
-# A010 · When local returns make a return of the whole
+# When local returns make a return of the whole
 
-Nothing here is adopted.  Untimed synchronous composition (Hoare CSP) of two labelled transition
-systems `S` (alphabet `A`) and `T` (alphabet `B`); shared labels are those in both alphabets.  The comparison
-with CSP is for words over the two alphabets: here a label in neither is an inert step.
+Untimed synchronous composition (Hoare CSP) of two labelled transition systems `S` (alphabet `A`) and `T` (alphabet
+`B`); shared labels are those in both alphabets.  The comparison with CSP is for words over the two alphabets: here a
+label in neither is an inert step.  The systems and their runs are those of `Dynamics/Runs/Returns.lean`, the
+composition and its projections those of `Histories/JointReturns/SharedOccurrences.lean`.
 
-**Provenance.**  The base (`LTS`, `Run`, `Run.nil_iff`, `Run.cons_iff`, `Run.single`,
-`Run.append`, `run_append_iff`, `sync`, `proj`, `proj_nil`, `proj_cons_pos`, `proj_cons_neg`,
-`run_sync_iff`, `proj_proj`, `proj_of_all`, `exists_merge_iff`, `joinable_iff`) is that of
-`Dynamics/Runs/Returns.lean` and `Histories/JointReturns/SharedOccurrences.lean`, imported
-here.  (This file first carried a copy of them, taken with statements and proofs unchanged from
-Cascade-Development-Environment commit `166b6d6fe010d55a2608a99d45c5cd3b2bdd877b` under the
-namespace `Research.A010.Joint`.)
-
-**New results.**
 1. `consistent_cut_iff`, `joint_occasion_iff`: a pair of local occasions (cut `a` of `u`, cut `b`
    of `v`) is a joint occasion iff the shared-event prefixes agree.
    `Examples.ComponentsReturnWholeNever.each_returns_whole_never`: each component returns, the whole
@@ -31,8 +23,8 @@ namespace `Research.A010.Joint`.)
    `Examples.CommonRootPowers.once_no_twice_yes`,
    `Examples.CommonRootPowers.no_powers_distinct_letters`,
    `Examples.CommonRootPowers.no_powers_swapped`.
-3. `pow_eq_pow_iff_comm`: for nonempty words, `(∃ m n ≥ 1, x^m = y^n) ↔ x ++ y = y ++ x`
-   (both directions proved); `exists_joint_loop_iff_comm` combines it with 2.
+3. `pow_eq_pow_iff_comm`: for nonempty words, `(∃ m n ≥ 1, x^m = y^n) ↔ x ++ y = y ++ x`;
+   `exists_joint_loop_iff_comm` combines it with 2.
 4. `joint_loop_repeat`: a joint loop can be repeated any number of times (permitted repetition).
 -/
 
@@ -41,9 +33,6 @@ set_option autoImplicit false
 namespace Cascade.Dynamics.Composition
 
 variable {X Y L : Type}
-
-/-! ## New in A010 -/
-
 
 /-! ### 1. Consistent cuts -/
 

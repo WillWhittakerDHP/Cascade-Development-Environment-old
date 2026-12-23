@@ -4,7 +4,7 @@ import CascadeMemory.Form.Splits.Closure.Basic
 /-!
 # Recodings of the Boolean cube that preserve every unary-conjunctive criterion
 
-Card s7r528xy (B3-A08, with j6fbh7z7 merged into it).  On `Fin n → Bool`, a criterion is
+On `Fin n → Bool`, a criterion is
 unary-conjunctive (conjunctive along the singleton blocking `id`) iff it `Splits id`
 (`Cascade.Form.Splits.splits_iff_conj`).
 
@@ -13,12 +13,9 @@ unary-conjunctive (conjunctive along the singleton blocking `id`) iff it `Splits
   The proof is elementary (no Hamming distance): facets `{x | x i = c}` are exactly the nonempty proper
   splitting sets that are maximal, a preserving `e` permutes them (its inverse also preserves, by
   finiteness), and disjoint facet pairs go to disjoint facet pairs.
-* `Xor.not_preserves`, `Xor.not_signedPerm`: the recoding `(x₀, x₁) ↦ (x₀ xor x₁, x₁)` sends the
+* `Examples.Xor.not_preserves`, `Examples.Xor.not_signedPerm`: the recoding `(x₀, x₁) ↦ (x₀ xor x₁, x₁)` sends the
   splitting set `{x₀ = false}` to the non-splitting set `{x₀ = x₁}`; it is therefore not a signed
-  coordinate permutation.  This is the instance recorded in tfp5nj8b (on `Bool × Bool`) in cube form.
-
-`Splits` and `glue` are the verbatim copies in `SplittingClosure` of `B3A08.Grouping`
-(lab/rr15-a08 6507490, `COMMISSIONS/B3-A08/organized/Grouping.lean`).
+  coordinate permutation.  `Recoding.XorRecoding.φ` is the same recoding on `Bool × Bool`.
 -/
 
 set_option autoImplicit false
@@ -151,7 +148,7 @@ theorem image_facet {e : (Fin n → Bool) ≃ (Fin n → Bool)} (h : Preserves e
   intro y hy
   exact ⟨e.symm y, hic ⟨y, hy, rfl⟩, e.apply_symm_apply y⟩
 
-/-- **s7r528xy.** A bijection of `Fin n → Bool` preserves every unary-conjunctive criterion iff it is a
+/-- A bijection of `Fin n → Bool` preserves every unary-conjunctive criterion iff it is a
 signed coordinate permutation (a hypercube automorphism), `e x i = xor (x (σ⁻¹ i)) (b i)`.
 (⇐): signed coordinate permutations preserve unary-conjunctive criteria.
 (⇒): **preserving bijections are signed coordinate permutations.** -/
@@ -214,7 +211,7 @@ theorem preserves_iff_signedPerm (e : (Fin n → Bool) ≃ (Fin n → Bool)) :
   rw [show J (σ⁻¹ j) false = j from hs] at this
   exact this
 
-/-! ## The XOR witness (j6fbh7z7 / tfp5nj8b, in cube form) -/
+/-! ## The XOR witness -/
 
 namespace Examples.Xor
 

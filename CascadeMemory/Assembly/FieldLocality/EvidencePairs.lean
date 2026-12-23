@@ -3,10 +3,14 @@ import CascadeMemory.Assembly.FieldLocality.LocalAmalgamation
 /-!
 # Which classes of evidence pairs force amalgamation
 
-For a class `C` of pairs of an inside and an outside evidence, `forces_iff` says exactly when the field equations of
-a question `q` on `C` imply amalgamation in every family with given interface readouts, and `forcesAll_iff` when they
-do so over every interface.  By `exists_least_forcing_iff` a least class of the second kind exists iff `q` is constant
-or there is at most one outside part.
+For a class `C` of pairs of an inside and an outside evidence, `forces_iff` says when the field equations of a question
+`q` on `C` imply amalgamation in every family with given interface readouts, and `forcesAll_iff` when they do so over
+every interface.  By `exists_least_forcing_iff` a least class that forces over every interface exists iff `q` is
+constant or there is at most one outside part.
+
+If `C` restricts only the inside evidence, forcing over given readouts is `LocalAmalgamation.Isolates`
+(`forces_inside_iff`).  If it restricts only the outside evidence, it is the dual condition, in which the question plays
+no role (`forces_outside_iff`).
 -/
 
 set_option autoImplicit false
@@ -59,6 +63,32 @@ theorem forces_iff {ι : X → I} {κ : Y → I} {q : X → A} {C : Set ((X → 
       ⟨_, hy, (S.compat m hm).symm.trans e⟩
     obtain ⟨n, hn, hi', ho', hq⟩ := (fieldEqQ_iff S q _ _).1 (hC p hp) m hm m' hm' hi ho e
     exact ⟨n, hn, his _ _ (S.compat n hn) hi' ho' hq⟩
+
+theorem forces_inside_iff {ι : X → I} {κ : Y → I} {q : X → A} {𝓘 : Set (X → Prop)} :
+    Forces ι κ q {p | p.1 ∈ 𝓘} ↔ Isolates ι κ q 𝓘 := by
+  rw [forces_iff]
+  constructor
+  · rintro h x ⟨y, y₂, hne, e, e₂⟩ hx
+    obtain ⟨⟨i, o⟩, hi, hix, ho, his⟩ := h x y e.symm hx ⟨y₂, hne.symm, e₂.trans e.symm⟩
+    exact ⟨i, hi, hix, fun x' e' hq hi' => (his x' y (e'.trans e.symm) hi' ho hq).1⟩
+  · rintro h x y e hx ⟨y₁, hy, ey⟩
+    obtain ⟨i, hi, hix, his⟩ := h x ⟨y, y₁, hy.symm, e.symm, ey.trans e.symm⟩ hx
+    refine ⟨(i, (· = y)), hi, hix, rfl, ?_⟩
+    rintro x' _ e' hi' rfl hq
+    exact ⟨his x' (e'.trans e.symm) hq hi', rfl⟩
+
+theorem forces_outside_iff {ι : X → I} {κ : Y → I} {q : X → A} {𝓞 : Set (Y → Prop)} :
+    Forces ι κ q {p | p.2 ∈ 𝓞} ↔ Isolates κ ι (fun _ => ()) 𝓞 := by
+  rw [forces_iff]
+  constructor
+  · rintro h y ⟨x, x₂, hne, e, e₂⟩ hy
+    obtain ⟨⟨i, o⟩, ho, hix, hoy, his⟩ := h x y e ⟨x₂, hne.symm, e₂.trans e.symm⟩ hy
+    exact ⟨o, ho, hoy, fun y' e' _ ho' => (his x y' (e.trans e'.symm) hix ho' rfl).2⟩
+  · rintro h x y e ⟨x₁, hx, ex⟩ hy
+    obtain ⟨o, ho, hoy, his⟩ := h y ⟨x, x₁, hx.symm, e, ex.trans e⟩ hy
+    refine ⟨((· = x), o), ho, rfl, hoy, ?_⟩
+    rintro _ y' e' rfl ho' -
+    exact ⟨rfl, his y' (e'.symm.trans e) rfl ho'⟩
 
 /-- Unless a side has at most one part, each `(x, y)` needs a pair of `C` whose outside evidence is the point `y`
 and whose inside evidence isolates `x` among the parts with its answer. -/

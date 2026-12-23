@@ -78,7 +78,8 @@ theorem admissible_part {W : World} (hW : AdmissibleA A I W)
     · cases h
     · exact hW.exist d b hd h
   · obtain ⟨h, hk⟩ := List.mem_filter.1 h
-    exact (hc c h hk W ⟨fun d => if S d then W.ref d else none, W.ex, W.val⟩ (fun d hd => if_pos hd) fun _ _ => rfl).2 (hW.cons c h)
+    exact (hc c h hk W ⟨fun d => if S d then W.ref d else none, W.ex, W.val⟩ (fun d hd => if_pos hd)
+      fun _ _ => rfl).2 (hW.cons c h)
   · obtain ⟨h, hS⟩ := List.mem_filter.1 h
     have := hW.rep r h
     change reportHolds _ r (I.policyOf r.source)
@@ -99,7 +100,8 @@ theorem possible_part_iff (hq : ReadsOnly A I {d | S d} T q.presup ∧ ReadsOnly
     exact ⟨⟨_, admissible_part hW hin, ans (fun d hd => if_pos hd) fun _ _ => rfl⟩, _,
       admissible_part (T := Tᶜ) hW fun c h hk => by simpa [Set.compl_def] using hout c h (by simpa using hk)⟩
   · rintro ⟨⟨V, hV, rfl⟩, U, hU⟩
-    let W : World := ⟨fun d => if S d then V.ref d else U.ref d, fun _ => true, fun a => if a ∈ T then V.val a else U.val a⟩
+    let W : World := ⟨fun d => if S d then V.ref d else U.ref d, fun _ => true,
+      fun a => if a ∈ T then V.val a else U.val a⟩
     have hdV (d) (h : S d = true) : W.ref d = V.ref d := if_pos h
     have hdU (d) (h : ¬ S d = true) : W.ref d = U.ref d := if_neg h
     refine ⟨W, ⟨fun d => ?_, fun _ _ _ _ => rfl, fun c h => ?_, fun r h => ?_⟩, ans hdV fun a ha => if_pos ha⟩
@@ -116,7 +118,8 @@ theorem possible_part_iff (hq : ReadsOnly A I {d | S d} T q.presup ∧ ReadsOnly
         cases hp : I.policyOf r.source <;> simp_all [reportHolds]
       by_cases hS : S r.desc = true
       · exact key (hdV _ hS) (if_pos ((hr r h hp).1 hS)) (hV.rep r (List.mem_filter.2 ⟨h, hS⟩))
-      · exact key (hdU _ hS) (if_neg fun e => hS ((hr r h hp).2 e)) (hU.rep r (List.mem_filter.2 ⟨h, by simpa using hS⟩))
+      · exact key (hdU _ hS) (if_neg fun e => hS ((hr r h hp).2 e))
+          (hU.rep r (List.mem_filter.2 ⟨h, by simpa using hS⟩))
 
 open Classical in
 theorem semanticAnswer_part (hq : ReadsOnly A I {d | S d} T q.presup ∧ ReadsOnly A I {d | S d} T q.body)

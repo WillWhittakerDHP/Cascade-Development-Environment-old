@@ -9,9 +9,9 @@ import Organization.Incidence
 A crossing counts in the direction of the step (`oneWay_crossing`), and for a symmetric relation this is uniqueness of
 the undirected edge (`uniqueCrossing_iff_sym2`). The simple quotient does not determine whether a crossing is unmediated
 (`quotient_forgets_crossings`). Merging or splitting changes which pairs are linked, share a whole or are mediated
-(`path_merge_wholes`, `split_mediates`, `split_member_separates`). Strong blocks along the coarse routes are not necessary for an unmediated
-step to stay unmediated (`deadEnd_block`), and an implication between the two verdicts does not make coarse detours lift
-(`detour_without_lift`).
+(`path_merge_wholes`, `split_mediates`, `split_member_separates`). Strong blocks along the coarse routes are not
+necessary for an unmediated step to stay unmediated (`deadEnd_block`), and an implication between the two verdicts does
+not make coarse detours lift (`detour_without_lift`).
 -/
 
 set_option autoImplicit false
@@ -39,7 +39,8 @@ theorem adjUnmediated_of_cut {V : Type*} {R : V → V → Prop} {u v : V} (S : V
 theorem quotient_forgets_crossings : coarseGraph pathG f1 = coarseGraph ⊤ f1 ∧
     (∀ b, BlockStrong pathG.Adj f1 b ∧ BlockStrong (⊤ : SimpleGraph (Fin 3)).Adj f1 b) ∧
     pathG.IsBridge s(0, 1) ∧ ¬ (⊤ : SimpleGraph (Fin 3)).IsBridge s(0, 1) :=
-  ⟨by ext b c; revert b c; decide, fun b => ⟨path_merge_not_adj.1 b, C1_blocks b⟩, path_isBridge, C1_fine_not_bridge⟩
+  ⟨by ext b c; revert b c; decide, fun b => ⟨path_merge_not_adj.1 b, C1_blocks b⟩, path_isBridge,
+    triangle_not_isBridge 0 1⟩
 
 /-- Arcs 0→1, 1→2, 2→1, 2→0 with blocks `{0}`, `{1,2}`. Two arcs join the blocks, one each way, and 0→1 is unmediated;
 it is mediated in the symmetric closure. -/
@@ -81,11 +82,12 @@ theorem split_mediates : let R : Fin 3 → Fin 3 → Prop := fun a b => (a, b) �
   ⟨adjUnmediated_of_no_third (by decide) (by decide) (by decide),
     not_adjUnmediated_of_steps (c := 2) (by decide) (by decide) (by decide), by decide⟩
 
-/-- One member shared by two wholes, split into two members with one whole each. The incidence before is the image of the
-incidence after, and only before do the wholes overlap. -/
+/-- One member shared by two wholes, split into two members with one whole each. The incidence before is the image of
+the incidence after, and only before do the wholes overlap. -/
 theorem split_member_separates : let I : Unit → Bool → Prop := fun _ _ => True
     Relation.Map (· = · : Bool → Bool → Prop) (fun _ => ()) id = I ∧
-      Organization.Incidence.ShareM I false true ∧ ¬ Organization.Incidence.ShareM (· = · : Bool → Bool → Prop) false true :=
+      Organization.Incidence.ShareM I false true ∧
+      ¬ Organization.Incidence.ShareM (· = · : Bool → Bool → Prop) false true :=
   ⟨by ext _ w; simp [Relation.Map], ⟨(), trivial, trivial⟩, by simp [Organization.Incidence.ShareM]⟩
 
 /-- Edges 0—1, 0—2 with blocks `{0}`, `{1}`, `{2,3}`. The third block is on a coarse route from the block of `0` that

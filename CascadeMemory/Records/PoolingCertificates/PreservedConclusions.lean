@@ -26,7 +26,7 @@ theorem preserved_iff_hull {X : Type*} (S : Set (Set X)) (B : Set X) (Q : Set X 
     refine h _ _ hD Set.inter_subset_left fun T hT => ⟨fun ⟨x, hx, hxT⟩ => ?_, fun ⟨x, hx, hxT⟩ => hx.2 T hT hxT⟩
     exact ⟨x, ⟨hD hx, fun _ _ hxU => ⟨x, hx, hxU⟩⟩, hxT⟩
   · intro h D E hD hE hs
-    rw [h D hD, h E hE, same_hull_eq S D E hs]
+    rw [h D hD, h E hE, same_iff_hull_eq.1 hs]
 
 end Cascade.FutureTests.Calculus
 

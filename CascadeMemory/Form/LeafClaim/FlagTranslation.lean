@@ -7,18 +7,16 @@ open Form.Pres.OneHolder (P)
 open Cascade.Form.LeafClaim.PortionFormulas (LVal)
 open Cascade.Form.LeafClaim.PortionFormulas.OneHolder (Gr Gr_completes)
 
+/-!
+# Shared-portion formulas and their translation to flags on holders
 
-/-! A fresh constrained-witness counterexample for the archived flag translation.
-The source grammar and the flag, point and existence-coupling definitions below
-are excerpts from the November 28 Same-Portion return (where the critic defined
-Rival0), LEAN/BookIISite/{Lang,Compile,Rival0}.lean. The leaf-feature meanings
-are from the November 27 Attachment return, LEAN/BookIIAttachment/{Support,Rival}.lean.
-The Integrated return of November 28 proved the family theorem for this compiler.
-Only the namespace, placement of lexical variables, and imports are adapted here.
-The fixture and comparison after the flag definitions are retrospective; the fixture graph and its
-completeness are `Cascade.Form.LeafClaim.PortionFormulas.OneHolder.Gr`, `Cascade.Form.LeafClaim.PortionFormulas.OneHolder.Gr_completes` and the leaf valuations' type
-`Cascade.Form.LeafClaim.PortionFormulas.LVal`, from the excerpts in
-`Form/LeafClaim/PortionFormulas.lean`. -/
+`SF` is a language of claims about a completion with a feature valuation of its leaves: that some portion of a referent
+has a feature, that one portion has two (`co`), and that one portion receives a connection from a referent and has given
+features (`same`).  `CodedFragment.cF0` and `CodedFragment.axioms0` translate such a formula into `Form.Lf`, with a flag
+at each open holder for each atom that needs one leaf to witness several things.  A completion and flags that satisfy
+the translation need not come from any feature valuation of that same completion (`no_fixed_graph_decoder`).
+-/
+
 namespace Cascade.Form.LeafClaim.FlagTranslation
 open _root_.Form _root_.Form.Pres
 def SomeSup (P : Pres) (G : Comp) (w : LVal) (a x : Nat) : Prop :=
@@ -31,12 +29,13 @@ def SameSiteL (P : Pres) (G : Comp) (w : LVal) (as : List Nat) (s r : Nat) : Pro
 /-- The source-level site language, compiled in two ways.
 Flags on holders keep the presentation. They preserve the answer to a formula under `Guarded` (`sat_test_iff`), which
 `CodedFragment.frag0` implies. The guard is sufficient, not necessary (`Guards.guard_not_necessary`); without it the
-answer can change (`Guards.open_parts`, `Guards.whole_source`). For a fixed `Φ` one witness serves every formula over the atoms and features
-of `Φ`, infinitely many included (`profile_iff`); questions compiled with different `Φ` are not joined.
+answer can change (`Guards.open_parts`, `Guards.whole_source`). For a fixed `Φ` one witness serves every formula over
+the atoms and features of `Φ`, infinitely many included (`profile_iff`); questions compiled with different `Φ` are not
+joined.
 Point tokens are extra declared points added below the open holders before compiling
-(`Cascade.Form.LeafClaim.PointTokens.tokP`). With no such guard they preserve the answer to each formula over declared names whose
-co-witness atoms (`SF.sites`) are within the budget (`PointTokens.compile_iff`). That is a statement for one formula, so
-finitely many questions with prescribed answers are asked together as one conjunction.
+(`Cascade.Form.LeafClaim.PointTokens.tokP`). With no such guard they preserve the answer to each formula over declared
+names whose co-witness atoms (`SF.sites`) are within the budget (`PointTokens.compile_iff`). That is a statement for one
+formula, so finitely many questions with prescribed answers are asked together as one conjunction.
 For flags, encoding keeps the completion (`encode`), and decoding keeps every old leaf, its owner and the connections
 among old leaves, and only adds leaves with their connections (`decode`); in general there is no decoder on the same
 completion (`no_fixed_graph_decoder`). For tokens, encoding renames leaves and decoding adds leaves, and
@@ -119,7 +118,7 @@ end SF
 section
 variable (enc : Nat → Nat)
 
-/-- Support somewhere below `x`, at holder level (the critic's encoding). -/
+/-- Support somewhere below `x`, at holder level: some holder in `x` has the feature. -/
 def supC (Q : Pres) (a x : Nat) : Lf := Lf.disj ((Q.holdersBelow x).map (fun h => .atom (.attr (enc a) h)))
 
 /-- All features of `as` at the point `p`. -/

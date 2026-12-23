@@ -5,14 +5,15 @@ import Mathlib
 /-!
 # Counted versions of the listed assembly routes
 
-`Cascade.Assembly.shareCost` and `ifaceCost` are formulas.  Here the shared-witness route returns its survivors with the
-number of steps it performs: tests of outside evidence, and comparisons of two witnesses in removing repetitions from the
-message and in searching it.  As in the formulas, tests of inside evidence are not counted.  The survivors
-are those of the route and the count is at most `shareCost` (`shareCount_spec`).  For single interface values the
-survivors have the same members as those of `route` (`Cascade.Assembly.route_eq_shareRoute`) and the bound is
-`ifaceCost` (`shareCost_singleton`).  When every outside part is allowed, there is one, and their interface values are
-distinct, the formula exceeds the number of pairs in the joint list (`ifaceCost_eq`), and the count itself can lie on either side of that
-number (`count_either_side`).  So a saving over the joint list depends on how few distinct witnesses the message has.
+`Cascade.Assembly.shareCost` and `ifaceCost` are formulas.  Here the shared-witness route returns its survivors with
+the number of steps it performs: tests of outside evidence, and comparisons of two witnesses in removing repetitions
+from the message and in searching it.  As in the formulas, tests of inside evidence are not counted.  The survivors are
+those of the route and the count is at most `shareCost` (`shareCount_spec`).  For single interface values the survivors
+have the same members as those of `route` (`Cascade.Assembly.route_eq_shareRoute`) and the bound is `ifaceCost`
+(`shareCost_singleton`).  When every outside part is allowed, there is one, and their interface values are distinct, the
+formula exceeds the number of pairs in the joint list (`ifaceCost_eq`), and the count itself can lie on either side of
+that number (`count_either_side`).  So a saving over the joint list depends on how few distinct witnesses the message
+has.
 -/
 
 set_option autoImplicit false
@@ -91,7 +92,8 @@ theorem ifaceCost_eq (xs : List X) (ys : List Y) (κ : Y → I) (h : (ys.map κ)
   simp [ifaceCost, ifaceVals, jointCost, h.dedup]
 
 theorem count_either_side :
-    jointCost [()] [0, 1] < (shareCount [()] [0, 1] (fun _ => [0]) (fun y : Fin 2 => [y]) (fun _ => true) fun _ => true).2 ∧
+    jointCost [()] [0, 1] <
+        (shareCount [()] [0, 1] (fun _ => [0]) (fun y : Fin 2 => [y]) (fun _ => true) fun _ => true).2 ∧
       (shareCount [0, 1, 2, 3] [0, 1, 2, 3] (fun _ : Fin 4 => [()]) (fun _ : Fin 4 => [()]) (fun _ => true)
         fun _ => true).2 < jointCost [0, 1, 2, 3] [0, 1, 2, 3] := by
   decide

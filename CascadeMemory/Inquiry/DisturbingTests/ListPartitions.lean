@@ -6,8 +6,8 @@ import CascadeMemory.Inquiry.DisturbingTests.DecisionCounts
 Two instruments with the same tests may read differently. If each fixed list of tests tells the same states apart on
 both, every strategy for the first has one for the second that tells the same states apart (`exists_tree_run_eq_iff`),
 so the same questions can be settled adaptively. The same family of partitions, realised by different lists, is not
-enough (`Modes.same_partition_family`, `Modes.three_inst1`, `Modes.three_inst2`). There the lists whose partitions differ
-are exactly those that begin by reading the mode and contain an assay (`Modes.same_partition_iff`).
+enough (`Modes.same_partition_family`, `Modes.inst1_adaptive`, `Modes.inst2_not_adaptive`). There the lists whose
+partitions differ are exactly those that begin by reading the mode and contain an assay (`Modes.same_partition_iff`).
 -/
 
 set_option autoImplicit false

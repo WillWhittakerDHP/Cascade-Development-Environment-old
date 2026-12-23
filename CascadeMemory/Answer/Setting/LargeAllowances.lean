@@ -287,7 +287,8 @@ def preparedClosureWorkRoute (n w : ℕ) : Route RequestRoute RequestAsk Verdict
     split at h
     · rename_i q hq
       rw [Combined.Public.prepareW_eq] at hq
-      rw [Inquiry.closureRunW_sound a.I q _ _ (checkWF_acyclic (Prep.prepare_ready_checks hq).1) (ofWorkOutcome_answer h),
+      rw [Inquiry.closureRunW_sound a.I q _ _ (checkWF_acyclic (Prep.prepare_ready_checks hq).1)
+          (ofWorkOutcome_answer h),
         Prep.prepare_fidelity hq σ hσ]
     · cases h
 

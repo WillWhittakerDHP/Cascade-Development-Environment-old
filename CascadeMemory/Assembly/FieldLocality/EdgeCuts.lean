@@ -3,10 +3,11 @@ import CascadeMemory.Assembly.FieldLocality.Reroot
 /-!
 # Cuts at an arbitrary edge
 
-Any edge cuts the family of a tree into the part below it and the rest, seen from the upper node, and the family is their
-join over the compatibility of the edge (`image_edge`).  If the compatibility is equality of an interface value, the
-family amalgamates over that value (`amalg_edge`).  In a tree of relations every edge is of this kind: the interface value
-is the restriction of the tuples to the shared coordinates (`RelTree.image_edge`), with or without running intersection.
+Any edge cuts the family of a tree into the part below it and the rest, seen from the upper node, and the family is
+their join over the compatibility of the edge (`image_edge`).  If the compatibility is equality of an interface value,
+the family amalgamates over that value (`amalg_edge`).  In a tree of relations every edge is of this kind: the
+interface value is the restriction of the tuples to the shared coordinates (`RelTree.image_edge`), with or without
+running intersection.
 -/
 
 set_option autoImplicit false

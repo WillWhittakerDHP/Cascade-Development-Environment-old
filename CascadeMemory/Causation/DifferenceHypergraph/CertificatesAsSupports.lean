@@ -23,7 +23,7 @@ set_option autoImplicit false
 
 namespace Cascade.Causation.DifferenceHypergraph
 
-open Cascade.DutyAssignment.Contribution (JointButFor)
+open Cascade.DutyAssignment.Contribution (JointButFor MinimalCause)
 open Cascade.Support Cascade.Support.Transversals
 
 variable {ι : Type} {X : ι → Type} {Γ C : Set (∀ i, X i)} {x : ∀ i, X i}

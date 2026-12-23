@@ -45,8 +45,8 @@ def ClosedInReliance : List GrantEvent → Prop
   | _ :: h => ClosedInReliance h
 
 /-- **The events do not fix whether revocation reaches work closed up in reliance.**  Under a rule that reads only
-whether the grant now stands, every breach is owed again; under one that also protects reliance, only those not closed up
-while the grant stood. -/
+whether the grant now stands, every breach is owed again; under one that also protects reliance, only those not closed
+up while the grant stood. -/
 theorem owed_after_revocation {α : Type*} (D : Set α) (h : α → List GrantEvent) (c : α) :
     (owed D {c | Standing (revoke :: h c)} c ↔ c ∈ D) ∧
     (owed D {c | Standing (revoke :: h c) ∨ ClosedInReliance (revoke :: h c)} c ↔

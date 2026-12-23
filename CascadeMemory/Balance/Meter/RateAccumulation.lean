@@ -6,7 +6,9 @@ import CascadeMemory.Inquiry.Horizons.IntersectionImages
 
 A known rate below `1` narrows the field of the constant to width `4 / ((1 - a) t)`, and rate `1` never
 narrows it. For a nonempty set of rates up to `1` and a positive constant record, the finite fields determine what
-the infinite record determines exactly when the admitted rates do not approach `1` without containing it.
+the infinite record determines exactly when the admitted rates do not approach `1` without containing it
+(`iInter_fields_const_eq_forever_iff`). For a constant `c > 0` and the rates `[0, 1)`, the finite fields intersect in
+`[0, c]` and the infinite record leaves only `c`; for the rates `[0, 1]`, both give `[0, c]`.
 At each fixed rate in `[0, 1)` the readings converge to the constant, at no speed uniform in the rate.
 -/
 

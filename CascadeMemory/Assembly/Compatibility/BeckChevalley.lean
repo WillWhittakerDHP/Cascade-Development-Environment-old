@@ -1,16 +1,10 @@
 import Cascade.Assembly
 
 /-!
-# B3-A12 · Hiding and reindexing — Beck–Chevalley in N-r2's assembly theorem
+# Hiding and reindexing: Beck–Chevalley and amalgamation
 
-Nothing here is adopted.  Imports locked N-r2 (`Cascade.Assembly`).
-
-Will asked whether we "see things with Beck–Chevalley conditions".  We do, and the condition is
-already proved — under another name — in Book II.
-
-Possibilities are sets.  Along a map `f`, a set can be **reindexed** (preimage `f ⁻¹'`, "ask about
-the coarser description in the finer one") or **hidden** (image `f ''`, "forget the finer detail";
-existential quantification).  For a commuting square
+Along a map `f`, a set of possibilities can be **reindexed** (preimage `f ⁻¹'`: ask about the coarser description in the
+finer one) or **hidden** (image `f ''`: forget the finer detail, by existential quantification).  For a square
 
 ```
         g
@@ -23,28 +17,28 @@ existential quantification).  For a commuting square
 ```
 
 the *Beck–Chevalley condition* asks that hiding then reindexing agree with reindexing then hiding:
-`f '' (g ⁻¹' O) = h ⁻¹' (k '' O)` for every `O`.  For the powerset (possibility) semantics this holds
-exactly when the square is a **weak pullback**: every pair `(x, y)` with `h x = k y` is realised by
-some `a` (`bc_iff_weakPullback`).  This is the classical characterisation; we prove it here for the
-form we need.
+`f '' (g ⁻¹' O) = h ⁻¹' (k '' O)` for every `O`.  For sets of possibilities it holds iff the square commutes and is a
+**weak pullback**: every pair `(x, y)` with `h x = k y` is realised by some `a` (`bc_iff_weakPullback`).
 
-**The Book II connection.**  N-r2's `PreSurgery` is exactly such a square, restricted to an
-admitted family `Γ`: inside readout `ins`, outside readout `out`, interface values `ι, κ`.  The
-Beck–Chevalley condition relative to `Γ` is equivalent to N-r2's **amalgamation** (`bc_iff_amalg`)
-and hence to its field locality for every inside and outside evidence (`bc_iff_fieldEq`, through
-N-r2's own `fieldEq_iff_amalg`).  With a one-point interface the condition is plain
-rectangularity (`bc_point_iff_rect`).
+A `Cascade.Assembly.PreSurgery` is such a square restricted to an admitted family `Γ`: inside readout `ins`, outside
+readout `out`, interface values `ι, κ`.  The condition relative to `Γ` is **amalgamation** (`bc_iff_amalg`), hence field
+locality for every inside and outside evidence (`bc_iff_fieldEq`).  With a one-point interface it is rectangularity
+(`bc_point_iff_rect`).
 
-**What this means for state.**  Hiding a constituent's condition is how a coarser organisation of a
-bearer receives its state from a finer one.  Beck–Chevalley says that conditioning on evidence about
-the visible side and then hiding agrees with hiding and then conditioning — the hidden side carries
-no information beyond the interface.  Its *failure* is therefore not a defect: some visible evidence
-then says more about the hidden side than the interface conveys (`trap_bc_fails`, the P-trap: a smell
-and a hidden water seal correlated by a law).  This is not a criterion for inferring hidden state.
-A failure may narrow the possibilities without determining the hidden part
-(`narrows_without_determining` in `BaseChange`), and an informative interface may let the visible side
-determine it while the condition holds: when the visible part determines the hidden one, the condition
-holds iff the interface value determines it too (`interface_determines_iff` in `BaseChange`).
+**What this means for state.**  Hiding a constituent's condition is how a coarser organisation of a bearer receives its
+state from a finer one.  Beck–Chevalley says that conditioning on evidence about the visible side and then hiding agrees
+with hiding and then conditioning: the hidden side carries no information beyond the interface.  Its *failure* is not a
+defect: some visible evidence then says more about the hidden side than the interface conveys (`trap_bc_fails`, the
+P-trap: a smell and a hidden water seal correlated by a law).  This is not a criterion for inferring hidden state.  A
+failure may narrow the possibilities without determining the hidden part (`narrows_without_determining` in
+`BaseChange`), and an informative interface may let the visible side determine it while the condition holds: when the
+visible part determines the hidden one, the condition holds iff the interface value determines it too
+(`interface_determines_iff` in `BaseChange`).
+
+**Open.**  The admitted family, the compatibility and the interface are supplied here.  What independently warrants them
+(which conditions on records, alignments of occurrences, response laws or practices of observation), and what separates
+an encoding of whole-level content from an organization whose local readings warrant it, is open.  To state it one would
+have to supply a notion of warrant that does not refer to the admitted class.
 -/
 
 set_option autoImplicit false
@@ -93,16 +87,13 @@ theorem bc_iff_weakPullback :
 
 end Square
 
-/-! ## Relative to an admitted family: N-r2's interface squares -/
+/-! ## Relative to an admitted family -/
 
 section Relative
 variable {M X Y I : Type} {Γ : Set M}
 
-/-- **Relative Beck–Chevalley is N-r2's amalgamation.**  Beck–Chevalley relative to the admitted
-family `Γ` is the equation on the left: inside parts of admitted situations satisfying outside
-evidence `O` are exactly the admitted inside parts whose interface value is the interface value of
-some admitted outside part satisfying `O`.  It is not a second condition beside `Amalg`: it is a
-characterization of it. -/
+/-- The left side is Beck–Chevalley relative to `Γ`: the inside parts of admitted situations satisfying outside evidence
+`O` are the admitted inside parts whose interface value is that of some admitted outside part satisfying `O`. -/
 theorem bc_iff_amalg (S : PreSurgery Γ X Y I) :
     (∀ O : Set Y, S.ins '' (Γ ∩ S.out ⁻¹' O) =
       (S.ins '' Γ) ∩ S.ι ⁻¹' (S.κ '' (S.out '' Γ ∩ O))) ↔ Amalg S := by
@@ -122,8 +113,6 @@ theorem bc_iff_amalg (S : PreSurgery Γ X Y I) :
       obtain ⟨m'', hm'', hi, ho'⟩ := ham m hm m' hm' he.symm
       exact ⟨m'', ⟨hm'', show S.out m'' ∈ O from ho' ▸ ho⟩, hi⟩
 
-/-- **Relative Beck–Chevalley is Book II's field locality for every inside and outside evidence.**
-The equivalence passes through N-r2's own `fieldEq_iff_amalg`; nothing in Book II is reproved. -/
 theorem bc_iff_fieldEq (S : PreSurgery Γ X Y I) :
     (∀ O : Set Y, S.ins '' (Γ ∩ S.out ⁻¹' O) =
       (S.ins '' Γ) ∩ S.ι ⁻¹' (S.κ '' (S.out '' Γ ∩ O))) ↔ ∀ i o, FieldEq S i o :=

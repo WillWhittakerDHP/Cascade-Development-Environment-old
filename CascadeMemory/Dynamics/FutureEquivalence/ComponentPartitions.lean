@@ -21,7 +21,8 @@ theorem reachableSetoid_sup {V : Type} (G K : SimpleGraph V) :
   induction (reachable_sup_iff G K x y).1 h with
   | refl => exact Setoid.refl' _ x
   | tail _ e ih =>
-    exact Setoid.trans' _ (ih ((reachable_sup_iff G K _ _).2 ‹_›)) (e.elim (fun e => le_sup_left (a := G.reachableSetoid) e)
+    exact Setoid.trans' _ (ih ((reachable_sup_iff G K _ _).2 ‹_›))
+      (e.elim (fun e => le_sup_left (a := G.reachableSetoid) e)
       fun e => le_sup_right (b := K.reachableSetoid) e.reachable)
 
 variable {V : Type*}
@@ -42,7 +43,8 @@ theorem bridge_of_deletion_separates {G H : SimpleGraph V} {e : Sym2 V} (h : G.R
     (e ∈ G.edgeSet ∧ G.IsBridge e) ∨ (e ∈ H.edgeSet ∧ H.IsBridge e) := by
   by_contra hb
   rw [not_or, not_and, not_and] at hb
-  exact hne (((reachable_deleteEdges_eq_iff G e).2 hb.1).trans (h.trans ((reachable_deleteEdges_eq_iff H e).2 hb.2).symm))
+  exact hne (((reachable_deleteEdges_eq_iff G e).2 hb.1).trans
+    (h.trans ((reachable_deleteEdges_eq_iff H e).2 hb.2).symm))
 
 open Examples.ChainTriangle in
 theorem common_bridge_splits_differently :

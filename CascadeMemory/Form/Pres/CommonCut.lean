@@ -7,8 +7,8 @@ Licensing is a condition on each connection by itself, so all licensed connectio
 into which every completion maps, is itself a completion whenever there is one (`Form.Pres.top_completes`).  Hence the
 top alone decides whether some completion has a path from `S` to `T`, length zero included (`exists_reach_iff_top`).
 Every cut in the top pulls back to a cut in every completion (`IsCut.toTop`), so if the top has no path, one set of its
-leaves certifies this for all of them (`exists_common_cut`).  When no holder lies both in `S` and in `T`, paths of length zero do not
-matter (`reach_iff_ans`).
+leaves certifies this for all of them (`exists_common_cut`).  When no holder lies both in `S` and in `T`, paths of
+length zero do not matter (`reach_iff_ans`).
 
 When some connections may only be present under a joint condition, their union need not be a member of the family
 (`Cascade.Form.Graph.Certificates.CutsAndBundles.B4_no_allowed_contains_walk`),

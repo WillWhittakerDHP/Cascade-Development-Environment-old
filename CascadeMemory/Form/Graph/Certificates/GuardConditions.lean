@@ -23,7 +23,8 @@ open Relation
 variable {V Sel : Type*}
 
 /-- `S σ` are the sources and `T σ` the targets of installation `σ`. For a certificate free to
-distinguish all installations take `π = id`; for a target in any state take vertices `V × State` and `T σ = {t} ×ˢ univ`. -/
+distinguish all installations take `π = id`; for a target in any state take vertices `V × State` and `T σ = {t} ×ˢ
+univ`. -/
 theorem exists_measurable_cert_between_sets_iff {B : Type*} (E : Sel → V → V → Prop) (S T : Sel → Set V)
     (π : Sel → B) :
     (∃ I : V → Set Sel, (∀ σ, ∀ x ∈ S σ, σ ∈ I x) ∧ (∀ σ, ∀ y ∈ T σ, σ ∉ I y) ∧

@@ -18,7 +18,7 @@ private theorem steps_iff_counted {R : Nat → Nat → Prop} {k s t : Nat} :
     | cons edge _ ih => exact .cons edge ih
 
 /-- Closing the finite hidden-intermediate table by bounded weighted walks
-gives exactly the A11 bounded port observation on the same visible endpoints. -/
+gives exactly the bounded port observation `portBound` on the same visible endpoints. -/
 theorem portBound_iff_closed_table {n : Nat} {es : List Prep.GEdge}
     {hid : Nat → Bool} (L s t : Nat) (hs : s < n)
     (hvs : hid s = false) (hvt : hid t = false) :

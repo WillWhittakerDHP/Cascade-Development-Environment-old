@@ -45,7 +45,8 @@ theorem exists_fam_standing (dep : P → P → Prop) {D : Set (Set P)} {F : Set 
 some standing member of `U` does not rest on `a`: another supplier that rests on `a` does not help. -/
 theorem formed_after_withdrawal_iff (dep : P → P → Prop) (U S : Set P) (a : P) :
     (∃ s ∈ U, s ∈ standing dep (S \ {a})) ↔ ∃ s ∈ U, s ∈ standing dep S ∧ ¬ Relation.ReflTransGen dep s a := by
-  refine exists_congr fun s => and_congr_right fun _ => ⟨fun h => ⟨fun r hr => (h r hr).1, fun ha => (h a ha).2 rfl⟩, ?_⟩
+  refine exists_congr fun s => and_congr_right fun _ =>
+    ⟨fun h => ⟨fun r hr => (h r hr).1, fun ha => (h a ha).2 rfl⟩, ?_⟩
   exact fun h r hr => ⟨h.1 r hr, by rintro rfl; exact h.2 hr⟩
 
 end Cascade.Answer.Field.Realization

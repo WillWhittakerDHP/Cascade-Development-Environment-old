@@ -3,11 +3,12 @@ import CascadeMemory.Inquiry.ChangeVersusRevision.PresentSufficiency
 /-!
 # When the present settles grounds about a past several steps back
 
-`Settles τ A ψ` is the condition under which the present after one step of `τ` determines the effect of a ground `ψ` about
-a past in `A` (`present_sufficient_on_grounds_iff'`); for several steps `τ` is the composed law.  If `ψ` is settled by the
-first step, it is settled by the two steps together iff the ground that the first step makes of it is settled by the second
-(`settles_comp_iff`).  So the condition iterates for a family of grounds whose members are all settled at each step and
-which contains the ground that each step makes of each member (`settles_iterate`).  Settling at every single step is not enough (`settles_not_iterate`).
+`Settles τ A ψ` is the condition under which the present after one step of `τ` determines the effect of a ground `ψ`
+about a past in `A` (`present_sufficient_on_grounds_iff'`); for several steps `τ` is the composed law.  If `ψ` is
+settled by the first step, it is settled by the two steps together iff the ground that the first step makes of it is
+settled by the second (`settles_comp_iff`).  So the condition iterates for a family of grounds whose members are all
+settled at each step and which contains the ground that each step makes of each member (`settles_iterate`).  Settling
+at every single step is not enough (`settles_not_iterate`).
 -/
 
 set_option autoImplicit false

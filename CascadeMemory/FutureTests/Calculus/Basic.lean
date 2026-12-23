@@ -7,7 +7,7 @@ open Cascade.Histories.Records (StepDet typeOf)
 
 
 /-!
-# Family reports and future tests (B032 brief source, checked as supplied)
+# Family reports and future tests
 -/
 
 namespace Cascade.FutureTests.Calculus
@@ -155,8 +155,8 @@ theorem hull_greatest (S : Set (Set X)) (D E : Set X) (he : Same S D E) :
   intro x hx T ht hxt
   exact (he T ht).mpr ⟨x, hx, hxt⟩
 
-theorem same_hull_eq (S : Set (Set X)) (D E : Set X) (he : Same S D E) :
-    hull S D = hull S E := by
+theorem same_iff_hull_eq {S : Set (Set X)} {D E : Set X} : Same S D E ↔ hull S D = hull S E := by
+  refine ⟨fun he => ?_, fun h T hT => (hull_same S D T hT).trans (h ▸ (hull_same S E T hT).symm)⟩
   ext x
   constructor
   · exact fun h T ht hxt => (he T ht).mp (h T ht hxt)
@@ -168,7 +168,7 @@ theorem hull_hit_iff (S : Set (Set X)) (B : Set X) :
   · intro h
     apply (hit_iff_covered _ _).mp
     intro D E he
-    rw [h D, h E, same_hull_eq S D E he]
+    rw [h D, h E, same_iff_hull_eq.1 he]
   · intro hc D
     exact (hit_iff_covered S B).mpr hc _ _ (hull_same S D)
 

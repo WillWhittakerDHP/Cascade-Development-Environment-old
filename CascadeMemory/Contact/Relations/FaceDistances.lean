@@ -3,8 +3,9 @@ import Mathlib.Topology.MetricSpace.HausdorffDistance
 /-!
 # Which face of a separating element meets which region
 
-Distances between regions are symmetric and do not tell the two sides of an element apart.  Distances from the points of a
-face to a region do: for a compact face they settle whether it meets the closure of the region.
+Distances between regions are symmetric and do not tell the two sides of an element apart.  Distances from
+the points of a face to a region do: for a compact face they settle whether it meets the closure of the
+region.
 -/
 
 set_option autoImplicit false

@@ -3,9 +3,9 @@ import CascadeMemory.Settling.Obstructions.CertificateSize
 /-!
 # A situation with finitely many acceptable responses
 
-With infinitely many situations an unresolved state need not contain an obstruction.  It contains a finite one as soon as
-one of its situations has finitely many acceptable responses.  So a relation whose resolving states are the finite sets
-of naturals, such as `ltRel` (`mentionSome_ltRel`), gives every situation infinitely many.
+With infinitely many situations an unresolved state need not contain an obstruction.  It contains a finite one as soon
+as one of its situations has finitely many acceptable responses.  So a relation whose resolving states are the finite
+sets of naturals, such as `ltRel` (`mentionSome_ltRel`), gives every situation infinitely many.
 -/
 
 set_option autoImplicit false

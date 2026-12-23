@@ -255,7 +255,7 @@ theorem possibleReturn_iff_courses (hj : proj (fun a => A a ∧ B a) u = proj (f
     have hp : l.Pairwise (· < ·) := (hl.chain.imp fun _ _ h => h.1).pairwise
     rw [states, List.Nodup, List.pairwise_map] at hn
     by_contra h
-    refine hn (hp.imp_of_mem fun {c d} hc hd hlt e => h ((possibleReturn_iff A B hu hv hj sA sB).2
+    refine hn (hp.imp_of_mem fun {c d} hc hd hlt e => h ((joint_return_iff A B hu hv hj sA sB).2
       ⟨c, d, hlt.le, hlt.ne, hl.consistent c hc, hl.consistent d hd, congrArg Prod.fst e, congrArg Prod.snd e⟩))
 
 omit hu hv in

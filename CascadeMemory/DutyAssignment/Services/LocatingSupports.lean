@@ -7,9 +7,9 @@ import CascadeMemory.Withdrawal.Exclusion
 
 With the duties as premises and the evidence as background, a set of components locates the evidence exactly when it
 excludes every case of it, and the minimal locating sets are the supports of that exclusion.  So with finitely many
-components, clearing some of them leaves the evidence located to the others exactly when some minimal locating set avoids
-the cleared ones.  Empty evidence has the empty set as its only minimal locating set, and evidence with a case that breaches
-no duty has none.
+components, clearing some of them leaves the evidence located to the others exactly when some minimal locating set
+avoids the cleared ones.  Empty evidence has the empty set as its only minimal locating set, and evidence with a case
+that breaches no duty has none.
 -/
 
 set_option autoImplicit false

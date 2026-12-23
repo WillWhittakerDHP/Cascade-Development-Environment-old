@@ -5,14 +5,14 @@ import CascadeMemory.Excursion.Hiding.Passage
 # Walks of an assembly of blocks, with their weights
 
 Blocks may share vertices, and each passage of a block has both ends in it.  A walk of the union is a walk of one block,
-or leaves its first block at a shared vertex, crosses from shared vertex to shared vertex by walks each within one block,
-and enters its last block at a shared vertex, the weights adding up (`wsteps_iff_through`).  The index and the blocks may
-be infinite.  Forgetting the weights gives `reach_iff_factored`.
+or leaves its first block at a shared vertex, crosses from shared vertex to shared vertex by walks each within one
+block, and enters its last block at a shared vertex, the weights adding up (`wsteps_iff_through`).  The index and the
+blocks may be infinite.  Forgetting the weights gives `reach_iff_factored`.
 
 The right side is a function of the crossings and of the walks of the blocks, and a block that holds neither end of the
-walk enters only through the crossings.  So for a family of assemblies on fixed blocks, the image of the family under the
-crossings and the walks of the blocks that hold an endpoint, which keeps the choices made together, gives every joint
-answer about walks between those endpoints (`image_wsteps`).
+walk enters only through the crossings.  So for a family of assemblies on fixed blocks, the image of the family under
+the crossings and the walks of the blocks that hold an endpoint, which keeps the choices made together, gives every
+joint answer about walks between those endpoints (`image_wsteps`).
 -/
 
 set_option autoImplicit false

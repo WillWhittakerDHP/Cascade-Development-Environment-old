@@ -207,7 +207,8 @@ section Laws
 theorem laws_agree_comparisons_differ :
     (∀ d, ans id (fun h => (![0, 1, 2] : Fin 3 → ℕ) h + d * (![0, 1, 1] : Fin 3 → ℕ) h) =
       ans id fun h => (![0, 2, 1] : Fin 3 → ℕ) h + d * (![0, 1, 1] : Fin 3 → ℕ) h) ∧
-    ∀ d, ¬ ((![0, 1, 2] : Fin 3 → ℕ) 1 + d * (![0, 1, 1] : Fin 3 → ℕ) 1 ≤ ![0, 1, 2] 2 + d * (![0, 1, 1] : Fin 3 → ℕ) 2 ↔
+    ∀ d, ¬ ((![0, 1, 2] : Fin 3 → ℕ) 1 + d * (![0, 1, 1] : Fin 3 → ℕ) 1 ≤
+          ![0, 1, 2] 2 + d * (![0, 1, 1] : Fin 3 → ℕ) 2 ↔
       (![0, 2, 1] : Fin 3 → ℕ) 1 + d * (![0, 1, 1] : Fin 3 → ℕ) 1 ≤ ![0, 2, 1] 2 + d * (![0, 1, 1] : Fin 3 → ℕ) 2) := by
   refine ⟨fun d => ?_, fun d => by simp⟩
   simp only [ans, Set.image_id]

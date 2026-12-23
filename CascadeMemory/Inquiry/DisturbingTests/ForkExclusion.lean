@@ -4,7 +4,8 @@ import Mathlib.Data.List.ReduceOption
 /-!
 # When fixed lists replace strategies at every position
 
-Finitely many tests that alter no reading exclude forks at every position. If only the effects are known, and
+Finitely many tests that alter no reading exclude forks at every position
+(`Model.fixed_of_pointwise_of_read_effect`). If only the effects are known, and
 the readings may be anything, it is enough that one list of tests links, for each test and each two states,
 whatever the test could meet after any other course (`fixed_of_linked`). This is also necessary once the states
 may carry an inert mode that one more harmless test reads (`fixed_of_adaptive_iff_linked`). Without such a mode it
@@ -55,19 +56,6 @@ theorem run_eq_of_read_final (t : Tree E Y) {x x' : X}
   | ask e k ih =>
     have h0 : M.read e x = M.read e x' := h [] e
     simp only [run, h0, ih _ fun p e' => h (e :: p) e']
-
-theorem fixed_of_adaptive_of_read_effect [Finite E]
-    (h : ∀ e e' x, M.read e' (M.effect e x) = M.read e' x) {D : Pairs X} (hD : M.adaptive D) : M.fixed D := by
-  obtain ⟨t, ht⟩ := hD
-  have hf : ∀ p e x, M.read e (M.final p x) = M.read e x := by
-    intro p
-    induction p with
-    | nil => exact fun _ _ => rfl
-    | cons a p ih => exact fun e x => (ih e _).trans (h a e x)
-  cases nonempty_fintype E
-  refine ⟨Finset.univ.toList, fun x x' hd heq => ht x x' hd (M.run_eq_of_read_final t fun p e => ?_)⟩
-  obtain ⟨q, r, hq⟩ := List.append_of_mem (Finset.mem_toList.2 (Finset.mem_univ e))
-  simpa only [hf] using (M.run_preset_eq_iff _ x x').1 heq q e ⟨r, by simp [hq]⟩
 
 end Model
 

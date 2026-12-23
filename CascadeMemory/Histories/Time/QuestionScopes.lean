@@ -7,9 +7,10 @@ import Pinned.BookIIIPreparation.BookIII.Source.HistDuration
 
 For a condition that some state satisfies and another does not, whether it holds just before an occurrence, just after
 it, at some time or at every time of a set containing its instant, and whether the occurrence ends it, are different
-questions: none settles another over the histories with one occurrence (`scope_undetermined`).  At an instant `t` without
-reference to occurrences the left limit, the value and the right limit are independent (`exists_three_readings`).
-Endpoints and the exact log do not fix how long a condition held (`ends_and_log_leave_duration`).
+questions: none settles another over the histories with one occurrence (`scope_undetermined`).  At an instant `t`
+without reference to occurrences the left limit, the value and the right limit are independent
+(`exists_three_readings`). Endpoints and the exact log do not fix how long a condition held
+(`ends_and_log_leave_duration`).
 -/
 
 set_option autoImplicit false
@@ -36,7 +37,8 @@ def steady (V : Type u) : Dyn ℝ V where
 variable {V : Type u}
 
 theorem stepList_append {O : Type*} {D : Dyn ℝ V} {Ev : O → V → V → Prop} :
-    ∀ {a b c : ℝ} {x y z : V} (h : Hist D Ev a b x y) (r : Hist D Ev b c y z), (h.append r).stepList = h.stepList ++ r.stepList
+    ∀ {a b c : ℝ} {x y z : V} (h : Hist D Ev a b x y) (r : Hist D Ev b c y z),
+      (h.append r).stepList = h.stepList ++ r.stepList
   | _, _, _, _, _, _, .done _ _ _, _ => rfl
   | _, _, _, _, _, _, .seg _ _ _ _ h, r => stepList_append h r
   | _, _, _, _, _, _, .evt _ _ h, r => congrArg (List.cons _) (stepList_append h r)
@@ -62,9 +64,9 @@ theorem jump_visits {x y v : V} {t : ℝ} :
 
 /-- What a question about a condition has to name besides the condition: a side of the `i`-th occurrence (counted from
 `0`), a set of times with `some` or `all`, or a transition, here the loss of the condition at the `i`-th occurrence.
-`some {t}` and `all {t}` read an instant from any side and from all sides.  Occurrences that share an instant are
-taken in the order the history gives them, and the states between them count as present at that instant.  The state may
-be an organization together with a state of it, so that the condition is one of the whole and the organization may vary. -/
+`some {t}` and `all {t}` read an instant from any side and from all sides.  Occurrences that share an instant are taken
+in the order the history gives them, and the states between them count as present at that instant.  The state may be an
+organization together with a state of it, so that the condition is one of the whole and the organization may vary. -/
 inductive Scope
   | before (i : ℕ)
   | after (i : ℕ)
@@ -108,7 +110,8 @@ theorem scope_undetermined {V : Type} {P : V → Prop} {x y : V} (hx : P x) (hy 
   have key {f g : V × V → Prop} (m m' : V × V) (h : f m = f m') (h' : g m ≠ g m') : ¬ Observation.Resolves univ f g :=
     fun H => h' (H m trivial m' trivial h)
   simp only [List.pairwise_cons, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq,
-    IsEmpty.forall_iff, implies_true, List.Pairwise.nil, and_true, funext hb, funext ha, funext hs, funext hall, funext hl]
+    IsEmpty.forall_iff, implies_true, List.Pairwise.nil, and_true, funext hb, funext ha, funext hs, funext hall,
+    funext hl]
   refine ⟨⟨⟨?_, ?_⟩, ⟨?_, ?_⟩, ⟨?_, ?_⟩, ?_, ?_⟩, ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩, ?_, ?_⟩, ⟨⟨?_, ?_⟩, ?_, ?_⟩, ?_, ?_⟩ <;>
     first
     | (refine key (x, x) (x, y) ?_ ?_ <;> simp [hx, hy] <;> done)
@@ -153,7 +156,8 @@ theorem ends_and_log_leave_duration :
   refine ⟨D, h, h', e, e', ?_, ?_⟩
   · exact (Dur.full (by norm_num) fun t h1 h2 => (ht t h1 h2).2 (by norm_num)).of_eq (by norm_num)
   · refine (Dur.cat (m := 1) (.full (by norm_num) fun t h1 h2 => ?_)
-      (.cat (m := 3) (.empty (by norm_num) fun t h1 h2 => ?_) (.full (by norm_num) fun t h1 h2 => ?_))).of_eq (by norm_num)
+      (.cat (m := 3) (.empty (by norm_num) fun t h1 h2 => ?_) (.full (by norm_num) fun t h1 h2 => ?_))).of_eq
+        (by norm_num)
     · rw [ht' t h1 (by linarith), abs_of_neg (by linarith)]; linarith
     · rw [ht' t (by linarith) (by linarith), not_le, ← lt_sub_iff_add_lt, abs_lt]; constructor <;> linarith
     · rw [ht' t (by linarith) h2, abs_of_pos (by linarith)]; linarith

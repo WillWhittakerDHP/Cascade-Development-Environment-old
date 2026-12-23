@@ -19,9 +19,6 @@ open Set Answer Correspondence.Transfer.FamilyTransfer Observation
 
 variable {α : Type} (E : Set α) (a c : α → Prop) [DecidablePred a] [DecidablePred c]
 
-private theorem ans_forall {p : Ans → Prop} : (∀ x, p x) ↔ p .yes ∧ p .no ∧ p .inapplicable :=
-  ⟨fun h => ⟨h _, h _, h _⟩, fun h x => by cases x <;> simp [h]⟩
-
 private theorem ans_exists {p : Ans → Prop} : (∃ x, p x) ↔ p .yes ∨ p .no ∨ p .inapplicable :=
   ⟨fun ⟨x, h⟩ => by cases x <;> simp [h], by rintro (h | h | h) <;> exact ⟨_, h⟩⟩
 
@@ -42,7 +39,7 @@ theorem verdicts_iff_field :
   refine ⟨hn, hb, hm, ?_⟩
   rw [Undetermined, hn, hb, hm]
   generalize Answer.Field E (polar a c) = F
-  simp only [ReadingVerdicts.IsOpen, subset_def, Set.Nonempty, ans_forall, ans_exists]
+  simp only [ReadingVerdicts.IsOpen, subset_def, Set.Nonempty, Ans.forall_iff, ans_exists]
   simp
   tauto
 
@@ -51,7 +48,7 @@ theorem undetermined_iff_field : Undetermined E a c ↔
       Field E (polar a c) = {.no, .yes, .inapplicable} := by
   rw [(verdicts_iff_field E a c).2.2.2]
   generalize Answer.Field E (polar a c) = F
-  simp only [ReadingVerdicts.IsOpen, Set.ext_iff, Set.Nonempty, ans_forall, ans_exists]
+  simp only [ReadingVerdicts.IsOpen, Set.ext_iff, Set.Nonempty, Ans.forall_iff, ans_exists]
   simp
   tauto
 

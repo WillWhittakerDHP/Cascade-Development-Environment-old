@@ -6,12 +6,13 @@ import CascadeMemory.Form.Glue.Windows.CompatibleWithoutWhole
 
 For a compatible family of local sets on a directed cover, in the full product, windows that countably many windows
 cover never expose an allowed reading: they can all be passed by an assignment extending it.  So a family that exposes
-an allowed reading has at least the least size of a family that is not countably covered.  For the labels of `Cofinality.labels` that size is exact,
-and for every compatible family a cofinal family of windows exposes every reading that lies in no whole.  On a directed
-cover of an uncountable set by finite windows the least uncovered family has size `ℵ₁` and the least cofinal one the
-number of points.  In the lamp installation the least uncovered family and the least exposing one have the size of the
-bounding number and the least cofinal one that of the dominating number (`CompatibleWithoutWhole.least_sizes`,
-`CompatibleWithoutWhole.least_cofinal_size`): what must come into view is an unbounded family, not a cofinal one.
+an allowed reading has at least the least size of a family that is not countably covered.  For the labels of
+`Cofinality.labels` that size is exact, and for every compatible family a cofinal family of windows exposes every
+reading that lies in no whole.  On a directed cover of an uncountable set by finite windows the least uncovered family
+has size `ℵ₁` and the least cofinal one the number of points.  In the lamp installation the least uncovered family and
+the least exposing one have the size of the bounding number and the least cofinal one that of the dominating number
+(`CompatibleWithoutWhole.least_sizes`, `CompatibleWithoutWhole.least_cofinal_size`): what must come into view is an
+unbounded family, not a cofinal one.
 
 For the same families, compatible and on a directed cover, but with the assignments restricted to a carrier, countably
 many windows can expose an allowed reading.  Every countable family

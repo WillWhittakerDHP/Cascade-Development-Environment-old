@@ -6,11 +6,11 @@ import CascadeMemory.Answer.Scope.Converse.Relational
 # What the shared scope report leaves open
 
 The report of `one`, with its three premises tagged as hypotheses, fixes the number of premises and which pairs of them
-determine `yes`, namely all, and it shows that the empty set does not.  So the families of premise sets that determine `yes`, over all
-relational questions with this report, are exactly the members of `R₈` (`yesFamilies_of_report`).  In the setting of `one`,
-with any three well-typed premises, the report is this one iff every two different premises hold together in row `0` alone
-(`report_iff`); a single premise then determines `yes` iff it holds in row `0` alone (`singleton_mem_yesFamily`), which the
-report does not show.
+determine `yes`, namely all, and it shows that the empty set does not.  So the families of premise sets that determine
+`yes`, over all relational questions with this report, are the members of `R₈` (`yesFamilies_of_report`).  In the
+setting of `one`, with any three well-typed premises, the report is this one iff every two different premises hold
+together in row `0` alone (`report_iff`); a single premise then determines `yes` iff it holds in row `0` alone
+(`singleton_mem_yesFamily`), which the report does not show.
 -/
 
 set_option autoImplicit false

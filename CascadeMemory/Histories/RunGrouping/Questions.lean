@@ -3,12 +3,12 @@ import CascadeMemory.Histories.RunGrouping.Runs
 /-!
 # What gap sets encode, and how they change with a new observation
 
-The groupings a gap set encodes are the reflexive relations `R` on the observations for which `R i j`, `i ≤ j`,
-holds exactly when `R i m` and `R m j` do, for every `m` between (`exists_gapSet_iff`); assignments of observations to calls need not be of this kind.  The
-two co-membership tables of a family give the answer to every pairwise question (`pair_field_eq`).  A new
-observation splits an interrupted gap into halves of which at least one is interrupted (`interrupted_split`), so
-the runs met never become fewer (`encard_gaps_mono`), but which half is not determined by the old gap sets
-(`refined_gapSet_not_determined`).
+The groupings a gap set encodes are the reflexive relations `R` on the observations for which `R i j`, `i ≤ j`, holds
+exactly when `R i m` and `R m j` do, for every `m` between (`exists_gapSet_iff`); assignments of observations to calls
+need not be of this kind.  The two co-membership tables of a family give the answer to every pairwise question
+(`pair_field_eq`).  A new observation splits an interrupted gap into halves of which at least one is interrupted
+(`interrupted_split`), so the runs met never become fewer (`encard_gaps_mono`), but which half is not determined by the
+old gap sets (`refined_gapSet_not_determined`).
 -/
 
 set_option autoImplicit false

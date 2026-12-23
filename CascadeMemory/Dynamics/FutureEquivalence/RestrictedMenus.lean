@@ -3,8 +3,8 @@ import CascadeMemory.Dynamics.FutureEquivalence.LeastTranslation
 /-!
 # Which reports can be accepted, and which withdrawn
 
-Contents are accepted or denied from `C` under any label, and only labels in `Λ` can be withdrawn (`Menu C Λ`; `AccNeg` is
-`Λ = ∅` and `Full` is `Λ = univ`).
+Contents are accepted or denied from `C` under any label, and only labels in `Λ` can be withdrawn (`Menu C Λ`;
+`AccNeg` is `Λ = ∅` and `Full` is `Λ = univ`).
 
 * If the finite conjunctions of contents separate latent families, future equivalence is equality of the families after
   every finite withdrawal from `Λ` (`fut_menu_iff`).

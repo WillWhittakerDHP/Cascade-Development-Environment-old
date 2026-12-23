@@ -4,13 +4,13 @@ import CascadeMemory.Settling.Obstructions.AccessWitnessBound
 /-!
 # What can change the status of a line of inquiry
 
-Of the endings of a line of inquiry (`Cascade.Inquiry.Ending`), being resolved and being bounded depend on the live cases:
-a response is acceptable in all of them, or some of them form an obstruction to the tests held.  An observation that
-narrows the live cases can only resolve or unblock, and a withdrawn ground that widens them can only do the reverse
-(`status_of_subset`).  A change of the subject moves each live case, and can do any of the four
-(`change_alters_status`); elapsed time counts as such a change when the cases move by a law, and otherwise leaves the live
-cases as they are.  Whether an inquiry was handed on or just stopped is a fact about its record, which only the inquirers'
-own acts alter.
+Of the endings of a line of inquiry (`Cascade.Inquiry.Ending`), being resolved and being bounded depend on the live
+cases: a response is acceptable in all of them, or some of them form an obstruction to the tests held.  An observation
+that narrows the live cases can only resolve or unblock, and a withdrawn ground that widens them can only do the
+reverse (`status_of_subset`).  A change of the subject moves each live case, and can do any of the four
+(`change_alters_status`); elapsed time counts as such a change when the cases move by a law, and otherwise leaves the
+live cases as they are.  Whether an inquiry was handed on or just stopped is a fact about its record, which only the
+inquirers' own acts alter.
 
 Elapsed time alone also reopens an inquiry that is closed only while a survey covers the date asked about, but not one
 whose coverage continues until something happens; an event after the survey ends that coverage too
@@ -27,8 +27,9 @@ variable {X Y ι O : Type}
 
 /-- The live cases contain an obstruction to the tests in `A`, which is what a bounded inquiry reports as its block.
 What it hands on is such an obstruction together with the access `A` tried.  Whoever resumes with finitely many further
-tests, `A` being finite and there being a response, needs them to split every obstruction to `A` in `Γ`, not only the one handed on
-(`Choice.Transversal.Allowance.settleable_union_iff_hits`, `Choice.Transversal.breaking_some_obstructions_not_sufficient`). -/
+tests, `A` being finite and there being a response, needs them to split every obstruction to `A` in `Γ`, not only the
+one handed on (`Choice.Transversal.Allowance.settleable_union_iff_hits`,
+`Choice.Transversal.breaking_some_obstructions_not_sufficient`). -/
 def Blocked (R : X → Y → Prop) (t : ι → X → O) (A : Set ι) (Γ : Set X) : Prop :=
   ∃ Δ ⊆ Γ, IsAObstruction R t A Δ
 
@@ -54,7 +55,8 @@ theorem change_alters_status :
     {0, 2}, subset_rfl, ⟨0, by simp⟩, fun _ hi => hi.elim, h'⟩
 
 /-- A survey at one of the dates `C` still covers date `v` if no consequential event, at a date in `E`, came after it
-and by `v`.  The other reading of coverage is `v ∈ C`; which of the two an inquiry has to meet is supplied, not derived. -/
+and by `v`.  The other reading of coverage is `v ∈ C`; which of the two an inquiry has to meet is supplied, not
+derived. -/
 def Continuing (C E : Set ℕ) (v : ℕ) : Prop := ∃ s ∈ C, s ≤ v ∧ ∀ e ∈ E, e ≤ v → e ≤ s
 
 theorem Continuing.of_elapsed {C E : Set ℕ} {v w : ℕ} (h : Continuing C E v) (hvw : v ≤ w)

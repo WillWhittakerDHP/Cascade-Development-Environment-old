@@ -31,7 +31,8 @@ universe u v w
 namespace Cascade.Language.Identifications.CoherentAssignment
 
 theorem isIdent_cross_iff {N₁ N₂ : Type*} {I : Sort*} (ρ : N₁ → N₂ → Prop) (f : N₁ ⊕ N₂ → I) :
-    IsIdent (fun a b => ∃ n m, a = .inl n ∧ b = .inr m ∧ ρ n m) (fun a b => ∃ n m, a = .inl n ∧ b = .inr m ∧ ¬ ρ n m) f ↔
+    IsIdent (fun a b => ∃ n m, a = .inl n ∧ b = .inr m ∧ ρ n m)
+        (fun a b => ∃ n m, a = .inl n ∧ b = .inr m ∧ ¬ ρ n m) f ↔
       ∀ n m, ρ n m ↔ f (.inl n) = f (.inr m) := by
   refine ⟨fun h n m => ⟨fun k => h.1 _ _ ⟨n, m, rfl, rfl, k⟩,
     fun k => by_contra fun k' => h.2 _ _ ⟨n, m, rfl, rfl, k'⟩ k⟩, fun h => ⟨?_, ?_⟩⟩
@@ -41,7 +42,7 @@ theorem isIdent_cross_iff {N₁ N₂ : Type*} {I : Sort*} (ρ : N₁ → N₂ �
 theorem exists_ident_cross_iff {N₁ N₂ : Type} (ρ : N₁ → N₂ → Prop) :
     (∃ (I : Type) (f : N₁ ⊕ N₂ → I), IsIdent (fun a b => ∃ n m, a = .inl n ∧ b = .inr m ∧ ρ n m)
       (fun a b => ∃ n m, a = .inl n ∧ b = .inr m ∧ ¬ ρ n m) f) ↔ Assembly.Difunctional ρ := by
-  simp only [isIdent_cross_iff, ← Histories.Records.globalIds_iff_difunctional]
+  simp only [isIdent_cross_iff, ← Assembly.eqRep_iff_difunctional]
   exact ⟨fun ⟨I, f, h⟩ => ⟨I, f ∘ .inl, f ∘ .inr, h⟩, fun ⟨I, f, g, h⟩ => ⟨I, Sum.elim f g, h⟩⟩
 
 namespace Network
@@ -111,7 +112,8 @@ theorem exists_ident_iff_coboundary {P M : Type*} {p : ∀ i, X i → P} {q : M 
     · simp only [Equiv.trans_apply, hh, (w i).transport_pattern hσ]
       rw [← hh, Equiv.apply_symm_apply]
     · ext m
-      have := key (congrArg Quotient.out (Quotient.sound (s := s) ⟨.fwd e (.nil _)⟩) : r (src e) = r (tgt e)) (w (src e)) (w (tgt e))
+      have := key (congrArg Quotient.out (Quotient.sound (s := s) ⟨.fwd e (.nil _)⟩) : r (src e) = r (tgt e))
+        (w (src e)) (w (tgt e))
         (.fwd e (.nil _)) ((h (src e)).symm m)
       change h (tgt e) (σ e _) = h (tgt e) ((w (tgt e)).transport σ ((h (r (tgt e))).symm
         (h (r (src e)) (((w (src e)).transport σ).symm ((h (src e)).symm m)))))
@@ -145,7 +147,8 @@ theorem exists_ident_iff_biUnique (E : (Σ i, X i) → (Σ i, X i) → Prop) :
 
 theorem colorable_without_ident : ∃ E D : Unit → Unit → Prop,
     (conflictGraph E D).Colorable 1 ∧ ∀ (I : Type v) (f : Unit → I), ¬ IsIdent E D f :=
-  ⟨fun _ _ => False, fun _ _ => True, ⟨.mk (fun _ => 0) fun {a b} h => (h.ne (Subsingleton.elim (α := Quot _) a b)).elim⟩,
+  ⟨fun _ _ => False, fun _ _ => True,
+    ⟨.mk (fun _ => 0) fun {a b} h => (h.ne (Subsingleton.elim (α := Quot _) a b)).elim⟩,
     fun _ _ h => h.2 () () trivial rfl⟩
 
 /-- Two unlinked descriptions of one constituent each: every choice of correspondences, there being only the empty one,

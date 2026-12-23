@@ -104,7 +104,8 @@ theorem exists_labels {L : Set A} (hL : L.Infinite) (d : A) {F : Finset X} {z : 
   · by_cases h : x.1 ∈ F <;> simp [res, u, h, hG x.2]
   · intro a b hab
     have hne : ∀ (p : F) (q : T), (y p : A) ≠ (f q : L) := fun p q h => (f q).2 ⟨p, Subtype.ext h⟩
-    by_cases ha : a.1 ∈ F <;> by_cases hb : b.1 ∈ F <;> simp only [res, u, ha, hb, hG a.2, hG b.2, dite_true, dite_false] at hab
+    by_cases ha : a.1 ∈ F <;> by_cases hb : b.1 ∈ F <;>
+      simp only [res, u, ha, hb, hG a.2, hG b.2, dite_true, dite_false] at hab
     · exact Subtype.ext (Subtype.mk.inj (hzi hab))
     · exact (hne _ _ hab).elim
     · exact (hne _ _ hab.symm).elim

@@ -5,8 +5,8 @@ import CascadeMemory.Inquiry.EvidenceRestriction.StableDescent
 
 On `E2` every compatible interface, however fine, leaves both answers open at a reading that settles the
 answer.  No condition on the realized inside values and readings alone decides whether an interface keeps later
-verdicts: only the admitted pairs can.  On `E3` the constant interface already fails with no evidence, so `E3` does not isolate the splitting
-of a component.
+verdicts: only the admitted pairs can.  On `E3` the constant interface already fails with no evidence, so `E3` does not
+isolate the splitting of a component.
 -/
 
 set_option autoImplicit false

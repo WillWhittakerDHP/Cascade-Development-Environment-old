@@ -1,3 +1,4 @@
+import CascadeMemory.Inquiry.Horizons.FiniteResponseDeadline
 import CascadeMemory.Inquiry.Horizons.GuaranteedConclusion
 import CascadeMemory.Settling.Policies.Drawers
 
@@ -33,8 +34,8 @@ def recordGame (K : Set (List (I × O))) : Sys (List (I × O)) I :=
 
 theorem mu_recordGame [Finite O] (K G : Set (List (I × O))) :
     mu (recordGame K) G = ⋃ n, stage (recordGame K) G n :=
-  mu_eq_iUnion_stage_of_finite_responses _ G fun h i =>
-    (Set.finite_range fun o => (i, o) :: h).subset fun _ ⟨o, ho, _⟩ => ⟨o, ho.symm⟩
+  mu_eq_iUnion_stage_of_finite_refinement _ G fun h i he =>
+    ⟨i, he, (Set.finite_range fun o => (i, o) :: h).subset fun _ ⟨o, ho, _⟩ => ⟨o, ho.symm⟩, fun _ h => h⟩
 
 theorem Drawers.exists_unopened (h : List (ℕ × Bool)) : ∃ N, ∀ m ≥ N, ∀ p ∈ h, p.1 ≠ m := by
   obtain ⟨N, hN⟩ := (h.map Prod.fst).toFinset.bddAbove

@@ -6,7 +6,7 @@ import CascadeMemory.DutyAssignment.Services.SelectionRealization
 They are the hull-closed selections that cover the owed circumstances within the requirement.  Given an adequate
 division, one has a compliant set containing all the others' iff the hull of all of them together keeps the requirement;
 with finitely many parts it is enough that the hull of any two does.  Two that have no common extension
-(`TwoPumps.exactly_full_not_both`) fail as two sufficient calibrations without a common coarsening do
+(`Examples.Pumps.exactly_full_not_both_sound`) fail as two sufficient calibrations without a common coarsening do
 (`Observation.Calibration.no_common_coarsening`).  Splittings of a criterion over finitely many coordinates are closed
 under the operation that a finest one needs (`Form.Splits.Closure.exists_finest`).
 -/

@@ -9,8 +9,8 @@ reports, as in the polar catalogue; for the two stand-in settings they are those
 empty when there is none; for the presentation, leaf-claim and split settings they are the evidence of the
 presentation: its known connections and then its excluded ones.
 
-With the polar, relational and supplied catalogues this leaves only the tree setting.  A tree question is a tree of local
-values and compatibilities, a path and a question at the node: it carries no list of premises
+With the polar, relational and supplied catalogues this leaves only the tree setting.  A tree question is a tree of
+local values and compatibilities, a path and a question at the node: it carries no list of premises
 beside its model, so none is read off here.
 -/
 
@@ -42,7 +42,8 @@ def request : Catalogue Setting.request :=
 the world condition of each alternative are the declared model. -/
 def standins (n : Nat) : Catalogue (Setting.standins n) :=
   ofLists (fun q => (q.worlds.map (·.I.constraints)).getD []) (fun q => (q.worlds.map (·.I.reports)).getD [])
-    (fun q c r => { q with worlds := q.worlds.map fun w => { w with I := { w.I with constraints := c, reports := r } } })
+    (fun q c r => { q with worlds := q.worlds.map fun w =>
+      { w with I := { w.I with constraints := c, reports := r } } })
     (by rintro ⟨_, _, _, _, _ | _⟩ <;> rfl)
 
 /-- As for `standins`: the questions are the same, with the endpoint lists read as sets of candidates. -/
